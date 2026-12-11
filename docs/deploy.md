@@ -133,6 +133,12 @@ The server runs the same checks at boot, but more gently:
 |---|---|
 | `SITE_URL` | `https://ilov3u.love` |
 | `CRON_SECRET` | The same as the server's: the reference variable `${{server.CRON_SECRET}}` (the server service is named `server`) rather than a copy |
+| `RAILPACK_INSTALL_CMD` | `mkdir -p /app/node_modules && node --version`: Railpack's install step installs nothing for this service (step 7.5). Not a bare `node --version`: Railpack's deploy step copies `/app/node_modules`, and without the folder the build fails ("not found", setup 2h) |
+
+After renaming a service, re-check every `${{service.VAR}}` reference to it: a reference names the
+service, and one entered before the rename doesn't resolve after it (setup 2h: the cron's
+`${{server.*}}` references were entered while the server was still "ilov3u Server", and had to be
+set again).
 
 ### Supabase, Ably, Vercel
 
@@ -499,7 +505,8 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
      issue (`scripts/migrate.mjs`). If it fails, the deploy stops and the one already live keeps
      serving. Railway's API keeps it as a list, `["npm run db:migrate"]`.
    - **The service is named `server`**: the cron service's reference variable
-     `${{server.CRON_SECRET}}` names it.
+     `${{server.CRON_SECRET}}` names it. After renaming a service, re-check every
+     `${{service.VAR}}` reference to it (setup 2h).
 
    **Railpack's real build** (the builder above). `railpack plan` (0.46.1, the version Railway ran)
    on a no-`.git` export, with the server's variables and the commands above (setup 2f):
@@ -584,9 +591,12 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
    - it builds nothing: Railpack still installs the packages (the same install step as above),
      then `node --version` as the build; it starts `node scripts/cron-daily.mjs` at 04:00 UTC
      (`0 4 * * *`) and never restarts;
-   - optional, lighter: the service variable `RAILPACK_INSTALL_CMD=node --version` replaces that
-     install (`railpack plan` shows it; not built here, as there's no BuildKit on this Mac).
-     `scripts/cron-daily.mjs` imports nothing (it uses Node's own `fetch`), so it needs no packages;
+   - lighter: the service variable `RAILPACK_INSTALL_CMD` set to
+     `mkdir -p /app/node_modules && node --version` replaces that install, so nothing is installed.
+     `scripts/cron-daily.mjs` imports nothing (it uses Node's own `fetch`), so it needs no packages.
+     The folder must exist: Railpack's deploy step copies `/app/node_modules` into the image, and a
+     bare `node --version` failed the build there ("not found", setup 2h). With the folder made,
+     the build works;
    - its two variables, as listed above.
 
 ### 8. Vercel
@@ -726,6 +736,22 @@ Only now, with everything before it done:
    **Setup 2c** (from `6a934df`): the first archive reused the cached profiles, old groups and all
    (the same four findings); with those four deleted, the next one stopped at "No Accounts" (the
    Apple ID was no longer in Xcode → Settings → Accounts). Nothing was uploaded.
+
+   **Setup 2h** (11 Dec 2026), from release/1.0 at `b04cb46`, with Xcode signed in again: the web
+   bundle rebuilt first (`npm run build`, then `cap copy ios`; version 1.20261211.203145, the same
+   717 files as `https://ilov3u.love/app-bundle/latest.json`). Then
+   `node scripts/ios-archive.mjs ~/ilov3u-agent/build/setup2h`: ARCHIVE SUCCEEDED in 164 s, "ready
+   to upload, symbols included". Xcode's account made four new development profiles, each listing
+   only `group.love.ilov3u.app` (step 1's fix holds). Then the direct upload above: "Upload
+   succeeded", version 1.0, build 1, "Uploaded package is processing" (about 2 minutes).
+   - **No password was asked** for either. Both ran unattended in the terminal. The App Store
+     signing used Xcode's cloud-managed distribution certificate: this Mac's keychain holds no
+     Apple Distribution identity, and none was needed.
+   - Two warnings from the upload, neither blocking:
+     - the build uses the iOS 26.2 SDK; from April 2027 uploads need the iOS 27 SDK (Xcode 27);
+     - "Upload Symbols Failed" for `Ilov3uCore.framework`: the Rust core comes in prebuilt and
+       stripped, without a dSYM (`core/scripts/build-xcframework.sh`), so crash reports show its
+       frames as addresses. The app's and the extensions' dSYMs went up.
 
    Apple's crash reports then come symbolicated. Keep each archive anyway.
 2. **The review invite** (phase 6b). App Review needs two accounts that can pair. Before

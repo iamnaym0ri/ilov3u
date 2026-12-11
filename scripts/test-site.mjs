@@ -123,6 +123,11 @@ test("Railway's settings live on its services (setup 2g): no config file in the 
   }
   // The cron's start is a file here, and the signing Mac's dry run rebuilds a commit exactly as Railway does.
   assert.ok((await readdir(path.join(ROOT, "scripts"))).includes("cron-daily.mjs"));
+  // The cron installs nothing (setup 2h): it imports nothing, and Railpack's deploy step still copies
+  // /app/node_modules, so the install command makes the folder (a bare `node --version` failed).
+  assert.doesNotMatch(await readFile(path.join(ROOT, "scripts/cron-daily.mjs"), "utf8"), /^\s*import\b|\brequire\(|\bimport\(/m);
+  assert.match(deploy, /^\| `RAILPACK_INSTALL_CMD` \| `mkdir -p \/app\/node_modules && node --version`/m);
+  assert.match(deploy, /After renaming a service, re-check every `\$\{\{service\.VAR\}\}` reference to it/);
   assert.match(await readFile(path.join(ROOT, "scripts/sign-app-bundle.mjs"), "utf8"), /run\(npm, \["run", "build:deploy"\]/);
   // The health route answers without a database or a login.
   const { default: app } = await import("../server/app.js");
