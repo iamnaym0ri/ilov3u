@@ -1,0 +1,4 @@
+#!/bin/sh
+# The leak check on the commit message.
+command -v node >/dev/null 2>&1 || { echo "commit-msg: node not found; the leak check cannot run" >&2; exit 1; }
+exec node scripts/check-leaks.mjs --msg-file "$1"

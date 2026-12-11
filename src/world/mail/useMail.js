@@ -1,0 +1,217 @@
+// The data behind the app's notes & letters section (MailSection.jsx), the same on both phones.
+// Since phase 4a the notes, letters and jar notes are sealed items through the core: this reads
+// them from lib/coreItems.js (one query for the section, the tab bar, the badge and the widgets)
+// and shapes them as the screens always drew them (mailItems.js). Writing, changing, deleting,
+// reacting and opening go through the core too; the server only learns the item's id, author,
+// size and `visibleAt`, and for a jar note that it's a jar note.
+import { useMemo } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api.js";
+import { coreAvailable, defaultCore } from "../../lib/core.js";
+import { jarKey, useCoreItems, useRefreshItems } from "../../lib/coreItems.js";
+import { useOpenNote, useReactToNote } from "../../lib/notes.js";
+import { useSession } from "../../lib/session.js";
+import { readCard, signOf, useNames } from "../../lib/account.js";
+import { usePartnerClock } from "../../lib/session.js";
+import { surpriseTime } from "../../../shared/surprise.js";
+import { sendAtFor } from "../../../shared/quietHours.js";
+import { countLimits } from "../../../shared/limits.js";
+import { cleanFeelings } from "../../../shared/jar.js";
+import { FEELINGS } from "../../../shared/moods.js";
+import { jarNoteOf, localDay, mailOf } from "./mailItems.js";
+
+const PARTNER = "your partner";
+/** A signature as a name: "your partner" until one is set. */
+export const nameOf = (signature, fallback = PARTNER) => String(signature ?? "").replace(/\s*<3\s*$/, "").trim() || fallback;
+/** Letters announce themselves as items now; no note points at a letter any more. */
+export const letterIdOf = () => null;
+
+export const mascotKey = ["me", "mascot-letter"];
+export { jarKey };
+
+/** The mascot's own letter (app content, the same for everyone). */
+export function useMascotLetter() {
+  return useQuery({ queryKey: mascotKey, queryFn: () => api("/me/mascot-letter"), staleTime: Infinity });
+}
+
+/**
+ * Everything the section shows, in one shape on both phones: the letters and notes the partner
+ * sent (`letters`, `notes`), and the ones this person sent (`written`, `sent`, `upcoming`), each
+ * with the partner's marks (opened, reacted), which only the partner changes. `available` is
+ * false without the core (the website, for now).
+ */
+export function useMail() {
+  const session = useSession();
+  const items = useCoreItems();
+  // How each of them signs: their sealed profile items (phase 4c).
+  const names = useNames();
+  const mascot = useMascotLetter();
+  const view = useMemo(() => mailOf(items.data ?? []), [items.data]);
+  const limits = useMemo(() => countLimits(items.data ?? []), [items.data]);
+  return {
+    available: items.available,
+    pending: !session.data || (items.available && items.isPending),
+    fetching: items.isFetching,
+    error: items.isError,
+    refetch: () => Promise.all([items.refetch(), names.refetch()]),
+    signature: nameOf(names.signature),
+    mySignature: nameOf(names.mySignature, "you"),
+    letters: view.letters,
+    written: view.written,
+    mascot: mascot.data?.mascot ?? null,
+    notes: view.notes,
+    announcements: [],
+    sent: view.sent,
+    upcoming: view.upcoming,
+    jarWritten: view.jarWritten,
+    unread: view.unread,
+    limits,
+  };
+}
+
+/** Opening a letter to me: an opened mark (the writer sees it was read). */
+export const useOpenLetter = useOpenNote;
+/** A heart or emoji on a letter to me. */
+export const useReactToLetter = useReactToNote;
+
+// ---------- the jar (this person's own, filled by their partner) ----------
+
+/**
+ * This person's jar at a glance: `{ total, fresh, pulled, daily, last, next }`, `next` being the
+ * note a pull would bring (`{ note, fresh, revisited }`, drawn ahead so a tap shows it at once).
+ * One cache entry for the tab bar's badge, home's glance and the section; worked out on the phone
+ * from the core's items (the draw happens here, never on the server).
+ */
+export function useJarSummary({ enabled = true, feeling = null, energy = 2 } = {}) {
+  const items = useCoreItems({ enabled });
+  const signature = nameOf(useNames().signature);
+  return useQuery({
+    queryKey: [...jarKey, items.dataUpdatedAt, feeling, energy, signature],
+    enabled: enabled && items.available && items.isSuccess,
+    meta: { persist: false },
+    queryFn: async () => {
+      const core = defaultCore();
+      const [summary, peek] = await Promise.all([core.jarSummary(localDay()), core.jarPeek({ feeling, energy })]);
+      const item = peek && (items.data ?? []).find((i) => i.id === peek.noteId);
+      return { ...summary, next: item ? { note: jarNoteOf(item, signature), fresh: peek.fresh, revisited: peek.revisited } : null };
+    },
+    placeholderData: (previous) => previous,
+    staleTime: Infinity,
+  });
+}
+
+// ---------- writing ----------
+
+/** After sending or changing something: what this person sees of it, from the core again. */
+export const useRefreshMail = useRefreshItems;
+
+const at = (iso) => (iso ? new Date(iso) : null);
+
+/**
+ * A little note: now, at a time, or "surprise me": a moment in the space's notification hours in the
+ * partner's zone, picked on this phone (phase 4c, shared/surprise.js). A timed one is moved past the
+ * partner's quiet hours here too (phase 5a, shared/quietHours.js): the server never moves a time,
+ * and never knows it's a surprise. Resolves with `{ note: { id, sendAt } }`.
+ */
+export function useSendNote() {
+  const refresh = useRefreshItems();
+  const clock = usePartnerClock();
+  return useMutation({
+    mutationFn: async ({ kind = "note", title, body, when = { mode: "now" } }) => {
+      const picked = when.mode === "at" ? at(when.at) : when.mode === "surprise" ? surpriseTime(clock.hours, new Date(), Math.random, clock.tz) : null;
+      const sendAt = sendAtFor(picked, clock);
+      const id = await defaultCore().send("note", { kind, title, text: body }, sendAt ? { visibleAt: sendAt } : {});
+      return { note: { id, sendAt: (sendAt ?? new Date()).toISOString() } };
+    },
+    onSuccess: refresh,
+  });
+}
+
+/** Deletes one of this person's notes (on its way, or read): for both, from the server too. */
+export function useCancelNote() {
+  const refresh = useRefreshItems();
+  return useMutation({ mutationFn: (id) => defaultCore().delete(id), onSuccess: refresh });
+}
+export const useDeleteNote = useCancelNote;
+
+/** The letters this person wrote, with their whole words (for changing one). */
+export function useMyLetters(enabled = true) {
+  const items = useCoreItems({ enabled });
+  const data = useMemo(() => (items.data ? mailOf(items.data).written : undefined), [items.data]);
+  return { ...items, data };
+}
+
+/**
+ * Seals a new letter (or changes one): `unlockAt` keeps it sealed until then (MailWrite: 00:00 on its
+ * day in the receiver's zone). It carries how its writer signs, inside the sealed body (phase 4c).
+ */
+export function useSaveLetter() {
+  const refresh = useRefreshItems();
+  return useMutation({
+    mutationFn: async ({ id, kind, title, body, openWhen = null, paper = null, unlockAt = null, signature = signOf(readCard()) }) => {
+      const content = { kind, title, text: body, ...(openWhen ? { openWhen } : {}), ...(paper ? { paper } : {}), ...(signature ? { signature: String(signature).slice(0, 40) } : {}) };
+      const visibleAt = unlockAt && Date.parse(unlockAt) > Date.now() ? new Date(unlockAt) : null;
+      if (id) {
+        // A date taken away (or already past) opens it now.
+        await defaultCore().edit(id, content, { visibleAt: visibleAt ?? 0 });
+        return { id };
+      }
+      return { id: await defaultCore().send("letter", content, visibleAt ? { visibleAt } : {}) };
+    },
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteLetter() {
+  const refresh = useRefreshItems();
+  return useMutation({ mutationFn: (id) => defaultCore().delete(id), onSuccess: refresh });
+}
+
+/**
+ * The notes this person put in their partner's jar, with how each went (never the jar itself):
+ * `{ notes, counts, feelings }`.
+ */
+export function useJarNotes(enabled = true) {
+  const items = useCoreItems({ enabled });
+  const data = useMemo(() => {
+    if (!items.data) return undefined;
+    const notes = mailOf(items.data).jarWritten;
+    const count = (status) => notes.filter((n) => n.status === status).length;
+    return {
+      notes,
+      counts: { total: notes.length, waiting: count("waiting"), inJar: count("in_jar"), read: count("read") },
+      feelings: FEELINGS.map(({ key, label, emoji }) => ({ key, label, emoji })),
+    };
+  }, [items.data]);
+  return { ...items, data };
+}
+
+/** Filling the partner's jar: add (it joins at their next 08:00), change, skip the wait, take out. */
+export function useJarEdit() {
+  const session = useSession();
+  const refresh = useRefreshItems();
+  const partnerId = session.data?.partner?.id ?? null;
+  const add = useMutation({
+    mutationFn: async ({ text, feelings = [] }) => {
+      if (!partnerId) throw Object.assign(new Error("Your partner's jar opens once you're paired."), { code: "no_partner" });
+      const { releaseAt } = await api("/release/jar");
+      const id = await defaultCore().send("jar", { jar: partnerId, text, feelings: cleanFeelings(feelings) }, { visibleAt: new Date(releaseAt) });
+      return { id, releaseAt };
+    },
+    onSuccess: refresh,
+  });
+  const change = useMutation({
+    mutationFn: async ({ id, text, feelings, releaseNow = false }) => {
+      const item = await defaultCore().open(id);
+      const before = item?.body ?? {};
+      const content = { jar: before.jar ?? partnerId, text: text ?? before.text ?? "", feelings: cleanFeelings(feelings ?? before.feelings) };
+      await defaultCore().edit(id, content, releaseNow ? { visibleAt: 0 } : {});
+      return { id, told: releaseNow ? {} : undefined };
+    },
+    onSuccess: refresh,
+  });
+  const remove = useMutation({ mutationFn: (id) => defaultCore().delete(id), onSuccess: refresh });
+  return { add, change, remove };
+}
+
+export { coreAvailable };

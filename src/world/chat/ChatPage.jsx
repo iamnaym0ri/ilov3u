@@ -1,0 +1,767 @@
+// The chat. A header with their name and the activity dot (memories and design on the
+// right), the conversation, and the composer riding on the keyboard. Messages arrive smoothly:
+// what partner A sends rises into place at once (it's sent in the background), what arrives eases in,
+// and the rest of the conversation glides up to make room; a deleted message folds away and the
+// ones around it close the gap.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { MessageScroller, useMessageScroller } from "@shadcn/react/message-scroller";
+import {
+  canRetry,
+  chatAvailable,
+  flatten,
+  newClientId,
+  updateMessage,
+  useChatLive,
+  useChatMessages,
+  useDeleteMessage,
+  useDiscardMessage,
+  useEditMessage,
+  useHideMessage,
+  useMarkRead,
+  useNamedSignals,
+  useReact,
+  useSaveMemory,
+  useSavedMessages,
+  useSendMessage,
+  openOnceMessage,
+} from "../../lib/chat.js";
+import { withQuotes } from "../../lib/chatItems.js";
+import { useChatPrefs } from "../../lib/chatLook.js";
+import { playChatSound } from "./theme/sounds.js";
+import { usePartnerClock } from "../../lib/session.js";
+import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
+import PageLoader from "../../shared/PageLoader.jsx";
+import { useNamesById } from "../../lib/account.js";
+import Composer from "./Composer.jsx";
+import ChatLook from "./ChatLook.jsx";
+import { HoldMenu } from "./HoldMenu.jsx";
+import { useKeyboardLift } from "./keyboard.js";
+import { HEART, Message, isHeart } from "./Message.jsx";
+import { openViewer } from "./viewer.js";
+import { useChatRoom } from "./lock/useChatRoom.jsx";
+import { WALLPAPERS } from "./wallpapers.js";
+import { ChatIcon } from "./parts.jsx";
+import { TypingIndicator } from "./theme/Typing.jsx";
+import { dayKey, dayLabel } from "./when.js";
+import { savePhotos } from "./savePhotos.js";
+import { firstEmoji, quickReactions } from "./reactions.js";
+import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
+import "./Chat.css";
+
+const GROUP_GAP_MS = 5 * 60 * 1000;
+const LEAVE_MS = 240;
+const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Slide the chat to the left and every message's time shows beside it (like
+// Instagram): it follows the finger up to REVEAL_MAX, a little past it with resistance, and springs
+// back when let go. Swiping a single message to the right replies (Message.jsx).
+const REVEAL_MAX = 62;
+const keyOf = (message) => message.clientId ?? message.id;
+
+/** Where each message row is on screen right now (for gliding the others when one leaves). */
+function snapshot(root) {
+  const rects = new Map();
+  root?.querySelectorAll(".msg[data-id]").forEach((node) => {
+    const rect = node.getBoundingClientRect();
+    if (rect.bottom > -200 && rect.top < window.innerHeight + 200) rects.set(node.dataset.id, rect.top);
+  });
+  return rects;
+}
+function glide(root, before, { skip } = {}) {
+  if (!root || reducedMotion()) return;
+  root.querySelectorAll(".msg[data-id]").forEach((node) => {
+    if (skip?.has(node.dataset.id)) return;
+    const was = before.get(node.dataset.id);
+    if (was === undefined) return;
+    const delta = was - node.getBoundingClientRect().top;
+    if (Math.abs(delta) < 0.5) return;
+    node.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], { duration: 300, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" });
+  });
+}
+
+function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef }) {
+  const { scrollToMessage, scrollToEnd } = useMessageScroller();
+  jumpRef.current = scrollToMessage;
+  const content = useRef(null);
+
+  // Slide left anywhere in the conversation: the messages move over together (one CSS variable,
+  // --reveal, so a frame is one style write) and their times come in from the right edge.
+  useEffect(() => {
+    const node = content.current;
+    if (!node) return undefined;
+    let g = null;
+    let frame = 0;
+    let swallowUntil = 0;
+    let returning = 0;
+    const set = (px) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => node.style.setProperty("--reveal", px.toFixed(1)));
+    };
+    const end = (event) => {
+      if (!g || (event && g.id !== event.pointerId)) return;
+      const was = g.mode;
+      g = null;
+      if (was !== "times") return;
+      swallowUntil = performance.now() + 350;
+      // Springs back (Chat.css [data-returning]); at rest the messages carry no translate at all.
+      node.dataset.returning = "";
+      delete node.dataset.revealing;
+      set(0);
+      clearTimeout(returning);
+      returning = setTimeout(() => delete node.dataset.returning, 600);
+    };
+    const down = (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (g) end();
+      g = { id: event.pointerId, x0: event.clientX, y0: event.clientY, mode: null };
+    };
+    const move = (event) => {
+      if (!g || g.id !== event.pointerId) return;
+      const dx = event.clientX - g.x0;
+      const dy = event.clientY - g.y0;
+      if (!g.mode) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          g.mode = "times";
+          clearTimeout(returning);
+          delete node.dataset.returning;
+          node.dataset.revealing = "";
+          try {
+            node.setPointerCapture(event.pointerId);
+          } catch {
+            // Capture is a nicety: without it the slide still follows the finger.
+          }
+        } else {
+          g.mode = "other";
+          return;
+        }
+      }
+      if (g.mode !== "times") return;
+      const pull = Math.max(0, -dx);
+      set(pull <= REVEAL_MAX ? pull : REVEAL_MAX + (pull - REVEAL_MAX) * 0.18);
+    };
+    // A slide never also counts as a tap on whatever it started on.
+    const click = (event) => {
+      if (performance.now() > swallowUntil) return;
+      event.stopPropagation();
+      event.preventDefault();
+    };
+    node.addEventListener("pointerdown", down);
+    node.addEventListener("pointermove", move);
+    node.addEventListener("pointerup", end);
+    node.addEventListener("pointercancel", end);
+    node.addEventListener("click", click, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(returning);
+      node.removeEventListener("pointerdown", down);
+      node.removeEventListener("pointermove", move);
+      node.removeEventListener("pointerup", end);
+      node.removeEventListener("pointercancel", end);
+      node.removeEventListener("click", click, true);
+    };
+  }, []);
+
+  // Messages that just went (deleted here or on the other phone) stay a moment to fold away.
+  const [ghosts, setGhosts] = useState(() => new Map());
+  const shownBefore = useRef(new Map());
+  const pendingGlide = useRef(null);
+  const isGone = (m) => m.kind === "deleted" || m.leaving;
+  useLayoutEffect(() => {
+    const now = new Map(list.map((m) => [m.id, m]));
+    const newlyGone = [...shownBefore.current.values()].filter((m) => now.has(m.id) && isGone(now.get(m.id)) && !ghosts.has(m.id));
+    shownBefore.current = new Map(list.filter((m) => !isGone(m)).map((m) => [m.id, m]));
+    if (!newlyGone.length) return;
+    setGhosts((current) => {
+      const next = new Map(current);
+      newlyGone.forEach((m) => next.set(m.id, m));
+      return next;
+    });
+    setTimeout(() => {
+      pendingGlide.current = snapshot(content.current);
+      setGhosts((current) => {
+        const next = new Map(current);
+        newlyGone.forEach((m) => next.delete(m.id));
+        return next;
+      });
+    }, reducedMotion() ? 0 : LEAVE_MS);
+  }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const before = pendingGlide.current;
+    if (!before) return;
+    pendingGlide.current = null;
+    // Measured once the scroller has settled its own position (still before the frame is drawn).
+    requestAnimationFrame(() => glide(content.current, before));
+  }, [ghosts]);
+
+  const visible = useMemo(() => list.filter((m) => !isGone(m) || ghosts.has(m.id)).map((m) => (isGone(m) ? { ...ghosts.get(m.id), leaving: true } : m)), [list, ghosts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // New messages at the end ease in; the conversation glides up to make room (transform only).
+  const known = useRef(null);
+  const newestAt = useRef("");
+  const arriving = useRef(new Set());
+  if (known.current === null) {
+    known.current = new Set(visible.map(keyOf));
+    newestAt.current = visible.at(-1)?.createdAt ?? "";
+  } else {
+    for (const m of visible) {
+      const key = keyOf(m);
+      if (!known.current.has(key) && m.createdAt >= newestAt.current) arriving.current.add(key);
+    }
+  }
+  const lastKey = visible.length ? keyOf(visible.at(-1)) : null;
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    const fresh = [...arriving.current].filter((key) => !known.current.has(key));
+    for (const m of visible) known.current.add(keyOf(m));
+    newestAt.current = visible.reduce((latest, m) => (m.createdAt > latest ? m.createdAt : latest), newestAt.current);
+    if (!fresh.length || !node) return;
+    const freshIds = new Set(visible.filter((m) => fresh.includes(keyOf(m))).map((m) => m.id));
+    const mineSent = visible.some((m) => freshIds.has(m.id) && m.sender === me);
+    // Was partner A reading at the bottom before these arrived? (Their own height doesn't count.)
+    let freshHeight = 0;
+    content.current?.querySelectorAll(".msg[data-id]").forEach((row) => freshIds.has(row.dataset.id) && (freshHeight += row.parentElement?.offsetHeight ?? row.offsetHeight));
+    const wasAtBottom = node.scrollHeight - freshHeight - node.scrollTop - node.clientHeight < 24;
+    const top = node.scrollTop;
+    // The scroller follows the bottom right after this (before the screen is drawn); measure how far it moved.
+    requestAnimationFrame(() => {
+      const delta = node.scrollTop - top;
+      const away = node.scrollHeight - node.scrollTop - node.clientHeight > 4;
+      // Something partner A just sent always comes into view, and so does what arrives while partner A is at the bottom.
+      if (away && (mineSent || wasAtBottom)) {
+        scrollToEnd({ behavior: reducedMotion() ? "auto" : "smooth" });
+        return;
+      }
+      if (delta <= 0 || reducedMotion()) return;
+      const skip = freshIds;
+      content.current?.querySelectorAll(".msg[data-id]").forEach((row) => {
+        if (skip.has(row.dataset.id)) return;
+        const rect = row.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+        row.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], { duration: 320, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" });
+      });
+    });
+    setTimeout(() => fresh.forEach((key) => arriving.current.delete(key)), 600);
+  }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const myLast = [...visible].reverse().find((m) => m.sender === me && m.kind !== "tap" && !m.leaving)?.id;
+  // Signals already answered from this phone's side: each is answered once.
+  const answered = useMemo(() => new Set(list.filter((m) => m.kind === "tap" && m.sender === me && m.answering).map((m) => m.answering)), [list, me]);
+  // Older pages come as partner A nears the top (not while the list is still settling at the bottom on open).
+  const openedAt = useRef(performance.now());
+  const onScroll = (event) => {
+    if (performance.now() - openedAt.current < 900) return;
+    if (hasOlder && !loadingOlder && event.currentTarget.scrollTop < 400) onOlder();
+  };
+  return (
+    <MessageScroller.Root className="chat__scroller">
+      <MessageScroller.Viewport ref={viewport} className="chat__viewport" preserveScrollOnPrepend aria-label="Messages" onScroll={onScroll}>
+        {/* Outside the message list itself: the scroller keeps partner A's place when older pages arrive by
+            watching the list's first message, so nothing else may sit first in it. */}
+        {hasOlder ? (
+          <p className="chat__older" role="status">
+            {loadingOlder ? "finding older messages…" : ""}
+          </p>
+        ) : (
+          visible.length > 0 && <p className="chat__beginning">the very beginning of your chat ♡</p>
+        )}
+        <MessageScroller.Content ref={content} className="chat__content">
+          {visible.length === 0 && <p className="chat__empty">say hi ♡ everything you two send stays right here.</p>}
+          {visible.map((message, i) => {
+            const previous = visible[i - 1];
+            const next = visible[i + 1];
+            const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+            const joins = (a, b) => a && b && a.sender === b.sender && a.kind !== "tap" && b.kind !== "tap" && Math.abs(Date.parse(b.createdAt) - Date.parse(a.createdAt)) <= GROUP_GAP_MS && dayKey(a.createdAt) === dayKey(b.createdAt);
+            const key = keyOf(message);
+            return (
+              <MessageScroller.Item key={key} messageId={message.id}>
+                {newDay && (
+                  <p className="chat__day">
+                    <span>{dayLabel(message.createdAt)}</span>
+                  </p>
+                )}
+                <Message
+                  message={message}
+                  me={me}
+                  names={names}
+                  first={!joins(previous, message) || newDay}
+                  last={!joins(message, next)}
+                  showStatus={message.id === myLast}
+                  readByThem={Boolean(reads?.[other] && reads[other] >= message.createdAt)}
+                  arrive={arriving.current.has(key) ? (message.sender === me ? "mine" : "theirs") : null}
+                  flash={flashId === message.id}
+                  leaving={Boolean(message.leaving)}
+                  canRetry={message.failed ? canRetry(message) : false}
+                  actions={actions}
+                  design={message.sender === me ? designs.mine : designs.theirs}
+                  quoteDesign={message.replyTo?.sender ? (message.replyTo.sender === me ? designs.mine : designs.theirs) : undefined}
+                  responding={respondId === message.id}
+                  answered={message.kind === "tap" && answered.has(message.id)}
+                  saved={Boolean(saved?.has(message.id))}
+                />
+              </MessageScroller.Item>
+            );
+          })}
+          {typing && (
+            <div className="typing-row">
+              <TypingIndicator style={typingStyle} name={names[other]} />
+            </div>
+          )}
+        </MessageScroller.Content>
+      </MessageScroller.Viewport>
+      <MessageScroller.Button className="chat__jump" direction="end" aria-label="Jump to the newest message">
+        <ChatIcon name="down" />
+      </MessageScroller.Button>
+    </MessageScroller.Root>
+  );
+}
+
+/** Their name and whether they're here right now; memories and the design sheet on the right. */
+// How long a check-in counts as "here", and the hours that count as night where they are.
+const ACTIVE_MS = 150_000;
+const hourIn = (tz, now) => {
+  try {
+    return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(now));
+  } catch {
+    return null;
+  }
+};
+
+/** "typing", "active" (green), "sleep" (amber crescent: away, and it's night where they are) or "inactive" (grey). */
+export function presenceState({ online, typing, seenAt, tz, now = Date.now() }) {
+  if (typing) return "typing";
+  if (online || (seenAt && now - Date.parse(seenAt) < ACTIVE_MS)) return "active";
+  const hour = tz ? hourIn(tz, now) : null;
+  if (hour !== null && (hour >= 23 || hour < 7)) return "sleep";
+  return "inactive";
+}
+
+const STATE_WORDS = { typing: "typing…", active: "active", sleep: "sleep", inactive: "inactive" };
+
+function ChatHeader({ name, online, typing, app, onOpenDesign }) {
+  // Here now is Ably presence on the app's one live connection (lib/live.js); night is their own
+  // clock, from the space data (lib/session.js usePartnerClock). No check-ins are kept anywhere.
+  const { tz } = usePartnerClock();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(tick);
+  }, []);
+  const state = presenceState({ online, typing, tz, now });
+  return (
+    <header className="chat__head">
+      {!app && (
+        <Link className="chat__icon-button" to="/world#letters-hub" aria-label="Back to letters & notes">
+          <ChatIcon name="back" />
+        </Link>
+      )}
+      <h1 className="chat__who">
+        <span className="chat__name">{name}</span>
+        <span className="chat__status" data-state={state} role="status">
+          {state === "sleep" ? (
+            <svg className="chat__moon" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M8.6 1.2a5 5 0 1 0 2.2 7.9A4.2 4.2 0 0 1 8.6 1.2Z" />
+            </svg>
+          ) : (
+            <i className="chat__dot" aria-hidden="true" />
+          )}
+          <span className="chat__state">{STATE_WORDS[state]}</span>
+        </span>
+      </h1>
+      <div className="chat__actions">
+        <Link className="chat__memories" to="/world/memories" aria-label="Our memories">
+          <ChatIcon name="memories" size={18} />
+          <span>memories</span>
+        </Link>
+        <button type="button" className="chat__icon-button" aria-label="Chat design" onClick={onOpenDesign}>
+          <ChatIcon name="palette" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+export default function ChatPage() {
+  const queryClient = useQueryClient();
+  const messages = useChatMessages();
+  const first = messages.data?.pages?.[0];
+  const me = first?.me;
+  // The other person's user id (null until they join).
+  const other = first?.partner ?? null;
+  const names = useNamesById(null, { myId: me, partnerId: other });
+  const prefs = useChatPrefs().data;
+  const room = useChatRoom(prefs); // chat-room: its look and the Face ID lock (lock/useChatRoom.jsx)
+  const list = useMemo(() => withQuotes(flatten(messages.data)), [messages.data]);
+  const theirNewest = useMemo(() => list.filter((m) => m.sender !== me && !m.pending).at(-1)?.id ?? null, [list, me]);
+  const live = useChatLive({ me, enabled: Boolean(first), theirNewest });
+  // A new message from them, while the chat is open, makes this person's chosen sound (phase 5b).
+  const heard = useRef(null);
+  useEffect(() => {
+    if (!theirNewest) return;
+    if (heard.current && heard.current !== theirNewest) playChatSound(prefs?.sound ?? "default");
+    heard.current = theirNewest;
+  }, [theirNewest]); // eslint-disable-line react-hooks/exhaustive-deps
+  const named = useNamedSignals({ enabled: Boolean(first) }).data;
+  const send = useSendMessage(me);
+  const edit = useEditMessage();
+  const remove = useDeleteMessage();
+  const hide = useHideMessage();
+  const discard = useDiscardMessage();
+  const react = useReact();
+  const saveMemory = useSaveMemory();
+  const savedIds = useSavedMessages({ enabled: Boolean(first) }).data;
+  const [replyTo, setReplyTo] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [held, setHeld] = useState(null);
+  const [designOpen, setDesignOpen] = useState(false);
+  const [toast, setToast] = useState("");
+  const [flashId, setFlashId] = useState(null);
+  // "Reply with…" on a signal's notification opens the chat with that signal's choices open
+  // (?respond=<id>), whether the chat was already open or not.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [respondId, setRespondId] = useState(null);
+  const respondShown = useRef(false);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("respond");
+    if (!id) return;
+    respondShown.current = false;
+    setRespondId(id);
+  }, [location.search]);
+  const shell = useRef(null);
+  const viewport = useRef(null);
+  const field = useRef(null);
+  const jumpRef = useRef(null);
+  const app = isAppShell();
+  useKeyboardLift({ shell, viewport, enabled: app && !messages.isPending });
+
+  // The website: the chat fills exactly the space under the site's top bar, like an app screen: the
+  // page itself never scrolls, only the messages do.
+  useLayoutEffect(() => {
+    if (app) return undefined;
+    const place = () => {
+      const bar = document.querySelector(".world-mast")?.getBoundingClientRect().bottom ?? 80;
+      shell.current?.style.setProperty("--chat-top", `${Math.max(0, Math.round(bar))}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+    };
+  });
+  // The app: a full screen from the status bar down. In Safari (and the Simulator) the keyboard
+  // covers the page, so the chat follows what's actually visible; in the app the keyboard plugin
+  // leaves the page alone and keyboard.js lifts the composer instead.
+  useLayoutEffect(() => {
+    const node = shell.current;
+    const view = window.visualViewport;
+    if (!app || !node) return undefined;
+    const place = () => {
+      node.style.setProperty("--chat-vv-h", `${Math.round(view ? view.height : window.innerHeight)}px`);
+      node.style.setProperty("--chat-vv-top", `${Math.round(view ? Math.max(0, view.offsetTop) : 0)}px`);
+    };
+    place();
+    view?.addEventListener("resize", place);
+    view?.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      view?.removeEventListener("resize", place);
+      view?.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [app, messages.isPending]);
+  useMarkRead({ data: messages.data, me, enabled: Boolean(first) });
+
+  useEffect(() => {
+    document.title = "messages ♡";
+    document.body.dataset.page = "chat";
+    return () => {
+      delete document.body.dataset.page;
+    };
+  }, []);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(""), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  // A send that was cut off (the app closed mid-send) shows as not sent, with "try again".
+  useEffect(() => {
+    if (!first) return;
+    const inFlight = new Set(
+      queryClient
+        .getMutationCache()
+        .findAll({ status: "pending" })
+        .map((mutation) => mutation.state.variables?.clientId)
+        .filter(Boolean),
+    );
+    flatten(messages.data)
+      .filter((m) => m.pending && !m.failed && !inFlight.has(m.clientId))
+      .forEach((m) => updateMessage(queryClient, m.id, (current) => ({ ...current, failed: true, failure: "failed" })));
+  }, [Boolean(first)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const say = useCallback((words) => setToast(words), []);
+  const doSend = useCallback(
+    (message) => {
+      haptic("light");
+      setReplyTo(null);
+      // Resolves once it's posted (or has failed), so a composer can keep several sends in order.
+      return send.mutateAsync(message).catch(() => {});
+    },
+    [send, say],
+  );
+
+  // One stable set of actions for every message (so a message re-renders only when it changes).
+  // Opened from a signal's notification ("Reply with…"): bring that signal into view once it's loaded.
+  useEffect(() => {
+    if (!respondId || respondShown.current || !list.some((m) => m.id === respondId)) return;
+    respondShown.current = true;
+    requestAnimationFrame(() => jumpRef.current?.(respondId, { align: "center", behavior: "auto" }));
+    // Tidy the address (through the router, so a second "Reply with…" is still noticed).
+    const params = new URLSearchParams(location.search);
+    params.delete("respond");
+    navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
+  }, [respondId, list]); // eslint-disable-line react-hooks/exhaustive-deps
+  const latest = useRef({});
+  latest.current = { list, me, send, messages, react, queryClient, named };
+  const actions = useMemo(
+    () => ({
+      hold: (message, element) => {
+        document.activeElement?.blur?.();
+        setHeld({ message, element });
+      },
+      reply: (message) => {
+        haptic("light");
+        setEditing(null);
+        setReplyTo(message);
+      },
+      jump: async (id) => {
+        let found = latest.current.list.some((m) => m.id === id);
+        // The original may be further back than what's loaded: fetch older pages until it's there.
+        for (let tries = 0; !found && tries < 8 && latest.current.messages.hasNextPage; tries++) {
+          const result = await latest.current.messages.fetchNextPage();
+          found = flatten(result.data).some((m) => m.id === id);
+        }
+        if (!found) return say("that one is too far back to find ♡");
+        requestAnimationFrame(() => {
+          jumpRef.current?.(id, { align: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+          setFlashId(id);
+          setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1600);
+        });
+      },
+      // A view-once photo or video sent to me: shown once, full screen, then gone.
+      openOnce: (message) => {
+        const { queryClient: client } = latest.current;
+        if (!message?.id || message.openedAt) return;
+        haptic("light");
+        openOnceMessage(client, message, (slides) => new Promise((resolve) => openViewer(slides, 0, { once: true, onClose: resolve }).catch(resolve))).catch(() =>
+          say("that couldn’t open just now ♡ try again in a moment"),
+        );
+      },
+      open: (slides, index) => {
+        if (!slides[index]?.src && !slides[index]?.poster) return;
+        openViewer(
+          slides.filter((s) => s.src || s.poster),
+          slides.slice(0, index).filter((s) => s.src || s.poster).length,
+        ).catch(() => say("that couldn’t open just now"));
+      },
+      // Double-tap a message: a red heart, or taking it back if it's already yours.
+      heart: (message) => {
+        const { me: mine } = latest.current;
+        if (!message?.id) return;
+        const on = !isHeart(message.reactions?.[mine]);
+        if (on) haptic("light");
+        latest.current.react.mutate({ id: message.id, emoji: on ? HEART : null, me: mine });
+      },
+      // Answering a signal: "send one back ♡" sends the same one ("partner B hugged you back"); "reply
+      // with…" another ("partner B responded with a long hug"). `answers` is the key of theirs.
+      tapBack: (key, answers = key, answering = null) => {
+        haptic("success");
+        setRespondId(null);
+        // A signal they named themselves carries its words inside the item.
+        const own = latest.current.named?.find((s) => s.id === key);
+        latest.current.send.mutate({ clientId: newClientId(), kind: "tap", body: key, answers, ...(answering ? { answering } : {}), ...(own ? { signal: { name: own.name, emoji: own.emoji, sound: own.sound } } : {}) });
+      },
+      closeRespond: () => setRespondId(null),
+      retry: (message) =>
+        latest.current.send.mutate({
+          clientId: message.clientId,
+          kind: message.kind,
+          body: message.body,
+          media: message.media,
+          replyTo: message.replyTo,
+          ...(message.signal ? { signal: message.signal } : {}),
+          ...(message.spoiler ? { spoiler: true } : {}),
+          ...(message.spoilerCaption ? { spoilerCaption: true } : {}),
+          ...(message.once ? { once: true } : {}),
+          ...(message.answers ? { answers: message.answers, answering: message.answering } : {}),
+        }),
+      discard: (message) => discard(message),
+    }),
+    [discard, say],
+  );
+
+  /**
+   * "+" in the hold menu: Apple's own emoji keyboard, for reacting with any emoji. App build 6 opens
+   * it straight away (AppChatPlugin pickEmoji); elsewhere the hold menu's hidden field takes the
+   * keyboard (focused in the same tap, as iOS requires) and its emoji key is one tap away.
+   */
+  const pickEmoji = (field) => {
+    if (canPickEmoji()) return nativePickEmoji();
+    return new Promise((resolve) => {
+      if (!field) return resolve(null);
+      let done = false;
+      const finish = (emoji) => {
+        if (done) return;
+        done = true;
+        field.removeEventListener("input", onInput);
+        field.removeEventListener("blur", onBlur);
+        field.value = "";
+        field.blur();
+        resolve(emoji);
+      };
+      const onInput = () => {
+        const emoji = firstEmoji(field.value);
+        if (emoji) finish(emoji);
+        else field.value = "";
+      };
+      const onBlur = () => setTimeout(() => finish(null), 150);
+      field.addEventListener("input", onInput);
+      field.addEventListener("blur", onBlur);
+      field.value = "";
+      field.focus({ preventScroll: true });
+    });
+  };
+
+  if (!chatAvailable())
+    return (
+      <div className="note-slip" role="status">
+        <p>Your messages are sealed on your phones: open them in the ilov3u app ♡</p>
+      </div>
+    );
+  if (messages.isPending) return <PageLoader />;
+  if (messages.isError)
+    return (
+      <div className="note-slip" role="alert">
+        <p>Your messages couldn’t load.</p>
+        <button className="text-link" onClick={() => messages.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+
+  const background = room.look["data-background"];
+
+  return (
+    <div ref={shell} className="chat" data-app={app || undefined} {...room.look} data-locked={room.screen ? "" : undefined}>
+      {room.screen}
+      <div className="chat__backdrop" aria-hidden="true" />
+      <ChatHeader name={names[other]} online={live.online} typing={live.typing} app={app} onOpenDesign={() => setDesignOpen(true)} />
+      <MessageScroller.Provider autoScroll defaultScrollPosition="end">
+        <Thread
+          list={list}
+          me={me}
+          other={other}
+          names={names}
+          reads={first?.reads}
+          typing={live.typing}
+          typingStyle={room.theirTyping}
+          designs={room.designs}
+          hasOlder={messages.hasNextPage}
+          loadingOlder={messages.isFetchingNextPage}
+          onOlder={() => messages.fetchNextPage()}
+          actions={actions}
+          flashId={flashId}
+          respondId={respondId}
+          saved={savedIds}
+          viewport={viewport}
+          jumpRef={jumpRef}
+        />
+      </MessageScroller.Provider>
+      {WALLPAPERS[background] && <p className="chat__credit">{WALLPAPERS[background].credit}</p>}
+      <Composer
+        names={names}
+        me={me}
+        fieldRef={field}
+        replyTo={replyTo}
+        editing={editing}
+        onCancelReply={() => setReplyTo(null)}
+        designs={room.designs}
+        onCancelEdit={() => setEditing(null)}
+        onSend={doSend}
+        onEdit={(message, body) => {
+          setEditing(null);
+          haptic("light");
+          edit.mutate({ message, body }, { onError: () => say("that edit didn’t save") });
+        }}
+        notifyTyping={live.notifyTyping}
+        named={named}
+      />
+      {toast && (
+        <p className="chat__toast" role="status">
+          {toast}
+        </p>
+      )}
+      {held &&
+        // On <body>, above the tab bar, in a layer that carries the chat's look (theme, bubbles).
+        createPortal(
+          <div className="chat chat--layer" {...room.look}>
+            <HoldMenu
+          held={held}
+          me={me}
+          reactions={quickReactions(list, me, held.message.reactions?.[me])}
+          saved={Boolean(savedIds?.has(held.message.id))}
+          onPickEmoji={pickEmoji}
+          onClose={() => setHeld(null)}
+          onReact={(emoji) => {
+            haptic("light");
+            react.mutate({ id: held.message.id, emoji, me });
+          }}
+          onReply={() => actions.reply(held.message)}
+          onEdit={() => {
+            setReplyTo(null);
+            setEditing(held.message);
+          }}
+          onCopy={() =>
+            navigator.clipboard
+              ?.writeText(held.message.body)
+              .then(() => say("copied ♡"))
+              .catch(() => {})
+          }
+          onSavePhotos={() => {
+            const message = held.message;
+            savePhotos(message).then(
+              (count) => (haptic("success"), say(!isNativeApp() ? "saved ♡" : count > 1 ? `saved ${count} to your photos ♡` : "saved to your photos ♡")),
+              (error) =>
+                error?.code === "cancelled" ? null : say(error?.code === "denied" ? "turn on Photos for ilov3u.love in Settings to save ♡" : "that couldn’t be saved just now"),
+            );
+          }}
+          onHide={() => {
+            const message = held.message;
+            haptic("light");
+            hide.mutate(message, { onSuccess: () => say("hidden on your phones ♡"), onError: () => say("that couldn’t be hidden just now") });
+          }}
+          onSave={() =>
+            saveMemory.mutate(
+              { kind: "message", sourceId: held.message.id },
+              { onSuccess: () => (haptic("success"), say("saved to our memories ✿")), onError: () => say("that couldn’t be saved") },
+            )
+          }
+          onDelete={() => {
+            const message = held.message;
+            if (message.pending || message.failed || String(message.id).startsWith("pending-")) return discard(message);
+            haptic("warning");
+            if (editing?.id === message.id) setEditing(null);
+            remove.mutate(message, { onError: () => say("that couldn’t be deleted just now") });
+          }}
+            />
+          </div>,
+          document.body,
+        )}
+      {designOpen && <ChatLook prefs={prefs} name={names[other]} onClose={() => setDesignOpen(false)} />}
+    </div>
+  );
+}

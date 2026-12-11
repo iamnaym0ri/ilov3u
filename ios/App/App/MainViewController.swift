@@ -1,0 +1,93 @@
+import Capacitor
+import Security
+import UIKit
+import WebKit
+
+/// The app's screen: Capacitor's web view, plus
+/// - iOS's own edge swipe to go back a page (it follows the web view's history, which includes the
+///   site's in-app page changes). While a game is open the page turns it off
+///   (`window.webkit.messageHandlers.appSwipeBack.postMessage(false)`, from the play hub's game
+///   sheet), so a quick drag from the edge in a game can't close it by accident; `true` turns it
+///   back on.
+/// - the notification delegate taken back from Capacitor's router, which claims it while the bridge
+///   starts (Notifications.swift). Taps and "Open" are still forwarded to that router.
+/// - the app's own small plugins: signing in and the session's Keychain item (AuthPlugin.swift), QR
+///   codes, the camera scanner and the share sheet (ToolsPlugin.swift), the chat's keys and privacy
+///   cover (ChatPlugin.swift), and the Rust core (CorePlugin.swift), with the sealed files it
+///   opens for the page at ilov3u-media:// (MediaScheme.swift).
+/// - the iPhone keyboard's own stickers and Genmoji in the chat's field (iOS 18+): WebKit offers and
+///   inserts them ("adaptive image glyphs") only when the web view allows it and the field is a
+///   rich contenteditable (src/world/chat/RichField.jsx takes each one out as a picture).
+/// - only the app's own page may speak to the native side: any
+///   frame can post to WebKit's message handlers, so an embedded page (the YouTube player's frame)
+///   could otherwise call the app's plugins. Capacitor's "bridge" handler is wrapped so messages
+///   from anything but the main frame are dropped; the swipe-back switch is main-frame only too.
+class MainViewController: CAPBridgeViewController {
+    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let configuration = super.webViewConfiguration(for: instanceConfiguration)
+        // Sealed files, opened on the phone for the page (MediaScheme.swift).
+        configuration.setURLSchemeHandler(MediaScheme(), forURLScheme: MediaScheme.scheme)
+        if #available(iOS 18.0, *) {
+            configuration.supportsAdaptiveImageGlyph = true
+        }
+        return configuration
+    }
+
+    override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        if let handler = (bridge as? CapacitorBridge)?.webViewDelegationHandler {
+            let controller = handler.contentController
+            controller.removeScriptMessageHandler(forName: MainFrameOnly.bridgeName)
+            controller.add(MainFrameOnly(handler), name: MainFrameOnly.bridgeName)
+        }
+        bridge?.registerPluginInstance(AuthPlugin())
+        bridge?.registerPluginInstance(ToolsPlugin())
+        bridge?.registerPluginInstance(ChatPlugin())
+        bridge?.registerPluginInstance(CorePlugin())
+        bridge?.registerPluginInstance(MusicPlugin())
+        bridge?.registerPluginInstance(ShrineSharePlugin())
+        bridge?.registerPluginInstance(LocationPlugin())
+        bridge?.registerPluginInstance(RegionPlugin())
+        webView?.allowsBackForwardNavigationGestures = true
+        webView?.configuration.userContentController.add(SwipeBackSwitch(owner: self), name: SwipeBackSwitch.name)
+        if let router = bridge?.notificationRouter {
+            NotificationDelegate.shared.attach(router)
+        }
+    }
+
+    deinit {
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: SwipeBackSwitch.name)
+    }
+}
+
+/// Receives the page's "appSwipeBack" messages. Holds the screen weakly: WebKit keeps its
+/// message handlers strongly, so pointing it straight at the view controller would never free it.
+private final class SwipeBackSwitch: NSObject, WKScriptMessageHandler {
+    static let name = "appSwipeBack"
+    private weak var owner: MainViewController?
+
+    init(owner: MainViewController) {
+        self.owner = owner
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let enabled = message.body as? Bool else { return }
+        owner?.webView?.allowsBackForwardNavigationGestures = enabled
+    }
+}
+
+/// Capacitor's own "bridge" message handler, passed only what the app's main page sends. Holds
+/// Capacitor's handler weakly (the bridge owns it; WebKit keeps message handlers strongly).
+private final class MainFrameOnly: NSObject, WKScriptMessageHandler {
+    static let bridgeName = "bridge"
+    private weak var inner: WebViewDelegationHandler?
+
+    init(_ inner: WebViewDelegationHandler) {
+        self.inner = inner
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        inner?.userContentController(userContentController, didReceive: message)
+    }
+}

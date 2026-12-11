@@ -1,0 +1,304 @@
+{
+  "scheme": "media",
+  "description": "Media files, STREAM-style. HKDF-SHA256(ikm = file key, empty salt) gives enc_key (info 'ilov3u/media/v1 key', 32) and nonce_prefix (info 'ilov3u/media/v1 nonce', 7). The file is padded to padded_len (as items are), then cut into 65,536-byte chunks; chunk i is sealed with AES-256-GCM, nonce = nonce_prefix || i (u32 BE) || 1 if it is the final chunk else 0, additional data 'ilov3u/media/v1'. The blob is the sealed chunks in order. 'large' cases give the plaintext as det(label, len): SHA-256('ilov3u-vectors/' + label + '/' + i) for i = 0, 1, … concatenated and cut to len. 'invalid' entries apply op to that case's blob (swap two chunks, drop or duplicate a chunk, flip a byte, truncate to a length, or re-seal one chunk's padded plaintext with the other final-chunk flag) and must fail with the named error.",
+  "generator": "core/vectors/generate.mjs",
+  "chunk_len": 65536,
+  "small": [
+    {
+      "name": "0 bytes",
+      "file_key": "5b96aa3a484db1fd463ae4160cc3395584f8b6dd82c78cb956d009dd586f3924",
+      "plaintext": "",
+      "enc_key": "b98a5db0b3f833a1ba350290e4566c20d4912101e5524c07c8472cf495e28a2a",
+      "nonce_prefix": "9e8631b16689c1",
+      "padded_len": 1,
+      "chunk_count": 1,
+      "blob_len": 17,
+      "blob": "07cbe76dca21630a1edf9180e7d006ed3b",
+      "blob_sha256": "495329acb15e15bf81fbc01f8d028360284b1d61b8b63a0bc1a5ec39a4954d64"
+    },
+    {
+      "name": "1 bytes",
+      "file_key": "9815a47dd55d8fc3edd9250b52f9f2f2b963ac4654662716bd4043d339ef4a9b",
+      "plaintext": "57",
+      "enc_key": "e8c17423f3d7762f6e1abb70fd195675225359cf25b32f0b3b4eb92ae95224d3",
+      "nonce_prefix": "b9fd56638dfabd",
+      "padded_len": 2,
+      "chunk_count": 1,
+      "blob_len": 18,
+      "blob": "0ede9ede9d8ef26d2500bdcfc3aecd71a5c7",
+      "blob_sha256": "156c558c1b2833f17aa487333251e145439419e7b79591b908e7e7ff0dbe861e"
+    },
+    {
+      "name": "100 bytes",
+      "file_key": "50647ff9557da224149c87cbf98a894e43b169e587779ff4a7b2c959d0ec9880",
+      "plaintext": "fb47b9d48a19a0a91980695cd0a26399bc46c63f311de872019b09d917c7479531ea2a5565f87eb1999b8e141f23be1988a62c6c04e90a246f744c81ec3c5e9bb40f54a1c4c063b32f8cbb5d9c737c4b50510dc0501e9f901590c42501ebdfde307c1d6d",
+      "enc_key": "cbbd275b1d62f3a0d91dcb6dfc7171d94e40c1b6b4e7472036346bfb14e0f23b",
+      "nonce_prefix": "63a0561b539559",
+      "padded_len": 104,
+      "chunk_count": 1,
+      "blob_len": 120,
+      "blob": "3e41584561e4d0481c16dcf060bc90b854096acf3a08a9bdd446f0fc5290591291b62d0f5ef9367c1d1457ac923f897e456c16b85daf57d8b242080ced7f60e9cca85c6fb1d46ca077e9af6eef6367eb9da3428815611475fda03722d1a9f91d479f4faa550090c16cd9c2bbe03477be4ca50e0bf63c3b5b",
+      "blob_sha256": "4c83bc1fb5eeeb3a4acec44c249a36ed5865202b9a6780c40981095d02d5e9ec"
+    },
+    {
+      "name": "1000 bytes",
+      "file_key": "585af275e8b340f92e2ad6bd6d6c9a7a703bad1fccbd0e74ff516b3b5f4fb220",
+      "plaintext": "7916d14d3eecb7347082c9bd9783d49e462a8d62c4cf1762d53a3e6e4f74e2653cc92a347a3589eed471a85e57d0c12ca31abb3aad7dad88bc33394f4a81255f32912bf6ad916bb25ac05a27d3a31d44f045ac8ac60f4dd6a8ad0ccf9f276fd0bb4840d12d9611f322d963dab87828d3b9ba305f0a0f1b30e27e7908ab2791b538c8bc0441a59bcefabce301b5822b6856d9f9c6ae691dc2f078508d0c14b75ee3745f6e6e20ca786f26ad5ae6790f0bb3ab3d5eeb110842cfb15bcb29b7e28fddab447e7f916c24de105fa2be9e99c5b00c656368026ce3345397c83a131206095189b4db7fd22954cfa2076d97a72543be76ce9f65e7778c8a1e2c98112b871835e4898f3e8bc069dfe38ae75ae3edcf1f00658e7fbb26feae627fe92b07af06d96199e0460245aa2ad240dc142033edd6907ea6b10c52b1128b238a5630ad750c192b1b041dd197afccea961e913bf00b3d03f861678b75f1218391cacfa02c6681f33619d76f69be6b96ef3fd1e9170c0a02c75902a82b831a346352d0cc0c32302503e3d818a8fb6d767ca0b56ca42dbd0936558d1068d78b13c8306c685e7dbfbcc8355a1fc2de1f8b6d25807994d6fa81ce3ab20071d9b71d080ceb96f3775507348607bff86a8df3be0e4ff21a8be71fd83dbcff829b6eb042a7523ac53cd818664269446a511e79f0df059126b115791e8052f78203bb661a3795e3722d834c5ab84f4eb38311f1f424209022fbccfb3e70fab78dddf345c9529dc3723a467fa30f100aaea05b7a50768da55033f1851abc4cab96c21853bc6355eccf0f012c6484adfada4afde2a87be003c124a50b3f8da8ecbad4c03625cd46732a38f42483b04c4fa1a2ce584d28f7911d7a086be0102d2cf5b6d3f0fbca03ab4a2db7f0b0594e948a9ebd93d4b3abb51552d4ef539c6468a7ec0e171cf3bb380b04fcb9dba7b1f994af1c0b2f742a39c8d8c3e5bf5b5a89f9dac45f98c8d014baa548cebdf520a56da4479cba23bae002e78b300669cda1917c413f26e159f7cd37f0f53f75e84c88bc26d1a0eeb13ddc9b88d10aeda3c087ecfdb8373c9880a3e62bd14abacbbccaf86cb2d4d3f744978bcd894050ccc50b5266ca090fadf3343e89f89f5aeab18059d7fbc3084d5c5cbf9dee96d248855d1976e8d7c48638cc0dad6d13f5c269a62bc5e951ae018841479cde650af641a9496307e0325b54c12ad3103b92d2b10e107f682f488fd7ef280bdccf337220df4c30d8cc3f545bd68e621ea45c09f9b262510c439d538f5850d87931ccd3b2013a1a76bf1b61cb12dae39ffe688ae06f4fed16cbbb5961d9a949e1cf608a6c43cd17b61ef4adaf796a896af46eba6ff92a05ddd68970af3b56157bc02f8e72aa409c8d0cfaed3c29defd71f0b640d9",
+      "enc_key": "a05dba8957863248575249d814fc0a338d75f2ebfacc33fa02d444d14826e975",
+      "nonce_prefix": "b3dcffd42e4e4b",
+      "padded_len": 1024,
+      "chunk_count": 1,
+      "blob_len": 1040,
+      "blob": "68586976c043d126c8ca94a56808459bbb7746a750a47a71df4328cfd77020328c112ca0e4416054c1d6fa7a750c9488339d5a0b3863f994802ae33706c511e0eab03b00a24a51fbbeec24138ab4d74f7a9bfa00d19ef4c82aac1af8d5703e75df2194cd0648cc6ce06eb1a0e3ac17f9c1749227dff8e4850482ba6457198930d60626c5381ef7d32b58ed3c15a6ba0e26311c6433ba4818fc174fd62796df1fd3544686429a1bdeca9cfb391407b6ccd0b5c17d2f00cb919d4d96f2c005e83ffc0249369231df923fddd6423f03a79a9246de606e487b49058155e9b96be3d9077715d7902f1bf480a3b925b2d300bdbe90e4bc6f93e8f8f82b56baa807185cfd13add096cc2746692ec364ca38a607eb6acd18dc05787fa7b3b07445484e884c95746132050e255561a339fcd0b88f52d0999719c0e5291e7de9e6c12ea71847ab03c83a473be8509c707ef9cda4ca5d16c388d45c3bb14fc54477626f55b239f9ae263b9253c4a0a961319a132e394b152ea5183d5d38540ba72b56a198751afe0b3a6f5887956b503efc3e245f160efdd31ff7efe938690948ab36c737b0f593c63df12401148899db5545ae912c41216f1124a4eb5d22ae91477dbda4d252ac949f7266dcb969ca34489d87a3026c6883bc15ab2388cdf9fa1b65c2fc8662db9c9f300eef946e6f1c68da9f4f0ab19caa32a17f89c9ad7fb4d51f35c7d9ec5229aed84736f0afe59b4c5c2d41d74f48e0156c7c8a7037c9e528cf738ca53839e9126612f9ab207825a4e1b2b19bb3b6a9eb8a465a511ab31274ea3225a57e9b3bb0e2aa5c3a57dc429e24db34a7b1e2670165574cb53fbaa683cffc3f99facd418305c7d6b186ab7ccffb0d50bc5adef0d7f92e619bd94bdb26b3d758d95444b9444ffa87851aba737edc061378eef83d19f0cc8a949018247dbec15ab8179287901ce9e11fcafffca179bae861633aaa122515b90998146c1c6e3fe01cb869bdacc614754bad445569e325207901bd009dfb7edd20762be8afc4e77ab7c1c0588e2d4780d2f902c344c58ad1b4ee9906acf81052f7907e1fe8376831d38f7d52af705d924c8ea245a8c59b422725052d8798f214a2eca98467d0e7bf45702dcacd28d286849a7f031a8be12602b557f67528ebe8dd39f3601a47108a333a722985c405a74f8c75fe1e7253afc5e869d31cb4bb287fcd357becad131178674f56403ed8ed459ea637cf27f54ef99c4b0c24fcf4e79bdcdb475936fa401ab31fbf2ddfd3deb027345fde7888f08c3780706069acc588ec8b441b66eff1e28ffdf096930a87aa94f593862e0ab9e3a61a70e9a2ab4a3cfb6395eb4837b45604a56580bbd524c9aa0edcd203f222a5838decd2cb9e95a05c0393da5dfcca88f21e7935c0f6893ca5a442aa40ae40f1bb56f14b835f8e76b28f19b8a95c5bba08455ab33d710b111fddf2702fc5ceb2",
+      "blob_sha256": "ca5ce736dd6eee75fbf5dd3cc3ef9bed52437e898fb7dc9a45b490bb2e09c33f"
+    }
+  ],
+  "large": [
+    {
+      "name": "65534 bytes",
+      "file_key": "7ff23305faf830f43747fa791d95edfc318ab868e1b38fb089a56b8a8fb3b08d",
+      "plaintext_det": {
+        "label": "media/large/65534",
+        "len": 65534
+      },
+      "plaintext_sha256": "4cb055496cea4128cd5ec1896469adf686f8f5a7349c1fd1ff812b6360d800cb",
+      "enc_key": "721d332402669971b6270e8f1ac7d20464f85d7d85aeae4f6f55a6287ea17860",
+      "nonce_prefix": "20572cb9692f09",
+      "padded_len": 65536,
+      "chunk_count": 1,
+      "blob_len": 65552,
+      "blob_sha256": "2a4a42db067f63f7b2c16b6a7e8e20c68d1a2a3dae80d6a81f71fb90ec37ab55",
+      "chunks": [
+        {
+          "index": 0,
+          "last": true,
+          "nonce": "20572cb9692f090000000001",
+          "len": 65552,
+          "sha256": "2a4a42db067f63f7b2c16b6a7e8e20c68d1a2a3dae80d6a81f71fb90ec37ab55"
+        }
+      ]
+    },
+    {
+      "name": "65535 bytes",
+      "file_key": "1ba4bec44f0c9dba978429855734dc6f0df7b05121812e6454e14f11a5012598",
+      "plaintext_det": {
+        "label": "media/large/65535",
+        "len": 65535
+      },
+      "plaintext_sha256": "491c28c76f43001eae5ff18a9d9da94854b2ebb8934f27231f871daf4278e464",
+      "enc_key": "13de3a60605b99e66f72680b3b55dbe0e4c39a8c004a589b1f1dd46cfeeacd32",
+      "nonce_prefix": "39e7d780482c86",
+      "padded_len": 65536,
+      "chunk_count": 1,
+      "blob_len": 65552,
+      "blob_sha256": "37abd54fa3d5f6589edb2495c5d7546c486c11cf56e7943e3b65ccb372d2f4bb",
+      "chunks": [
+        {
+          "index": 0,
+          "last": true,
+          "nonce": "39e7d780482c860000000001",
+          "len": 65552,
+          "sha256": "37abd54fa3d5f6589edb2495c5d7546c486c11cf56e7943e3b65ccb372d2f4bb"
+        }
+      ]
+    },
+    {
+      "name": "65536 bytes",
+      "file_key": "4bf91b8fde4bc7cbe5f7b838e34ff6fab24c9653667065b78bbb38fe73fd7726",
+      "plaintext_det": {
+        "label": "media/large/65536",
+        "len": 65536
+      },
+      "plaintext_sha256": "b87f5d32681147514c03b0675e59d1ee5f18d1ca8ec907efdce2c6283ab16d53",
+      "enc_key": "d56e9fda27fba5e2648ffd4025d1aa3a35afc27e7893d38fab6c52ad2016b889",
+      "nonce_prefix": "8ee40d813192d8",
+      "padded_len": 67584,
+      "chunk_count": 2,
+      "blob_len": 67616,
+      "blob_sha256": "7629d22084d4b87c5b117d6d1baeda9427efad46ce35c8d49f126edbc27c6228",
+      "chunks": [
+        {
+          "index": 0,
+          "last": false,
+          "nonce": "8ee40d813192d80000000000",
+          "len": 65552,
+          "sha256": "b71c760c84c93dba9659145554636e880cba3582000f06da8c0b719ebd2b875c"
+        },
+        {
+          "index": 1,
+          "last": true,
+          "nonce": "8ee40d813192d80000000101",
+          "len": 2064,
+          "sha256": "e19044431ecfced7f1697808202ad48c1e6386ea70a9b253c1193f1eeb6e3d76"
+        }
+      ]
+    },
+    {
+      "name": "131071 bytes",
+      "file_key": "c9fd03ba84783ed6f9cb94e12924ce8a57db1e35a228b05178152f863b18daf7",
+      "plaintext_det": {
+        "label": "media/large/131071",
+        "len": 131071
+      },
+      "plaintext_sha256": "08e93a69c1d2330cb5cd84981b15b4aa45419e10229249fdf89af0ed27d84ea6",
+      "enc_key": "32135a78839a8845cf96f3ab09311c2c60137a8f887dc52e38da2909bc88d960",
+      "nonce_prefix": "ba5556e77ab980",
+      "padded_len": 131072,
+      "chunk_count": 2,
+      "blob_len": 131104,
+      "blob_sha256": "d4fb069467a65e1c07d1042d9a88b1f3a6d1939bedbb5ca7e8dcd341fda24466",
+      "chunks": [
+        {
+          "index": 0,
+          "last": false,
+          "nonce": "ba5556e77ab9800000000000",
+          "len": 65552,
+          "sha256": "62804ae79183b3b72238a120626c30edc6c594f3252982a2c281249502d2ea97"
+        },
+        {
+          "index": 1,
+          "last": true,
+          "nonce": "ba5556e77ab9800000000101",
+          "len": 65552,
+          "sha256": "43717ab55fd6688401e0ea55bd4d380d465a25e0b41710b5d1a73496c51f5257"
+        }
+      ]
+    },
+    {
+      "name": "200000 bytes",
+      "file_key": "0d5e8be7d03a7beb76a0f22ae7c100c4c1f11829bd986035bf5931ce75dac42a",
+      "plaintext_det": {
+        "label": "media/large/200000",
+        "len": 200000
+      },
+      "plaintext_sha256": "001cfb312518390d178ac61eea1938dd2d9ac8ed1449e6834a85a1d9fb45b467",
+      "enc_key": "19ef332f9302d327d14f0e3afb3b1cd836ac579b3155a64ba6a35a1ce4c9d345",
+      "nonce_prefix": "272684e3270dba",
+      "padded_len": 200704,
+      "chunk_count": 4,
+      "blob_len": 200768,
+      "blob_sha256": "51a502411799ac2c8f695b3ee10feeab0f3a2bb2a1c5abc3799258cbb49497fc",
+      "chunks": [
+        {
+          "index": 0,
+          "last": false,
+          "nonce": "272684e3270dba0000000000",
+          "len": 65552,
+          "sha256": "97a928f2f4f6c67103932e9fc9226dfa053659096043edd78235c2d26d31a66e"
+        },
+        {
+          "index": 1,
+          "last": false,
+          "nonce": "272684e3270dba0000000100",
+          "len": 65552,
+          "sha256": "dd27be7df62620a6e7e954284263d559e4b2d9996e5815812698fe790be4258e"
+        },
+        {
+          "index": 2,
+          "last": false,
+          "nonce": "272684e3270dba0000000200",
+          "len": 65552,
+          "sha256": "02b31db414bc010940c4964365b2fd6c6c4573f041dd7c5950d7e4e3bc24c312"
+        },
+        {
+          "index": 3,
+          "last": true,
+          "nonce": "272684e3270dba0000000301",
+          "len": 4112,
+          "sha256": "fd2d68d548c8c98efe25164e5d1f8d5967d56e9de885722e0efe113e6c97fefe"
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "name": "two chunks swapped",
+      "case": "200000 bytes",
+      "op": {
+        "swap": [
+          0,
+          1
+        ]
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "last chunk dropped (cut at a chunk boundary)",
+      "case": "200000 bytes",
+      "op": {
+        "drop": 3
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "first chunk dropped",
+      "case": "200000 bytes",
+      "op": {
+        "drop": 0
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "a chunk repeated",
+      "case": "200000 bytes",
+      "op": {
+        "duplicate": 1
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "one byte flipped in the second chunk",
+      "case": "200000 bytes",
+      "op": {
+        "flip": 70000
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "one byte cut from the end",
+      "case": "200000 bytes",
+      "op": {
+        "truncate": 200767
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "cut inside the final chunk's tag",
+      "case": "200000 bytes",
+      "op": {
+        "truncate": 196666
+      },
+      "expect": "Format"
+    },
+    {
+      "name": "the final chunk re-sealed as not last",
+      "case": "200000 bytes",
+      "op": {
+        "reseal": {
+          "index": 3,
+          "last": false
+        }
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "a middle chunk re-sealed as last",
+      "case": "200000 bytes",
+      "op": {
+        "reseal": {
+          "index": 1,
+          "last": true
+        }
+      },
+      "expect": "Decrypt"
+    },
+    {
+      "name": "an empty blob",
+      "case": "200000 bytes",
+      "op": {
+        "truncate": 0
+      },
+      "expect": "Format"
+    }
+  ]
+}

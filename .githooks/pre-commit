@@ -1,0 +1,4 @@
+#!/bin/sh
+# The leak check gates every commit: staged files and the pending author/committer.
+command -v node >/dev/null 2>&1 || { echo "pre-commit: node not found; the leak check cannot run" >&2; exit 1; }
+exec node scripts/check-leaks.mjs --staged

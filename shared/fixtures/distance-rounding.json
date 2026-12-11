@@ -1,0 +1,37 @@
+{
+  "about": "How a distance is worded (phase 5c): shared/distance.js roundDistance and Ilov3uKit DistanceText both pass every case. km is the great-circle distance; miles is whether the phone's region reads miles.",
+  "cases": [
+    { "km": 0, "miles": false, "text": "close by" },
+    { "km": 4.99, "miles": false, "text": "close by" },
+    { "km": 4.99, "miles": true, "text": "close by" },
+    { "km": 5, "miles": false, "text": "about 10 km" },
+    { "km": 14.9, "miles": false, "text": "about 10 km" },
+    { "km": 15, "miles": false, "text": "about 20 km" },
+    { "km": 37, "miles": false, "text": "about 40 km" },
+    { "km": 94.9, "miles": false, "text": "about 90 km" },
+    { "km": 95, "miles": false, "text": "about 100 km" },
+    { "km": 99.9, "miles": false, "text": "about 100 km" },
+    { "km": 100, "miles": false, "text": "about 100 km" },
+    { "km": 124.9, "miles": false, "text": "about 100 km" },
+    { "km": 125, "miles": false, "text": "about 150 km" },
+    { "km": 343.5, "miles": false, "text": "about 350 km" },
+    { "km": 5570.2, "miles": false, "text": "about 5,550 km" },
+    { "km": 10, "miles": true, "text": "about 10 mi" },
+    { "km": 16.1, "miles": true, "text": "about 10 mi" },
+    { "km": 24.2, "miles": true, "text": "about 20 mi" },
+    { "km": 152.9, "miles": true, "text": "about 100 mi" },
+    { "km": 160.9, "miles": true, "text": "about 100 mi" },
+    { "km": 201.2, "miles": true, "text": "about 150 mi" },
+    { "km": 343.5, "miles": true, "text": "about 200 mi" },
+    { "km": 5570.2, "miles": true, "text": "about 3,450 mi" }
+  ],
+  "regions": [
+    { "locale": "en-US", "miles": true },
+    { "locale": "en-GB", "miles": true },
+    { "locale": "en-AU", "miles": false },
+    { "locale": "de-DE", "miles": false },
+    { "locale": "ja-JP", "miles": false },
+    { "locale": "en-LR", "miles": true },
+    { "locale": "fr-CA", "miles": false }
+  ]
+}

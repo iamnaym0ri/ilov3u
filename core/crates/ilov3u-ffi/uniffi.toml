@@ -1,0 +1,7 @@
+# The Swift side: the C module inside Ilov3uCore.framework is `Ilov3uCore`; the generated Swift
+# wrapper is compiled into the `Ilov3uKit` target of the ios/Core package.
+[bindings.swift]
+module_name = "Ilov3uKit"
+ffi_module_name = "Ilov3uCore"
+ffi_module_filename = "Ilov3uCore"
+generate_module_map = false

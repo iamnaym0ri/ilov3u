@@ -1,0 +1,553 @@
+/* meet in the middle (Game.jsx): the prompt on top, the chain of words in the middle (it scrolls,
+   newest at the bottom), and your word at the bottom, by the thumb. */
+.mim {
+  container-type: size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The prompt right under the headline, your word at the bottom of the box (card.maxHeight keeps
+     it near the other games' buttons on a tall phone), the chain centred between; a long one scrolls. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 16px 10px;
+  box-sizing: border-box;
+  color: var(--theme-ink, #54385f);
+}
+/* Once it's over: the chain and how it ended, right under the headline. */
+.mim[data-over] {
+  grid-template-rows: minmax(0, auto) auto;
+  align-content: start;
+}
+
+/* While a round's 3-2-1 plays, the headline above (already the next round's) steps aside. */
+.duo:has(.mim[data-revealing]) .duo-headline {
+  visibility: hidden;
+}
+
+/* ---------- the prompt ---------- */
+.mim-head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  text-align: center;
+}
+.mim-round {
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 65%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 700 12px/1.4 var(--font-ui);
+}
+.mim-round i {
+  font-style: normal;
+  color: var(--theme-muted, #7a6583);
+}
+.mim-prompt {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.mim-prompt strong {
+  font: 700 23px/1.15 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.mim-prompt b {
+  padding: 0 6px 1px;
+  border-radius: 10px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  font-weight: 700;
+}
+.mim-prompt span {
+  color: var(--theme-muted, #7a6583);
+  font: 500 13px/1.35 var(--font-ui);
+}
+
+/* ---------- the chain ---------- */
+.mim-scroll {
+  position: relative;
+  /* room for a round's 3-2-1 and the two words flying in, even before there's a chain */
+  min-height: min(240px, 45cqh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 10px), transparent 100%);
+}
+.mim-chain {
+  display: grid;
+  /* a short chain sits in the middle; a long one fills and scrolls, newest by your thumb */
+  align-content: center;
+  gap: 10px;
+  min-height: 100%;
+  margin: 0;
+  padding: 18px 0 10px;
+  box-sizing: border-box;
+  list-style: none;
+}
+.mim-row {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(18px, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 6px;
+  /* each round sits a little nearer the middle: a path that narrows */
+  padding-inline: calc(var(--squeeze, 0) * 10%);
+  animation: mim-row-in 420ms cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+@keyframes mim-row-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+.mim-word {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 13px 7px;
+  border-radius: 16px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  font: 700 19px/1.1 var(--font-hand);
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--owner) 25%, transparent);
+}
+.mim-row .mim-word:last-child {
+  text-align: right;
+}
+/* each word stays on one line; as the path narrows, the words get a little smaller */
+.mim-row .mim-word {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(19px - var(--squeeze, 0) * 4px);
+}
+.mim-row[data-tight] .mim-word {
+  padding-inline: 10px;
+}
+.mim-row__path {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 18px;
+  color: color-mix(in srgb, var(--duo-a) 50%, var(--duo-b));
+  font: 700 12px/1 var(--font-ui);
+}
+.mim-row__path::before,
+.mim-row__path::after {
+  content: "";
+  flex: 1;
+  height: 0;
+  border-top: 3px dotted color-mix(in srgb, var(--theme-line, #d5bedf) 85%, var(--theme-muted, #7a6583));
+}
+.mim-row__path::after {
+  content: "";
+}
+.mim-row--match {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  padding: 8px 0 4px;
+}
+.mim-chain__end {
+  height: 1px;
+}
+
+/* the word you both said */
+.mim-bloom {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 110px;
+  min-height: 74px;
+}
+.mim-bloom__petals {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  animation: mim-turn 24s linear infinite;
+}
+.mim-bloom__petals i {
+  position: absolute;
+  left: -15px;
+  top: -46px;
+  width: 30px;
+  height: 46px;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--duo-a-soft) 80%, #fff), var(--duo-a) 140%);
+  transform-origin: 50% 100%;
+  transform: rotate(calc(var(--i) * 45deg));
+  opacity: 0.9;
+  animation: mim-petal 700ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 60ms) backwards;
+}
+.mim-bloom__petals i:nth-child(even) {
+  background: linear-gradient(to top, color-mix(in srgb, var(--duo-b-soft) 80%, #fff), var(--duo-b) 140%);
+}
+@keyframes mim-petal {
+  from {
+    transform: rotate(calc(var(--i) * 45deg)) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes mim-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mim-bloom__word {
+  position: relative;
+  padding: 8px 16px 9px;
+  border-radius: 99px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 4px 12px rgb(84 56 95 / 0.18);
+  font: 700 24px/1 var(--font-hand);
+  animation: mim-pop 520ms cubic-bezier(0.3, 1.7, 0.5, 1) 300ms backwards;
+}
+.mim-bloom[data-big] {
+  min-width: 170px;
+  min-height: 150px;
+}
+.mim-bloom[data-big] .mim-bloom__petals {
+  scale: 1.6;
+}
+.mim-bloom[data-big] .mim-bloom__word {
+  font-size: 32px;
+  padding: 10px 20px 11px;
+}
+@keyframes mim-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* before the first word: two seeds and the path between them */
+.mim-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100%;
+  padding: 12px 0;
+  box-sizing: border-box;
+}
+.mim-seed {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  font: 700 28px/1 var(--font-hand);
+  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--owner) 22%, transparent);
+  animation: mim-breathe 2.4s ease-in-out infinite;
+}
+.mim-seed:last-child {
+  animation-delay: -1.2s;
+}
+.mim-seed .duo-mark {
+  width: 32px;
+  height: 32px;
+  fill: #fff;
+}
+.mim-fly small .duo-mark {
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+  fill: var(--owner);
+  vertical-align: -1px;
+}
+/* waiting on their word: the chain rests a little */
+.duo[data-waiting] .mim-chain,
+.duo[data-waiting] .mim-empty {
+  filter: saturate(0.85);
+  opacity: 0.92;
+}
+.mim-seed[data-in] {
+  background: var(--owner);
+  color: #fff;
+  animation: mim-pop 420ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@keyframes mim-breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.mim-empty__path {
+  display: flex;
+  gap: 9px;
+}
+.mim-empty__path i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--theme-line, #d5bedf);
+}
+.mim-empty__path i:nth-child(3) {
+  width: 11px;
+  height: 11px;
+  background: color-mix(in srgb, var(--duo-a) 50%, var(--duo-b));
+  opacity: 0.6;
+}
+
+/* ---------- a round showing ---------- */
+.mim-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--theme-page, #f2ebf7) 86%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: mim-fade 220ms ease backwards;
+}
+@keyframes mim-fade {
+  from {
+    opacity: 0;
+  }
+}
+.mim-count {
+  font: 700 104px/1 var(--font-hand);
+  color: var(--theme-accent, #785383);
+  animation: mim-count 640ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes mim-count {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+}
+.mim-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 4px;
+}
+.mim-fly {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 10px 14px;
+  border-radius: 22px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  box-shadow: 0 8px 18px rgb(84 56 95 / 0.16);
+  font: 700 27px/1.05 var(--font-hand);
+  text-align: center;
+  overflow-wrap: anywhere;
+  animation: mim-fly-me 640ms cubic-bezier(0.25, 1.35, 0.45, 1) backwards;
+}
+.mim-fly[data-side="them"] {
+  animation-name: mim-fly-them;
+  animation-delay: 90ms;
+}
+.mim-fly small {
+  font: 600 12px/1 var(--font-ui);
+  opacity: 0.8;
+}
+@keyframes mim-fly-me {
+  from {
+    transform: translateX(-70%) rotate(-8deg);
+    opacity: 0;
+  }
+}
+@keyframes mim-fly-them {
+  from {
+    transform: translateX(70%) rotate(8deg);
+    opacity: 0;
+  }
+}
+.mim-line {
+  grid-column: 1 / -1;
+  justify-self: center;
+  color: var(--theme-muted, #7a6583);
+  font: 700 18px/1.2 var(--font-hand);
+  font-style: normal;
+  animation: mim-fade 400ms ease 500ms backwards;
+}
+.mim-met {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 28px;
+  background: radial-gradient(closest-side, var(--theme-page, #f2ebf7) 70%, transparent);
+}
+.mim-met strong {
+  font: 700 24px/1.2 var(--font-hand);
+  animation: mim-fade 400ms ease 700ms backwards;
+}
+
+/* ---------- your word ---------- */
+.mim-corner {
+  display: grid;
+  min-height: 112px;
+  align-content: end;
+}
+.mim[data-over] .mim-corner {
+  /* auto, not 0: WebKit sizes an auto grid row from its item's minimum height */
+  min-height: auto;
+  align-content: center;
+}
+.mim-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.mim-form__row {
+  display: flex;
+  gap: 8px;
+}
+.mim-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 2px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border-radius: 99px;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-ink, #54385f);
+  font: 600 17px/1.2 var(--font-ui);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.mim-field:focus {
+  border-color: var(--theme-accent, #785383);
+}
+.mim-field[aria-invalid="true"] {
+  border-color: #e7849a;
+}
+.mim-send {
+  min-height: 50px;
+  padding: 0 18px;
+}
+.mim-them {
+  justify-self: center;
+  min-height: 24px;
+  padding: 3px 12px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  color: var(--owner-ink);
+  font: 700 13px/1.4 var(--font-ui);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.mim-them[data-on] {
+  background: var(--owner-soft);
+  opacity: 1;
+  animation: mim-pop 420ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.mim-problem {
+  min-height: 17px;
+  color: #a3305f;
+  font: 500 12.5px/1.35 var(--font-ui);
+  text-align: center;
+}
+.mim-sealed {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.mim-sealed__card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 140px;
+  padding: 8px 22px 10px;
+  border-radius: 18px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--owner) 25%, transparent);
+  font: 700 24px/1.1 var(--font-hand);
+  animation: mim-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.mim-sealed__card small {
+  font: 600 11.5px/1 var(--font-ui);
+  opacity: 0.8;
+}
+.mim-sealed__wait {
+  color: var(--theme-muted, #7a6583);
+  font: 600 13.5px/1.3 var(--font-ui);
+}
+.mim-link {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--theme-accent, #785383);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
+}
+.mim-link:active {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+}
+.mim-end {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0 4px;
+  text-align: center;
+}
+.mim-end strong {
+  font: 700 25px/1.15 var(--font-hand);
+}
+.mim-end[data-won] strong {
+  color: #c2416e;
+}
+.mim-end span {
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.35 var(--font-ui);
+}
+
+/* a short board (the keyboard is up): the prompt shrinks to one line */
+@container (max-height: 380px) {
+  .mim-prompt span,
+  .mim-round {
+    display: none;
+  }
+  .mim-prompt strong {
+    font-size: 19px;
+  }
+  .mim-corner {
+    min-height: auto;
+  }
+  .mim-them:not([data-on]),
+  .mim-problem:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mim-row,
+  .mim-bloom__petals,
+  .mim-bloom__petals i,
+  .mim-bloom__word,
+  .mim-seed,
+  .mim-reveal,
+  .mim-count,
+  .mim-fly,
+  .mim-line,
+  .mim-met strong,
+  .mim-them[data-on],
+  .mim-sealed__card {
+    animation: none;
+  }
+}

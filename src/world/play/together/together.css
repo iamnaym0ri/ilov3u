@@ -1,0 +1,747 @@
+/* Play together (TogetherSection.jsx, DuoStage.jsx): the section in the play hub, and the frame
+   every two-player game sits in. Games colour each player's things with [data-owner="a|b"] (seats),
+   which sets --owner / --owner-soft / --owner-ink. */
+
+.duo-section,
+.duo-waiting,
+.duo,
+.duo-menu {
+  --duo-a: #ec5f95;
+  --duo-a-soft: #ffdbe8;
+  --duo-a-ink: #a3305f;
+  --duo-b: #6f74d8;
+  --duo-b-soft: #e1e2fb;
+  --duo-b-ink: #474ba6;
+}
+[data-owner="a"] {
+  --owner: var(--duo-a);
+  --owner-soft: var(--duo-a-soft);
+  --owner-ink: var(--duo-a-ink);
+}
+[data-owner="b"] {
+  --owner: var(--duo-b);
+  --owner-soft: var(--duo-b-soft);
+  --owner-ink: var(--duo-b-ink);
+}
+
+/* ---------- the section in the play hub ---------- */
+.duo-section {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.duo-section__head {
+  display: grid;
+  gap: 2px;
+}
+.duo-section__title {
+  margin: 0;
+  color: var(--theme-ink, #54385f);
+  font: 700 28px/1.1 var(--font-hand);
+  letter-spacing: -0.015em;
+}
+.duo-section__blurb {
+  color: var(--theme-muted, #7a6583);
+  font: 400 13px/1.35 var(--font-ui);
+}
+/* The top of the play tab: "your move ♡" (TogetherWaiting). */
+/* It slides in (instead of the whole tab jumping) when a move arrives while partner A is looking. */
+.duo-waiting-wrap {
+  display: grid;
+  animation: duo-waiting-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@keyframes duo-waiting-in {
+  from {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    max-height: 120px;
+  }
+}
+.duo-waiting {
+  --tint: var(--duo-a-soft);
+  --ink: var(--duo-a-ink);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0 0 4px;
+  padding: 10px 14px 10px 10px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tint) 85%, var(--theme-paper, #fff9fd));
+  color: var(--theme-ink, #54385f);
+  text-align: left;
+  font: inherit;
+  box-shadow: 0 2px 10px rgb(84 56 95 / 0.08);
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+.duo-waiting[data-me="b"],
+.duo-waiting[data-me="a"][data-tone="them"] {
+  --tint: var(--duo-b-soft);
+  --ink: var(--duo-b-ink);
+}
+.duo-waiting[data-me="b"][data-tone="them"] {
+  --tint: var(--duo-a-soft);
+  --ink: var(--duo-a-ink);
+}
+.duo-waiting:active {
+  transform: scale(0.98);
+}
+.duo-waiting__art {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #fff 65%, transparent);
+}
+.duo-waiting__art > svg {
+  width: 34px;
+  height: 34px;
+}
+.duo-waiting__words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.duo-waiting__words strong {
+  color: var(--ink);
+  font: 700 20px/1.1 var(--font-hand);
+}
+.duo-waiting__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+.duo-waiting__detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13px/1.3 var(--font-ui);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.duo-waiting__here {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #23733d;
+  font: 600 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+}
+.duo-waiting__go {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  opacity: 0.55;
+}
+.play-shelf[data-shelf="duo-versus"] {
+  --shelf-tint: #fde3ec;
+  --shelf-ink: #b4416b;
+}
+.play-shelf[data-shelf="duo-fun"] {
+  --shelf-tint: #fff0dc;
+  --shelf-ink: #a8682a;
+}
+.play-shelf[data-shelf="duo-team"] {
+  --shelf-tint: #e2eefb;
+  --shelf-ink: #3f6f9e;
+}
+.duo-tile__chip {
+  /* Top-right, so it never covers the game's picture. */
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 92%, transparent);
+  color: var(--theme-muted, #7a6583);
+  font: 700 11px/1.4 var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 3px rgb(84 56 95 / 0.16);
+}
+/* With a label up top, the picture sits a touch lower and smaller, so the two never overlap. */
+.duo-tile .play-tile__art:has(.duo-tile__chip) > svg {
+  width: 64px;
+  height: 64px;
+  translate: 0 10px;
+}
+.duo-tile__chip[data-tone="you"] {
+  background: var(--duo-a);
+  color: #fff;
+}
+/* On partner B's phone, "your turn" wears partner B's colour. */
+.duo-section[data-me="b"] .duo-tile__chip[data-tone="you"] {
+  background: var(--duo-b);
+}
+
+.duo-tile__chip[data-tone="them"] {
+  color: var(--duo-b-ink);
+}
+.duo-tile__chip[data-tone="score"] {
+  display: inline-flex;
+  gap: 8px;
+}
+.duo-tile__chip b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--owner-ink);
+  font-weight: 800;
+}
+.duo-tile__chip .duo-mark {
+  width: 11px;
+  height: 11px;
+  fill: var(--owner);
+}
+.duo-section[data-me="b"] .duo-tile__chip[data-tone="them"] {
+  color: var(--duo-a-ink);
+}
+
+/* ---------- the frame around an open game ---------- */
+.duo-stage {
+  display: flex;
+  flex-direction: column;
+}
+.duo {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  color: var(--theme-ink, #54385f);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.duo__board {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+.duo-players {
+  /* The headline is optional: the players bar always sits in the first row, the board in the third. */
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 18px;
+}
+/* The headline and the game, one block centred in the room between the players bar and the strip. */
+.duo__board {
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+}
+/* The headline sits at the same height in every game, the game right under it (filling what's left,
+   or up to its own natural height: card.maxHeight). */
+.duo__game {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: var(--game-max, none);
+}
+.duo-players__middle {
+  color: var(--theme-muted, #7a6583);
+  font: 600 12px/1.2 var(--font-ui);
+  text-align: center;
+  white-space: nowrap;
+}
+.duo-players__middle {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.duo-players__vs {
+  font: 700 18px/1 var(--font-hand);
+}
+.duo-players__ties {
+  font: 600 11px/1.2 var(--font-ui);
+}
+.duo-players__team {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
+  color: var(--theme-ink, #54385f);
+}
+.duo-seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.duo-seat[data-side="them"] {
+  flex-direction: row-reverse;
+}
+.duo-seat__dot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background:
+    radial-gradient(70% 60% at 35% 28%, rgb(255 255 255 / 0.4), transparent 60%),
+    var(--owner);
+  color: #fff;
+  box-shadow: 0 0 0 0 transparent;
+  transition: box-shadow 240ms ease;
+}
+.duo-seat__dot .duo-mark {
+  width: 19px;
+  height: 19px;
+  fill: rgb(255 255 255 / 0.95);
+}
+.duo-seat[data-turn] .duo-seat__dot {
+  box-shadow: 0 0 0 3px var(--theme-paper, #fff9fd), 0 0 0 5.5px var(--owner);
+  animation: duo-turn 2.2s ease-in-out infinite;
+}
+@keyframes duo-turn {
+  50% {
+    box-shadow: 0 0 0 3px var(--theme-paper, #fff9fd), 0 0 0 7px color-mix(in srgb, var(--owner) 45%, transparent);
+  }
+}
+.duo-seat__here {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--theme-page, #f2ebf7);
+  border-radius: 50%;
+  background: #34c759;
+}
+.duo-seat__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14px/1.2 var(--font-ui);
+}
+.duo-seat__score {
+  flex: none;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  font: 800 13px/1.3 var(--font-ui);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.duo-seat__score[data-bump] {
+  animation: duo-bump 460ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes duo-bump {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+/* The big line above the board: whose turn, or how it ended. */
+.duo-headline {
+  flex: none;
+  margin: 0;
+  padding: 2px 20px 0;
+  min-height: 34px;
+  color: var(--theme-ink, #54385f);
+  font: 700 25px/1.25 var(--font-hand);
+  text-align: center;
+  text-wrap: balance;
+}
+.duo-headline[data-owner] {
+  color: var(--owner-ink);
+}
+.duo-headline[data-done] {
+  animation: duo-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* While the last move lands: the line before, faintly. */
+.duo-headline[data-holding] {
+  opacity: 0.35;
+  transition: opacity 200ms ease;
+}
+/* A moment the game or the frame asked for ("last game · …", a cheer). */
+.duo-headline[data-override] {
+  animation: duo-pop 320ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.duo-headline__label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--theme-muted, #7a6583);
+  font: 600 12px/1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+.duo-headline__face {
+  font: 500 0.62em/1 var(--font-ui);
+  white-space: nowrap;
+}
+@keyframes duo-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+/* Waiting on the other one: the board rests a little. Games may opt into this with their own rule. */
+
+/* A short message that floats over the board for a moment (the strip keeps its place). */
+.duo-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 6;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #ffe0e6 88%, var(--theme-paper, #fff9fd));
+  color: #8f2f4b;
+  font: 600 14px/1.3 var(--font-ui);
+  text-align: center;
+  box-shadow: 0 4px 14px rgb(84 56 95 / 0.16);
+  transform: translateX(-50%);
+  animation: duo-toast 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  pointer-events: none;
+}
+@keyframes duo-toast {
+  from {
+    transform: translate(-50%, 8px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+/* The winner's little burst of hearts and stars. */
+.duo-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+.duo-burst__bit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  animation: duo-burst 1100ms cubic-bezier(0.15, 0.7, 0.35, 1) both;
+}
+.duo-burst__bit[data-sparkle] {
+  color: #fff;
+  font: 14px/1 var(--font-ui);
+  text-shadow: 0 0 6px rgb(255 214 236 / 0.9);
+}
+.duo-burst__bit .duo-mark {
+  width: 100%;
+  height: 100%;
+  fill: var(--owner);
+  filter: drop-shadow(0 1px 1px rgb(84 56 95 / 0.2));
+}
+@keyframes duo-burst {
+  0% {
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 40px)) scale(1) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.duo-strip {
+  grid-row: 3;
+  /* Down over the home indicator, so no seam of sheet colour shows under it. */
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  border-top: 0.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 80%, transparent);
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 70%, transparent);
+  font: 600 15px/1.3 var(--font-ui);
+}
+.duo-strip__line {
+  min-width: 0;
+}
+/* Typing in a game (a name, a clue, a word): the keyboard needs the room, so the strip steps aside. */
+.duo:has(.duo__board :is(input, textarea):focus) .duo-strip {
+  display: none;
+}
+.duo-strip__line--quiet {
+  color: color-mix(in srgb, var(--theme-muted, #7a6583) 80%, var(--theme-ink, #54385f));
+  font: 500 14px/1.3 var(--font-ui);
+}
+.duo-strip__here {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #23733d;
+  font: 600 14px/1.2 var(--font-ui);
+}
+.duo-strip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34c759;
+  box-shadow: 0 0 0 3px rgb(52 199 89 / 0.18);
+}
+
+/* ---------- buttons ---------- */
+.duo-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--theme-accent, #785383);
+  color: #fff9ff;
+  font: 600 15px/1 var(--font-ui);
+  box-shadow: 0 2px 0 var(--theme-deep, #554062);
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.duo-button:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 1px 0 var(--theme-deep, #554062);
+}
+.duo-button:disabled {
+  opacity: 0.55;
+}
+.duo-button--big {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 17px;
+}
+.duo-button--soft {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 80%, var(--theme-paper, #fff9fd));
+  color: var(--theme-accent, #785383);
+  box-shadow: none;
+}
+.duo-button--rose {
+  background: #c94f72;
+  box-shadow: 0 2px 0 #95334f;
+}
+.duo-text-button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #a3405f;
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.duo-button--danger {
+  background: #d9475e;
+  box-shadow: 0 2px 0 #9a2b3c;
+}
+.duo-menu-button {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--theme-accent, #785383);
+  fill: currentColor;
+  cursor: pointer;
+}
+.duo-menu-button:active {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+}
+
+/* ---------- before the first match ---------- */
+.duo-lobby {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 16px 24px 28px;
+  text-align: center;
+}
+.duo-lobby__art {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 36px;
+  background:
+    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+}
+.duo-lobby__art > svg {
+  width: 92px;
+  height: 92px;
+}
+.duo-lobby__title {
+  margin: 0;
+  font: 700 30px/1.05 var(--font-hand);
+}
+.duo-lobby__how {
+  display: grid;
+  gap: 6px;
+  justify-self: center;
+  max-width: 330px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  text-wrap: pretty;
+  color: var(--theme-muted, #7a6583);
+  font: 400 14.5px/1.4 var(--font-ui);
+}
+.duo-lobby__how li {
+  position: relative;
+  padding-left: 18px;
+}
+.duo-lobby__how li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  color: var(--theme-accent, #785383);
+  opacity: 0.6;
+}
+.duo-lobby > p.duo-lobby__how {
+  text-align: center;
+}
+.duo-lobby__note {
+  margin: 0;
+  color: color-mix(in srgb, var(--theme-muted, #7a6583) 80%, var(--theme-ink, #54385f));
+  font: 400 12.5px/1.4 var(--font-ui);
+}
+.duo-lobby__error {
+  margin: 0;
+  color: #9a2b3c;
+  font: 500 13.5px/1.4 var(--font-ui);
+}
+.duo-choice {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.duo-choice__label {
+  color: var(--theme-muted, #7a6583);
+  font: 600 12px/1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+.duo-choice__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.duo-choice__pill {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border-radius: 99px;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-ink, #54385f);
+  font: 600 13.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.duo-choice__pill[aria-checked="true"] {
+  border-color: var(--theme-accent, #785383);
+  background: var(--theme-accent, #785383);
+  color: #fff9ff;
+}
+
+/* ---------- the ⋯ menu ---------- */
+.duo-menu {
+  /* Over the whole sheet, its top bar included (the sheet has no transform once it's up). */
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(40 24 50 / 0.32);
+  animation: duo-fade 180ms ease backwards;
+}
+.duo-menu__panel {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  width: calc(100% - 24px);
+  margin: 0 12px max(12px, env(safe-area-inset-bottom));
+  padding: 26px 20px 16px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  outline: none;
+  box-shadow: 0 10px 40px rgb(40 24 50 / 0.25);
+  background: var(--theme-paper, #fff9fd);
+  animation: duo-rise 260ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
+}
+.duo-menu__panel .duo-lobby__how {
+  justify-self: stretch;
+  max-width: none;
+}
+.duo-menu__grabber {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  transform: translateX(-50%);
+}
+.duo-menu__panel h3 {
+  margin: 0;
+  font: 700 24px/1.1 var(--font-hand);
+}
+.duo-menu__confirm {
+  display: grid;
+  gap: 10px;
+  font: 500 14px/1.4 var(--font-ui);
+}
+@keyframes duo-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes duo-rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duo-waiting-wrap,
+  .duo-seat[data-turn] .duo-seat__dot,
+  .duo-seat__score[data-bump],
+  .duo-headline[data-done],
+  .duo-headline[data-override],
+  .duo-toast,
+  .duo-menu,
+  .duo-menu__panel {
+    animation: none;
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "scheme": "padme",
+  "description": "Padmé lengths. padme(L) rounds L up so at most O(log log L) bits show; an item or file of n bytes is padded to padded_len = padme(n + 1): the bytes, 0x80, then zeros.",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "len": 0,
+      "padme": 0,
+      "padded_len": 1
+    },
+    {
+      "len": 1,
+      "padme": 1,
+      "padded_len": 2
+    },
+    {
+      "len": 2,
+      "padme": 2,
+      "padded_len": 3
+    },
+    {
+      "len": 3,
+      "padme": 3,
+      "padded_len": 4
+    },
+    {
+      "len": 4,
+      "padme": 4,
+      "padded_len": 5
+    },
+    {
+      "len": 7,
+      "padme": 7,
+      "padded_len": 8
+    },
+    {
+      "len": 8,
+      "padme": 8,
+      "padded_len": 10
+    },
+    {
+      "len": 9,
+      "padme": 10,
+      "padded_len": 10
+    },
+    {
+      "len": 15,
+      "padme": 16,
+      "padded_len": 16
+    },
+    {
+      "len": 16,
+      "padme": 16,
+      "padded_len": 18
+    },
+    {
+      "len": 17,
+      "padme": 18,
+      "padded_len": 18
+    },
+    {
+      "len": 31,
+      "padme": 32,
+      "padded_len": 32
+    },
+    {
+      "len": 32,
+      "padme": 32,
+      "padded_len": 36
+    },
+    {
+      "len": 33,
+      "padme": 36,
+      "padded_len": 36
+    },
+    {
+      "len": 63,
+      "padme": 64,
+      "padded_len": 64
+    },
+    {
+      "len": 64,
+      "padme": 64,
+      "padded_len": 72
+    },
+    {
+      "len": 65,
+      "padme": 72,
+      "padded_len": 72
+    },
+    {
+      "len": 100,
+      "padme": 104,
+      "padded_len": 104
+    },
+    {
+      "len": 255,
+      "padme": 256,
+      "padded_len": 256
+    },
+    {
+      "len": 256,
+      "padme": 256,
+      "padded_len": 272
+    },
+    {
+      "len": 257,
+      "padme": 272,
+      "padded_len": 272
+    },
+    {
+      "len": 1000,
+      "padme": 1024,
+      "padded_len": 1024
+    },
+    {
+      "len": 1023,
+      "padme": 1024,
+      "padded_len": 1024
+    },
+    {
+      "len": 1024,
+      "padme": 1024,
+      "padded_len": 1088
+    },
+    {
+      "len": 1025,
+      "padme": 1088,
+      "padded_len": 1088
+    },
+    {
+      "len": 4095,
+      "padme": 4096,
+      "padded_len": 4096
+    },
+    {
+      "len": 4096,
+      "padme": 4096,
+      "padded_len": 4352
+    },
+    {
+      "len": 4097,
+      "padme": 4352,
+      "padded_len": 4352
+    },
+    {
+      "len": 65534,
+      "padme": 65536,
+      "padded_len": 65536
+    },
+    {
+      "len": 65535,
+      "padme": 65536,
+      "padded_len": 65536
+    },
+    {
+      "len": 65536,
+      "padme": 65536,
+      "padded_len": 67584
+    },
+    {
+      "len": 65537,
+      "padme": 67584,
+      "padded_len": 67584
+    },
+    {
+      "len": 200000,
+      "padme": 200704,
+      "padded_len": 200704
+    },
+    {
+      "len": 1000000,
+      "padme": 1015808,
+      "padded_len": 1015808
+    },
+    {
+      "len": 123456789,
+      "padme": 123731968,
+      "padded_len": 123731968
+    }
+  ]
+}

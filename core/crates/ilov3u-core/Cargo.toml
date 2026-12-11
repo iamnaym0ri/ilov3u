@@ -1,0 +1,26 @@
+[package]
+name = "ilov3u-core"
+description = "ilov3u's engine: sync, push handling and sending, sans-I/O (the host does the HTTP)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ilov3u-crypto.workspace = true
+ilov3u-mls = { path = "../ilov3u-mls" }
+ilov3u-store.workspace = true
+getrandom.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+[features]
+# Tests only (tests/e2e.rs): what a modified client could send, to check the engine refuses it.
+# Never enabled by the app's build (ilov3u-ffi doesn't ask for it).
+test-hooks = ["ilov3u-mls/test-hooks"]
+
+[dev-dependencies]
+hex.workspace = true
+ilov3u-core = { path = ".", features = ["test-hooks"] }

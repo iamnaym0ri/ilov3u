@@ -1,0 +1,188 @@
+// The Rust core (ios/Core: Ilov3uCore.xcframework and its uniffi bindings; ENCRYPTION.md §10).
+// The app and all three extensions link it, and this file is in all four targets.
+//
+// In an extension (and in the app's background work for a notification action) the core runs
+// through CoreHost's extension mode: the app's store and store key (the shared Keychain group),
+// never the account keys, never a new store, and the device's narrow extension key for the few
+// calls it makes (ENCRYPTION.md §6). The API root is the one the app left in the App Group.
+import Foundation
+
+// The core's widget snapshot: plain Foundation, outside the #if below, so the card labs build it
+// without the core.
+
+/// The widgets' view of the core (Engine::widget_snapshot, v3; RustCore.snapshot in Core.swift): the
+/// latest from each person, the newest note or letter each way for the Notes widget, the signals the
+/// two of them named and the chat's unread count; no words and no name when notifications are
+/// locked.
+struct CoreSnapshot: Decodable {
+    struct Latest: Decodable {
+        var id: String?
+        var kind: String?
+        var text: String?
+        var signal: String?
+        /// Unix seconds.
+        var at: Double?
+    }
+    /// A note or letter (items.rs latest_note): with locked notifications, only id, at, opened.
+    struct Note: Decodable {
+        var id: String?
+        /// "note" or "letter".
+        var kind: String?
+        var title: String?
+        var text: String?
+        var truncated: Bool?
+        /// Unix seconds.
+        var at: Double?
+        /// The other person opened it, and when; their reaction.
+        var opened: Bool?
+        var openedAt: Double?
+        var reaction: String?
+    }
+    var v: Int?
+    var joined: Bool?
+    var fromPartner: Latest?
+    var fromMe: Latest?
+    var latestNote: Note?
+    var sentNote: Note?
+    var partnerName: String?
+    var locked: Bool?
+    /// The Con widget (phase 4b): the space's "together since" (a day, "2024-02-14") and its next
+    /// meeting (an instant, ISO 8601, with the zone it was set in and an optional place). Sealed
+    /// items like any other (items.rs space_value): the newest set by either person; nil when
+    /// cleared, never set, or while notifications are locked.
+    struct Together: Decodable { var since: String? }
+    struct Meeting: Decodable { var at: String?; var zone: String?; var place: String? }
+    var together: Together?
+    var meeting: Meeting?
+    /// The Signals widget's catalogue past the seven (phase 5a): the space's `signal_kind` items,
+    /// oldest first (items.rs signal_catalogue). While locked, only `id` and `sound`.
+    struct NamedSignal: Decodable, Hashable {
+        var id: String
+        var name: String?
+        var emoji: String?
+        var sound: String?
+        var mine: Bool?
+    }
+    var signals: [NamedSignal]?
+    /// The chat's unread messages on this phone.
+    var unread: Int?
+}
+
+#if canImport(Ilov3uKit)
+import Ilov3uKit
+
+enum RustCore {
+    /// The core's version, from the Rust side.
+    static var version: String { coreVersion() }
+
+    /// The API hosts this build may use: a Release build only its Info.plist's list (ilov3u.love,
+    /// from Config/Base.xcconfig; QC F7); a Debug build any https host or a simulator's local server.
+    static var allowedApiHosts: [String]? {
+        #if DEBUG
+        return nil
+        #else
+        return CoreHostConfig.configuredApiHosts()
+        #endif
+    }
+
+    /// The core for this process's extension work, or nil until the app has set it up (its store,
+    /// the API root and the extension key).
+    static func extensionHost() -> CoreHost? {
+        // Release: the production root, pinned (phase 6a); Debug: the one the app left in the App Group.
+        guard let base = CoreHostConfig.extensionApiBase(allowedHosts: allowedApiHosts), let key = AppKeychain.extensionKey() else { return nil }
+        guard let host = try? CoreHost(config: .appExtension(apiBase: base)) else { return nil }
+        host.token = key
+        return host
+    }
+
+    /// The core's space is joined on this phone: signals and replies go through it.
+    static func joined(_ host: CoreHost) -> Bool { (try? host.core.status().joined) == true }
+
+    /// The widgets' view of the core (CoreSnapshot, above).
+    typealias Snapshot = CoreSnapshot
+
+    static func snapshot(_ host: CoreHost? = extensionHost()) -> Snapshot? {
+        guard let host, let json = try? host.core.widgetSnapshot() else { return nil }
+        return try? JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
+    }
+
+    /// This person's day ("YYYY-MM-DD", the phone's time zone): the jar's draws count by it.
+    static func today(_ date: Date = Date()) -> String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.calendar = Calendar(identifier: .gregorian)
+        format.timeZone = .current
+        format.dateFormat = "yyyy-MM-dd"
+        return format.string(from: date)
+    }
+
+    /// New notes waiting in this person's jar (the core's jar summary), or nil when the store
+    /// can't say.
+    static func jarFresh(_ host: CoreHost? = extensionHost()) -> Int? {
+        guard let host, let json = try? host.core.jarSummary(day: today()),
+              let summary = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
+        return (summary["fresh"] as? NSNumber)?.intValue
+    }
+
+    /// Marks the partner's note or letter opened from an extension (a card, the widget's peel):
+    /// the opened mark, sent with the device's extension key when it can go now. True when the
+    /// mark is in the store (it goes later with the app otherwise).
+    @discardableResult
+    static func markOpened(_ id: String, host: CoreHost? = extensionHost(), timeout: TimeInterval = 8) -> Bool {
+        guard let host else { return false }
+        do {
+            if let mark = try host.core.markOpened(parent: id) {
+                _ = try? host.sendQueued(itemId: mark, timeout: timeout)
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// A signal from a widget button or a notification action, sealed and sent by the core in this
+    /// process (`answers`: the signal it answers, for "… back"). Throws when it didn't go.
+    static func sendSignal(_ key: String, answers: String? = nil, host: CoreHost) throws {
+        var body: [String: Any] = ["signal": key]
+        if let answers { body["answers"] = answers }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        try host.sendFromExtension(kind: "signal", json: json)
+    }
+
+    /// A signal the two of them named (a `signal_kind` item's id), from the widget: its words travel
+    /// inside the item (name, emoji, sound), read from the store, so the partner's phone words it
+    /// even before it has the catalogue item. Throws when there's no such signal or it didn't go.
+    static func sendNamedSignal(_ id: String, host: CoreHost) throws {
+        guard let item = try host.core.openItem(id: id), item.kind == "signal_kind", item.state == "open",
+              let data = item.body?.data(using: .utf8),
+              let words = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let name = words["name"] as? String, !name.isEmpty else { throw CoreHostError.badInput("no such signal") }
+        var body: [String: Any] = ["signal": id, "name": name, "sound": words["sound"] as? String ?? "thinking"]
+        if let emoji = words["emoji"] as? String { body["emoji"] = emoji }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        try host.sendFromExtension(kind: "signal", json: json)
+    }
+
+    /// A notification's Reply, through the core in the app's background: a text message
+    /// (items.rs check_chat), answering the message the notification was for.
+    static func reply(_ text: String, replyTo: String?, host: CoreHost) throws {
+        var body: [String: Any] = ["type": "text", "text": text]
+        if let replyTo { body["replyTo"] = replyTo }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        try host.sendFromExtension(kind: "chat", json: json)
+    }
+
+    /// How the last push went, without any content (a debug screen and the simulator run read it).
+    static func recordPush(_ handled: CoreHost.PushHandled, appGroup: String = "group.love.ilov3u.app") {
+        let record: [String: Any] = [
+            "at": Date().timeIntervalSince1970,
+            "seconds": handled.seconds,
+            "rounds": handled.rounds,
+            "peakMB": Double(handled.peakMemory) / 1_048_576,
+            "opened": handled.outcome?.opened ?? false,
+            "failure": handled.failure ?? "",
+        ]
+        UserDefaults(suiteName: appGroup)?.set(record, forKey: "lastPush")
+    }
+}
+#endif

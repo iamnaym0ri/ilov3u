@@ -1,0 +1,23 @@
+{
+  "scheme": "report",
+  "description": "A report sealed to the moderation key (ACCOUNTS.md §6; scripts/moderation/report-seal.mjs opens it). sealed = 0x01 || ephemeral X25519 public (from ephemeral_secret) || nonce (12) || AES-256-GCM(key, nonce, ad = 'ilov3u report v1' || ephemeral public || moderation_key, the report JSON's UTF-8). key = HKDF-SHA256(ikm = X25519(ephemeral_secret, moderation_key), salt = ephemeral public || moderation_key, info 'ilov3u/report/v1', 32).",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "moderation_secret": "858ce16d01eedafef917a259aa3faa6a606c19bbabb554cc2dbd21480a1512e0",
+      "moderation_key": "25e58475880ff1951244fee48321c9039981dbcfc5e03feebd012675cec19161",
+      "ephemeral_secret": "7da8159d79f4a0256c951bf933cc8577ca859f1940eefd7bdbe6938673c60eb4",
+      "nonce": "4a2a4c8127590470366b3798",
+      "report": "{\"v\":1,\"reason\":\"harassment\",\"note\":\"a note from the reporter\",\"reporterId\":\"0b5f0c9e-6a1d-4c11-9a51-2f3c8d7e1a00\",\"reportedId\":\"7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"spaceId\":\"3f2e1d0c-9b8a-4766-8554-433221100fed\",\"items\":[{\"id\":\"5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d\",\"version\":1,\"key\":\"MQd/uq3+QaAZUJfEyF77pml/JIvfXCfxAkYaCW59Wsw=\",\"authorAccount\":\"7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"authorDevice\":\"9c8b7a69-5847-4362-a514-0f1e2d3c4b5a\",\"plaintext\":\"eyJib2R5Ijp7InRleHQiOiJoaSJ9LCJraW5kIjoibm90ZSIsIm1lZGlhIjpudWxsfQ==\"}]}",
+      "sealed": "01bad185dbe8bea296d9820eac34022199fae3a91b80533e742f94a4b37226f3094a2a4c8127590470366b3798a6ef5e69cb2635b11d43912a31754e03e2baf2291ede6a7bb7dc69702b5e87e6767ed110e02d6b635f2350b0bc262e9a4daae1550dccf10ea26a8aff25d905e1c6ddaffb201b559073518aac4654d025c9a05beebfe6a1e7ed8a6027fb34ccefd51139d616005b9d2d6bba83d75b2cc39fb2296709db95d7402491d2215d76affe61825fe4c4531de8e006e0a81039b5b66f81b23467c794ffde462542b0bfe851a61686699aff74ccfb6dcbff1736e8af758462ecb5a4b2c8e345953d98cf8fea9cb6da7106c84ff614d805ab182365fd9218617752a02cf2f6bdf3c28c1e53e7b5f0fc058f44088dcec533ecc7e294141fb04029bada7fce6f32d3484742c114aa9b34dc48563604fe756e00a9d5416220ff5c62e95bef569f07c4eae944321117cd21b61afe52a096989a686b5b81b31363f91bb1743e14c63410001800468d51f8d8562b0cdf96929affc4ef0eb5fe2fe96b5f3ed3422a36492d51aeaa0f877a45c6a04f7cc16f66266a14ece6d8d1de66daf0bcf8d6b02650d459a6f09e37d57acc8db20c327961a7666e4eac492c3ca52b0009098dcb0aaeb97ff52e79308675d76bada5e379b47481d524fc1673fa52becbf5cc5afec1b029e24d0bfd1758a2b6c4c11de95614a7ff32ee79537a0b5198a9b9592b9d8a973be3c8ba25c3903036e4d580efcf50a0a90c067b384e171eefae33ae07a1dc7af70f7ae4d4ad42b49cb41ab540ff5b2fb54000d09dff4b0a46f2776f400df1b3c7520ea98821"
+    },
+    {
+      "moderation_secret": "19e8488880ea94b2a0a2cb4c15fcf312e752d6e425a84b89424ae974855ecaa7",
+      "moderation_key": "27ae491868321d5e68ce5c6e03abdf57ac0affb6f26901874588733f65cff15d",
+      "ephemeral_secret": "a2f2a7d12847f42c7babd29666f2929a65b8a9109c09e21a9cb134738d86ca81",
+      "nonce": "584efea794d1c44a70365d0f",
+      "report": "{\"v\":1,\"reason\":\"spam\",\"reporterId\":\"0b5f0c9e-6a1d-4c11-9a51-2f3c8d7e1a00\",\"reportedId\":\"7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"spaceId\":\"3f2e1d0c-9b8a-4766-8554-433221100fed\",\"items\":[{\"id\":\"5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d\",\"version\":1,\"key\":\"px4qqQc4SBsEwPBRMbBfpgtB+2F6kXWwtM5oHEnCrDc=\",\"authorAccount\":\"7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"authorDevice\":\"9c8b7a69-5847-4362-a514-0f1e2d3c4b5a\",\"plaintext\":\"eyJib2R5Ijp7InRleHQiOiJoaSJ9LCJraW5kIjoibm90ZSIsIm1lZGlhIjpudWxsfQ==\"}]}",
+      "sealed": "01c3ad140013ed9e88e4d27525dd79501acc6f2c7a82d25d19c900382bdbbe4e61584efea794d1c44a70365d0f128873647a16115ea32f272291d241fe1b8b1e1751c13aa3e29adbedd0b81d03af2ea333458db906eed16f2e00f50702a37beac0435f376cfcc9438d5d48b4d454e0a136f8bdf4f8d3501d21c71e8ee5233318265bbca8742f46b6de574da244ea0a13aecbdc24400b9c0539c9ad47ead3b3e9e1be43a07d99279fcca4678689d89d1dc10a650a5e3ea44a40e31d2ca70ffd2867cd77a9d1b079e3db655ef79c98b5a6d98d98aada0d5343eb4332783539eafb5a51fc6254692b9db362f7e523ade73b0fe9ebb18502b6c59d38f3b6f41b7a8994ae6164fc536f6da9d4cbb405caecab6dd7c6abba7f50de9fb7b2c4799d543589aa711ebefe69e0d247249c917151a676a696b9287aa98c00aee08b96c7f37f3d48c5bd10e931fa5092811bb3398982c0e0942214241361c678c8eeff4895c04c61280a6180287ce86a0acd923fc7190643b56e74faa6605e7c4ab902cff075411e8bccac8d0d46fbf9a4776d215d07da7453174fecba4101a306b20f15662045400d790e107f546a1fbe416d8170e068e52f5400f02d8b864291d816cce386b100c5734c3740facd897fbe9ff878071581ed6b4c5ddb8eb6d1de96748eddc72696e6b03dd1cd0c3ad4160948ce41d0c3c498e2c15b7d3295434813e02c94b3b72b540887cf263a398c32a68493ab20b8fc45aa8fbf8bc638f04f71a90f4a4cdf7aebb49409"
+    }
+  ]
+}

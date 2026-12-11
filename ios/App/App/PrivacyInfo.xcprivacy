@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ilov3u's app privacy manifest (App target; phase 6b, docs/phase-6.md "Privacy manifests"). The core's
+  own is in Ilov3uCore.framework (core/apple/PrivacyInfo.xcprivacy); Capacitor's and Cordova's frameworks
+  bring theirs. scripts/ios-archive.mjs checks an archived app carries all four.
+
+  Required-reason APIs, each checked against the Swift sources (ours and the plugins'):
+  UserDefaults
+    CA92.1  the app's own standard defaults: ChatPlugin (whether the app cover is on),
+            @capgo/capacitor-updater and @capawesome/capacitor-badge (their own state).
+    1C8F.1  the App Group group.love.ilov3u.app, shared only with this app's own widget and
+            notification extensions (Shared, AppSignals, Ilov3uKit CoreHost's API root, the widget bridge).
+  FileTimestamp
+    C617.1  sizes and dates of files in the app's own container: MediaScheme's cache of opened files
+            (oldest out first), CoreMedia and ReportFiles (sealed sizes), the updater's downloaded bundles.
+  DiskSpace
+    E174.1  @capgo/capacitor-updater checks the free space before it writes a downloaded web bundle.
+  ActiveKeyboards
+    54BD.1  ChatPlugin's reaction field asks for the emoji keyboard when one is installed (its
+            textInputMode), so the picker opens on emoji.
+
+  Collected (App Store Connect's privacy answers say the same; docs/deploy.md, Apple step 7). What two
+  people send each other (messages, photos, videos, voice notes, letters, locations, names) is
+  end-to-end encrypted: only their own devices can read it, so it isn't data the developer collects.
+  What the server can read, all linked to the account and used only to run the app:
+    UserID               the account's and each device's ids.
+    DeviceID             push tokens (APNs), and the update check's device id.
+    ProductInteraction   which features are used when (item kinds and times, drawers opened, games).
+    OtherDiagnosticData  app and system versions per device, and error counts in the server's logs.
+    OtherDataTypes       the time zone, quiet hours and the date the age question was answered.
+  Not linked: SearchHistory, the words of a GIF search, sent by the phone straight to KLIPY (phase
+  6c, direct mode: no customer_id, so KLIPY sees only the words and the device's network address;
+  our server never sees them).
+  No tracking: no ads, analytics, attribution or crash-reporting SDKs; nothing goes to a broker.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryActiveKeyboards</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>54BD.1</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDataTypes</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeSearchHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

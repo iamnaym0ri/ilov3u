@@ -1,0 +1,209 @@
+// Sessions and devices (docs/design/ACCOUNTS.md section 2).
+//
+// Every sign-in is one device: a `devices` row, whose id is also the device's MLS id. A device has
+// one live session at a time: an access token (random, 1 hour) and a refresh token (random, 60
+// days). A refresh rotates both: the old row is stamped `rotated_at` and a new one takes over.
+// Presenting a rotated (or revoked) refresh token again means someone else holds a copy, so the
+// whole device is revoked. Only SHA-256 hashes of the tokens are stored.
+//
+// Tokens look like `a1.<base64url>` (access) and `r1.<base64url>` (refresh). The extension key
+// (`ilu_…`) is the device's narrow key for its notification extension and widgets
+// (auth/session.js lists what it reaches).
+
+import { createHash, randomBytes } from "node:crypto";
+import { and, asc, count, eq, inArray, isNull, lt, ne } from "drizzle-orm";
+import { schema } from "../db/client.js";
+
+const { devices, extensionKeys, sessions } = schema;
+
+export const ACCESS_SECONDS = 60 * 60;
+export const REFRESH_DAYS = 60;
+export const DEVICES_PER_PERSON = 5;
+const EXTENSION_PREFIX = "ilu_";
+// Avoid a database write on every request: last seen is updated at most this often.
+const TOUCH_AFTER_MS = 10 * 60 * 1000;
+
+export const sha256 = (value) => createHash("sha256").update(value).digest("base64url");
+const token = (prefix) => `${prefix}.${randomBytes(32).toString("base64url")}`;
+const isToken = (value, prefix) => typeof value === "string" && value.length === 46 && value.startsWith(`${prefix}.`);
+export const isUuid = (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+/** A refusal the routes turn into an HTTP answer. */
+export class AuthError extends Error {
+  constructor(status, code, extra = {}) {
+    super(code);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+// ---------- Devices ----------
+
+const label = (platform, given) => String(given ?? "").trim().slice(0, 40) || (platform === "web" ? "Browser" : "iPhone");
+
+/** A person's live devices, oldest first. */
+export const liveDevices = (db, userId) =>
+  db
+    .select({ id: devices.id, platform: devices.platform, label: devices.label, createdAt: devices.createdAt, lastSeenAt: devices.lastSeenAt, push: devices.pushToken, certified: devices.mlsCertificate, awayAt: devices.awayAt })
+    .from(devices)
+    .where(and(eq(devices.userId, userId), isNull(devices.revokedAt)))
+    .orderBy(asc(devices.createdAt));
+
+/**
+ * The device a sign-in lands on. A new install gets a new row; at the cap (5 live devices) the
+ * sign-in is refused with the list, unless it names one of them to `replace` (the person has just
+ * proved who they are, so they may sign a lost phone out from here).
+ */
+export async function deviceForSignIn(db, userId, { platform = "ios", label: given, appVersion = null, osVersion = null, replace = null } = {}) {
+  const live = await liveDevices(db, userId);
+  if (live.length >= DEVICES_PER_PERSON) {
+    if (!replace || !live.some((d) => d.id === replace)) {
+      throw new AuthError(409, "too_many_devices", { devices: live.map(({ id, label: l, lastSeenAt }) => ({ id, label: l, lastSeenAt })) });
+    }
+    await revokeDevices(db, [replace]);
+  }
+  const [row] = await db
+    .insert(devices)
+    .values({ userId, platform: platform === "web" ? "web" : "ios", label: label(platform, given), appVersion: appVersion?.slice(0, 40) ?? null, osVersion: osVersion?.slice(0, 40) ?? null })
+    .returning({ id: devices.id });
+  return row.id;
+}
+
+/**
+ * Ends devices: their sessions and extension keys, their push token and their key packages. The MLS Remove is committed by another of the person's devices (ENCRYPTION.md
+ * section 2); the space's devices list stops naming these at once.
+ */
+export async function revokeDevices(db, ids, now = new Date()) {
+  if (!ids.length) return 0;
+  const revoked = await db
+    .update(devices)
+    .set({ revokedAt: now, pushToken: null, widgetPushToken: null })
+    .where(and(inArray(devices.id, ids), isNull(devices.revokedAt)))
+    .returning({ id: devices.id });
+  await db.update(sessions).set({ revokedAt: now }).where(and(inArray(sessions.deviceId, ids), isNull(sessions.revokedAt)));
+  await db.update(extensionKeys).set({ revokedAt: now }).where(and(inArray(extensionKeys.deviceId, ids), isNull(extensionKeys.revokedAt)));
+  await db.delete(schema.keyPackages).where(inArray(schema.keyPackages.deviceId, ids));
+  // Their inbox rows and locations are space data: the delivery service stops filling them now,
+  // and the 30-day and 24-hour jobs clear what's left.
+  return revoked.length;
+}
+
+/** Every live device of a person, or all but one (`except`): "sign out other devices". */
+export async function revokeAllDevices(db, userId, { except = null } = {}) {
+  const rows = await db
+    .select({ id: devices.id })
+    .from(devices)
+    .where(and(eq(devices.userId, userId), isNull(devices.revokedAt), ...(except ? [ne(devices.id, except)] : [])));
+  await revokeDevices(db, rows.map((r) => r.id));
+  return rows.map((r) => r.id);
+}
+
+// ---------- Sessions ----------
+
+async function openSession(db, userId, deviceId, now) {
+  const access = token("a1");
+  const refresh = token("r1");
+  const accessExpiresAt = new Date(now.getTime() + ACCESS_SECONDS * 1000);
+  const refreshExpiresAt = new Date(now.getTime() + REFRESH_DAYS * 86_400_000);
+  await db.insert(sessions).values({ deviceId, userId, accessHash: sha256(access), accessExpiresAt, refreshHash: sha256(refresh), refreshExpiresAt });
+  return { accessToken: access, accessExpiresAt: accessExpiresAt.toISOString(), refreshToken: refresh, refreshExpiresAt: refreshExpiresAt.toISOString() };
+}
+
+/** A fresh session for a device that just signed in (any earlier one on the device ends). */
+export async function startSession(db, userId, deviceId, now = new Date()) {
+  await db.update(sessions).set({ revokedAt: now }).where(and(eq(sessions.deviceId, deviceId), isNull(sessions.revokedAt)));
+  await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, deviceId));
+  return { deviceId, ...(await openSession(db, userId, deviceId, now)) };
+}
+
+/**
+ * Trades a refresh token for new tokens. A rotated or revoked one coming back revokes the device
+ * (theft); an expired or unknown one is just refused. The refusal says which (`reuse`, `revoked`
+ * or `expired`): a phone that was signed out on purpose, or whose token was reused, erases what it
+ * keeps; one that simply ran out keeps it for the next sign-in (src/lib/api.js).
+ */
+export async function refreshSession(db, refreshToken, now = new Date()) {
+  if (!isToken(refreshToken, "r1")) throw new AuthError(401, "signed_out");
+  const [row] = await db
+    .select({ id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, refreshExpiresAt: sessions.refreshExpiresAt, rotatedAt: sessions.rotatedAt, revokedAt: sessions.revokedAt, deviceRevokedAt: devices.revokedAt, userStatus: schema.users.status })
+    .from(sessions)
+    .innerJoin(devices, eq(devices.id, sessions.deviceId))
+    .innerJoin(schema.users, eq(schema.users.id, sessions.userId))
+    .where(eq(sessions.refreshHash, sha256(refreshToken)));
+  if (!row) throw new AuthError(401, "signed_out");
+  if (row.rotatedAt || row.revokedAt) {
+    // Reuse: whoever holds the newer token and whoever holds this one can't both be the phone.
+    if (!row.deviceRevokedAt && row.rotatedAt) await revokeDevices(db, [row.deviceId], now);
+    throw new AuthError(401, "signed_out", row.rotatedAt ? { reuse: true } : { revoked: true });
+  }
+  if (row.deviceRevokedAt || row.userStatus !== "active") throw new AuthError(401, "signed_out", { revoked: true });
+  if (row.refreshExpiresAt <= now) throw new AuthError(401, "signed_out", { expired: true });
+  // Only one rotation wins a race: the row is stamped only while still unrotated.
+  const stamped = await db
+    .update(sessions)
+    .set({ rotatedAt: now })
+    .where(and(eq(sessions.id, row.id), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)))
+    .returning({ id: sessions.id });
+  if (!stamped.length) {
+    await revokeDevices(db, [row.deviceId], now);
+    throw new AuthError(401, "signed_out", { reuse: true });
+  }
+  await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceId));
+  return { deviceId: row.deviceId, ...(await openSession(db, row.userId, row.deviceId, now)) };
+}
+
+/** Who an access token belongs to ({ userId, deviceId, sessionId }), or null. */
+export async function verifyAccess(db, accessToken, now = new Date()) {
+  if (!isToken(accessToken, "a1")) return null;
+  const [row] = await db
+    .select({ id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, accessExpiresAt: sessions.accessExpiresAt, lastSeenAt: devices.lastSeenAt })
+    .from(sessions)
+    .innerJoin(devices, eq(devices.id, sessions.deviceId))
+    .innerJoin(schema.users, eq(schema.users.id, sessions.userId))
+    .where(and(eq(sessions.accessHash, sha256(accessToken)), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt), eq(schema.users.status, "active")));
+  if (!row || row.accessExpiresAt <= now) return null;
+  if (now - row.lastSeenAt > TOUCH_AFTER_MS) await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceId));
+  return { userId: row.userId, deviceId: row.deviceId, sessionId: row.id };
+}
+
+/**
+ * Session rows past their refresh expiry (the daily job). Rotated rows stay until then, so a stolen
+ * refresh token still trips the reuse check for as long as it could have worked.
+ */
+export async function pruneSessions(db, now = new Date()) {
+  const gone = await db.delete(sessions).where(lt(sessions.refreshExpiresAt, now)).returning({ id: sessions.id });
+  return gone.length;
+}
+
+// ---------- Extension keys ----------
+
+/** A new extension key for a device of `userId` (shown once); the device's older one stops working. */
+export async function newExtensionKey(db, userId, deviceId, now = new Date()) {
+  const [device] = await db.select({ id: devices.id }).from(devices).where(and(eq(devices.id, deviceId), eq(devices.userId, userId), isNull(devices.revokedAt)));
+  if (!device) return null;
+  await db.update(extensionKeys).set({ revokedAt: now }).where(and(eq(extensionKeys.deviceId, deviceId), isNull(extensionKeys.revokedAt)));
+  const key = `${EXTENSION_PREFIX}${randomBytes(32).toString("base64url")}`;
+  await db.insert(extensionKeys).values({ deviceId, keyHash: sha256(key) });
+  return { key };
+}
+
+/** Who an extension key belongs to ({ userId, deviceId, extension: true }), or null. */
+export async function verifyExtensionKey(db, key, now = new Date()) {
+  if (typeof key !== "string" || !key.startsWith(EXTENSION_PREFIX) || key.length > 80) return null;
+  const [row] = await db
+    .select({ id: extensionKeys.id, lastUsedAt: extensionKeys.lastUsedAt, deviceId: devices.id, userId: devices.userId })
+    .from(extensionKeys)
+    .innerJoin(devices, eq(devices.id, extensionKeys.deviceId))
+    .innerJoin(schema.users, eq(schema.users.id, devices.userId))
+    .where(and(eq(extensionKeys.keyHash, sha256(key)), isNull(extensionKeys.revokedAt), isNull(devices.revokedAt), eq(schema.users.status, "active")));
+  if (!row) return null;
+  if (!row.lastUsedAt || now - row.lastUsedAt > TOUCH_AFTER_MS) await db.update(extensionKeys).set({ lastUsedAt: now }).where(eq(extensionKeys.id, row.id));
+  return { userId: row.userId, deviceId: row.deviceId, extension: true };
+}
+
+/** How many live devices a person has (for the cap's tests and the devices screen). */
+export async function liveDeviceCount(db, userId) {
+  const [{ n }] = await db.select({ n: count() }).from(devices).where(and(eq(devices.userId, userId), isNull(devices.revokedAt)));
+  return n;
+}

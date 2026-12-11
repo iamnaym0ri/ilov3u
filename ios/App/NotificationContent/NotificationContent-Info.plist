@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>ilov3u notes</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>XPC!</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ilov3u uses Face ID to open a card when your notifications are locked.</string>
+	<key>Ilov3uApiHosts</key>
+	<string>$(ILOV3U_API_HOSTS)</string>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<!-- Little notes open in place; the jar's morning push and its evening reminder pull in place. -->
+			<key>UNNotificationExtensionCategory</key>
+			<array>
+				<string>NOTE</string>
+				<string>LETTER</string>
+				<string>JAR</string>
+				<string>REMINDER</string>
+				<!-- Locked notifications: a neutral card that asks for Face ID first. -->
+				<string>LOCKED</string>
+				<!-- A signal: answered right here with any of the others. -->
+				<string>TAP</string>
+				<string>TAP_HUG</string>
+				<string>TAP_KISS</string>
+				<string>TAP_NIGHT</string>
+				<string>TAP_MISS</string>
+				<string>TAP_LOVE</string>
+				<string>TAP_EAT</string>
+			</array>
+			<key>UNNotificationExtensionInitialContentSizeRatio</key>
+			<real>0.8</real>
+			<!-- The card shows the title and the note itself, so the system's copy is hidden. -->
+			<key>UNNotificationExtensionDefaultContentHidden</key>
+			<true/>
+			<!-- Taps on the envelope or the jar reach the card (opening the app is "Open in app"). -->
+			<key>UNNotificationExtensionUserInteractionEnabled</key>
+			<true/>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.usernotifications.content-extension</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).NotificationViewController</string>
+	</dict>
+</dict>
+</plist>

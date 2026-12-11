@@ -1,0 +1,46 @@
+{
+  "appId": "love.ilov3u.app",
+  "appName": "ilov3u",
+  "webDir": "dist-app",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#efe5f6"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "backgroundColor": "#e2cff0",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "banner",
+        "list"
+      ]
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 10000,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true,
+      "resetWhenUpdate": true,
+      "keepUrlPathAfterReload": true,
+      "directUpdate": false,
+      "shakeMenu": false
+    },
+    "Badge": {
+      "persist": false,
+      "autoClear": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "style": "DEFAULT"
+    }
+  }
+}

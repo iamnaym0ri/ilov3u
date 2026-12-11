@@ -1,0 +1,911 @@
+/* letter garden (Game.jsx). The bed fits whatever room the frame leaves (container units); plots are
+   little raised garden squares on a lawn, the traced path is a vine in your colour. */
+
+.garden {
+  --lawn: #dcefd5;
+  --lawn-deep: #c7e4bd;
+  --plot: #fff8ef;
+  --plot-edge: #ecd5bf;
+  --plot-ink: #5b3f55;
+  --soil: #ecd9c6;
+  --soil-edge: #d9bea4;
+  --fresh: #d4f4cb;
+  --fresh-ink: #2f7a46;
+  --have: #fff0c4;
+  --have-ink: #8a6420;
+  container-type: size;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  color: var(--theme-ink, #54385f);
+  font-family: var(--font-ui);
+}
+
+/* ---------- the bed ---------- */
+.garden-bed {
+  --n: 4;
+  --pad: calc(var(--bed) * 0.035);
+  --gap: calc(var(--bed) * 0.028);
+  --cell: calc((var(--bed) - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  position: relative;
+  width: var(--bed);
+  height: var(--bed);
+  padding: var(--pad);
+  box-sizing: border-box;
+  border-radius: calc(var(--bed) * 0.08);
+  background:
+    radial-gradient(70% 55% at 30% 12%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(60% 40% at 85% 95%, color-mix(in srgb, var(--lawn-deep) 80%, transparent), transparent 75%),
+    var(--lawn);
+  box-shadow:
+    inset 0 calc(var(--bed) * -0.012) 0 rgb(80 140 80 / 0.16),
+    0 6px 18px -6px rgb(84 56 95 / 0.22);
+}
+.garden-bed[data-size="5"] {
+  --n: 5;
+}
+.garden-bed__plots {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--n), 1fr);
+  gap: var(--gap);
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.garden--round .garden-bed__plots {
+  cursor: pointer;
+}
+.garden-plot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 28%;
+  background: linear-gradient(180deg, #fffdf8, var(--plot));
+  box-shadow:
+    0 calc(var(--cell) * 0.07) 0 var(--plot-edge),
+    0 calc(var(--cell) * 0.1) calc(var(--cell) * 0.12) -2px rgb(90 70 50 / 0.18);
+  color: var(--plot-ink);
+  transition:
+    transform 110ms ease,
+    background-color 110ms ease,
+    box-shadow 110ms ease;
+}
+.garden-plot b {
+  font: 800 calc(var(--cell) * 0.5) / 1 var(--font-ui);
+  letter-spacing: -0.02em;
+  transform: translateY(-3%);
+  pointer-events: none;
+}
+.garden-plot b[data-enter] {
+  animation: garden-sprout 420ms cubic-bezier(0.25, 1.4, 0.5, 1) var(--enter, 0ms) backwards;
+}
+@keyframes garden-sprout {
+  from {
+    transform: translateY(30%) scale(0.2);
+    opacity: 0;
+  }
+}
+.garden-plot[data-on] {
+  transform: scale(1.07);
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  box-shadow:
+    0 calc(var(--cell) * 0.07) 0 color-mix(in srgb, var(--owner) 45%, var(--owner-soft)),
+    0 0 0 calc(var(--cell) * 0.05) color-mix(in srgb, var(--owner) 35%, transparent);
+}
+.garden-plot[data-glow="new"] {
+  background: var(--fresh);
+  color: var(--fresh-ink);
+  box-shadow:
+    0 calc(var(--cell) * 0.07) 0 #9fd89a,
+    0 0 0 calc(var(--cell) * 0.05) rgb(76 175 92 / 0.35);
+}
+.garden-plot[data-glow="have"] {
+  background: var(--have);
+  color: var(--have-ink);
+  box-shadow: 0 calc(var(--cell) * 0.07) 0 #ead08b;
+}
+.garden-plot[data-result="new"] {
+  background: var(--fresh);
+  color: var(--fresh-ink);
+  box-shadow: 0 calc(var(--cell) * 0.07) 0 #9fd89a;
+  animation: garden-pop 420ms cubic-bezier(0.25, 1.5, 0.5, 1);
+}
+.garden-plot[data-result="have"] {
+  background: var(--have);
+  color: var(--have-ink);
+  animation: garden-wiggle 360ms ease;
+}
+.garden-plot[data-result="nope"] {
+  background: #f6ecf3;
+  color: color-mix(in srgb, var(--plot-ink) 70%, transparent);
+  animation: garden-shake 340ms ease;
+}
+.garden-plot[data-result="pick"] {
+  background: var(--owner-soft, #ece4fb);
+  color: var(--owner-ink, #5b3f8f);
+}
+.garden-plot[data-result="pick"][data-first] {
+  box-shadow:
+    0 calc(var(--cell) * 0.07) 0 var(--plot-edge),
+    0 0 0 calc(var(--cell) * 0.06) color-mix(in srgb, var(--owner, #8f7ad6) 50%, transparent);
+}
+@keyframes garden-pop {
+  45% {
+    transform: scale(1.14);
+  }
+}
+@keyframes garden-wiggle {
+  30% {
+    transform: rotate(-5deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes garden-shake {
+  25% {
+    transform: translateX(-5%);
+  }
+  50% {
+    transform: translateX(4%);
+  }
+  75% {
+    transform: translateX(-2%);
+  }
+}
+.garden-plot__growth {
+  position: absolute;
+  right: -8%;
+  top: -10%;
+  width: 36%;
+  height: 36%;
+  filter: drop-shadow(0 1px 1px rgb(60 90 50 / 0.25));
+  pointer-events: none;
+  animation: garden-grow 380ms cubic-bezier(0.25, 1.5, 0.5, 1) backwards;
+}
+@keyframes garden-grow {
+  from {
+    transform: scale(0);
+  }
+}
+.garden-bed[data-covered] .garden-plot {
+  background: linear-gradient(180deg, #f2e2d2, var(--soil));
+  box-shadow:
+    0 calc(var(--cell) * 0.07) 0 var(--soil-edge),
+    inset 0 calc(var(--cell) * 0.06) calc(var(--cell) * 0.1) rgb(255 255 255 / 0.45);
+}
+.garden-plot__seed {
+  width: 34%;
+  height: 34%;
+  opacity: 0.85;
+  transform-origin: 50% 100%;
+  animation: garden-seed 3.4s ease-in-out infinite;
+}
+@keyframes garden-seed {
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* The vine and the blooms sit over the plots, lined up with their centres (each unit of the
+   overlay is one plot plus one gap). */
+.garden-bed__over {
+  position: absolute;
+  inset: calc(var(--pad) - var(--gap) / 2);
+  pointer-events: none;
+}
+.garden-bed__vine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.garden-bed__vine polyline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 55%, transparent);
+  stroke-width: 0.17;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.garden-bed__vine[data-glow="new"] polyline,
+.garden-bed__vine[data-result="new"] polyline {
+  stroke: rgb(76 175 92 / 0.5);
+}
+.garden-bed__vine[data-glow="have"] polyline,
+.garden-bed__vine[data-result="have"] polyline {
+  stroke: rgb(214 168 60 / 0.5);
+}
+.garden-bed__vine[data-result="nope"] polyline {
+  stroke: rgb(160 130 150 / 0.35);
+}
+/* A little bloom pops out of each plot and flies into its corner, where the sprout grows. */
+.garden-bed__pop {
+  position: absolute;
+  width: calc(var(--cell) * 0.36);
+  height: calc(var(--cell) * 0.36);
+  translate: -50% -50%;
+  animation: garden-bloom 760ms cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes garden-bloom {
+  0% {
+    transform: scale(0) rotate(-60deg);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.35) rotate(10deg);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1.1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--cell) * 0.42), calc(var(--cell) * -0.46)) scale(0.6) rotate(30deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- before your round ---------- */
+.garden--seedbed {
+  --bed: min(calc(100cqw - 48px), calc(100cqh - 250px), 360px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 12px 16px 16px;
+  text-align: center;
+}
+.garden__tips {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 400 14px/1.5 var(--font-ui);
+}
+.garden__tips strong {
+  color: var(--theme-ink, #54385f);
+  font-weight: 700;
+}
+.garden__go {
+  min-width: min(280px, 100%);
+}
+.garden__their {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper, #fff9fd));
+  color: var(--owner-ink);
+  font: 600 13.5px/1.35 var(--font-ui);
+}
+.garden__their-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.garden__their-note {
+  max-width: 280px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 400 12.5px/1.3 var(--font-ui);
+}
+.garden-plot:focus-visible {
+  outline: 3px solid var(--owner, var(--theme-accent, #785383));
+  outline-offset: 2px;
+}
+.garden__keys {
+  display: flex;
+  gap: 8px;
+}
+.garden__their-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--owner);
+}
+
+/* ---------- your round ---------- */
+/* A flex column, not a grid: WebKit sizes an auto grid row holding a container-unit box as 0. */
+.garden--round {
+  --found-h: 100px;
+  --word-h: 54px;
+  --bed: min(100cqw, calc(100cqh - 42px - var(--word-h) - var(--found-h)), 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 14px 0;
+}
+.garden__clock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: var(--bed);
+  height: 26px;
+}
+.garden__bar {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+  overflow: hidden;
+}
+.garden__bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9fd89a, #c9e9a4);
+  transform-origin: left center;
+  animation: garden-drain 80s linear forwards;
+}
+.garden__clock[data-low] .garden__bar i {
+  background: linear-gradient(90deg, #f7a8c4, #ffc2a1);
+}
+@keyframes garden-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+.garden__seconds {
+  min-width: 30px;
+  font: 800 17px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.garden__clock[data-low] .garden__seconds {
+  color: #c4467a;
+  animation: garden-beat 1s ease-in-out infinite;
+}
+@keyframes garden-beat {
+  50% {
+    transform: scale(1.15);
+  }
+}
+.garden__word {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--word-h);
+  overflow: hidden;
+}
+.garden__letters {
+  font: 700 34px/1 var(--font-hand);
+  letter-spacing: 0.02em;
+  color: var(--owner-ink);
+}
+.garden__word[data-kind="new"] .garden__letters {
+  color: var(--fresh-ink);
+}
+.garden__word[data-kind="have"] .garden__letters {
+  color: var(--have-ink);
+}
+.garden__points {
+  margin-left: 8px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--fresh);
+  color: var(--fresh-ink);
+  font: 800 14px/1.2 var(--font-ui);
+}
+.garden__said[data-kind="new"] {
+  display: inline-flex;
+  align-items: center;
+}
+.garden__said {
+  font: 600 15px/1.3 var(--font-ui);
+  color: var(--theme-muted, #7a6583);
+  animation: garden-say 1.1s ease forwards;
+}
+.garden__said[data-kind="new"] {
+  animation: garden-rise 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes garden-say {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes garden-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  26%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.garden__hint {
+  color: var(--theme-muted, #7a6583);
+  font: 500 14.5px/1.3 var(--font-ui);
+}
+.garden__stage {
+  position: relative;
+  flex: none;
+  width: var(--bed);
+  height: var(--bed);
+}
+.garden__veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: calc(var(--bed) * 0.08);
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 72%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  color: var(--theme-muted, #7a6583);
+  font: 500 14px/1.3 var(--font-ui);
+  text-align: center;
+  animation: duo-fade 240ms ease backwards;
+}
+.garden__veil strong {
+  color: var(--theme-ink, #54385f);
+  font: 700 30px/1 var(--font-hand);
+}
+.garden__found {
+  display: flex;
+  flex: 1 1 var(--found-h);
+  flex-direction: column;
+  gap: 6px;
+  width: var(--bed);
+  min-height: var(--found-h);
+  padding-top: 10px;
+  box-sizing: border-box;
+}
+.garden__tally {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.2 var(--font-ui);
+}
+.garden__tally strong {
+  color: var(--theme-ink, #54385f);
+  font-weight: 800;
+}
+.garden__chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 10px;
+  list-style: none;
+  overflow-y: auto;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
+}
+.garden-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--owner-soft, #efe6f7);
+  color: var(--owner-ink, #5b3f55);
+  font: 700 14px/1.2 var(--font-ui);
+  animation: garden-chip 320ms cubic-bezier(0.25, 1.5, 0.5, 1) backwards;
+}
+.garden-chip small {
+  color: color-mix(in srgb, currentColor 60%, transparent);
+  font: 800 11px/1 var(--font-ui);
+}
+@keyframes garden-chip {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* Chips you can tap (after your round, the reveal): 44 pt tall to the finger, a pill to the eye. */
+.garden__chips--list {
+  -webkit-mask-image: none;
+  mask-image: none;
+  overflow: visible;
+  padding: 0;
+  gap: 0 4px;
+}
+.garden__chips--list li {
+  display: contents;
+}
+.garden__chips--list .garden-chip {
+  position: relative;
+  min-height: 44px;
+  margin: -4px 0;
+  padding: 0 10px;
+  align-items: center;
+  background: none;
+  cursor: pointer;
+  animation: none;
+}
+.garden__chips--list .garden-chip::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  z-index: -1;
+  border-radius: 99px;
+  background: var(--owner-soft, #efe6f7);
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.garden__chips--list .garden-chip[data-unique]::before {
+  background: color-mix(in srgb, var(--owner-soft) 60%, var(--owner) 22%);
+}
+.garden__chips--list .garden-chip[data-unique]::after {
+  content: "✿";
+  margin-left: -2px;
+  color: var(--owner);
+  font-size: 11px;
+}
+.garden__chips--list .garden-chip:not([data-owner])::before {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, var(--theme-paper, #fff9fd));
+}
+.garden__chips--list .garden-chip:not([data-owner]) {
+  color: var(--theme-ink, #54385f);
+}
+.garden__chips--list .garden-chip[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2.5px var(--owner, var(--theme-accent, #785383));
+}
+.garden__chips--list .garden-chip:active::before {
+  transform: scale(0.96);
+}
+.garden-chip:focus-visible {
+  outline: 2.5px solid var(--theme-accent, #785383);
+  outline-offset: -6px;
+  border-radius: 99px;
+}
+.garden__empty {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 400 14px/1.4 var(--font-ui);
+}
+
+/* ---------- after your round ---------- */
+.garden--after {
+  --bed: min(calc(100cqw - 120px), 240px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 16px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px);
+  text-align: center;
+}
+.garden__tally--big {
+  font: 500 16px/1.3 var(--font-ui);
+}
+.garden__tally--big strong {
+  font: 700 26px/1 var(--font-hand);
+}
+.garden--after .garden__chips--list {
+  flex: none;
+  justify-content: center;
+  isolation: isolate;
+}
+.garden--after .garden__their {
+  margin-top: 4px;
+}
+
+/* ---------- the reveal ---------- */
+.garden--reveal {
+  --bed: min(44cqw, 190px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 16px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Scrolled content fades out under the headline instead of stopping at a hard edge. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px);
+}
+.reveal-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.reveal-scores__vs {
+  color: var(--theme-muted, #7a6583);
+  font: 700 20px/1 var(--font-hand);
+}
+.reveal-score {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px 10px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper, #fff9fd));
+  color: var(--owner-ink);
+  animation: reveal-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.reveal-score:last-child {
+  animation-delay: 140ms;
+}
+/* The winner's ring and flower arrive once the numbers have counted up (about a second in). */
+.reveal-score[data-won] {
+  background: var(--owner-soft);
+  box-shadow:
+    0 0 0 2.5px var(--owner),
+    0 8px 20px -8px var(--owner);
+  animation:
+    reveal-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards,
+    reveal-ring 420ms cubic-bezier(0.25, 1.4, 0.5, 1) 1050ms backwards;
+}
+.reveal-score[data-won]:last-child {
+  animation-delay: 140ms, 1050ms;
+}
+@keyframes reveal-ring {
+  from {
+    background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper, #fff9fd));
+    box-shadow:
+      0 0 0 0 transparent,
+      0 8px 20px -8px transparent;
+  }
+}
+.reveal-score__crown {
+  position: absolute;
+  top: -14px;
+  right: -6px;
+  width: 38px;
+  height: 38px;
+  animation: reveal-crown 900ms cubic-bezier(0.25, 1.5, 0.5, 1) 1100ms backwards;
+}
+@keyframes reveal-crown {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+}
+.reveal-score__name {
+  font: 600 14px/1.2 var(--font-ui);
+}
+.reveal-score__points {
+  font: 700 46px/1 var(--font-hand);
+  font-variant-numeric: tabular-nums;
+}
+.reveal-score__words {
+  color: color-mix(in srgb, var(--owner-ink) 75%, transparent);
+  font: 500 12.5px/1.2 var(--font-ui);
+}
+@keyframes reveal-in {
+  from {
+    transform: translateY(14px) scale(0.92);
+    opacity: 0;
+  }
+}
+.reveal-garden {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  animation: reveal-in 520ms ease 260ms backwards;
+}
+.reveal-garden__note {
+  flex: 1;
+  min-width: 0;
+  max-width: 170px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.45 var(--font-ui);
+}
+.reveal-garden__note strong {
+  color: var(--theme-ink, #54385f);
+  font: 700 24px/1.1 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.reveal-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.reveal-column {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 10px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--owner-soft) 32%, var(--theme-paper, #fff9fd));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--owner) 18%, transparent);
+  isolation: isolate;
+  animation: reveal-in 520ms ease var(--delay, 0ms) backwards;
+}
+.reveal-column h4,
+.reveal-missed h4 {
+  margin: 0;
+  color: var(--owner-ink, var(--theme-ink, #54385f));
+  font: 700 20px/1.1 var(--font-hand);
+}
+.reveal-column__longest {
+  margin: 0;
+  color: color-mix(in srgb, var(--owner-ink) 80%, transparent);
+  font: 500 12.5px/1.3 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.reveal-column__longest strong {
+  color: var(--owner-ink);
+  font-weight: 800;
+}
+.reveal-column .garden-chip {
+  font-size: 13px;
+  padding: 0 8px;
+}
+.reveal-shared {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  margin: -4px 0 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13px/1.4 var(--font-ui);
+  text-align: center;
+}
+.reveal-missed {
+  display: grid;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--lawn) 55%, var(--theme-paper, #fff9fd));
+  isolation: isolate;
+  text-align: center;
+  animation: reveal-in 520ms ease 700ms backwards;
+}
+.reveal-missed h4 strong {
+  font-size: 24px;
+}
+.reveal-missed p {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 400 13px/1.4 var(--font-ui);
+}
+.reveal-missed .garden__chips--list {
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-plot,
+  .garden-plot b[data-enter],
+  .garden-plot[data-result],
+  .garden-plot__growth,
+  .garden-plot__seed,
+  .garden-chip,
+  .garden__said,
+  .garden__clock[data-low] .garden__seconds,
+  .garden__veil,
+  .reveal-score,
+  .reveal-score__crown,
+  .reveal-garden,
+  .reveal-column,
+  .reveal-missed {
+    animation: none;
+    transition: none;
+  }
+  .garden-plot[data-on] {
+    transform: none;
+  }
+}
+
+/* The ghost finger before the first word: a faint vine drawing itself, a dot gliding along. */
+.garden-bed__ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: duo-fade 600ms ease backwards;
+}
+.garden-bed__ghost polyline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 30%, transparent);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: garden-ghost 3.2s linear infinite;
+}
+.garden-bed__ghost circle {
+  fill: color-mix(in srgb, #fff 70%, transparent);
+  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 55%, transparent);
+  stroke-width: 0.04;
+  animation: garden-ghost-dot 3.2s ease infinite;
+}
+@keyframes garden-ghost {
+  0%,
+  15% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes garden-ghost-dot {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  15%,
+  60% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Waiting on the other one's garden: the bed rests a little. */
+.garden--after .garden-bed {
+  transition: filter 300ms ease, opacity 300ms ease;
+}
+.duo[data-waiting] .garden--after .garden-bed {
+  filter: saturate(0.82);
+  opacity: 0.9;
+}
+.reveal-score__name,
+.reveal-column h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.reveal-score__name .duo-mark,
+.reveal-column h4 .duo-mark {
+  width: 15px;
+  height: 15px;
+  fill: var(--owner);
+}
+
+/* Short phones (375×667): a little less for the word line and the found list, more for the plots. */
+@media (max-height: 700px) {
+  .garden--round {
+    --found-h: 72px;
+    --word-h: 44px;
+  }
+}
+.garden__veil-small {
+  font-size: 12.5px;
+  opacity: 0.8;
+}

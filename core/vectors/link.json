@@ -1,0 +1,91 @@
+{
+  "scheme": "link",
+  "description": "Linking a device (ENCRYPTION.md §2). qr = 0x01 || offer_key (X25519 public, from offer_secret) || link_secret (16) || account_key (Ed25519 public, from account_seed). offer_id = HKDF-SHA256(empty salt, ikm = link_secret, info 'ilov3u/link/v1 id', 16). shared = X25519(offer_secret, reply_key) = X25519(reply_secret, offer_key). transcript = 'ilov3u link v1' || offer_key || reply_key. HKDF-SHA256(ikm = shared, salt = link_secret, info = label || transcript) gives confirm_key ('ilov3u/link/v1 confirm', 32), channel_key ('ilov3u/link/v1 key', 32) and nonce ('ilov3u/link/v1 nonce', 12). reply = 0x01 || reply_key || HMAC-SHA256(confirm_key, transcript). sealed_keys = 0x01 || AES-256-GCM(channel_key, nonce, ad = transcript, account id (u16 BE length || UTF-8) || account_seed || backup_key). The new device checks the account seed's public key against the QR code's.",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "offer_secret": "492cb558464c5e09703b37d486ba46f9fcb376154453185e285fc1e31184c019",
+      "link_secret": "6d03006e892af7a6bb950aa03f01a5e7",
+      "account_id": "account-a",
+      "account_seed": "cc1e0b950c926456a303a82847013084900d92106dca6375751f2a663854cae5",
+      "account_key": "e0bde6fdd46b36ab0afa7164a5e00cb4694b5e977759742c4e0dfe285d59f297",
+      "backup_key": "ce8fd7d0477c750929fdadf9f002f259cd43537c9dbbf5482c0b5e3d57c0ea29",
+      "reply_secret": "565328970f789ccda854721409af6a003978747925dfc43d50851fb6f7953415",
+      "offer_key": "c3c5d5c552e544ec4f712630fab38d8d3af91f9d7bb4efc6e40b441e843f4035",
+      "reply_key": "44dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49",
+      "qr": "01c3c5d5c552e544ec4f712630fab38d8d3af91f9d7bb4efc6e40b441e843f40356d03006e892af7a6bb950aa03f01a5e7e0bde6fdd46b36ab0afa7164a5e00cb4694b5e977759742c4e0dfe285d59f297",
+      "offer_id": "68f81d921aa36ba85399cec7b1845622",
+      "shared": "67eb4e3e8af31ba9421e5c85c610c45e41c76640b7976ca17eac889346d2bf42",
+      "transcript": "696c6f763375206c696e6b207631c3c5d5c552e544ec4f712630fab38d8d3af91f9d7bb4efc6e40b441e843f403544dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49",
+      "confirm_key": "9e845293f183057c59e16dfcad921f74f18dc74f73d7247127b3965fb72c4675",
+      "channel_key": "acdd561b2268b4e8c4ff8358a90a8a1e0b2cb0ba7326c0d7bb4ad6affe4e167a",
+      "nonce": "5e847f2cf4b3d1e57627e2e2",
+      "reply": "0144dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49ef3e5dafffb8abf2c724358bf684e4bb47d8502b99cf090c17bcca34c95c9932",
+      "sealed_keys": "0187f61ab2c019409ded80b161325fdda71a8baa10379bc91984ea0d33f81208e8a02921b74c4ba44bd5af03a53276287f61f47231c22128b361d3c7accb047fabbcbab8f842716532d8310cf145b63c5539a06c387534a0dcb9a084"
+    },
+    {
+      "offer_secret": "7b113781b185b4461daa6712aa4a05c890031d9807793bd08d2780d5ee402ab1",
+      "link_secret": "df86709ea982825efcc254a18be1bcca",
+      "account_id": "0b5f0c9e-6a1d-4c11-9a51-2f3c8d7e1a00",
+      "account_seed": "e1c7123d81f69137ff2538ae3c3b57cf70f170af6bed0a9224e64344fa0ccb2e",
+      "account_key": "ac0dd77f641d4b5967f5958e7f046d7c38896731c59e2720a179583404ff60f8",
+      "backup_key": "2eb022fc7d489c8b0bcb5a078c605414c0d9dea488e9489e55dbdf3f71669b03",
+      "reply_secret": "84481a643efa57dab28aeedc4c6449f73dc75a96d1e27709817823c075591fc9",
+      "offer_key": "465a83ec531c799914e6c7dd3eec3ffda17523352789084dc51f251d01117f5c",
+      "reply_key": "19743b6b5c8c64d91706b4064689abf4a9299678673d4082c78ea37213047538",
+      "qr": "01465a83ec531c799914e6c7dd3eec3ffda17523352789084dc51f251d01117f5cdf86709ea982825efcc254a18be1bccaac0dd77f641d4b5967f5958e7f046d7c38896731c59e2720a179583404ff60f8",
+      "offer_id": "4e9c7ea41a878b3603bc4aec95aef520",
+      "shared": "7d845bb3b88311201edc0379caec12b286dbefc7d06022f021ee492b3ecfd922",
+      "transcript": "696c6f763375206c696e6b207631465a83ec531c799914e6c7dd3eec3ffda17523352789084dc51f251d01117f5c19743b6b5c8c64d91706b4064689abf4a9299678673d4082c78ea37213047538",
+      "confirm_key": "a91f3a3ac369eaeafc7e7bcac215cd5c769029c3a8a9bd9f6c3dbb77578d7b2c",
+      "channel_key": "38d072cdfad963cbc1dfdc0bb452874814541ff8f25fa839d63b5559a1d4b5a2",
+      "nonce": "f06dd4329eb41f978dc8e0c4",
+      "reply": "0119743b6b5c8c64d91706b4064689abf4a9299678673d4082c78ea3721304753889b6b2ba981028f31123f29c20f873bb21861e4b2a7bb5a81a751d1c240e27b9",
+      "sealed_keys": "0113218e53b633511997c292e2f57212ec29435f3b9c104eb9dfedbcc362ad3826d89daa6916f13b20de499bd58f4815c1a1a3d90591d94ddcfc9f83b64ad8aa85d4420e533b3c3c7875c7ebc1a466119148595d1d3f0e07205f77f6aa580616b87aa2ba5cda1132dee32361185e77252f96db68f4cba6"
+    }
+  ],
+  "reply_invalid": [
+    {
+      "name": "a server swaps the reply's one-time key",
+      "reply": "014c251559f1e16fd66daeefee5210efe8ad9c62cc5bd8c77bdaf19a70953eef76ef3e5dafffb8abf2c724358bf684e4bb47d8502b99cf090c17bcca34c95c9932",
+      "expect": "Mac"
+    },
+    {
+      "name": "a flipped tag byte",
+      "reply": "0144dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49ef3e5dafffb8abf2c724358bf684e4bb47d9502b99cf090c17bcca34c95c9932",
+      "expect": "Mac"
+    },
+    {
+      "name": "a low-order reply key (all zeros)",
+      "reply": "010000000000000000000000000000000000000000000000000000000000000000ef3e5dafffb8abf2c724358bf684e4bb47d8502b99cf090c17bcca34c95c9932",
+      "expect": "Format"
+    },
+    {
+      "name": "unknown version",
+      "reply": "0244dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49ef3e5dafffb8abf2c724358bf684e4bb47d8502b99cf090c17bcca34c95c9932",
+      "expect": "Format"
+    },
+    {
+      "name": "truncated",
+      "reply": "0144dd5e48722a164477bb63a24b8698c4ddab4b200023654f171568010d9c3b49ef3e5dafffb8abf2c724358bf684e4bb47d8502b99cf090c17bcca34c95c99",
+      "expect": "Format"
+    }
+  ],
+  "keys_invalid": [
+    {
+      "name": "a flipped ciphertext byte",
+      "sealed_keys": "0187f61ab2c019409ded80b161325fdda71a8baa10379bc91984ea0d33f81308e8a02921b74c4ba44bd5af03a53276287f61f47231c22128b361d3c7accb047fabbcbab8f842716532d8310cf145b63c5539a06c387534a0dcb9a084",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "keys for another account than the QR code names",
+      "sealed_keys": "0187f61ab2c019409ded80b1443744cfe6d27c52163b64cc0e7b047ed8a8a5138cc3df674c4a6fd54ed49818a53276287f61f47231c22128b361d3c7accb047fabbcbab8f842716532d8310c0a5fea2d2d767cf513be6257ff06ec9e",
+      "expect": "Format"
+    },
+    {
+      "name": "unknown version",
+      "sealed_keys": "0287f61ab2c019409ded80b161325fdda71a8baa10379bc91984ea0d33f81208e8a02921b74c4ba44bd5af03a53276287f61f47231c22128b361d3c7accb047fabbcbab8f842716532d8310cf145b63c5539a06c387534a0dcb9a084",
+      "expect": "Format"
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+// The account's life on this device (ACCOUNTS.md sections 2, 3, 5–8): the core started for the
+// signed-in person, the name and picture they show their partner, signing out, leaving, reopening
+// and deleting. The screens are src/world/onboarding/ and src/world/me/AccountScreens.jsx.
+//
+// What each one wipes on this device:
+// - signing out: the core's store and its key (the account keys stay in the Keychain for this
+//   person's next sign-in here), the user-named stores (lib/deviceUser.js), the extension key;
+// - a session ended elsewhere (signed out from another device, a token used twice): the same;
+// - leaving: the user-named stores. The core keeps what was opened, read-only (ACCOUNTS.md section 7:
+//   "each of you keeps what's on your own phone"); a reopen within 7 days carries on from it, and
+//   "Delete what's on this phone" (Your data) erases it;
+// - deleting the account: everything, the account keys too.
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { accessExpiring, api, apiUrl, appToken, onSessionTokens, refresh, sessionDevice, setSessionTokens } from "./api.js";
+import { coreAvailable, defaultCore } from "./core.js";
+import { deviceUser, localStore, wipeDeviceUser } from "./deviceUser.js";
+import { keepExtensionKey } from "./auth.js";
+import { cleanBirthday } from "../../shared/birthday.js";
+
+export const accountKey = ["account"];
+export const spaceLifeKey = ["space-life"];
+
+/** GET /account: time zone, quiet hours, the age answer, how one signs in, whether keys exist. */
+export const useAccount = ({ enabled = true } = {}) => useQuery({ queryKey: accountKey, queryFn: () => api("/account"), enabled, staleTime: 30_000, meta: { persist: false } });
+
+/**
+ * GET /space: the space (null between spaces), its closing state, and a pairing to finish. The
+ * partner can change it (leaving, asking to reopen), so it's asked again whenever the app comes to
+ * the front; the app's live connection hears the server's "space" event too (lib/appLive.js). `poll`: true asks
+ * every 3 s (a pairing being finished), a number every that many ms (Settings → Space while open).
+ */
+export const useSpaceLife = ({ enabled = true, poll = false } = {}) =>
+  useQuery({
+    queryKey: spaceLifeKey,
+    queryFn: () => api("/space"),
+    enabled,
+    staleTime: 5_000,
+    refetchInterval: poll === true ? 3_000 : poll || false,
+    refetchOnWindowFocus: true,
+    meta: { persist: false },
+  });
+
+// ---------- the core for this session ----------
+
+const core = () => defaultCore();
+
+/** Hands the core the current token (refreshed first when it's about to run out). */
+export async function connectCore() {
+  if (!coreAvailable()) return false;
+  if (accessExpiring()) await refresh();
+  if (!appToken()) return false;
+  await core().connect({ apiBase: apiUrl(""), token: appToken(), deviceId: sessionDevice() });
+  return true;
+}
+
+// The core follows every new token (a refresh, a new sign-in).
+onSessionTokens((tokens) => {
+  if (tokens && coreAvailable()) core().connect({ apiBase: apiUrl(""), token: tokens.accessToken, deviceId: tokens.deviceId }).catch(() => {});
+});
+
+let started = null;
+/**
+ * Starts the core for `userId` once per sign-in. `hasKeys` (GET /account) says whether the account's
+ * keys already exist: if they do and this phone hasn't got them, it restores instead of making new
+ * ones. Resolves { state: "ready" | "needs_restore" | "unavailable", status, created }.
+ */
+export function startCore({ userId, hasKeys }) {
+  if (!coreAvailable()) return Promise.resolve({ state: "unavailable", status: null, created: false });
+  if (started?.userId === userId) return started.promise;
+  const promise = (async () => {
+    await connectCore();
+    const hadKeys = await core().hasKeys(userId);
+    try {
+      const status = await core().start(userId, { mayCreate: !hasKeys });
+      return { state: "ready", status, created: !hadKeys && !hasKeys };
+    } catch (error) {
+      if (error?.code === "needs_restore") return { state: "needs_restore", status: null, created: false };
+      throw error;
+    }
+  })();
+  started = { userId, promise };
+  promise.catch(() => {
+    if (started?.promise === promise) started = null;
+  });
+  return promise;
+}
+
+/** After a restore, the next start uses the keys it brought back. */
+export function forgetCoreStart() {
+  started = null;
+}
+
+/**
+ * The recovery code brings this phone back with the history: the synced one, or (`typed`) one the
+ * person types into the app's own sheet. The page never sees the code either way.
+ */
+export async function restoreKeys(userId, { typed = false } = {}) {
+  await connectCore();
+  const status = typed ? await core().restoreTyped(userId) : await core().restore(userId);
+  started = { userId, promise: Promise.resolve({ state: "ready", status, created: false }) };
+  return status;
+}
+
+/**
+ * No recovery code and no other device (ENCRYPTION.md §4): new keys on this phone; the old devices
+ * are signed out and the old key backups go. The partner brings the space back after the two check
+ * each other's safety codes again. `proof` is a fresh sign-in (auth.js freshProof(…, "start-over")):
+ * the server lets this device start over once, within 5 minutes of it.
+ */
+export async function startOverKeys(userId, proof) {
+  await api("/account/start-over", { method: "POST", body: proof });
+  await connectCore();
+  const status = await core().startOver(userId);
+  started = { userId, promise: Promise.resolve({ state: "ready", status, created: true }) };
+  return status;
+}
+
+/**
+ * A start over the server refused because it waited too long (more than 5 minutes after the fresh
+ * sign-in, say offline): the core says so (`status.startOverReauth`) and holds what depends on it.
+ * A new fresh sign-in (`proof`, lib/auth.js freshProof) grants it again; the next sync sends it.
+ */
+export async function finishStartOver(proof) {
+  await api("/account/start-over", { method: "POST", body: proof });
+  await connectCore();
+  return core().sync();
+}
+
+// ---------- the name and picture one shows one's partner (ACCOUNTS.md decision 1) ----------
+
+const CARD = "card";
+const CARD_SENT = "card-sent";
+
+/**
+ * { name, picture, signature, birthday } as this person chose them (picture: a small JPEG data URL,
+ * or null; signature: how they sign letters and notes, "" for their name; birthday: "MM-DD", left
+ * out for none, phase 5d). The profile item carries the same, sealed: the server never sees any.
+ */
+export function readCard() {
+  try {
+    const card = JSON.parse(localStore.getItem(CARD) ?? "null");
+    return card?.name || card?.unnamed ? card : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * This person's card. `skipName` (phase 6b, after Sign in with Apple): no name for now; the partner
+ * sees "your partner" until one is set (the card is kept as `unnamed` so the step isn't asked again).
+ */
+export function saveCard({ name, picture = null, signature = "", birthday = null, skipName = false }) {
+  const clean = String(name ?? "").trim().slice(0, 40);
+  if (!clean && !skipName) throw new Error("A name, please.");
+  const signs = String(signature ?? "").trim().slice(0, 40);
+  const day = cleanBirthday(birthday);
+  const card = { ...(clean ? { name: clean } : { unnamed: true }), picture, ...(signs ? { signature: signs } : {}), ...(day ? { birthday: day } : {}) };
+  localStore.setItem(CARD, JSON.stringify(card));
+  localStore.removeItem(CARD_SENT);
+  return card;
+}
+
+/**
+ * Once paired, the card goes into the space as an encrypted item (the server never sees it). A
+ * changed card is a new version of the same item (`ownProfile`), so the partner reads the latest.
+ */
+export async function shareCardInSpace() {
+  const card = readCard();
+  if (!card || !coreAvailable() || localStore.getItem(CARD_SENT)) return false;
+  await connectCore();
+  const mine = await ownProfile();
+  // `unnamed` stays on this phone: the partner's phones just find no name.
+  const { unnamed: _unnamed, ...shared } = card;
+  if (mine) await core().edit(mine.id, shared);
+  else await core().send("profile", shared);
+  localStore.setItem(CARD_SENT, "1");
+  return true;
+}
+
+/** This person's own latest profile item on this phone, or null. */
+async function ownProfile() {
+  const items = await core().items({ kinds: [PROFILE] }).catch(() => []);
+  return items.filter((item) => item.mine && item.state === "open").sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+}
+
+const PROFILE = "profile";
+/** A card's sign-off: its signature, else its name; null for neither. */
+export const signOf = (card) => String(card?.signature || card?.name || "").trim() || null;
+
+/** The partner's name and picture, from their profile item (null until it arrives). `fresh`: sync first. */
+export async function partnerCard({ fresh = false } = {}) {
+  if (!coreAvailable()) return null;
+  if (fresh && (await connectCore().catch(() => false))) await core().sync().catch(() => {});
+  const items = await core().items({ kinds: [PROFILE] }).catch(() => []);
+  // A profile without a name (skipped, phase 6b) still brings its picture; the name stays "your partner".
+  const theirs = items.filter((item) => item.kind === PROFILE && !item.mine && item.state === "open" && item.body && typeof item.body === "object");
+  const latest = theirs.sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if (!latest) return null;
+  const signature = typeof latest.body.signature === "string" ? latest.body.signature.trim().slice(0, 40) : "";
+  const birthday = cleanBirthday(latest.body.birthday);
+  const name = typeof latest.body.name === "string" && latest.body.name.trim() ? latest.body.name.slice(0, 40) : null;
+  const card = { name, picture: typeof latest.body.picture === "string" ? latest.body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}) };
+  // The notification extension titles what they send with the name they chose (it stays on this phone).
+  if (name) await core().setPartnerName(name).catch(() => {});
+  return card;
+}
+
+export const namesKey = ["core", "names"];
+/**
+ * How the two of them read on this phone, from the sealed profile items (phase 4c; the server holds
+ * no name, ACCOUNTS.md decision 1): `partner` (their name, else "your partner"), `signature` (how
+ * they sign, else their name), and this person's own `myName` and `mySignature` ("you" until set).
+ */
+export function useNames() {
+  const partner = useQuery({ queryKey: namesKey, enabled: coreAvailable(), meta: { persist: false }, staleTime: 60_000, queryFn: async () => (await partnerCard().catch(() => null)) ?? null });
+  const own = readCard();
+  return {
+    partner: partner.data?.name ?? "your partner",
+    signature: signOf(partner.data) ?? "your partner",
+    myName: own?.name ?? null,
+    mySignature: signOf(own) ?? "you",
+    refetch: partner.refetch,
+  };
+}
+
+/**
+ * A names map from the server (`{ [userId]: "your partner" }`: it holds no name) with the names from
+ * the sealed profile items filled in (phase 4c): the partner's (`partnerId`), and this person's own
+ * (`myId`) once they've set one. The server's placeholder stays only where this phone has no core.
+ */
+export function useNamesById(serverNames, { myId, partnerId } = {}) {
+  const { partner, myName } = useNames();
+  return useMemo(() => {
+    const out = { ...(serverNames ?? {}) };
+    if (partnerId && coreAvailable()) out[partnerId] = partner;
+    if (myId && myName) out[myId] = myName;
+    return out;
+  }, [serverNames, myId, partnerId, partner, myName]);
+}
+
+/** Makes a small square JPEG (data URL) of a picked photo, for the card (at most ~60 KB). */
+export async function smallPicture(file, size = 256) {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  canvas.getContext("2d").drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  for (const quality of [0.8, 0.6, 0.4]) {
+    const url = canvas.toDataURL("image/jpeg", quality);
+    if (url.length < 80_000) return url;
+  }
+  return null;
+}
+
+// ---------- this device's own wipe ----------
+
+/** Erases what this phone keeps for `user` (see the top of this file). `keys`: the account keys too. */
+export async function wipeThisPhone(user = deviceUser(), { keys = false, coreStore = true } = {}) {
+  started = null;
+  if (coreAvailable() && coreStore) await core().wipe(keys && user ? { accountId: user } : {}).catch(() => {});
+  await keepExtensionKey(null).catch(() => {});
+  try {
+    localStorage.removeItem("ilov3u:extension-key-for");
+  } catch {
+    // Storage refused: nothing was kept there either.
+  }
+  await wipeDeviceUser(user);
+}
+
+/** Signing out on purpose: the core leaves the space's group, the server ends this device, and the phone's copy goes. */
+export async function signOutHere() {
+  const user = deviceUser();
+  if (await connectCore().catch(() => false)) await core().signOut().catch(() => {});
+  await api("/auth/signout", { method: "POST", body: {} }).catch(() => {});
+  await wipeThisPhone(user);
+  await setSessionTokens(null);
+}
+
+// ---------- the space's life (ACCOUNTS.md sections 3 and 6) ----------
+
+/** Leaves the space for both. `block`: the partner can't invite again. */
+export async function leaveTheSpace({ block = false } = {}) {
+  const user = deviceUser();
+  if (await connectCore().catch(() => false)) await core().leave({ block });
+  else await api("/space/leave", { method: "POST", body: { block } });
+  // The user-named stores go; the core keeps what was opened, read-only. The name and picture stay
+  // for the next invite (they were this person's own choice, not the space's).
+  const card = readCard();
+  await wipeDeviceUser(user);
+  if (card) saveCard(card);
+}
+
+/** Whoever left asks to undo it (within the 7 days). */
+export const askToReopen = () => api("/space/reopen", { method: "POST", body: {} });
+
+/** The partner accepts: the space opens again and this phone founds its new group. */
+export async function acceptReopen() {
+  const answer = await api("/space/reopen/accept", { method: "POST", body: {} });
+  if (await connectCore().catch(() => false)) {
+    // The leaver's final message first (this phone may not have read it yet), then the new group.
+    await core().sync().catch(() => {});
+    await core().reopen();
+  }
+  return answer;
+}
+
+export const declineReopen = () => api("/space/reopen/decline", { method: "POST", body: {} });
+
+/** Deletes the account (after the fresh sign-in `proof`), then everything on this phone. */
+export async function deleteAccount(proof) {
+  const user = deviceUser();
+  const answer = await api("/account/delete", { method: "POST", body: proof });
+  await wipeThisPhone(user, { keys: true });
+  await setSessionTokens(null);
+  return answer;
+}
+
+/** Keeps this phone's opened copies out of reach: erases the core's store (Your data). */
+export async function deleteThisPhonesCopy() {
+  started = null;
+  if (coreAvailable()) await core().wipe();
+}

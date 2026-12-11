@@ -1,0 +1,202 @@
+/* Whole-chat themes: each one defines
+   every --chat-* colour the chat takes, on .chat[data-theme="…"], so the header, the messages, the
+   composer, menus and the little system bubbles all follow it. Plain hex only in these blocks:
+   scripts/test-chat-themes.mjs reads them and checks every pairing for WCAG AA contrast.
+   --chat-active and --chat-sleep colour the header's status dot (active, asleep where they are);
+   the -ink pair is the same idea dark enough for the status word beside it.
+   --chat-reply is the reply line's colour (the chat mixes a little of it in behind a quote); the
+   bar and menus are a touch see-through over the chat's blur. --chat-backdrop and --chat-glow are
+   this folder's own: the theme's background when "the theme's own" is picked, and a soft tint. */
+
+.chat[data-theme],
+:is(.chat-preview, .chat-themed)[data-theme] {
+  --chat-radius: 20px;
+}
+
+.chat[data-theme="lilac"],
+:is(.chat-preview, .chat-themed)[data-theme="lilac"] {
+  --chat-bg: #f3eaf7;
+  --chat-ink: #3c2650;
+  --chat-meta: #6d5779;
+  --chat-line: #dcc8e4;
+  --chat-accent: #82559f;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #82559f;
+  --chat-mine-ink: #fffaff;
+  --chat-theirs: #fffaff;
+  --chat-theirs-ink: #3c2650;
+  --chat-bar: #fbf6fde6;
+  --chat-bar-ink: #4e2f63;
+  --chat-field: #ffffff;
+  --chat-field-ink: #3c2650;
+  --chat-menu: #fffaffef;
+  --chat-menu-ink: #3c2650;
+  --chat-reply: #b48ccb;
+  --chat-danger: #c4335c;
+  --chat-active: #2d8655;
+  --chat-sleep: #a86a12;
+  --chat-active-ink: #226c46;
+  --chat-sleep-ink: #85540e;
+  --chat-glow: #e8d6f1;
+  --chat-backdrop: linear-gradient(#f6eefbcc, #ede0f4d9), radial-gradient(circle at 18% 12%, #e9d8f5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #efe4f8 0 8%, transparent 30%);
+}
+
+.chat[data-theme="white"],
+:is(.chat-preview, .chat-themed)[data-theme="white"] {
+  --chat-bg: #ffffff;
+  --chat-ink: #1f1b24;
+  --chat-meta: #66606c;
+  --chat-line: #ebe9ef;
+  --chat-accent: #6e46a0;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #6e46a0;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #f1f0f4;
+  --chat-theirs-ink: #1f1b24;
+  --chat-bar: #ffffffe6;
+  --chat-bar-ink: #1f1b24;
+  --chat-field: #f3f2f6;
+  --chat-field-ink: #1f1b24;
+  --chat-menu: #ffffff;
+  --chat-menu-ink: #1f1b24;
+  --chat-reply: #a58bc9;
+  --chat-danger: #c4335c;
+  --chat-active: #2b8452;
+  --chat-sleep: #a5680f;
+  --chat-active-ink: #226c46;
+  --chat-sleep-ink: #85540e;
+  --chat-glow: #f1f0f4;
+  --chat-backdrop: #ffffff;
+}
+
+.chat[data-theme="cream"],
+:is(.chat-preview, .chat-themed)[data-theme="cream"] {
+  --chat-bg: #faf3e6;
+  --chat-ink: #4a3426;
+  --chat-meta: #6f5843;
+  --chat-line: #e8d9bf;
+  --chat-accent: #95583a;
+  --chat-accent-ink: #fffaf2;
+  --chat-mine: #ecd5b5;
+  --chat-mine-ink: #45301f;
+  --chat-theirs: #fffcf5;
+  --chat-theirs-ink: #4a3426;
+  --chat-bar: #fdf8eee6;
+  --chat-bar-ink: #4a3426;
+  --chat-field: #fffcf5;
+  --chat-field-ink: #4a3426;
+  --chat-menu: #fffcf5f2;
+  --chat-menu-ink: #4a3426;
+  --chat-reply: #c9a37c;
+  --chat-danger: #c4335c;
+  --chat-active: #2c7f50;
+  --chat-sleep: #9c620d;
+  --chat-active-ink: #20673f;
+  --chat-sleep-ink: #7d4f0c;
+  --chat-glow: #f3e5cb;
+  --chat-backdrop: radial-gradient(120% 80% at 15% 0%, #fffaf0 0%, transparent 60%), radial-gradient(90% 70% at 100% 100%, #f3e2c6 0%, transparent 70%), #faf3e6;
+}
+
+.chat[data-theme="dark"],
+:is(.chat-preview, .chat-themed)[data-theme="dark"] {
+  --chat-bg: #15121a;
+  --chat-ink: #ede7f3;
+  --chat-meta: #aaa0b6;
+  --chat-line: #2e2836;
+  --chat-accent: #c9a8ea;
+  --chat-accent-ink: #1d1527;
+  --chat-mine: #6a478c;
+  --chat-mine-ink: #fbf6ff;
+  --chat-theirs: #27222f;
+  --chat-theirs-ink: #ede7f3;
+  --chat-bar: #1c1822e6;
+  --chat-bar-ink: #ede7f3;
+  --chat-field: #27222f;
+  --chat-field-ink: #ede7f3;
+  --chat-menu: #221d29f2;
+  --chat-menu-ink: #ede7f3;
+  --chat-reply: #8c6aae;
+  --chat-danger: #ff8fa8;
+  --chat-active: #4fcb8c;
+  --chat-sleep: #f0b452;
+  --chat-active-ink: #5fd398;
+  --chat-sleep-ink: #f2bc62;
+  --chat-glow: #2a2333;
+  --chat-backdrop: radial-gradient(circle at 70% 120%, #3c2652 0, transparent 60%), linear-gradient(165deg, #1b1524 0%, #15121a 60%, #100d14 100%);
+  color-scheme: dark;
+}
+
+.chat[data-theme="love"],
+:is(.chat-preview, .chat-themed)[data-theme="love"] {
+  --chat-bg: #fff0f4;
+  --chat-ink: #5a1a33;
+  --chat-meta: #86415d;
+  --chat-line: #f5cfdb;
+  --chat-accent: #c42a60;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #c42a60;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #5a1a33;
+  --chat-bar: #fff7f9e6;
+  --chat-bar-ink: #5a1a33;
+  --chat-field: #ffffff;
+  --chat-field-ink: #5a1a33;
+  --chat-menu: #fffafbf2;
+  --chat-menu-ink: #5a1a33;
+  --chat-reply: #e88aab;
+  --chat-danger: #c4335c;
+  --chat-active: #2b8050;
+  --chat-sleep: #9f630f;
+  --chat-active-ink: #1f683f;
+  --chat-sleep-ink: #7f500d;
+  --chat-glow: #ffd9e5;
+  --chat-backdrop: radial-gradient(90% 60% at 0% 0%, #ffe0ea 0%, transparent 70%), radial-gradient(80% 60% at 100% 100%, #ffd3e2 0%, transparent 70%), #fff0f4;
+}
+
+.chat[data-theme="sky"],
+:is(.chat-preview, .chat-themed)[data-theme="sky"] {
+  --chat-bg: #eef4fd;
+  --chat-ink: #1f3352;
+  --chat-meta: #4d6283;
+  --chat-line: #d2e0f4;
+  --chat-accent: #376aae;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #376aae;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #1f3352;
+  --chat-bar: #f7faffe6;
+  --chat-bar-ink: #1f3352;
+  --chat-field: #ffffff;
+  --chat-field-ink: #1f3352;
+  --chat-menu: #ffffff;
+  --chat-menu-ink: #1f3352;
+  --chat-reply: #8fb1e0;
+  --chat-danger: #c4335c;
+  --chat-active: #2b8150;
+  --chat-sleep: #a1650f;
+  --chat-active-ink: #206a40;
+  --chat-sleep-ink: #80520d;
+  --chat-glow: #dbe7f8;
+  --chat-backdrop: radial-gradient(60% 30% at 20% 20%, #ffffff 0%, transparent 70%), radial-gradient(50% 25% at 80% 55%, #ffffffcc 0%, transparent 70%), radial-gradient(55% 25% at 30% 85%, #ffffffb3 0%, transparent 70%), linear-gradient(#e2ecfb, #f3f7fe);
+}
+
+/* Fonts (phase 5b): each person's messages in the font they chose, on both phones (data-font for
+   one's own, data-font-theirs for the partner's). The faces ship with the app. */
+.chat[data-font="rounded"] .msg[data-mine] .bubble,
+.chat[data-font-theirs="rounded"] .msg:not([data-mine]) .bubble,
+:is(.chat-preview, .chat-themed)[data-font="rounded"] .bubble {
+  font-family: "M PLUS Rounded 1c", var(--font-ui, system-ui), sans-serif;
+}
+.chat[data-font="handwritten"] .msg[data-mine] .bubble,
+.chat[data-font-theirs="handwritten"] .msg:not([data-mine]) .bubble,
+:is(.chat-preview, .chat-themed)[data-font="handwritten"] .bubble {
+  font-family: "Gaegu", var(--font-hand), cursive;
+  font-size: 19px;
+}
+.chat[data-font="pixel"] .msg[data-mine] .bubble,
+.chat[data-font-theirs="pixel"] .msg:not([data-mine]) .bubble,
+:is(.chat-preview, .chat-themed)[data-font="pixel"] .bubble {
+  font-family: "DotGothic16", var(--font-pixel, monospace), monospace;
+}

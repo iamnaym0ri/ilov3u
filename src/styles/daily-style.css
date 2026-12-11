@@ -1,0 +1,207 @@
+/* Shared scrapbook colours: small shifts, with art, photos and paint colours intact. */
+:root {
+  --base-accent: #785383;
+  --base-accent-hover: #886591;
+  --base-ink: #54385f;
+  --base-muted: #7a6583;
+  --base-hand: #946e99;
+  --base-page: #f2ebf7;
+  --base-paper: #fff9fd;
+  --base-notebook: #fffaf6;
+  --base-soft: #e4d5ec;
+  --base-line: #d5bedf;
+  --base-deep: #554062;
+  --base-wash: #f0e8f5;
+  --scene-richness: .8;
+}
+:root[data-mood="rose"] {
+  --base-accent: #855a78; --base-accent-hover: #956b89;
+  --base-ink: #5c3f56; --base-muted: #81677c; --base-hand: #a07897;
+  --base-page: #f5eaf1; --base-paper: #fff9fb; --base-notebook: #fff9f6;
+  --base-soft: #ebd6e4; --base-line: #dbc2d4; --base-deep: #5d4259;
+  --base-wash: #f3e7ef;
+}
+:root[data-mood="iris"] {
+  --base-accent: #7c598d; --base-accent-hover: #8c6a9d;
+  --base-ink: #54405f; --base-muted: #7a6888; --base-hand: #a075a0;
+  --base-page: #f1eaf7; --base-paper: #fef9ff; --base-notebook: #fdf9f8;
+  --base-soft: #e3d5ed; --base-line: #d3bfe1; --base-deep: #594364;
+  --base-wash: #efe8f5;
+}
+:root[data-mood="night"] {
+  --base-accent: #706483; --base-accent-hover: #817594;
+  --base-ink: #4e425f; --base-muted: #796b88; --base-hand: #8f7e9d;
+  --base-page: #efebf5; --base-paper: #fcf8ff; --base-notebook: #faf9f7;
+  --base-soft: #e0d9ea; --base-line: #ccc3da; --base-deep: #4f435e;
+  --base-wash: #ebe9f4;
+}
+:root[data-mood="cloud"] {
+  --base-accent: #7a6b86; --base-accent-hover: #8b7b98;
+  --base-ink: #574d5c; --base-muted: #7e727f; --base-hand: #987d92;
+  --base-page: #f1eff4; --base-paper: #fefafc; --base-notebook: #fcfaf7;
+  --base-soft: #e7dfe7; --base-line: #dcc9d9; --base-deep: #5a4c5d;
+  --base-wash: #f1edf3;
+}
+/*
+  Every look stays lilac; a mood only tints the look partner A is on. A little colour is mixed into partner A's own
+  palette — the same small amount whichever look partner A picked — so the world is always purple-pink and
+  the mood is a shift you notice when you look for it. `--f-tint` colours the ink, accents and
+  handwriting; the papers get `--f-tint-pale`, because they hold so little colour that the strong
+  tint would recolour them instead of tinting them. The blossom photo and the drifting charms
+  (PlayfulWorld.css) lean the same small way. scripts/test-lilac-palette.mjs keeps every look-and-mood
+  pair inside the lilac band, readable, and within a few steps of the look it started from.
+*/
+:root {
+  --feeling-hue: 0deg;
+  --feeling-richness: 1;
+}
+:root[data-feeling] {
+  --theme-accent: color-mix(in oklch, var(--base-accent), var(--f-tint) var(--f-amount));
+  --theme-accent-hover: color-mix(in oklch, var(--base-accent-hover), var(--f-tint) var(--f-amount));
+  --theme-ink: color-mix(in oklch, var(--base-ink), var(--f-tint) var(--f-amount));
+  --theme-muted: color-mix(in oklch, var(--base-muted), var(--f-tint) var(--f-amount));
+  --theme-hand: color-mix(in oklch, var(--base-hand), var(--f-tint) var(--f-amount));
+  --theme-deep: color-mix(in oklch, var(--base-deep), var(--f-tint) var(--f-amount));
+  --theme-page: color-mix(in oklch, var(--base-page), var(--f-tint-pale) var(--f-amount));
+  --theme-paper: color-mix(in oklch, var(--base-paper), var(--f-tint-pale) var(--f-amount));
+  /* The notebook's paper is cream, not lilac: a tint would turn it orange, so it keeps its own stock. */
+  --theme-notebook: var(--base-notebook);
+  --theme-soft: color-mix(in oklch, var(--base-soft), var(--f-tint-pale) var(--f-amount));
+  --theme-line: color-mix(in oklch, var(--base-line), var(--f-tint-pale) var(--f-amount));
+  --scene-wash: color-mix(in oklch, var(--base-wash), var(--f-tint-pale) var(--f-amount));
+}
+:root:not([data-feeling]) {
+  --theme-accent: var(--base-accent);
+  --theme-accent-hover: var(--base-accent-hover);
+  --theme-ink: var(--base-ink);
+  --theme-muted: var(--base-muted);
+  --theme-hand: var(--base-hand);
+  --theme-page: var(--base-page);
+  --theme-paper: var(--base-paper);
+  --theme-notebook: var(--base-notebook);
+  --theme-soft: var(--base-soft);
+  --theme-line: var(--base-line);
+  --theme-deep: var(--base-deep);
+  --scene-wash: var(--base-wash);
+}
+/* happy: the lilac leans pink, petals drifting down (+6°, saturate 1.05) */
+:root[data-feeling="happy"] {
+  --f-tint: #a2316d; --f-tint-pale: #ffd3ed; --f-amount: 13%;
+  --feeling-hue: 3deg; --feeling-richness: 1.05;
+  --charm-color: #a478aa; --charm-1: "✿"; --charm-2: "☼"; --charm-3: "✧"; --charm-4: "♡";
+}
+/* content: the lilac goes a touch calmer, leaves floating slowly (−2°, saturate 0.96) */
+:root[data-feeling="content"] {
+  --f-tint: #5f6274; --f-tint-pale: #e6e7ef; --f-amount: 13%;
+  --feeling-hue: -1deg; --feeling-richness: 0.96;
+  --charm-color: #9c7da7; --charm-1: "❦"; --charm-2: "✿"; --charm-3: "❧"; --charm-4: "❀";
+}
+/* excited: the lilac warms up, confetti stars spinning down (+8°, saturate 1.07) */
+:root[data-feeling="excited"] {
+  --f-tint: #ab285c; --f-tint-pale: #ffd1e3; --f-amount: 14%;
+  --feeling-hue: 4deg; --feeling-richness: 1.07;
+  --charm-color: #a576a9; --charm-1: "★"; --charm-2: "✦"; --charm-3: "✶"; --charm-4: "✧";
+}
+/* sad: the lilac leans blue, gentle rain (−6°, saturate 0.98) */
+:root[data-feeling="sad"] {
+  --f-tint: #5b5f8b; --f-tint-pale: #e3e6ff; --f-amount: 14%;
+  --feeling-hue: -3deg; --feeling-richness: 0.98;
+  --charm-color: #9a7cac; --charm-1: ""; --charm-2: "♡"; --charm-3: ""; --charm-4: "";
+}
+/* angry: the lilac goes rosier, embers rising (+10°, saturate 1.06) */
+:root[data-feeling="angry"] {
+  --f-tint: #b4144e; --f-tint-pale: #ffcfdc; --f-amount: 14%;
+  --feeling-hue: 5deg; --feeling-richness: 1.06;
+  --charm-color: #a775a9; --charm-1: "✦"; --charm-2: "•"; --charm-3: "✹"; --charm-4: "•";
+}
+/* anxious: the lilac cools, slow breathing bubbles (−8°, saturate 0.97) */
+:root[data-feeling="anxious"] {
+  --f-tint: #535f96; --f-tint-pale: #dee6ff; --f-amount: 14%;
+  --feeling-hue: -4deg; --feeling-richness: 0.97;
+  --charm-color: #997cae; --charm-1: "○"; --charm-2: "◦"; --charm-3: "○"; --charm-4: "°";
+}
+/* overwhelmed: the lilac turned down a whisper, a few soft lights (no turn, saturate 0.9) */
+:root[data-feeling="overwhelmed"] {
+  --f-tint: #656265; --f-tint-pale: #e8e7e8; --f-amount: 16%;
+  --feeling-hue: 0deg; --feeling-richness: 0.9;
+  --charm-color: #997ca4; --charm-1: "●"; --charm-2: "●"; --charm-3: "●"; --charm-4: "●";
+}
+/* playful: the lilac at its pinkest, hearts bouncing about (+8°, saturate 1.08) */
+:root[data-feeling="playful"] {
+  --f-tint: #b40069; --f-tint-pale: #ffcfeb; --f-amount: 15%;
+  --feeling-hue: 4deg; --feeling-richness: 1.08;
+  --charm-color: #a673ab; --charm-1: "♡"; --charm-2: "\2665\FE0E"; --charm-3: "✦"; --charm-4: "☆";
+}
+:root, :root[data-mood] {
+  --page: var(--theme-page); --surface: var(--theme-paper); --paper: var(--theme-paper);
+  --surface-tint: var(--theme-soft); --surface-blush: var(--theme-paper);
+  --ink: var(--theme-ink); --text: var(--theme-ink); --text-soft: var(--theme-muted);
+  --muted-ink: var(--theme-muted); --text-muted: var(--theme-muted);
+  --lead: var(--theme-accent); --lead-deep: var(--theme-deep); --lead-soft: var(--theme-soft);
+  --colead: var(--theme-hand); --colead-deep: var(--theme-accent); --colead-soft: var(--theme-soft);
+  --line: var(--theme-line); --line-strong: var(--theme-line);
+  --grad-signature: var(--theme-accent); --grad-night: var(--theme-deep); --grad-dawn: var(--theme-page);
+}
+:root[data-energy="0"] { --scene-richness: .68; }
+:root[data-energy="1"] { --scene-richness: .74; }
+:root[data-energy="3"] { --scene-richness: .86; }
+:root[data-energy="4"] { --scene-richness: .92; }
+#root { isolation: isolate; min-height: 100dvh; }
+#root::before, #root::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
+#root::before { z-index: -2; background: radial-gradient(circle at 18% 12%, #e9d8f5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #efe4f8 0 8%, transparent 30%); opacity: .68; filter: hue-rotate(var(--feeling-hue)) saturate(calc(var(--scene-richness) * var(--feeling-richness))); }
+#root::after { z-index: -1; background: color-mix(in srgb, var(--scene-wash) 72%, transparent); }
+:root .lilac-scene { background: transparent; }
+:root .lilac-scene::before, :root .lilac-scene::after { content: none; }
+:root .button-plum, :root .btn--primary { background: var(--theme-accent); border-color: var(--theme-accent); color: #fff9ff; box-shadow: 0 3px 0 var(--theme-deep); }
+:root .button-plum:hover, :root .btn--primary:hover { background: var(--theme-accent-hover); }
+:root .tiny-wordmark, :root .home-welcome h1, :root .identity-name, :root .section-heading h1, :root .section-heading h2, :root .play-desk__heading h2 { color: var(--theme-ink); }
+:root .handwritten, :root .home-welcome__line em, :root .home-welcome h1 > span, :root .section-heading em, :root .birthday-forever, :root .identity-hello, :root .palette-heading h2 em, :root .mini-sketchbook h2 em { color: var(--theme-hand); }
+:root .home-welcome__description, :root .home-dateline, :root .world-bookmarks a, :root .world-footer, :root .public-footer, :root .identity-bio { color: var(--theme-muted); }
+:root .home-welcome__description, :root .home-dateline, :root .world-footer, :root .public-footer { color: var(--theme-ink); }
+:root .home-welcome > .handwritten, :root .home-welcome__line em { color: var(--theme-accent); }
+:root .world-mast, :root .public-mast { background: color-mix(in srgb, var(--theme-paper) 94%, transparent); border-color: var(--theme-line); }
+:root .world-mobile-menu, :root .world-dialog, :root .settings-card { background: var(--theme-paper); border-color: var(--theme-line); }
+:root .identity-paper { background: color-mix(in srgb, var(--theme-paper) 95%, transparent); border-color: var(--theme-line); }
+:root .birthday-ribbon { background: var(--theme-accent); border-color: var(--theme-line); }
+:root .play-window { background: var(--theme-paper); border-color: var(--theme-line); }
+:root .play-window__bar, :root .mascot-games__tabs { background: var(--theme-soft); border-color: var(--theme-line); color: var(--theme-accent); }
+:root .mascot-games__tabs button[aria-selected="true"] { background: var(--theme-paper); color: var(--theme-accent); }
+:root .doodle-studio, :root .doodle-studio::before { background: var(--theme-notebook); border-color: var(--theme-line); }
+:root .doodle-fold, :root .doodle-keepsakes, :root .doodle-title-input { border-color: var(--theme-line); }
+:root .doodle-fold summary, :root .doodle-link, :root .doodle-title-input input, :root .doodle-gallery h3, :root .doodle-gallery__day h4 { color: var(--theme-accent); }
+:root .doodle-basic-tools button[aria-pressed="true"], :root .doodle-brushes button[aria-pressed="true"], :root .doodle-shapes button[aria-pressed="true"], :root .doodle-papers button[aria-pressed="true"] { background: var(--theme-soft); border-color: var(--theme-line); color: var(--theme-accent); }
+:root .note-slip { background: color-mix(in srgb, var(--theme-paper) 94%, transparent); border-color: var(--theme-line); }
+:root .personal-home > .birthday-gift, :root .letters > .birthday-gift { background: color-mix(in srgb, var(--theme-soft) 66%, transparent); border-color: var(--theme-line); }
+:root .music-object { background: var(--theme-deep); }
+:root .buddy-bubble { background: var(--theme-paper); border-color: var(--theme-line); color: var(--theme-ink); }
+:root .buddy-bubble::after { background: var(--theme-paper); border-color: var(--theme-line); }
+:root .buddy-offers button { background: var(--theme-paper); border-color: var(--theme-line); color: var(--theme-accent); }
+.daily-style-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; color: var(--theme-accent); font: 19px var(--font-hand); border: 1px dashed var(--theme-line); border-radius: 20px; padding: 4px 11px; }
+.daily-style-dot { font: 23px var(--font-hand); color: var(--theme-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-little-motion="on"] #root::before { transition: filter .7s ease; }
+  html[data-little-motion="on"] #root::after, html[data-little-motion="on"] .world-mast, html[data-little-motion="on"] .birthday-ribbon, html[data-little-motion="on"] .play-window, html[data-little-motion="on"] .button-plum { transition: background-color .45s ease, border-color .45s ease; }
+}
+@media (max-width: 1100px) {
+  :root .world-bookmarks { display: none; }
+  :root .world-menu-toggle { display: inline-flex; }
+  :root .world-settings-link { display: none; }
+  :root .world-mobile-menu { display: grid; position: fixed; z-index: 39; top: 86px; inset-inline: 0; padding: 10px 22px 24px; border-bottom: 1px solid var(--theme-line); box-shadow: 0 20px 30px #49365312; }
+  :root .world-mobile-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 49px; border-bottom: 1px solid var(--theme-line); color: var(--theme-ink); text-decoration: none; font-size: 14px; }
+}
+@media (max-width: 720px) {
+  #root::before { background-position: 48% center; }
+  :root .world-mobile-menu { top: 72px; }
+  .daily-style-button { padding: 4px; }
+  .daily-style-button > span:nth-child(2) { display: none; }
+}
+@media (max-width: 480px) {
+  :root .world-letter-link > span { display: none; }
+  :root .world-letter-link { width: 44px; padding: 0; margin: 0; }
+  :root .world-mast__actions { gap: 1px; }
+}
+@media (max-width: 360px) {
+  :root .world-mast { padding-inline: 13px; gap: 7px; }
+  :root .public-mast__actions .quiet-button > span { display: none; }
+  :root .public-mast__actions .quiet-button { min-width: 44px; }
+}

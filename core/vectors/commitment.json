@@ -1,0 +1,64 @@
+{
+  "scheme": "commitment",
+  "description": "The key commitment: HKDF-SHA256(ikm = item key, salt = item id, info = 'ilov3u/item/v1 commitment'), 32 bytes. The server stores it beside the ciphertext; a device checks it, in constant time, before decrypting, which makes item sealing key-committing.",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "item_id": "item-0000",
+      "item_key": "4792cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1c5"
+    },
+    {
+      "item_id": "item-0001",
+      "item_key": "cf0dcf1ae5dc7dcefd2e12a33c55e4a1750af729c1fafebbeedcbf3ed6946806",
+      "commitment": "6cceff27f015a8c65769ad219ccd629bbbbd77b29cb509639dd63b72b5e6ea3f"
+    },
+    {
+      "item_id": "item-ñ-☕-0007",
+      "item_key": "a35470b420df8ad23ab00990590381ed28abaa114a6ccec46588e217e7853155",
+      "commitment": "6f3b6170e9195d29d93656e764a55dfa9d1c93ed66d055953d8bac31fb12c092"
+    },
+    {
+      "item_id": "",
+      "item_key": "ad0f2c4d18e18000271949f05ee51f00da874c0d8af0be977193ab8c60b8d5d0",
+      "commitment": "3b6ddf0d0a2e8f9080bff9a1e5c459bbb7eb8c27fbdfb6ea83c093fbb0feb112"
+    }
+  ],
+  "checks": [
+    {
+      "name": "matches",
+      "item_id": "item-0000",
+      "item_key": "4792cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1c5",
+      "expect": "ok"
+    },
+    {
+      "name": "one bit off",
+      "item_id": "item-0000",
+      "item_key": "4792cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1c4",
+      "expect": "Commitment"
+    },
+    {
+      "name": "another item's id",
+      "item_id": "item-0001",
+      "item_key": "4792cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1c5",
+      "expect": "Commitment"
+    },
+    {
+      "name": "another key",
+      "item_id": "item-0000",
+      "item_key": "4692cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1c5",
+      "expect": "Commitment"
+    },
+    {
+      "name": "too short",
+      "item_id": "item-0000",
+      "item_key": "4792cac04dc4e1cfb945027f78b33736e3cc771c004fb07471fd2c1f77149c5e",
+      "commitment": "77f22e28e6fad1634e3d2b9c8e1c4735137729fd8af6d1c93bc9b964b33ee1",
+      "expect": "Commitment"
+    }
+  ]
+}

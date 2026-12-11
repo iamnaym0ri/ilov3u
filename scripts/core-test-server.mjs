@@ -1,0 +1,300 @@
+// The real API on a throwaway database, for the core's end-to-end tests (development only):
+//   node scripts/core-test-server.mjs
+// An in-memory PGlite with migration 0000 and nobody in it, served on 127.0.0.1 at a free port (or
+// ILOV3U_TEST_PORT). It prints one JSON line, { port }. The test phones sign in with the development sign-in
+// (POST /auth/dev/sign-in, which production answers 404) and pair through /invites, as the app does.
+// Nothing is kept: the database lives in memory and the sealed files in a temporary folder, and
+// both go when the process does.
+if (process.env.DATABASE_URL) {
+  console.error("core-test-server: refusing to run with DATABASE_URL set (this server is for throwaway data only)");
+  process.exit(2);
+}
+for (const name of ["BLOB_READ_WRITE_TOKEN", "QSTASH_TOKEN", "VAPID_PUBLIC_KEY", "VITE_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "OPENAI_API_KEY", "APNS_KEY", "ABLY_API_KEY", "MODERATION_PUBLIC_KEY"])
+  process.env[name] = "";
+process.env.NODE_ENV = "test";
+process.env.ILOV3U_ENV = "test";
+// Sealed files (POST /media, the local adapter's signed links): a folder of this run's own, gone
+// when it stops.
+const { mkdtempSync, rmSync } = await import("node:fs");
+const { tmpdir } = await import("node:os");
+const { join } = await import("node:path");
+const mediaDir = mkdtempSync(join(tmpdir(), "ilov3u-core-media-"));
+process.env.MEDIA_DIR = mediaDir;
+process.env.MEDIA_STORAGE = "local";
+process.on("exit", () => rmSync(mediaDir, { recursive: true, force: true }));
+// Reports (phase 6a): a throwaway moderation key pair of this run's own. The phones seal reports to
+// its public key (GET /api/reports/key); GET /__test/moderation-key gives the private key's file, for
+// scripts/moderation/read.mjs. Both go when the process does.
+const { moderationKeyPair } = await import("./moderation/report-seal.mjs");
+const { writeFileSync } = await import("node:fs");
+const moderationDir = mkdtempSync(join(tmpdir(), "ilov3u-core-moderation-"));
+const moderation = moderationKeyPair();
+const moderationKeyFile = join(moderationDir, "moderation.key");
+writeFileSync(moderationKeyFile, moderation.privateKey, { mode: 0o600 });
+process.env.MODERATION_PUBLIC_KEY = moderation.publicKey;
+process.on("exit", () => rmSync(moderationDir, { recursive: true, force: true }));
+
+const { createHash, generateKeyPairSync, randomBytes } = await import("node:crypto");
+// The ops key (phase 6b: legal holds and App Review invites, /api/admin/*): a throwaway one of this
+// run's own; GET /__test/ops-key gives it to the tests and the two-simulator run.
+const opsKey = randomBytes(32).toString("base64url");
+process.env.OPS_KEY_SHA256 = createHash("sha256").update(opsKey, "utf8").digest("hex");
+const { appendFileSync } = await import("node:fs");
+const { serve } = await import("@hono/node-server");
+const { testDb } = await import("./test-support/db.mjs");
+const { client, raw } = await testDb({ seed: false });
+// Everything the server says on the console, kept for /__test/dump (and still printed).
+const logged = [];
+for (const method of ["log", "info", "warn", "error"]) {
+  const original = console[method].bind(console);
+  console[method] = (...args) => {
+    logged.push(args.map((arg) => (typeof arg === "string" ? arg : (() => { try { return JSON.stringify(arg); } catch { return String(arg); } })())).join(" "));
+    original(...args);
+  };
+}
+
+// ILOV3U_FAKE_APNS=1: content pushes go to a stand-in for Apple's gateway in this process
+// (test-support/fake-apns.mjs), signed with a key made here and thrown away; every device that
+// registers its certificate gets a push token ("sim-<device id>") so the pushes have somewhere to
+// go; GET /__test/pushes (outside /api) lists what was sent: { pushes: [{ at, token, deviceId, payload }] }.
+// POST /__test/reset-limits (always, outside /api) clears the rate limits.
+// GET /__test/dump (always, outside /api): every table's rows and everything the server logged, as
+// text, for the tests that check nothing plain reaches the server (phase 5b: the shrine, looks, songs).
+// POST /__test/due { item } (always, outside /api): a held item's time comes now, as if its date had
+// arrived: its visible_at moves to now (with a new seq, so the phones' change feeds carry the new time,
+// as they would a writer's edit). The sweep then releases it and sends its push, as on the day.
+// It answers { item, visibleAt, was } (`was`: the time the writer's phone had set).
+// POST /__test/age-locations { hours } (always, outside /api): stored locations read as that much older.
+// GET /__test/ops-key and POST /__test/daily { days } (always, outside /api; phase 6b): this run's ops
+// key, and the daily job's accounts side on a fake clock.
+// GET /__test/moderation-key (always, outside /api; phase 6a): { publicKey, privateKeyFile }, this
+// run's throwaway moderation key pair.
+// POST /__test/moderation { reportId, out } (always, outside /api; phase 6a): the moderation tool's
+// own fetch (scripts/moderation/fetch.mjs fetchReport; since 6d its files through the ops route's
+// short links, answered as linkCalls) over this run's database and file store, as
+// `node fetch.mjs <id> --out <out>` does over Postgres and Supabase: out/report.json and out/files/.
+// POST /__test/age-device { deviceId, days } (phase 6d): the device's app reads as last seen that long ago.
+// POST /__test/drop-inbox { deviceId, kind } and /__test/age-inbox { deviceId, days } (phase 6a): a
+// device's lost commit, and its inbox aged past the 30-day drop, for the self-heal tests.
+// POST /__test/expire-once { days } (always, outside /api): unopened view-once items expire as if
+// that many days had passed.
+// POST /__test/tz { tz, quietHours } (always, outside /api): the person who signed up last now
+// lives in `tz` (as their phone would say), for a run whose two phones share the Mac's time zone;
+// `quietHours: false` turns their quiet hours off (22:00 to 08:00 by default).
+// ILOV3U_FAKE_LIVE=1 (phase 5a): what the server says on the live channels is kept here instead of
+// going to Ably (GET /__test/live, outside /api: { published: [{ at, channel, name, data }] }); the
+// phones get no live token (503, as without Ably) and check every few seconds instead.
+// The held-item sweep runs every second.
+const fakePushes = process.env.ILOV3U_FAKE_APNS === "1";
+let apnsFake = null;
+if (fakePushes) {
+  const { fakeApns } = await import("./test-support/fake-apns.mjs");
+  apnsFake = await fakeApns();
+  const { env } = await import("../server/env.js");
+  const pem = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ type: "pkcs8", format: "pem" });
+  Object.assign(env, { apnsKey: pem, apnsKeyId: "TESTKEY000", apnsTeamId: "TESTTEAM00" });
+  const apns = await import("../server/push/apns.js");
+  apns.apnsTransport.origins = { production: apnsFake.origin, development: apnsFake.origin };
+}
+const fakeLive = process.env.ILOV3U_FAKE_LIVE === "1";
+const published = [];
+if (fakeLive) {
+  const { setRealtimeClient } = await import("../server/lib/realtime.js");
+  setRealtimeClient({
+    auth: {
+      createTokenRequest: async () => {
+        throw new Error("no live connection in this run");
+      },
+    },
+    channels: { get: (channel) => ({ publish: async (name, data) => void published.push({ at: new Date().toISOString(), channel, name, data }) }) },
+  });
+}
+const { default: app } = await import("../server/app.js");
+const { schema } = await import("../server/db/client.js");
+const { and, eq, isNull } = await import("drizzle-orm");
+const { startHeldPushes } = await import("../server/push/held.js");
+const { settlePushes } = await import("../server/push/content.js");
+const { resetLimits } = await import("../server/auth/rateLimit.js");
+const { makeDue } = await import("./test-support/due.mjs");
+const { pageResponse } = await import("../server/pages.js");
+startHeldPushes({ intervalMs: 1000 });
+
+async function withTestRoutes(request, ...rest) {
+  const { pathname } = new URL(request.url);
+  // POST /__test/reset-limits (outside /api): the in-memory rate limits start again, for a test
+  // run that signs in more than ten new phones a minute from one address.
+  if (request.method === "POST" && pathname === "/__test/reset-limits") {
+    resetLimits();
+    return Response.json({ ok: true });
+  }
+  if (request.method === "GET" && pathname === "/__test/dump") {
+    const tables = (await client.query("select table_name from information_schema.tables where table_schema = 'public' order by table_name")).rows.map((row) => row.table_name);
+    const out = {};
+    for (const table of tables) out[table] = (await client.query(`select * from "${table}"`)).rows;
+    return new Response(JSON.stringify({ tables: out, logged }, (_key, value) => (typeof value === "bigint" ? String(value) : value)), { headers: { "content-type": "application/json" } });
+  }
+  if (request.method === "POST" && pathname === "/__test/due") {
+    const { item } = await request.json().catch(() => ({}));
+    if (typeof item !== "string" || !/^[0-9a-f-]{36}$/.test(item)) return Response.json({ error: "bad_request" }, { status: 400 });
+    // Under the space's seq lock, as every seq is (test-support/due.mjs).
+    const due = await makeDue(raw, item);
+    return due ? Response.json(due) : Response.json({ error: "not_found" }, { status: 404 });
+  }
+  // POST /__test/expire-once { days } (always, outside /api): the daily sweep of unopened view-once
+  // items (lib/delivery.js expireViewOnce) runs as if `days` days had passed: a fake clock.
+  if (request.method === "POST" && pathname === "/__test/expire-once") {
+    const { days } = await request.json().catch(() => ({}));
+    if (!Number.isFinite(days) || days < 0 || days > 400) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { forSpace } = await import("../server/db/space.js");
+    const { expireViewOnce } = await import("../server/lib/delivery.js");
+    const later = new Date(Date.now() + days * 86_400_000);
+    let expired = 0;
+    for (const { id } of await raw.select({ id: schema.spaces.id }).from(schema.spaces)) expired += await expireViewOnce(forSpace(raw, id), later);
+    return Response.json({ expired });
+  }
+  // POST /__test/age-locations { hours } (always, outside /api): every stored location reads as
+  // `hours` older, a fake clock for the 24-hour expiry (phase 5c); the next list or sweep drops them.
+  if (request.method === "POST" && pathname === "/__test/age-locations") {
+    const { hours } = await request.json().catch(() => ({}));
+    if (!Number.isFinite(hours) || hours < 0 || hours > 1000) return Response.json({ error: "bad_request" }, { status: 400 });
+    // On the database itself, like /__test/due: any space's rows.
+    const { rowCount } = await client.query("update locations set updated_at = updated_at - make_interval(secs => $1) where space_id is not null", [hours * 3600]);
+    return Response.json({ aged: rowCount });
+  }
+  if (request.method === "GET" && pathname === "/__test/ops-key") return Response.json({ opsKey });
+  // POST /__test/daily { days } (always, outside /api; phase 6b): the daily job's accounts side (closed
+  // spaces past their 7 days, deletions, legal holds' years) as if `days` days had passed: a fake clock.
+  if (request.method === "POST" && pathname === "/__test/daily") {
+    const { days } = await request.json().catch(() => ({}));
+    if (!Number.isFinite(days) || days < 0 || days > 400) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { runAccountsDaily } = await import("../server/routes/jobs.js");
+    return Response.json(await runAccountsDaily(raw, new Date(Date.now() + days * 86_400_000)));
+  }
+  if (request.method === "GET" && pathname === "/__test/moderation-key") return Response.json({ publicKey: moderation.publicKey, privateKeyFile: moderationKeyFile });
+  if (request.method === "POST" && pathname === "/__test/moderation") {
+    const { reportId, out } = await request.json().catch(() => ({}));
+    if (typeof reportId !== "string" || typeof out !== "string" || !out.startsWith("/")) return Response.json({ error: "bad_request" }, { status: 400 });
+    // The files come as the laptop's tool gets them (phase 6d, QC6 F7): the ops route's short
+    // links, over HTTP, with this run's ops key.
+    const { fetchReport, opsLinks } = await import("./moderation/fetch.mjs");
+    const { opsCall } = await import("./moderation/ops.mjs");
+    const db = { query: async (text) => (await client.query(text)).rows };
+    const opsEnv = { ILOV3U_OPS_KEY: opsKey, ILOV3U_API: `http://127.0.0.1:${serverPort}/api` };
+    const linkCalls = [];
+    const call = async (route, body) => {
+      const answer = await opsCall(route, body, { env: opsEnv });
+      linkCalls.push({ route, status: answer.status, files: answer.data?.files?.length ?? 0 });
+      return answer;
+    };
+    const fetched = await fetchReport(db, reportId, { outDir: out, fetchObject: opsLinks({ reportId, call }) });
+    writeFileSync(join(out, "report.json"), JSON.stringify(fetched, null, 2), { mode: 0o600 });
+    return Response.json({ items: fetched.items.length, files: fetched.files.length, linkCalls });
+  }
+  // POST /__test/drop-inbox { deviceId, kind } (always, outside /api; phase 6a): that device's inbox
+  // entries of that kind (commit, message, welcome) are lost, as a lost or refused commit leaves a
+  // device behind its space (ENCRYPTION.md §12.3). Answers { dropped }.
+  if (request.method === "POST" && pathname === "/__test/drop-inbox") {
+    const { deviceId, kind } = await request.json().catch(() => ({}));
+    if (typeof deviceId !== "string" || !/^[0-9a-f-]{36}$/.test(deviceId) || !["commit", "message", "welcome"].includes(kind)) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { rowCount } = await client.query("delete from mls_inbox where space_id is not null and device_id = $1 and kind = $2", [deviceId, kind]);
+    return Response.json({ dropped: rowCount });
+  }
+  // POST /__test/age-inbox { deviceId, days } (always, outside /api; phase 6a): that device's inbox
+  // entries read as `days` older, a fake clock for the 30-day drop (the next read drops them).
+  if (request.method === "POST" && pathname === "/__test/age-inbox") {
+    const { deviceId, days } = await request.json().catch(() => ({}));
+    if (typeof deviceId !== "string" || !/^[0-9a-f-]{36}$/.test(deviceId) || !Number.isFinite(days) || days < 0 || days > 400) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { rowCount } = await client.query("update mls_inbox set created_at = created_at - make_interval(secs => $2) where space_id is not null and device_id = $1", [deviceId, days * 86_400]);
+    return Response.json({ aged: rowCount });
+  }
+  // POST /__test/age-device { deviceId, days } (always, outside /api; phase 6d): that device's app
+  // reads as last seen `days` ago, a fake clock for the server's 28-day away check (QC6 F10).
+  if (request.method === "POST" && pathname === "/__test/age-device") {
+    const { deviceId, days } = await request.json().catch(() => ({}));
+    if (typeof deviceId !== "string" || !/^[0-9a-f-]{36}$/.test(deviceId) || !Number.isFinite(days) || days < 0 || days > 400) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { rowCount } = await client.query("update devices set last_seen_at = now() - make_interval(secs => $2) where id = $1", [deviceId, days * 86_400]);
+    return Response.json({ aged: rowCount });
+  }
+  // POST /__test/planned-push (always, outside /api; phase 6d): the daily job's planning for every
+  // open space (each person's today and tomorrow, in their own zone), then a fake clock moved to the
+  // first planned push's time, and the push timer's send (push/planner.js sendDuePlannedPushes) run
+  // at that moment. Answers { planned, at, sent: [{ id, sent }], body }: what went to Apple (the fake).
+  if (request.method === "POST" && pathname === "/__test/planned-push") {
+    const { forSpace } = await import("../server/db/space.js");
+    const { planSpaceDays } = await import("../server/routes/jobs.js");
+    const { sendDuePlannedPushes } = await import("../server/push/planner.js");
+    const spaces = await raw.select({ id: schema.spaces.id }).from(schema.spaces).where(eq(schema.spaces.status, "active"));
+    for (const { id } of spaces) await planSpaceDays(forSpace(raw, id));
+    const { rows } = await client.query("select id, space_id, send_at, payload from planned_pushes where status = 'planned' order by send_at limit 1");
+    const [first] = rows;
+    if (!first) return Response.json({ planned: 0 }, { status: 404 });
+    const at = new Date(new Date(first.send_at).getTime() + 1000);
+    const sent = await sendDuePlannedPushes(forSpace(raw, first.space_id), { now: at });
+    await settlePushes();
+    return Response.json({ planned: (await client.query("select count(*)::int as n from planned_pushes")).rows[0].n, at: at.toISOString(), sent, body: first.payload?.body ?? null });
+  }
+  if (request.method === "POST" && pathname === "/__test/tz") {
+    const { tz, quietHours } = await request.json().catch(() => ({}));
+    const known = (() => {
+      try {
+        return typeof tz === "string" && Boolean(new Intl.DateTimeFormat("en", { timeZone: tz }));
+      } catch {
+        return false;
+      }
+    })();
+    if (!known) return Response.json({ error: "bad_request" }, { status: 400 });
+    const quiet = quietHours === false ? ", quiet_start = null, quiet_end = null" : "";
+    const { rows } = await client.query(`update users set tz = $1${quiet} where id = (select id from users order by created_at desc limit 1) returning id, quiet_start`, [tz]);
+    return rows.length ? Response.json({ user: rows[0].id, tz, quietHours: rows[0].quiet_start !== null }) : Response.json({ error: "not_found" }, { status: 404 });
+  }
+  if (fakeLive && pathname === "/__test/live") return Response.json({ published });
+  if (fakeLive && pathname === "/api/realtime/token")
+    return Response.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, { status: 503 });
+  if (fakePushes && pathname === "/__test/pushes") {
+    await settlePushes();
+    const pushes = apnsFake.requests.map((r) => ({ at: r.at, token: r.token, deviceId: r.token.replace(/^sim-/, ""), payload: r.payload }));
+    return Response.json({ pushes });
+  }
+  // The website's pages (server/pages.js, phase 6c), as scripts/serve.mjs serves them.
+  const page = request.method === "GET" ? pageResponse(pathname) : null;
+  if (page) return page;
+  const response = await app.fetch(request, ...rest);
+  if (fakePushes && request.method === "POST" && pathname === "/api/mls/devices" && response.status === 200) {
+    const { deviceId } = await response.clone().json();
+    await raw.update(schema.devices).set({ pushToken: `sim-${deviceId}`, pushEnv: "production" }).where(and(eq(schema.devices.id, deviceId), isNull(schema.devices.pushToken)));
+  }
+  return response;
+}
+
+// ILOV3U_TEST_LOG (a file): one line per request, for reading a scripted run afterwards: the time,
+// method, path, status, and a short hash that tells the phones' sessions apart (never the token).
+const logFile = process.env.ILOV3U_TEST_LOG;
+const fetch = !logFile
+  ? withTestRoutes
+  : async (request, ...rest) => {
+      const response = await withTestRoutes(request, ...rest);
+      const auth = request.headers.get("authorization");
+      const who = auth ? createHash("sha256").update(auth).digest("hex").slice(0, 8) : "-";
+      const { pathname } = new URL(request.url);
+      appendFileSync(logFile, `${new Date().toISOString()} ${request.method} ${pathname} ${response.status} ${who}\n`);
+      return response;
+    };
+
+// ILOV3U_TEST_PORT picks the port (the scripted iPhone run builds its web bundle against it).
+let serverPort = 0;
+const server = serve({ fetch, port: Number(process.env.ILOV3U_TEST_PORT || 0), hostname: "127.0.0.1" }, (info) => {
+  serverPort = info.port;
+  console.log(JSON.stringify({ port: info.port }));
+});
+
+const stop = async () => {
+  server.close();
+  await apnsFake?.close();
+  await client.close().catch(() => {});
+  process.exit(0);
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+// The test host closes stdin when it's done (or dies): stop with it.
+process.stdin.on("end", stop);
+process.stdin.resume();

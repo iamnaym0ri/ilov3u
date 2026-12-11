@@ -1,0 +1,160 @@
+// The chat's look: whole-chat themes, bubble designs, backgrounds, fonts and sounds, each person's
+// own (their sealed `look` item, src/lib/chatLook.js; phase 5b). Plain data and functions only, so
+// tests can read it (scripts/test-chat-themes.mjs); ./index.js adds the stylesheets. `free` marks
+// what the free plan has (shared/limits.js LOOK_LIMITS counts the rest; nothing is stopped).
+import { WALLPAPERS, wallpaperUrl } from "../wallpapers.js";
+
+/** Whole-chat themes: [key, name, what it's like, three colours for its chip]. */
+export const THEMES = [
+  { key: "lilac", label: "lilac", note: "the original", swatch: ["#f3eaf7", "#82559f", "#fffaff"], free: true },
+  { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#6e46a0", "#f1f0f4"], free: true },
+  { key: "cream", label: "cream", note: "warm paper", swatch: ["#faf3e6", "#ecd5b5", "#95583a"], free: true },
+  { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#6a478c", "#27222f"], free: true },
+  { key: "love", label: "love", note: "all heart", swatch: ["#fff0f4", "#c42a60", "#ffd9e5"] },
+  { key: "sky", label: "cloudy sky", note: "soft blue", swatch: ["#eef4fd", "#376aae", "#ffffff"] },
+];
+
+/** Bubble designs: each person's own (their messages look this way on both phones). */
+export const BUBBLES = [
+  { key: "lilac", label: "soft & round" },
+  { key: "paper", label: "paper notes" },
+  { key: "pixel", label: "pixel retro" },
+  { key: "kawaii", label: "sparkly kawaii" },
+  { key: "cat", label: "kitty" },
+  { key: "flowers", label: "flowers" },
+  { key: "fairy", label: "fairy dust" },
+  { key: "gothic", label: "dark & gothic" },
+  { key: "lovey", label: "lovey-dovey" },
+  { key: "cloud", label: "fluffy cloud", fresh: true },
+  { key: "stamp", label: "love stamp", fresh: true },
+  { key: "ribbon", label: "ribbon bow", fresh: true },
+  { key: "melody", label: "melody", fresh: true },
+  { key: "jelly", label: "glossy jelly", fresh: true },
+];
+
+/** Backgrounds. "theme" follows whichever theme is on. */
+export const BACKGROUNDS = [
+  { key: "theme", label: "the theme's own" },
+  { key: "plain", label: "plain" },
+  { key: "petals", label: "lilac petals" },
+  { key: "hearts", label: "little hearts" },
+  { key: "clouds", label: "clouds" },
+  { key: "notebook", label: "notebook" },
+  { key: "night", label: "night sky" },
+  ...Object.entries(WALLPAPERS).map(([key, wallpaper]) => ({ key, label: wallpaper.label, wallpaper: true })),
+];
+
+export const TYPING = [
+  { key: "hearts", label: "hearts" },
+  { key: "pencil", label: "pencil scribble" },
+  { key: "dots", label: "classic dots" },
+  { key: "bunny", label: "bunny hop", fresh: true },
+  { key: "paws", label: "kitty paws", fresh: true },
+  { key: "notes", label: "humming", fresh: true },
+  { key: "stars", label: "twinkle stars", fresh: true },
+  { key: "boba", label: "bubble tea", fresh: true },
+];
+
+/** Fonts for the messages (each ships with the app: src/styles/fonts.css, japanese-fonts.css). */
+export const CHAT_FONTS = [
+  { key: "default", label: "classic", free: true },
+  { key: "rounded", label: "rounded" },
+  { key: "handwritten", label: "handwritten" },
+  { key: "pixel", label: "pixel" },
+];
+
+/** The little sound a message from them makes while the chat is open (drawn by ./sounds.js). */
+export const SOUNDS = [
+  { key: "default", label: "soft pop", free: true },
+  { key: "chime", label: "chime" },
+  { key: "bubble", label: "bubble" },
+  { key: "kiss", label: "kiss" },
+  { key: "bell", label: "little bell" },
+  { key: "none", label: "quiet" },
+];
+
+/** A theme of their own colours (the paid theme editor): the chat's paper, their bubbles and the other's. */
+export const CUSTOM_DEFAULTS = { paper: "#f6eefa", mine: "#8a4f9e", theirs: "#fffaff" };
+const HEX = /^#[0-9a-f]{6}$/i;
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** Ink that reads on `hex`: near-black on light colours, near-white on dark ones. */
+export const inkOn = (hex) => (luminance(hex) > 0.36 ? "#2a1a33" : "#fffaff");
+/** The custom colours, kept to six-digit hex. */
+export function customColours(custom) {
+  const out = { ...CUSTOM_DEFAULTS };
+  for (const key of Object.keys(CUSTOM_DEFAULTS)) if (HEX.test(custom?.[key] ?? "")) out[key] = custom[key].toLowerCase();
+  return out;
+}
+/** The --chat-* colours a custom theme sets over the lilac one. */
+export function customStyle(custom) {
+  const { paper, mine, theirs } = customColours(custom);
+  const ink = inkOn(paper);
+  return {
+    "--chat-bg": paper,
+    "--chat-backdrop": paper,
+    "--chat-ink": ink,
+    "--chat-meta": ink,
+    "--chat-accent": mine,
+    "--chat-accent-ink": inkOn(mine),
+    "--chat-mine": mine,
+    "--chat-mine-ink": inkOn(mine),
+    "--chat-theirs": theirs,
+    "--chat-theirs-ink": inkOn(theirs),
+    "--chat-field-ink": "#2a1a33",
+  };
+}
+
+export const PHOTO_DEFAULTS = { x: 50, y: 50, zoom: 1, dim: 0.35, blur: 0 };
+const known = (list, key, fallback) => (list.some((item) => item.key === key) ? key : fallback);
+
+/** The photo's placement, clamped to what the sliders allow. */
+export function photoSettings(prefs) {
+  const photo = { ...PHOTO_DEFAULTS, ...(prefs?.photo ?? {}) };
+  const clamp = (value, min, max, fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback);
+  return {
+    x: clamp(photo.x, 0, 100, 50),
+    y: clamp(photo.y, 0, 100, 50),
+    zoom: clamp(photo.zoom, 1, 3, 1),
+    dim: clamp(photo.dim, 0, 0.85, 0.35),
+    blur: clamp(photo.blur, 0, 16, 0),
+  };
+}
+
+/**
+ * What the .chat root (or a preview of it) carries for someone's prefs: data-theme and
+ * data-background (theirs together), data-bubble / data-bubble-theirs (each person's own; the
+ * bubbles themselves are drawn per message, .msg[data-design]), and the background's variables.
+ */
+export function chatLook(prefs = {}) {
+  const custom = prefs.theme === "custom";
+  const theme = custom ? "lilac" : known(THEMES, prefs.theme, "lilac");
+  const bubble = known(BUBBLES, prefs.bubble, "lilac");
+  const background = prefs.background === "photo" ? (prefs.backgroundUrl ? "photo" : "theme") : known(BACKGROUNDS, prefs.background, "theme");
+  const style = custom ? customStyle(prefs.custom) : {};
+  if (background === "photo") {
+    const photo = photoSettings(prefs);
+    style["--chat-photo"] = `url("${prefs.backgroundUrl}")`;
+    style["--photo-x"] = `${photo.x}%`;
+    style["--photo-y"] = `${photo.y}%`;
+    style["--photo-zoom"] = String(photo.zoom);
+    style["--photo-dim"] = String(photo.dim);
+    style["--photo-blur"] = `${photo.blur}px`;
+  }
+  if (WALLPAPERS[background]) style["--chat-wallpaper"] = `url("${wallpaperUrl(background, prefs)}")`;
+  const theirs = known(BUBBLES, prefs.theirs?.bubble, "lilac");
+  const font = known(CHAT_FONTS, prefs.font, "default");
+  const theirFont = known(CHAT_FONTS, prefs.theirs?.font, "default");
+  return {
+    "data-theme": theme,
+    ...(custom ? { "data-custom": "" } : {}),
+    "data-bubble": bubble,
+    "data-bubble-theirs": theirs,
+    "data-font": font,
+    "data-font-theirs": theirFont,
+    "data-background": background,
+    style,
+  };
+}

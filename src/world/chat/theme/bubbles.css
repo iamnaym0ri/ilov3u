@@ -1,0 +1,466 @@
+/* Bubble designs. Each person picks their own, and both phones draw each person's
+   messages in that person's design, so a design is keyed on the message row: .msg[data-design="…"]
+   (ChatPage gives each row its sender's choice; previews do the same). The side still decides the
+   colour pairing: a design's "mine" colours on the right, its "theirs" colours on the left.
+   Most designs take the theme's colours and add their shape and ornaments; some (kawaii, fairy,
+   gothic, lovey, ribbon, melody, jelly) bring their own palette, always with ink that passes WCAG AA
+   on every stop (scripts/test-chat-themes.mjs). Ornaments are pseudo-elements: decoration only,
+   never in the way of a tap. Motion is opacity/transform only and stops for Reduce Motion. */
+
+:is(.chat, .chat-preview) .msg[data-design] .bubble {
+  border-radius: var(--chat-radius);
+}
+
+/* ---------- soft & round: the theme's colours, round and calm ---------- */
+:is(.chat, .chat-preview) .msg[data-design="lilac"] .bubble {
+  box-shadow: 0 1px 2px #2a173a1f;
+}
+
+/* ---------- paper notes: lined notepaper, a strip of washi tape, a handwritten feel ---------- */
+.msg[data-design="paper"] {
+  --chat-mine: #fff0d9;
+  --chat-mine-ink: #4a3156;
+  --chat-theirs: #fffdf6;
+  --chat-theirs-ink: #3f2c4a;
+  --chat-radius: 6px;
+  --paper-line: #b9a58a33;
+  --paper-tape: #f2b8cf99;
+}
+:is(.chat[data-theme="dark"] .msg:not(.chat-preview *), .chat-preview[data-theme="dark"] .msg)[data-design="paper"] {
+  --chat-mine: #3b3026;
+  --chat-mine-ink: #f6eadb;
+  --chat-theirs: #2c2620;
+  --chat-theirs-ink: #f0e6d8;
+  --paper-line: #f6eadb1f;
+  --paper-tape: #c9a8ea66;
+}
+:is(.chat, .chat-preview) .msg[data-design="paper"] .bubble {
+  background-image: repeating-linear-gradient(transparent 0 23px, var(--paper-line) 23px 24px);
+  background-position: 0 6px;
+  box-shadow: 0 1px 0 #00000014, 0 3px 6px -3px #3b2a1a33;
+  font-family: var(--font-hand), var(--font-ui, system-ui), sans-serif;
+  font-size: 17px;
+  line-height: 24px;
+}
+/* a voice note's waveform reads better without the ruled lines through it */
+:is(.chat, .chat-preview) .msg[data-design="paper"] .bubble--voice {
+  background-image: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="paper"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  width: 34px;
+  height: 12px;
+  background: var(--paper-tape);
+  transform: rotate(-4deg);
+  border-radius: 1px;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="paper"][data-mine][data-first] .bubble::before {
+  left: auto;
+  right: 14px;
+  transform: rotate(5deg);
+}
+
+/* ---------- pixel retro: square pixels, a stepped border, the dotted game font ---------- */
+.msg[data-design="pixel"] {
+  --chat-radius: 0px;
+  --px: color-mix(in srgb, var(--chat-theirs-ink) 72%, transparent);
+}
+.msg[data-design="pixel"][data-mine] {
+  --px: color-mix(in srgb, var(--chat-mine) 55%, #1b1024);
+}
+:is(.chat, .chat-preview) .msg[data-design="pixel"] .bubble {
+  margin: 4px;
+  border-radius: 0 !important;
+  font-family: "DotGothic16", var(--font-ui, system-ui), sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 -4px 0 0 var(--px),
+    0 4px 0 0 var(--px),
+    -4px 0 0 0 var(--px),
+    4px 0 0 0 var(--px),
+    5px 8px 0 0 #00000026;
+}
+
+/* ---------- sparkly kawaii: candy gradients and a little sparkle ---------- */
+.msg[data-design="kawaii"] {
+  --chat-mine: #ffc8e1;
+  --chat-mine-ink: #4a1f45;
+  --chat-theirs: #fdfaff;
+  --chat-theirs-ink: #3d2a52;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="kawaii"] .bubble {
+  background-image: linear-gradient(135deg, #fdfaff, #e6f4ff);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 8px -2px #b77ad466;
+}
+:is(.chat, .chat-preview) .msg[data-design="kawaii"][data-mine] .bubble {
+  background-image: linear-gradient(135deg, #ffc8e1, #dcc6ff);
+}
+:is(.chat, .chat-preview) .msg[data-design="kawaii"][data-last] .bubble::after {
+  content: "✦";
+  position: absolute;
+  right: -8px;
+  top: -9px;
+  font-size: 15px;
+  color: #ff8fc3;
+  text-shadow: 0 0 6px #fff;
+  pointer-events: none;
+  animation: bubble-twinkle 2.6s ease-in-out infinite;
+}
+:is(.chat, .chat-preview) .msg[data-design="kawaii"][data-mine][data-last] .bubble::after {
+  right: auto;
+  left: -8px;
+  color: #a77cf0;
+}
+
+/* ---------- kitty: ears on the first bubble, a paw by the last ---------- */
+.msg[data-design="cat"] {
+  --chat-radius: 22px;
+  --ear: var(--chat-theirs);
+}
+.msg[data-design="cat"][data-mine] {
+  --ear: var(--chat-mine);
+}
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-first] .bubble {
+  margin-top: 9px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-first] .bubble::before,
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-first] .bubble::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 11px solid var(--ear);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-first] .bubble::before {
+  left: 12px;
+  transform: rotate(-12deg);
+}
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-first] .bubble::after {
+  left: 30px;
+  transform: rotate(12deg);
+}
+:is(.chat, .chat-preview) .msg[data-design="cat"][data-last] .msg__status::before {
+  content: "🐾 ";
+}
+
+/* ---------- flowers: a dotted petal edge and a small bloom in the corner ---------- */
+.msg[data-design="flowers"] {
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="flowers"] .bubble {
+  outline: 1.5px dotted color-mix(in srgb, var(--chat-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+:is(.chat, .chat-preview) .msg[data-design="flowers"][data-last] .bubble::after {
+  content: "✿";
+  position: absolute;
+  right: -7px;
+  bottom: -9px;
+  font-size: 17px;
+  line-height: 1;
+  color: #ee8fb4;
+  text-shadow: 1px 1px 0 #ffffffaa;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="flowers"][data-mine][data-last] .bubble::after {
+  right: auto;
+  left: -7px;
+  color: #8fbf6f;
+}
+
+/* ---------- fairy dust: soft iridescence and drifting sparkles ---------- */
+.msg[data-design="fairy"] {
+  --chat-mine: #ecdfff;
+  --chat-mine-ink: #3a2858;
+  --chat-theirs: #fdfbff;
+  --chat-theirs-ink: #3a2858;
+  --chat-radius: 24px;
+}
+:is(.chat, .chat-preview) .msg[data-design="fairy"] .bubble {
+  background-image: linear-gradient(120deg, #fdfbff, #f1eaff);
+  box-shadow: 0 0 0 1px #ffffffcc inset, 0 3px 12px -4px #9f7fe066;
+}
+:is(.chat, .chat-preview) .msg[data-design="fairy"][data-mine] .bubble {
+  background-image: linear-gradient(120deg, #e6d8ff, #ffe2f3 48%, #dcf3ff);
+}
+:is(.chat, .chat-preview) .msg[data-design="fairy"][data-last] .bubble::after {
+  content: "⋆ ˚ ✧";
+  position: absolute;
+  right: 8px;
+  top: -12px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #b796f2;
+  pointer-events: none;
+  animation: bubble-drift 4s ease-in-out infinite;
+}
+
+/* ---------- dark & gothic: ink-dark bubbles, a fine double edge, a fleuron ---------- */
+.msg[data-design="gothic"] {
+  --chat-mine: #3a1730;
+  --chat-mine-ink: #f6dbe8;
+  --chat-theirs: #1d1622;
+  --chat-theirs-ink: #ebdff2;
+  --chat-radius: 3px;
+}
+:is(.chat, .chat-preview) .msg[data-design="gothic"] .bubble {
+  border-radius: 3px !important;
+  border: 3px double #7d5a86;
+  font-family: var(--font-literary, Georgia), serif;
+  box-shadow: 0 2px 10px -4px #000000aa;
+}
+:is(.chat, .chat-preview) .msg[data-design="gothic"][data-mine] .bubble {
+  border-color: #9c4b74;
+}
+:is(.chat, .chat-preview) .msg[data-design="gothic"][data-last] .bubble::after {
+  content: "❦";
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  font-size: 15px;
+  color: #c48aa8;
+  pointer-events: none;
+}
+
+/* ---------- lovey-dovey: hot-pink candy and a heart for a tail ---------- */
+.msg[data-design="lovey"] {
+  --chat-mine: #c42d64;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #ffe3ee;
+  --chat-theirs-ink: #66193b;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="lovey"][data-mine] .bubble {
+  background-image: linear-gradient(135deg, #cc3169, #ad1c53);
+}
+:is(.chat, .chat-preview) .msg[data-design="lovey"][data-last] .bubble::after {
+  content: "♥";
+  position: absolute;
+  left: -6px;
+  bottom: -7px;
+  font-size: 15px;
+  line-height: 1;
+  color: #ffb5cf;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="lovey"][data-mine][data-last] .bubble::after {
+  left: auto;
+  right: -6px;
+  color: #ad1c53;
+}
+
+/* ---------- fluffy cloud (new): pillowy, puffs on top, a thought-bubble tail ---------- */
+.msg[data-design="cloud"] {
+  --chat-radius: 26px;
+  --puff: var(--chat-theirs);
+}
+.msg[data-design="cloud"][data-mine] {
+  --puff: var(--chat-mine);
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"] .bubble {
+  border-radius: 26px !important;
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--chat-accent) 45%, transparent);
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"][data-first] .bubble {
+  margin-top: 8px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  width: 48px;
+  height: 20px;
+  background:
+    radial-gradient(circle at 9px 12px, var(--puff) 8px, transparent 8.6px),
+    radial-gradient(circle at 24px 10px, var(--puff) 10px, transparent 10.6px),
+    radial-gradient(circle at 39px 12px, var(--puff) 8px, transparent 8.6px);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"][data-mine][data-first] .bubble::before {
+  left: auto;
+  right: 14px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -9px;
+  width: 16px;
+  height: 14px;
+  background:
+    radial-gradient(circle at 10px 4px, var(--puff) 4px, transparent 4.6px),
+    radial-gradient(circle at 3px 11px, var(--puff) 2.5px, transparent 3px);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cloud"][data-mine][data-last] .bubble::after {
+  left: auto;
+  right: -4px;
+  transform: scaleX(-1);
+}
+
+/* ---------- love stamp (new): a postage stamp's dashed edge and a heart postmark ---------- */
+.msg[data-design="stamp"] {
+  --chat-radius: 5px;
+}
+:is(.chat, .chat-preview) .msg[data-design="stamp"] .bubble {
+  padding: 12px 18px;
+  border-radius: 5px !important;
+  outline: 2px dashed color-mix(in srgb, var(--chat-theirs-ink) 30%, transparent);
+  outline-offset: -6px;
+  box-shadow: 0 0 0 3px var(--chat-theirs), 0 2px 6px 2px #2a173a29;
+}
+:is(.chat, .chat-preview) .msg[data-design="stamp"][data-mine] .bubble {
+  outline-color: color-mix(in srgb, var(--chat-mine-ink) 38%, transparent);
+  box-shadow: 0 0 0 3px var(--chat-mine), 0 2px 6px 2px #2a173a29;
+}
+:is(.chat, .chat-preview) .msg[data-design="stamp"][data-first] .bubble::after {
+  content: "♥";
+  position: absolute;
+  top: -11px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #c84a7a;
+  border-radius: 50%;
+  background: #fffaf3e6;
+  color: #c84a7a;
+  font-size: 12px;
+  line-height: 1;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="stamp"][data-mine][data-first] .bubble::after {
+  right: auto;
+  left: -9px;
+  transform: rotate(12deg);
+}
+
+/* ---------- ribbon bow (new): satin pink and a bow on top ---------- */
+.msg[data-design="ribbon"] {
+  --chat-mine: #ffd3e5;
+  --chat-mine-ink: #561b3a;
+  --chat-theirs: #fff4f8;
+  --chat-theirs-ink: #5b1f3e;
+  --chat-radius: 20px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ribbon"] .bubble {
+  border: 1.5px solid #f7b3cd;
+  box-shadow: 0 2px 8px -3px #e0709a59;
+}
+:is(.chat, .chat-preview) .msg[data-design="ribbon"][data-first] .bubble {
+  margin-top: 8px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ribbon"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  width: 30px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 18'%3E%3Cpath d='M15 9C11 3 3 1 2 5s3 9 13 4Z' fill='%23ff8fb8' stroke='%23d9537f' stroke-width='1.1'/%3E%3Cpath d='M15 9c4-6 12-8 13-4s-3 9-13 4Z' fill='%23ff8fb8' stroke='%23d9537f' stroke-width='1.1'/%3E%3Cpath d='M14 10l-3 7 3-1 1 2 1-8Z' fill='%23ff7aa8'/%3E%3Cpath d='M16 10l3 7-3-1-1 2-1-8Z' fill='%23ff7aa8'/%3E%3Ccircle cx='15' cy='9' r='2.6' fill='%23ffb3cf' stroke='%23d9537f' stroke-width='1.1'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="ribbon"][data-mine][data-first] .bubble::before {
+  left: auto;
+  right: 12px;
+}
+
+/* ---------- melody (new): teal, and notes drifting up from the last bubble ---------- */
+.msg[data-design="melody"] {
+  --chat-mine: #0d7770;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #e6faf8;
+  --chat-theirs-ink: #0e4440;
+  --chat-radius: 20px;
+}
+:is(.chat, .chat-preview) .msg[data-design="melody"] .bubble {
+  box-shadow: 0 2px 8px -3px #13867e66;
+}
+:is(.chat, .chat-preview) .msg[data-design="melody"][data-mine] .bubble {
+  background-image: linear-gradient(135deg, #0f7e77, #0b6c66);
+}
+:is(.chat, .chat-preview) .msg[data-design="melody"][data-last] .bubble::after {
+  content: "♪ ♫";
+  position: absolute;
+  top: -13px;
+  right: 6px;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #ff6fae;
+  pointer-events: none;
+  animation: bubble-drift 3.2s ease-in-out infinite;
+}
+:is(.chat, .chat-preview) .msg[data-design="melody"][data-mine][data-last] .bubble::after {
+  right: auto;
+  left: 6px;
+}
+
+/* ---------- glossy jelly (new): candy-shine bubbles with a highlight on top ---------- */
+.msg[data-design="jelly"] {
+  --chat-mine: #7647d0;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #efe7ff;
+  --chat-theirs-ink: #382263;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="jelly"] .bubble {
+  box-shadow: inset 0 -3px 0 #2a173a1f, 0 4px 10px -5px #5b3aa866;
+}
+:is(.chat, .chat-preview) .msg[data-design="jelly"][data-mine] .bubble {
+  background-image: linear-gradient(180deg, #7f51d9, #6c3dc6);
+  box-shadow: inset 0 -3px 0 #00000033, 0 4px 12px -5px #5b3aa8aa;
+}
+:is(.chat, .chat-preview) .msg[data-design="jelly"] .bubble::before {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 12px;
+  width: min(38%, 70px);
+  height: 3.5px;
+  border-radius: 999px;
+  background: #ffffffa6;
+  pointer-events: none;
+}
+
+/* ---------- shared motion ---------- */
+@keyframes bubble-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+@keyframes bubble-drift {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg[data-design] .bubble::after {
+    animation: none !important;
+  }
+}

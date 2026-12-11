@@ -1,0 +1,30 @@
+// Settings every target shares (ios/scripts/targets.rb bases every build configuration on this
+// file; App's Debug comes through ../../debug.xcconfig, which includes it).
+//
+// Signing lives in Signing.local.xcconfig, which git ignores: copy Signing.local.xcconfig.example
+// next to it and put your Team ID there. Without it the project still builds for the Simulator
+// (or anywhere with CODE_SIGNING_ALLOWED=NO).
+#include? "Signing.local.xcconfig"
+
+// Release builds keep the build machine's folders out of the binaries and the dSYMs: #file strings
+// and debug info name the sources as /ilov3u/ios/App/... and anything else under the home folder
+// (the build folders, Swift packages) as /~/... (phase 6b). No debug info points at a Clang module
+// (dsymutil would need the module cache's real paths), and the Swift modules a dSYM embeds carry no
+// compiler search paths. So the dSYMs go up with the archive (ExportOptions.plist uploadSymbols).
+// The Swift packages don't read this file: scripts/ios-archive.mjs passes the same settings to the
+// whole archive. Debug builds keep real paths for the debugger; they never leave the Mac.
+OTHER_SWIFT_FLAGS[config=Release] = $(inherited) -file-prefix-map $(SRCROOT)=/ilov3u/ios/App -file-prefix-map $(HOME)=/~ -Xfrontend -no-clang-module-breadcrumbs
+OTHER_CFLAGS[config=Release] = $(inherited) -ffile-prefix-map=$(SRCROOT)=/ilov3u/ios/App -ffile-prefix-map=$(HOME)=/~
+CLANG_ENABLE_MODULE_DEBUGGING[config=Release] = NO
+SWIFT_SERIALIZE_DEBUGGING_OPTIONS[config=Release] = NO
+
+// The API hosts a Release build talks to (QC F7): the app leaves its API root in the App Group for
+// the extensions only if its host is listed, and the extensions take it only then (CoreHostConfig,
+// Shared/Core.swift). Space-separated, https only. Every target's Info.plist reads it as
+// Ilov3uApiHosts. Debug builds accept any https host, and a local server on the simulator.
+ILOV3U_API_HOSTS = ilov3u.love
+
+// The app's push environment (App.entitlements' aps-environment): Apple's sandbox for Debug
+// builds run from Xcode, production for Release (the archive for TestFlight and the App Store).
+ILOV3U_APS_ENVIRONMENT = development
+ILOV3U_APS_ENVIRONMENT[config=Release] = production

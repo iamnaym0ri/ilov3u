@@ -1,0 +1,756 @@
+/* somewhere between (Game.jsx, Dial.jsx). The dial sizes itself to the room left (container units),
+   so it shrinks politely when the keyboard comes up. */
+.sb {
+  --b4: #ff8fb4;
+  --b3: #ffbf8f;
+  --b2: #ffe5a0;
+  container-type: size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 16px 12px;
+  box-sizing: border-box;
+  color: var(--theme-ink, #54385f);
+  overflow: hidden;
+}
+
+/* the round itself, centred under the dots */
+.sb-stage {
+  /* always the flexible row, even when the dots above are hidden (keyboard up) */
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 0;
+}
+.sb-progress {
+  grid-row: 1;
+}
+.sb-bottom,
+.sb-write,
+.sb-own,
+.sb-lock,
+.sb-result {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- rounds and the shared score ---------- */
+.sb-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 420px;
+  min-height: 30px;
+}
+.sb-progress__dots {
+  display: flex;
+  gap: 6px;
+}
+.sb-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px dashed color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  color: #fff;
+  font: 800 12px/1 var(--font-ui);
+  transition: transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.sb-dot[data-state="now"] {
+  border: 2.5px solid var(--theme-accent, #785383);
+  animation: sb-now 1.6s ease-in-out infinite;
+}
+@keyframes sb-now {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.sb-dot[data-state="done"] {
+  border: 0;
+  background: var(--b2);
+  color: #8a5a14;
+}
+.sb-dot[data-state="done"][data-points="3"] {
+  background: var(--b3);
+  color: #8a4210;
+}
+.sb-dot[data-state="done"][data-points="4"] {
+  background: var(--b4);
+  color: #fff;
+}
+.sb-dot[data-state="done"][data-points="0"] {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 80%, transparent);
+  color: var(--theme-muted, #7a6583);
+}
+.sb-dot[data-state="pop"] {
+  border-style: solid;
+  border-color: var(--theme-accent, #785383);
+}
+.sb-progress__round {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 65%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 700 12px/1.4 var(--font-ui);
+  white-space: nowrap;
+}
+.sb-progress__round i {
+  font-style: normal;
+  color: var(--theme-muted, #7a6583);
+}
+.sb-progress__score {
+  color: var(--theme-muted, #7a6583);
+  font: 600 14px/1 var(--font-ui);
+}
+.sb-progress__score strong {
+  color: var(--theme-ink, #54385f);
+  font: 700 22px/1 var(--font-hand);
+}
+
+/* ---------- the clue ---------- */
+.sb-top {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.sb-clue {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: min(100%, 360px);
+  padding: 10px 20px 9px;
+  border-radius: 20px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--owner-soft) 90%, transparent),
+    0 6px 14px rgb(84 56 95 / 0.12);
+  text-align: center;
+  animation: sb-clue-in 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.sb-clue::after {
+  /* the bubble's little tail, pointing at the dial */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: inherit;
+  box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--owner-soft) 90%, transparent);
+}
+@keyframes sb-clue-in {
+  from {
+    transform: translateY(8px) scale(0.92);
+    opacity: 0;
+  }
+}
+.sb-clue__text {
+  quotes: "“" "”";
+  overflow-wrap: anywhere;
+  color: var(--owner-ink);
+  font: 700 26px/1.1 var(--font-hand);
+}
+.sb-clue__from {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--theme-muted, #7a6583);
+  font: 500 12px/1.3 var(--font-ui);
+}
+.sb-clue__from .duo-mark {
+  width: 13px;
+  height: 13px;
+  fill: var(--owner);
+}
+.sb-clue[data-waiting] {
+  padding-block: 12px;
+}
+.sb-clue__dots {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+.sb-clue__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--owner);
+  opacity: 0.35;
+  animation: sb-dots 1.2s ease-in-out infinite;
+}
+.sb-clue__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.sb-clue__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes sb-dots {
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.sb-ask {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.35 var(--font-ui);
+  text-align: center;
+}
+/* their turn: the dial rests a little */
+.duo[data-waiting] .sb-face,
+.duo[data-waiting] .sb-band {
+  filter: saturate(0.82);
+}
+
+/* ---------- the dial ---------- */
+.sb-dialbox {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 100%;
+}
+.sb-dial {
+  /* as wide as fits, and never taller than the room the rest leaves */
+  width: min(100cqw - 32px, 440px, (100cqh - 300px) * 1.8);
+  min-width: 180px;
+  height: auto;
+  overflow: visible;
+  touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-dial[data-interactive] {
+  cursor: grab;
+}
+.sb-dial:focus-visible .sb-rim {
+  stroke: var(--theme-accent, #785383);
+  stroke-width: 3;
+}
+.sb-rim {
+  fill: var(--theme-paper, #fff9fd);
+  filter: drop-shadow(0 4px 6px rgb(84 56 95 / 0.15));
+}
+.sb-face__shine {
+  fill: rgb(255 255 255 / 0.28);
+}
+.sb-tick {
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.sb-band[data-points="2"] {
+  fill: var(--b2);
+}
+.sb-band[data-points="3"] {
+  fill: var(--b3);
+}
+.sb-band[data-points="4"] {
+  fill: var(--b4);
+}
+.sb-band {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 0.8;
+}
+.sb-band__n {
+  fill: rgb(90 50 70 / 0.75);
+  font: 800 8.5px/1 var(--font-ui);
+}
+.sb-swing {
+  transform-box: view-box;
+  transform-origin: 110px 112px;
+}
+.sb-swing[data-swinging] {
+  transition: transform 1100ms cubic-bezier(0.22, 1.45, 0.42, 1);
+}
+.sb-needle {
+  transform-box: view-box;
+  transform-origin: 110px 112px;
+  transition: transform 90ms linear;
+}
+.sb-needle__stick {
+  fill: var(--owner, #785383);
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.sb-needle__tip {
+  fill: #fff;
+  stroke: var(--owner, #785383);
+  stroke-width: 2.4;
+}
+.sb-needle--ghost {
+  opacity: 0.55;
+  transition: transform 160ms ease-out;
+}
+.sb-needle--ghost .sb-needle__stick {
+  stroke-dasharray: 3 2;
+}
+.sb-needle--live .sb-needle__tip {
+  animation: sb-tip 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes sb-tip {
+  50% {
+    transform: scale(1.25);
+  }
+}
+.sb-pivot {
+  fill: var(--theme-accent, #785383);
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.sb-pivot__heart {
+  fill: #fff;
+}
+
+.sb-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100cqw - 32px, 440px);
+}
+.sb-end {
+  text-wrap: balance;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 48%;
+  font: 700 15px/1.2 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.sb-end[data-side="right"] {
+  text-align: right;
+  justify-content: flex-end;
+}
+.sb-end i {
+  flex: none;
+  font-style: normal;
+  color: var(--theme-muted, #7a6583);
+  opacity: 0.7;
+}
+
+/* ---------- the bottom: write, guess, wait ---------- */
+.sb-bottom {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 420px;
+}
+.sb-write {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.sb-write__row,
+.sb-own__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sb-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border-radius: 99px;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-ink, #54385f);
+  font: 500 16px/1.2 var(--font-ui);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.sb-field:focus {
+  border-color: var(--theme-accent, #785383);
+}
+.sb-send {
+  min-height: 48px;
+}
+.sb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+}
+.sb-link {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--theme-accent, #785383);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
+}
+.sb-link:active {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+}
+.sb-link:disabled {
+  opacity: 0.4;
+}
+.sb-tools__left {
+  color: var(--theme-muted, #7a6583);
+  font: 500 12px/1 var(--font-ui);
+}
+.sb-own {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.sb-own__row {
+  justify-content: center;
+}
+.sb-own__row > span {
+  color: var(--theme-muted, #7a6583);
+  font-weight: 700;
+}
+.sb-small {
+  flex: 1;
+  min-height: 46px;
+}
+.sb-lock {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.sb-lock .duo-button {
+  width: min(100%, 320px);
+}
+.sb-hint,
+.sb-note span {
+  color: var(--theme-muted, #7a6583);
+  font: 500 13px/1.35 var(--font-ui);
+  text-align: center;
+}
+.sb-note {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 52px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 14px/1.35 var(--font-ui);
+  text-align: center;
+}
+.sb-note strong {
+  color: var(--theme-ink, #54385f);
+  font: 700 20px/1.15 var(--font-hand);
+}
+
+/* ---------- the reveal ---------- */
+.sb--reveal .sb-dial {
+  width: min(100cqw - 32px, 440px, (100cqh - 350px) * 1.8);
+}
+.sb-result {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.sb-result__slot {
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+}
+.sb-pop {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px 6px 14px;
+  border-radius: 99px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 8px 20px rgb(84 56 95 / 0.18);
+  animation: sb-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+  pointer-events: none;
+}
+.sb-pop strong {
+  font: 700 40px/1 var(--font-hand);
+  color: #c2416e;
+}
+.sb-pop[data-points="3"] strong {
+  color: #c0601e;
+}
+.sb-pop[data-points="2"] strong {
+  color: #a57412;
+}
+.sb-pop[data-points="0"] strong {
+  color: var(--theme-muted, #7a6583);
+}
+.sb-pop span {
+  font: 700 16px/1.2 var(--font-ui);
+  white-space: nowrap;
+}
+@keyframes sb-pop {
+  from {
+    transform: scale(0.3) translateY(20px);
+    opacity: 0;
+  }
+}
+.sb-pop[data-points="4"]::before,
+.sb-pop[data-points="4"]::after {
+  content: "✦";
+  position: absolute;
+  top: -10px;
+  color: var(--b4);
+  font-size: 22px;
+  animation: sb-sparkle 900ms ease-out backwards 200ms;
+}
+.sb-pop[data-points="4"]::before {
+  left: -8px;
+}
+.sb-pop[data-points="4"]::after {
+  right: -8px;
+  animation-delay: 320ms;
+}
+@keyframes sb-sparkle {
+  from {
+    transform: scale(0) rotate(-40deg);
+    opacity: 0;
+  }
+}
+.sb-next {
+  width: min(100%, 320px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+.sb-next[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- the end ---------- */
+.sb--summary {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  align-items: start;
+  padding-bottom: 8px;
+}
+.sb-total {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-top: 6px;
+  animation: sb-clue-in 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.sb-total__n strong {
+  font: 700 56px/1 var(--font-hand);
+  color: var(--theme-ink, #54385f);
+}
+.sb-total[data-won] .sb-total__n strong {
+  color: #c2416e;
+}
+.sb-total__n span {
+  margin-left: 4px;
+  color: var(--theme-muted, #7a6583);
+  font: 700 18px/1 var(--font-ui);
+}
+.sb-total__line {
+  font: 700 19px/1.2 var(--font-hand);
+}
+.sb-rounds {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  margin: 0;
+  padding: 2px 2px 8px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* a soft edge says there's more below */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+.sb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "card points" "clue points" "bar bar";
+  gap: 1px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px 10px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 1px 4px rgb(84 56 95 / 0.1);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: sb-clue-in 420ms ease backwards;
+}
+.sb-rounds li:nth-child(2) .sb-row {
+  animation-delay: 60ms;
+}
+.sb-rounds li:nth-child(3) .sb-row {
+  animation-delay: 120ms;
+}
+.sb-rounds li:nth-child(4) .sb-row {
+  animation-delay: 180ms;
+}
+.sb-rounds li:nth-child(5) .sb-row {
+  animation-delay: 240ms;
+}
+.sb-rounds li:nth-child(6) .sb-row {
+  animation-delay: 300ms;
+}
+.sb-row:active {
+  transform: scale(0.985);
+}
+.sb-row__card {
+  grid-area: card;
+  font: 700 13px/1.25 var(--font-ui);
+}
+.sb-row__card i {
+  font-style: normal;
+  color: var(--theme-muted, #7a6583);
+}
+.sb-row__clue {
+  grid-area: clue;
+  font: 700 17px/1.2 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.sb-row__clue em {
+  color: var(--theme-muted, #7a6583);
+  font: 500 12px/1 var(--font-ui);
+  font-style: normal;
+}
+.sb-row__points {
+  grid-area: points;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 30px;
+  border-radius: 99px;
+  background: var(--b2);
+  color: #8a5a14;
+  font: 800 15px/1 var(--font-ui);
+}
+.sb-row__points[data-points="3"] {
+  background: var(--b3);
+  color: #8a4210;
+}
+.sb-row__points[data-points="4"] {
+  background: var(--b4);
+  color: #fff;
+}
+.sb-row__points[data-points="0"] {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 80%, transparent);
+  color: var(--theme-muted, #7a6583);
+}
+.sb-row__bar {
+  grid-area: bar;
+  position: relative;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--l), var(--r));
+  overflow: visible;
+}
+.sb-row__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.sb-row__band[data-points="2"] {
+  background: var(--b2);
+}
+.sb-row__band[data-points="3"] {
+  background: var(--b3);
+}
+.sb-row__band[data-points="4"] {
+  background: var(--b4);
+}
+.sb-row__guess {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--owner);
+  box-shadow: 0 1px 3px rgb(84 56 95 / 0.3);
+  translate: -50% -50%;
+}
+
+/* a short board (the keyboard is up): keep the dial, its ends and the field; drop the extras */
+@container (max-height: 330px) {
+  .sb {
+    gap: 0;
+    padding-block: 4px 6px;
+  }
+  .sb-stage {
+    gap: 6px;
+  }
+  .sb-progress,
+  .sb[data-phase="clue"][data-giving] .sb-top,
+  .sb-tools {
+    display: none;
+  }
+  .sb-dial {
+    width: min(100cqw - 32px, 440px, (100cqh - 108px) * 1.8);
+    min-width: 140px;
+  }
+  .sb[data-phase="guess"] .sb-dial,
+  .sb--reveal .sb-dial {
+    width: min(100cqw - 32px, 440px, (100cqh - 250px) * 1.8);
+  }
+  /* writing our own card with the keyboard up: the ends preview it; the dial steps aside */
+  .sb:has(.sb-own) .sb-dial {
+    display: none;
+  }
+  .sb-own {
+    gap: 6px;
+  }
+  .sb-own .sb-field,
+  .sb-own .sb-small {
+    min-height: 44px;
+  }
+  .sb-clue {
+    padding: 6px 16px;
+  }
+  .sb-clue__text {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-dot[data-state="now"],
+  .sb-clue,
+  .sb-clue__dots i,
+  .sb-needle--live .sb-needle__tip,
+  .sb-pop,
+  .sb-pop::before,
+  .sb-pop::after,
+  .sb-total,
+  .sb-row {
+    animation: none;
+  }
+  .sb-swing[data-swinging],
+  .sb-needle {
+    transition: none;
+  }
+}

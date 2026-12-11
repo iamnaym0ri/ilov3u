@@ -1,0 +1,773 @@
+//! Items that belong to other items, and the jar (phase 4).
+//!
+//! **Children.** A reaction (`reaction`, `{ "parent": id, "reaction": "heart" }`) and an opened
+//! mark (`opened`, `{ "parent": id }`) are small items of their own that point at their parent.
+//! The server can't see that link (it can't see reactions, ENCRYPTION.md section 7), so the phones
+//! keep it: when a parent is deleted, every device drops its children, and the device of each
+//! child's author deletes that child on the server too, as soon as it hears. A child that opens
+//! after its parent is gone goes the same way. Children never ask for a content push.
+//!
+//! **The jar.** One per person, filled by the partner: the partner's `jar` items
+//! (`{ "jar": owner's user id, "text", "feelings": [...] }`), each held until its release time.
+//! The owner draws from it on the phone ([`draw`]): notes never drawn first, oldest first; then the
+//! mood-aware rotation, never the same note twice in a row. The draw's memory ([`JarState`]) stays on
+//! the phone, bounded by the notes in the jar. A note's first draw sends its opened mark (the writer
+//! sees it was read, on every one of the owner's devices) and tells the server (`jar_pulls`), which
+//! uses it only for the jar's evening reminder.
+
+//!
+//! **Chat** (phase 5a). A message is a `chat` item (its words, what it replies to, a spoiler flag,
+//! and its files described in `album`, `voice` or `sticker`, each naming a `part` of the item's
+//! own sealed `files`); a signal is a `signal` item that carries its own words (a named one's
+//! name, emoji and sound travel inside it). A named signal is a `signal_kind` item, and the
+//! space's catalogue is the seven defaults and every open one. Reactions and memories are
+//! children; a read receipt is one `read` item per person (`{ "through": id, "at" }`), edited
+//! forward. None of those but messages and signals asks for a push.
+
+use std::collections::HashSet;
+
+use serde_json::{json, Value};
+
+use crate::model::{AppMessage, Identity, ItemRecord, ItemState, JarPull, JarState, Op, Purpose};
+use crate::{forget, item, load_or, newest_first, now, push_op, queue, random, records_of, save, tombstone, CoreError, Result};
+
+pub const REACTION: &str = "reaction";
+pub const OPENED: &str = "opened";
+pub const JAR: &str = "jar";
+pub const LETTER: &str = "letter";
+pub const NOTE: &str = "note";
+/// A chat message (phase 5a).
+pub const CHAT: &str = "chat";
+/// A signal: `{ "signal": key or a named signal's id, "answers"?, "name"?, "emoji"?, "sound"? }`.
+pub const SIGNAL: &str = "signal";
+/// A signal the two of them named (`{ "name", "emoji", "sound" }`): the catalogue's own entries.
+pub const SIGNAL_KIND: &str = "signal_kind";
+/// A read receipt: one per person, `{ "through": item id, "at": ms }`, edited forward.
+pub const READ: &str = "read";
+/// A memory: a child that keeps its parent in "our memories" (`{ "parent": id }`).
+pub const MEMORY: &str = "memory";
+/// The shrine (phase 5b; shared/shrine.js): its parts are items either person sets, and the newest
+/// of each shows (`shrine_hero`, `shrine_look`, `shrine_bio`); each pin and song is its own item.
+/// None of them asks for a push: a change posts a `shrine_notice`, the one that does, and takes
+/// reactions. A `comment` is a note left on a pin: a child, gone with it.
+pub const SHRINE_HERO: &str = "shrine_hero";
+pub const SHRINE_LOOK: &str = "shrine_look";
+pub const SHRINE_BIO: &str = "shrine_bio";
+pub const PIN: &str = "pin";
+pub const SONG: &str = "song";
+pub const SHRINE_NOTICE: &str = "shrine_notice";
+pub const COMMENT: &str = "comment";
+/// Each person's own chat look (phase 5b): `{ theme, bubble, typing, font, sound, background,
+/// wallpaper?, photo?, custom?, lock? }`, one per person, edited forward. No push.
+pub const LOOK: &str = "look";
+/// The quiet shrine and look kinds (no push of their own; never the widgets' news).
+pub const SHRINE_QUIET: [&str; 6] = [SHRINE_HERO, SHRINE_LOOK, SHRINE_BIO, PIN, SONG, LOOK];
+/// The kinds a child may be.
+pub const CHILD_KINDS: [&str; 4] = [REACTION, OPENED, MEMORY, COMMENT];
+/// What the badge counts: the partner's messages and signals.
+pub const UNREAD_KINDS: [&str; 2] = [CHAT, SIGNAL];
+/// The badge never counts past this.
+pub const UNREAD_MAX: u32 = 99;
+/// A sealed upload (phase 4b): `{ "files": [{ "role": "full" | "thumb", "object", "key", "hash",
+/// "size", "sealedSize", "type", ... }], "folder"? }` in the item's media. Plain features (the home
+/// gallery, songs, games) keep only `media:<item id>`.
+pub const MEDIA: &str = "media";
+/// The space's two dates (phase 4b; the Con widget, and phase 5's countdown and distance):
+/// "together since" `{ "since": "YYYY-MM-DD", "setAt" }` and "next meeting"
+/// `{ "at": ISO 8601 instant, "zone"?, "until"?: "YYYY-MM-DD", "place"?, "setAt" }`. Each person
+/// keeps at most one of each (an edit changes it); the newest `setAt` of the two is the space's.
+/// `{ "cleared": true, "setAt" }` clears it.
+pub const TOGETHER: &str = "together";
+pub const MEETING: &str = "meeting";
+/// Kinds that are no message: never news for the widgets.
+pub const SPACE_VALUES: [&str; 2] = [TOGETHER, MEETING];
+/// A check-in (phase 5c), in its author's own day: `{ "day": "YYYY-MM-DD", "zone", "mood"
+/// (colour key), "feeling"?, "energy" 0-4, "note"?, "setAt" }`, one per person per day (an edit
+/// changes it); the newest is how they are. No push (the source app never sent one).
+pub const MOOD: &str = "mood";
+/// A person's status (phase 5c, was `person_state`): `{ "address"?, "identityCheckin"?,
+/// "sharing"?, "motion"?, "cornerSmall"?, "companion"?, "hints"?, "setAt" }`, one per person,
+/// edited forward. No push.
+pub const STATUS: &str = "status";
+/// Distance on or off (phase 5c, decision M6): `{ "on", "setAt" }`, one per person. No push.
+pub const DISTANCE: &str = "distance";
+/// The sealed kind of a location (`crate::location`): never one of the space's stored items.
+pub const LOCATION: &str = "location";
+/// The quiet kinds of a person's own day and settings (phase 5c).
+pub const DAY_QUIET: [&str; 3] = [MOOD, STATUS, DISTANCE];
+/// How many sealed files one item may carry (full sizes and thumbnails).
+pub const MEDIA_FILES_MAX: usize = 20;
+/// The longest reaction: "heart" or one emoji (a few code points with its modifiers).
+const REACTION_MAX: usize = 16;
+/// Pulls kept in the jar's history (kept ones go last).
+pub const JAR_HISTORY_MAX: usize = 200;
+const JAR_PAGE: usize = 24;
+
+/// A child kind: it belongs to its parent and never asks for a push.
+pub fn is_child_kind(kind: Option<&str>) -> bool {
+    matches!(kind, Some(REACTION) | Some(OPENED) | Some(MEMORY) | Some(COMMENT))
+}
+
+/// A kind that asks for no push: children, sealed uploads (their feature tells the partner),
+/// "together since", read receipts and the catalogue's named signals.
+pub fn is_quiet_kind(kind: Option<&str>) -> bool {
+    is_child_kind(kind)
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND))
+        || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
+}
+
+/// A kind the widgets never show as the latest message.
+pub fn is_not_news(kind: Option<&str>) -> bool {
+    is_child_kind(kind)
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE))
+        || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
+}
+
+/// The stored objects (server ids) an item's media names, for the server to attach to the item.
+pub fn media_objects(media: &Option<Value>) -> Vec<String> {
+    let Some(files) = media.as_ref().and_then(|m| m.get("files")).and_then(Value::as_array) else { return Vec::new() };
+    files
+        .iter()
+        .filter_map(|f| f.get("object").and_then(Value::as_str))
+        .filter(|id| id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
+        .map(str::to_owned)
+        .take(MEDIA_FILES_MAX)
+        .collect()
+}
+
+/// The space's current value of `kind` (one of [`SPACE_VALUES`]): the newest `setAt` among both
+/// people's open items, or None when there's none or it was cleared.
+pub fn space_value(p: &ilov3u_store::Provider, kind: &str) -> Result<Option<Value>> {
+    let mut best: Option<(i64, i64, Value)> = None;
+    for r in records_of(p, &[kind])? {
+        if r.state != ItemState::Open || r.kind.as_deref() != Some(kind) {
+            continue;
+        }
+        let b = body(&r);
+        let set_at = b.get("setAt").and_then(Value::as_i64).unwrap_or(r.created_at);
+        if best.as_ref().is_none_or(|(at, upd, _)| (set_at, r.updated_at) > (*at, *upd)) {
+            best = Some((set_at, r.updated_at, b));
+        }
+    }
+    Ok(best.map(|(_, _, b)| b).filter(|b| b.get("cleared").and_then(Value::as_bool) != Some(true)))
+}
+
+fn body(record: &ItemRecord) -> Value {
+    record.body.as_deref().and_then(|b| serde_json::from_str(b).ok()).unwrap_or(Value::Null)
+}
+
+/// The item a child points at.
+pub fn parent_of(record: &ItemRecord) -> Option<String> {
+    if !is_child_kind(record.kind.as_deref()) {
+        return None;
+    }
+    body(record).get("parent").and_then(Value::as_str).map(str::to_owned)
+}
+
+fn alive(record: &ItemRecord) -> bool {
+    !matches!(record.state, ItemState::Deleted | ItemState::Viewed | ItemState::Hidden)
+}
+
+/// Deletes a child this person wrote, on the server and on every device.
+fn delete_own(p: &ilov3u_store::Provider, record: &mut ItemRecord) -> Result<()> {
+    tombstone(p, record, ItemState::Deleted)?;
+    queue(p, "DELETE", format!("/items/{}", record.id), None, Purpose::Plain)?;
+    push_op(p, Op::Notice { message: AppMessage::Delete { id: record.id.clone() } }, false)
+}
+
+/// The parent `parent_id` is gone: its children go too, here; the ones this person wrote go
+/// from the server and their other devices as well.
+pub fn drop_children(p: &ilov3u_store::Provider, me: &Identity, parent_id: &str) -> Result<()> {
+    for mut child in records_of(p, &CHILD_KINDS)? {
+        if !alive(&child) || parent_of(&child).as_deref() != Some(parent_id) {
+            continue;
+        }
+        if child.mine && child.author_account == me.account_id {
+            delete_own(p, &mut child)?;
+        } else {
+            tombstone(p, &mut child, ItemState::Deleted)?;
+        }
+    }
+    Ok(())
+}
+
+/// Deletes `record` here (as the author said, or the server), and its children with it.
+pub fn delete_here(p: &ilov3u_store::Provider, me: &Identity, record: &mut ItemRecord) -> Result<()> {
+    tombstone(p, record, ItemState::Deleted)?;
+    drop_children(p, me, &record.id)
+}
+
+/// A child that just opened, whose parent this device knows is deleted, goes at once. Returns
+/// true when it went.
+pub fn drop_orphan(p: &ilov3u_store::Provider, me: &Identity, record: &mut ItemRecord) -> Result<bool> {
+    let Some(parent) = parent_of(record) else { return Ok(false) };
+    if !item(p, &parent)?.is_some_and(|r| r.state == ItemState::Deleted) {
+        return Ok(false);
+    }
+    if record.mine && record.author_account == me.account_id {
+        delete_own(p, record)?;
+    } else {
+        tombstone(p, record, ItemState::Deleted)?;
+    }
+    Ok(true)
+}
+
+/// This person's live child of `kind` on `parent`, if any.
+pub fn own_child(p: &ilov3u_store::Provider, me: &Identity, parent: &str, kind: &str) -> Result<Option<ItemRecord>> {
+    Ok(records_of(p, &[kind])?
+        .into_iter()
+        .find(|r| alive(r) && r.mine && r.author_account == me.account_id && r.kind.as_deref() == Some(kind) && parent_of(r).as_deref() == Some(parent)))
+}
+
+/// A reaction's value: "heart", or one emoji.
+pub fn check_reaction(reaction: &str) -> Result<()> {
+    let r = reaction.trim();
+    if r.is_empty() || r.chars().count() > REACTION_MAX || r.chars().any(|c| c.is_ascii_alphanumeric()) && r != "heart" {
+        return Err(CoreError::Format("a reaction is \"heart\" or one emoji".into()));
+    }
+    Ok(())
+}
+
+/// The parent a child may point at: an item open on this device (not one still held for its
+/// time, nor one gone), and not itself a child.
+pub fn check_parent(p: &ilov3u_store::Provider, parent: &str) -> Result<ItemRecord> {
+    match item(p, parent)? {
+        Some(r) if r.state == ItemState::Open && !is_child_kind(r.kind.as_deref()) => Ok(r),
+        Some(r) if alive(&r) => Err(CoreError::NotReady("that item isn't open yet")),
+        _ => Err(CoreError::NotFound),
+    }
+}
+
+// ---------- Chat (phase 5a) ----------
+
+/// The longest words a chat message carries.
+pub const CHAT_TEXT_MAX: usize = 4000;
+/// What a message may be.
+pub const CHAT_TYPES: [&str; 6] = ["text", "image", "gif", "sticker", "voice", "song"];
+/// The sounds a named signal may play: the bundled ones (SignalsWidget-<sound>.caf).
+pub const SIGNAL_SOUNDS: [&str; 7] = ["thinking", "morning", "hug", "kiss", "miss", "night", "water"];
+const SIGNAL_NAME_MAX: usize = 40;
+const SIGNAL_EMOJI_MAX: usize = 16;
+
+fn chars(v: &Value, field: &str) -> usize {
+    v.get(field).and_then(Value::as_str).map_or(0, |t| t.chars().count())
+}
+
+/// A message's shape, before it's sealed: a known type, words within bounds, and a song card that
+/// holds only its link (the phone fetches its preview and cover, MIGRATION-MAP §5).
+pub fn check_chat(body: &Value) -> Result<()> {
+    let kind = body.get("type").and_then(Value::as_str).unwrap_or("");
+    if !CHAT_TYPES.contains(&kind) {
+        return Err(CoreError::Format("a message is text, image, gif, sticker, voice or song".into()));
+    }
+    if chars(body, "text") > CHAT_TEXT_MAX {
+        return Err(CoreError::Format("a message is at most 4,000 characters".into()));
+    }
+    if kind == "text" && chars(body, "text") == 0 {
+        return Err(CoreError::Format("a message needs words".into()));
+    }
+    if kind == "song" {
+        let song = body.get("song").cloned().unwrap_or_default();
+        let url = song.get("url").and_then(Value::as_str).unwrap_or("");
+        let only_link = song.as_object().is_some_and(|o| o.keys().all(|k| k == "url"));
+        if !url.starts_with("https://") || url.len() > 600 || !only_link {
+            return Err(CoreError::Format("a song card holds its https link and nothing else".into()));
+        }
+    }
+    Ok(())
+}
+
+/// The shrine's parts (phase 5b): a pin is one of five types with at most 400 characters; a song
+/// and a song pin hold an https link; a comment needs its parent and words (300 at most); a notice
+/// names a part of the shrine.
+pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
+    let https = |field: &str| body.get(field).and_then(Value::as_str).is_none_or(|u| u.starts_with("https://") && u.len() <= 600);
+    match kind {
+        PIN => {
+            let t = body.get("type").and_then(Value::as_str).unwrap_or("");
+            if !["photo", "note", "song", "memory", "drawing"].contains(&t) || chars(body, "text") > 400 || !https("url") {
+                return Err(CoreError::Format("a pin is a photo, note, song, memory or drawing, with 400 characters at most".into()));
+            }
+        }
+        SONG => {
+            if body.get("url").and_then(Value::as_str).is_none() || !https("url") || !https("cover") || !https("preview") {
+                return Err(CoreError::Format("a song holds its https link".into()));
+            }
+        }
+        COMMENT => {
+            if body.get("parent").and_then(Value::as_str).is_none() || chars(body, "text") == 0 || chars(body, "text") > 300 {
+                return Err(CoreError::Format("a comment needs words (300 characters at most) and what it's on".into()));
+            }
+        }
+        SHRINE_NOTICE => {
+            let part = body.get("part").and_then(Value::as_str).unwrap_or("");
+            if !["hero", "pin", "song", "look", "bio"].contains(&part) {
+                return Err(CoreError::Format("a notice names the part that changed".into()));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// A named signal's words: a name, one emoji and one of the bundled sounds.
+pub fn check_signal_kind(body: &Value) -> Result<()> {
+    let sound = body.get("sound").and_then(Value::as_str).unwrap_or("thinking");
+    if chars(body, "name") == 0 || chars(body, "name") > SIGNAL_NAME_MAX || chars(body, "emoji") == 0 || chars(body, "emoji") > SIGNAL_EMOJI_MAX || !SIGNAL_SOUNDS.contains(&sound) {
+        return Err(CoreError::Format("a named signal has a name (40 characters at most), an emoji and a sound".into()));
+    }
+    Ok(())
+}
+
+/// The space's named signals (the catalogue past the seven defaults), oldest first:
+/// `[{ id, name, emoji, sound, mine }]`.
+pub fn signal_catalogue(p: &ilov3u_store::Provider) -> Result<Vec<Value>> {
+    Ok(records_of(p, &[SIGNAL_KIND])?
+        .into_iter()
+        .filter(|r| r.state == ItemState::Open)
+        .map(|r| {
+            let b = body(&r);
+            json!({ "id": r.id, "name": b.get("name"), "emoji": b.get("emoji"), "sound": b.get("sound").and_then(Value::as_str).unwrap_or("thinking"), "mine": r.mine })
+        })
+        .collect())
+}
+
+/// This person's read receipt (the newest of theirs, should two devices each have started one).
+pub fn read_mark(p: &ilov3u_store::Provider, me: &Identity) -> Result<Option<ItemRecord>> {
+    let mut best: Option<(u64, ItemRecord)> = None;
+    for r in records_of(p, &[READ])? {
+        if r.state != ItemState::Open || !r.mine || r.author_account != me.account_id {
+            continue;
+        }
+        let at = read_place(p, &r)?.unwrap_or(0);
+        if best.as_ref().is_none_or(|(b, _)| at >= *b) {
+            best = Some((at, r));
+        }
+    }
+    Ok(best.map(|(_, r)| r))
+}
+
+/// Where a read receipt reaches on this device: the place of the item it names (or, for one this
+/// device hasn't learned, the receipt's own place).
+pub fn read_place(p: &ilov3u_store::Provider, mark: &ItemRecord) -> Result<Option<u64>> {
+    let through = body(mark).get("through").and_then(Value::as_str).map(str::to_owned);
+    Ok(match through {
+        Some(id) => item(p, &id)?.and_then(|r| r.place).or(mark.place),
+        None => mark.place,
+    })
+}
+
+/// The partner's messages and signals this person hasn't read: those learned after both their
+/// read receipt and their own last message (answering is reading), at most [`UNREAD_MAX`].
+pub fn unread(p: &ilov3u_store::Provider, me: &Identity) -> Result<u32> {
+    let through = match read_mark(p, me)? {
+        Some(mark) => read_place(p, &mark)?,
+        None => None,
+    };
+    let mut count = 0;
+    newest_first(p, &UNREAD_KINDS, None, |place, id| {
+        if through.is_some_and(|t| place <= t) {
+            return Ok(false);
+        }
+        let Some(r) = item(p, id)? else { return Ok(true) };
+        if r.mine {
+            return Ok(false);
+        }
+        if r.state == ItemState::Open {
+            count += 1;
+        }
+        Ok(count < UNREAD_MAX)
+    })?;
+    Ok(count)
+}
+
+/// The icon's badge: the chat's unread count, the partner's notes and letters this person hasn't
+/// opened, and the jar's new notes today; at most [`UNREAD_MAX`].
+pub fn badge(p: &ilov3u_store::Provider, me: &Identity, day: &str) -> Result<u32> {
+    let mut count = unread(p, me)?;
+    let opened: HashSet<String> = records_of(p, &[OPENED])?.iter().filter(|r| alive(r) && r.mine).filter_map(parent_of).collect();
+    count += records_of(p, &[NOTE, LETTER])?.iter().filter(|r| r.state == ItemState::Open && !r.mine && !opened.contains(&r.id)).count() as u32;
+    count += summary(p, me, day)?.get("fresh").and_then(Value::as_u64).unwrap_or(0) as u32;
+    Ok(count.min(UNREAD_MAX))
+}
+
+// ---------- The jar ----------
+
+/// A note as the draw sees it.
+struct JarNote {
+    id: String,
+    feelings: Vec<String>,
+    theme: String,
+    short: bool,
+}
+
+/// The jar's notes on this phone, oldest first: the partner's opened `jar` items for this person.
+fn pool(p: &ilov3u_store::Provider, me: &Identity) -> Result<(Vec<JarNote>, HashSet<String>)> {
+    let all = records_of(p, &[JAR, OPENED])?;
+    // Notes this person has drawn (on any of their devices): their opened marks.
+    let drawn: HashSet<String> = all
+        .iter()
+        .filter(|r| alive(r) && r.mine && r.kind.as_deref() == Some(OPENED))
+        .filter_map(parent_of)
+        .collect();
+    let mut notes: Vec<(i64, i64, JarNote)> = all
+        .iter()
+        .filter(|r| r.state == ItemState::Open && !r.mine && r.kind.as_deref() == Some(JAR))
+        .filter_map(|r| {
+            let b = body(r);
+            if b.get("jar").and_then(Value::as_str).is_some_and(|owner| owner != me.account_id) {
+                return None;
+            }
+            let feelings: Vec<String> = b.get("feelings").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect()).unwrap_or_default();
+            let text_len = b.get("text").and_then(Value::as_str).map_or(0, |t| t.chars().count());
+            Some((
+                r.visible_at.unwrap_or(r.created_at),
+                r.created_at,
+                JarNote { id: r.id.clone(), theme: feelings.first().cloned().unwrap_or_else(|| "love".into()), feelings, short: text_len < 155 },
+            ))
+        })
+        .collect();
+    notes.sort_by_key(|(at, created, _)| (*at, *created));
+    let fresh: HashSet<String> = notes.iter().filter(|(_, _, n)| !drawn.contains(&n.id)).map(|(_, _, n)| n.id.clone()).collect();
+    Ok((notes.into_iter().map(|(_, _, n)| n).collect(), fresh))
+}
+
+fn random_unit() -> Result<f64> {
+    let b: [u8; 8] = random()?;
+    Ok((u64::from_le_bytes(b) >> 11) as f64 / (1u64 << 53) as f64)
+}
+
+struct Chosen {
+    id: String,
+    theme: String,
+    reset_ids: Vec<String>,
+    fresh: bool,
+}
+
+/// Picks the next note (the source app's rule, now on the phone): notes never drawn come first,
+/// oldest first; then notes for today's feeling (or any day), unseen before seen, never the same
+/// note twice in a row. `prefer` (the note the app already showed) wins whenever the rules allow it.
+fn choose(state: &JarState, pool: &[JarNote], fresh: &HashSet<String>, feeling: Option<&str>, energy: u8, prefer: Option<&str>) -> Result<Option<Chosen>> {
+    if pool.is_empty() {
+        return Ok(None);
+    }
+    if let Some(first) = pool.iter().find(|n| fresh.contains(&n.id) && !state.seen.contains(&n.id)) {
+        return Ok(Some(Chosen { id: first.id.clone(), theme: first.theme.clone(), reset_ids: Vec::new(), fresh: true }));
+    }
+    let mut eligible: Vec<&JarNote> = pool.iter().filter(|n| feeling.is_none_or(|f| n.feelings.is_empty() || n.feelings.iter().any(|x| x == f))).collect();
+    // Every note is for another mood than today's: a note still beats an empty jar.
+    if eligible.is_empty() {
+        eligible = pool.iter().collect();
+    }
+    let mut candidates: Vec<&JarNote> = eligible.iter().copied().filter(|n| !state.seen.contains(&n.id)).collect();
+    let reset = candidates.is_empty();
+    if reset {
+        candidates = eligible.iter().copied().filter(|n| Some(&n.id) != state.last_note.as_ref()).collect();
+    }
+    if candidates.is_empty() {
+        candidates = eligible.clone();
+    }
+    let reset_ids = if reset { eligible.iter().map(|n| n.id.clone()).collect() } else { Vec::new() };
+    if let Some(n) = prefer.and_then(|id| candidates.iter().find(|n| n.id == id)) {
+        return Ok(Some(Chosen { id: n.id.clone(), theme: n.theme.clone(), reset_ids, fresh: false }));
+    }
+    let mut best: Option<(f64, &JarNote)> = None;
+    for n in candidates {
+        let mut score = random_unit()? * 4.0;
+        if feeling.is_some_and(|f| n.feelings.iter().any(|x| x == f)) {
+            score += 4.0;
+        }
+        if n.feelings.is_empty() {
+            score += 1.0;
+        }
+        if state.recent.first() == Some(&n.theme) {
+            score -= 3.0;
+        }
+        if energy <= 1 && n.short {
+            score += 2.0;
+        }
+        if best.as_ref().is_none_or(|(s, _)| score > *s) {
+            best = Some((score, n));
+        }
+    }
+    let n = best.expect("candidates aren't empty").1;
+    Ok(Some(Chosen { id: n.id.clone(), theme: n.theme.clone(), reset_ids, fresh: false }))
+}
+
+/// The state, pruned to the notes still in the jar (bounded: a deleted note leaves no trace).
+fn state(p: &ilov3u_store::Provider, pool: &[JarNote]) -> Result<JarState> {
+    let mut s: JarState = load_or(p, "jar")?;
+    let live: HashSet<&str> = pool.iter().map(|n| n.id.as_str()).collect();
+    s.seen.retain(|id| live.contains(id.as_str()));
+    s.ever.retain(|id| live.contains(id.as_str()));
+    s.pulls.retain(|x| live.contains(x.note_id.as_str()));
+    if s.last_note.as_ref().is_some_and(|id| !live.contains(id.as_str())) {
+        s.last_note = None;
+    }
+    Ok(s)
+}
+
+/// What the next pull would bring, without taking it: `{ noteId, fresh, revisited }`.
+pub fn peek(p: &ilov3u_store::Provider, me: &Identity, feeling: Option<&str>, energy: u8) -> Result<Option<Value>> {
+    let (pool, fresh) = pool(p, me)?;
+    let s = state(p, &pool)?;
+    Ok(choose(&s, &pool, &fresh, feeling, energy, None)?.map(|c| json!({ "noteId": c.id, "fresh": c.fresh, "revisited": s.ever.contains(&c.id) })))
+}
+
+/// The jar at a glance: notes in it, notes never drawn (the red heart), pulls so far, today's.
+pub fn summary(p: &ilov3u_store::Provider, me: &Identity, day: &str) -> Result<Value> {
+    let (pool, fresh) = pool(p, me)?;
+    let s = state(p, &pool)?;
+    let daily = s.daily.as_ref().filter(|(d, _)| d == day).and_then(|(_, id)| s.pulls.iter().find(|x| &x.id == id));
+    Ok(json!({ "total": pool.len(), "fresh": fresh.len(), "pulled": s.revision, "daily": daily, "last": s.pulls.last() }))
+}
+
+/// Takes a note out of the jar. `request_id` makes it idempotent (the same id returns the same
+/// pull). A note's first draw sends its opened mark (`send_opened`, which returns the new item's
+/// id) and tells the server. None when the jar is empty.
+pub fn pull(
+    p: &ilov3u_store::Provider,
+    me: &Identity,
+    request_id: &str,
+    day: &str,
+    feeling: Option<&str>,
+    energy: u8,
+    prefer: Option<&str>,
+    send_opened: impl FnOnce(&str) -> Result<Option<String>>,
+) -> Result<Option<(JarPull, Option<String>)>> {
+    if request_id.is_empty() || request_id.len() > 64 || day.len() != 10 {
+        return Err(CoreError::Format("a pull needs its id and the day".into()));
+    }
+    let (pool, fresh) = pool(p, me)?;
+    let mut s = state(p, &pool)?;
+    if let Some(done) = s.pulls.iter().find(|x| x.id == request_id) {
+        return Ok(Some((done.clone(), None)));
+    }
+    let Some(chosen) = choose(&s, &pool, &fresh, feeling, energy, prefer)? else { return Ok(None) };
+    let revisited = s.ever.contains(&chosen.id);
+    s.revision += 1;
+    let record = JarPull {
+        id: request_id.into(),
+        note_id: chosen.id.clone(),
+        day: day.into(),
+        at: now(),
+        ordinal: s.revision,
+        saved: false,
+        revisited,
+        fresh: chosen.fresh,
+    };
+    s.seen.retain(|id| !chosen.reset_ids.contains(id));
+    s.seen.push(chosen.id.clone());
+    if !revisited {
+        s.ever.push(chosen.id.clone());
+    }
+    s.recent.insert(0, chosen.theme.clone());
+    s.recent.truncate(4);
+    s.last_note = Some(chosen.id.clone());
+    if s.daily.as_ref().is_none_or(|(d, _)| d != day) {
+        s.daily = Some((day.into(), request_id.into()));
+    }
+    s.pulls.push(record.clone());
+    while s.pulls.len() > JAR_HISTORY_MAX {
+        // The oldest pull not kept goes first; kept ones only once every pull is kept.
+        let at = s.pulls.iter().position(|x| !x.saved).unwrap_or(0);
+        s.pulls.remove(at);
+    }
+    save(p, "jar", &s)?;
+    let mut opened = None;
+    if chosen.fresh {
+        opened = send_opened(&chosen.id)?;
+        queue(p, "POST", format!("/jars/pulls/{}", chosen.id), None, Purpose::Plain)?;
+    }
+    Ok(Some((record, opened)))
+}
+
+/// The history of pulls, newest first, a page at a time (before an ordinal; kept ones only).
+pub fn history(p: &ilov3u_store::Provider, me: &Identity, before: Option<u32>, saved_only: bool) -> Result<Value> {
+    let (pool, _) = pool(p, me)?;
+    let s = state(p, &pool)?;
+    let mut list: Vec<&JarPull> = s.pulls.iter().rev().filter(|x| before.is_none_or(|b| x.ordinal < b) && (!saved_only || x.saved)).collect();
+    let more = list.len() > JAR_PAGE;
+    list.truncate(JAR_PAGE);
+    let next = if more { list.last().map(|x| x.ordinal) } else { None };
+    Ok(json!({ "items": list, "next": next }))
+}
+
+/// Keeps a pull (or lets it go).
+pub fn keep(p: &ilov3u_store::Provider, pull_id: &str, saved: bool) -> Result<Option<JarPull>> {
+    let mut s: JarState = load_or(p, "jar")?;
+    let Some(x) = s.pulls.iter_mut().find(|x| x.id == pull_id) else { return Ok(None) };
+    x.saved = saved;
+    let out = x.clone();
+    save(p, "jar", &s)?;
+    Ok(Some(out))
+}
+
+/// The longest note text the Notes widget gets (it shows a few lines; the app has the rest).
+const WIDGET_TEXT_MAX: usize = 1200;
+
+/// The newest note or letter one side wrote, for the Notes widget (`mine`: this person's own,
+/// else the partner's): `{ id, kind, title, text, truncated, at, opened, openedAt, reaction }`,
+/// where `opened` and `reaction` are the other side's marks on it. With locked notifications on,
+/// only `{ id, at, opened }`: no words.
+pub fn latest_note(p: &ilov3u_store::Provider, mine: bool, locked: bool) -> Result<Option<Value>> {
+    let all = records_of(p, &[NOTE, LETTER, OPENED, REACTION])?;
+    let at = |r: &ItemRecord| r.visible_at.map_or(r.created_at, |v| v.max(r.created_at));
+    let Some(r) = all
+        .iter()
+        .filter(|r| r.state == ItemState::Open && r.mine == mine && matches!(r.kind.as_deref(), Some("note") | Some("letter")))
+        .max_by_key(|r| (at(r), r.created_at))
+    else {
+        return Ok(None);
+    };
+    let mark = |kind: &str| all.iter().find(|c| alive(c) && c.mine != mine && c.kind.as_deref() == Some(kind) && parent_of(c).as_deref() == Some(r.id.as_str()));
+    let opened = mark(OPENED);
+    if locked {
+        return Ok(Some(json!({ "id": r.id, "at": at(r), "opened": opened.is_some() })));
+    }
+    let b = body(r);
+    let text = b.get("text").and_then(Value::as_str).unwrap_or("").trim();
+    let truncated = text.chars().count() > WIDGET_TEXT_MAX;
+    let text: String = if truncated { text.chars().take(WIDGET_TEXT_MAX).collect::<String>().trim_end().to_owned() + "…" } else { text.to_owned() };
+    let title = b.get("title").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
+    let reaction = mark(REACTION).and_then(|c| body(c).get("reaction").and_then(Value::as_str).map(str::to_owned));
+    Ok(Some(json!({
+        "id": r.id,
+        "kind": r.kind,
+        "title": title,
+        "text": text,
+        "truncated": truncated,
+        "at": at(r),
+        "opened": opened.is_some(),
+        "openedAt": opened.map(|c| c.created_at),
+        "reaction": reaction,
+    })))
+}
+
+/// Forgets the jar's memory (signing out).
+pub fn forget_jar(p: &ilov3u_store::Provider) -> Result<()> {
+    forget(p, "jar")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(id: &str, feelings: &[&str], short: bool) -> JarNote {
+        let feelings: Vec<String> = feelings.iter().map(|f| f.to_string()).collect();
+        JarNote { id: id.into(), theme: feelings.first().cloned().unwrap_or_else(|| "love".into()), feelings, short }
+    }
+
+    fn ids(list: &[&str]) -> HashSet<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Draws `n` times the way `pull` updates the state (without a store).
+    fn draw(state: &mut JarState, pool: &[JarNote], fresh: &mut HashSet<String>, feeling: Option<&str>) -> String {
+        let c = choose(state, pool, fresh, feeling, 2, None).unwrap().unwrap();
+        state.seen.retain(|id| !c.reset_ids.contains(id));
+        state.seen.push(c.id.clone());
+        if !state.ever.contains(&c.id) {
+            state.ever.push(c.id.clone());
+        }
+        state.recent.insert(0, c.theme.clone());
+        state.recent.truncate(4);
+        state.last_note = Some(c.id.clone());
+        fresh.remove(&c.id);
+        c.id
+    }
+
+    #[test]
+    fn notes_never_drawn_come_first_oldest_first() {
+        let pool = [note("a", &[], true), note("b", &["sad"], true), note("c", &[], false)];
+        let mut fresh = ids(&["a", "b", "c"]);
+        let mut s = JarState::default();
+        // Fresh notes win over today's feeling: every note gets read once.
+        assert_eq!(draw(&mut s, &pool, &mut fresh, Some("happy")), "a");
+        assert_eq!(draw(&mut s, &pool, &mut fresh, Some("happy")), "b");
+        assert_eq!(draw(&mut s, &pool, &mut fresh, None), "c");
+        assert!(fresh.is_empty());
+    }
+
+    #[test]
+    fn the_rotation_shows_every_note_before_any_twice_and_never_the_same_twice_in_a_row() {
+        let pool = [note("a", &[], true), note("b", &[], true), note("c", &[], true)];
+        let mut fresh = HashSet::new();
+        let mut s = JarState::default();
+        for _ in 0..20 {
+            let mut round = HashSet::new();
+            for _ in 0..pool.len() {
+                let before = s.last_note.clone();
+                let id = draw(&mut s, &pool, &mut fresh, None);
+                assert_ne!(Some(&id), before.as_ref(), "never twice in a row");
+                round.insert(id);
+            }
+            assert_eq!(round.len(), pool.len(), "a whole round before a repeat");
+        }
+    }
+
+    #[test]
+    fn todays_feeling_picks_its_notes_and_a_note_beats_an_empty_jar() {
+        let pool = [note("sad-1", &["sad"], true), note("happy-1", &["happy"], true), note("any", &[], true)];
+        let mut s = JarState::default();
+        let fresh = HashSet::new();
+        for _ in 0..30 {
+            let c = choose(&s, &pool, &fresh, Some("sad"), 2, None).unwrap().unwrap();
+            assert_ne!(c.id, "happy-1", "not a note for another mood");
+        }
+        // Only other moods' notes: one still comes.
+        let only = [note("happy-1", &["happy"], true)];
+        assert_eq!(choose(&s, &only, &fresh, Some("sad"), 2, None).unwrap().unwrap().id, "happy-1");
+        // `prefer` wins when the rules allow it, not otherwise.
+        assert_eq!(choose(&s, &pool, &fresh, Some("sad"), 2, Some("any")).unwrap().unwrap().id, "any");
+        s.seen = vec!["sad-1".into()];
+        assert_ne!(choose(&s, &pool, &fresh, Some("sad"), 2, Some("sad-1")).unwrap().unwrap().id, "sad-1", "seen this round");
+        assert!(choose(&s, &[], &fresh, None, 2, None).unwrap().is_none(), "an empty jar");
+    }
+
+    #[test]
+    fn reactions_are_a_heart_or_one_emoji() {
+        for ok in ["heart", "🥹", "❤️", "👍🏽", " 💜 "] {
+            assert!(check_reaction(ok).is_ok(), "{ok}");
+        }
+        for bad in ["", "  ", "hi", "<3", "heart!", "x🥹", &"🥹".repeat(17)] {
+            assert!(check_reaction(bad).is_err(), "{bad}");
+        }
+    }
+}
+
+/// A check-in's shape (phase 5c): its own day, a colour key, energy 0-4, an optional feeling and a
+/// short note.
+pub fn check_mood(body: &Value) -> Result<()> {
+    let bad = |what: &str| Err(CoreError::Format(format!("a check-in's {what}")));
+    let day = body.get("day").and_then(Value::as_str).unwrap_or("");
+    if crate::stats::day_number(day).is_none() || day.len() != 10 {
+        return bad("day");
+    }
+    if !body.get("mood").and_then(Value::as_str).is_some_and(|m| !m.is_empty() && m.len() <= 40) {
+        return bad("colour");
+    }
+    if !body.get("energy").and_then(Value::as_u64).is_some_and(|e| e <= 4) {
+        return bad("energy");
+    }
+    if body.get("feeling").is_some_and(|f| !f.is_null() && !f.as_str().is_some_and(|f| f.len() <= 40)) {
+        return bad("feeling");
+    }
+    if body.get("note").is_some_and(|n| !n.is_null() && !n.as_str().is_some_and(|n| n.chars().count() <= 280)) {
+        return bad("note");
+    }
+    Ok(())
+}
+
+/// Distance on or off: `{ "on": bool, "setAt" }`.
+pub fn check_distance(body: &Value) -> Result<()> {
+    match body.get("on") {
+        Some(Value::Bool(_)) => Ok(()),
+        _ => Err(CoreError::Format("distance's on or off".into())),
+    }
+}
+
+/// A status is an object of settings.
+pub fn check_status(body: &Value) -> Result<()> {
+    if body.is_object() { Ok(()) } else { Err(CoreError::Format("a status".into())) }
+}

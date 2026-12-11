@@ -1,0 +1,42 @@
+.app-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--paper, #fdf7f2);
+  color: var(--ink, #3a2a33);
+  text-align: center;
+}
+.app-lock__heart {
+  font-size: 44px;
+  line-height: 1;
+  color: var(--plum, #8a4f7d);
+}
+.app-lock__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.app-lock__note {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.75;
+}
+.app-lock__button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--plum, #8a4f7d);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+.app-lock__button:disabled {
+  opacity: 0.6;
+}

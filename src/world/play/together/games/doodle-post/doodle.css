@@ -1,0 +1,711 @@
+/* doodle post (Game.jsx). Fills the frame's board; everything is sized with container units so the
+   page is as big as the phone allows at 375 and 390 pt wide. */
+.doodle {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--theme-ink, #54385f);
+}
+.doodle__pick,
+.doodle__wait,
+.doodle__theirs,
+.doodle__guess,
+.doodle__studio,
+.doodle__finale {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.doodle p {
+  margin: 0;
+}
+/* Screens shorter than the room sit just under the headline, not in the middle of the gap. */
+.doodle__pick,
+.doodle__wait:not([data-watching]),
+.doodle__theirs,
+.doodle__finale {
+  justify-content: flex-start;
+  padding-top: clamp(8px, 4cqh, 28px);
+}
+.doodle button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.doodle__run {
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 55%, transparent);
+  color: var(--theme-muted, #7a6583);
+  font: 600 12.5px/1.3 var(--font-ui);
+}
+.doodle__run strong {
+  color: var(--owner-ink);
+}
+.doodle__last {
+  max-width: 340px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: #fff4e6;
+  color: var(--theme-ink, #54385f);
+  font: 500 14px/1.4 var(--font-ui);
+  text-align: center;
+  animation: doodle-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.doodle__last span {
+  color: var(--theme-muted, #7a6583);
+}
+
+/* ---------- picking a word ---------- */
+.doodle__choices {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+  margin-top: 4px;
+}
+.doodle__choice {
+  --tint: #def5e6;
+  --tint-ink: #2f7a52;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.55), transparent 60%),
+    var(--tint);
+  color: var(--theme-ink, #54385f);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--tint) 70%, var(--tint-ink));
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease;
+  animation: doodle-rise 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.doodle__choice:nth-child(2) {
+  animation-delay: 60ms;
+}
+.doodle__choice:nth-child(3) {
+  animation-delay: 120ms;
+}
+.doodle__choice[data-tier="medium"] {
+  --tint: #ffe9d2;
+  --tint-ink: #a8682a;
+}
+.doodle__choice[data-tier="hard"] {
+  --tint: #ece3ff;
+  --tint-ink: #6a4bb8;
+}
+.doodle__choice:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+}
+.doodle__choice:disabled {
+  opacity: 0.6;
+}
+.doodle__choice-tier {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.7);
+  color: var(--tint-ink);
+  font: 700 11.5px/1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+.doodle__choice strong {
+  min-width: 0;
+  font: 700 27px/1.1 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.doodle__choice-hearts {
+  color: var(--tint-ink);
+  font: 700 17px/1 var(--font-ui);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.doodle__link {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--theme-accent, #785383);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
+}
+.doodle__link:disabled {
+  opacity: 0.5;
+}
+
+/* ---------- drawing ---------- */
+.doodle__studio .studio__paper {
+  flex: none;
+  width: min(100cqw - 24px, 100cqh - 120px);
+}
+.doodle__studio .ink-kit {
+  width: min(100cqw - 24px, 440px);
+}
+/* ---------- waiting ---------- */
+.doodle__envelope {
+  width: 138px;
+  height: auto;
+  margin: 8px 0 4px;
+  animation: doodle-float 2.6s ease-in-out infinite;
+}
+.doodle__pencil {
+  transform-box: view-box;
+  transform-origin: 80px 30px;
+  animation: doodle-scribble 900ms ease-in-out infinite alternate;
+}
+.doodle__wait-line {
+  max-width: 320px;
+  font: 700 21px/1.25 var(--font-hand);
+  text-align: center;
+}
+/* While it's the other one's turn the board rests a little. */
+.duo[data-waiting] .doodle__envelope,
+.duo[data-waiting] .doodle__theirs .doodle__page {
+  filter: saturate(0.82) opacity(0.9);
+}
+.doodle__wait-sub {
+  max-width: 300px;
+  color: var(--theme-muted, #7a6583);
+  font: 400 13.5px/1.4 var(--font-ui);
+  text-align: center;
+}
+.doodle__wait .doodle__page {
+  flex: none;
+  width: min(100cqw - 24px, 100cqh - 124px);
+}
+.doodle__wait[data-watching] .doodle__wait-sub {
+  display: none;
+}
+.doodle__live {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.9);
+  color: #c23a6f;
+  font: 700 12px/1.2 var(--font-ui);
+  box-shadow: 0 1px 4px rgb(84 56 95 / 0.16);
+  pointer-events: none;
+}
+.doodle__live::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0649a;
+  animation: doodle-blink 1.2s ease-in-out infinite;
+}
+
+/* ---------- guessing ---------- */
+.doodle__guess {
+  gap: 7px;
+}
+.doodle__guess .doodle__page {
+  flex: none;
+  width: min(100cqw - 24px, 100cqh - 226px);
+}
+.doodle__tries {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--theme-muted, #7a6583);
+  font: 600 13px/1.2 var(--font-ui);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doodle__tries s {
+  font: 700 17px/1 var(--font-hand);
+  text-decoration-color: rgb(224 96 126 / 0.75);
+  text-decoration-thickness: 1.5px;
+}
+.doodle__again {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--theme-accent, #785383);
+  font: 700 22px/1 var(--font-ui);
+  box-shadow: 0 2px 6px rgb(84 56 95 / 0.22);
+  cursor: pointer;
+  animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.doodle__blanks {
+  --slot: 32px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.doodle__blanks[data-size="small"] {
+  --slot: 27px;
+  gap: 10px;
+}
+.doodle__blanks[data-shake] {
+  animation: doodle-shake 420ms ease;
+}
+.doodle__word {
+  display: flex;
+  gap: 4px;
+}
+.doodle__blank {
+  display: grid;
+  place-items: center;
+  width: var(--slot);
+  height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--theme-ink, #54385f);
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+  border-bottom: 3px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, var(--theme-ink, #54385f) 10%);
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 70%, transparent);
+  border-radius: 9px 9px 3px 3px;
+  font: 700 25px/1 var(--font-hand);
+  transition: background 120ms ease;
+}
+.doodle__blank[data-filled] {
+  cursor: pointer;
+  border-bottom-color: var(--owner);
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  animation: doodle-drop 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.doodle__blanks[data-shake] .doodle__blank[data-filled] {
+  border-bottom-color: #e0607e;
+  background: #ffe1e8;
+  color: #b23a58;
+}
+.doodle__bank {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 5px;
+  width: min(100cqw - 24px, 372px);
+}
+.doodle__tile {
+  height: 44px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--theme-ink, #54385f);
+  font: 700 28px/1 var(--font-hand);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent),
+    0 2.5px 0 color-mix(in srgb, var(--theme-line, #d5bedf) 95%, #54385f 10%);
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 160ms ease;
+}
+.doodle__tile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent);
+}
+.doodle__tile[data-used] {
+  opacity: 0.22;
+  transform: scale(0.9);
+}
+.doodle__tile:disabled:not([data-used]) {
+  opacity: 0.75;
+}
+.doodle__tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(100cqw - 24px, 372px);
+}
+.doodle__tool {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.doodle__tool:disabled {
+  opacity: 0.45;
+}
+.doodle__tool--soft {
+  background: none;
+  color: var(--theme-muted, #7a6583);
+  font-weight: 500;
+}
+
+/* The doodle arriving: the envelope opens, then slips away for the replay. */
+.doodle__opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #fffaf3;
+  pointer-events: none;
+  animation: doodle-open-away 620ms ease forwards;
+}
+.doodle__opening svg {
+  width: 46%;
+  overflow: visible;
+}
+.doodle__slip {
+  transform-box: fill-box;
+  animation: doodle-slip 340ms 190ms cubic-bezier(0.3, 1.3, 0.5, 1) forwards;
+}
+@keyframes doodle-slip {
+  to {
+    transform: translateY(-48%);
+  }
+}
+.doodle__flap {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.doodle__flap--front {
+  animation: doodle-flap-up 150ms ease-in forwards;
+}
+.doodle__flap--back {
+  transform: scaleY(0);
+  animation: doodle-flap-open 170ms 150ms ease-out forwards;
+}
+@keyframes doodle-flap-up {
+  to {
+    transform: scaleY(0);
+  }
+}
+@keyframes doodle-flap-open {
+  to {
+    transform: scaleY(-1);
+  }
+}
+@keyframes doodle-open-away {
+  0%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10%) scale(0.95);
+  }
+}
+
+/* ---------- the drawer waiting on a guess ---------- */
+.doodle__theirs .doodle__page {
+  flex: none;
+  width: min(100cqw - 24px, 100cqh - 150px, 360px);
+}
+.doodle__their-tries {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 340px;
+  color: var(--theme-muted, #7a6583);
+  font: 600 13px/1.6 var(--font-ui);
+}
+.doodle__their-tries > span {
+  padding: 1px 10px 2px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--theme-ink, #54385f);
+  font: 700 17px/1.4 var(--font-hand);
+  box-shadow: 0 1px 3px rgb(84 56 95 / 0.14);
+  animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+/* ---------- a right guess ---------- */
+.doodle__cheer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  border: 0;
+  background:
+    radial-gradient(55% 40% at 50% 46%, color-mix(in srgb, var(--owner-soft) 90%, transparent), transparent 75%),
+    color-mix(in srgb, var(--theme-page, #f2ebf7) 95%, transparent);
+  color: var(--theme-ink, #54385f);
+  cursor: pointer;
+  animation: doodle-fade 240ms ease backwards;
+}
+.doodle__cheer strong {
+  color: var(--owner-ink);
+  font: 700 42px/1 var(--font-hand);
+  animation: doodle-pop 520ms 80ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.doodle__cheer-word {
+  font: 700 26px/1.2 var(--font-hand);
+  animation: doodle-pop 520ms 180ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.doodle__cheer-points {
+  margin-top: 4px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: var(--owner);
+  color: #fff;
+  font: 800 16px/1.2 var(--font-ui);
+  animation: doodle-pop 520ms 300ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.doodle__burst {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 0;
+  height: 0;
+}
+.doodle__burst > span {
+  position: absolute;
+  left: -10px;
+  top: -12px;
+  width: 20px;
+  color: var(--owner);
+  font: 700 22px/1 var(--font-ui);
+  text-align: center;
+  opacity: 0;
+  animation: doodle-burst 1100ms 60ms cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+.doodle__burst > span:nth-child(3n) {
+  color: #f7c63e;
+}
+.doodle__burst > span:nth-child(4n) {
+  color: #4fa3ea;
+}
+
+/* ---------- the end of a run ---------- */
+.doodle__finale {
+  justify-content: flex-start;
+  padding-top: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.doodle__reveal {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  animation: doodle-pop 560ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.doodle__reveal span {
+  color: var(--theme-muted, #7a6583);
+  font: 500 14px/1.2 var(--font-ui);
+}
+.doodle__reveal strong {
+  font: 700 40px/1.1 var(--font-hand);
+  text-align: center;
+}
+.doodle__score {
+  font: 500 14.5px/1.4 var(--font-ui);
+  text-align: center;
+}
+.doodle__score strong {
+  color: var(--owner-ink);
+}
+.doodle__gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 108px));
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 400px);
+  margin: 8px 0 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+.doodle__thumb {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 6px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-ink, #54385f);
+  box-shadow:
+    0 0 0 1px rgb(84 56 95 / 0.06),
+    0 3px 10px rgb(84 56 95 / 0.1);
+  cursor: pointer;
+  animation: doodle-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.doodle__thumb .ink-page {
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px rgb(84 56 95 / 0.06);
+  /* half as many dots on a little page */
+  background-size: 10% calc(var(--dots-h, 5%) * 2);
+}
+.doodle__thumb-word {
+  font: 700 17px/1.1 var(--font-hand);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doodle__thumb[data-missed] .doodle__thumb-word {
+  color: var(--theme-muted, #7a6583);
+}
+.doodle__thumb-by {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--owner-ink);
+  font: 600 11px/1.2 var(--font-ui);
+}
+.doodle__thumb-by .duo-mark {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+.doodle__thumb-gone {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 11px;
+  background: #fffaf3;
+  color: var(--theme-muted, #7a6583);
+  font-size: 24px;
+}
+
+/* ---------- overlays inside the board (the run's viewer, "give up?") ---------- */
+.doodle__viewer,
+.doodle__ask {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: rgb(40 24 50 / 0.34);
+  animation: doodle-fade 180ms ease backwards;
+}
+.doodle__viewer-card,
+.doodle__ask-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 380px);
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 12px 40px rgb(40 24 50 / 0.25);
+  animation: doodle-rise 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+.doodle__viewer-card .doodle__page {
+  width: min(100%, 100cqh - 150px);
+}
+.doodle__viewer-line {
+  font: 500 14px/1.4 var(--font-ui);
+  text-align: center;
+}
+.doodle__viewer-line strong {
+  font: 700 20px/1.2 var(--font-hand);
+}
+.doodle__ask-card {
+  padding: 22px 18px 18px;
+}
+.doodle__ask-card p {
+  max-width: 280px;
+  font: 500 15px/1.45 var(--font-ui);
+  text-align: center;
+}
+.doodle__ask-card > .duo-button,
+.doodle__ask-card > .duo-text-button {
+  width: min(100%, 280px);
+}
+.doodle__ask-button {
+  min-height: 44px;
+}
+
+@keyframes doodle-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes doodle-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@keyframes doodle-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes doodle-drop {
+  from {
+    transform: translateY(-8px) scale(0.85);
+  }
+}
+@keyframes doodle-shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+@keyframes doodle-float {
+  50% {
+    transform: translateY(-6px) rotate(-1.5deg);
+  }
+}
+@keyframes doodle-scribble {
+  to {
+    transform: translate(-6px, 3px) rotate(-8deg);
+  }
+}
+@keyframes doodle-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes doodle-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(0.3);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle *,
+  .doodle *::before {
+    animation: none !important;
+  }
+  .doodle__burst {
+    display: none;
+  }
+}

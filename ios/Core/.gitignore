@@ -1,0 +1,4 @@
+# Built by core/scripts/build-xcframework.sh.
+/Ilov3uCore.xcframework/
+/.build/
+/.swiftpm/

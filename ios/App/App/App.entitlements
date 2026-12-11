@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push Notifications capability: "development" in Debug, "production" in Release (phase 6a;
+	     ILOV3U_APS_ENVIRONMENT in Config/Base.xcconfig). The server's APNs client picks the host
+	     from the device's registration (server/push/apns.js). -->
+	<key>aps-environment</key>
+	<string>$(ILOV3U_APS_ENVIRONMENT)</string>
+	<!-- Shared with the Home Screen widgets and the notification extension: the core's store, the
+	     last snapshot and the "sent ♡" moment (ios/App/Shared/Shared.swift). The App Group is also the
+	     Keychain group they share (the store key and the extension key). -->
+	<!-- Sign in with Apple (ACCOUNTS.md section 1). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- Passkeys for the relying party ilov3u.love, and invite links (https://ilov3u.love/pair#…)
+	     opening in the app. The domain serves /.well-known/apple-app-site-association
+	     (written by the web build: vite.config.js, shared/appSiteAssociation.js). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:ilov3u.love</string>
+		<string>applinks:ilov3u.love</string>
+	</array>
+	<!-- Apple's Declared Age Range (phase 6b, ACCOUNTS.md section 8): the age question asks it first
+	     on iOS 26 (AuthPlugin.ageRange), the birth year otherwise. -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
+	<!-- Sensitive Content Warnings (phase 6b, guideline 1.2): received photos and videos are analysed
+	     on the phone when the person has the setting on (CorePlugin.mediaSensitivity). -->
+	<key>com.apple.developer.sensitivecontentanalysis.client</key>
+	<array>
+		<string>analysis</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.love.ilov3u.app</string>
+	</array>
+</dict>
+</plist>

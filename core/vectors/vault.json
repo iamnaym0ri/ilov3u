@@ -1,0 +1,126 @@
+{
+  "scheme": "vault",
+  "description": "The vault. encoded = 0x01 || flags (bit 0: partner pinned, bit 1: verified) || account key seed (32) || backup key (32) || partner account key (32, zeros if none). sealed = 0x01 || salt (32) || AES-256-GCM(encoded). HKDF-SHA256(ikm = the 16-byte recovery secret, salt = salt) gives enc_key (info 'ilov3u/vault/v1 key', 32) and nonce (info 'ilov3u/vault/v1 nonce', 12); the additional data is 'ilov3u/vault/v1' || account id (u16 BE length || UTF-8). recovery_code is the recovery secret written as in recovery-code.json.",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "name": "not paired yet",
+      "recovery_secret": "19bec2ec2023866f081f793b07fabb88",
+      "recovery_code": "36ZC-5V10-4E36-Y20Z-F4XG-FYNV-H0A2",
+      "salt": "e3ae4b4186663b68c0c2881156c704ec6c4e4f866471b4b94b31ac2b58068379",
+      "account_id": "account-a",
+      "contents": {
+        "account_key": "2469edf29f1f81521cedfa1a318fe26c379955a0c7d2e3a6c9969c8811a49483",
+        "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+        "partner_account_key": null,
+        "partner_verified": false
+      },
+      "encoded": "01002469edf29f1f81521cedfa1a318fe26c379955a0c7d2e3a6c9969c8811a494838c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb520000000000000000000000000000000000000000000000000000000000000000",
+      "enc_key": "e66f6d4284440dfd8dd9952a0631f55266292a2257b786fc1b479926ee7f1556",
+      "nonce": "2feb45f4e4ee6d6f72acc4fb",
+      "additional_data": "696c6f7633752f7661756c742f763100096163636f756e742d61",
+      "sealed": "01e3ae4b4186663b68c0c2881156c704ec6c4e4f866471b4b94b31ac2b580683792c1b5e6704286af43092a093ecdb212c401e35880b28b02d80f63d953184ff9f0d8548e8db239507db77bac2611f1a1e670125bf880bc79488f39693eb0e4e062ba77220798fa290282d760bd0731dc4133a97f136a69afbb5ef6f8b9021af156dee5d22398de1cd0a07e044ad61d075f58c"
+    },
+    {
+      "name": "paired, not verified",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "recovery_code": "77R9-8S7T-0RS4-8NZV-0YQX-0T9K-22R8",
+      "salt": "d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4",
+      "account_id": "account-b",
+      "contents": {
+        "account_key": "b6fdf0fc2d212a554d473ab0d8f3b0edd852668b99a091072fa1644e846438df",
+        "backup_key": "c2fb20b90304ba62d4b28c62faead1b7fe72f857ba52d6e02303f1fcf7235aa0",
+        "partner_account_key": "003cdcd283a170ca5a748dfd5531d158cedb32ecc138f1f147b01ca70b61ae6d",
+        "partner_verified": false
+      },
+      "encoded": "0101b6fdf0fc2d212a554d473ab0d8f3b0edd852668b99a091072fa1644e846438dfc2fb20b90304ba62d4b28c62faead1b7fe72f857ba52d6e02303f1fcf7235aa0003cdcd283a170ca5a748dfd5531d158cedb32ecc138f1f147b01ca70b61ae6d",
+      "enc_key": "fa5f9aaa6cc8b2fa9a6291f428ec3204bdfa22bc51e466126185ca2be952776c",
+      "nonce": "41598721287f78c9d174da0c",
+      "additional_data": "696c6f7633752f7661756c742f763100096163636f756e742d62",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290"
+    },
+    {
+      "name": "paired and verified",
+      "recovery_secret": "59f95c6f1ca6f83fcfbea03b4f4df606",
+      "recovery_code": "B7WN-RVRW-MVW3-ZKXY-M0XM-YKFP-0V61",
+      "salt": "1a5e63c3070bfd3dd0eb87b3eaab97356836312b832074f8e9d2dcabf73ff0ae",
+      "account_id": "account-c",
+      "contents": {
+        "account_key": "ac49c7b66a832bc4ba2d0a338b74453c15a6794c2bbf6978198504048b184eb4",
+        "backup_key": "3acdaefd7f70554396d57498b5c41740478ad17d3cb6e533a45e0b4fbc482469",
+        "partner_account_key": "e6170d91eea7ae2ca8014cfec239f1e3c7bed77480375aa89cf6c62880179c98",
+        "partner_verified": true
+      },
+      "encoded": "0103ac49c7b66a832bc4ba2d0a338b74453c15a6794c2bbf6978198504048b184eb43acdaefd7f70554396d57498b5c41740478ad17d3cb6e533a45e0b4fbc482469e6170d91eea7ae2ca8014cfec239f1e3c7bed77480375aa89cf6c62880179c98",
+      "enc_key": "5d5905eb193255edd247f9b1520f4643a42b45bf93e6c71241eff6ae582165a8",
+      "nonce": "6bf020541e16a4b63c140449",
+      "additional_data": "696c6f7633752f7661756c742f763100096163636f756e742d63",
+      "sealed": "011a5e63c3070bfd3dd0eb87b3eaab97356836312b832074f8e9d2dcabf73ff0ae5e2d1af4496b9904b03c79659e5cb3565d6dece0b88af0999b810e0422f258c6042ba10a0a36cb2077e55b2d443f0564aa62e531a5630cab5bcb20aa779102fe3c1c0237aa9a5a5bda3c40edcca5739c72cfc8ed1a35db02e860e21527cb47ec3e96a39afabc44f31924df26bd5eb6b06436"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "another account's id",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-z",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "another recovery secret",
+      "recovery_secret": "0943747c106ab1da7ee506a27521868d",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "flipped ciphertext byte",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc816386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "flipped salt byte",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d488e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "unknown vault version",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "02d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc290",
+      "expect": "Format"
+    },
+    {
+      "name": "truncated",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b902ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfed73ce7210efe87990126fa2dbacc2",
+      "expect": "Format"
+    },
+    {
+      "name": "contents: verified without a partner",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b901ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808e3ab8b94d1d378bca6682af93163975d5829e1c2b149d1eb0d5490dd96ffd2cd9c0abdffa9552a70c7583d3d1bec06",
+      "expect": "Format"
+    },
+    {
+      "name": "contents: an unknown flag",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b906ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bfc9825685814d61c26d81e8abad45e0f6",
+      "expect": "Format"
+    },
+    {
+      "name": "contents: no partner but a non-zero partner key",
+      "recovery_secret": "39f09464fa06324457fb07afd0693310",
+      "account_id": "account-b",
+      "sealed": "01d588e7872ac06350da6f9f20723f6e3d155942cd184231b6ced6f560bed725c4b903ed668ab1633df65343f76ff79b2a907180ffc0b5625ca0dbbc806386e179d6e673266009c9c6d5d4410d27e4de43d49a6826b401e5324f3331fe637b3f9f361808df77591770a3b2e6d2e5d7ac00b2cf93831b0d0389b820acbd4837d6f751bf054fa84ff4874a176f768e6086168a09",
+      "expect": "Format"
+    }
+  ]
+}

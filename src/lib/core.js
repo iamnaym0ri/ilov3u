@@ -1,0 +1,343 @@
+// The Rust core (docs/design/ENCRYPTION.md §10) for the page: one interface, whatever runs it.
+// Inside the iPhone app that's CorePlugin (ios/App/App/CorePlugin.swift) over Ilov3uCore.framework;
+// on the website the same core built for WebAssembly comes later, behind this same interface.
+// Until then `coreAvailable()` is false there and every call rejects with code "unavailable".
+//
+// What crosses here is content and status only: items, the safety code, and the opaque pairing and
+// linking payloads (base64), which go through the server's /invites and /devices/link routes. No key
+// ever does: the keys stay in the Keychain, and the recovery code is shown by the phone itself. Only
+// the invite link (its secret in the fragment) and the linking QR code travel between people and
+// phones themselves.
+//
+//   const core = defaultCore();
+//   await core.connect({ apiBase: apiUrl(""), token: appToken(), deviceId: sessionDevice() });
+//   await core.start(user.id);
+//   const id = await core.send("note", { text: "hi" });
+//   const item = await core.open(id);   // { id, version, kind, body, files, teaser, state, mine, ... }
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+export class CoreError extends Error {
+  constructor(code, message) {
+    super(message || code);
+    this.code = code;
+  }
+}
+
+/**
+ * An item's states: open, waiting (fetching or the key hasn't come), held (visible_at), deleted,
+ * viewed, and hidden (the partner's item, hidden on this person's phones only; phase 5a).
+ */
+export const ITEM_STATES = ["open", "waiting", "held", "deleted", "viewed", "hidden"];
+
+const unavailable = new Proxy({}, { get: () => () => Promise.reject(new CoreError("unavailable", "The core isn't available here yet")) });
+
+let plugin = null;
+const nativeAvailable = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("AppCore");
+
+/** True when this build can run the core (the iPhone app now; the website once the wasm core lands). */
+export const coreAvailable = () => nativeAvailable();
+
+const toBase64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+// The app's own API calls: lib/api.js hands its `api` over when it loads (setAppRequest), so this
+// file never imports it (the core's tests run without it, and a dynamic import of a module the app
+// loads anyway only made the build warn; phase 6a). The app loads api.js before anything pairs.
+let appRequest = null;
+/** lib/api.js's `api`, for the server calls pairing and linking make. */
+export const setAppRequest = (request) => {
+  appRequest = request;
+};
+const appApi = (path, options) => (appRequest ? appRequest(path, options) : Promise.reject(new CoreError("unavailable", "The app's connection isn't ready yet")));
+
+/**
+ * The interface over `backend` (an object with CorePlugin's methods); tests pass their own, and
+ * their own `request` (lib/api.js's `api` by default) for the server calls pairing and linking make.
+ */
+export function createCore(backend, { request = appApi } = {}) {
+  const call = async (method, args = {}) => {
+    try {
+      return await backend[method](args);
+    } catch (error) {
+      throw error instanceof CoreError ? error : new CoreError(error?.code || "core", error?.message);
+    }
+  };
+  const status = (s) => s && { ...s, epoch: s.epoch ?? null, startOverReauth: Boolean(s.startOverReauth) };
+  const parse = (text) => (typeof text === "string" ? JSON.parse(text) : (text ?? null));
+  // One sync at a time for the whole app (phase 5a): screens that read the core ask for one
+  // before reading, and share whichever is running or just finished. `fresh` (a live "sync", a
+  // poll, a pull to refresh) always gets one that started after it asked.
+  let running = null;
+  let queued = null;
+  let lastAt = 0;
+  let last = null;
+  const runSync = () => {
+    running = call("sync")
+      .then(status)
+      .then((s) => {
+        lastAt = Date.now();
+        last = s;
+        return s;
+      })
+      .finally(() => {
+        running = null;
+      });
+    return running;
+  };
+  return {
+    /** The API root, the session's access token and its device; again whenever the token is refreshed. */
+    connect: ({ apiBase, token, deviceId }) => call("configure", { apiBase, token, ...(deviceId ? { deviceId } : {}) }),
+    /**
+     * This device signed in as `accountId` (a user id): the first time, keys are made and the device
+     * registered. `mayCreate: false` for an account whose keys exist elsewhere: a phone without them
+     * then rejects "needs_restore" (the recovery code, or another of the person's devices).
+     */
+    start: async (accountId, { mayCreate = true } = {}) => status(await call("start", { accountId, mayCreate })),
+    /** Whether this phone holds the account's keys. */
+    hasKeys: async (accountId) => Boolean((await call("hasKeys", { accountId })).keys),
+    /** Erases this phone's store (signing out); with `accountId`, that account's keys too (deleting it). */
+    wipe: ({ accountId } = {}) => call("wipe", accountId ? { accountId } : {}),
+    status: async () => status(await call("status")),
+    /** A fresh leaf for this phone in the space's group (an MLS Update commit); the status after it. */
+    updateKeys: async () => status(await call("updateKeys")),
+    /**
+     * The inbox, item changes and anything waiting, sent and handled. Shared: one running (or done
+     * within the last 2 s) answers everyone; `fresh` waits for one that starts after the ask.
+     */
+    sync: ({ fresh = false } = {}) => {
+      if (running) {
+        if (!fresh) return running;
+        queued ??= running
+          .catch(() => {})
+          .then(() => {
+            queued = null;
+            return runSync();
+          });
+        return queued;
+      }
+      if (!fresh && last && Date.now() - lastAt < 2000) return Promise.resolve(last);
+      return runSync();
+    },
+
+    /**
+     * Seals and sends an item; resolves with its id. `visibleAt` is a Date or seconds since 1970.
+     * `uploads`: files already sealed and uploaded with `upload` (phase 5a): the item names them
+     * itself (a chat photo, an album, a voice note), and the app adds their references.
+     */
+    send: async (kind, body, { visibleAt, viewOnce = false, uploads } = {}) => {
+      const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
+      const { id } = await call("send", { kind, body, viewOnce, ...(at != null ? { visibleAt: at } : {}), ...(uploads?.length ? { uploads } : {}) });
+      return id;
+    },
+    open: async (id) => (await call("open", { id })).item ?? null,
+    /**
+     * The items a screen shows, in the order this phone learned them (phase 4c: read through a
+     * per-kind index, so a screen opens only its own kinds). `kinds`: left out for all; `since`: a
+     * Date or seconds, only items changed at or after it; `limit`: the last ones learned.
+     */
+    items: async ({ kinds, since, limit, before } = {}) => {
+      const at = since instanceof Date ? Math.floor(since.getTime() / 1000) : since;
+      // `before` (phase 5a): only items learned before that place (an item's `place`): the page before.
+      const filter = { ...(kinds?.length ? { kinds } : {}), ...(at != null ? { since: at } : {}), ...(limit != null ? { limit } : {}), ...(before != null ? { before } : {}) };
+      return (await call("items", filter)).items ?? [];
+    },
+    /**
+     * A new version of one of this person's items. `visibleAt` (a Date or seconds) moves its
+     * release time; 0 or a past time releases it now ("skip the wait"); left out, it stays.
+     */
+    edit: (id, body, { visibleAt } = {}) => {
+      const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
+      return call("edit", { id, body, ...(at != null ? { visibleAt: at } : {}) });
+    },
+    /** Deletes one of this person's items for both of them, with its reactions and opened marks. */
+    delete: (id) => call("delete", { id }),
+    markViewed: (id) => call("markViewed", { id }),
+    /** A heart or one emoji on an item (null takes it back): its own small item. Resolves with its id. */
+    react: async (parent, reaction) => (await call("react", { parent, ...(reaction ? { reaction } : {}) })).id ?? null,
+    /** Marks the partner's item opened, once (the writer sees it was read). */
+    markOpened: async (parent) => (await call("markOpened", { parent })).id ?? null,
+
+    // The chat (phase 5a; ilov3u-core items.rs).
+    /** Hides the partner's item on this person's phones only ("hide for me"); its children go too. */
+    hide: (id) => call("hide", { id }),
+    /** Read through `through` (an item id): this person's read receipt, moved forward only. Its id, or null. */
+    markRead: async (through) => (await call("markRead", { through })).id ?? null,
+    /** Keeps `parent` in our memories (`keep` false lets it go): the memory's id, or null. */
+    remember: async (parent, keep = true) => (await call("remember", { parent, keep: Boolean(keep) })).id ?? null,
+    /** The partner's chat messages and signals since this person's read receipt (99 at most). */
+    unread: async () => (await call("unread")).count ?? 0,
+    /** The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes. */
+    badge: async (day) => (await call("badge", { day })).count ?? 0,
+
+    // Distance and stats (phase 5c; ilov3u-core location.rs and stats.rs).
+    /** This device's reduced-accuracy location `{ lat, lon }`: rounded, sealed, the server's one row replaced. */
+    shareLocation: ({ lat, lon }) => call("shareLocation", { lat, lon }),
+    /** Fetches the partner's newest locations. */
+    refreshLocations: () => call("refreshLocations"),
+    /** Distance turned off: this person's locations go, here and on the server. */
+    forgetLocations: () => call("forgetLocations"),
+    /** { mine, theirs, km, mineAt, theirsAt }: km once both have distance on and a location from the last day. */
+    distance: async () => parse((await call("distance")).distance),
+    /** The counts on `today` (YYYY-MM-DD, this phone's) at `offsetMinutes` from UTC (crate::stats). */
+    stats: async (today, offsetMinutes) => parse((await call("stats", { today, offsetMinutes })).stats),
+    /** { policy: "off" | "on", blur } for one of the item's files (phase 6b, src/lib/sensitive.js). */
+    mediaSensitivity: async ({ item, role = "full", part = 0 }) => {
+      const answer = await call("mediaSensitivity", { item, role, part });
+      return { policy: answer?.policy === "on" ? "on" : "off", blur: Boolean(answer?.blur) };
+    },
+
+    // The jar (ilov3u-core items.rs): this person's own, filled by their partner; the draw happens here.
+    /** What the next pull would bring: { noteId, fresh, revisited }, or null for an empty jar. */
+    jarPeek: async ({ feeling = null, energy = 2 } = {}) => parse((await call("jarPeek", { energy, ...(feeling ? { feeling } : {}) })).peek),
+    /** { total, fresh, pulled, daily, last } on `day` (YYYY-MM-DD, this person's). */
+    jarSummary: async (day) => parse((await call("jarSummary", { day })).summary),
+    /** Takes a note out (idempotent by `requestId`): { id, noteId, ordinal, fresh, revisited, at, openedId? }, or null. */
+    jarPull: async ({ requestId, day, feeling = null, energy = 2, prefer = null }) =>
+      parse((await call("jarPull", { requestId, day, energy, ...(feeling ? { feeling } : {}), ...(prefer ? { prefer } : {}) })).pull),
+    /** The pulls, newest first: { items, next }. */
+    jarHistory: async ({ before = null, savedOnly = false } = {}) => parse((await call("jarHistory", { savedOnly, ...(before != null ? { before } : {}) })).history),
+    jarKeep: async (pullId, saved) => parse((await call("jarKeep", { pullId, saved: Boolean(saved) })).pull),
+
+    // Pairing (ACCOUNTS.md §3): createInvite (A) → openInvite, acceptInvite (B) → finishPairing (A).
+    /** A: makes the invite, sends it up (POST /invites) and resolves with the link to send and when it expires. `card` is { name, … }. */
+    createInvite: async (card) => {
+      const made = await call("invite", { card: toBase64(JSON.stringify(card)) });
+      const posted = await request("/invites", { method: "POST", body: { id: made.inviteId, card: made.card, offer: made.offer } });
+      return { link: made.link, inviteId: made.inviteId, expiresAt: posted?.expiresAt ?? null };
+    },
+    /** B: what a link holds: the inviter's card, opened here, and the offer to accept. */
+    openInvite: async (link) => {
+      const { inviteId } = await call("inviteIdOf", { link });
+      const found = await request(`/invites/${inviteId}`);
+      const { card } = await call("openInviteCard", { link, card: found.card });
+      return { inviteId, card: JSON.parse(fromBase64(card)), offer: found.offer, expiresAt: found.expiresAt };
+    },
+    /** B: checks the offer, pins A's account key and accepts (POST /invites/:id/accept): the space exists after this. */
+    acceptInvite: async (link, { inviteId, offer }) => {
+      const { reply } = await call("acceptInvite", { link, offer });
+      return request(`/invites/${inviteId}/accept`, { method: "POST", body: { reply } });
+    },
+    /** A: once B has accepted (GET /space carries the reply), checks it and founds the group; null while waiting. */
+    finishPairing: async () => {
+      const { pairing } = await request("/space");
+      return pairing?.reply ? status(await call("finishPairing", { reply: pairing.reply })) : null;
+    },
+    // Linking another device of the same account: the old one shows a QR code; the reply and the
+    // sealed keys go through /devices/link/:id. Then addDevice on the old one.
+    /** The old device: the QR code (base64) to show; the channel is open once this resolves. */
+    linkOffer: async () => {
+      const { qr } = await call("linkOffer");
+      const { offerId } = await call("linkOfferId", { qr });
+      await request("/devices/link", { method: "POST", body: { id: offerId } });
+      return { qr, offerId };
+    },
+    /** The new device, after scanning: leaves its reply. */
+    linkAccept: async (qr) => {
+      const { offerId } = await call("linkOfferId", { qr });
+      const { reply } = await call("linkAccept", { qr });
+      await request(`/devices/link/${offerId}/reply`, { method: "PUT", body: { reply } });
+      return { offerId };
+    },
+    /** The old device: seals the keys to the reply once it's there; false while waiting. */
+    linkSendKeys: async (offerId) => {
+      const channel = await request(`/devices/link/${offerId}`);
+      if (!channel.reply) return false;
+      const { sealed } = await call("linkSendKeys", { reply: channel.reply });
+      await request(`/devices/link/${offerId}/keys`, { method: "PUT", body: { sealedKeys: sealed } });
+      return true;
+    },
+    /** The new device: takes the account once the keys are there; null while waiting. */
+    linkFinish: async (offerId) => {
+      const channel = await request(`/devices/link/${offerId}`);
+      if (!channel.sealedKeys) return null;
+      const done = status(await call("linkFinish", { sealed: channel.sealedKeys }));
+      await request(`/devices/link/${offerId}`, { method: "DELETE" }).catch(() => {});
+      return done;
+    },
+    addDevice: async (deviceId) => status(await call("addDevice", { deviceId })),
+    removeDevice: async (deviceId) => status(await call("removeDevice", { deviceId })),
+    devices: async () => (await call("devices")).devices ?? [],
+
+    safetyCode: async () => (await call("safetyCode")).code,
+    safetyQr: async () => (await call("safetyQr")).qr,
+    /** { result: "match" } or { result: "mismatch", theirKey, myKey }. */
+    verifyScan: (qr) => call("verifyScan", { qr }),
+
+    /** Makes the recovery code and shows it natively; kept in iCloud Keychain unless `keepMyself`. */
+    setUpRecovery: ({ keepMyself = false } = {}) => call("setUpRecovery", { keepMyself }),
+    showRecoveryCode: () => call("showRecoveryCode"),
+    /** No old device: the code in iCloud Keychain brings this device back with the history. */
+    restore: async (accountId) => status(await call("restore", { accountId })),
+    /**
+     * The same with a code the person types: into the app's own sheet, never this page (QC F7).
+     * Rejects "cancelled" when they close it.
+     */
+    restoreTyped: async (accountId) => status(await call("restoreTyped", { accountId })),
+    /**
+     * No recovery code and no old device (ENCRYPTION.md §4): new keys on this phone. The partner
+     * brings the space back once the two have checked each other's safety codes again; until then
+     * the status says `restoring` and `safetyChanged`.
+     */
+    startOver: async (accountId) => status(await call("startOver", { accountId })),
+    /** The partner started over and their new safety code was checked here (`canHelpRestore`). */
+    helpRestore: async () => status(await call("helpRestore")),
+    /** What this person calls their partner, for notification titles (stays on the phone). */
+    setPartnerName: (name) => call("setPartnerName", { name: String(name ?? "") }),
+    /** Locked notifications: "something new ♡" and neutral widgets, whatever arrives. */
+    setLockedNotifications: async (locked) => Boolean((await call("setLockedNotifications", { locked: Boolean(locked) })).locked),
+    /** What the notification extension showed lately, and how the last push went (no content). */
+    notified: async () => (await call("notified")) ?? { items: [] },
+    signOut: () => call("signOut"),
+    /** Leaves the space for both (ENCRYPTION.md §8); `block` stops the partner inviting again. */
+    leave: async ({ block = false } = {}) => status(await call("leave", { block })),
+    /** After the partner accepted a reopen: this device founds the new group. */
+    reopen: async () => status(await call("reopen")),
+    widgetSnapshot: async () => (await call("widgetSnapshot")).snapshot ?? null,
+
+    // Sealed files (lib/media.js): the page hands a file over in pieces; the app seals, uploads and
+    // sends it. No key comes back: items list their files as { object, role, mime, … } only.
+    /** A staging file for one upload: its id. */
+    mediaStage: async () => (await call("mediaStage")).stage,
+    /** One piece (base64) more of it. */
+    mediaAppend: (stage, data) => call("mediaAppend", { stage, data }),
+    mediaDiscard: (stage) => call("mediaDiscard", { stage }),
+    /** Seals, uploads and sends it (with a thumbnail for a picture or video): the item's id. */
+    sendMedia: async (stage, { kind = "media", body = {}, mime, width, height, duration, viewOnce = false, visibleAt } = {}) => {
+      const at = visibleAt instanceof Date ? Math.floor(visibleAt.getTime() / 1000) : visibleAt;
+      const { id } = await call("sendMedia", { stage, kind, body, mime, viewOnce, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}), ...(at != null ? { visibleAt: at } : {}) });
+      return id;
+    },
+    /**
+     * Seals and uploads a staged file now, outside the core's queue (phase 5a): nothing is sent
+     * until an item names it (`send(kind, body, { uploads })`). `part` places it in a message (an
+     * album's photo, a voice note); `role` is "full" (a thumbnail of a picture, or a video's first
+     * frame, comes with it as "thumb") or "thumb" for a poster the page made. Resolves with
+     * `{ upload, files }`: the upload's id and its files as the page may know them (no key).
+     */
+    upload: async (stage, { mime, width, height, duration, part = 0, role = "full" } = {}) =>
+      call("mediaUpload", { stage, mime, part, role, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}) }),
+    /** Lets go of an upload no item will name (the server sweeps its file within a day). */
+    uploadDiscard: (upload) => call("mediaUploadDiscard", { upload }),
+    /** Forgets this phone's opened copies of an item's files (a view-once photo once seen). */
+    mediaForget: (id) => call("mediaForget", { id }),
+    /**
+     * A report (ACCOUNTS.md §6): the chosen items' keys and content are sealed on the phone to the
+     * moderation key (`publicKey`, base64url); resolves with the sealed bytes (base64) for POST /reports.
+     */
+    // The sealed report, and the object ids of the items' files the phone sealed again for it and
+    // uploaded (phase 6a), for POST /reports.
+    sealReport: async ({ publicKey, reportedId, reason, note, itemIds = [] }) => {
+      const { sealed, files = [] } = await call("sealReport", { publicKey, reportedId, reason, itemIds, ...(note ? { note } : {}) });
+      return { sealed, files };
+    },
+  };
+}
+
+let shared = null;
+/** The app's core: the plugin inside the iPhone app, otherwise one that rejects "unavailable". */
+export function defaultCore() {
+  if (!shared) {
+    if (nativeAvailable()) plugin ??= registerPlugin("AppCore");
+    shared = createCore(plugin ?? unavailable);
+  }
+  return shared;
+}

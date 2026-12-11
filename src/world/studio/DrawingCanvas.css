@@ -1,0 +1,34 @@
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
+  background: #fff;
+}
+
+.canvas-wrap[data-paper="lavender"] {
+  background:
+    radial-gradient(circle, rgb(126 57 223 / 0.12) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    #f1e8ff;
+}
+
+.canvas-wrap[data-paper="night"] {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.08) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    #19083a;
+}
+
+.canvas-ink {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.canvas-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.canvas-ink { position: relative; }
+.canvas-ink[aria-disabled="true"] { pointer-events: none; }
+.canvas-mirror-guide { position: absolute; left: 50%; inset-block: 0; border-left: 1px dashed #b596b980; pointer-events: none; }

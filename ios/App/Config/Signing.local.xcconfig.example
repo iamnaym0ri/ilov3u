@@ -1,0 +1,5 @@
+// Copy to Signing.local.xcconfig (git-ignored) and fill in. Never commit the copy.
+//   cp ios/App/Config/Signing.local.xcconfig.example ios/App/Config/Signing.local.xcconfig
+// DEVELOPMENT_TEAM: your Apple Developer Team ID (Xcode → Settings → Accounts, or the
+// developer.apple.com Membership page). Automatic signing does the rest.
+DEVELOPMENT_TEAM =

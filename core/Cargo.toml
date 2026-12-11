@@ -1,0 +1,70 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/ilov3u-crypto",
+  "crates/ilov3u-mls",
+  "crates/ilov3u-store",
+  "crates/ilov3u-core",
+  "crates/ilov3u-ffi",
+  "crates/uniffi-bindgen",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+ilov3u-crypto = { path = "crates/ilov3u-crypto" }
+ilov3u-store = { path = "crates/ilov3u-store" }
+# RustCrypto, at the versions OpenMLS's provider already uses, so the app carries one copy.
+aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc"] }
+hkdf = "0.13"
+hmac = "0.13"
+sha2 = { version = "0.11", default-features = false }
+ed25519-dalek = { version = "2.2", default-features = false, features = ["fast", "zeroize"] }
+# X25519 for the linking channel, at the version (and static_secrets feature) OpenMLS's HPKE uses.
+x25519-dalek = { version = "2.0", default-features = false, features = ["static_secrets", "zeroize"] }
+subtle = { version = "2.6", default-features = false }
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+# OpenMLS, pinned exactly (ENCRYPTION.md §2).
+openmls = { version = "=0.9.2", default-features = false }
+openmls_rust_crypto = "=0.6.0"
+openmls_basic_credential = "=0.6.0"
+openmls_traits = "=0.6.0"
+# uniffi, pinned exactly: the bindings generator is built from this workspace at the same version.
+uniffi = "=0.33.0"
+getrandom = "0.3"
+# SQLite, built from source by Xcode's clang (bundled): the store (ENCRYPTION.md §6, §10).
+rusqlite = { version = "0.43", default-features = false, features = ["bundled", "cache"] }
+thiserror = "2"
+# The store's serialization (the format OpenMLS's own storage uses), and the vector tests.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Tests only.
+hex = "0.4"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+debug = false
+strip = "debuginfo"
+
+# Tests and dev builds only (the shipped framework is the release profile above): the AES-GCM and
+# SHA-256 crates optimised, so the media tests stream megabytes (and 200 MB) in seconds.
+[profile.dev.package.aes]
+opt-level = 3
+[profile.dev.package.aes-gcm]
+opt-level = 3
+[profile.dev.package.ghash]
+opt-level = 3
+[profile.dev.package.polyval]
+opt-level = 3
+[profile.dev.package.ctr]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.ilov3u-crypto]
+opt-level = 3

@@ -1,0 +1,138 @@
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, sessionEndReason, setSessionTokens } from "./api.js";
+import { clearPersistedCache } from "./persist.js";
+import { forgetThisPhone, isNativeApp } from "./native.js";
+import { deviceUser, setDeviceUser } from "./deviceUser.js";
+import { devSignIn } from "./auth.js";
+import { signOutHere, wipeThisPhone } from "./account.js";
+import { NOBODY, makePeople } from "../../shared/people.js";
+import { zoneOf } from "../../shared/time.js";
+import { DEFAULT_HOURS } from "../../shared/surprise.js";
+
+export const sessionKey = ["session"];
+
+/**
+ * The signed-in session: `me` ({ id, seat }), `partner` ({ id, seat } or null before they join) and
+ * `space` ({ id }, null between spaces).
+ */
+export function useSession() {
+  const query = useQuery({
+    queryKey: sessionKey,
+    queryFn: () => api("/session").then(sessionOnly),
+    staleTime: 60_000,
+    // Coming back to the app is when a session is most likely to have ended elsewhere.
+    refetchOnWindowFocus: true,
+  });
+  // What this device keeps is kept per person (lib/deviceUser.js); a session restored from the
+  // persisted cache names them before anything reads its stores.
+  setDeviceUser(query.data?.me?.id ?? null);
+  return query;
+}
+
+/** The session body to keep in the query cache: never the bearer token (the cache may be persisted). */
+export function sessionOnly({ me = null, partner = null, space = null } = {}) {
+  setDeviceUser(me?.id ?? null);
+  return { me, partner, space };
+}
+
+/** Whether a session body is a signed-in person. */
+export const isSignedIn = (data) => Boolean(data?.me?.id);
+
+/**
+ * The two people of this space as this phone sees them (shared/people.js): `me`, `partner` (null
+ * until they join), `isMe(id)`, `whose(id)` ("me" or "partner"), `otherOf(id)`. Screens lay out by
+ * person, never by seat: a seat only orders turns and picks colours, through people.js.
+ */
+export function usePeople() {
+  const data = useSession().data;
+  const me = data?.me ?? null;
+  const partner = data?.partner ?? null;
+  return useMemo(() => makePeople({ me, partner }) ?? NOBODY, [me, partner]);
+}
+
+/** This phone's own zone (the partner's stand-in until the server knows theirs). */
+const ownZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The partner's clock (phase 4c), from the space data: `tz`, their zone (else this phone's own),
+ * `hours`, the space's notification hours, and `quiet`, their quiet hours (`{ start, end }` or null;
+ * phase 5a). A dated letter opens at their midnight, and a "surprise me" note's moment is picked
+ * here (shared/surprise.js); a scheduled note or a surprise is moved past their quiet hours here too
+ * (shared/quietHours.js sendAtFor). The server never asks why.
+ */
+export function usePartnerClock() {
+  const data = useSession().data;
+  const tz = data?.partner?.tz ?? null;
+  const hours = data?.space?.notificationHours ?? null;
+  const start = data?.partner?.quiet?.start ?? null;
+  const end = data?.partner?.quiet?.end ?? null;
+  return useMemo(
+    () => ({ tz: zoneOf(tz ?? ownZone()), hours: hours ?? DEFAULT_HOURS, quiet: start && end ? { start, end } : null }),
+    [tz, hours, start, end],
+  );
+}
+
+/**
+ * Forgets the session and shows the sign-in again. A session ended elsewhere (this device signed
+ * out from another, the account deleted, or a token used twice: `sessionEndReason()` "revoked")
+ * also erases what this phone kept; one that simply ran out keeps it for the next sign-in.
+ */
+export async function forgetSession(queryClient) {
+  const user = deviceUser();
+  const reason = sessionEndReason();
+  window.dispatchEvent(new Event("ilov3u:locked"));
+  await queryClient.cancelQueries();
+  // Keep the session query so mounted providers receive the locked state.
+  // Removing it first leaves their observers attached to the old record.
+  queryClient.setQueryData(sessionKey, sessionOnly());
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
+  // The session's tokens and the copy kept on the device go too.
+  await setSessionTokens(null, { reason });
+  await clearPersistedCache();
+  if (reason === "revoked") await wipeThisPhone(user);
+}
+
+/** A request the server turned away because the session ended (and its refresh was refused). */
+export const isSessionEnded = (error) => error?.status === 401 && error.code === "signed_out";
+
+/** After any sign-in: the session's people into the query cache (the screens follow). */
+export async function adoptSignIn(queryClient) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
+  queryClient.setQueryData(sessionKey, sessionOnly(await api("/session")));
+}
+
+/**
+ * The development sign-in (POST /auth/dev/sign-in, lib/auth.js): development builds only, to open
+ * seat "a" or "b" of the development space, or a brand-new person (`"new"`). Production answers
+ * 404, and release builds don't show the button.
+ */
+export function useDevSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // A new person answers the age question like any sign-up; the two seats are adults already.
+    mutationFn: (seat) => devSignIn(seat === "new" ? { adult: false } : { seat }),
+    onSuccess: () => adoptSignIn(queryClient),
+  });
+}
+
+/**
+ * Signing out on purpose (lib/account.js signOutHere): the core leaves the group, this device's
+ * session ends on the server, and everything this phone kept for this person goes with it.
+ */
+export function useLock() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (isNativeApp()) await forgetThisPhone();
+      await signOutHere();
+    },
+    onSuccess: () => forgetSession(queryClient),
+  });
+}

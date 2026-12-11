@@ -1,0 +1,314 @@
+// Your days, stats and distance (phase 5c), on the core: each person's check-ins and status are
+// sealed `mood` and `status` items (shared/checkin.js), "together since" and the next meeting are
+// 4b's `together` and `meeting` items, distance is each person's `distance` item plus the
+// short-lived location items (ilov3u-core location.rs), and the stats are counted on this phone
+// (ilov3u-core stats.rs). Nothing here asks the server about any of them. The day bundle and the
+// drawer stay app-written server content (/me/today, /me/drawer; decision M9).
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { coreAvailable, defaultCore } from "./core.js";
+import { refreshWidgets } from "./native.js";
+import { location } from "./location.js";
+import { CHECKIN_KINDS, MOOD, STATUS, addressBody, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods } from "../../shared/checkin.js";
+import { DISTANCE, distanceBody, offForRegion } from "../../shared/distance.js";
+import { applyDistanceRegion, onRegionChange, regionState } from "./region.js";
+import { localDay } from "../../shared/time.js";
+import { phoneZone } from "../../shared/timeZone.js";
+import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/me/widgetValues.js";
+
+/** This phone's own day and zone: a check-in belongs to its author's day. */
+export const phoneDay = (now = new Date()) => localDay(now, phoneZone());
+
+export const checkinKey = ["core", "checkin"];
+export const prefsKey = ["core", "status"];
+export const spaceValuesKey = ["core", "space-values"];
+export const distanceKey = ["core", "distance"];
+export const statsKey = ["core", "stats"];
+
+const read = async (kinds, { sync = true } = {}) => {
+  const core = defaultCore();
+  if (sync) await core.sync().catch(() => null);
+  return core.items({ kinds: [...kinds] });
+};
+
+/** Edits this person's own item when there is one (`existing`), else sends a first one. */
+async function saveOwn(kind, body, existing) {
+  const core = defaultCore();
+  if (existing) await core.edit(existing.id, body);
+  else await core.send(kind, body);
+}
+
+// ---------- the check-in ----------
+
+/**
+ * Deletes this person's superseded same-day moods (shared/checkin.js `tidyMoods`) through the core,
+ * each once even when reads overlap.
+ */
+const removeMood = onceEach((id) => defaultCore().delete(id));
+const tidy = (items) => tidyMoods(items, removeMood);
+
+/** `whose` ("mine" | "theirs") check-in as the corner shows it (the old GET /me/mood answer). */
+export function useCheckin(whose = "mine", { enabled = true } = {}) {
+  return useQuery({
+    queryKey: [...checkinKey, whose],
+    enabled: enabled && coreAvailable(),
+    meta: { persist: false },
+    queryFn: async () => {
+      const items = await read(CHECKIN_KINDS);
+      return checkinFrom(whose === "mine" ? await tidy(items) : items, phoneDay(), whose);
+    },
+    staleTime: 20_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Saves today's check-in: today's own `mood` item (edited when there is one) and, with a form of address, the status. */
+export function useSetMood() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (choice) => {
+      const items = await tidy(await read(CHECKIN_KINDS, { sync: false }));
+      const day = phoneDay();
+      const today = moodOfDay(items, day, "mine");
+      const status = latestStatus(items, "mine");
+      const bodies = checkinBodies(choice, { day, zone: phoneZone(), status: status?.body ?? null, previous: today?.body ?? null });
+      await saveOwn(MOOD, bodies.mood, today);
+      if (bodies.status) await saveOwn(STATUS, bodies.status, status);
+      return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData([...checkinKey, "mine"], data);
+      queryClient.invalidateQueries({ queryKey: prefsKey });
+    },
+  });
+}
+
+/** Forms of address for one colour (Settings): a status change. */
+export function useSetAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ mood, address }) => {
+      const status = latestStatus(await read(CHECKIN_KINDS, { sync: false }), "mine");
+      await saveOwn(STATUS, addressBody(status?.body ?? null, mood, address), status);
+      return { ok: true, mood, address };
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: checkinKey }),
+  });
+}
+
+// ---------- settings (the old person_state prefs) ----------
+
+/** This person's settings from their own `status` item (the old GET /me/prefs answer). */
+export function usePrefs({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: prefsKey,
+    enabled: enabled && coreAvailable(),
+    meta: { persist: false },
+    queryFn: async () => resolvePrefs(latestStatus(await read([STATUS]), "mine")?.body ?? {}),
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Saves a partial change to this person's status, showing it straight away (rolled back if it fails). */
+export function useSetPrefs() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch) => {
+      const status = latestStatus(await read([STATUS], { sync: false }), "mine");
+      const body = patchStatus(status?.body ?? null, patch);
+      await saveOwn(STATUS, body, status);
+      return resolvePrefs(body);
+    },
+    onMutate: async (patch) => {
+      await queryClient.cancelQueries({ queryKey: prefsKey });
+      const previous = queryClient.getQueryData(prefsKey);
+      if (previous)
+        queryClient.setQueryData(prefsKey, {
+          ...previous,
+          ...patch,
+          sharing: { ...previous.sharing, ...patch.sharing },
+          hints: { ...previous.hints, ...patch.hints },
+        });
+      return { previous };
+    },
+    onError: (_error, _patch, context) => {
+      if (context?.previous) queryClient.setQueryData(prefsKey, context.previous);
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(prefsKey, data);
+      queryClient.invalidateQueries({ queryKey: checkinKey });
+    },
+  });
+}
+
+// ---------- "together since" and the next meeting ----------
+
+/** `{ together, meeting, items }`: the space's two dates (the newest `setAt` of both people's). */
+export function useSpaceValues({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: spaceValuesKey,
+    enabled: enabled && coreAvailable(),
+    meta: { persist: false },
+    queryFn: async () => {
+      const items = await read(WIDGET_KINDS);
+      return { together: spaceValue(items, TOGETHER), meeting: spaceValue(items, MEETING), items };
+    },
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Saves "together since" or the next meeting: a new version of this person's own item, or a first one. */
+export function useSaveSpaceValue(kind) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body) => saveOwn(kind, body, ownItem(await read([kind], { sync: false }), kind)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: spaceValuesKey });
+      await queryClient.invalidateQueries({ queryKey: ["core", "widget"] });
+      await refreshWidgets({ force: true }).catch(() => {});
+    },
+  });
+}
+
+// ---------- distance ----------
+
+/**
+ * `{ mine, theirs, km, mineAt, theirsAt }` (ilov3u-core location.rs): km once both have it on; plus
+ * (phase 6c) `allowed`, whether distance is available in this phone's App Store region, and
+ * `theirsRegionOff`, whether the partner's is off for theirs.
+ */
+export function useDistance({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: distanceKey,
+    enabled: enabled && coreAvailable(),
+    meta: { persist: false },
+    queryFn: async () => {
+      const core = defaultCore();
+      await core.sync().catch(() => null);
+      const [state, region, items] = await Promise.all([core.distance(), regionState(), core.items({ kinds: [DISTANCE] }).catch(() => [])]);
+      return { ...state, allowed: region.distanceAllowed, theirsRegionOff: offForRegion(items, "theirs") };
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Shares this phone's reduced-accuracy location when distance is on (the app opening). */
+export async function shareLocationNow({ ask = false } = {}) {
+  if (!(await regionState()).distanceAllowed) return { shared: false, reason: "region" };
+  const core = defaultCore();
+  const state = await core.distance().catch(() => null);
+  if (!state?.mine) return { shared: false, reason: "off" };
+  // Only once both have turned it on (decision M6; the core refuses otherwise).
+  if (!state.theirs) return { shared: false, reason: "waiting" };
+  const fix = await location.current({ ask }).catch((error) => ({ error: error?.code ?? "unavailable" }));
+  if (!fix?.lat && fix?.lat !== 0) return { shared: false, reason: fix?.error ?? "unavailable" };
+  await core.shareLocation({ lat: fix.lat, lon: fix.lon });
+  if (state.theirs) await core.refreshLocations().catch(() => {});
+  return { shared: true };
+}
+
+/** Turns distance on (asking for "when in use" approximate location) or off (deleting this person's locations everywhere). */
+export function useDistanceSwitch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (on) => {
+      const core = defaultCore();
+      if (on && !(await regionState()).distanceAllowed) {
+        const error = new Error("Distance isn’t available in your region.");
+        error.code = "region";
+        throw error;
+      }
+      if (on) {
+        const allowed = await location.request();
+        if (!allowed.granted) {
+          const error = new Error(allowed.denied ? "Location is off for ilov3u in Settings. Turn on “While Using the App” to share how far apart you are." : "Location isn’t available on this phone.");
+          error.code = "location_denied";
+          throw error;
+        }
+      }
+      const mine = ownItem(await read([DISTANCE], { sync: false }), DISTANCE);
+      await saveOwn(DISTANCE, distanceBody(on), mine);
+      if (on) await shareLocationNow();
+      else await core.forgetLocations();
+      return core.distance();
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(distanceKey, data);
+      refreshWidgets({ force: true }).catch(() => {});
+    },
+  });
+}
+
+/**
+ * Distance follows the App Store region (phase 6c, lib/region.js): checked when the app opens and
+ * whenever the storefront changes. In South Korea's it's off, says so to the partner, and this
+ * person's locations go; elsewhere again, it's a plain "off" until they turn it on.
+ */
+export function useDistanceRegion(active) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!active || !coreAvailable()) return undefined;
+    let stopped = false;
+    const apply = async (state) => {
+      const core = defaultCore();
+      const items = await read([DISTANCE]);
+      await applyDistanceRegion(state.distanceAllowed, { core, items });
+      if (!stopped) await queryClient.invalidateQueries({ queryKey: distanceKey });
+    };
+    regionState()
+      .then((state) => !stopped && apply(state))
+      .catch(() => {});
+    const stop = onRegionChange((state) => apply(state).catch(() => {}));
+    return () => {
+      stopped = true;
+      stop();
+    };
+  }, [active, queryClient]);
+}
+
+/**
+ * When the app opens or comes back, with distance on for both: one fresh location, then the
+ * partner's; and once more the moment both are on. Never in the background.
+ */
+export function useShareLocationOnOpen(active) {
+  const queryClient = useQueryClient();
+  const { data } = useDistance({ enabled: active });
+  const both = Boolean(data?.mine && data?.theirs);
+  useEffect(() => {
+    if (!active || !coreAvailable()) return undefined;
+    let stopped = false;
+    const run = () => {
+      if (document.hidden) return;
+      shareLocationNow()
+        .catch(() => null)
+        .then(() => !stopped && queryClient.invalidateQueries({ queryKey: distanceKey }));
+    };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", run);
+    };
+  }, [active, both, queryClient]);
+}
+
+// ---------- stats ----------
+
+/** The counts (ilov3u-core stats.rs) on this phone's day and offset. */
+export function useStats({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: statsKey,
+    enabled: enabled && coreAvailable(),
+    meta: { persist: false },
+    queryFn: async () => {
+      const core = defaultCore();
+      await core.sync().catch(() => null);
+      return core.stats(phoneDay(), -new Date().getTimezoneOffset());
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+}

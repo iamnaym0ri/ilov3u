@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Ilov3uCore.framework's privacy manifest (phase 6b): copied into each slice of the framework by
+  core/scripts/build-xcframework.sh, so it travels with the framework into the app.
+
+  The core collects nothing itself and tracks nothing: it seals and opens the space's items on the
+  device and hands its requests to the app (the app's own manifest lists what the server can read).
+
+  Required-reason APIs, from the framework's imported symbols (nm -u) and their callers:
+  FileTimestamp (stat, fstat, lstat)
+    C617.1  SQLite (bundled through rusqlite) and Rust's std read the size and other metadata of the
+            core's own store files (core.sqlite, its journal and lock) in the App Group container.
+  DiskSpace (statfs, fstatfs)
+    E174.1  SQLite reads the store's volume (its type) when it opens the store, and writes it
+            accordingly (its locking and syncing; exFAT and MS-DOS volumes differ). It never reads
+            or shows free space.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

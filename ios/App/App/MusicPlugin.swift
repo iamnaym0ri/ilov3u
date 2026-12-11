@@ -1,0 +1,105 @@
+import Capacitor
+import Ilov3uKit
+import MusicKit
+import UIKit
+
+/// Apple Music for the page (phase 5b; src/lib/music.js), registered in MainViewController:
+/// - status(): `{ available, authorized, subscriber }`;
+/// - authorize(): the system's Apple Music prompt (once), then the same answer;
+/// - search({ term, limit }): `{ songs: [{ id, title, artist, album, artwork, preview, url, duration }] }`
+///   from the catalogue (artwork and 30-second previews for everyone);
+/// - play({ id }): the whole song inside the app, for an Apple Music subscriber only: `{ playing }`;
+/// - pause().
+/// MusicKit needs the MusicKit App Service turned on for the app's App ID (the owner's step, in the
+/// developer portal); until then search refuses and the page plays previews from its own lookup.
+/// What the page may ask and what it's told live in Ilov3uKit (MusicBridge, tested with a stub).
+@objc(MusicPlugin)
+public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MusicPlugin"
+    public let jsName = "Music"
+    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "play", "pause"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    private let catalog = AppleMusicCatalog()
+
+    @objc func status(_ call: CAPPluginCall) {
+        Task {
+            call.resolve(MusicBridge.status(await catalog.access()))
+        }
+    }
+
+    @objc func authorize(_ call: CAPPluginCall) {
+        Task {
+            call.resolve(MusicBridge.status(await catalog.requestAccess()))
+        }
+    }
+
+    @objc func search(_ call: CAPPluginCall) {
+        let term = call.getString("term")
+        let limit = call.getInt("limit")
+        Task {
+            do {
+                call.resolve(try await MusicBridge.search(catalog, term: term, limit: limit))
+            } catch MusicBridgeError.notAuthorized {
+                call.reject("Apple Music isn't allowed for ilov3u", "not_authorized")
+            } catch {
+                call.reject("Apple Music search didn't answer", "failed")
+            }
+        }
+    }
+
+    @objc func play(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), MusicBridge.isCatalogId(id) else { return call.reject("Not a song", "bad_input") }
+        Task { @MainActor in
+            guard await catalog.access().subscriber else { return call.resolve(["playing": false]) }
+            do {
+                let request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: MusicItemID(id))
+                guard let song = try await request.response().items.first else { return call.resolve(["playing": false]) }
+                let player = ApplicationMusicPlayer.shared
+                player.queue = [song]
+                try await player.play()
+                call.resolve(["playing": true])
+            } catch {
+                call.resolve(["playing": false])
+            }
+        }
+    }
+
+    @objc func pause(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            ApplicationMusicPlayer.shared.pause()
+            call.resolve()
+        }
+    }
+}
+
+/// The Apple Music catalogue through MusicKit.
+struct AppleMusicCatalog: MusicCatalog {
+    func access() async -> MusicAccess {
+        guard MusicAuthorization.currentStatus == .authorized else { return .none }
+        let subscription = try? await MusicSubscription.current
+        return MusicAccess(authorized: true, subscriber: subscription?.canPlayCatalogContent ?? false)
+    }
+
+    func requestAccess() async -> MusicAccess {
+        if MusicAuthorization.currentStatus == .notDetermined { _ = await MusicAuthorization.request() }
+        return await access()
+    }
+
+    func search(term: String, limit: Int) async throws -> [CatalogSong] {
+        var request = MusicCatalogSearchRequest(term: term, types: [Song.self])
+        request.limit = limit
+        let response = try await request.response()
+        return response.songs.map { song in
+            CatalogSong(
+                id: song.id.rawValue,
+                title: song.title,
+                artist: song.artistName,
+                album: song.albumTitle,
+                artwork: song.artwork?.url(width: 300, height: 300),
+                preview: song.previewAssets?.first?.url,
+                url: song.url,
+                duration: song.duration
+            )
+        }
+    }
+}

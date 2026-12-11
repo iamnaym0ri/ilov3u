@@ -1,0 +1,314 @@
+/* The drawing kit for doodle post and folded monsters (_draw/): the paper, the pad, the replay and
+   the six-ink tool row. Owner colours come from [data-owner] on the game's root (together.css). */
+
+.ink-page {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 18px;
+  overflow: hidden;
+  /* A soft dot grid, 20 dots across, square whatever the page's height (--dots-h from the page). */
+  background-color: #fffaf3;
+  background-image: radial-gradient(circle at center, rgb(196 172 210 / 0.55) 0 1.1px, transparent 1.6px);
+  background-size: 5% var(--dots-h, 5%);
+  box-shadow:
+    0 0 0 1px rgb(84 56 95 / 0.08),
+    0 6px 18px rgb(84 56 95 / 0.12);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ink-page__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.ink-page__wet {
+  pointer-events: none;
+}
+.ink-zone {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ink-pad {
+  touch-action: none;
+}
+.ink-pad .ink-page__canvas {
+  cursor: crosshair;
+}
+.ink-pad[data-disabled] .ink-page__canvas {
+  cursor: default;
+}
+
+/* ---------- the replay: tap anywhere to skip ---------- */
+.ink-page__skip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 14px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ink-page__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgb(84 56 95 / 0.08);
+}
+.ink-page__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--owner, #ec5f95);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.ink-page__hint {
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.86);
+  color: var(--theme-muted, #7a6583);
+  font: 600 12.5px/1.2 var(--font-ui);
+  box-shadow: 0 1px 4px rgb(84 56 95 / 0.14);
+  animation: ink-hint 400ms 1.4s ease backwards;
+}
+@keyframes ink-hint {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- the kit ---------- */
+.ink-kit {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.ink-kit[data-disabled] {
+  opacity: 0.5;
+}
+.ink-kit button {
+  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+}
+.ink-kit__inks {
+  display: flex;
+  justify-content: space-between;
+}
+.ink-kit__ink,
+.ink-kit__eraser {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ink-kit__ink > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background:
+    radial-gradient(60% 50% at 35% 28%, rgb(255 255 255 / 0.45), transparent 70%),
+    var(--ink);
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.12),
+    0 0 0 2px #fff,
+    0 1px 4px rgb(84 56 95 / 0.25);
+  transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 160ms ease;
+}
+.ink-kit__ink[aria-checked="true"] > span {
+  transform: scale(1.14);
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.12),
+    0 0 0 2.5px #fff,
+    0 0 0 5px var(--ink),
+    0 2px 6px rgb(84 56 95 / 0.25);
+}
+.ink-kit__eraser > svg {
+  width: 32px;
+  height: 32px;
+  transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ink-kit__eraser[aria-checked="true"] {
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 75%, transparent);
+}
+.ink-kit__eraser[aria-checked="true"] > svg {
+  transform: scale(1.1) rotate(-8deg);
+}
+.ink-kit__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ink-kit__sizes {
+  flex: none;
+  display: flex;
+  padding: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
+}
+.ink-kit__size {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ink-kit__size[aria-checked="true"] {
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 1px 4px rgb(84 56 95 / 0.2);
+}
+.ink-kit__size > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.ink-kit__size[data-size="thick"] > span {
+  width: 17px;
+  height: 17px;
+}
+.ink-kit__undo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 600 14px/1 var(--font-ui) !important;
+  cursor: pointer;
+}
+.ink-kit__undo > svg {
+  width: 18px;
+  height: 18px;
+}
+.ink-kit__undo:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ink-kit__undo:not(:disabled):active,
+.ink-kit__size:active,
+.ink-kit__ink:active > span {
+  transform: scale(0.92);
+}
+.ink-level {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  pointer-events: none;
+}
+.ink-level__note {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.9);
+  color: #b23a58;
+  font: 600 11.5px/1.3 var(--font-ui);
+  box-shadow: 0 1px 4px rgb(84 56 95 / 0.14);
+}
+.ink-level__note[data-alert] {
+  padding: 6px 12px;
+  background: #fff;
+  font-size: 13px;
+  animation: ink-wiggle 420ms ease;
+}
+@keyframes ink-wiggle {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+.ink-level__bar {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgb(84 56 95 / 0.1);
+  overflow: hidden;
+}
+.ink-level__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--left);
+  border-radius: inherit;
+  background: var(--theme-accent, #785383);
+  opacity: 0.7;
+  transition: width 200ms ease;
+}
+.ink-level[data-low] .ink-level__bar::after {
+  background: #ec5f95;
+  opacity: 1;
+}
+.ink-kit__spacer {
+  flex: 1;
+}
+
+/* The game's main button at the end of the kit row (send, fold & pass). */
+.ink-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--owner, #ec5f95);
+  color: #fff;
+  font: 700 15px/1 var(--font-ui);
+  box-shadow: 0 2px 0 var(--owner-ink, #a3305f);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, opacity 160ms ease;
+}
+.ink-send:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 1px 0 var(--owner-ink, #a3305f);
+}
+.ink-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-kit__ink > span,
+  .ink-kit__eraser > svg,
+  .ink-page__hint {
+    transition: none;
+    animation: none;
+  }
+}

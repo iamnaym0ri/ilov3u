@@ -1,0 +1,873 @@
+/* hush (Game.jsx): a quiet night table. Their cards face down at the top, the pile (or the round
+   "hold ready" stone) in the middle, your hand fanned at the bottom, lowest card raised. */
+
+.hush {
+  container-type: size;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: calc(100% - 8px);
+  min-height: 0;
+  margin: 0 10px 8px;
+  border-radius: 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.5), transparent 60%),
+    linear-gradient(180deg, #e6ddfa 0%, #efe6fa 45%, #fbeaf1 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 6px 18px rgb(84 56 95 / 0.08);
+}
+.hush[data-phase="ready"] {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.35), transparent 60%),
+    linear-gradient(180deg, #ddd2f7 0%, #e9def8 50%, #f7e5ef 100%);
+  transition: background 600ms ease;
+}
+.hush--waiting {
+  grid-template-rows: minmax(0, 1fr);
+}
+.hush__sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hush__sky > span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.9);
+  animation: hush-twinkle 3.2s ease-in-out infinite;
+}
+
+/* ---------- their hand (top) ---------- */
+.hush__them {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 12px 0;
+}
+.hush__them-label {
+  color: var(--theme-muted, #7a6583);
+  font: 600 12px/1.2 var(--font-ui);
+}
+.hush-fan {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.hush-fan--them {
+  min-height: 56px;
+}
+.hush-back {
+  --spread: calc(var(--i) - (var(--n) - 1) / 2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 54px;
+  margin: 0 -9px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.55) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    linear-gradient(160deg, color-mix(in srgb, var(--owner) 55%, #fff), var(--owner));
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.75), 0 2px 5px rgb(84 56 95 / 0.18);
+  transform: translateY(calc(var(--spread) * var(--spread) * 1.2px)) rotate(calc(var(--spread) * 5deg));
+  transition: transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  animation: hush-deal 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.hush-back .duo-mark {
+  width: 16px;
+  height: 16px;
+  fill: rgb(255 255 255 / 0.9);
+}
+.hush-fan--them[data-reach] .hush-back:first-child {
+  transform: translateY(10px) rotate(calc(var(--spread) * 5deg)) scale(1.06);
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--owner) 40%, transparent), 0 6px 12px rgb(84 56 95 / 0.2);
+}
+
+/* ---------- the middle ---------- */
+.hush__middle {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.hush__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px 0;
+}
+.hush-hearts {
+  display: inline-flex;
+  gap: 3px;
+}
+.hush-hearts svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: color-mix(in srgb, #ec5f95 45%, #d7c8e8);
+  stroke-width: 1.8;
+  transition: fill 300ms ease, transform 300ms ease;
+}
+.hush-hearts svg[data-fresh] {
+  animation: hush-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.hush-hearts svg[data-full] {
+  fill: #ef6b9c;
+  stroke: #ef6b9c;
+  filter: drop-shadow(0 1px 2px rgb(236 95 149 / 0.35));
+}
+.hush__level {
+  color: var(--theme-muted, #7a6583);
+  font: 600 13px/1 var(--font-ui);
+}
+.hush__level b {
+  margin-left: 3px;
+  color: var(--theme-ink, #54385f);
+  font: 800 17px/1 var(--font-ui);
+}
+.hush__level span {
+  margin-left: 1px;
+  opacity: 0.7;
+}
+.hush__table {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+/* number cards */
+.hush-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background:
+    radial-gradient(90% 60% at 20% 0%, color-mix(in srgb, var(--owner-soft) 80%, transparent), transparent 70%),
+    #fffdfb;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 30%, #fff),
+    0 3px 8px rgb(84 56 95 / 0.16);
+  color: var(--owner-ink);
+}
+.hush-card__value {
+  font: 700 34px/1 var(--font-hand);
+  font-variant-numeric: tabular-nums;
+}
+.hush-card__corner {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  font: 700 11px/1 var(--font-ui);
+  opacity: 0.6;
+}
+.hush-card .duo-mark {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 13px;
+  height: 13px;
+  fill: var(--owner);
+  opacity: 0.85;
+}
+.hush-card--hand {
+  width: 62px;
+  height: 88px;
+}
+.hush-card--pile {
+  width: min(108px, 30cqw);
+  height: min(150px, 42cqw);
+  border-radius: 16px;
+}
+.hush-card--pile .hush-card__value {
+  font-size: min(62px, 17cqw);
+}
+.hush-card--pile .hush-card__corner {
+  top: 9px;
+  left: 10px;
+  font-size: 13px;
+}
+.hush-card--pile .duo-mark {
+  right: 9px;
+  bottom: 9px;
+  width: 18px;
+  height: 18px;
+}
+
+/* the pile */
+.hush-pile {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.hush-pile__stack {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(108px, 30cqw);
+  height: min(150px, 42cqw);
+}
+.hush-pile__stack > * {
+  grid-area: 1 / 1;
+}
+.hush-pile__empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px dashed color-mix(in srgb, var(--theme-muted, #7a6583) 35%, transparent);
+  border-radius: 16px;
+  color: var(--theme-muted, #7a6583);
+  font: 700 17px/1.1 var(--font-hand);
+  text-align: center;
+}
+/* "shh" floats over the empty pile: its words step aside. */
+.hush__table:has(.hush-moment--shh) .hush-pile__empty > span {
+  opacity: 0;
+}
+.hush-pile__card {
+  transform: translate(calc(var(--depth) * -7px), calc(var(--depth) * 5px)) rotate(var(--tilt));
+  opacity: calc(1 - var(--depth) * 0.18);
+}
+.hush-pile__card[data-top] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 45%, #fff),
+    0 8px 18px rgb(84 56 95 / 0.2);
+}
+.hush-pile__card[data-top][data-from="them"] {
+  animation: hush-land-them 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+.hush-pile__card[data-top][data-from="me"] {
+  animation: hush-land-me 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+.hush-pile__card[data-pending] {
+  opacity: 0.88;
+}
+.hush-pile__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 600 12px/1 var(--font-ui);
+}
+.hush-pile__aside span {
+  padding: 4px 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--owner) 50%, transparent);
+  border-radius: 99px;
+  color: var(--owner-ink);
+  font: 700 13px/1 var(--font-ui);
+}
+
+/* ---------- your hand (bottom) ---------- */
+.hush__me {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0 10px 10px;
+}
+.hush-fan--me {
+  min-height: 118px;
+  align-items: flex-end;
+  padding-top: 14px;
+}
+.hush-play {
+  position: relative;
+  z-index: 2;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  animation: hush-deal 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) backwards;
+}
+.hush-play .hush-card {
+  width: 76px;
+  height: 106px;
+  border-radius: 14px;
+  transform: translateY(-10px);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.hush-play .hush-card__value {
+  font-size: 42px;
+}
+.hush-play[data-can] .hush-card {
+  box-shadow:
+    inset 0 0 0 2px var(--owner),
+    0 0 0 4px color-mix(in srgb, var(--owner) 22%, transparent),
+    0 10px 20px rgb(84 56 95 / 0.22);
+  animation: hush-glow 3.6s ease-in-out infinite;
+}
+.hush-play[data-can]:active .hush-card {
+  transform: translateY(-16px) scale(0.97);
+}
+.hush-play:disabled {
+  cursor: default;
+}
+.hush-play:disabled .hush-card {
+  transform: translateY(-4px);
+  filter: saturate(0.8);
+}
+.hush-play:focus-visible {
+  outline: 3px solid var(--theme-accent, #785383);
+  outline-offset: 2px;
+}
+.hush-card--rest {
+  /* Spread out when there's room, tuck in for big hands (8 cards still fit at 375 pt). The card
+     right after the raised one keeps a little gap, so its number never hides under it. */
+  margin-left: clamp(-36px, calc((92cqw - 146px) / (var(--n) - 2) - 62px), 6px);
+  transform: rotate(calc(var(--i) * 1.4deg)) translateY(calc(var(--i) * 1.2px));
+  transform-origin: 50% 120%;
+  filter: saturate(0.85);
+  animation: hush-deal 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.hush-play + .hush-card--rest {
+  margin-left: 4px;
+}
+.hush-card--rest .hush-card__value {
+  justify-self: start;
+  margin-left: 5px;
+  font-size: clamp(22px, 7cqw, 27px);
+}
+.hush-card--rest .hush-card__corner {
+  display: none;
+}
+.hush__hint {
+  min-height: 18px;
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13px/1.3 var(--font-ui);
+  text-align: center;
+}
+
+/* ---------- hold ready ---------- */
+.hush-ready {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.hush-ready__title {
+  margin: 0;
+  font: 700 32px/1 var(--font-hand);
+}
+.hush-ready__sub {
+  margin: 0 0 8px;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.2 var(--font-ui);
+}
+.hush-ready__line {
+  min-height: 20px;
+  margin: 8px 0 0;
+  color: var(--theme-ink, #54385f);
+  font: 600 14px/1.35 var(--font-ui);
+}
+.hush-stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(156px, 40cqw);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  cursor: pointer;
+}
+.hush-stone::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background:
+    radial-gradient(70% 60% at 38% 30%, #fff, color-mix(in srgb, var(--owner-soft) 70%, #fff) 70%),
+    #fff;
+  box-shadow:
+    0 0 0 10px rgb(255 255 255 / 0.25),
+    0 10px 26px rgb(84 56 95 / 0.18);
+  animation: hush-breathe 4.8s ease-in-out infinite;
+  transition: transform 300ms ease;
+}
+.hush-ready[data-holding] .hush-stone::before {
+  animation: none;
+  transform: scale(0.95);
+  box-shadow:
+    0 0 0 14px color-mix(in srgb, var(--owner) 14%, transparent),
+    0 6px 16px rgb(84 56 95 / 0.18);
+}
+.hush-ready[data-done] .hush-stone::before {
+  animation: none;
+  background:
+    radial-gradient(70% 60% at 38% 30%, color-mix(in srgb, var(--owner) 45%, #fff), var(--owner) 80%),
+    var(--owner);
+}
+.hush-stone svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.hush-stone circle {
+  fill: none;
+  stroke-linecap: round;
+}
+.hush-stone__track {
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 4;
+}
+.hush-stone__mine {
+  stroke: var(--owner);
+  stroke-width: 6;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 320ms ease-out;
+}
+.hush-ready[data-holding] .hush-stone__mine {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--hold) linear;
+}
+.hush-stone__mine[data-on] {
+  stroke-dashoffset: 0;
+}
+.hush-stone__theirs {
+  stroke: var(--owner);
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0.85;
+  transition: stroke-dashoffset 400ms ease-out;
+}
+.hush-stone__theirs[data-live] {
+  stroke-dashoffset: 8;
+  transition: stroke-dashoffset 1500ms linear;
+}
+.hush-stone__theirs[data-on] {
+  stroke-dashoffset: 0;
+}
+.hush-stone__face {
+  position: relative;
+  color: var(--owner-ink);
+  font: 700 25px/1 var(--font-hand);
+}
+.hush-ready[data-done] .hush-stone__face {
+  color: #fff;
+}
+.hush-stone:disabled {
+  opacity: 0.6;
+}
+.hush-stone:focus-visible {
+  outline: 3px solid var(--theme-accent, #785383);
+  outline-offset: 4px;
+}
+
+/* ---------- moments ---------- */
+/* A card too early and a level cleared take the table's place; "shh" floats over it. */
+.hush-moment {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 18px;
+  box-sizing: border-box;
+  text-align: center;
+  animation: hush-fade 300ms ease backwards;
+}
+.hush-moment--shh {
+  position: absolute;
+  inset: 4px 12px;
+  z-index: 4;
+  border-radius: 26px;
+  pointer-events: none; /* never in the way of a press */
+}
+.hush-moment__words {
+  margin: 0;
+  color: var(--theme-ink, #54385f);
+  font: 700 24px/1.15 var(--font-hand);
+  animation: hush-fade 500ms ease 380ms backwards;
+}
+.hush-moment__sub {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 13.5px/1.35 var(--font-ui);
+  animation: hush-fade 500ms ease 700ms backwards;
+}
+.hush-moment__big {
+  margin: 0;
+  color: var(--theme-ink, #54385f);
+  font: 700 38px/1 var(--font-hand);
+  animation: hush-pop 520ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.hush-moment__cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 92cqw;
+}
+.hush-moment__card {
+  animation: hush-rise-me 800ms cubic-bezier(0.2, 0.9, 0.3, 1.05) backwards;
+  animation-delay: calc(var(--i) * 120ms);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 45%, #fff),
+    0 0 0 6px color-mix(in srgb, var(--owner) 16%, transparent),
+    0 10px 24px color-mix(in srgb, var(--owner) 30%, transparent);
+}
+.hush-moment__cards[data-from="them"] .hush-moment__card {
+  animation-name: hush-rise-them;
+}
+.hush-moment--miss {
+  position: static; /* the drifting heart starts from the hearts row, above the table */
+}
+.hush-moment__heart {
+  position: absolute;
+  top: -28px;
+  left: 22px;
+  width: 26px;
+  height: 26px;
+  fill: #ef6b9c;
+  animation: hush-drift 2400ms ease-out forwards;
+}
+.hush-moment__trail {
+  margin-top: 2px;
+  animation: hush-fade 500ms ease 500ms backwards;
+}
+.hush-moment__gift {
+  width: 40px;
+  height: 40px;
+  fill: #ef6b9c;
+  animation: hush-pop 700ms cubic-bezier(0.3, 1.6, 0.5, 1) 400ms backwards;
+}
+.hush-moment--shh {
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), transparent);
+  animation: hush-shh 1500ms ease forwards;
+}
+.hush-moment__shh {
+  font: 400 64px/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+
+/* ---------- the end ---------- */
+.hush--end {
+  display: grid;
+  grid-template-rows: 1fr;
+  place-items: center;
+}
+.hush-end {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 22px;
+  text-align: center;
+  animation: hush-pop 560ms cubic-bezier(0.25, 1.3, 0.5, 1) backwards;
+}
+.hush-end__level {
+  margin: 0;
+  color: var(--theme-ink, #54385f);
+  font: 700 64px/1 var(--font-hand);
+}
+.hush-end__level > span {
+  font-size: 30px;
+}
+.hush-end__title {
+  margin: 0;
+  color: var(--theme-ink, #54385f);
+  font: 700 26px/1.15 var(--font-hand);
+}
+.hush-end__hearts {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: #ef6b9c;
+  font: 400 24px/1 var(--font-ui);
+}
+.hush-end__hearts > span {
+  animation: hush-pop 480ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(200ms + var(--i) * 90ms);
+}
+.hush-end__hearts > span:nth-child(even) {
+  color: #b9a3e3;
+}
+.hush-end__sub {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 14px/1.4 var(--font-ui);
+}
+.hush-end__trail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 320px;
+  margin-top: 4px;
+}
+.hush-end__trail span {
+  min-width: 30px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #fffdfb;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 40%, #fff);
+  color: var(--owner-ink);
+  font: 700 15px/1 var(--font-ui);
+}
+.hush-end__trail span[data-kind="aside"] {
+  background: none;
+  box-shadow: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--owner) 55%, transparent);
+  outline-offset: -1.5px;
+}
+.hush-end__trail span[data-kind="left"] {
+  opacity: 0.45;
+}
+.hush-end__note {
+  margin: 0;
+  color: var(--theme-muted, #7a6583);
+  font: 500 12.5px/1.3 var(--font-ui);
+}
+.hush-float {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hush-float span {
+  position: absolute;
+  bottom: -20px;
+  left: var(--x);
+  color: #ef6b9c;
+  font: 400 20px/1 var(--font-ui);
+  opacity: 0;
+  animation: hush-up 4.2s ease-in var(--d) infinite;
+}
+.hush-float span:nth-child(3n + 1) {
+  color: #b9a3e3;
+  font-size: 16px;
+}
+
+/* Waiting on the other one (they hold ready, or your hand is empty): the table rests a little. */
+.duo[data-waiting] .hush__me {
+  filter: saturate(0.85);
+  opacity: 0.9;
+}
+
+/* ---------- short phones (375×667): smaller hands, stone and cards so the table still fits ---------- */
+@container (max-height: 540px) {
+  .hush__them {
+    padding-top: 8px;
+  }
+  .hush-fan--them {
+    min-height: 44px;
+  }
+  .hush-back {
+    width: 30px;
+    height: 43px;
+    margin: 0 -7px;
+    border-radius: 7px;
+  }
+  .hush__status {
+    padding-top: 4px;
+  }
+  .hush-fan--me {
+    min-height: 96px;
+    padding-top: 10px;
+  }
+  .hush-play .hush-card {
+    width: 64px;
+    height: 90px;
+  }
+  .hush-play .hush-card__value {
+    font-size: 36px;
+  }
+  .hush-card--hand {
+    width: 52px;
+    height: 74px;
+  }
+  .hush-card--rest {
+    margin-left: clamp(-30px, calc((92cqw - 120px) / (var(--n) - 2) - 52px), 6px);
+  }
+  .hush-card--rest .hush-card__value {
+    font-size: 23px;
+  }
+  .hush-card--pile,
+  .hush-pile__stack {
+    width: min(108px, 30cqw, 21cqh);
+    height: min(150px, 42cqw, 29cqh);
+  }
+  .hush-card--pile .hush-card__value {
+    font-size: min(62px, 17cqw, 12cqh);
+  }
+  .hush-ready {
+    gap: 4px;
+  }
+  .hush-ready__title {
+    font-size: 26px;
+  }
+  .hush-ready__sub {
+    margin-bottom: 4px;
+  }
+  .hush-stone {
+    width: min(156px, 40cqw, 26cqh);
+  }
+  .hush-ready__line {
+    margin-top: 4px;
+  }
+  .hush-moment {
+    gap: 6px;
+  }
+  .hush-moment__big {
+    font-size: 32px;
+  }
+  .hush-moment__words {
+    font-size: 21px;
+  }
+}
+
+/* ---------- motion ---------- */
+@keyframes hush-twinkle {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+}
+@keyframes hush-deal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.9);
+  }
+}
+@keyframes hush-glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--owner),
+      0 0 0 7px color-mix(in srgb, var(--owner) 14%, transparent),
+      0 10px 20px rgb(84 56 95 / 0.22);
+  }
+}
+@keyframes hush-breathe {
+  50% {
+    transform: scale(1.045);
+  }
+}
+@keyframes hush-land-them {
+  from {
+    opacity: 0;
+    transform: translateY(-46cqh) rotate(-14deg) scale(0.6);
+  }
+}
+@keyframes hush-land-me {
+  from {
+    opacity: 0.4;
+    transform: translateY(36cqh) rotate(8deg) scale(0.75);
+  }
+}
+@keyframes hush-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hush-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes hush-rise-me {
+  from {
+    opacity: 0;
+    transform: translateY(120px) scale(0.85);
+  }
+}
+@keyframes hush-rise-them {
+  from {
+    opacity: 0;
+    transform: translateY(-120px) scale(0.85);
+  }
+}
+@keyframes hush-drift {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18px, -60px) scale(0.6) rotate(18deg);
+  }
+}
+@keyframes hush-shh {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hush-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.7);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-110cqh) scale(1.1) rotate(20deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hush__sky > span,
+  .hush-back,
+  .hush-play,
+  .hush-card--rest,
+  .hush-pile__card[data-top][data-from="them"],
+  .hush-pile__card[data-top][data-from="me"],
+  .hush-play[data-can] .hush-card,
+  .hush-stone::before,
+  .hush-moment,
+  .hush-moment__words,
+  .hush-moment__sub,
+  .hush-moment__big,
+  .hush-moment__card,
+  .hush-moment__trail,
+  .hush-moment__gift,
+  .hush-end,
+  .hush-end__hearts > span,
+  .hush-float span {
+    animation: none;
+  }
+  .hush-moment__heart {
+    animation: none;
+    opacity: 0.5;
+  }
+  .hush-moment--shh {
+    animation: none;
+  }
+  .hush-float {
+    display: none;
+  }
+}

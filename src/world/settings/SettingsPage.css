@@ -1,0 +1,359 @@
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.settings__title {
+  font-size: var(--t-3xl);
+  margin: var(--s-3) var(--s-1) var(--s-1);
+}
+
+.settings-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.settings-card h2 {
+  font-size: var(--t-lg);
+}
+
+.settings-card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.settings-card__hint {
+  font-size: var(--t-sm);
+  color: var(--text-soft);
+}
+
+.settings-card__lead {
+  font-weight: 500;
+}
+
+.settings-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.settings-card__message {
+  font-size: var(--t-sm);
+  color: var(--colead-deep);
+  font-weight: 500;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-sm);
+  font-weight: 800;
+}
+
+.status-pill--on {
+  background: var(--purple-100);
+  color: var(--purple-800);
+}
+
+.status-pill--on::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pink-500);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.settings-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-grid label,
+.settings-field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.settings-grid .field {
+  min-height: 46px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-md);
+}
+
+.settings-textarea {
+  min-height: 132px;
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
+}
+
+.settings-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lead);
+}
+
+.install {
+  display: grid;
+  gap: var(--s-3);
+  counter-reset: install;
+}
+
+.install li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--page);
+  font-size: var(--t-sm);
+}
+
+.install__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: #0a84ff;
+}
+
+.install__icon svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.install__icon--app img {
+  width: 36px;
+  border-radius: 9px;
+}
+
+@media (max-width: 420px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.settings-grid--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.settings-toggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--page);
+  cursor: pointer;
+}
+
+.settings-toggle strong {
+  display: block;
+  font-size: var(--t-md);
+}
+
+.settings-toggle small {
+  display: block;
+  font-size: var(--t-sm);
+  color: var(--text-soft);
+}
+
+.settings-toggle input {
+  appearance: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  background: var(--purple-100);
+  box-shadow: inset 0 0 0 1px #c9b6d5;
+  transition: background 0.18s;
+}
+
+.settings-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  transition: translate 0.18s;
+}
+
+.settings-toggle input:checked {
+  background: var(--lead);
+}
+
+.settings-toggle input:checked::after {
+  translate: 18px 0;
+}
+
+.settings-toggle input:focus-visible {
+  outline: 2px solid var(--lead);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .settings-toggles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.widget-key {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--page);
+}
+
+.widget-key__value {
+  display: block;
+  padding: var(--s-2) var(--s-3);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.widget-key__label {
+  flex: 1 1 180px;
+  min-height: 44px;
+  padding: 0 var(--s-3);
+}
+
+.widget-keys {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.widget-keys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--page);
+}
+
+.widget-keys strong,
+.widget-keys small {
+  display: block;
+}
+
+.widget-keys small {
+  font-size: var(--t-sm);
+  color: var(--text-soft);
+}
+
+.widget-guide summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.widget-steps {
+  display: grid;
+  gap: var(--s-2);
+  padding-left: 1.3em;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+
+.widget-steps code,
+.widget-guide code {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  background: var(--page);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.settings-help {
+  display: block;
+  font-size: var(--t-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.settings-help a {
+  color: var(--lead);
+  white-space: nowrap;
+}
+
+.settings-fieldset {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.settings-fieldset legend {
+  padding: 0;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.settings-select {
+  min-height: 46px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-md);
+}
+
+.settings-check > span {
+  display: grid;
+  gap: 2px;
+}

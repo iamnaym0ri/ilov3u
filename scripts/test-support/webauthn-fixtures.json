@@ -1,0 +1,183 @@
+{
+  "rpId": "ilov3u.love",
+  "origin": "https://ilov3u.love",
+  "userId": "6abda9a5-13fd-4844-9839-a041c1e1ead2",
+  "signUp": {
+    "challenge": "ZblJ0ZSjTwqkcxLjtk5NJgy8XswHVJyZWfAU1iw7JiY",
+    "purpose": "passkey-register",
+    "response": {
+      "id": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "rawId": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiWmJsSjBaU2pUd3FrY3hManRrNU5KZ3k4WHN3SFZKeVpXZkFVMWl3N0ppWSIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYo0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu9dAAAAAAAAAAAAAAAAAAAAAAAAAAAAFArTh5KOpBgDFQYpaVndziE5AYFupQECAyYgASFYIK_jJPbXBKs0W6Iq4FRwVSciK7BXS6bKpzVXsjCYHfHQIlgg5deNNfjswxmPZZoytq9QYgY2cQserc891MmPOvQYaK0",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      }
+    }
+  },
+  "signIn": {
+    "challenge": "Uf-J0hEutstX-bF7fvMBZOkARqsVW9xnpXZO_8DON8s",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "rawId": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiVWYtSjBoRXV0c3RYLWJGN2Z2TUJaT2tBUnFzVlc5eG5wWFpPXzhET044cyIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8dAAAAAA",
+        "signature": "MEQCIC1_ujXDhrr1uJvirgpCMNS-Z32jb-f3AssLrOXX0ViyAiAhNsDuG3M-UnA9VigBves47WpyMfydsZaGcw-MskqQ3w",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  },
+  "signInAgain": {
+    "challenge": "dxRnuOHKix1cETuiPlffybOAwD1OvVkQ3HWIOoen2oM",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "rawId": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZHhSbnVPSEtpeDFjRVR1aVBsZmZ5Yk9Bd0QxT3ZWa1EzSFdJT29lbjJvTSIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8dAAAAAA",
+        "signature": "MEQCID1HuJck7z0gvmWMBK7Q4l6mkixIV2h1E8UQynWoKVvkAiBkoyOSrgcuDpznCytazICS1eSNu2UbTGByqi6H2SsTlg",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  },
+  "noUserVerification": {
+    "challenge": "G3GFiIus8DnrBMyeAboHIu7QFp4GzSOdpgom_fc7bWU",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "rawId": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRzNHRmlJdXM4RG5yQk15ZUFib0hJdTdRRnA0R3pTT2RwZ29tX2ZjN2JXVSIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8ZAAAAAA",
+        "signature": "MEUCIQD7SPPIUjPbaoTxThW5zR5Rd8lIRY008_tAGXyQjR2JjwIgMXLMJRy0jChk2c0Px2bohzDiKUr7asFOb3wqSmnTcCI",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  },
+  "otherOrigin": {
+    "challenge": "LURAcAUOFBZHe9yabOmxIC3yvHdnS0JbW8xWNk21Cic",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "rawId": "CtOHko6kGAMVBilpWd3OITkBgW4",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiTFVSQWNBVU9GQlpIZTl5YWJPbXhJQzN5dkhkblMwSmJXOHhXTmsyMUNpYyIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmV2aWwuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8dAAAAAA",
+        "signature": "MEUCIQCUGpZu0bcJTXlngeRAwJyf_vOreIaKCucPALsYO1w7SQIgFWM_QX1wz3sRR1t5sCsDEK6KsojTHPPip_ONJByoLjw",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  },
+  "otherRp": {
+    "challenge": "v3oYJ13kKGkgbSrTu7UGNUBGQVdeodSZpC5Pexq_I2o",
+    "purpose": "passkey-register",
+    "response": {
+      "id": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "rawId": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoidjNvWUoxM2tLR2tnYlNyVHU3VUdOVUJHUVZkZW9kU1pwQzVQZXhxX0kybyIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYnBgN4M1pnueIl8R8_bPn7h11kG4xt3RqR0fepTaQmDddAAAAAAAAAAAAAAAAAAAAAAAAAAAAFL5-jRN0Ibx4e7tkZfjT5Nf4asSMpQECAyYgASFYIKEXkoqAHnaGVPD0PAzg7blu7SDFvHl4pv14O1LNP4PtIlggJGl7WnnNFwD7fzqOM8MRy61OaY2QPLaiW6wlg0JXfP8",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      }
+    }
+  },
+  "noUserVerificationSignUp": {
+    "challenge": "5VoM9aacSj9fQL_XzTGmS2Yhrjj1Fyrj428IKmdslGs",
+    "purpose": "passkey-register",
+    "response": {
+      "id": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "rawId": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiNVZvTTlhYWNTajlmUUxfWHpUR21TMllocmpqMUZ5cmo0MjhJS21kc2xHcyIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYo0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu9ZAAAAAAAAAAAAAAAAAAAAAAAAAAAAFL5-jRN0Ibx4e7tkZfjT5Nf4asSMpQECAyYgASFYIKEXkoqAHnaGVPD0PAzg7blu7SDFvHl4pv14O1LNP4PtIlggJGl7WnnNFwD7fzqOM8MRy61OaY2QPLaiW6wlg0JXfP8",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      }
+    }
+  },
+  "addLaptop": {
+    "challenge": "e_GYJdWMpNNFGUf27GNnd0u_4vgvybjNle6aYz9Ysm4",
+    "purpose": "passkey-register",
+    "response": {
+      "id": "w1wi6M8ZD4Mcly-3SrrfjR3aHhU",
+      "rawId": "w1wi6M8ZD4Mcly-3SrrfjR3aHhU",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiZV9HWUpkV01wTk5GR1VmMjdHTm5kMHVfNHZndnliak5sZTZhWXo5WXNtNCIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYo0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu9dAAAAAAAAAAAAAAAAAAAAAAAAAAAAFMNcIujPGQ-DHJcvt0q6340d2h4VpQECAyYgASFYIFtL9Mnmd36jAG9489Fot8nuCC782Spvi5iduF1cm1MiIlgg0aAUImXkFGqlNYilHH_LbktVUnO8drMra1ki7BA1B2A",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      }
+    }
+  },
+  "laptopSignIn": {
+    "challenge": "lSWxNcaxsNH0L7pGGq4itPFFWZsgWFgvAZjQY-hO23c",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "w1wi6M8ZD4Mcly-3SrrfjR3aHhU",
+      "rawId": "w1wi6M8ZD4Mcly-3SrrfjR3aHhU",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibFNXeE5jYXhzTkgwTDdwR0dxNGl0UEZGV1pzZ1dGZ3ZBWmpRWS1oTzIzYyIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8dAAAAAA",
+        "signature": "MEQCIGrJ68Cs3UFQmx6hyHprFJxqh1fZgQZ-9czB6ItU63MOAiBvYIbcRkeJk7Bb0jzkeIZqRoTJCFtYA7VlZAneVUCpcw",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  },
+  "unknownPasskey": {
+    "challenge": "mVtQ-hQmdXKKxZ_k6XHAFnOo3zMI3o3q-8w7cFGAr-Y",
+    "purpose": "passkey-login",
+    "response": {
+      "id": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "rawId": "vn6NE3QhvHh7u2Rl-NPk1_hqxIw",
+      "type": "public-key",
+      "authenticatorAttachment": "platform",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibVZ0US1oUW1kWEtLeFpfazZYSEFGbk9vM3pNSTNvM3EtOHc3Y0ZHQXItWSIsIm9yaWdpbiI6Imh0dHBzOi8vaWxvdjN1LmxvdmUiLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "authenticatorData": "o0XHb7eh6TdmKjcKHO0dbGsVAyL1B5fXaP9SCgPECu8dAAAAAA",
+        "signature": "MEUCIFBIkhuzt5x_T6_woqcKxXzXJhBizTtCSkjB6xyiteIgAiEA_APXRLNV_PFPrIKqjxq49mI9w9YbOZsSfWl4-p6I1Y0",
+        "userHandle": "ar2ppRP9SESYOaBBweHq0g"
+      }
+    }
+  }
+}

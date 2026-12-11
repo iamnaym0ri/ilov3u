@@ -1,0 +1,146 @@
+[
+  {
+    "file": "shared/duo/_words/common.js",
+    "label": "ip-1",
+    "count": 1,
+    "reason": "Generated base64 bitmap of everyday words (SCOWL size 50 over ENABLE); four random letters inside the data happen to spell a third-party name. Not text."
+  },
+  {
+    "file": "dist*/assets/everyday-*.js",
+    "label": "ip-1",
+    "count": 1,
+    "reason": "The built chunk of shared/duo/_words/common.js: the same base64 data as above."
+  },
+  {
+    "file": "dist*/assets/m-plus-rounded-1c-*",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Binary glyph data in the @fontsource/m-plus-rounded-1c subsets (OFL, from npm): three non-printable bytes match a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "dist*/assets/m-plus-rounded-1c-*",
+    "label": "ip-31",
+    "count": 1,
+    "reason": "Binary glyph data in the @fontsource/m-plus-rounded-1c subsets (OFL, from npm): three compressed bytes between punctuation bytes match a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "ios/App/App/Assets.xcassets/Night.appiconset/Night-1024.png",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data of the generated placeholder icon (scripts/make-ios-assets.mjs): three non-printable bytes match a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "App.app/public/assets/everyday-*.js",
+    "label": "ip-1",
+    "count": 1,
+    "reason": "The built iPhone app's copy of the web bundle (npx cap sync ios): the same base64 data as shared/duo/_words/common.js above."
+  },
+  {
+    "file": "App.app/public/assets/m-plus-rounded-1c-*",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "The built iPhone app's copy of the @fontsource/m-plus-rounded-1c subsets: the same binary glyph data as above."
+  },
+  {
+    "file": "App.app/public/assets/m-plus-rounded-1c-*",
+    "label": "ip-31",
+    "count": 1,
+    "reason": "The built iPhone app's copy of the @fontsource/m-plus-rounded-1c subsets: the same binary glyph data as above."
+  },
+  {
+    "file": "App.app/Assets.car",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "The compiled asset catalog of the built iPhone app (actool output: the generated icons and splash): three compressed bytes match a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "App.app/Frameworks/Capacitor.framework/Capacitor",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "Capacitor's compiled framework (MIT, from npm): a Swift mangled symbol fragment matches a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "App.app/PlugIns/NotificationContent.appex/NotificationContent*",
+    "label": "ip-27",
+    "count": 1,
+    "reason": "The compiled notification content extension: two adjacent Swift names (a colour ending in 'Deep' and one starting 'lavender') read as one word once NUL bytes are dropped. Not text."
+  },
+  {
+    "file": "dist*/licences.txt",
+    "label": "<personal-2>",
+    "count": 1,
+    "reason": "The built licences file (scripts/build-licences.mjs) quotes each npm package's licence verbatim; one third-party author's name in a copyright line matches a name pattern. A credit, not ours to change."
+  },
+  {
+    "file": "App.app/public/licences.txt",
+    "label": "<personal-2>",
+    "count": 1,
+    "reason": "The built iPhone app's copy of dist/licences.txt: the same third-party copyright line as above."
+  },
+  {
+    "file": "ios/Core/Ilov3uCore.xcframework/**/Ilov3uCore",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "The compiled Rust core (core/scripts/build-xcframework.sh, git-ignored): three bytes of machine code in a simulator slice match a short case-insensitive pattern; where they fall moves with every build. Not text (masked context checked in phase 5c)."
+  },
+  {
+    "file": "App.app/Frameworks/Ilov3uCore.framework/Ilov3uCore",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "The built iPhone app's copy of the compiled Rust core: the same kind of machine-code bytes as above. Not text."
+  },
+  {
+    "file": "Capacitor.framework.dSYM/Contents/Resources/DWARF/Capacitor",
+    "label": "<personal-15>",
+    "count": 1,
+    "reason": "Capacitor's prebuilt dSYM (capacitor-swift-pm, uploaded with the app's symbols, phase 6b): the DWARF names Foundation's own types (NSMorphologyPronoun and its neighbours), a common word the pattern also matches. Not ours, not personal."
+  },
+  {
+    "file": "Cordova.framework.dSYM/Contents/Resources/DWARF/Cordova",
+    "label": "<personal-15>",
+    "count": 1,
+    "reason": "Cordova's prebuilt dSYM (capacitor-swift-pm): the same Foundation type names as Capacitor's above."
+  },
+  {
+    "file": "NotificationContent.appex.dSYM/Contents/Resources/DWARF/NotificationContent",
+    "label": "ip-27",
+    "count": 1,
+    "reason": "The notification card's dSYM (phase 6b): its colour and shape names (upper, lower, ushape, leafLight, ...) sit side by side between zero bytes; with the zero bytes dropped, five letters across two names spell the pattern. Not a name."
+  },
+  {
+    "file": "server/content/pages/privacy.md",
+    "label": "<personal-5>",
+    "count": 2,
+    "reason": "The owner's privacy policy (published at /privacy, phase 6c) names a country among the jurisdictions whose law asks for a published data protection officer: once in the published contact line and once in a draft note that is never published. A jurisdiction in a legal document, not personal content."
+  },
+  {
+    "file": "dist/.well-known/apple-app-site-association",
+    "label": "<personal-8>",
+    "count": 1,
+    "reason": "Setup 2a (U2), the owner's decision: the Apple Developer team id that publishes ilov3u, where Apple requires it. The association file's appIDs (<team id>.love.ilov3u.app), one line of JSON written by vite.config.js from APPLE_TEAM_ID. Anywhere else it stays a leak."
+  },
+  {
+    "file": "App.app/**/embedded.mobileprovision",
+    "label": "<personal-8>",
+    "count": "any",
+    "reason": "Setup 2a (U2), the owner's decision: the team id where Apple puts it in a signed build. Each bundle's provisioning profile is Apple's file (TeamIdentifier, ApplicationIdentifierPrefix, the entitlements), so the count is Apple's too."
+  },
+  {
+    "file": "App.app/**/*#code-signature",
+    "label": "<personal-8>",
+    "count": "any",
+    "reason": "Setup 2a (U2), the owner's decision: the team id in the code signature codesign embeds in each signed executable of the app and its extensions and frameworks (the entitlements, the code directory's team id, the signing certificate). check-leaks scans that blob as <file>#code-signature, so the same id in the rest of the binary still fails."
+  },
+  {
+    "file": "App.app/**/embedded.mobileprovision",
+    "label": "<personal-2>",
+    "count": "any",
+    "reason": "Setup 2b (U1), the owner's decision: the owner's name where Apple puts it in a signed build. Each bundle's provisioning profile is Apple's file and names the team (TeamName) and the signing certificate's holder, so the count is Apple's too. Like the team id: anywhere else it stays a leak."
+  },
+  {
+    "file": "App.app/**/*#code-signature",
+    "label": "<personal-2>",
+    "count": "any",
+    "reason": "Setup 2b (U1), the owner's decision: the owner's name in the signing certificate chain codesign embeds in each signed executable (the certificate's common name and organisation). check-leaks scans that blob as <file>#code-signature, so the same name in the rest of the binary still fails."
+  }
+]

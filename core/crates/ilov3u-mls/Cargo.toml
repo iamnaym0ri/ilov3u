@@ -1,0 +1,26 @@
+[package]
+name = "ilov3u-mls"
+description = "ilov3u's MLS layer over OpenMLS: one group per space, device certificates, the credential checks and commit rules, key packages, linking and recovery joins."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ilov3u-crypto.workspace = true
+openmls.workspace = true
+openmls_basic_credential.workspace = true
+openmls_traits.workspace = true
+thiserror.workspace = true
+
+[features]
+# Tests only: a clock the tests can move (the away rule, phase 6c). Never in the app's build.
+test-hooks = []
+
+[dev-dependencies]
+ilov3u-mls = { path = ".", features = ["test-hooks"] }
+openmls_rust_crypto.workspace = true
+ilov3u-store.workspace = true
+zeroize.workspace = true
+serde_json.workspace = true
+hex.workspace = true

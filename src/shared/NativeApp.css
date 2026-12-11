@@ -1,0 +1,47 @@
+/* "a new version of ilov3u is ready in the App Store ♡": a small card above the tab bar (NewBuildNote). */
+.native-newbuild {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(var(--app-tabs-h, calc(52px + env(safe-area-inset-bottom))) + 12px);
+  z-index: 2147482000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 10px 10px 10px 16px;
+  border-radius: 18px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 14px 34px -14px rgb(73 40 99 / 0.5);
+  color: #4e2f63;
+  animation: native-choice-rise 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.native-newbuild__line {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.native-newbuild__actions {
+  display: flex;
+  gap: 6px;
+}
+.native-newbuild__actions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.native-newbuild__later {
+  background: transparent;
+  color: #806e88;
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-newbuild {
+    animation: native-choice-shade 200ms ease both;
+  }
+}

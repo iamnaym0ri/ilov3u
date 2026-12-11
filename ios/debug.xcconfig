@@ -1,0 +1,3 @@
+#include "App/Config/Base.xcconfig"
+
+CAPACITOR_DEBUG = true

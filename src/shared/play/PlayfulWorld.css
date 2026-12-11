@@ -1,0 +1,449 @@
+:root {
+  --font-hand: "Gaegu", cursive;
+  --font-pixel: "DotGothic16", monospace;
+}
+.cursor-sparkles {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 150;
+}
+/*
+  The drifting charms (behind the page on the website, above everything in the app), in today's mood's weather (shapes and colours are set with the
+  palettes in daily-style.css). Smooth on an iPhone 11:
+  - Each charm is one small layer with two animations of different transform properties, which
+    WebKit runs on the compositor side by side: `translate` only travels (down, or up for embers and
+    bubbles) at an even speed while it fades in and out, and `transform` only sways (or spins,
+    flickers, bobs) on its own rhythm. Two simple motions read as one soft, flowing fall.
+  - The fall never slows or stops: it is linear, and only the sway eases. (The old keyframes put
+    ease-in-out on every segment of the fall itself, so each charm came to a standstill at every
+    keyframe and set off again: a built-in stall several times per fall.)
+  - Fast enough not to creep (about 0.7 to 1.6 pt a frame), so a glyph never inches along at half a
+    pixel per frame; each is its own layer up front (will-change: transform, seven layers), so it
+    is composited at sub-pixel positions from the very first frame.
+  - Only transforms and opacity move; fixed vh/px distances; no filters (the misty mood's softness is
+    a text-shadow, painted once). Fades happen only at the top and bottom edges of the screen.
+  - Like gentle snow: many flakes, each with its own place, size, depth, speed, start and
+    sway (PlayfulWorld.jsx FLAKES), so they never fall in rows or in step.
+  - Sixteen on a phone (twenty-two on wide screens), half in the "overwhelmed" mood.
+  - Paused in place (not restarted) while the app is in the background or partner A is in chat; gone with
+    "still" motion and with Reduce Motion (html[data-little-motion], set by PlayfulProvider).
+*/
+.ambient-charms {
+  --dur: 20s;
+  --sway: 7s;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+}
+/* Each flake (PlayfulWorld.jsx FLAKES) brings its own place (--x), size (--s), depth's brightness
+   (--o), speed (--v: a share of the mood's fall time), start (--d: how far into its fall it already
+   is, so the screen is full from the first frame), sway width (--a) and sway time (--w). */
+.ambient-charms > span {
+  position: absolute;
+  top: -40px;
+  left: var(--x, 50%);
+  display: block;
+  color: var(--charm-color, #a481b0);
+  font: 24px/1 Georgia, serif;
+  opacity: 0;
+  will-change: transform;
+  animation:
+    charm-fall var(--dur) linear infinite,
+    charm-sway var(--sway) ease-in-out infinite alternate;
+  animation-duration: calc(var(--dur) * var(--v, 1)), calc(var(--sway) * var(--w, 1));
+  animation-delay: calc(var(--dur) * var(--v, 1) * var(--d, 0) * -1), calc(var(--sway) * var(--w, 1) * var(--d, 0) * -2);
+}
+.ambient-charms > span::before {
+  content: var(--charm-1, "✧");
+  display: block;
+  font-size: calc(1em * var(--s, 1));
+  opacity: calc(var(--charm-peak, 0.34) * var(--o, 1));
+}
+.ambient-charms > span:nth-child(4n + 2)::before { content: var(--charm-2, "♡"); }
+.ambient-charms > span:nth-child(4n + 3)::before { content: var(--charm-3, "✦"); }
+.ambient-charms > span:nth-child(4n + 4)::before { content: var(--charm-4, "❀"); }
+
+/* Each mood has its own weather. */
+:root[data-feeling="happy"] .ambient-charms { --dur: 18s; --sway: 5s; --charm-peak: 0.6; }
+:root[data-feeling="happy"] .ambient-charms > span { animation-name: charm-fall, charm-sway-wide; }
+:root[data-feeling="content"] .ambient-charms { --dur: 24s; --sway: 8s; --charm-peak: 0.5; }
+:root[data-feeling="content"] .ambient-charms > span { font-size: 22px; }
+:root[data-feeling="excited"] .ambient-charms { --dur: 12s; --sway: 3s; --charm-peak: 0.75; }
+:root[data-feeling="excited"] .ambient-charms > span {
+  animation-name: charm-fall, charm-spin;
+  animation-timing-function: linear, linear;
+  animation-direction: normal, normal;
+}
+:root[data-feeling="sad"] .ambient-charms { --dur: 8s; --charm-peak: 0.55; }
+:root[data-feeling="sad"] .ambient-charms > span { animation-name: charm-fall, none; }
+:root[data-feeling="sad"] .ambient-charms > span:not(:nth-child(4n + 2))::before {
+  width: 8px;
+  height: 17px;
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  background: currentColor;
+  rotate: 10deg;
+}
+:root[data-feeling="angry"] .ambient-charms > span,
+:root[data-feeling="anxious"] .ambient-charms > span {
+  top: auto;
+  bottom: -40px;
+}
+:root[data-feeling="angry"] .ambient-charms { --dur: 11s; --sway: 1.6s; --charm-peak: 0.75; }
+:root[data-feeling="angry"] .ambient-charms > span { font-size: 20px; animation-name: charm-rise, charm-flicker; }
+:root[data-feeling="anxious"] .ambient-charms { --dur: 18s; --sway: 4.5s; --charm-peak: 0.55; }
+:root[data-feeling="anxious"] .ambient-charms > span { font-size: 26px; animation-name: charm-rise, charm-wobble; }
+:root[data-feeling="overwhelmed"] .ambient-charms { --dur: 26s; --sway: 6s; --charm-peak: 0.32; }
+:root[data-feeling="overwhelmed"] .ambient-charms > span {
+  font-size: 34px;
+  animation-name: charm-fall, charm-breathe;
+  /* Soft lights without a filter: the glyph is only its own blurred shadow, painted once. */
+  color: transparent;
+  text-shadow: 0 0 7px var(--charm-color, #997ca4);
+}
+/* Less to take in: only a few soft lights. */
+:root[data-feeling="overwhelmed"] .ambient-charms > span:nth-child(odd) {
+  display: none;
+}
+:root[data-feeling="playful"] .ambient-charms { --dur: 14s; --sway: 1.3s; --charm-peak: 0.7; }
+:root[data-feeling="playful"] .ambient-charms > span {
+  animation-name: charm-fall, charm-hop;
+  animation-direction: normal, normal;
+}
+
+/* Travel: an even speed all the way, fading in at the top and out at the bottom. */
+@keyframes charm-fall {
+  0% { translate: 0 0; opacity: 0; }
+  10%, 86% { opacity: 1; }
+  100% { translate: 0 108vh; opacity: 0; }
+}
+@keyframes charm-rise {
+  0% { translate: 0 0; opacity: 0; }
+  12%, 84% { opacity: 1; }
+  100% { translate: 0 -108vh; opacity: 0; }
+}
+/* Sway: a soft side-to-side, played back and forth. */
+@keyframes charm-sway {
+  from { transform: translateX(calc(-16px * var(--a, 1))) rotate(calc(-14deg * var(--a, 1))); }
+  to { transform: translateX(calc(16px * var(--a, 1))) rotate(calc(14deg * var(--a, 1))); }
+}
+@keyframes charm-sway-wide {
+  from { transform: translateX(calc(-26px * var(--a, 1))) rotate(calc(-24deg * var(--a, 1))); }
+  to { transform: translateX(calc(26px * var(--a, 1))) rotate(calc(22deg * var(--a, 1))); }
+}
+@keyframes charm-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes charm-flicker {
+  from { transform: translateX(-8px) scale(0.75); }
+  to { transform: translateX(8px) scale(1.05); }
+}
+@keyframes charm-wobble {
+  from { transform: translateX(-12px) scale(0.92); }
+  to { transform: translateX(12px) scale(1.08); }
+}
+@keyframes charm-breathe {
+  from { transform: scale(0.9); }
+  to { transform: scale(1.15); }
+}
+@keyframes charm-hop {
+  0%, 100% { transform: translateY(0) scale(1.08, 0.92); }
+  50% { transform: translateY(-14px) scale(0.94, 1.06); }
+}
+
+/* In the app the charms fall above everything: over the cards, the header, the tab bar,
+   the characters, sheets and dialogs. PlayfulWorld.jsx puts the layer straight in <body> and in the
+   top layer as a manual popover; here it loses the popover's own look and stays displayed while it
+   steps back on top, so the falls never restart. Never a tap: pointer-events none, as always.
+   Smooth: still seven small layers, each moved by transform and opacity only, and nothing paints
+   above them, so nothing else has to become a layer because of them (behind the page, every card
+   they slid under had to). A little softer on top of text. */
+html.app-shell .ambient-charms {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+html.app-shell .ambient-charms[popover] {
+  display: block;
+}
+html.app-shell .ambient-charms::backdrop {
+  display: none;
+}
+html.app-shell .ambient-charms > span::before {
+  opacity: calc(min(var(--charm-peak, 0.34), 0.62) * var(--o, 1));
+}
+/* The chat has its own wallpaper and a game its own world: the charms wait where they are (paused,
+   not removed), so leaving doesn't restart them. */
+html.app-shell body[data-tab="chat"] .ambient-charms,
+html.app-shell.game-sheet-open .ambient-charms {
+  visibility: hidden;
+}
+html.app-shell body[data-tab="chat"] .ambient-charms > span,
+html.app-shell.game-sheet-open .ambient-charms > span {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-charms,
+  html.app-shell .ambient-charms[popover] {
+    display: none;
+  }
+}
+.motion-toggle {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 11px;
+  color: #795589;
+}
+.motion-toggle > span:first-child {
+  font: 24px Georgia;
+  animation: charm-glint 3s ease-in-out infinite;
+}
+.motion-toggle:disabled {
+  opacity: 0.6;
+}
+@keyframes charm-glint {
+  0%,
+  100% {
+    transform: scale(0.8) rotate(-12deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.1) rotate(12deg);
+    opacity: 1;
+  }
+}
+.birthday-ribbon {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background: #735180;
+  color: #fff7fb;
+  border-block: 1px dashed #e2c1db;
+  outline: 3px solid #735180;
+  margin: 3px 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+.birthday-ribbon__track {
+  display: flex;
+  width: max-content;
+  animation: ribbon-travel 42s linear infinite;
+}
+.birthday-ribbon__track > span {
+  display: flex;
+  flex-shrink: 0;
+}
+.birthday-ribbon__track > span > span {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  white-space: nowrap;
+  padding-right: 22px;
+}
+.birthday-ribbon b {
+  color: #debada;
+  font-weight: 400;
+}
+.birthday-ribbon__wish {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.birthday-ribbon .birthday-ribbon__charm {
+  display: inline-block;
+  font: 16px/1 Georgia, serif;
+  color: #f4e3ac;
+  text-shadow: 0 0 6px #fce0f766;
+  transform-origin: 50% 65%;
+  animation: ribbon-charm-dance 2.8s ease-in-out infinite;
+}
+.birthday-ribbon .birthday-ribbon__charm--heart {
+  color: #ffc2df;
+}
+.birthday-ribbon__charm:nth-child(2) {
+  animation-delay: -0.7s;
+}
+.birthday-ribbon__charm:nth-child(4) {
+  animation-delay: -1.4s;
+}
+.birthday-ribbon__charm:nth-child(5) {
+  animation-delay: -2.1s;
+}
+@keyframes ribbon-charm-dance {
+  0%,
+  100% {
+    transform: translate(-1px, 2px) rotate(-14deg) scale(0.9);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate(1px, -3px) rotate(14deg) scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes ribbon-travel {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ribbon-bow {
+  width: 76px;
+  height: 58px;
+  filter: drop-shadow(0 3px 1px #49365313);
+  transform-origin: 50% 40%;
+  animation: bow-sway 5s ease-in-out infinite;
+}
+@keyframes bow-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+.mascot-buddy {
+  position: relative;
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  isolation: isolate;
+}
+.mascot-buddy .mascot {
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.mascot-buddy .mascot:hover {
+  filter: drop-shadow(0 0 8px #fff9fd);
+}
+.mascot-buddy .mascot__svg {
+  filter: drop-shadow(3px 0 0 white) drop-shadow(-3px 0 0 white)
+    drop-shadow(0 3px 0 white) drop-shadow(0 -3px 0 white)
+    drop-shadow(0 5px 6px #49365322);
+}
+.mascot__iris-gaze {
+  transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px));
+  transition: transform 0.28s cubic-bezier(.22, .72, .2, 1);
+}
+.buddy-bubble {
+  position: relative;
+  background: #fffafb;
+  padding: 12px 15px;
+  border: 1px solid #c49ebb;
+  border-radius: 18px 18px 18px 3px;
+  font: 22px/1.03 var(--font-hand);
+  text-align: center;
+  width: 210px;
+  margin-bottom: 8px;
+  box-shadow: 3px 3px 0 #d2b9d45c;
+}
+.buddy-bubble::after {
+  content: "";
+  position: absolute;
+  height: 12px;
+  width: 12px;
+  background: inherit;
+  border-bottom: 1px solid #c49ebb;
+  border-right: 1px solid #c49ebb;
+  bottom: -7px;
+  left: 52%;
+  rotate: 45deg;
+}
+.buddy-name {
+  display: block;
+  font: 9px var(--font-pixel);
+  color: #785c85;
+  text-align: center;
+  margin-top: 3px;
+}
+.mascot-buddy--compact {
+  width: 140px;
+}
+.mascot-buddy--compact .buddy-bubble {
+  width: 175px;
+  font-size: 19px;
+  padding: 10px;
+}
+.lilac-scene main,
+.world-footer,
+.public-footer {
+  position: relative;
+  z-index: 1;
+}
+[data-in-view="no"] *,
+[data-in-view="no"]::before,
+[data-in-view="no"]::after {
+  animation-play-state: paused !important;
+}
+/* The app in the background: everything holds still where it is and carries on when partner A is back. */
+html[data-little-motion="hidden"] *,
+html[data-little-motion="hidden"] *::before,
+html[data-little-motion="hidden"] *::after {
+  animation-play-state: paused !important;
+}
+html[data-little-motion="off"] *,
+html[data-little-motion="off"] *::before,
+html[data-little-motion="off"] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-little-motion="off"] .ambient-charms,
+html.app-shell[data-little-motion="off"] .ambient-charms[popover] {
+  display: none;
+}
+html[data-little-motion="off"] .birthday-ribbon__track {
+  transform: none;
+}
+@media (max-width: 650px) {
+  .motion-toggle {
+    font-size: 10px;
+    gap: 2px;
+  }
+  .motion-toggle > span:first-child {
+    font-size: 20px;
+  }
+  .birthday-ribbon {
+    height: 30px;
+    font-size: 10px;
+  }
+  .ambient-charms > span {
+    font-size: 18px;
+  }
+  /* Sixteen flakes on a phone. */
+  .ambient-charms > span:nth-child(n + 17) {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  :root[data-feeling] .ambient-charms > span {
+    font-size: 18px;
+  }
+  :root[data-feeling="overwhelmed"] .ambient-charms > span {
+    font-size: 26px;
+  }
+}

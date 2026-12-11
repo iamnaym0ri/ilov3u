@@ -1,0 +1,35 @@
+{
+  "about": "Copy removed from this repository and its history, caught by hash so its words never come back here. Each hash is the SHA-256 of the salt followed by one run of `window` words (lower-case letters and digits, joined by single spaces); quick is a 32-bit rolling checksum of the same runs that only lets the scan skip runs that cannot match. Add an entry with: node scripts/check-leaks.mjs --hash-phrase <a file outside the repository>.",
+  "salt": "ilov3u/leak-hash/v1\n",
+  "window": 6,
+  "entries": [
+    {
+      "label": "<copy-1>",
+      "reason": "A personal birthday wish from the source app that reached the home pinboard in phase 0 and was purged from every commit in phase 5c.",
+      "hashes": [
+        "5c8ee0909eb08ac27490ba54e22c4edff2ef7049b455678da957a3c61aaa3ef7",
+        "95e7f8fceaf489ada0f77abfdff80f4e6b805cc01cf38845f585e20615a81012",
+        "da5b6d508a3eb4a4fd6388ea953ef819b01e16497c7fbd988aad42891aa2b91a",
+        "aae315ad741d0329f56bd5893a5be608b468181bfb7961ba722d20f07165377b",
+        "8c9f3f38bd361865b0ad736c912383bff29df299375e839a5bf0766408bdd965",
+        "6a2444f030414526871d221b2df702eb79ebf346ed868f58365e7e9e9f114a04",
+        "6b48d8184d2f0047be235b0f11d33e9affcc2df5763b2091c61fef2d02fb7a5a",
+        "52ed828159a278e1590b574644b7d4d7cb70ab8679c5984eb5722bbff9ee3e11",
+        "ea0062edc92e7c13c9129966b1eb3a0a8c8b3cf0b05d9bde2ded4488e834cb73",
+        "e023c23caea63bbb6c080fc3f4203bde373e4eb3e59e3e8131bb5c0ed7b43787"
+      ],
+      "quick": [
+        "f8f68529",
+        "f2b82865",
+        "decd9b43",
+        "ea526fb3",
+        "5080f3f7",
+        "0d89d71d",
+        "2f7d2095",
+        "393dd114",
+        "ffe1540b",
+        "b4571a62"
+      ]
+    }
+  ]
+}

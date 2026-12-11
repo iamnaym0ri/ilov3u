@@ -1,0 +1,259 @@
+/* The in-place edit controls (shared/edit/EditPencil.jsx), the same for both people: lilac, hand-drawn, quiet, always
+   44 pt to tap. Colours follow this person's look and mood through the --theme-* tokens. */
+
+.edit-pencil__icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edit-pencil {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 11px 3px 9px;
+  border: 1px dashed color-mix(in srgb, var(--theme-accent, #785383) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 86%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 700 16px/1 var(--font-hand, cursive);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+/* The visible pill stays small; the finger gets a full 44 pt. */
+.edit-pencil::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+.edit-pencil:active { transform: scale(0.95); background: var(--theme-soft, #e4d5ec); }
+.edit-pencil:focus-visible { outline: 2px solid var(--theme-accent, #785383); outline-offset: 2px; }
+.edit-pencil__label { white-space: nowrap; padding-top: 1px; }
+.edit-pencil--compact { width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; }
+
+/* ---------- the sheet ---------- */
+
+.edit-sheet {
+  --sheet-shade: 1;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--sheet-top, 0px);
+  height: var(--sheet-height, 100%);
+  z-index: 2147483000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.edit-sheet::before {
+  content: "";
+  position: fixed;
+  inset: -50vh 0;
+  background: rgb(40 18 52 / 0.34);
+  opacity: var(--sheet-shade);
+  animation: edit-sheet-shade-in 260ms ease-out both;
+  pointer-events: none;
+}
+.edit-sheet.is-leaving::before { animation: edit-sheet-shade-out 220ms ease-in both; }
+
+.edit-sheet__panel {
+  position: relative;
+  width: min(100%, 560px);
+  max-height: calc(100% - max(env(safe-area-inset-top), 12px) - 10px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px 18px 0 0;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent), 0 -14px 40px rgb(48 18 98 / 0.18);
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--theme-ink, #54385f);
+  outline: none;
+  touch-action: auto;
+  will-change: transform;
+  animation: edit-sheet-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edit-sheet__panel.is-dragging { transition: none; }
+.edit-sheet__panel.is-flung { transition: transform 220ms cubic-bezier(0.3, 0.7, 0.4, 1); }
+.edit-sheet.is-leaving .edit-sheet__panel { animation: edit-sheet-sink 240ms cubic-bezier(0.4, 0, 0.9, 0.6) both; }
+.edit-sheet.is-leaving.is-dismissed .edit-sheet__panel { animation: none; }
+/* With the keyboard up the sheet sits on top of it, so the home-indicator gap goes. */
+.edit-sheet--keyboard .edit-sheet__panel { padding-bottom: 0; }
+
+.edit-sheet__grab-zone { flex: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.edit-sheet__grab-zone button { cursor: pointer; }
+.edit-sheet__grabber {
+  width: 38px;
+  height: 5px;
+  margin: 7px auto 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--theme-muted, #7a6583) 38%, transparent);
+}
+.edit-sheet__head {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) minmax(0, auto) minmax(72px, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 8px;
+  border-bottom: 1px dashed var(--theme-line, #d5bedf);
+}
+.edit-sheet__titles { min-width: 0; text-align: center; }
+.edit-sheet__titles h2 {
+  margin: 0;
+  font: 700 21px/1.1 var(--font-hand, cursive);
+  color: var(--theme-ink, #54385f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-sheet__titles p { margin: 2px 0 0; font: 12px/1.3 var(--font-ui); color: var(--theme-muted, #7a6583); }
+.edit-sheet__cancel,
+.edit-sheet__save {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font: 500 16px/1 var(--font-ui);
+  color: var(--theme-accent, #785383);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.edit-sheet__cancel { justify-self: start; }
+.edit-sheet__save { justify-self: end; font-weight: 800; }
+.edit-sheet__cancel:active,
+.edit-sheet__save:active { opacity: 0.55; }
+.edit-sheet__save:disabled,
+.edit-sheet__cancel:disabled { opacity: 0.4; cursor: default; }
+.edit-sheet__saving { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.edit-sheet__saving::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: edit-sheet-spin 700ms linear infinite;
+}
+
+.edit-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 20px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  touch-action: pan-y;
+}
+.edit-sheet__error {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px 12px;
+  border-top: 1px dashed var(--theme-line, #d5bedf);
+  color: #a3265f;
+  font: 600 14px/1.35 var(--font-ui);
+}
+.edit-sheet__delete {
+  justify-self: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: #b0275f;
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+/* "Throw away what you changed?" / "Are you sure?" — a small card over the sheet's foot. */
+.edit-sheet__ask {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  padding: 14px 14px 12px;
+  border-radius: 16px;
+  border: 1px dashed var(--theme-line, #d5bedf);
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 10px 30px rgb(48 18 98 / 0.22);
+  animation: edit-sheet-ask 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.edit-sheet--keyboard .edit-sheet__ask { bottom: 12px; }
+.edit-sheet__ask p { margin: 0 0 10px; text-align: center; font: 700 19px/1.2 var(--font-hand, cursive); color: var(--theme-ink, #54385f); }
+.edit-sheet__ask div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.edit-sheet__ask button {
+  min-height: 44px;
+  border-radius: 12px;
+  font: 700 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.edit-sheet__ask-keep { border: 1px solid var(--theme-line, #d5bedf); background: var(--theme-soft, #e4d5ec); color: var(--theme-ink, #54385f); }
+.edit-sheet__ask-go { border: 0; background: #b0275f; color: #fff; }
+
+/* ---------- fields inside a sheet (EditField) ---------- */
+
+.edit-field { display: grid; gap: 6px; min-width: 0; }
+.edit-field__label { font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--theme-muted, #7a6583); padding-left: 4px; }
+.edit-field__hint { font: 12.5px/1.4 var(--font-ui); color: var(--theme-muted, #7a6583); padding-left: 4px; }
+.edit-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.edit-field textarea,
+.edit-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--theme-line, #d5bedf);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--theme-ink, #54385f);
+  /* 16px or more: iOS doesn't zoom in on a field it focuses. */
+  font: 16px/1.4 var(--font-ui);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.edit-field textarea { min-height: 96px; resize: vertical; }
+.edit-field input:focus,
+.edit-field textarea:focus,
+.edit-field select:focus {
+  outline: none;
+  border-color: var(--theme-accent, #785383);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent, #785383) 18%, transparent);
+}
+
+html.edit-sheet-open,
+html.edit-sheet-open body { overflow: hidden; }
+
+@keyframes edit-sheet-shade-in { from { opacity: 0; } }
+@keyframes edit-sheet-shade-out { to { opacity: 0; } }
+@keyframes edit-sheet-rise { from { transform: translate3d(0, 100%, 0); } }
+@keyframes edit-sheet-sink { to { transform: translate3d(0, 100%, 0); } }
+@keyframes edit-sheet-ask { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes edit-sheet-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-sheet__panel,
+  .edit-sheet.is-leaving .edit-sheet__panel { animation: edit-sheet-fade 160ms ease both; transition: none; }
+  .edit-sheet.is-leaving .edit-sheet__panel { animation-direction: reverse; }
+  .edit-sheet__ask { animation: none; }
+  .edit-pencil { transition: none; }
+}
+@keyframes edit-sheet-fade { from { opacity: 0; } }
+
+/* A birthday's month and day side by side (BirthdayFields.jsx). */
+.birthday-fields { display: flex; gap: 8px; }
+.birthday-fields select { flex: 1; min-width: 0; }

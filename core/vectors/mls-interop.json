@@ -1,0 +1,40 @@
+{
+  "description": "The IETF MLS working group's interoperability test vectors, pinned here and never committed: core/scripts/mls-vectors.mjs fetches them at test time from this commit, checks each file's sha256 and keeps them in a git-ignored cache (core/target/mls-vectors/<commit>/); offline, core/scripts/mls-interop.sh skips with a message. It runs their cipher_suite 1 cases (MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519, the suite ilov3u uses) through the pinned OpenMLS's own KAT runners. Test data only: never in a build.",
+  "repository": "https://github.com/mlswg/mls-implementations",
+  "commit": "66e31c515528f7e69c4ad440fcedb733f4b0bf33",
+  "path": "test-vectors",
+  "url": "https://raw.githubusercontent.com/mlswg/mls-implementations/{commit}/test-vectors/{file}",
+  "licence": "No licence file in the upstream repository; IETF working-group interop data, contributed under the IETF Note Well (BCP 78/79). Fetched for tests only; never committed or shipped.",
+  "files": {
+    "crypto-basics.json": {
+      "sha256": "17cfcf89af9f51d0f2aa7af77f6f9ec99376a039214b6d42a6f11646b83e8c29",
+      "git_blob": "b405b3a5d65ef92eb14922badefec4102675d829",
+      "cases": 7,
+      "suite_0x0001_cases": 1
+    },
+    "key-schedule.json": {
+      "sha256": "05aa9a68bd2538ace72d8c53375984cc728ef62220ebf314df675708546d97a7",
+      "git_blob": "0e52718e6dde1470f3bc4e6f8e6cc0ead572240c",
+      "cases": 7,
+      "suite_0x0001_cases": 1
+    },
+    "secret-tree.json": {
+      "sha256": "08f92e6272452e2c832e32d38e16cf0c4aa28967e47d3842c60bc354c6b67a94",
+      "git_blob": "0d4c5eec383b8bca788cf173874a4b495fd51f6b",
+      "cases": 21,
+      "suite_0x0001_cases": 3
+    },
+    "message-protection.json": {
+      "sha256": "f7c1ae62ce63c3003e526d539c99f2b1444f65ee0a487d3a5667d46867526c45",
+      "git_blob": "5cb6f7ea430eb735115ff071079250a51bcbf119",
+      "cases": 7,
+      "suite_0x0001_cases": 1
+    },
+    "welcome.json": {
+      "sha256": "06be9d5c99817ef2545e4b15b8e73fd9b604685a8e55b59ca168eda98e236502",
+      "git_blob": "994fbc64da26da2e66175d06be1f6650445452b1",
+      "cases": 7,
+      "suite_0x0001_cases": 1
+    }
+  }
+}

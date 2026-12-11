@@ -1,0 +1,43 @@
+// The report screen's names for the items a person can pick (src/lib/reportItems.js). A photo
+// message with no words is "a photo or video": the core hands its files over as `files` (phase 6a:
+// the screen read `media`, so the photo showed as its kind, "chat", and the two-simulator run
+// couldn't pick it).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import { reportItemLabel, reportSummary } from "../src/lib/reportItems.js";
+
+test("A photo message without words is 'a photo or video'; words, names and kinds come through", () => {
+  const photo = { kind: "chat", body: {}, files: [{ role: "full" }, { role: "thumb" }] };
+  assert.equal(reportItemLabel(photo), "a photo or video");
+  assert.equal(reportItemLabel({ kind: "chat", body: { text: "hi ♡" }, files: [{ role: "full" }] }), "hi ♡");
+  assert.equal(reportItemLabel({ kind: "letter", body: { body: "x".repeat(100) }, files: [] }), "x".repeat(80));
+  assert.equal(reportItemLabel({ kind: "profile", body: { name: "Sam" }, files: [] }), "Sam");
+  assert.equal(reportItemLabel({ kind: "chat", body: {}, files: [] }), "chat");
+  assert.equal(reportItemLabel({ body: null }), "an item");
+});
+
+test("The report screen lists what's sent: the reporter first, then who, why, the items and the note (phase 6b)", async () => {
+  const lines = reportSummary({ reasonLabel: "Threats", picked: 2, note: " see these ", myName: "Ari", partnerName: "Sam" });
+  assert.equal(lines.length, 5);
+  assert.match(lines[0], /^you, as the person reporting \(Ari\): your account goes with it$/);
+  assert.match(lines[1], /Sam’s account/);
+  assert.equal(lines[2], "what happened: Threats");
+  assert.match(lines[3], /^2 picked items, each with its key; photos and videos sealed again/);
+  assert.equal(lines[4], "your note");
+  const none = reportSummary({});
+  assert.match(none[0], /^you, as the person reporting: your account/);
+  assert.match(none[1], /your partner’s account/);
+  assert.equal(none[2], "what happened: pick one above");
+  assert.equal(none[3], "no messages, photos or letters picked");
+  assert.equal(none.length, 4, "no note, no line for it");
+
+  const screen = await readFile(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
+  const report = screen.slice(screen.indexOf("export function ReportScreen"), screen.indexOf("// ---------- Your data"));
+  assert.match(report, /<Group title="what’s sent" note="Nothing goes until you tap send, and each report is sent on its own\.">/);
+  assert.match(report, /reportSummary\(\{ reasonLabel:/);
+  // One deliberate tap: the send row does nothing until a reason is picked, and nothing sends by itself.
+  assert.match(report, /onClick=\{busy \|\| !reason \|\| !coreAvailable\(\) \? undefined : send\}/);
+  assert.equal((report.match(/(?<!function )\bsend\(\)/g) ?? []).length, 0, "send() is only ever the row's tap");
+  assert.match(report, /useState\(\(\) => new Set\(\)\)/, "nothing pre-picked");
+});

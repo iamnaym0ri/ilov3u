@@ -1,0 +1,162 @@
+import Foundation
+import Ilov3uKit
+import UserNotifications
+import WidgetKit
+
+/// ilov3u's Notification Service Extension.
+///
+/// **Content pushes** (ENCRYPTION.md §6; they carry `ilov3u`: the space and item ids, the MLS
+/// messages and a small sealed item when they fit) arrive as "something new ♡" and are opened here
+/// by the core (`CoreHost.handlePush`, Shared/Core.swift): it processes the messages, opens the item
+/// (one fetch at most when the push couldn't carry it), and says how the notification reads. The
+/// result is saved for the app and the widgets, which reload. With locked notifications on, or on
+/// any failure (a busy store, no key, no network, out of time), the neutral words stay and the app
+/// catches up when opened.
+///
+/// Little notes, letters and jar notes are content pushes too (phase 4a): the core words them,
+/// and they arrive with a drawn envelope or the jar (bundled here, nothing downloaded), so they look
+/// special next to an ordinary chat message. With locked notifications on, a note, letter, jar note
+/// or signal keeps the neutral words and gets the LOCKED category: its card asks for Face ID first.
+///
+/// The chat is on the core too (phase 5a): a message, a named signal or one of the seven arrives
+/// the same way, worded by the core. A plain photo (never a spoiler or one to see once) gets its
+/// thumbnail, and only its thumbnail (`CoreHost.pushThumbnail`); with the chat lock's hidden
+/// previews on, a chat message keeps the neutral words. The icon's badge is this phone's own count
+/// (`badge(day:)`: unread messages, unopened notes and letters, the jar's new notes). The older
+/// chat's pushes, opened here with a passphrase keyring, are gone.
+final class NotificationService: UNNotificationServiceExtension {
+    private var contentHandler: ((UNNotificationContent) -> Void)?
+    private var best: UNNotificationContent?
+
+    override func didReceive(_ request: UNNotificationRequest,
+                             withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
+        self.contentHandler = contentHandler
+        best = request.content
+
+        guard let content = request.content.mutableCopy() as? UNMutableNotificationContent else {
+            return deliver(request.content)
+        }
+
+        if content.userInfo["ilov3u"] != nil {
+            // Off this thread, so serviceExtensionTimeWillExpire can still hand over the neutral words.
+            let info = content.userInfo
+            DispatchQueue.global(qos: .userInitiated).async { [self] in
+                Self.present(Self.openContentPush(info), in: content)
+                DispatchQueue.main.async { self.deliver(content) }
+            }
+            return
+        }
+
+        deliver(content)
+    }
+
+    /// What the extension makes of a content push: the core's work, the icon's badge from this
+    /// phone's own counts, and a chat photo's thumbnail.
+    struct Opened {
+        let handled: CoreHost.PushHandled
+        var badge: UInt32?
+        var thumbnail: URL?
+    }
+
+    /// The core's work for a content push, in budget (20 s of the extension's 30), or nil.
+    static func openContentPush(_ info: [AnyHashable: Any]) -> Opened? {
+        var plain: [String: Any] = [:]
+        for (key, value) in info { if let key = key as? String { plain[key] = value } }
+        guard let host = RustCore.extensionHost(),
+              let payload = try? JSONSerialization.data(withJSONObject: plain) else { return nil }
+        let handled = host.handlePush(payload, budget: 20)
+        RustCore.recordPush(handled)
+        WidgetCenter.shared.reloadAllTimelines()
+        var opened = Opened(handled: handled)
+        guard let outcome = handled.outcome, outcome.opened else { return opened }
+        opened.badge = try? host.core.badge(day: RustCore.today())
+        // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
+        if outcome.picture == "thumb", !outcome.locked, !ChatPreviews.hidden, let itemId = outcome.itemId {
+            opened.thumbnail = host.pushThumbnail(itemId: itemId, timeout: max(1, 20 - handled.seconds))
+        }
+        return opened
+    }
+
+    /// The kinds a card opens (NotificationContent): with locked notifications, their LOCKED card.
+    static let cardKinds: Set<String> = ["note", "letter", "jar", "signal"]
+
+    /// Where a tap on the notification opens the app (src/lib/native.js reads `navigate`).
+    static func navigate(kind: String?, itemId: String?) -> String {
+        switch kind {
+        case "chat", "signal": return "/world/chat"
+        case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
+        default: return "/world"
+        }
+    }
+
+    /// The core's words, sound, buttons, thread and picture on the notification; unchanged (the
+    /// neutral words) when it didn't open. Locked: the neutral words stay, and a card's kinds get
+    /// the LOCKED category (a neutral card that asks for Face ID before it shows anything). A chat
+    /// message with the chat lock's hidden previews keeps the neutral words too.
+    static func present(_ opened: Opened?, in content: UNMutableNotificationContent) {
+        guard let opened, let outcome = opened.handled.outcome, outcome.opened else { return }
+        if let badge = opened.badge { content.badge = NSNumber(value: badge) }
+        let hidden = outcome.kind == "chat" && ChatPreviews.hidden
+        if outcome.locked || hidden {
+            var info = content.userInfo
+            info["itemId"] = outcome.itemId
+            info["core"] = true
+            info["locked"] = true
+            if let kind = outcome.kind, cardKinds.contains(kind) {
+                content.categoryIdentifier = "LOCKED"
+            }
+            if let kind = outcome.kind { info["navigate"] = navigate(kind: kind, itemId: outcome.itemId) }
+            if hidden, let thread = outcome.thread { content.threadIdentifier = thread }
+            content.userInfo = info
+            return
+        }
+        if let title = outcome.title { content.title = title }
+        content.body = outcome.body
+        if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
+        if let category = outcome.category { content.categoryIdentifier = category }
+        if let thread = outcome.thread { content.threadIdentifier = thread }
+        // What the app's handlers read (Notifications.swift): which item, which kind, which signal.
+        var info = content.userInfo
+        info["itemId"] = outcome.itemId
+        info["kind"] = outcome.kind == "signal" ? "tap" : outcome.kind
+        if outcome.kind == "signal", let category = outcome.category {
+            info["tap"] = category == "TAP" ? "thinking" : category.replacingOccurrences(of: "TAP_", with: "").lowercased()
+        }
+        info["core"] = true
+        info["navigate"] = navigate(kind: outcome.kind, itemId: outcome.itemId)
+        content.userInfo = info
+        if outcome.picture == "thumb" {
+            if let thumbnail = opened.thumbnail, let attachment = try? UNNotificationAttachment(
+                identifier: "thumb", url: thumbnail, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]) {
+                content.attachments = [attachment]
+            }
+        } else if let picture = outcome.picture, let attachment = attachment(named: picture) {
+            content.attachments = [attachment]
+        }
+        if outcome.kind == "letter" || outcome.kind == "note" { content.relevanceScore = 1.0 }
+    }
+
+    override func serviceExtensionTimeWillExpire() {
+        if let best { deliver(best) }
+    }
+
+    private func deliver(_ content: UNNotificationContent) {
+        guard let handler = contentHandler else { return }
+        contentHandler = nil
+        handler(content)
+    }
+
+    /// A temporary copy of a bundled picture (the system moves attachment files into its own store,
+    /// and an extension's bundle is read-only).
+    private static func attachment(named name: String) -> UNNotificationAttachment? {
+        guard let source = Bundle.main.url(forResource: name, withExtension: "png") else { return nil }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).png")
+        do {
+            try FileManager.default.copyItem(at: source, to: copy)
+            return try UNNotificationAttachment(identifier: name, url: copy,
+                                                options: [UNNotificationAttachmentOptionsTypeHintKey: "public.png"])
+        } catch {
+            return nil
+        }
+    }
+}

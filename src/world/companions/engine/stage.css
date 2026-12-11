@@ -1,0 +1,412 @@
+/* The companion stage (README.md). One fixed layer over home that never takes a tap itself: only
+   the characters' bodies are touchable. Above the page, below home's top bars and the tab bar, so a
+   sheet or the tab bar always covers them. Everything that moves is a transform set by actor.js. */
+.cs-stage {
+  position: fixed;
+  inset: 0;
+  /* Above every page's own layers (the chat is a fixed layer at 100), below the top bar (110), the
+     tab bar (130) and every sheet, pop-up and viewer (far above; engine/cover.js hides the stage
+     while one is open anyway). */
+  z-index: 105;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style;
+  animation: cs-fade-in 220ms ease-out backwards;
+}
+.cs-stage[hidden],
+.cs-stage[data-cramped] {
+  display: none;
+}
+/* Stepped aside (nowhere clear of what partner A is reading): faded out, then out of the way entirely;
+   back with a fade. Off at once while a new page arrives, or when something it must never cover
+   came under it (README.md, "Every page"). */
+.cs-stage {
+  transition: opacity 240ms ease-out;
+}
+.cs-stage[data-aside] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms ease-in, visibility 0s linear 220ms;
+}
+.cs-stage[data-aside="now"] {
+  transition: none;
+}
+.cs-stage[data-aside] * {
+  pointer-events: none !important;
+}
+
+.cs-actor,
+.cs-tile,
+.cs-bubble,
+.cs-level-guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.cs-actor {
+  z-index: 2;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.cs-actor[data-role="visitor"] {
+  z-index: 3;
+}
+.cs-sway,
+.cs-squash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+/* Squash, stretch and the turn are scaled about the feet. */
+.cs-squash {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cs-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.cs-body > * {
+  width: 100%;
+  height: 100%;
+}
+/* The live drawing (ghost.js, README.md "Transitions"). Parts on their way out are put back where
+   they were for a moment and fade: still (no animations or transitions of their own, which would
+   restart as they went back in), never taking a touch. */
+.cs-pose > * {
+  width: 100%;
+  height: 100%;
+}
+.cs-pose :is([data-cs-leaving], [data-cs-leaving] *) {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+/* A prop or mark a Body marks with data-cs-pop pops into its hand rather than blinking in. */
+.cs-pose [data-cs-pop] {
+  transform-box: fill-box;
+  transform-origin: var(--cs-pop-origin, 50% 80%);
+  animation: cs-pop-in 300ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes cs-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.cs-stage:not([data-lively]) .cs-pose [data-cs-pop] {
+  animation: cs-fade-in 160ms ease-out both;
+}
+.cs-body:focus-visible {
+  outline: 2px dashed var(--theme-accent, #9a6cba);
+  outline-offset: 2px;
+  border-radius: 24px;
+}
+.cs-actor[data-held] .cs-body {
+  cursor: grabbing;
+}
+
+/* --- Clouds ---------------------------------------------------------------------------------------
+   Tiles sit behind every body. With platformFx "engine" the engine puffs them in and out; the
+   Platform can add its own detail for each state on top (it gets `state`). */
+.cs-tile {
+  z-index: 1;
+  pointer-events: none;
+}
+.cs-tile > * {
+  transform-origin: 50% 20%;
+}
+.cs-tile--ride {
+  z-index: 0;
+}
+.cs-tile[data-fx="engine"][data-state="forming"] > * {
+  animation: cs-puff-in var(--cs-form, 260ms) cubic-bezier(0.2, 1.5, 0.45, 1) both;
+}
+.cs-tile[data-fx="engine"][data-state="fading"] > * {
+  animation: cs-puff-out var(--cs-fade, 520ms) ease-in both;
+}
+@keyframes cs-puff-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.5, 0.35);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cs-puff-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(1.14, 0.7);
+  }
+}
+.cs-stage:not([data-lively]) .cs-tile[data-fx="engine"][data-state="forming"] > * {
+  animation: cs-fade-in var(--cs-form, 260ms) ease-out both;
+}
+.cs-stage:not([data-lively]) .cs-tile[data-fx="engine"][data-state="fading"] > * {
+  animation: cs-fade-out var(--cs-fade, 520ms) ease-in both;
+}
+@keyframes cs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* --- Speech bubbles -------------------------------------------------------------------------------
+   actor.js keeps each bubble inside the band (clear of the top bars, the notch and the tab bar)
+   and sets which side the tail is on. Anything said to partner A is a solid bubble; thinking aloud is
+   lighter and dashed, as on the website. */
+.cs-bubble {
+  z-index: 4;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(64vw, 240px);
+  margin: 0;
+  padding: 8px 12px 9px;
+  border: 1px solid var(--theme-line, #ceb2d9);
+  border-radius: 15px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 4px 14px -4px rgb(73 54 83 / 0.22);
+  color: var(--theme-ink, #4b3557);
+  font: 14px/1.4 var(--font-hand, inherit);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  will-change: transform;
+  animation: cs-say 200ms ease-out both;
+}
+.cs-bubble[hidden] {
+  display: none;
+}
+/* Waiting for room (actor.js placeBubble): nowhere it could go is clear of titles, headings,
+   buttons and links yet. */
+.cs-bubble[data-held] {
+  visibility: hidden;
+}
+.cs-bubble::after {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: inherit;
+  border: inherit;
+  border-width: 0 1px 1px 0;
+  pointer-events: none;
+}
+.cs-bubble[data-place="above"]::after {
+  top: calc(100% - 5.5px);
+  left: calc(var(--tail, 50%) - 5.5px);
+  transform: rotate(45deg);
+}
+.cs-bubble[data-place="below"]::after {
+  top: -6px;
+  left: calc(var(--tail, 50%) - 5.5px);
+  transform: rotate(225deg);
+}
+.cs-bubble[data-place="right"]::after {
+  top: calc(var(--tail, 50%) - 5.5px);
+  left: -6px;
+  transform: rotate(135deg);
+}
+.cs-bubble[data-place="left"]::after {
+  top: calc(var(--tail, 50%) - 5.5px);
+  right: -6px;
+  transform: rotate(-45deg);
+}
+.cs-bubble[data-aside] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 90%, transparent);
+  color: color-mix(in srgb, var(--theme-ink, #4b3557) 82%, transparent);
+  font-style: italic;
+  box-shadow: none;
+}
+.cs-bubble[data-aside]::after {
+  display: none;
+}
+@keyframes cs-say {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.cs-stage:not([data-lively]) .cs-bubble {
+  animation: cs-fade-in 220ms ease-out backwards;
+}
+/* A line that has ended fades away (ActorView keeps it a moment for this) rather than vanishing. */
+.cs-bubble[data-leaving],
+.cs-stage:not([data-lively]) .cs-bubble[data-leaving] {
+  animation: cs-unsay 170ms ease-in both;
+}
+@keyframes cs-unsay {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* The lab's level guides. */
+.cs-level-guide {
+  height: 0;
+  border-top: 1.5px dashed color-mix(in srgb, var(--theme-accent, #9a6cba) 55%, transparent);
+}
+.cs-level-guide > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font: 600 10px/1 ui-monospace, monospace;
+  color: var(--theme-accent, #9a6cba);
+}
+
+/* --- The tap menu ---------------------------------------------------------------------------------
+   Two chips beside the character (its own action, and stay or wander). actor.js places it with a
+   transform, inside the band, and sets data-layout (column beside it, row under or over it) and
+   data-side (which way it grows in from). */
+.cs-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--theme-line, #ceb2d9) 80%, transparent);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 8px 22px -8px rgb(73 54 83 / 0.34);
+  pointer-events: auto;
+  will-change: transform;
+  animation: cs-menu-in 200ms cubic-bezier(0.2, 1.3, 0.45, 1) both;
+  transform-origin: 0 50%;
+}
+.cs-menu[data-layout="column"] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.cs-menu[data-layout="row"] {
+  flex-direction: row;
+  align-items: center;
+}
+.cs-menu[data-side="left"] {
+  transform-origin: 100% 50%;
+}
+.cs-menu[data-side="below"] {
+  transform-origin: 50% 0;
+}
+.cs-menu[data-side="above"] {
+  transform-origin: 50% 100%;
+}
+.cs-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 210px;
+  margin: 0;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--theme-line, #ceb2d9);
+  border-radius: 22px;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-ink, #4b3557);
+  font: 600 16px/1.1 var(--font-hand, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color 120ms ease, scale 120ms ease;
+}
+.cs-chip__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 18px;
+  line-height: 1;
+}
+.cs-chip__icon > svg {
+  width: 22px;
+  height: 22px;
+}
+.cs-chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-chip:active {
+  background: color-mix(in srgb, var(--theme-accent, #9a6cba) 16%, var(--theme-paper, #fff9fd));
+  scale: 0.96;
+}
+.cs-chip:focus-visible {
+  outline: 2px solid var(--theme-accent, #9a6cba);
+  outline-offset: 2px;
+}
+.cs-chip[data-chip="wander"] {
+  background: color-mix(in srgb, var(--theme-accent, #9a6cba) 10%, var(--theme-paper, #fff9fd));
+}
+@keyframes cs-menu-in {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.cs-stage:not([data-lively]) .cs-menu {
+  animation: cs-fade-in 160ms ease-out both;
+}
+.cs-stage:not([data-lively]) .cs-chip {
+  transition: none;
+}
+.cs-stage:not([data-lively]) .cs-chip:active {
+  scale: none;
+}

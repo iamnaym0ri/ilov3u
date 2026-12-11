@@ -1,0 +1,98 @@
+{
+  "scheme": "backup",
+  "description": "Wrapping an item key under the backup key. record = 0x01 || salt (32) || AES-256-GCM(item key) (48). HKDF-SHA256(ikm = backup key, salt = salt) gives enc_key (info 'ilov3u/backup/v1 key', 32) and nonce (info 'ilov3u/backup/v1 nonce', 12). The additional data is 'ilov3u/backup/v1' || item id (u16 BE length || UTF-8) || version (u32 BE).",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "salt": "015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc",
+      "item_id": "item-0000",
+      "version": 1,
+      "item_key": "15904de04f724f328f5d7494189ac4419ce9f5b5a82632f370962a6cc56dbf33",
+      "enc_key": "9b00b418ae1e7b1611c2559baee08373330a8aecaff35552caebfc4073f2e876",
+      "nonce": "c9ba3df139c6b27787234cd4",
+      "additional_data": "696c6f7633752f6261636b75702f763100096974656d2d3030303000000001",
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff"
+    },
+    {
+      "backup_key": "c2fb20b90304ba62d4b28c62faead1b7fe72f857ba52d6e02303f1fcf7235aa0",
+      "salt": "e83863358c1e3ca852377d28bd6dd3351674df4beda2aba168f5c343638ee4d4",
+      "item_id": "item-0001",
+      "version": 2,
+      "item_key": "393c0e0b68f77b6d1e3b7bcacf03b768ace0c3e8a842540ab9ff5618c799c0f0",
+      "enc_key": "da65febe0ebdcfb8524ea28767d97a86a1c43e7aa9b11138a481aba91858f03a",
+      "nonce": "e643c563de33093a1f2b2f1b",
+      "additional_data": "696c6f7633752f6261636b75702f763100096974656d2d3030303100000002",
+      "record": "01e83863358c1e3ca852377d28bd6dd3351674df4beda2aba168f5c343638ee4d44714e3478e6b560fa5a1a8b1d342a5230f45804db09471e0e62c559e2eb0440c98d9bfe39fb8fce366a2932d7f45325a"
+    },
+    {
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "salt": "33ed1bcfa78923fb186ec7ef76c382fe71f1b903f5f76c0cddc1e1c2ccd17240",
+      "item_id": "item-ñ-☕-0007",
+      "version": 4294967295,
+      "item_key": "15725f4dd1528aa457cd038051a73f65005edcf5cdb7dd464424a5be58a70bfe",
+      "enc_key": "368426fcbfbf289b9108acec6c1d445f098168b8b4b6c1d4ee85c35f49ee26ec",
+      "nonce": "af5d0f9a81a7f344d9973f67",
+      "additional_data": "696c6f7633752f6261636b75702f763100106974656d2dc3b12de298952d30303037ffffffff",
+      "record": "0133ed1bcfa78923fb186ec7ef76c382fe71f1b903f5f76c0cddc1e1c2ccd17240bfd86b9cc75d0b0415a76385c6a01c225778b3053d924335df72157cc36f7657c8d7a3b980559a32940ecf2ac570e6c5"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "another item id",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0002",
+      "version": 1,
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "another version",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0000",
+      "version": 2,
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "another backup key",
+      "backup_key": "17616daa8d1fcae2b74d41c80e6f918d2ae0114bdc19b9f395405bc5efd1909f",
+      "item_id": "item-0000",
+      "version": 1,
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "flipped ciphertext byte",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0000",
+      "version": 1,
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c8b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "flipped salt byte",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0000",
+      "version": 1,
+      "record": "01015b74b60d348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Decrypt"
+    },
+    {
+      "name": "unknown record version",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0000",
+      "version": 1,
+      "record": "02015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9ff",
+      "expect": "Format"
+    },
+    {
+      "name": "truncated",
+      "backup_key": "8c275b4168b69d3b18453188e6ee71ba251e56ab4cde47d40f5457907ea8fb52",
+      "item_id": "item-0000",
+      "version": 1,
+      "record": "01015b74b60c348417abb4cbe12cc44c07211689a1729243dd78e8978da21794bc848514d15eac63c9b1fa96226b8bd1211bae69f0b5f07c450642686c211382f0104a06e69c292aa8f1afe191fc89d9",
+      "expect": "Format"
+    }
+  ]
+}

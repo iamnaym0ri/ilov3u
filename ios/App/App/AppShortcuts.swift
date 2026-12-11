@@ -1,0 +1,29 @@
+import AppIntents
+
+// Siri and the Shortcuts app: "Send a heart with ilov3u", "Check in with ilov3u". App target only (one
+// AppShortcutsProvider per app; the widget extension shares the intent, not the phrases).
+// Every phrase has to contain the app's name (there are no alternative app names in Info.plist).
+struct AppShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: SendTapIntent(),
+            phrases: [
+                "Send a heart with \(.applicationName)",
+                "Send a \(\.$tap) with \(.applicationName)",
+                "Tell \(.applicationName) I’m thinking of you",
+            ],
+            shortTitle: "Send a ♡",
+            systemImageName: "heart.fill"
+        )
+        // The daily check-in (phase 5c): a mood item through the core.
+        AppShortcut(
+            intent: CheckInIntent(),
+            phrases: [
+                "Check in with \(.applicationName)",
+                "Check in on \(.applicationName) as \(\.$colour)",
+            ],
+            shortTitle: "Check in",
+            systemImageName: "sun.and.horizon"
+        )
+    }
+}

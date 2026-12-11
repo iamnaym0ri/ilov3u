@@ -1,0 +1,58 @@
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes, useSearchParams } from "react-router";
+import MeHome from "./MeHome.jsx";
+import CharacterScreen from "./CharacterScreen.jsx";
+import { IconScreen, NotificationsScreen } from "./SettingsScreens.jsx";
+import { WidgetsScreen } from "./WidgetsScreen.jsx";
+import StatsScreen from "./StatsScreen.jsx";
+import { DataScreen, DeleteScreen, DevicesScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
+import "./MeSection.css";
+
+const SheetLab = import.meta.env.DEV ? lazy(() => import("./SheetLab.jsx")) : null;
+const KeysLab = import.meta.env.DEV ? lazy(() => import("./KeysLab.jsx")) : null;
+const StickerLab = import.meta.env.DEV ? lazy(() => import("./StickerLab.jsx")) : null;
+
+// The app's last section, named after whoever is signed in. Partner A's: partner A's little world at a glance and partner A's settings. partner B's: the same (so partner B sees
+// and tests partner A's side), plus partner B's desk. Each setting is a pushed screen at /world/me/<screen>.
+export default function MeSection() {
+  const [params] = useSearchParams();
+  if (SheetLab && params.get("lab") === "sheet")
+    return (
+      <Suspense fallback={null}>
+        <SheetLab />
+      </Suspense>
+    );
+  if (KeysLab && params.get("lab") === "keys")
+    return (
+      <Suspense fallback={null}>
+        <KeysLab />
+      </Suspense>
+    );
+  if (StickerLab && params.get("lab") === "sticker")
+    return (
+      <Suspense fallback={null}>
+        <StickerLab />
+      </Suspense>
+    );
+  return (
+    <Routes>
+      <Route index element={<MeHome />} />
+      <Route path="icon" element={<IconScreen />} />
+      <Route path="companion" element={<CharacterScreen />} />
+      <Route path="notifications" element={<NotificationsScreen />} />
+      {/* Songs moved into the shrine (phase 5b): the old link lands on home. */}
+      <Route path="songs" element={<Navigate to="/world" replace />} />
+      <Route path="widgets" element={<WidgetsScreen />} />
+      <Route path="stats" element={<StatsScreen />} />
+      <Route path="you" element={<YouScreen />} />
+      <Route path="devices" element={<DevicesScreen />} />
+      <Route path="space" element={<SpaceScreen />} />
+      <Route path="safety" element={<SafetyScreen />} />
+      <Route path="recovery" element={<RecoveryScreen />} />
+      <Route path="report" element={<ReportScreen />} />
+      <Route path="data" element={<DataScreen />} />
+      <Route path="delete" element={<DeleteScreen />} />
+      <Route path="*" element={<Navigate replace to="/world/me" />} />
+    </Routes>
+  );
+}

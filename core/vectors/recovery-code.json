@@ -1,0 +1,202 @@
+{
+  "scheme": "recovery-code",
+  "description": "The recovery code: 128 random bits and a 12-bit checksum (the first 12 bits of SHA-256('ilov3u/recovery/v1' || secret)), 140 bits written 5 at a time, most significant first, in Crockford's base 32 (0-9 A-Z without I L O U), as 7 groups of 4 joined by '-'. Reading ignores case, spaces and dashes, and reads O as 0 and I or L as 1. 'parse' entries give the secret, or the error: Checksum for a typo, Format for anything that can't be a code.",
+  "generator": "core/vectors/generate.mjs",
+  "cases": [
+    {
+      "secret": "00000000000000000000000000000000",
+      "checksum": 2132,
+      "code": "0000-0000-0000-0000-0000-0000-022M"
+    },
+    {
+      "secret": "ffffffffffffffffffffffffffffffff",
+      "checksum": 1523,
+      "code": "ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZXFK"
+    },
+    {
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c",
+      "checksum": 1147,
+      "code": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V"
+    },
+    {
+      "secret": "d8fc75cd8838704c64141951d6eaf87f",
+      "checksum": 1052,
+      "code": "V3Y7-BKC8-71R4-RS0M-358X-DTQR-FX0W"
+    },
+    {
+      "secret": "fa5f5b6437cae5516750deca3065d355",
+      "checksum": 476,
+      "code": "Z9FN-PS1Q-SBJN-2STG-VV53-0SEK-AMEW"
+    },
+    {
+      "secret": "10949b1a4e6d5807989184140dfa7958",
+      "checksum": 92,
+      "code": "22A9-P6JE-DNC0-F64H-GGA0-VYKS-B02W"
+    },
+    {
+      "secret": "a5ff586ce21f2d0a05bd09d8a307fb97",
+      "checksum": 337,
+      "code": "MQZN-GV72-3WPG-M1DX-17CA-61ZV-JWAH"
+    },
+    {
+      "secret": "a0627b8166b0b9e574e8f758902f7d63",
+      "checksum": 609,
+      "code": "M1H7-Q0B6-P2WY-AX78-YXC9-0BVX-CCK1"
+    }
+  ],
+  "parse": [
+    {
+      "name": "as shown",
+      "input": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "lower case",
+      "input": "wjv0-k90g-3vmb-v2p1-0fn4-czfg-7h3v",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "no dashes",
+      "input": "WJV0K90G3VMBV2P10FN4CZFG7H3V",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "spaces instead of dashes",
+      "input": "WJV0 K90G 3VMB V2P1 0FN4 CZFG 7H3V",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "O for 0, l and I for 1",
+      "input": "WJVO-K9OG-3VMB-V2PI-OFN4-CZFG-7H3V",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "surrounding whitespace",
+      "input": "  WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V\n",
+      "expect": "ok",
+      "secret": "e4b609a4101ee8bd8ac103ea467df03c"
+    },
+    {
+      "name": "as shown",
+      "input": "V3Y7-BKC8-71R4-RS0M-358X-DTQR-FX0W",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "lower case",
+      "input": "v3y7-bkc8-71r4-rs0m-358x-dtqr-fx0w",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "no dashes",
+      "input": "V3Y7BKC871R4RS0M358XDTQRFX0W",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "spaces instead of dashes",
+      "input": "V3Y7 BKC8 71R4 RS0M 358X DTQR FX0W",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "O for 0, l and I for 1",
+      "input": "V3Y7-BKC8-7lR4-RSOM-358X-DTQR-FXOW",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "surrounding whitespace",
+      "input": "  V3Y7-BKC8-71R4-RS0M-358X-DTQR-FX0W\n",
+      "expect": "ok",
+      "secret": "d8fc75cd8838704c64141951d6eaf87f"
+    },
+    {
+      "name": "as shown",
+      "input": "Z9FN-PS1Q-SBJN-2STG-VV53-0SEK-AMEW",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "lower case",
+      "input": "z9fn-ps1q-sbjn-2stg-vv53-0sek-amew",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "no dashes",
+      "input": "Z9FNPS1QSBJN2STGVV530SEKAMEW",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "spaces instead of dashes",
+      "input": "Z9FN PS1Q SBJN 2STG VV53 0SEK AMEW",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "O for 0, l and I for 1",
+      "input": "Z9FN-PSlQ-SBJN-2STG-VV53-OSEK-AMEW",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "surrounding whitespace",
+      "input": "  Z9FN-PS1Q-SBJN-2STG-VV53-0SEK-AMEW\n",
+      "expect": "ok",
+      "secret": "fa5f5b6437cae5516750deca3065d355"
+    },
+    {
+      "name": "a typo at position 0",
+      "input": "0JV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V",
+      "expect": "Checksum"
+    },
+    {
+      "name": "a typo at position 6",
+      "input": "WJV0-K00G-3VMB-V2P1-0FN4-CZFG-7H3V",
+      "expect": "Checksum"
+    },
+    {
+      "name": "a typo at position 33",
+      "input": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H30",
+      "expect": "Checksum"
+    },
+    {
+      "name": "two characters swapped",
+      "input": "JWV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V",
+      "expect": "Checksum"
+    },
+    {
+      "name": "27 characters",
+      "input": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3",
+      "expect": "Format"
+    },
+    {
+      "name": "29 characters",
+      "input": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V0",
+      "expect": "Format"
+    },
+    {
+      "name": "a U, which no code has",
+      "input": "UJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3V",
+      "expect": "Format"
+    },
+    {
+      "name": "punctuation",
+      "input": "WJV0-K90G-3VMB-V2P1-0FN4-CZFG-7H3*",
+      "expect": "Format"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "expect": "Format"
+    }
+  ]
+}

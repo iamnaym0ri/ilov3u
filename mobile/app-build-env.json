@@ -1,0 +1,4 @@
+{
+  "//": "Public build inputs for the iPhone app's web bundle that the web host takes from its env. scripts/sign-app-bundle.mjs builds each deploy with exactly these, so if a host env value changes without this file, the signing Mac's build won't match and nothing gets signed (phones keep their version). VITE_VAPID_PUBLIC_KEY is public (it ends up in the bundle); keep it equal to the host's, or empty while web push isn't set up. Never add VITE_API_ORIGIN. See docs/phase-0.md, Signed web-bundle updates.",
+  "VITE_VAPID_PUBLIC_KEY": ""
+}

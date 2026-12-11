@@ -1,0 +1,171 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { requireAccount, requireMember } from "./auth/session.js";
+import { env } from "./env.js";
+import { errorLabel } from "./lib/logSafe.js";
+import { requireOpsKey } from "./auth/opsKey.js";
+import { clientIp } from "./auth/rateLimit.js";
+import { sessionRoutes } from "./routes/session.js";
+import { meRoutes } from "./routes/me.js";
+import { playRoutes } from "./routes/play.js";
+import { jobRoutes } from "./routes/jobs.js";
+import { pushRoutes } from "./routes/push.js";
+import { mediaLocalRoutes, mediaRoutes } from "./routes/media.js";
+import { jarRoutes } from "./routes/jars.js";
+import { releaseRoutes } from "./routes/release.js";
+import { widgetRoutes } from "./routes/widget.js";
+import { appRoutes } from "./routes/app.js";
+import { authRoutes } from "./routes/auth.js";
+import { deviceRoutes } from "./routes/devices.js";
+import { inviteRoutes } from "./routes/invites.js";
+import { spaceLifeRoutes } from "./routes/spaceLife.js";
+import { accountRoutes } from "./routes/account.js";
+import { blockRoutes, reportRoutes } from "./routes/safety.js";
+import { secretWordRoutes, secretWordPickRoutes } from "./routes/secretWord.js";
+import { glanceRoutes } from "./routes/meSection.js";
+import { pastimeRoutes } from "./routes/gamesPastime.js";
+import { quizRoutes } from "./routes/quizzes.js";
+import { duoRoutes } from "./routes/duo.js";
+import { gamesLuckRoutes } from "./routes/gamesLuck.js";
+import { appBundleAdminRoutes, appBundleRoutes } from "./routes/appBundle.js";
+import { holdAdminRoutes, reportAdminRoutes, reviewInviteAdminRoutes } from "./routes/admin.js";
+import { realtimeRoutes, spaceRoutes } from "./routes/space.js";
+import { isAccountLevel, itemRoutes, mlsRoutes } from "./routes/delivery.js";
+
+const app = new Hono().basePath("/api");
+
+// The bundled iPhone app (capacitor://localhost) calls this API cross-origin with a bearer token and
+// no cookies. Registered first so preflights are answered before the header check below.
+app.use(
+  "*",
+  cors({
+    origin: (origin) => (env.appOrigins.includes(origin) ? origin : null),
+    allowHeaders: ["Authorization", "Content-Type", "x-ilov3u", "x-ilov3u-device", "Range"],
+    allowMethods: ["GET", "HEAD", "PUT", "POST", "PATCH", "DELETE"],
+    maxAge: 86400,
+    credentials: false,
+  }),
+);
+
+// Every state-changing request carries a custom header a cross-site form can't send. Sessions are
+// bearer tokens, never cookies, so this is belt and braces (ACCOUNTS.md section 11).
+app.use("*", async (c, next) => {
+  const method = c.req.method;
+  // Exempt: signed job callbacks, the local file store's signed upload links (a file's bytes, sent
+  // by URLSession), the phone widget API (its own extension key), and Apple's server-to-server
+  // notifications (signed by Apple).
+  const exempt =
+    c.req.path.startsWith("/api/jobs/") ||
+    c.req.path === "/api/media/local" ||
+    c.req.path === "/api/widget" ||
+    c.req.path.startsWith("/api/widget/") ||
+    c.req.path === "/api/auth/apple/notifications";
+  if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !exempt) {
+    if (c.req.header("x-ilov3u") !== "1") return c.json({ error: "bad_request", message: "Missing request header." }, 400);
+  }
+  await next();
+});
+
+app.get("/health", (c) => c.json({ ok: true }));
+app.route("/auth", authRoutes);
+app.route("/session", sessionRoutes);
+// Signed web-bundle updates: public, behind APP_UPDATES (routes/appBundle.js).
+app.route("/app-bundle", appBundleRoutes);
+
+// Signed in, with or without a space (sections 1-8). The age question comes first for everything
+// but the account itself and its devices.
+app.use("/account", requireAccount({ adult: false }));
+app.use("/account/*", requireAccount({ adult: false }));
+app.route("/account", accountRoutes);
+app.use("/devices", requireAccount({ adult: false }));
+app.use("/devices/*", requireAccount({ adult: false }));
+app.route("/devices", deviceRoutes);
+app.use("/invites", requireAccount());
+app.use("/invites/*", requireAccount());
+app.route("/invites", inviteRoutes);
+app.use("/reports", requireAccount());
+app.use("/reports/*", requireAccount());
+app.route("/reports", reportRoutes);
+app.use("/blocks", requireAccount());
+app.use("/blocks/*", requireAccount());
+app.route("/blocks", blockRoutes);
+
+// The space: its life (GET, leave, reopen) for anyone who has or just had one; the live bits for
+// members only.
+const SPACE_LIVE = new Set(["/api/space/typing", "/api/space/live"]);
+app.use("/space", requireAccount());
+app.use("/space/*", (c, next) => (SPACE_LIVE.has(c.req.path) ? requireMember() : requireAccount())(c, next));
+app.route("/space", spaceRoutes);
+app.route("/space", spaceLifeRoutes);
+
+app.use("/me/*", requireMember());
+app.route("/me/games/secret-word", secretWordRoutes);
+app.route("/me/glance", glanceRoutes);
+app.route("/me/quizzes", quizRoutes);
+app.route("/me/duo", duoRoutes);
+app.route("/me/games/luck", gamesLuckRoutes);
+app.route("/me", meRoutes);
+app.route("/me", playRoutes);
+app.route("/me/games/pastime", pastimeRoutes);
+
+app.use("/realtime/*", requireMember());
+app.route("/realtime", realtimeRoutes);
+
+// The delivery service (routes/delivery.js): sealed envelopes only. A device's own setup (its
+// certificate, account key, vault, key packages) works before pairing; the rest needs the space.
+app.use("/mls/*", (c, next) => (isAccountLevel(c.req.method, c.req.path) ? requireAccount() : requireMember())(c, next));
+app.route("/mls", mlsRoutes);
+app.use("/items/*", requireMember());
+app.route("/items", itemRoutes);
+// The jar's plain side (lib/jars.js): which items are jar notes, and when each was first drawn.
+app.use("/jars/*", requireMember());
+app.route("/jars", jarRoutes);
+// When a held item for the partner arrives: a jar note's morning, a surprise note's moment.
+app.use("/release/*", requireMember());
+app.route("/release", releaseRoutes);
+
+app.use("/app/*", requireMember());
+app.route("/app", appRoutes);
+
+app.use("/push/*", requireMember());
+app.route("/push", pushRoutes);
+
+// Writing for each other (the secret words, the hub): both people, the same routes, each writing
+// for their partner. Notes on doodles are comment items since phase 5b.
+app.use("/write/*", requireMember());
+app.route("/write/games/secret-word", secretWordPickRoutes);
+
+// Operations only (auth/opsKey.js): the ops key whose SHA-256 is in OPS_KEY_SHA256, never a person's
+// session. The signing Mac's signatures for app updates (scripts/sign-app-bundle.mjs) live here, and
+// are off unless APP_UPDATES=1 too.
+app.use("/admin/*", requireOpsKey());
+app.route("/admin/app-bundle", appBundleAdminRoutes);
+// Legal holds and App Review invites (phase 6b, routes/admin.js; scripts/moderation/).
+app.route("/admin/holds", holdAdminRoutes);
+app.route("/admin/review-invites", reviewInviteAdminRoutes);
+// A report's file links and closing it (phase 6d, QC6 F7/F8; scripts/moderation/fetch.mjs, close.mjs).
+app.route("/admin/reports", reportAdminRoutes);
+// The first deploy's check of TRUST_PROXY_HOPS (docs/deploy.md): the address the server takes as the
+// caller's, and how many X-Forwarded-For entries arrived. The caller compares it with their own.
+app.get("/admin/client-address", (c) =>
+  c.json({ address: clientIp(c), forwardedEntries: (c.req.header("x-forwarded-for") ?? "").split(",").filter((entry) => entry.trim()).length, trustProxyHops: env.trustProxyHops }),
+);
+
+app.use("/widget", requireMember());
+app.use("/widget/*", requireMember());
+app.route("/jobs", jobRoutes);
+// Sealed files (routes/media.js): members only, except the local store's own signed links.
+app.use("/media", requireMember());
+app.use("/media/*", (c, next) => (c.req.path === "/api/media/local" ? next() : requireMember()(c, next)));
+app.route("/media/local", mediaLocalRoutes);
+app.route("/media", mediaRoutes);
+app.route("/widget", widgetRoutes);
+
+app.notFound((c) => c.json({ error: "not_found", message: "Nothing lives at this address." }, 404));
+app.onError((error, c) => {
+  // Database/provider errors can contain connection strings or signed URLs.
+  console.error("[api]", c.req.method, c.req.path, errorLabel(error));
+  return c.json({ error: "server_error", message: "Something broke on our side. Try again in a moment." }, 500);
+});
+
+export default app;

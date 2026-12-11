@@ -1,0 +1,765 @@
+/* folded monsters (Game.jsx). Fills the frame's board; sized with container units. */
+.fold {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--theme-ink, #54385f);
+}
+.fold p {
+  margin: 0;
+}
+.fold button {
+  -webkit-tap-highlight-color: transparent;
+}
+.fold__studio,
+.fold__wait,
+.fold__reveal {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- drawing a part ---------- */
+.fold__head {
+  display: grid;
+  justify-items: center;
+  max-width: min(100%, 360px);
+  min-height: 36px;
+  align-content: center;
+  text-align: center;
+}
+.fold__head p {
+  color: var(--theme-muted, #7a6583);
+  font: 400 13px/1.35 var(--font-ui);
+}
+.fold__studio .studio__paper {
+  --stack: 1.19;
+  flex: none;
+  position: relative;
+  width: min(100cqw - 24px, (100cqh - 166px) * var(--stack));
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(84 56 95 / 0.08),
+    0 6px 18px rgb(84 56 95 / 0.12);
+}
+.fold__studio--first .studio__paper {
+  --stack: 1.333;
+}
+.fold__studio .ink-page {
+  border-radius: 0;
+  box-shadow: none;
+}
+.fold__studio .ink-kit {
+  width: min(100cqw - 24px, 440px);
+}
+.fold__studio--band .ink-pad {
+  /* the strip below the dotted line, which peeks through to the next drawer */
+  background-image:
+    linear-gradient(to bottom, transparent 88%, rgb(255 214 230 / 0.5) 88%),
+    radial-gradient(circle at center, rgb(196 172 210 / 0.55) 0 1.1px, transparent 1.6px);
+  background-size:
+    100% 100%,
+    5% var(--dots-h, 5%);
+}
+.fold__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--owner) 55%, transparent);
+  pointer-events: none;
+}
+.fold__line > span {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  transition: opacity 160ms ease;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--owner-ink);
+  font: 600 11.5px/1.3 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* What peeks past the fold from the last part, with "join here" ticks where its lines reach the edge. */
+.fold__strip {
+  position: relative;
+  z-index: 1;
+  background: #fffaf3;
+}
+.ink-zone[data-drawing] .fold__line > span {
+  opacity: 0.25;
+}
+.fold__strip::before {
+  /* the rest of the last part, folded away behind */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to bottom, rgb(198 176 214 / 0.75), rgb(198 176 214 / 0.18) 55%, transparent);
+  pointer-events: none;
+}
+.fold__strip::after {
+  /* the fold */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 2;
+  height: 2px;
+  background: rgb(84 56 95 / 0.16);
+  box-shadow: 0 1px 3px rgb(84 56 95 / 0.18);
+}
+.fold__strip-page {
+  border-radius: 0;
+  box-shadow: none;
+  /* opening your turn: the last part's edge peeks out from behind the fold */
+  animation: fold-peek 650ms 150ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+@keyframes fold-peek {
+  from {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
+}
+.fold__strip-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  color: var(--theme-muted, #7a6583);
+  font: 500 11.5px/1.2 var(--font-ui);
+  text-align: center;
+}
+.fold__tick {
+  position: absolute;
+  bottom: -9px;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid var(--ink);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 1.5px #fff);
+  animation: fold-tick 1.6s 800ms ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes fold-tick {
+  50% {
+    transform: translate(-50%, 3px);
+  }
+}
+
+/* ---------- waiting while they draw ---------- */
+.fold__stack {
+  display: grid;
+  width: min(250px, 72cqw);
+  margin-bottom: 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fffaf3;
+  box-shadow:
+    0 0 0 1px rgb(84 56 95 / 0.08),
+    0 8px 22px rgb(84 56 95 / 0.14);
+}
+.fold__slot {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 70px;
+  padding: 6px 12px;
+  text-align: center;
+}
+.fold__slot + .fold__slot {
+  box-shadow: inset 0 1.5px 0 rgb(84 56 95 / 0.12);
+}
+.fold__slot[data-state="done"] {
+  background: repeating-linear-gradient(135deg, #f4edfa 0 7px, #ece2f6 7px 14px);
+  box-shadow:
+    inset 0 1.5px 0 rgb(84 56 95 / 0.12),
+    inset 0 -10px 14px -12px rgb(84 56 95 / 0.35);
+}
+.fold__slot[data-state="now"] {
+  background:
+    radial-gradient(circle at center, rgb(196 172 210 / 0.55) 0 1.1px, transparent 1.6px) 0 0 / 20px 20px,
+    #fffaf3;
+  outline: 2px dashed color-mix(in srgb, var(--owner) 60%, transparent);
+  outline-offset: -6px;
+}
+.fold__slot[data-state="later"] {
+  background: #fbf8fd;
+  opacity: 0.7;
+}
+.fold__slot-part {
+  font: 700 22px/1.1 var(--font-hand);
+}
+.fold__slot-who {
+  color: var(--owner-ink);
+  font: 600 12px/1.3 var(--font-ui);
+}
+.fold__slot[data-state="later"] .fold__slot-who {
+  color: var(--theme-muted, #7a6583);
+}
+.fold__slot-pencil {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  width: 7px;
+  height: 26px;
+  margin-top: -16px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(to bottom, #f0649a 0 5px, #f7c63e 5px);
+  transform: rotate(28deg);
+  transform-origin: 50% 100%;
+  animation: fold-scribble 800ms ease-in-out infinite alternate;
+}
+.fold__slot-pencil::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -7px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 7px solid #46304f;
+}
+@keyframes fold-scribble {
+  to {
+    transform: translate(-7px, 2px) rotate(16deg);
+  }
+}
+.fold__wait-line {
+  max-width: 320px;
+  font: 700 22px/1.2 var(--font-hand);
+  text-align: center;
+}
+.fold__wait-sub {
+  max-width: 300px;
+  color: var(--theme-muted, #7a6583);
+  font: 400 13.5px/1.4 var(--font-ui);
+  text-align: center;
+}
+.fold__book-button,
+.fold__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 65%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fold__link {
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.fold__wait {
+  justify-content: flex-start;
+  padding-top: clamp(8px, 5cqh, 32px);
+}
+.fold__wait .fold__book-button {
+  margin-top: 6px;
+}
+
+/* ---------- the unfold ---------- */
+.fold__reveal {
+  gap: 12px;
+}
+.fold__reveal[data-done] .unfold {
+  --below: 156px;
+}
+/* Naming with the keyboard up: the tall paper steps aside for a little one beside the name, and
+   everything sits low, just above the keyboard. */
+.fold__name-thumb {
+  display: none;
+}
+.fold__reveal:has(.fold__name input:focus) {
+  justify-content: flex-end;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__paper-wrap {
+  /* out of the way but still there: hiding it outright would restart its animations */
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__name {
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__name-thumb {
+  display: block;
+  grid-row: 1 / span 2;
+  width: 76px;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__name-row {
+  flex-wrap: wrap;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__name input {
+  flex-basis: 100%;
+}
+.fold__reveal:has(.fold__name input:focus) .fold__name .ink-send {
+  flex: 1;
+}
+.fold__paper-wrap {
+  position: relative;
+  flex: none;
+}
+.unfold {
+  --below: 104px;
+  --w: min(100cqw - 72px, (100cqh - var(--below)) / 2.25, 300px);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 2.25);
+  perspective: 1500px;
+}
+.unfold .ink-page {
+  border-radius: 0;
+  box-shadow: none;
+  /* 15 dots across: the whole creature is small, so a sparser grid */
+  background-size: 6.667% calc(var(--dots-h, 5%) * 1.3333);
+}
+.unfold__flat,
+.unfold__face,
+.unfold__back {
+  box-shadow:
+    0 0 0 1px rgb(84 56 95 / 0.07),
+    0 4px 14px rgb(84 56 95 / 0.13);
+}
+.unfold__flat,
+.unfold__flat .ink-page {
+  border-radius: 14px 14px 0 0;
+}
+.unfold__hinge--2 .unfold__face,
+.unfold__hinge--2 .unfold__face .ink-page,
+.unfold__hinge--2 .unfold__back {
+  border-radius: 0 0 14px 14px;
+}
+.unfold__hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+.unfold__hinge--1 {
+  top: calc(var(--w) * 0.75);
+}
+.unfold__face {
+  position: relative;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.unfold__face::before {
+  /* the crease along the top of each fold */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  height: 7px;
+  background: linear-gradient(to bottom, rgb(84 56 95 / 0.1), transparent);
+  pointer-events: none;
+}
+.unfold__back {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.55) 0 18%, transparent 19%) 0 0 / 34px 34px,
+    repeating-linear-gradient(135deg, #f4edfa 0 8px, #ebe0f6 8px 16px);
+}
+.unfold[data-play] {
+  animation: unfold-arrive 420ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+/* Each fold swings down in two halves: lifting off (paper back showing), then settling face up.
+   The back and the face swap at 90°, by opacity: backface-visibility alone isn't honoured by every
+   WebKit renderer. */
+.unfold__back {
+  opacity: 0;
+}
+.unfold[data-play] .unfold__hinge--1 {
+  animation: unfold-open 1000ms 500ms backwards;
+}
+.unfold[data-play] .unfold__hinge--2 {
+  animation: unfold-open 1000ms 1500ms backwards;
+}
+.unfold[data-play] .unfold__hinge--1 > .unfold__back,
+.unfold[data-play] .unfold__hinge--2 > .unfold__back {
+  animation: unfold-back 1000ms 500ms linear backwards;
+}
+.unfold[data-play] .unfold__hinge--1 > .unfold__face,
+.unfold[data-play] .unfold__hinge--2 > .unfold__face {
+  animation: unfold-face 1000ms 500ms linear backwards;
+}
+.unfold[data-play] .unfold__hinge--2 > .unfold__back,
+.unfold[data-play] .unfold__hinge--2 > .unfold__face {
+  animation-delay: 1500ms;
+}
+@keyframes unfold-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+}
+@keyframes unfold-open {
+  0% {
+    transform: translateZ(1px) rotateX(180deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
+  }
+  50% {
+    transform: translateZ(1px) rotateX(90deg);
+    animation-timing-function: cubic-bezier(0.15, 0.5, 0.35, 1.12);
+  }
+  100% {
+    transform: translateZ(0) rotateX(0deg);
+  }
+}
+@keyframes unfold-back {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.1%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes unfold-face {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  50.1%,
+  100% {
+    opacity: 1;
+  }
+}
+.unfold__sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.unfold__sparkles > span {
+  --angle: calc(var(--i) * 45deg);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  margin: -12px 0 0 -12px;
+  color: var(--owner, #ec5f95);
+  font: 700 22px/24px var(--font-ui);
+  text-align: center;
+  opacity: 0;
+  animation: unfold-sparkle 1100ms calc(2350ms + var(--i) * 30ms) cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+.unfold__sparkles > span:nth-child(3n) {
+  color: #f7c63e;
+}
+.unfold__sparkles > span:nth-child(4n) {
+  color: #4fa3ea;
+}
+@keyframes unfold-sparkle {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(0.3);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(calc(var(--w) * -0.85)) scale(1.1);
+  }
+}
+.fold__refold {
+  position: absolute;
+  right: -52px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--theme-paper, #fff9fd);
+  color: var(--theme-accent, #785383);
+  font: 700 21px/1 var(--font-ui);
+  box-shadow: 0 2px 8px rgb(84 56 95 / 0.2);
+  cursor: pointer;
+}
+
+/* ---------- naming ---------- */
+.fold__below {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.fold__below:not([data-ready]) {
+  visibility: hidden;
+}
+.fold__below[data-ready] {
+  animation: fold-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes fold-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.fold__name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
+  width: min(100cqw - 24px, 400px);
+}
+.fold__name label {
+  font: 700 22px/1.2 var(--font-hand);
+}
+.fold__name-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.fold__name input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 1.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--theme-ink, #54385f);
+  font: 500 16px/1.2 var(--font-ui);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.fold__name input:focus {
+  outline: none;
+  border-color: var(--owner);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--owner) 25%, transparent);
+}
+.fold__dice {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 65%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 700 21px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fold__named,
+.fold__same {
+  font: 500 15px/1.3 var(--font-ui);
+  text-align: center;
+}
+.fold__named strong,
+.fold__same strong {
+  color: var(--owner-ink);
+  font: 700 22px/1.2 var(--font-hand);
+}
+.fold__names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.fold__tag {
+  display: grid;
+  justify-items: center;
+  min-width: 110px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 16px 7px;
+  border-radius: 16px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+}
+.fold__tag > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11.5px/1.3 var(--font-ui);
+  opacity: 0.85;
+}
+.fold__tag .duo-mark {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.fold__tag strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: 700 21px/1.2 var(--font-hand);
+  text-align: center;
+}
+.fold__credits {
+  color: var(--theme-muted, #7a6583);
+  font: 400 12px/1.4 var(--font-ui);
+  text-align: center;
+}
+
+/* ---------- the monster book ---------- */
+.fold__book {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  background: var(--theme-page, #f2ebf7);
+  animation: fold-rise 280ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.fold__book-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 4px 16px;
+}
+.fold__book-head h3 {
+  margin: 0;
+  font: 700 27px/1.1 var(--font-hand);
+}
+.fold__book-head span {
+  flex: 1;
+  color: var(--theme-muted, #7a6583);
+  font: 500 12.5px/1 var(--font-ui);
+}
+.fold__book-close {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+  color: var(--theme-accent, #785383);
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fold__book-note {
+  margin: auto;
+  padding: 0 32px 40px;
+  color: var(--theme-muted, #7a6583);
+  font: 500 15px/1.4 var(--font-ui) !important;
+  text-align: center;
+}
+.fold__book-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px 10px;
+  margin: 0;
+  padding: 8px 14px 20px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.fold__book-grid > li {
+  animation: fold-rise 360ms calc(var(--i) * 40ms) cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+.fold__book-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-ink, #54385f);
+  text-align: center;
+  cursor: pointer;
+}
+.fold__thumb-paper {
+  border-radius: 12px;
+  background-size: 10% calc(var(--dots-h, 5%) * 2);
+}
+.fold__book-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 16px/1.15 var(--font-hand);
+}
+.fold__book-card > span:last-child {
+  color: var(--theme-muted, #7a6583);
+  font: 500 11px/1.2 var(--font-ui);
+}
+.fold__page {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(40 24 50 / 0.34);
+  animation: fold-fade 180ms ease backwards;
+}
+.fold__page-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 380px);
+  box-sizing: border-box;
+  padding: 16px 14px 14px;
+  border-radius: 24px;
+  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 12px 40px rgb(40 24 50 / 0.25);
+}
+.fold__close {
+  min-height: 44px;
+}
+.fold__page-card .unfold {
+  --w: min(100cqw - 140px, (100cqh - 250px) / 2.25, 240px);
+}
+@keyframes fold-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold *,
+  .fold *::before,
+  .fold *::after {
+    animation: none !important;
+  }
+  .unfold__sparkles {
+    display: none;
+  }
+}
+
+/* While it's the other one's turn the paper rests a little. */
+.duo[data-waiting] .fold__stack {
+  filter: saturate(0.82) opacity(0.9);
+}

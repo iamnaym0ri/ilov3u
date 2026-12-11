@@ -1,0 +1,138 @@
+{
+  "scheme": "safety-code",
+  "description": "The safety code (Signal's numeric fingerprint, adapted). Each half: h = 0x0000 || account key (32) || account id (UTF-8); 5,200 times h = SHA-512(h || account key); the first 30 bytes as six 5-byte big-endian numbers, each mod 100,000, written as 5 digits. code = the two halves, smaller string first; formatted = 12 groups of 5. qr = 0x01 || own account key || the partner account key this phone holds. 'scans' check a scanned payload against my_key and the partner_key this phone holds.",
+  "generator": "core/vectors/generate.mjs",
+  "iterations": 5200,
+  "cases": [
+    {
+      "account_a": {
+        "id": "account-a",
+        "key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+        "fingerprint": "917024354381412434773278379337",
+        "qr": "010a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e781cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3"
+      },
+      "account_b": {
+        "id": "account-b",
+        "key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+        "fingerprint": "096431359564743039754764337840",
+        "qr": "011cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e30a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78"
+      },
+      "code": "096431359564743039754764337840917024354381412434773278379337",
+      "formatted": "09643 13595 64743 03975 47643 37840 91702 43543 81412 43477 32783 79337"
+    },
+    {
+      "account_a": {
+        "id": "0b5f0c9e-6a1d-4c11-9a51-2f3c8d7e1a00",
+        "key": "948e6b094e68d52b63cff47e239421cae32314a295f7fe57e5aba91f8632e7c5",
+        "fingerprint": "714198983905805357751759549876",
+        "qr": "01948e6b094e68d52b63cff47e239421cae32314a295f7fe57e5aba91f8632e7c5167c3262179217abe18e2af41c9ea62f32db611aea2d7547230590d83ae78c01"
+      },
+      "account_b": {
+        "id": "f3e2d1c0-b9a8-4f7e-8d6c-5b4a39281706",
+        "key": "167c3262179217abe18e2af41c9ea62f32db611aea2d7547230590d83ae78c01",
+        "fingerprint": "528561854948559416338791322731",
+        "qr": "01167c3262179217abe18e2af41c9ea62f32db611aea2d7547230590d83ae78c01948e6b094e68d52b63cff47e239421cae32314a295f7fe57e5aba91f8632e7c5"
+      },
+      "code": "528561854948559416338791322731714198983905805357751759549876",
+      "formatted": "52856 18549 48559 41633 87913 22731 71419 89839 05805 35775 17595 49876"
+    },
+    {
+      "account_a": {
+        "id": "account-ñ",
+        "key": "5725e66ec4d95b94e684404f8c8321c7f1256614237c1f5559c652fe65d11472",
+        "fingerprint": "954216536337193375381012241396",
+        "qr": "015725e66ec4d95b94e684404f8c8321c7f1256614237c1f5559c652fe65d1147256c3570780d695d2d758498dcc5e6b9279e27773777534e3bd8b2c7adb288679"
+      },
+      "account_b": {
+        "id": "account-☕",
+        "key": "56c3570780d695d2d758498dcc5e6b9279e27773777534e3bd8b2c7adb288679",
+        "fingerprint": "533092151390275297697164177694",
+        "qr": "0156c3570780d695d2d758498dcc5e6b9279e27773777534e3bd8b2c7adb2886795725e66ec4d95b94e684404f8c8321c7f1256614237c1f5559c652fe65d11472"
+      },
+      "code": "533092151390275297697164177694954216536337193375381012241396",
+      "formatted": "53309 21513 90275 29769 71641 77694 95421 65363 37193 37538 10122 41396"
+    }
+  ],
+  "scans": [
+    {
+      "name": "A scans B: both keys match",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "011cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e30a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "expect": {
+        "result": "match"
+      }
+    },
+    {
+      "name": "B scans A: both keys match",
+      "my_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "partner_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "payload": "010a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e781cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "expect": {
+        "result": "match"
+      }
+    },
+    {
+      "name": "B's phone shows a key A doesn't hold for B",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "012fefc93c20228a50959837781c9dcfe19240a448f0e652f1bf311d8322f8353d0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "expect": {
+        "result": "mismatch",
+        "their_key": true,
+        "my_key": false
+      }
+    },
+    {
+      "name": "B's phone holds a different key for A",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "011cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e32fefc93c20228a50959837781c9dcfe19240a448f0e652f1bf311d8322f8353d",
+      "expect": {
+        "result": "mismatch",
+        "their_key": false,
+        "my_key": true
+      }
+    },
+    {
+      "name": "both differ",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "012fefc93c20228a50959837781c9dcfe19240a448f0e652f1bf311d8322f8353d2fefc93c20228a50959837781c9dcfe19240a448f0e652f1bf311d8322f8353d",
+      "expect": {
+        "result": "mismatch",
+        "their_key": true,
+        "my_key": true
+      }
+    },
+    {
+      "name": "A scans its own code",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "010a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e781cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "expect": {
+        "result": "mismatch",
+        "their_key": true,
+        "my_key": true
+      }
+    },
+    {
+      "name": "unknown version",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "021cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e30a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "expect": {
+        "error": "Format"
+      }
+    },
+    {
+      "name": "too short",
+      "my_key": "0a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e78",
+      "partner_key": "1cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e3",
+      "payload": "011cb1f3d9deb6a2259955bd39135da67161e5ccbe020f10ce6ef31ae7c9d6e7e30a9b0f1f27541ab5936f7d2072c85f257c691dba54b21503074479f902128e",
+      "expect": {
+        "error": "Format"
+      }
+    }
+  ]
+}
