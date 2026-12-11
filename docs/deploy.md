@@ -433,48 +433,80 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
 
 1. **A project for ilov3u.** Add a service from the private repository. Its config is the
    repository's `railway.json`:
-   - build: `npm ci --include=dev && npm run build:deploy`. That is `npm run build` without its last
-     step, the dist leak check: the check needs this iMac's words file, which never leaves it, and
-     fails closed without it. The leak check on the export before every push (step 6) is the gate
-     (setup 2a);
+   - build: `npm run build:deploy`, on top of Railpack's own install (below). That is
+     `npm run build` without its last step, the dist leak check: the check needs this iMac's words
+     file, which never leaves it, and fails closed without it. The leak check on the export before
+     every push (step 6) is the gate (setup 2a);
    - before each deploy: `npm run db:migrate`;
    - start: `npm run serve`;
    - health check: `/api/health`.
 
-   **Railpack's real build** (the builder `railway.json` names; setup 2e, from the first deploy's
-   log): Node from `.nvmrc` (24.23.0); an install step, `npm install` with `NODE_ENV=production`
-   (no dev dependencies), in `/app`, a copy with **no `.git`**; then the build command above, whose
-   `npm ci` installs everything again; then the start command. Two things follow:
-   - `prepare` runs in both installs. It sets git's hooks path only in the package's own work tree
-     and passes quietly anywhere else, even where the install step holds only `package.json` and the
-     lock file (Railpack's Node docs: it copies just those when there's no `preinstall` or
-     `postinstall` script). The first deploy failed on the old `prepare`, a bare `git config`
-     ("not in a git directory", exit 128).
+   **Railpack's real build** (the builder `railway.json` names). `railpack plan` (0.46.1, the
+   version Railway ran) on a no-`.git` export, with the server's variables and `railway.json`'s
+   commands (setup 2f):
+   - **packages:** `mise install` of Node from `.nvmrc` (24.23.0);
+   - **install:** the whole tree into `/app` (no `.git`), then `mkdir -p /app/node_modules/.cache`
+     and `npm install`, with `CI=true`, `NODE_ENV=production` and `NPM_CONFIG_PRODUCTION=false`, so
+     the **dev dependencies are installed** (npm warns "config production Use `--omit=dev`
+     instead"); cache `npm-install` at `/root/.npm`;
+   - **build:** the tree copied over it, then the build command, with every service variable;
+     caches `node-modules` at **`/app/node_modules/.cache`** and `vite` at
+     **`/app/node_modules/.vite`**;
+   - **runtime:** Railpack's runtime image plus `libatomic1`;
+   - **deploy image:** Node, the build step's `/app/node_modules` (dev dependencies included, the
+     cache mounts' contents not) and the rest of `/app` (`dist/`, `dist-app/`, the code), with the
+     same variables; start `npm run serve`. `npm run db:migrate` runs there before each deploy.
+
+   Three things follow:
+   - **Nothing may delete `node_modules` in the build.** The cache mounts sit inside it, and a
+     mount point can't be removed: the second deploy's `npm ci --include=dev` (it empties
+     `node_modules` first) stopped with "EBUSY ... rmdir '/app/node_modules/.vite'", exit 240. So
+     the build is `npm run build:deploy` alone, on Railpack's install; `test-site` refuses `npm ci`
+     or a removal of `node_modules` in any build, install or lifecycle step.
+   - `prepare` runs in the install. It sets git's hooks path only in the package's own work tree
+     and passes quietly anywhere else, even where an install step holds only `package.json` and the
+     lock file (Railpack's Node docs describe that for apps without `preinstall` or `postinstall`;
+     0.46.1 copies the whole tree here). The first deploy failed on the old `prepare`, a bare
+     `git config` ("not in a git directory", exit 128).
    - With no git, the over-the-air bundle's version is the build time, not the commit's
      ("[app-bundle] no git commit to take the version from" in the build log), so signing an update
      for this host needs `sign-app-bundle.mjs --trust-live-version` (step 3).
 
-   **Rehearsing it on this iMac** before a push (setup 2e), in a folder with no `.git`, with the
-   server's non-secret variables (the block above, saved one per line to `railway.env` outside the
-   folder) and throwaway values for the rest:
+   **Rehearsing it on this iMac** before a push (setup 2f). The Railpack CLI is at
+   `~/ilov3u-agent/tools/railpack/bin/railpack` (0.46.1, its SHA-256 checked against the release's
+   `checksums.txt` and GitHub's digest). This Mac has no Docker or BuildKit, so `railpack build`
+   can't run here: the plan says what Railway will run, and the steps are run by hand on a no-`.git`
+   export, with the server's non-secret variables (the block above, one per line in `railway.env`
+   outside the folder):
    ```sh
-   W=$(mktemp -d) && mkdir "$W/app" "$W/layer"
+   W=$(mktemp -d) && mkdir "$W/app"
    git -C ~/ilov3u archive --format=tar release/1.0 | tar -x -C "$W/app"
-   export npm_config_cache="$W/npm-cache"   # empty, as on Railway
-   # the install step, as Railpack may run it: only package.json and the lock file
-   cp "$W/app/package.json" "$W/app/package-lock.json" "$W/layer/"
-   (cd "$W/layer" && NODE_ENV=production npm install)
-   # the install step on the whole tree, then the build
-   cd "$W/app" && NODE_ENV=production npm install
-   env $(cat railway.env | xargs) sh -c 'npm ci --include=dev && npm run build:deploy'
+   ENVS=(); while IFS= read -r l; do ENVS+=(--env "$l"); done < railway.env
+   railpack plan "${ENVS[@]}" --build-cmd "npm run build:deploy" --start-cmd "npm run serve" -o "$W/plan.json" "$W/app"
+   railpack plan "${ENVS[@]}" --build-cmd "node --version" --start-cmd "node scripts/cron-daily.mjs" -o "$W/plan-cron.json" "$W/app"
+   cd "$W/app"
+   # install, with the plan's variables and an empty npm cache
+   env CI=true NODE_ENV=production NPM_CONFIG_PRODUCTION=false npm_config_cache="$W/npm-cache" \
+     sh -c 'mkdir -p node_modules/.cache && npm install'
+   # the build caches, as real mount points: a disk image on each (rm -rf can't remove them)
+   for d in .cache .vite; do
+     hdiutil create -quiet -size 256m -fs HFS+ -volname "c$d" "$W/m$d.dmg"
+     hdiutil attach -quiet -nobrowse -mountpoint "node_modules/$d" "$W/m$d.dmg"
+   done
+   env CI=true NODE_ENV=production NPM_CONFIG_PRODUCTION=false $(cat railway.env | xargs) \
+     sh -c 'npm run build:deploy'
+   for d in .cache .vite; do hdiutil detach -quiet "node_modules/$d"; done   # not in the image
    ```
    Then, against a local Postgres (`initdb`/`pg_ctl` on 127.0.0.1; the server turns TLS off only
    for localhost) and with made-up `SESSION_SECRET`, `SUB_HASH_SECRET`, `CRON_SECRET`,
    `APPLE_PRIVATE_KEY` (any P-256 key), `DATABASE_URL` (with a password; trust auth ignores it)
-   and the pinned `MODERATION_PUBLIC_KEY`: `npm run db:migrate`, then `npm run serve`, and
-   `curl http://127.0.0.1:8080/api/health` answers `{"ok":true}`. Setup 2e's run: both installs
-   rc 0 (141 packages), the build rc 0 (576 packages, 717 app files, the association file), the
-   migrations applied, health 200 in 1.6 s, with only the warnings for the keys not set.
+   and the pinned `MODERATION_PUBLIC_KEY`: `npm run db:migrate`, then `npm run serve`;
+   `curl http://127.0.0.1:8080/api/health` answers `{"ok":true}`, and
+   `SITE_URL=http://127.0.0.1:8080 CRON_SECRET=<the same> node scripts/cron-daily.mjs` prints
+   "[cron] daily job: 200". Setup 2f's run: the install rc 0 (576 packages, all 11 dev
+   dependencies), the build rc 0 with both mounts still in place, the migrations applied, health
+   200 in 2.1 s, the cron job 200. The old build command on the same mounts failed as on Railway:
+   "EBUSY: resource busy or locked, rmdir '.../node_modules/.cache'", exit 240.
 2. **Replicas: 1.** `railway.json` sets it (`numReplicas`, phase 6d); check Settings → Deploy shows
    1. Don't turn on autoscaling or more regions (see "One instance").
 3. **The server's variables**, as listed above.
@@ -486,8 +518,14 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
    - at the apex, use a CNAME-flattening or ALIAS record;
    - HTTPS is Railway's.
 5. **The cron service.** A second service from the same repository:
-   - Settings → Config-as-code path `railway.cron.json` (it runs `node scripts/cron-daily.mjs` at
-     04:00 UTC);
+   - Settings → Config-as-code path `railway.cron.json`, set **before its first deploy**. Without
+     it, the service takes `railway.json` and builds the whole app to start `npm run serve` (setup
+     2f: its first build did). If it already deployed that way, set the path, then redeploy;
+   - it builds nothing: Railpack still installs the packages (the same install step as above; a
+     repository config can't skip it), then `node --version` as the build; it starts
+     `node scripts/cron-daily.mjs` at 04:00 UTC (`0 4 * * *`) and never restarts;
+   - optional, lighter: the service variable `RAILPACK_INSTALL_CMD=node --version` replaces that
+     install (`railpack plan` shows it; not built here, as there's no BuildKit on this Mac);
    - its two variables, as listed above.
 
 ### 8. Vercel

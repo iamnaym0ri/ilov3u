@@ -109,3 +109,28 @@ test("Railway's config: build, migrate before each deploy, serve, the health rou
   assert.equal(cron.deploy.startCommand, "node scripts/cron-daily.mjs");
   assert.match(cron.deploy.cronSchedule, /^\d+ \d+ \* \* \*$/, "once a day");
 });
+
+test("Railpack's cache mounts (setup 2f): no build, install or lifecycle step deletes node_modules; the cron builds nothing", async () => {
+  // Railpack 0.46.1 mounts build caches inside node_modules (/app/node_modules/.cache and .vite);
+  // `npm ci` in the build step tried to delete them: EBUSY, exit 240. The build runs on Railpack's
+  // own install (`npm install` with NPM_CONFIG_PRODUCTION=false, so the dev dependencies are there).
+  const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
+  const server = JSON.parse(await readFile(path.join(ROOT, "railway.json"), "utf8"));
+  const cron = JSON.parse(await readFile(path.join(ROOT, "railway.cron.json"), "utf8"));
+  assert.equal(server.build.builder, "RAILPACK");
+  assert.equal(server.build.buildCommand, "npm run build:deploy");
+  const wipes = /npm ci\b|npm clean-install|rm -rf?\b[^&|;]*node_modules|rimraf|rmSync\([^)]*node_modules/;
+  const steps = ["preinstall", "install", "postinstall", "preprepare", "prepare", "postprepare", "prebuild:deploy", "build:deploy", "postbuild:deploy", "build", "predb:migrate", "db:migrate", "preserve", "serve"];
+  for (const command of [server.build.buildCommand, ...server.deploy.preDeployCommand, server.deploy.startCommand, cron.build.buildCommand, cron.deploy.startCommand, ...steps.map((s) => pkg.scripts[s]).filter(Boolean)])
+    assert.doesNotMatch(command, wipes, command);
+  // The scripts those steps run don't remove node_modules either.
+  for (const file of ["vite.config.js", "scripts/build-licences.mjs", "scripts/build-app-bundle.mjs", "scripts/git-hooks.mjs", "scripts/serve.mjs", "scripts/migrate.mjs", "scripts/cron-daily.mjs"])
+    assert.doesNotMatch(await readFile(path.join(ROOT, file), "utf8"), /node_modules["'`]?\s*\)?\s*,\s*\{\s*recursive|rm -rf[^\n]*node_modules/, file);
+  // The cron service: Node and scripts/cron-daily.mjs only; it builds nothing, runs at 04:00 UTC and never restarts.
+  assert.equal(cron.build.builder, "RAILPACK");
+  assert.equal(cron.build.buildCommand, "node --version");
+  assert.equal(cron.deploy.cronSchedule, "0 4 * * *");
+  assert.equal(cron.deploy.restartPolicyType, "NEVER");
+  assert.equal(cron.deploy.preDeployCommand, undefined, "no migrations from the cron");
+  assert.equal(cron.deploy.healthcheckPath, undefined, "a cron job has no health route");
+});
