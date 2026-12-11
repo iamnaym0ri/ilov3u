@@ -388,10 +388,20 @@ the release commit's tracked files.
    git push -u origin main
    ```
 
-Later releases: repeat from the next release commit into the same folder:
-- empty it except `.git`;
-- `git archive` the new commit into it;
-- commit on top.
+Later releases: repeat from the next release commit into the same folder, as a new commit on top
+(setup 2e ran exactly this):
+
+```sh
+cd ~/ilov3u-release
+find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +   # empty it except .git
+git -C ~/ilov3u archive --format=tar <commit> | tar -x
+git add -A
+git commit -m "ilov3u: <what changed>"
+node scripts/check-leaks.mjs
+git push origin main
+```
+
+Never `--force`: the remote's history only grows.
 
 The private remote's history starts at the first release. Never push the iMac's repository itself,
 and never use `--all` or `--mirror`.
@@ -412,7 +422,12 @@ git remote add origin <the new private repository's address>
 git push -u origin main        # refused: the repository was made SHA-256 (step 2); nothing was pushed
 ```
 
-The push is retried, with the same commit, once the repository is made again as SHA-1.
+**Setup 2c**, after the repository was made again as SHA-1: re-exported from release/1.0 at
+`6a934df` (deploy.md only, since `9b19380`), with the folder emptied except `.git` and the one
+root commit amended (`git add -A && git commit --amend -m "ilov3u"`): `99420aa`, the same tree as
+`6a934df`. Then `node scripts/check-leaks.mjs` (0 leaks), `GIT_TRACE_PACKET=1 git push --dry-run
+origin main` (the remote says `object-format=sha1`), and `git push -u origin main`: the remote's
+`main` is `99420aaf334bf2ba9fedda3c99c96051560b28e0`, one commit.
 
 ### 7. Railway
 
@@ -425,6 +440,41 @@ The push is retried, with the same commit, once the repository is made again as 
    - before each deploy: `npm run db:migrate`;
    - start: `npm run serve`;
    - health check: `/api/health`.
+
+   **Railpack's real build** (the builder `railway.json` names; setup 2e, from the first deploy's
+   log): Node from `.nvmrc` (24.23.0); an install step, `npm install` with `NODE_ENV=production`
+   (no dev dependencies), in `/app`, a copy with **no `.git`**; then the build command above, whose
+   `npm ci` installs everything again; then the start command. Two things follow:
+   - `prepare` runs in both installs. It sets git's hooks path only in the package's own work tree
+     and passes quietly anywhere else, even where the install step holds only `package.json` and the
+     lock file (Railpack's Node docs: it copies just those when there's no `preinstall` or
+     `postinstall` script). The first deploy failed on the old `prepare`, a bare `git config`
+     ("not in a git directory", exit 128).
+   - With no git, the over-the-air bundle's version is the build time, not the commit's
+     ("[app-bundle] no git commit to take the version from" in the build log), so signing an update
+     for this host needs `sign-app-bundle.mjs --trust-live-version` (step 3).
+
+   **Rehearsing it on this iMac** before a push (setup 2e), in a folder with no `.git`, with the
+   server's non-secret variables (the block above, saved one per line to `railway.env` outside the
+   folder) and throwaway values for the rest:
+   ```sh
+   W=$(mktemp -d) && mkdir "$W/app" "$W/layer"
+   git -C ~/ilov3u archive --format=tar release/1.0 | tar -x -C "$W/app"
+   export npm_config_cache="$W/npm-cache"   # empty, as on Railway
+   # the install step, as Railpack may run it: only package.json and the lock file
+   cp "$W/app/package.json" "$W/app/package-lock.json" "$W/layer/"
+   (cd "$W/layer" && NODE_ENV=production npm install)
+   # the install step on the whole tree, then the build
+   cd "$W/app" && NODE_ENV=production npm install
+   env $(cat railway.env | xargs) sh -c 'npm ci --include=dev && npm run build:deploy'
+   ```
+   Then, against a local Postgres (`initdb`/`pg_ctl` on 127.0.0.1; the server turns TLS off only
+   for localhost) and with made-up `SESSION_SECRET`, `SUB_HASH_SECRET`, `CRON_SECRET`,
+   `APPLE_PRIVATE_KEY` (any P-256 key), `DATABASE_URL` (with a password; trust auth ignores it)
+   and the pinned `MODERATION_PUBLIC_KEY`: `npm run db:migrate`, then `npm run serve`, and
+   `curl http://127.0.0.1:8080/api/health` answers `{"ok":true}`. Setup 2e's run: both installs
+   rc 0 (141 packages), the build rc 0 (576 packages, 717 app files, the association file), the
+   migrations applied, health 200 in 1.6 s, with only the warnings for the keys not set.
 2. **Replicas: 1.** `railway.json` sets it (`numReplicas`, phase 6d); check Settings → Deploy shows
    1. Don't turn on autoscaling or more regions (see "One instance").
 3. **The server's variables**, as listed above.
@@ -525,6 +575,14 @@ Only now, with everything before it done:
    Xcode on that Mac must be signed in to an Apple ID of the team (Xcode → Settings → Accounts):
    the signed archive passes `-allowProvisioningUpdates` (setup 2a), so automatic signing makes or
    fetches the profiles for the app and its three extensions.
+   - **After an App ID changes** (step 1), Xcode keeps using the four `love.ilov3u.app*` profiles
+     it cached before (setup 2c: the archive still showed the old groups). Delete those four, and
+     only those, from `~/Library/Developer/Xcode/UserData/Provisioning Profiles` (each file's
+     `Name` is "iOS Team Provisioning Profile: love.ilov3u.app…"; `security cms -D -i <file>`
+     shows it), then archive again so the account makes new ones.
+   - **"No Accounts: Add a new account in Accounts settings"** (with "Provisioning profile … doesn't
+     include the App Groups capability" for every target) means Xcode has no Apple ID signed in
+     and no cached profile to fall back on: sign in again under Xcode → Settings → Accounts.
    A signed archive refuses to start until `BRAND.moderation.publicKey` is pinned (phase 6d). It
    archives the Release build with every path under the home folder mapped to `/~` (the Swift
    packages' too) and then checks the archive: the leak check on the `.app` and on each dSYM, this
@@ -560,6 +618,10 @@ Only now, with everything before it done:
    warning), the leak check's only finding (the code signatures, the dSYMs, the home folder and the
    manifests were clean). Nothing was uploaded. After step 1's fix: the archive again, then the
    upload above.
+
+   **Setup 2c** (from `6a934df`): the first archive reused the cached profiles, old groups and all
+   (the same four findings); with those four deleted, the next one stopped at "No Accounts" (the
+   Apple ID was no longer in Xcode → Settings → Accounts). Nothing was uploaded.
 
    Apple's crash reports then come symbolicated. Keep each archive anyway.
 2. **The review invite** (phase 6b). App Review needs two accounts that can pair. Before

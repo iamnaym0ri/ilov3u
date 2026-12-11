@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "node -e \"import('./scripts/git-hooks.mjs').then((m) => process.exit(m.main()), (e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; console.log('git-hooks: no scripts/ here (an install step with only package.json): hooks not set'); })\"",
     "dev": "vite",
     "build": "npm run build:deploy && node scripts/check-leaks.mjs --dist-only",
     "build:deploy": "vite build && node scripts/build-licences.mjs && node scripts/build-app-bundle.mjs && node scripts/build-licences.mjs --check",
