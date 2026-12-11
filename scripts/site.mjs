@@ -25,6 +25,37 @@ export function siteHeaders(relative) {
   return { "Content-Type": type, "Cache-Control": cache, "X-Content-Type-Options": "nosniff" };
 }
 
+// The security headers on every response scripts/serve.mjs sends, the API's too (setup 2g; before
+// it, only the site's files carried nosniff, and only /privacy, /terms and /support had a policy):
+//  - a Content-Security-Policy header, because the page's meta tag can't say frame-ancestors (a
+//    meta policy ignores it). The site's keeps the page out of frames and pins <base>, plugins and
+//    form targets; the API's allows nothing, as its answers are never pages. The meta tag still
+//    holds img-src and media-src (shared/contentPolicy.js): they depend on the build's API origin,
+//    and the iPhone app's page is local, so only the meta tag reaches it;
+//  - X-Frame-Options for browsers without frame-ancestors, no Referer to anyone, and only the
+//    microphone (voice notes) among the features a page asks for;
+//  - Strict-Transport-Security in production only (ILOV3U_ENV), where Railway's edge is HTTPS;
+//    no preload, which can't be taken back quickly;
+//  - a response that already names one of these keeps its own (server/pages.js sets a stricter
+//    policy for its pages).
+export const SITE_POLICY = "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'";
+export const API_POLICY = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+export const HSTS = "max-age=31536000; includeSubDomains";
+export const PERMISSIONS = "camera=(), geolocation=(), microphone=(self), payment=(), usb=(), browsing-topics=()";
+
+/** The security headers for a response at `pathname` (with the leading /). */
+export function securityHeaders(pathname, { production = false } = {}) {
+  const api = pathname === "/api" || pathname.startsWith("/api/");
+  return {
+    "Content-Security-Policy": api ? API_POLICY : SITE_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": PERMISSIONS,
+    ...(production ? { "Strict-Transport-Security": HSTS } : {}),
+  };
+}
+
 /** The file at `relative` inside `root`, or null (missing, a folder, or outside the folder). */
 async function file(root, relative) {
   const full = path.resolve(root, `.${relative}`);

@@ -88,7 +88,8 @@ The server refuses an `away` id for a device it has seen in the last 28 days
 ### Nits and the 6c leftovers
 
 - The stale lines in this file (GIFs, planned pushes, the boot check) are marked 6c/6d.
-  `railway.json` sets `"numReplicas": 1` (`test-site.mjs`).
+  One replica (`"numReplicas": 1`; since setup 2g a setting on the Railway service, docs/deploy.md
+  step 7).
 - **The daily push lines:** 30 lines of at most 60 characters (`server/content/pushLines.js`),
   English, with no wellness advice and nothing suggestive. Each day's bundle carries three, picked
   by the day (`engine/day.js`, `DAY_VERSION` 2). Tests: `test-push-lines.mjs`,
@@ -477,9 +478,9 @@ A phone that can't follow the space's group rejoins it by itself, as the same de
   - tell the server so with the token (`ToolsPlugin.pushEnvironment`, instead of the web bundle's
     mode);
   - pin the extensions to `https://ilov3u.love/api`.
-- **Railway** serves the site and the API from one replica (`railway.json`'s `numReplicas` since
-  6d, `scripts/site.mjs`),
-  and a cron service runs the daily job (`railway.cron.json`, `scripts/cron-daily.mjs`).
+- **Railway** serves the site and the API from one replica (`scripts/site.mjs`), and a cron service
+  runs the daily job (`scripts/cron-daily.mjs`). Each service's settings live on the service
+  (docs/deploy.md step 7; the 6d `railway.json` files were removed in setup 2g).
 - **The address check.** `GET /api/admin/client-address` (ops key) checks `TRUST_PROXY_HOPS` at the
   first deploy.
 - **`docs/deploy.md`** has every setting by name and the owner's steps.

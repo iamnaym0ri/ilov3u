@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import { versionFromTime } from "./shared/appVersion.js";
+import { exportedCommit, versionFromTime } from "./shared/appVersion.js";
 import { APP_SITE_ASSOCIATION_PATH, appSiteAssociation, isTeamId } from "./shared/appSiteAssociation.js";
 import { appContentPolicy } from "./shared/contentPolicy.js";
 import { BRAND } from "./shared/brand.js";
@@ -31,10 +32,23 @@ function devApi() {
 // Every build gets a version the iPhone app compares against /app-bundle/latest.json
 // (src/lib/appUpdates.js, scripts/build-app-bundle.mjs). Semver-shaped: 1.YYYYMMDD.HHMMSS (UTC) of
 // the commit being built (its committer time), so the web host and the signing Mac build the same
-// commit into the same files (signed updates: scripts/sign-app-bundle.mjs). Railway and Vercel name
-// the commit they build in RAILWAY_GIT_COMMIT_SHA or VERCEL_GIT_COMMIT_SHA (git reads its time from
-// the clone's history). Without git it falls back to the build time;
-// the signer then refuses unless told --trust-live-version, so phones just keep their version.
+// commit into the same files (signed updates: scripts/sign-app-bundle.mjs). In order:
+//  1. APP_BUNDLE_VERSION (the signing Mac sets it to the version it checked);
+//  2. mobile/app-commit.json, when `git archive` filled it in (setup 2g): the private remote holds
+//     such an export, and Railway builds it without git, so every rebuild of a release gets the same
+//     version, the release commit's (shared/appVersion.js, exportedCommit);
+//  3. git: the commit Railway or Vercel name in RAILWAY_GIT_COMMIT_SHA or VERCEL_GIT_COMMIT_SHA, or
+//     HEAD (a work tree here);
+//  4. the build time, with a warning. The signer then refuses unless told --trust-live-version, so
+//     phones keep the version they have.
+function exportVersion() {
+  try {
+    return exportedCommit(readFileSync(new URL("./mobile/app-commit.json", import.meta.url), "utf8"))?.version ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function commitVersion() {
   try {
     const rev = process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "HEAD";
@@ -52,7 +66,7 @@ function appBundleVersion() {
     name: "ilov3u-app-bundle-version",
     apply: "build",
     config() {
-      version = process.env.APP_BUNDLE_VERSION || commitVersion();
+      version = process.env.APP_BUNDLE_VERSION || exportVersion() || commitVersion();
       if (!version) {
         version = versionFromTime(Date.now() / 1000);
         console.warn(`[app-bundle] no git commit to take the version from; using the build time ${version}`);

@@ -1,0 +1,3 @@
+# git archive fills in the exported commit and its time (setup 2g): the over-the-air bundle's
+# version on a host that builds without git (shared/appVersion.js, exportedCommit).
+mobile/app-commit.json export-subst

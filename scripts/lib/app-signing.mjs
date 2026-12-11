@@ -62,6 +62,18 @@ export function chooseVersion({ commitTime, liveVersion, now = Date.now() / 1000
   return { ok: true, version: liveVersion, expected, trusted: true };
 }
 
+/**
+ * Whether the site was built from the commit being signed (setup 2g). latest.json's `sourceCommit`
+ * names the commit the private remote's export was made from (mobile/app-commit.json); a site that
+ * doesn't say (a build from a work tree) passes here, and the file-by-file check still decides.
+ * Returns the problem, or null.
+ */
+export function sourceProblem({ sha, liveSource, commitArg }) {
+  if (liveSource == null || liveSource === sha) return null;
+  if (!/^[0-9a-f]{40}$/.test(String(liveSource))) return `${BRAND.domain}'s latest.json names ${JSON.stringify(liveSource)} as its source commit, which isn't a commit.`;
+  return `${BRAND.domain} was built from the export of ${liveSource.slice(0, 12)}, not ${sha.slice(0, 12)} (${commitArg}). Run again with --commit ${liveSource}.`;
+}
+
 /** Problems with the signing key's folder or file modes (folder 700, key 600), or an empty list. */
 export function keyPermissionProblems({ dirMode, fileMode }) {
   const problems = [];

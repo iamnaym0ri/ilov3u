@@ -10,8 +10,10 @@
 // What a run does:
 //  0. Refuses unless --purpose says the update is a fix or content (phase 6b): an over-the-air
 //     update never adds a feature or changes what the app does; that's a store build.
-//  1. Takes the commit to sign from this checkout (`main` by default, or --commit <rev>), never from
-//     the server, and works out its version (1.YYYYMMDD.HHMMSS of its commit time, vite.config.js).
+//  1. Takes the commit to sign from this checkout (`main` by default, or --commit <rev>: the release
+//     commit the private remote's export was made from), never from the server, and works out its
+//     version (1.YYYYMMDD.HHMMSS of its commit time, vite.config.js). If the site names another
+//     source commit (latest.json `sourceCommit`, setup 2g), it says which and stops.
 //  2. Reads <site>/app-bundle/latest.json and waits for nothing: if the web host hasn't finished, it
 //     says so and stops.
 //  3. Builds that commit itself from a clean `git archive` with `npm ci --ignore-scripts` and the
@@ -34,7 +36,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRAND } from "../shared/brand.js";
 import { APP_BUNDLE_KEY, keyIdOf, signBundle, toBase64, verifyBundle } from "../shared/appBundleSignature.js";
-import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile } from "./lib/app-signing.mjs";
+import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile, sourceProblem } from "./lib/app-signing.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KEY_DIR = path.join(homedir(), ".ilov3u-signing");
@@ -206,7 +208,12 @@ async function main() {
     return 1;
   }
   const live = fetched.body;
-  console.log(`Commit ${sha.slice(0, 12)} (${args.commit}); ${args.site} serves ${live.version}${live.commit ? ` from ${String(live.commit).slice(0, 12)}` : ""}, ${live.manifest.length} files.`);
+  console.log(`Commit ${sha.slice(0, 12)} (${args.commit}); ${args.site} serves ${live.version}${live.sourceCommit ? ` built from the export of ${String(live.sourceCommit).slice(0, 12)}` : ""}${live.commit ? ` (host commit ${String(live.commit).slice(0, 12)})` : ""}, ${live.manifest.length} files.`);
+  const otherSource = sourceProblem({ sha, liveSource: live.sourceCommit, commitArg: args.commit });
+  if (otherSource) {
+    console.error(`✗ ${otherSource}`);
+    return 1;
+  }
   const chosen = chooseVersion({ commitTime, liveVersion: live.version, trustLive: Boolean(args.trustLiveVersion) });
   if (!chosen.ok) {
     console.error(`✗ ${chosen.problem}`);

@@ -29,6 +29,26 @@ site and the API from the same Railway service gives:
 `scripts/serve.mjs` serves `/.well-known/apple-app-site-association` as JSON. It never caches the
 page or `/app-bundle/latest.json`, and caches `/assets/*` for a year (`scripts/site.mjs`).
 
+**The security headers** (setup 2g; `scripts/site.mjs`, `securityHeaders`). Every response, the
+API's included, carries:
+
+| Header | Value |
+|---|---|
+| `Content-Security-Policy` (the site) | `base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'` |
+| `Content-Security-Policy` (`/api/*`) | `default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`, in production only (`ILOV3U_ENV=production`); no preload |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(), geolocation=(), microphone=(self), payment=(), usb=(), browsing-topics=()` |
+
+- The page's `img-src` and `media-src` stay in its meta tag (`shared/contentPolicy.js`). They depend
+  on the build's API origin, and the iPhone app's page is local, so the meta tag is the only policy
+  that reaches the app. A meta policy can't say `frame-ancestors`, so that goes in the header.
+- `/privacy`, `/terms` and `/support` keep their own, stricter policy (`server/pages.js`).
+- Before 2g, `serve.mjs` sent none of these: only the site's files had `nosniff`, and the API had
+  nothing. It wasn't `NODE_ENV`, `ILOV3U_ENV` or Railway's proxy: they were never written.
+
 Vercel comes back with the web app (phase 11). Until then it serves nothing. If `ilov3u.love` is
 connected to a Vercel project today, remove the domain there before connecting it to Railway
 (step 7).
@@ -112,7 +132,7 @@ The server runs the same checks at boot, but more gently:
 | Variable | Value or source |
 |---|---|
 | `SITE_URL` | `https://ilov3u.love` |
-| `CRON_SECRET` | The same as the server's: use a Railway reference variable to the server service's `CRON_SECRET` rather than a copy |
+| `CRON_SECRET` | The same as the server's: the reference variable `${{server.CRON_SECRET}}` (the server service is named `server`) rather than a copy |
 
 ### Supabase, Ably, Vercel
 
@@ -300,11 +320,21 @@ node scripts/sign-app-bundle.mjs --init-key
 2. That public half goes into `BRAND.updates.publicKey` in `shared/brand.js`, in a commit of its own,
    **before the App Store build**: the app carries it.
 3. Leave `APP_UPDATES` unset at launch.
-4. After a deploy, run `node scripts/sign-app-bundle.mjs --dry-run`. It rebuilds the deployed commit
-   and compares it file by file with what `https://ilov3u.love/app-bundle/latest.json` lists.
-   - If it matches, set `APP_UPDATES` to `1` and sign for real.
-   - If it says the versions differ, Railway's build had no git history to date the commit. Updates
-     then stay off, and web changes ship with App Store builds.
+4. After a deploy, run `node scripts/sign-app-bundle.mjs --purpose fix --commit <release commit>
+   --dry-run`, with `<release commit>` the commit step 6 exported. It rebuilds that commit and
+   compares it file by file with what `https://ilov3u.love/app-bundle/latest.json` lists.
+   - If it matches, set `APP_UPDATES` to `1` and sign for real (the same command without
+     `--dry-run`).
+   - **The version** is the release commit's own (1.YYYYMMDD.HHMMSS of its commit time). Railway
+     builds without git, so it reads it from `mobile/app-commit.json`, which `git archive` filled
+     in at the export (setup 2g). Each rebuild of the same release gives the same version and files.
+     `latest.json`'s `sourceCommit` names the commit; if it isn't the one given, the signer says
+     which to sign and stops.
+   - `--trust-live-version` is only for a build without that file (a version from the build time).
+   - Until a version is signed, phones take nothing: `latest.json` holds no signature, and the
+     signature route answers 404 while `APP_UPDATES` is unset. The app downloads only a version
+     whose signature verifies with `BRAND.updates.publicKey`, and only files with the signed
+     SHA-256s (`src/lib/appUpdates.js`).
 
 ### 4. Supabase
 
@@ -389,7 +419,9 @@ the release commit's tracked files.
    ```
 
 Later releases: repeat from the next release commit into the same folder, as a new commit on top
-(setup 2e ran exactly this):
+(setup 2e ran exactly this). Since setup 2g the export differs from the release commit's tree in
+one file: `git archive` writes the release commit and its time into `mobile/app-commit.json`
+(`export-subst` in `.gitattributes`), which gives Railway's build the commit's version (step 3):
 
 ```sh
 cd ~/ilov3u-release
@@ -431,19 +463,46 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
 
 ### 7. Railway
 
-1. **A project for ilov3u.** Add a service from the private repository. Its config is the
-   repository's `railway.json`:
-   - build: `npm run build:deploy`, on top of Railpack's own install (below). That is
-     `npm run build` without its last step, the dist leak check: the check needs this iMac's words
-     file, which never leaves it, and fails closed without it. The leak check on the export before
-     every push (step 6) is the gate (setup 2a);
-   - before each deploy: `npm run db:migrate`;
-   - start: `npm run serve`;
-   - health check: `/api/health`.
+1. **A project for ilov3u**, with two services from the private repository: **`server`** and
+   **`cron`**. Each service's settings are set **on the service** (its Settings tab, or Railway's
+   API), and the repository holds no Railway config file (setup 2g):
+   - **Railway's Config as Code is deprecated**, so ilov3u doesn't use it: Railway's API refuses a
+     config-file path ("Config as Code is deprecated");
+   - a `railway.json` at the root applies to **every** service from the repository: the cron
+     service built the whole app and would have started `npm run serve`;
+   - the server's pre-deploy from that file never ran (no migration output; the server logged
+     `[held-pushes] Error 42P01`, a missing table, every 30 s). The file had
+     `"deploy": { "preDeployCommand": ["npm run db:migrate"] }`. Set on the service, it ran
+     ("✓ Migrations applied").
 
-   **Railpack's real build** (the builder `railway.json` names). `railpack plan` (0.46.1, the
-   version Railway ran) on a no-`.git` export, with the server's variables and `railway.json`'s
-   commands (setup 2f):
+   `test-site.mjs` refuses a `railway*.json`, `railway*.toml` or `railpack.json` at the root, and
+   holds the scripts below to this table:
+
+   | Setting | server | cron |
+   |---|---|---|
+   | Builder | Railpack | Railpack |
+   | Build command | `npm run build:deploy` | `node --version` |
+   | Pre-deploy command | `["npm run db:migrate"]` | none |
+   | Start command | `npm run serve` | `node scripts/cron-daily.mjs` |
+   | Cron schedule | none | `0 4 * * *` |
+   | Health check path | `/api/health` | none |
+   | Restart policy | On failure, 5 retries | Never |
+   | Replicas | 1 (us-west2) | none: it runs once a day |
+
+   - **The build** is `npm run build`'s first part, without the dist leak check: that check needs
+     this iMac's words file, which never leaves it, and fails closed without it. The leak check on
+     the export before every push (step 6) is the gate (setup 2a). It runs on top of Railpack's own
+     install (below).
+   - **The pre-deploy command** runs in the new deploy's image, before it takes traffic, with the
+     **server service's variables**: `npm run db:migrate` connects over `DATABASE_MIGRATE_URL` (the
+     session pooler), or `DATABASE_URL` when that isn't set, and refuses to run on any production
+     issue (`scripts/migrate.mjs`). If it fails, the deploy stops and the one already live keeps
+     serving. Railway's API keeps it as a list, `["npm run db:migrate"]`.
+   - **The service is named `server`**: the cron service's reference variable
+     `${{server.CRON_SECRET}}` names it.
+
+   **Railpack's real build** (the builder above). `railpack plan` (0.46.1, the version Railway ran)
+   on a no-`.git` export, with the server's variables and the commands above (setup 2f):
    - **packages:** `mise install` of Node from `.nvmrc` (24.23.0);
    - **install:** the whole tree into `/app` (no `.git`), then `mkdir -p /app/node_modules/.cache`
      and `npm install`, with `CI=true`, `NODE_ENV=production` and `NPM_CONFIG_PRODUCTION=false`, so
@@ -468,9 +527,12 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
      lock file (Railpack's Node docs describe that for apps without `preinstall` or `postinstall`;
      0.46.1 copies the whole tree here). The first deploy failed on the old `prepare`, a bare
      `git config` ("not in a git directory", exit 128).
-   - With no git, the over-the-air bundle's version is the build time, not the commit's
-     ("[app-bundle] no git commit to take the version from" in the build log), so signing an update
-     for this host needs `sign-app-bundle.mjs --trust-live-version` (step 3).
+   - There's no git in the build. The over-the-air bundle's version comes from
+     `mobile/app-commit.json`, which `git archive` filled in with the release commit and its time
+     when step 6 exported it (setup 2g): every rebuild of one release gets that commit's version and
+     the same files, and the signing Mac's build matches it (step 3). Before 2g the version was the
+     build time ("[app-bundle] no git commit to take the version from" in the build log), so every
+     rebuild made a new version.
 
    **Rehearsing it on this iMac** before a push (setup 2f). The Railpack CLI is at
    `~/ilov3u-agent/tools/railpack/bin/railpack` (0.46.1, its SHA-256 checked against the release's
@@ -507,8 +569,8 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
    dependencies), the build rc 0 with both mounts still in place, the migrations applied, health
    200 in 2.1 s, the cron job 200. The old build command on the same mounts failed as on Railway:
    "EBUSY: resource busy or locked, rmdir '.../node_modules/.cache'", exit 240.
-2. **Replicas: 1.** `railway.json` sets it (`numReplicas`, phase 6d); check Settings → Deploy shows
-   1. Don't turn on autoscaling or more regions (see "One instance").
+2. **Replicas: 1**, set on the server service (the table above); check Settings → Deploy shows 1.
+   Don't turn on autoscaling or more regions (see "One instance").
 3. **The server's variables**, as listed above.
 4. **The custom domain `ilov3u.love`** on the server service:
    - add it with target port **8080**, the `PORT` above. A target port that isn't the one the
@@ -517,15 +579,14 @@ origin main` (the remote says `object-format=sha1`), and `git push -u origin mai
      verification record (both are needed);
    - at the apex, use a CNAME-flattening or ALIAS record;
    - HTTPS is Railway's.
-5. **The cron service.** A second service from the same repository:
-   - Settings → Config-as-code path `railway.cron.json`, set **before its first deploy**. Without
-     it, the service takes `railway.json` and builds the whole app to start `npm run serve` (setup
-     2f: its first build did). If it already deployed that way, set the path, then redeploy;
-   - it builds nothing: Railpack still installs the packages (the same install step as above; a
-     repository config can't skip it), then `node --version` as the build; it starts
-     `node scripts/cron-daily.mjs` at 04:00 UTC (`0 4 * * *`) and never restarts;
+5. **The cron service.** The second service from the same repository, with the settings in the
+   table above, set before its first deploy:
+   - it builds nothing: Railpack still installs the packages (the same install step as above),
+     then `node --version` as the build; it starts `node scripts/cron-daily.mjs` at 04:00 UTC
+     (`0 4 * * *`) and never restarts;
    - optional, lighter: the service variable `RAILPACK_INSTALL_CMD=node --version` replaces that
-     install (`railpack plan` shows it; not built here, as there's no BuildKit on this Mac);
+     install (`railpack plan` shows it; not built here, as there's no BuildKit on this Mac).
+     `scripts/cron-daily.mjs` imports nothing (it uses Node's own `fetch`), so it needs no packages;
    - its two variables, as listed above.
 
 ### 8. Vercel
@@ -536,6 +597,11 @@ remove it there before step 7.4.
 ### 9. Checks after the first deploy
 
 - `https://ilov3u.love/api/health` answers `{"ok":true}`. Railway's health check uses the same route.
+- **The security headers** (setup 2g): `curl -sI https://ilov3u.love/` and
+  `curl -sI https://ilov3u.love/api/health` each show `strict-transport-security`,
+  `content-security-policy` (with `frame-ancestors 'none'`), `x-frame-options: DENY`,
+  `referrer-policy: no-referrer`, `permissions-policy` and `x-content-type-options: nosniff` (the
+  table in "What runs where").
 - `curl -sI https://ilov3u.love/.well-known/apple-app-site-association` gives 200,
   `content-type: application/json`, and no redirect.
 - **The address check.** `TRUST_PROXY_HOPS`, with the ops key in your terminal:

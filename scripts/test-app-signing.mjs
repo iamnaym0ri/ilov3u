@@ -8,14 +8,18 @@ import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash, randomBytes, webcrypto } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { register } from "node:module";
 import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "../server/db/schema.js";
 import { BRAND } from "../shared/brand.js";
 import { APP_BUNDLE_KEY, appBundleKeys, bundleDigest, canonicalBundle, keyIdOf, signBundle, toBase64, updatesConfigured, verifyBundle } from "../shared/appBundleSignature.js";
-import { isNewerVersion, needsReinstall, timeFromVersion, versionFromTime } from "../shared/appVersion.js";
-import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile } from "./lib/app-signing.mjs";
+import { exportedCommit, isNewerVersion, needsReinstall, timeFromVersion, versionFromTime } from "../shared/appVersion.js";
+import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile, sourceProblem } from "./lib/app-signing.mjs";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 
 const { subtle } = webcrypto;
@@ -535,7 +539,7 @@ test("The committed build inputs are valid, the native gates are numbers, and th
   assert(Number.isSafeInteger(native.minBuild) && native.minBuild >= 1, "minBuild is a build number");
   assert(native.appBuild === null || Number.isSafeInteger(native.appBuild), "appBuild is a build number or null");
   const config = await readFile(new URL("../vite.config.js", import.meta.url), "utf8");
-  assert.match(config, /APP_BUNDLE_VERSION \|\| commitVersion\(\)/);
+  assert.match(config, /APP_BUNDLE_VERSION \|\| exportVersion\(\) \|\| commitVersion\(\)/, "the signer's version, then an export's commit, then git");
   assert.match(config, /RAILWAY_GIT_COMMIT_SHA \|\| process\.env\.VERCEL_GIT_COMMIT_SHA \|\| "HEAD"/, "the commit Railway (production, phase 6a) or Vercel builds");
   const capacitor = JSON.parse(await readFile(new URL("../capacitor.config.json", import.meta.url), "utf8"));
   const updater = capacitor.plugins.CapacitorUpdater;
@@ -553,4 +557,51 @@ test("An over-the-air update is a fix or content, named every time; anything els
   // Before the key, the build or anything published.
   assert(main.indexOf("purposeProblem(args.purpose)") < main.indexOf("keyProblems()"), "checked first");
   assert.match(main, /if \(notAllowed\) throw new Error\(notAllowed\);/);
+});
+
+test("An export carries its commit's version, the same on every rebuild without git (setup 2g)", async () => {
+  // Railway built the private remote's export without git, so each build took its own build time as
+  // the version (a redeploy of 49c67af went from 1.20261211.201435 to 1.20261211.201804): a "new"
+  // version per rebuild that only --trust-live-version could sign. git archive now writes the
+  // exported commit and its time into mobile/app-commit.json (export-subst).
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  assert.equal(execFileSync("git", ["-C", root, "check-attr", "export-subst", "mobile/app-commit.json"], { encoding: "utf8" }).trim(), "mobile/app-commit.json: export-subst: set");
+  const placeholders = await readFile(path.join(root, "mobile/app-commit.json"), "utf8");
+  assert.equal(exportedCommit(placeholders), null, "a work tree holds git's placeholders: the build asks git");
+  // The same mechanism in a repository of its own: the real file and attribute, a commit at a known time.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ilov3u-export-"));
+  try {
+    const repo = path.join(dir, "repo");
+    await mkdir(path.join(repo, "mobile"), { recursive: true });
+    await copyFile(path.join(root, ".gitattributes"), path.join(repo, ".gitattributes"));
+    await copyFile(path.join(root, "mobile/app-commit.json"), path.join(repo, "mobile/app-commit.json"));
+    const when = { GIT_COMMITTER_DATE: "@1796019834 +0000", GIT_AUTHOR_DATE: "@1796019834 +0000" };
+    const git = (...args) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8", env: { ...process.env, ...when } }).trim();
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-q", "-m", "release");
+    const sha = git("rev-parse", "HEAD");
+    const exported = () => {
+      git("archive", "--format=tar", `--output=${path.join(dir, "export.tar")}`, sha);
+      return execFileSync("tar", ["-xOf", path.join(dir, "export.tar"), "mobile/app-commit.json"], { encoding: "utf8" });
+    };
+    const first = exportedCommit(exported());
+    assert.deepEqual(first, { commit: sha, time: 1796019834, version: "1.20261130.62354" });
+    assert.deepEqual(exportedCommit(exported()), first, "the same export, the same version");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  for (const bad of ["", "not json", "{}", '{"commit":"abc","time":"1796019834"}', `{"commit":"${"a".repeat(40)}","time":"0"}`, `{"commit":"${"a".repeat(40)}","time":"$Format:%ct$"}`, `{"commit":"$Format:%H$","time":"1796019834"}`])
+    assert.equal(exportedCommit(bad), null, bad);
+  // The build takes it after the signer's own value and before git; latest.json names it.
+  const config = await readFile(path.join(root, "vite.config.js"), "utf8");
+  assert.match(config, /readFileSync\(new URL\("\.\/mobile\/app-commit\.json", import\.meta\.url\)/);
+  assert.match(await readFile(path.join(root, "scripts/build-app-bundle.mjs"), "utf8"), /JSON\.stringify\(\{ version, minBuild, appBuild, commit, sourceCommit, builtAt/);
+  // The signer says which commit the site was built from when it's another.
+  const signing = "1".repeat(40);
+  assert.equal(sourceProblem({ sha: signing, liveSource: undefined, commitArg: "main" }), null, "a site that doesn't say: the file check decides");
+  assert.equal(sourceProblem({ sha: signing, liveSource: null, commitArg: "main" }), null);
+  assert.equal(sourceProblem({ sha: signing, liveSource: signing, commitArg: "main" }), null);
+  assert.match(sourceProblem({ sha: signing, liveSource: "2".repeat(40), commitArg: "main" }), /built from the export of 222222222222, not 111111111111 \(main\)\. Run again with --commit 2{40}\./);
+  assert.match(sourceProblem({ sha: signing, liveSource: "junk", commitArg: "main" }), /isn't a commit/);
 });

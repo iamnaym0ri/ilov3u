@@ -12,6 +12,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promi
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRAND } from "../shared/brand.js";
+import { exportedCommit } from "../shared/appVersion.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -51,11 +52,13 @@ for (const file of files) {
 }
 
 // The app takes this version only once the signing Mac has signed it (scripts/sign-app-bundle.mjs;
-// the signature covers version, minBuild, appBuild and every file_name + file_hash). `commit` and
-// `builtAt` are only for people reading the file.
+// the signature covers version, minBuild, appBuild and every file_name + file_hash). `commit` (the
+// host's), `sourceCommit` (the commit an export was made from, mobile/app-commit.json: the one the
+// signer signs) and `builtAt` are only for people and the signer reading the file.
 const commit = process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || null;
+const sourceCommit = exportedCommit(await readFile(path.join(root, "mobile/app-commit.json"), "utf8").catch(() => ""))?.commit ?? null;
 await mkdir(path.join(dist, "app-bundle"), { recursive: true });
-await writeFile(path.join(dist, "app-bundle/latest.json"), JSON.stringify({ version, minBuild, appBuild, commit, builtAt: new Date().toISOString(), files: files.length, bytes, manifest }));
+await writeFile(path.join(dist, "app-bundle/latest.json"), JSON.stringify({ version, minBuild, appBuild, commit, sourceCommit, builtAt: new Date().toISOString(), files: files.length, bytes, manifest }));
 
 if (!process.env.VERCEL) {
   await rm(out, { recursive: true, force: true });

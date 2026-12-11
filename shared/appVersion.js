@@ -10,6 +10,27 @@ export function versionFromTime(seconds) {
   return `1.${stamp.slice(0, 8)}.${Number(stamp.slice(8, 14))}`;
 }
 
+/**
+ * The commit a `git archive` export was made from, with its version, or null (setup 2g).
+ * mobile/app-commit.json is marked `export-subst` (.gitattributes), so git archive writes the
+ * exported commit and its committer time into it. Railway builds the private remote's copy, which is
+ * such an export, without git: the bundle still gets that commit's own version, the same on every
+ * rebuild, and the signing Mac's build of the commit (its own `git archive`) gets the same one. In a
+ * work tree the file holds git's placeholders, and the build asks git instead.
+ */
+export function exportedCommit(text) {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const commit = String(json?.commit ?? "");
+  const time = String(json?.time ?? "");
+  if (!/^[0-9a-f]{40}$/.test(commit) || !/^[1-9]\d{0,11}$/.test(time)) return null;
+  return { commit, time: Number(time), version: versionFromTime(Number(time)) };
+}
+
 /** The moment (Unix seconds) a 1.YYYYMMDD.HHMMSS version stands for, or null if it isn't one. */
 export function timeFromVersion(version) {
   const match = /^1\.(\d{4})(\d{2})(\d{2})\.(\d{1,6})$/.exec(String(version));

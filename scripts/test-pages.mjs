@@ -102,7 +102,8 @@ test("GET /privacy, /terms and /support: 200 with strict headers; 503 in product
   assert.match(await missing.text(), /isn’t published yet/);
   for (const other of ["/", "/privacy.md", "/api/privacy", "/support/x", "/PRIVACY"]) assert.equal(pageResponse(other, { config }), null, other);
   // Both servers answer them before the app.
-  assert.match(read("scripts/serve.mjs"), /pageResponse\(new URL\(c\.req\.url\)\.pathname\)/);
+  assert.match(read("scripts/serve-app.mjs"), /pageResponse\(new URL\(c\.req\.url\)\.pathname\)/);
+  assert.match(read("scripts/serve.mjs"), /serveApp\(\{ root, production: env\.isProd \}\)/);
   assert.match(read("scripts/core-test-server.mjs"), /request\.method === "GET" \? pageResponse\(pathname\) : null/);
 });
 

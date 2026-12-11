@@ -7,20 +7,15 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { Hono } from "hono";
-import api from "../server/app.js";
+import { env } from "../server/env.js";
 import { startHeldPushes } from "../server/push/held.js";
 import { startHourlySweep } from "../server/lib/sweeps.js";
-import { siteHandler } from "./site.mjs";
-import { pageResponse } from "../server/pages.js";
+import { serveApp } from "./serve-app.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
-const site = siteHandler(root);
-
-const app = new Hono();
-app.all("/api/*", (c) => api.fetch(c.req.raw));
-// The privacy policy, the terms and the support page (server/pages.js, phase 6c), then the built app.
-app.get("*", (c) => pageResponse(new URL(c.req.url).pathname) ?? site(c.req.raw));
+// The API, the privacy policy, the terms and the support page (server/pages.js, phase 6c), then the
+// built app, each response with the security headers; HSTS in production only (scripts/site.mjs).
+const app = serveApp({ root, production: env.isProd });
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port }, () => console.log(`ilov3u on http://localhost:${port}`));
