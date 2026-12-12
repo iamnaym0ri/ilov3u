@@ -30,6 +30,18 @@
     "reason": "Compressed pixel data of the generated placeholder icon (scripts/make-ios-assets.mjs): three non-printable bytes match a short case-insensitive pattern. Not text."
   },
   {
+    "file": "public/og-image.png",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "Compressed pixel data (IDAT) of the logo kit's link-preview picture (brand/logo/svg/og-image.svg, drawn as paths, no text; setup 2i): three non-printable bytes match a short case-insensitive pattern. Not text."
+  },
+  {
+    "file": "dist/og-image.png",
+    "label": "<personal-5>",
+    "count": 1,
+    "reason": "The site build's copy of public/og-image.png (above). The iPhone app's bundle leaves it out (scripts/build-app-bundle.mjs EXCLUDE)."
+  },
+  {
     "file": "App.app/public/assets/everyday-*.js",
     "label": "ip-1",
     "count": 1,

@@ -247,9 +247,9 @@ export async function setupQuickActions(onAction) {
   return () => listener.remove();
 }
 
-/** The icons partner A can pick from (Settings). `null` is the lilac original. Names match the Xcode icon sets. */
+/** The icons partner A can pick from (Settings). `null` is the original (the logo, setup 2i). Names match the Xcode icon sets. */
 export const APP_ICONS = [
-  { name: null, label: "lilac", preview: "/app-icons/lilac.png" },
+  { name: null, label: "original", preview: "/app-icons/original.png" },
   { name: "Night", label: "night sky", preview: "/app-icons/night.png" },
   { name: "Blush", label: "blush", preview: "/app-icons/blush.png" },
   { name: "Mint", label: "mint", preview: "/app-icons/mint.png" },

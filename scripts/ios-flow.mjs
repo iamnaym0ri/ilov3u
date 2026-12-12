@@ -509,7 +509,7 @@ try {
 
     // 15. A photo: one of the app's own pictures, put in the first phone's library.
     const photo = path.join(WORK, "flow-photo.jpg");
-    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
     quiet("xcrun", ["simctl", "addmedia", A, photo]);
     const sentAt = Date.now();
     step("15-photo-sent-a", A, "testSendPhoto", {}, { open: "ilov3u://open/world/chat" });
@@ -576,7 +576,7 @@ try {
     // 53. A reported photo, opened on the laptop's tool through the signed-link route, then closed.
     {
       const photo = path.join(WORK, "flow-report-photo.jpg");
-      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
       quiet("xcrun", ["simctl", "addmedia", B, photo]);
       step("53-photo-sent-b", B, "testSendPhoto", {}, { open: "ilov3u://open/world/chat" });
       step("53-photo-seen-a", A, "testSeesPhoto", {}, { open: "ilov3u://open/world/chat" });
@@ -732,7 +732,7 @@ try {
     let hold = null;
     {
       const photo = path.join(WORK, "flow-report-photo.jpg");
-      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
       quiet("xcrun", ["simctl", "addmedia", B, photo]);
       step("46-photo-sent-b", B, "testSendPhoto", {}, { open: "ilov3u://open/world/chat" });
       step("46-photo-seen-a", A, "testSeesPhoto", {}, { open: "ilov3u://open/world/chat" });
@@ -836,7 +836,7 @@ try {
     // 44. A report about a photo, opened by the owner's tool.
     {
       const photo = path.join(WORK, "flow-report-photo.jpg");
-      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
       quiet("xcrun", ["simctl", "addmedia", B, photo]);
       step("44-photo-sent-b", B, "testSendPhoto", {}, { open: "ilov3u://open/world/chat" });
       step("44-photo-seen-a", A, "testSeesPhoto", {}, { open: "ilov3u://open/world/chat" });
@@ -1107,7 +1107,7 @@ try {
 
     // 26. The first phone decorates the shrine.
     const photo = path.join(WORK, "flow-photo.jpg");
-    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
     quiet("xcrun", ["simctl", "addmedia", A, photo]);
     const decorated = Date.now();
     step("26-decorate-a", A, "testDecorateShrine", { FLOW_TEXT: bio, FLOW_FRAME: "instant photo", FLOW_BACKGROUND: "sky dots", FLOW_PIN: note }, { open: "ilov3u://open/world" });
@@ -1201,7 +1201,7 @@ try {
 
     // 22. A photo to see once: one of the app's own pictures, put in the first phone's library.
     const photo = path.join(WORK, "flow-photo.jpg");
-    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "lilac.png"), "--out", photo]);
+    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
     quiet("xcrun", ["simctl", "addmedia", A, photo]);
     const onceAt = Date.now();
     step("22-once-sent-a", A, "testSendOncePhoto", {}, { open: "ilov3u://open/world/chat" });

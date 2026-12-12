@@ -35,7 +35,7 @@ function InstallGuide() {
       </li>
       <li>
         <span className="install__icon install__icon--app" aria-hidden="true">
-          <img src="/icons/icon-192.png" alt="" />
+          <img src="/icon-192.png" alt="" />
         </span>
         Open <strong>ilov3u</strong> from your Home Screen, unlock it, and
         come back to this page.

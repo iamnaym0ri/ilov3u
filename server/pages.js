@@ -191,7 +191,7 @@ main{max-width:44rem;margin:0 auto;padding:2rem 1.25rem 4rem}h1{font-size:1.9rem
 a{color:var(--link)}hr{border:0;border-top:1px solid var(--line);margin:2rem 0}code{font:inherit}
 table{width:100%;border-collapse:collapse;font-size:.95rem;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:.5rem .4rem}
 blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid var(--line);color:var(--soft)}
-nav{display:flex;gap:1rem;flex-wrap:wrap;font-size:.95rem;margin-bottom:1rem}nav a[aria-current]{color:var(--soft);text-decoration:none}
+nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;font-size:.95rem;margin-bottom:1rem}nav a[aria-current]{color:var(--soft);text-decoration:none}nav .brand img{display:block;height:28px;width:auto}
 footer{margin-top:3rem;color:var(--soft);font-size:.9rem}
 `;
 
@@ -210,11 +210,13 @@ export function renderPage(name, { config = env } = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ilov3u · ${escape(page.title)}</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${STYLE}</style>
 </head>
 <body>
 <main>
-<nav aria-label="ilov3u pages"><a href="/">ilov3u</a>${links}</nav>
+<nav aria-label="ilov3u pages"><a href="/" class="brand"><img src="/wordmark.svg" alt="ilov3u" height="28"></a>${links}</nav>
 ${renderMarkdown(markdown, values)}
 <footer>ilov3u.love</footer>
 </main>
@@ -225,7 +227,8 @@ ${renderMarkdown(markdown, values)}
 
 const HEADERS = {
   "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  // img-src: the site's own wordmark and favicons (setup 2i), nothing else.
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "Referrer-Policy": "no-referrer",
 };
 

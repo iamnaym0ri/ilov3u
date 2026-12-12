@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><radialGradient id="sg" cx="0.5" cy="0.48" r="0.8"><stop offset="0" stop-color="#fbeaf5"/><stop offset="0.6" stop-color="#f4ddf2"/><stop offset="1" stop-color="#ecd3f1"/></radialGradient>
+<radialGradient id="se" cx="0.5" cy="0.48" r="0.76"><stop offset="0.6" stop-color="#ea7aa2" stop-opacity="0"/><stop offset="1" stop-color="#ea7aa2" stop-opacity="0.3"/></radialGradient>
+<filter id="ssb" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1624" height="1624"><feGaussianBlur stdDeviation="36"/></filter></defs>
+<rect width="1024" height="1024" fill="url(#sg)"/><rect width="1024" height="1024" fill="url(#se)"/><g transform="translate(512 512) rotate(-5) scale(0.98) translate(-512 -512)"><path d="M 391.57 352 L 215.57 512 L 391.57 672" stroke="#9461cf" stroke-opacity="1" fill="none" stroke-width="172" stroke-linecap="round" stroke-linejoin="round"/><path d="M 391.57 352 L 215.57 512 L 391.57 672" stroke="#ffffff" fill="none" stroke-width="132" stroke-linecap="round" stroke-linejoin="round"/><path d="M 589.23 340.49 A 110 110 0 1 1 646.43 506.62 L 640.87 518.26 A 128 128 0 1 1 569.57 704" stroke="#e8406a" fill="none" stroke-width="132" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

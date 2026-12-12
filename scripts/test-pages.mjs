@@ -42,7 +42,10 @@ test("Each page fills every placeholder from the configuration, with none left a
     for (const placeholder of [...Object.keys(PLACEHOLDERS), "<age-check provider>", "&lt;app contact", "&lt;Owner", "&lt;postal", "&lt;US state", "&lt;effective", "&lt;age-check"])
       assert.equal(html.includes(placeholder), false, `${name}: ${placeholder}`);
     assert.doesNotMatch(html, /Draft note|Draft status|\(DRAFT\)|Sources checked|set at deploy\]/, name);
-    assert.doesNotMatch(html, /<script|<img|<link|<iframe|https?:\/\/(?!ilov3u\.love)[a-z]/i, `${name}: nothing from outside`);
+    assert.doesNotMatch(html, /<script|<iframe|<object|<embed|https?:\/\/(?!ilov3u\.love)[a-z]/i, `${name}: nothing from outside`);
+    // Only the site's own wordmark and favicons (setup 2i), from the site itself.
+    const loads = [...html.matchAll(/<(img|link)\b[^>]*\b(?:src|href)="([^"]*)"/gi)].map((m) => m[2]);
+    assert.deepEqual(loads.sort(), ["/favicon.ico", "/favicon.svg", "/wordmark.svg"], `${name}: only the site's own pictures`);
     assert.match(html, /<a href="mailto:hello@example\.invalid">hello@example\.invalid<\/a>/, name);
   }
   const privacy = renderPage("privacy", { config });

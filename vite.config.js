@@ -157,13 +157,15 @@ export default defineConfig(({ mode }) => {
           scope: "/",
           display: "standalone",
           orientation: "portrait",
-          background_color: "#f2ebf7",
-          theme_color: "#493653",
+          // The logo kit's (brand/logo, setup 2i): the launch colour is the logo's centre white, the
+          // theme colour its whitish pink.
+          background_color: "#fef8fd",
+          theme_color: "#fbeaf5",
           icons: [
-            { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-            { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+            { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
             {
-              src: "/icons/maskable-512.png",
+              src: "/icon-maskable-512.png",
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",
@@ -174,7 +176,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,webmanifest}"],
           // The Japanese font slices load on demand; precaching hundreds of them would bloat the install.
           // Letter garden's word list (shared/duo/_words/lexicon.js, ~480 kB) loads only when that game opens.
-          globIgnores: ["**/m-plus-rounded-1c-[0-9]*", "**/*.woff", "install/**", "stickers/**", "app-icons/**", "app-version.json", "**/lexicon-*.js"],
+          globIgnores: ["**/m-plus-rounded-1c-[0-9]*", "**/*.woff", "install/**", "stickers/**", "app-icons/**", "og-image.png", "wordmark*.png", "app-version.json", "**/lexicon-*.js"],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           buildPlugins: { vite: [swCodeSplittingOff()] },
         },

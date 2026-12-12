@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -698 2284.03 826" width="2284.03" height="826">
+<defs><linearGradient id="wi0b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi0f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi0f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi0f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi0m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 58 -380 L 58 0" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 58 -380 L 58 0" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi0f1)"/>
+<path d="M 58 -380 L 58 0" stroke="url(#wi0b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi0m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 58 -380 L 58 0" stroke="url(#wi0b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi0f2)"/>
+</g><defs><linearGradient id="wi1b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi1f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi1f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi1f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi1m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 58 -548 L 58.01 -548" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 58 -548 L 58.01 -548" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi1f1)"/>
+<path d="M 58 -548 L 58.01 -548" stroke="url(#wi1b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi1m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 58 -548 L 58.01 -548" stroke="url(#wi1b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi1f2)"/>
+</g><defs><linearGradient id="wi2b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi2f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi2f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi2f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi2m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 246 -600 L 246 0" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 246 -600 L 246 0" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi2f1)"/>
+<path d="M 246 -600 L 246 0" stroke="url(#wi2b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi2m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 246 -600 L 246 0" stroke="url(#wi2b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi2f2)"/>
+</g><defs><linearGradient id="wi3b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi3f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi3f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi3f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi3m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 416 -190 A 190 190 0 1 1 796 -190 A 190 190 0 1 1 416 -190 Z" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 416 -190 A 190 190 0 1 1 796 -190 A 190 190 0 1 1 416 -190 Z" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi3f1)"/>
+<path d="M 416 -190 A 190 190 0 1 1 796 -190 A 190 190 0 1 1 416 -190 Z" stroke="url(#wi3b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi3m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 416 -190 A 190 190 0 1 1 796 -190 A 190 190 0 1 1 416 -190 Z" stroke="url(#wi3b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi3f2)"/>
+</g><defs><linearGradient id="wi4b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi4f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi4f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi4f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi4m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 946 -380 L 1096 0 L 1246 -380" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 946 -380 L 1096 0 L 1246 -380" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi4f1)"/>
+<path d="M 946 -380 L 1096 0 L 1246 -380" stroke="url(#wi4b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi4m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 946 -380 L 1096 0 L 1246 -380" stroke="url(#wi4b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi4f2)"/>
+</g><defs><linearGradient id="wi5b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#f6587a"/><stop offset="1" stop-color="#e3385f"/></linearGradient>
+<filter id="wi5f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi5f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi5f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi5m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 1417.28 -540.05 A 136 136 0 1 1 1488 -334.66 L 1479.35 -319.97 A 164 164 0 1 1 1388 -82" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 1417.28 -540.05 A 136 136 0 1 1 1488 -334.66 L 1479.35 -319.97 A 164 164 0 1 1 1388 -82" stroke="#7d2350" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi5f1)"/>
+<path d="M 1417.28 -540.05 A 136 136 0 1 1 1488 -334.66 L 1479.35 -319.97 A 164 164 0 1 1 1388 -82" stroke="url(#wi5b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi5m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#bf2350" opacity="0.4"/>
+<path d="M 1417.28 -540.05 A 136 136 0 1 1 1488 -334.66 L 1479.35 -319.97 A 164 164 0 1 1 1388 -82" stroke="url(#wi5b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi5f2)"/>
+<path d="M 1417.28 -540.05 A 136 136 0 1 1 1488 -334.66 L 1479.35 -319.97 A 164 164 0 1 1 1388 -82" pathLength="100" stroke-dasharray="0 3 22 100" stroke="#ffe6ee" stroke-opacity="0.35" fill="none" stroke-width="23.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-7 -24)" filter="url(#wi5f3)"/></g><defs><linearGradient id="wi6b" gradientUnits="userSpaceOnUse" x1="0" y1="-660" x2="0" y2="60"><stop offset="0" stop-color="#6a2a5e"/><stop offset="1" stop-color="#4e1b38"/></linearGradient>
+<filter id="wi6f1" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="wi6f2" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="wi6f3" filterUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><feGaussianBlur stdDeviation="5"/></filter>
+<mask id="wi6m" maskUnits="userSpaceOnUse" x="-400" y="-1000" width="3200" height="1500"><path d="M 1866.028166220648 -380 L 1866.028166220648 -140 A 140 140 0 0 0 2146.028166220648 -140 M 2146.028166220648 -380 L 2146.028166220648 0" stroke="#fff" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<path d="M 1866.028166220648 -380 L 1866.028166220648 -140 A 140 140 0 0 0 2146.028166220648 -140 M 2146.028166220648 -380 L 2146.028166220648 0" stroke="#4a1a40" stroke-opacity="0.24" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)" filter="url(#wi6f1)"/>
+<path d="M 1866.028166220648 -380 L 1866.028166220648 -140 A 140 140 0 0 0 2146.028166220648 -140 M 2146.028166220648 -380 L 2146.028166220648 0" stroke="url(#wi6b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+<g mask="url(#wi6m)"><rect x="-400" y="-1000" width="3200" height="1500" fill="#33102e" opacity="0.4"/>
+<path d="M 1866.028166220648 -380 L 1866.028166220648 -140 A 140 140 0 0 0 2146.028166220648 -140 M 2146.028166220648 -380 L 2146.028166220648 0" stroke="url(#wi6b)" fill="none" stroke-width="116" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 -15)" filter="url(#wi6f2)"/>
+</g>
+</svg>

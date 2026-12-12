@@ -27,7 +27,7 @@ self.addEventListener("push", (event) => {
     (async () => {
       await self.registration.showNotification(n.title || "a little surprise ♡", {
         body: n.body || "",
-        icon: "/icons/icon-192.png",
+        icon: "/icon-192.png",
         badge: "/icons/badge-96.png",
         tag: n.tag,
         data: { url: n.navigate || "/world" },

@@ -3,8 +3,10 @@
 // changing any drawing or sound here; the outputs are committed.
 //   node scripts/make-ios-assets.mjs
 //
-// - the app icon and its four alternates (Night, Blush, Mint, Paper) and the splash: a placeholder
-//   "<3" in white and pink with a touch of bright red, until the real icon is drawn;
+// - the app icon's four alternates (Night, Blush, Mint, Paper): a placeholder "<3" in white and pink
+//   with a touch of bright red. The app icon itself (AppIcon.appiconset) is the logo kit's, copied
+//   from brand/logo (setup 2i), and the splash is scripts/make-splash.mjs's: this script leaves both
+//   alone;
 // - the envelope and jar pictures the Notification Service Extension attaches to letters, little
 //   notes and new jar notes (ios/App/NotificationService/);
 // - four short chimes (ios/App/App/Sounds): chat.caf, tap.caf, letter.caf (letters and notes) and
@@ -42,7 +44,6 @@ function png(svg, file, size, { opaque = false } = {}) {
 }
 
 // The "<3": a chevron and a 3 drawn as round-capped strokes (no font involved), in a 1024 box.
-const PINK = "#ff8fb8";
 const RED = "#ff1f4b";
 const LESS = "M452 352L262 512L452 672";
 const THREE = "M574 372C620 322 748 318 770 400C790 470 724 508 668 512C730 512 806 548 784 630C760 716 624 712 572 650";
@@ -60,7 +61,6 @@ function icon({ top, bottom, ink = "#ffffff", shadow = RED }) {
 </svg>`;
 }
 const ICONS = {
-  AppIcon: { top: "#ffc4d8", bottom: PINK },
   Night: { top: "#3a2350", bottom: "#1f1430", ink: "#ffd6e4", shadow: RED },
   Blush: { top: "#fff0f5", bottom: "#ffc4d8", ink: "#ffffff", shadow: "#ff4f7a" },
   Mint: { top: "#e6f6ee", bottom: "#a9dcc4", ink: "#ffffff", shadow: RED },
@@ -73,24 +73,6 @@ for (const [name, look] of Object.entries(ICONS)) {
   png(icon(look), path.join(dir, `${name}-1024.png`), 1024, { opaque: true });
   writeFileSync(path.join(dir, "Contents.json"), contents({ images: [{ filename: `${name}-1024.png`, idiom: "universal", platform: "ios", size: "1024x1024" }], info: { author: "xcode", version: 1 } }));
 }
-// The splash: the mark small on the pink, the same picture at all three scales Capacitor's
-// template names.
-const splash = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732" width="2732" height="2732">
-  <rect width="2732" height="2732" fill="#ffd6e4"/>
-  <g transform="translate(1110 1110) scale(0.5)">${heartMark({})}</g>
-</svg>`;
-const splashDir = path.join(assets, "Splash.imageset");
-rmSync(splashDir, { recursive: true, force: true });
-for (const file of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) png(splash, path.join(splashDir, file), 2732);
-writeFileSync(path.join(splashDir, "Contents.json"), contents({
-  images: [
-    { idiom: "universal", filename: "splash-2732x2732-2.png", scale: "1x" },
-    { idiom: "universal", filename: "splash-2732x2732-1.png", scale: "2x" },
-    { idiom: "universal", filename: "splash-2732x2732.png", scale: "3x" },
-  ],
-  info: { version: 1, author: "xcode" },
-}));
-
 // The notification pictures (the source app's drawings, unchanged).
 const LILAC = "#efe5f6";
 const PLUM = "#4e2f63";
