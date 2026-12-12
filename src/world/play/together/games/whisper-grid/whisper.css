@@ -3,8 +3,8 @@
 
 .wg {
   --card: #fffaf3;
-  --card-edge: #eadbe6;
-  --card-ink: #54385f;
+  --card-edge: #ecdbe3;
+  --card-ink: var(--text);
   --bloom-ring: #a9dca0;
   --thorn-ring: #f0b4c6;
   container-type: size;
@@ -15,7 +15,7 @@
   min-height: 0;
   padding: 10px 12px 12px;
   box-sizing: border-box;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-family: var(--font-ui);
 }
 .wg[data-done] {
@@ -89,11 +89,11 @@
 }
 .wg-head__count {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13px/1.2 var(--font-ui);
 }
 .wg-head__count strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-weight: 800;
 }
 .wg-bubble {
@@ -174,7 +174,7 @@
   background: var(--tint);
   box-shadow:
     0 2.5px 0 var(--card-edge),
-    0 4px 10px -6px rgb(84 56 95 / 0.25);
+    0 4px 10px -6px rgb(97 52 76 / 0.25);
   color: var(--card-ink);
   cursor: pointer;
   transition:
@@ -208,14 +208,14 @@
   box-shadow:
     inset 0 0 0 2px var(--bloom-ring),
     0 2.5px 0 #c4e3bb,
-    0 4px 10px -6px rgb(84 56 95 / 0.25);
+    0 4px 10px -6px rgb(97 52 76 / 0.25);
 }
 .wg-card[data-mark="t"] {
   --tint: #fff4f6;
   box-shadow:
     inset 0 0 0 2px var(--thorn-ring),
     0 2.5px 0 #f0c9d5,
-    0 4px 10px -6px rgb(84 56 95 / 0.25);
+    0 4px 10px -6px rgb(97 52 76 / 0.25);
 }
 .wg-card__mark {
   position: absolute;
@@ -236,7 +236,7 @@
   --tint: var(--card);
   box-shadow:
     0 2.5px 0 var(--card-edge),
-    0 4px 10px -6px rgb(84 56 95 / 0.25);
+    0 4px 10px -6px rgb(97 52 76 / 0.25);
 }
 /* Guessing: your own marks hide (only their key counts); hold "peek at my key" to see them. */
 .wg[data-guessing] .wg-card__mark {
@@ -257,12 +257,12 @@
 .wg[data-guessing] .wg-card[data-lifted] {
   box-shadow:
     0 0 0 2.5px var(--duo-a),
-    0 10px 18px -8px rgb(84 56 95 / 0.45);
+    0 10px 18px -8px rgb(97 52 76 / 0.45);
 }
 .wg[data-me="b"][data-guessing] .wg-card[data-lifted] {
   box-shadow:
     0 0 0 2.5px var(--duo-b),
-    0 10px 18px -8px rgb(84 56 95 / 0.45);
+    0 10px 18px -8px rgb(97 52 76 / 0.45);
 }
 .wg-card[data-bloomed] {
   --tint: var(--duo-a-soft);
@@ -270,7 +270,7 @@
 }
 .wg-card[data-bloomed="b"] {
   --tint: var(--duo-b-soft);
-  box-shadow: 0 2.5px 0 #c5c7f2;
+  box-shadow: 0 2.5px 0 #e9bcd4;
 }
 .wg-card__bloom {
   position: absolute;
@@ -306,15 +306,15 @@
   transform: translateY(-4px) scale(1.08);
   box-shadow:
     0 0 0 2.5px var(--duo-a),
-    0 10px 18px -8px rgb(84 56 95 / 0.45);
+    0 10px 18px -8px rgb(97 52 76 / 0.45);
 }
 .wg[data-me="b"] .wg-card[data-lifted] {
   box-shadow:
     0 0 0 2.5px var(--duo-b),
-    0 10px 18px -8px rgb(84 56 95 / 0.45);
+    0 10px 18px -8px rgb(97 52 76 / 0.45);
 }
 .wg-card[data-peek] {
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--theme-accent, #785383) 70%, transparent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--theme-accent) 70%, transparent);
   animation:
     wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards,
     wg-peek 900ms ease-in-out infinite;
@@ -454,7 +454,7 @@
 .wg-waiting {
   flex: 1;
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 14px/1.35 var(--font-ui);
   text-align: center;
 }
@@ -478,10 +478,10 @@
 .wg-peek {
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
   border-radius: 99px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-muted, #7a6583);
+  background: var(--theme-paper);
+  color: var(--theme-muted);
   font: 600 13px/1 var(--font-ui);
   -webkit-user-select: none;
   user-select: none;
@@ -496,7 +496,7 @@
   color: #2f7a46;
 }
 .wg-waiting--moment {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 19px/1.3 var(--font-hand);
   animation: wg-bubble 380ms cubic-bezier(0.25, 1.3, 0.5, 1) backwards;
 }
@@ -504,7 +504,7 @@
   align-self: center;
 }
 .wg-waiting strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-weight: 700;
 }
 .wg-compose {
@@ -526,10 +526,10 @@
   height: 46px;
   padding: 0 16px;
   box-sizing: border-box;
-  border: 2px solid color-mix(in srgb, var(--owner) 35%, var(--theme-line, #d5bedf));
+  border: 2px solid color-mix(in srgb, var(--owner) 35%, var(--theme-line));
   border-radius: 16px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-ink, #54385f);
+  background: var(--theme-paper);
+  color: var(--theme-ink);
   font: 600 17px/1 var(--font-ui);
   outline: none;
   -webkit-user-select: text;
@@ -545,7 +545,7 @@
   align-items: center;
   height: 46px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper));
   color: var(--owner-ink);
 }
 .wg-count button {
@@ -574,7 +574,7 @@
 }
 .wg-compose__hint {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 12.5px/1.3 var(--font-ui);
   text-align: center;
 }
@@ -596,7 +596,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: color-mix(in srgb, #dff3d8 70%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, #dff3d8 70%, var(--theme-paper));
   font: 600 14px/1.4 var(--font-ui);
 }
 .wg-aim p {
@@ -622,14 +622,14 @@
   gap: 4px;
   padding: 14px 16px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 45%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--theme-soft) 45%, var(--theme-paper));
   text-align: center;
   animation: wg-bubble 520ms cubic-bezier(0.25, 1.3, 0.5, 1) backwards;
 }
 .wg-ending[data-won] {
   background:
     radial-gradient(80% 90% at 50% 0%, #fff 0%, transparent 70%),
-    color-mix(in srgb, #dff3d8 80%, var(--theme-paper, #fff9fd));
+    color-mix(in srgb, #dff3d8 80%, var(--theme-paper));
 }
 .wg-ending__flower {
   width: 42px;
@@ -642,7 +642,7 @@
 }
 .wg-ending p {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13.5px/1.4 var(--font-ui);
 }
 .wg-ending__legend [data-owner] {
@@ -663,7 +663,7 @@
   gap: 2px 10px;
   padding: 8px 12px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--owner-soft) 45%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--owner-soft) 45%, var(--theme-paper));
   color: var(--owner-ink);
 }
 .wg-story__who {
@@ -699,7 +699,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 12.5px/1.4 var(--font-ui);
 }
 .wg-story__picks [data-hit="bloom"] {

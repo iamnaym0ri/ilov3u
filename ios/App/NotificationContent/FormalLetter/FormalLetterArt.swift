@@ -181,13 +181,13 @@ struct FormalLetterKittenPose: Equatable {
 /// lavender tucked behind one ear. Drawn in units of the crest's height.
 enum FormalLetterKitten {
     typealias P = FormalLetterPalette
-    static let furLight = P.rgb(0xf1e8f9)
-    static let furDeep = P.rgb(0xd5c2ea)
-    static let line = P.rgb(0x6f4f86)
+    static let furLight = P.rgb(0xf9e6f0)
+    static let furDeep = P.rgb(0xe8bdd4)
+    static let line = P.rgb(0x854868)
     static let earInner = P.rgb(0xf4c4d6)
     static let nose = P.rgb(0xe48aab)
     static let cheek = P.rgb(0xf2a9c3)
-    static let tabby = P.rgb(0xb79cd4)
+    static let tabby = P.rgb(0xd294b3)
 
     /// The face's width and its centre, for a crest of height `h` centred at `center`.
     static func metrics(center: CGPoint, crestHeight h: CGFloat) -> (w: CGFloat, head: CGPoint) {
@@ -628,15 +628,15 @@ struct FormalLetterFloraTone: Equatable {
     typealias P = FormalLetterPalette
     static let day = FormalLetterFloraTone(
         stem: P.rgb(0x8a9a7c), leafLight: P.rgb(0xa9bb9a), leafDeep: P.rgb(0x7c9070),
-        lavenderLight: P.rgb(0xb294d6), lavenderDeep: P.rgb(0x7d5ba6), lavenderPale: P.rgb(0xc9b0e6),
-        blushLight: P.rgb(0xfbe0ea), blushDeep: P.rgb(0xe8a3bd), lilacLight: P.rgb(0xf0e6fa), lilacDeep: P.rgb(0xc0a5e0),
+        lavenderLight: P.rgb(0xd28aaf), lavenderDeep: P.rgb(0x9f4f7a), lavenderPale: P.rgb(0xe3a8c8),
+        blushLight: P.rgb(0xfbe0ea), blushDeep: P.rgb(0xe8a3bd), lilacLight: P.rgb(0xfae3ef), lilacDeep: P.rgb(0xdc9dc0),
         heartLight: P.rgb(0xf6dc96), heartDeep: P.rgb(0xd6a744),
         breath: P.rgb(0xfffdf8), breathEdge: P.rgb(0xd9c9b6),
         shadow: P.plum.opacity(0.22), shadowRadius: 1.1, shadowOffset: CGSize(width: 0.5, height: 1))
     static let night = FormalLetterFloraTone(
         stem: P.rgb(0xb7c6a6), leafLight: P.rgb(0xd0ddc2), leafDeep: P.rgb(0xa3b693),
-        lavenderLight: P.rgb(0xdcc8f4), lavenderDeep: P.rgb(0xb193d8), lavenderPale: P.rgb(0xece0fb),
-        blushLight: P.rgb(0xfff0f5), blushDeep: P.rgb(0xf4bfd2), lilacLight: P.rgb(0xfaf5ff), lilacDeep: P.rgb(0xdccbf2),
+        lavenderLight: P.rgb(0xf2c2dc), lavenderDeep: P.rgb(0xd388af), lavenderPale: P.rgb(0xf8ddeb),
+        blushLight: P.rgb(0xfff0f5), blushDeep: P.rgb(0xf4bfd2), lilacLight: P.rgb(0xfff4f9), lilacDeep: P.rgb(0xf0c6dc),
         heartLight: P.rgb(0xfbe8b4), heartDeep: P.rgb(0xe8c068),
         breath: P.rgb(0xfffefa), breathEdge: P.rgb(0xf2e8da),
         shadow: Color.white.opacity(0.2), shadowRadius: 2.4, shadowOffset: .zero)
@@ -926,7 +926,7 @@ enum FormalLetterTouches {
         for (u, side) in [(0.5, -1.0), (0.78, 1.0)] as [(CGFloat, CGFloat)] {
             let p = CGPoint(x: L * u, y: side * L * 0.09 - L * 0.05 * 4 * u * (1 - u))
             c.fill(Path(ellipseIn: CGRect(x: p.x - L * 0.035, y: p.y - L * 0.03, width: L * 0.07, height: L * 0.06)),
-                   with: .color(P.rgb(0xb9c4ea)))
+                   with: .color(P.rgb(0xe1b8ce)))
         }
     }
 
@@ -952,7 +952,7 @@ enum FormalLetterTouches {
             strip.addLine(to: CGPoint(x: -half, y: y0))
         }
         strip.closeSubpath()
-        c.fill(strip, with: .color(P.rgb(0xdcc9ef, 0.72)))
+        c.fill(strip, with: .color(P.rgb(0xeec4da, 0.72)))
         var lines = c
         lines.clip(to: strip)
         var stripes = Path()

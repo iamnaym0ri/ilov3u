@@ -4,20 +4,20 @@
 .daily-ribbon__home, .daily-ribbon__bit { display: inline-flex; align-items: center; gap: 10px; }
 .daily-ribbon__home { font-weight: 700; letter-spacing: .02em; }
 .daily-ribbon__bow { display: inline-block; font-size: 19px; animation: ribbon-bow-bop 2.4s ease-in-out infinite; }
-.daily-ribbon__glint { color: #f7c5e2; font-size: 21px; padding-left: 14px; animation: charm-glint 3s ease-in-out infinite; }
-.daily-ribbon__face { display: inline-block; color: #fff1cf; font-size: 18px; animation: ribbon-face-groove 2.1s ease-in-out infinite; }
-.daily-ribbon:focus-visible { outline: 3px solid #efc5dd; outline-offset: 2px; }
+.daily-ribbon__glint { color: var(--primary-ink); font-size: 21px; padding-left: 14px; animation: charm-glint 3s ease-in-out infinite; }
+.daily-ribbon__face { display: inline-block; color: var(--text); font-size: 18px; animation: ribbon-face-groove 2.1s ease-in-out infinite; }
+.daily-ribbon:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .daily-ribbon:focus-visible .birthday-ribbon__track { animation-play-state: paused; }
-.ribbon-dancer { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; flex-shrink: 0; padding-inline: 5px; color: #fff1df; font: 20px/1.2 var(--font-hand), sans-serif; white-space: nowrap; unicode-bidi: isolate; }
+.ribbon-dancer { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; flex-shrink: 0; padding-inline: 5px; color: var(--text); font: 20px/1.2 var(--font-hand), sans-serif; white-space: nowrap; unicode-bidi: isolate; }
 .ribbon-dancer__body { display: inline-flex; align-items: center; transform-origin: 50% 85%; animation: ribbon-sway 1.7s ease-in-out infinite; animation-delay: var(--dancer-delay); }
 [data-dance="hop"] .ribbon-dancer__body { animation-name: ribbon-hop; animation-duration: 1.35s; }
 [data-dance="wiggle"] .ribbon-dancer__body { animation-name: ribbon-wiggle; animation-duration: 1.5s; }
 [data-dance="two-step"] .ribbon-dancer__body { animation-name: ribbon-two-step; animation-duration: 2s; }
-.ribbon-dancer__arm { display: inline-block; color: #ffd0e7; transform-origin: 100% 85%; unicode-bidi: isolate; animation: ribbon-wave 1.2s ease-in-out infinite; animation-delay: var(--dancer-delay); }
+.ribbon-dancer__arm { display: inline-block; color: var(--primary-ink); transform-origin: 100% 85%; unicode-bidi: isolate; animation: ribbon-wave 1.2s ease-in-out infinite; animation-delay: var(--dancer-delay); }
 .ribbon-dancer__arm--right { transform-origin: 0 85%; animation-direction: reverse; }
 .ribbon-dancer__face { display: inline-block; }
-.ribbon-dancer__little-love { position: absolute; top: -3px; right: -2px; font-size: 12px; color: #ffcee6; animation: ribbon-love-float 2.7s ease-in-out infinite; animation-delay: var(--dancer-delay); }
-.ribbon-dancer--side { font-size: 18px; color: #f7d4e9; margin-left: 5px; }
+.ribbon-dancer__little-love { position: absolute; top: -3px; right: -2px; font-size: 12px; color: var(--primary-ink); animation: ribbon-love-float 2.7s ease-in-out infinite; animation-delay: var(--dancer-delay); }
+.ribbon-dancer--side { font-size: 18px; color: var(--text-muted); margin-left: 5px; }
 .ribbon-dancer[data-reaction] .ribbon-dancer__arm { animation-name: ribbon-shrug-arms; animation-duration: 3.8s; }
 .ribbon-dancer[data-reaction="side-eye"] .ribbon-dancer__body { animation: ribbon-side-eye 4.8s ease-in-out infinite; }
 .ribbon-dancer[data-reaction="smug"] .ribbon-dancer__body { animation: ribbon-smug 3.8s ease-in-out infinite; }

@@ -273,7 +273,7 @@ function CursorSparkles({ enabled }) {
         born: time,
         dx: (Math.random() - 0.5) * 24,
         size: 12 + Math.random() * 9,
-        color: Math.random() > 0.5 ? "#b15e99" : "#8264ae",
+        color: Math.random() > 0.5 ? "#b15e99" : "#a65782",
         glyph: Math.random() > 0.45 ? "✧" : "♡",
       });
       particles = particles.slice(-24);

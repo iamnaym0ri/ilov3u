@@ -67,7 +67,7 @@
   position: relative;
   aspect-ratio: 7 / 6;
   border-radius: 22px;
-  box-shadow: 0 6px 16px rgb(84 56 95 / 0.18);
+  box-shadow: 0 6px 16px rgb(97 52 76 / 0.18);
   touch-action: none;
   isolation: isolate;
   transition:
@@ -92,7 +92,7 @@
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
   /* The holes' colour shows through the front; the front covers the rest. */
-  background: #f6f0fb;
+  background: #fbeff5;
 }
 .four__cell {
   position: relative;
@@ -124,14 +124,14 @@
   z-index: 2;
   width: 100%;
   height: 100%;
-  fill: #b9a3e3;
+  fill: #db98be;
   clip-path: inset(0 round 22px);
   pointer-events: none;
 }
 /* Each hole's cut edge. */
 .four__rims {
   fill: none;
-  stroke: rgb(84 56 140 / 0.24);
+  stroke: rgb(125 37 89 / 0.24);
   stroke-width: 2.5;
   vector-effect: non-scaling-stroke;
 }
@@ -143,7 +143,7 @@
   z-index: 3;
   border-radius: inherit;
   background: radial-gradient(130% 100% at 28% 0%, rgb(255 255 255 / 0.26), transparent 58%);
-  box-shadow: inset 0 -4px 0 rgb(84 56 140 / 0.25);
+  box-shadow: inset 0 -4px 0 rgb(125 37 89 / 0.25);
   pointer-events: none;
 }
 .four__fall {
@@ -251,7 +251,7 @@
 }
 .four__column:focus-visible {
   opacity: 1;
-  outline: 3px solid var(--theme-accent, #785383);
+  outline: 3px solid var(--theme-accent);
   outline-offset: -3px;
   border-radius: 12px;
 }

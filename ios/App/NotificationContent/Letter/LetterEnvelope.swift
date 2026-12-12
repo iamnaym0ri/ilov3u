@@ -506,7 +506,7 @@ enum LetterStamp {
         shadow.fill(paper, with: .color(LetterPalette.plum.opacity(0.12)))
         c.fill(paper, with: .color(Color.white))
         let inner = rect.insetBy(dx: 4 * k, dy: 4 * k)
-        c.fill(Path(inner), with: .linearGradient(Gradient(colors: [LetterPalette.rgb(0xfde4ef), LetterPalette.rgb(0xf3e3f8)]),
+        c.fill(Path(inner), with: .linearGradient(Gradient(colors: [LetterPalette.rgb(0xfde4ef), LetterPalette.rgb(0xfbe1ee)]),
                                                   startPoint: CGPoint(x: 0, y: inner.minY), endPoint: CGPoint(x: 0, y: inner.maxY)))
         c.stroke(Path(inner), with: .color(LetterPalette.ribbonDeep.opacity(0.55)), lineWidth: 0.7 * k)
         let heart = CGRect(x: -7.5 * k, y: -6.5 * k, width: 15 * k, height: 13.5 * k)

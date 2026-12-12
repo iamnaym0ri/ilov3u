@@ -498,7 +498,7 @@ struct LetterScene: View {
         let shadowed = p.paperShadowed
         return LetterPaperSheet(layout: g.paper, angles: p.foldAngles).equatable()
             .compositingGroup()
-            .shadow(color: LetterPalette.rgb(0xe3d3ec, shadowed ? 0.9 * (1 - lift) : 0), radius: 0, x: 3, y: 4)
+            .shadow(color: LetterPalette.rgb(0xedd0e0, shadowed ? 0.9 * (1 - lift) : 0), radius: 0, x: 3, y: 4)
             .shadow(color: LetterPalette.plum.opacity(shadowed ? 0.10 + 0.06 * lift : 0), radius: shadowed ? CGFloat(5 + 9 * lift) : 0, x: 0, y: CGFloat(3 + 9 * lift))
             .scaleEffect(p.paperScale)
             .rotationEffect(.degrees(p.paperAngle))

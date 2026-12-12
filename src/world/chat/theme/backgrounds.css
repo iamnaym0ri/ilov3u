@@ -31,7 +31,7 @@
 /* lilac petals: soft blooms drawn in CSS (placeholder until real art), washed in the theme */
 .chat[data-theme][data-background="petals"] > .chat__backdrop,
 .chat-preview[data-background="petals"] .chat__backdrop {
-  background: radial-gradient(circle at 18% 12%, #e9d8f5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #efe4f8 0 8%, transparent 30%), var(--chat-bg);
+  background: radial-gradient(circle at 18% 12%, #f2d7e5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #f8e2ed 0 8%, transparent 30%), var(--chat-bg);
 }
 .chat[data-theme][data-background="petals"] > .chat__backdrop::after,
 .chat-preview[data-background="petals"] .chat__backdrop::after {

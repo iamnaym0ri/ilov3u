@@ -6,7 +6,7 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
 }
 .doodle__pick,
 .doodle__wait,
@@ -41,8 +41,8 @@
 .doodle__run {
   padding: 4px 11px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 55%, transparent);
-  color: var(--theme-muted, #7a6583);
+  background: color-mix(in srgb, var(--theme-soft) 55%, transparent);
+  color: var(--theme-muted);
   font: 600 12.5px/1.3 var(--font-ui);
 }
 .doodle__run strong {
@@ -53,13 +53,13 @@
   padding: 9px 14px;
   border-radius: 16px;
   background: #fff4e6;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 500 14px/1.4 var(--font-ui);
   text-align: center;
   animation: doodle-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 .doodle__last span {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
 }
 
 /* ---------- picking a word ---------- */
@@ -83,7 +83,7 @@
   background:
     radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.55), transparent 60%),
     var(--tint);
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--tint) 70%, var(--tint-ink));
   text-align: left;
   cursor: pointer;
@@ -101,8 +101,8 @@
   --tint-ink: #a8682a;
 }
 .doodle__choice[data-tier="hard"] {
-  --tint: #ece3ff;
-  --tint-ink: #6a4bb8;
+  --tint: #fbdfee;
+  --tint-ink: #9b3c72;
 }
 .doodle__choice:active:not(:disabled) {
   transform: translateY(2px) scale(0.985);
@@ -136,7 +136,7 @@
   border: 0;
   border-radius: 99px;
   background: none;
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   font: 600 14px/1 var(--font-ui);
   cursor: pointer;
 }
@@ -176,7 +176,7 @@
 }
 .doodle__wait-sub {
   max-width: 300px;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 13.5px/1.4 var(--font-ui);
   text-align: center;
 }
@@ -199,7 +199,7 @@
   background: rgb(255 255 255 / 0.9);
   color: #c23a6f;
   font: 700 12px/1.2 var(--font-ui);
-  box-shadow: 0 1px 4px rgb(84 56 95 / 0.16);
+  box-shadow: 0 1px 4px rgb(97 52 76 / 0.16);
   pointer-events: none;
 }
 .doodle__live::before {
@@ -223,7 +223,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 13px/1.2 var(--font-ui);
   text-align: center;
   text-overflow: ellipsis;
@@ -246,9 +246,9 @@
   border: 0;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.94);
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   font: 700 22px/1 var(--font-ui);
-  box-shadow: 0 2px 6px rgb(84 56 95 / 0.22);
+  box-shadow: 0 2px 6px rgb(97 52 76 / 0.22);
   cursor: pointer;
   animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
@@ -278,11 +278,11 @@
   height: 44px;
   padding: 0;
   border: 0;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
-  border-bottom: 3px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, var(--theme-ink, #54385f) 10%);
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 70%, transparent);
+  border-bottom: 3px solid color-mix(in srgb, var(--theme-line) 90%, var(--theme-ink) 10%);
+  background: color-mix(in srgb, var(--theme-paper) 70%, transparent);
   border-radius: 9px 9px 3px 3px;
   font: 700 25px/1 var(--font-hand);
   transition: background 120ms ease;
@@ -311,17 +311,17 @@
   border: 0;
   border-radius: 13px;
   background: #fff;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 28px/1 var(--font-hand);
   box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent),
-    0 2.5px 0 color-mix(in srgb, var(--theme-line, #d5bedf) 95%, #54385f 10%);
+    inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line) 70%, transparent),
+    0 2.5px 0 color-mix(in srgb, var(--theme-line) 95%, var(--text) 10%);
   cursor: pointer;
   transition: transform 120ms ease, opacity 160ms ease;
 }
 .doodle__tile:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line) 70%, transparent);
 }
 .doodle__tile[data-used] {
   opacity: 0.22;
@@ -342,8 +342,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
-  color: var(--theme-accent, #785383);
+  background: color-mix(in srgb, var(--theme-soft) 60%, transparent);
+  color: var(--theme-accent);
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
 }
@@ -352,7 +352,7 @@
 }
 .doodle__tool--soft {
   background: none;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font-weight: 500;
 }
 
@@ -423,16 +423,16 @@
   justify-content: center;
   gap: 6px;
   max-width: 340px;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 13px/1.6 var(--font-ui);
 }
 .doodle__their-tries > span {
   padding: 1px 10px 2px;
   border-radius: 99px;
   background: #fff;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 17px/1.4 var(--font-hand);
-  box-shadow: 0 1px 3px rgb(84 56 95 / 0.14);
+  box-shadow: 0 1px 3px rgb(97 52 76 / 0.14);
   animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 
@@ -448,8 +448,8 @@
   border: 0;
   background:
     radial-gradient(55% 40% at 50% 46%, color-mix(in srgb, var(--owner-soft) 90%, transparent), transparent 75%),
-    color-mix(in srgb, var(--theme-page, #f2ebf7) 95%, transparent);
-  color: var(--theme-ink, #54385f);
+    color-mix(in srgb, var(--theme-page) 95%, transparent);
+  color: var(--theme-ink);
   cursor: pointer;
   animation: doodle-fade 240ms ease backwards;
 }
@@ -511,7 +511,7 @@
   animation: doodle-pop 560ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 .doodle__reveal span {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 14px/1.2 var(--font-ui);
 }
 .doodle__reveal strong {
@@ -543,17 +543,17 @@
   padding: 6px 6px 8px;
   border: 0;
   border-radius: 16px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-ink, #54385f);
+  background: var(--theme-paper);
+  color: var(--theme-ink);
   box-shadow:
-    0 0 0 1px rgb(84 56 95 / 0.06),
-    0 3px 10px rgb(84 56 95 / 0.1);
+    0 0 0 1px rgb(97 52 76 / 0.06),
+    0 3px 10px rgb(97 52 76 / 0.1);
   cursor: pointer;
   animation: doodle-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .doodle__thumb .ink-page {
   border-radius: 11px;
-  box-shadow: inset 0 0 0 1px rgb(84 56 95 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(97 52 76 / 0.06);
   /* half as many dots on a little page */
   background-size: 10% calc(var(--dots-h, 5%) * 2);
 }
@@ -564,7 +564,7 @@
   white-space: nowrap;
 }
 .doodle__thumb[data-missed] .doodle__thumb-word {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
 }
 .doodle__thumb-by {
   display: inline-flex;
@@ -585,7 +585,7 @@
   aspect-ratio: 1;
   border-radius: 11px;
   background: #fffaf3;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font-size: 24px;
 }
 
@@ -598,7 +598,7 @@
   display: grid;
   place-items: center;
   padding: 14px;
-  background: rgb(40 24 50 / 0.34);
+  background: rgb(50 21 36 / 0.34);
   animation: doodle-fade 180ms ease backwards;
 }
 .doodle__viewer-card,
@@ -610,8 +610,8 @@
   box-sizing: border-box;
   padding: 14px;
   border-radius: 24px;
-  background: var(--theme-paper, #fff9fd);
-  box-shadow: 0 12px 40px rgb(40 24 50 / 0.25);
+  background: var(--theme-paper);
+  box-shadow: 0 12px 40px rgb(50 21 36 / 0.25);
   animation: doodle-rise 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
 }
 .doodle__viewer-card .doodle__page {

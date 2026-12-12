@@ -1,4 +1,4 @@
-/* The iPhone app's tab bar (AppTabBar.jsx): frosted lilac paper under partner A's thumb, hand-drawn icons that
+/* The iPhone app's tab bar (AppTabBar.jsx): frosted pink-white paper under partner A's thumb, hand-drawn icons that
    fill in when their tab is open, hidden while the keyboard is up. Variables: app-shell.css. */
 .app-tabs {
   position: fixed;
@@ -9,10 +9,10 @@
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  background: color-mix(in srgb, var(--theme-paper, #fbf6fd) 94%, transparent);
+  background: color-mix(in srgb, var(--tab-bar-bg) 94%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(20px);
   backdrop-filter: saturate(1.5) blur(20px);
-  border-top: 0.5px solid color-mix(in srgb, var(--theme-line, #d9c8e4) 90%, transparent);
+  border-top: 0.5px solid var(--divider);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
@@ -28,7 +28,7 @@
   align-content: start;
   padding-top: 5px;
   min-width: 0;
-  color: color-mix(in srgb, var(--theme-ink, #54385f) 52%, transparent);
+  color: var(--tab-inactive);
   text-decoration: none;
   outline-offset: -4px;
 }
@@ -49,7 +49,7 @@
   }
 }
 .app-tabs__tab[aria-current="page"] {
-  color: var(--theme-accent, #785383);
+  color: var(--tab-active);
 }
 .app-tabs__icon {
   position: relative;
@@ -67,7 +67,7 @@
   transition: fill 160ms ease;
 }
 .app-tabs__tab[aria-current="page"] .app-tabs__fill {
-  fill: color-mix(in srgb, var(--theme-accent, #785383) 20%, var(--theme-paper, #fff9fd));
+  fill: var(--primary-soft);
 }
 .app-tabs__tab[aria-current="page"] svg {
   stroke-width: 2;
@@ -94,11 +94,12 @@
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 9px;
-  background: #e0457b;
-  color: #fff;
+  /* A soft rose chip with a red number, never a solid red pill (brand/theme/README.md). */
+  background: var(--accent-red-fill);
+  color: var(--text-on-red);
   font: 700 11px/18px -apple-system, system-ui, sans-serif;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--theme-paper, #fbf6fd);
+  box-shadow: 0 0 0 2px var(--tab-bar-bg);
 }
 /* Play together: a game waiting on your move (a soft dot, no number). */
 .app-tabs__dot {
@@ -108,8 +109,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #ec5f95;
-  box-shadow: 0 0 0 2px var(--theme-paper, #fbf6fd);
+  background: var(--accent-red);
+  box-shadow: 0 0 0 2px var(--tab-bar-bg);
 }
 /* On partner B's phone, partner B's own colour. */
 body.keyboard-open .app-tabs {
@@ -143,9 +144,9 @@ body[data-app-tabs] .daily-style-corner {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--theme-paper, #fbf6fd);
-  color: var(--theme-accent, #7d4f9c);
-  box-shadow: 0 4px 14px #49365333;
+  background: var(--surface-raised);
+  color: var(--primary-ink);
+  box-shadow: 0 1px 2px var(--shadow), 0 10px 24px -16px var(--shadow);
   font-size: 17px;
   transform: rotate(var(--turn, 0deg));
 }

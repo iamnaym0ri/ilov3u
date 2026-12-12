@@ -17,10 +17,10 @@
   gap: 5px;
   min-height: 30px;
   padding: 3px 11px 3px 9px;
-  border: 1px dashed color-mix(in srgb, var(--theme-accent, #785383) 55%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--theme-accent) 55%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 86%, transparent);
-  color: var(--theme-accent, #785383);
+  background: color-mix(in srgb, var(--theme-paper) 86%, transparent);
+  color: var(--theme-accent);
   font: 700 16px/1 var(--font-hand, cursive);
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -38,8 +38,8 @@
   height: 44px;
   transform: translate(-50%, -50%);
 }
-.edit-pencil:active { transform: scale(0.95); background: var(--theme-soft, #e4d5ec); }
-.edit-pencil:focus-visible { outline: 2px solid var(--theme-accent, #785383); outline-offset: 2px; }
+.edit-pencil:active { transform: scale(0.95); background: var(--theme-soft); }
+.edit-pencil:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
 .edit-pencil__label { white-space: nowrap; padding-top: 1px; }
 .edit-pencil--compact { width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; }
 
@@ -63,7 +63,7 @@
   content: "";
   position: fixed;
   inset: -50vh 0;
-  background: rgb(40 18 52 / 0.34);
+  background: rgb(51 13 35 / 0.34);
   opacity: var(--sheet-shade);
   animation: edit-sheet-shade-in 260ms ease-out both;
   pointer-events: none;
@@ -77,10 +77,10 @@
   display: flex;
   flex-direction: column;
   border-radius: 18px 18px 0 0;
-  background: var(--theme-paper, #fff9fd);
-  box-shadow: 0 -1px 0 color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent), 0 -14px 40px rgb(48 18 98 / 0.18);
+  background: var(--theme-paper);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--theme-line) 70%, transparent), 0 -14px 40px rgb(79 2 52 / 0.18);
   padding-bottom: env(safe-area-inset-bottom);
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   outline: none;
   touch-action: auto;
   will-change: transform;
@@ -101,7 +101,7 @@
   height: 5px;
   margin: 7px auto 0;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--theme-muted, #7a6583) 38%, transparent);
+  background: color-mix(in srgb, var(--theme-muted) 38%, transparent);
 }
 .edit-sheet__head {
   display: grid;
@@ -109,18 +109,18 @@
   align-items: center;
   gap: 6px;
   padding: 2px 8px 8px;
-  border-bottom: 1px dashed var(--theme-line, #d5bedf);
+  border-bottom: 1px dashed var(--theme-line);
 }
 .edit-sheet__titles { min-width: 0; text-align: center; }
 .edit-sheet__titles h2 {
   margin: 0;
   font: 700 21px/1.1 var(--font-hand, cursive);
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.edit-sheet__titles p { margin: 2px 0 0; font: 12px/1.3 var(--font-ui); color: var(--theme-muted, #7a6583); }
+.edit-sheet__titles p { margin: 2px 0 0; font: 12px/1.3 var(--font-ui); color: var(--theme-muted); }
 .edit-sheet__cancel,
 .edit-sheet__save {
   min-height: 44px;
@@ -128,7 +128,7 @@
   border: 0;
   background: none;
   font: 500 16px/1 var(--font-ui);
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -165,7 +165,7 @@
   flex: none;
   margin: 0;
   padding: 10px 16px 12px;
-  border-top: 1px dashed var(--theme-line, #d5bedf);
+  border-top: 1px dashed var(--theme-line);
   color: #a3265f;
   font: 600 14px/1.35 var(--font-ui);
 }
@@ -189,13 +189,13 @@
   bottom: calc(env(safe-area-inset-bottom) + 12px);
   padding: 14px 14px 12px;
   border-radius: 16px;
-  border: 1px dashed var(--theme-line, #d5bedf);
-  background: var(--theme-paper, #fff9fd);
-  box-shadow: 0 10px 30px rgb(48 18 98 / 0.22);
+  border: 1px dashed var(--theme-line);
+  background: var(--theme-paper);
+  box-shadow: 0 10px 30px rgb(79 2 52 / 0.22);
   animation: edit-sheet-ask 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .edit-sheet--keyboard .edit-sheet__ask { bottom: 12px; }
-.edit-sheet__ask p { margin: 0 0 10px; text-align: center; font: 700 19px/1.2 var(--font-hand, cursive); color: var(--theme-ink, #54385f); }
+.edit-sheet__ask p { margin: 0 0 10px; text-align: center; font: 700 19px/1.2 var(--font-hand, cursive); color: var(--theme-ink); }
 .edit-sheet__ask div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .edit-sheet__ask button {
   min-height: 44px;
@@ -203,24 +203,24 @@
   font: 700 15px/1 var(--font-ui);
   cursor: pointer;
 }
-.edit-sheet__ask-keep { border: 1px solid var(--theme-line, #d5bedf); background: var(--theme-soft, #e4d5ec); color: var(--theme-ink, #54385f); }
-.edit-sheet__ask-go { border: 0; background: #b0275f; color: #fff; }
+.edit-sheet__ask-keep { border: 1px solid var(--theme-line); background: var(--theme-soft); color: var(--theme-ink); }
+.edit-sheet__ask-go { border: 0; background: var(--primary); color: var(--text-on-primary); }
 
 /* ---------- fields inside a sheet (EditField) ---------- */
 
 .edit-field { display: grid; gap: 6px; min-width: 0; }
-.edit-field__label { font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--theme-muted, #7a6583); padding-left: 4px; }
-.edit-field__hint { font: 12.5px/1.4 var(--font-ui); color: var(--theme-muted, #7a6583); padding-left: 4px; }
+.edit-field__label { font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--theme-muted); padding-left: 4px; }
+.edit-field__hint { font: 12.5px/1.4 var(--font-ui); color: var(--theme-muted); padding-left: 4px; }
 .edit-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .edit-field textarea,
 .edit-field select {
   width: 100%;
   min-height: 46px;
   padding: 11px 13px;
-  border: 1px solid var(--theme-line, #d5bedf);
+  border: 1px solid var(--theme-line);
   border-radius: 12px;
   background: #fff;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   /* 16px or more: iOS doesn't zoom in on a field it focuses. */
   font: 16px/1.4 var(--font-ui);
   -webkit-appearance: none;
@@ -231,8 +231,8 @@
 .edit-field textarea:focus,
 .edit-field select:focus {
   outline: none;
-  border-color: var(--theme-accent, #785383);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent, #785383) 18%, transparent);
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent) 18%, transparent);
 }
 
 html.edit-sheet-open,

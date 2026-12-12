@@ -26,62 +26,62 @@ struct JarRGB: Equatable {
 enum JarPalette {
     // card
     static let cardTop = JarRGB(0xfff7fb)
-    static let cardMid = JarRGB(0xf8effa)
-    static let cardBottom = JarRGB(0xefe5f6)
+    static let cardMid = JarRGB(0xfceef5)
+    static let cardBottom = JarRGB(0xf7e3ed)
     static let glow = JarRGB(0xffffff)
     // glass
-    static let glassStops: [(JarRGB, Double)] = [(JarRGB(0xfffaff, 0.9), 0), (JarRGB(0xdcc7eb, 0.35), 0.5), (JarRGB(0xe7bfda, 0.75), 1)]
-    static let glassStroke = JarRGB(0xae8abb)
+    static let glassStops: [(JarRGB, Double)] = [(JarRGB(0xfffaff, 0.9), 0), (JarRGB(0xecc3d9, 0.35), 0.5), (JarRGB(0xe7bfda, 0.75), 1)]
+    static let glassStroke = JarRGB(0xbf85a2)
     static let glint = JarRGB(0xfffaff)
-    static let sideShade = JarRGB(0xb693bf)
+    static let sideShade = JarRGB(0xc58faa)
     static let neckLine = JarRGB(0xfff8fd)
-    static let floorShadow = JarRGB(0xb697cc)
+    static let floorShadow = JarRGB(0xcd90af)
     // lid
     static let lidTop = JarRGB(0xe4bdd4)
     static let lidStroke = JarRGB(0xb787a9)
     static let lidBandTop = JarRGB(0xe9c8da)
     static let lidBandBottom = JarRGB(0xbe8fae)
     static let lidGlint = JarRGB(0xfff6fc)
-    static let lidTicks = JarRGB(0xa57a9f)
+    static let lidTicks = JarRGB(0xac7892)
     // ribbon, bow, label
-    static let ribbon = JarRGB(0xcda0c3)
+    static let ribbon = JarRGB(0xd29fbb)
     static let bowFill = JarRGB(0xdda9c5)
     static let bowStroke = JarRGB(0xb580a5)
     static let bowTails = JarRGB(0xd7a0be)
     static let bowKnot = JarRGB(0xc28aad)
     static let labelFill = JarRGB(0xfffaf5)
-    static let labelStroke = JarRGB(0xccb3cf)
-    static let labelDash = JarRGB(0xddc9db)
-    static let labelInk = JarRGB(0x87608f)
+    static let labelStroke = JarRGB(0xd4b1c4)
+    static let labelDash = JarRGB(0xe1c8d5)
+    static let labelInk = JarRGB(0x955c79)
     // the folded notes inside
-    static let noteStroke = JarRGB(0xb597bb)
-    static let noteFold = JarRGB(0xc3a4c4)
+    static let noteStroke = JarRGB(0xc194aa)
+    static let noteFold = JarRGB(0xcba2b8)
     static let noteHeart = JarRGB(0xbb85aa)
     // charms and the "new notes" heart
-    static let charm = JarRGB(0xbd91b4)
+    static let charm = JarRGB(0xc38fa9)
     static let heart = JarRGB(0xe0476f)
     static let heartEdge = JarRGB(0xa8244d)
     static let heartShine = JarRGB(0xffd3df)
     // the note that comes out (jar-flying-note) and the paper it opens into (.note-jar__paper)
     static let packet = JarRGB(0xfffaf3)
-    static let packetStroke = JarRGB(0xba94c4)
-    static let packetFold = JarRGB(0xc9a3c5)
+    static let packetStroke = JarRGB(0xca90ad)
+    static let packetFold = JarRGB(0xd0a1ba)
     static let paper = JarRGB(0xfffdf9)
     static let paperBack = JarRGB(0xfbf4ef)
-    static let paperBorder = JarRGB(0xdecbdc)
-    static let paperSheet = JarRGB(0xf3e8f1)
-    static let paperShadow = JarRGB(0x604365)
-    static let crease = JarRGB(0xe9dbe6)
+    static let paperBorder = JarRGB(0xe2cad6)
+    static let paperSheet = JarRGB(0xf5e8ee)
+    static let paperShadow = JarRGB(0x6a4056)
+    static let crease = JarRGB(0xebdbe3)
     static let tape = JarRGB(0xe9c8df, 0.74)
     // ink
-    static let ink = JarRGB(0x54385f)
-    static let muted = JarRGB(0x7a6583)
-    static let microLabel = JarRGB(0x8b6c92)
-    static let salutation = JarRGB(0xa57aa1)
-    static let byline = JarRGB(0x917297)
+    static let ink = JarRGB(0x61344c)
+    static let muted = JarRGB(0x866273)
+    static let microLabel = JarRGB(0x976980)
+    static let salutation = JarRGB(0xae7893)
+    static let byline = JarRGB(0x9d6f86)
     // the day tag (.note-jar__day, and its [data-fresh] look)
-    static let tagFill = JarRGB(0xe4d5ec)
-    static let tagEdge = JarRGB(0xba98c7)
+    static let tagFill = JarRGB(0xedd3e1)
+    static let tagEdge = JarRGB(0xcb93af)
     static let freshFill = JarRGB(0xffe5ef)
     static let freshEdge = JarRGB(0xe0476f)
     static let freshInk = JarRGB(0xa8244d)
@@ -200,9 +200,9 @@ enum JarPaths {
 
     /// The eight folded notes inside: position, tilt and paper colour (NoteJar.jsx).
     static let notes: [(x: CGFloat, y: CGFloat, angle: Double, color: JarRGB)] = [
-        (106, 278, -19, JarRGB(0xd6bee8)), (213, 294, 14, JarRGB(0xefc5d9)), (159, 318, -8, JarRGB(0xfff5df)),
-        (127, 235, 16, JarRGB(0xefcbdc)), (209, 230, -17, JarRGB(0xded0ec)), (154, 275, 9, JarRGB(0xfff8eb)),
-        (96, 323, 17, JarRGB(0xe2d2ef)), (241, 329, -15, JarRGB(0xfff4e7)),
+        (106, 278, -19, JarRGB(0xe8b9d2)), (213, 294, 14, JarRGB(0xefc5d9)), (159, 318, -8, JarRGB(0xfff5df)),
+        (127, 235, 16, JarRGB(0xefcbdc)), (209, 230, -17, JarRGB(0xecccdd)), (154, 275, 9, JarRGB(0xfff8eb)),
+        (96, 323, 17, JarRGB(0xefcfe0)), (241, 329, -15, JarRGB(0xfff4e7)),
     ]
 
     /// A four-point sparkle (✦/✧) of radius r centred on the origin.

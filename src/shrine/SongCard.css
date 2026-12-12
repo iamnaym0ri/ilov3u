@@ -6,7 +6,7 @@
   color: var(--text-on-night);
   background:
     radial-gradient(ellipse 80% 70% at 100% 0%, rgb(229 47 140 / 0.28), transparent 60%),
-    radial-gradient(ellipse 70% 60% at 0% 100%, rgb(153 92 247 / 0.3), transparent 60%),
+    radial-gradient(ellipse 70% 60% at 0% 100%, rgb(186 102 147 / 0.3), transparent 60%),
     var(--grad-night);
   box-shadow: var(--shadow-3);
 }

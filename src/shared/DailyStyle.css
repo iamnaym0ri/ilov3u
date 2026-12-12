@@ -19,7 +19,7 @@
 .corner-sheet__shade {
   position: absolute;
   inset: 0;
-  background: rgb(25 8 58 / 0.3);
+  background: rgb(46 0 29 / 0.3);
   opacity: 0;
   transition: opacity 300ms ease;
   pointer-events: auto;
@@ -44,10 +44,10 @@
   margin: 0 auto;
   overflow: hidden;
   border-radius: 24px 24px 0 0;
-  background: var(--theme-paper, #fff9fd);
+  background: var(--theme-paper);
   color: var(--theme-ink);
   /* The second shadow is paper under the bottom edge, for when partner A pulls the sheet up a little. */
-  box-shadow: 0 -10px 40px rgb(73 54 83 / 0.2), 0 40px 0 var(--theme-paper, #fff9fd);
+  box-shadow: 0 -10px 40px rgb(84 51 68 / 0.2), 0 40px 0 var(--theme-paper);
   outline: none;
   pointer-events: auto;
   transform: translate3d(0, 105%, 0);
@@ -69,7 +69,7 @@
   justify-items: center;
   padding: 7px 0 0;
   border-bottom: 1px dashed color-mix(in srgb, var(--theme-line) 80%, transparent);
-  background: var(--theme-paper, #fff9fd);
+  background: var(--theme-paper);
   touch-action: none;
   cursor: grab;
   -webkit-user-select: none;
@@ -79,7 +79,7 @@
   width: 38px;
   height: 5px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--theme-muted, #7a6583) 38%, transparent);
+  background: color-mix(in srgb, var(--theme-muted) 38%, transparent);
 }
 .corner-sheet__head {
   box-sizing: border-box;
@@ -169,8 +169,8 @@
   margin: 0;
   padding: 10px max(20px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   border-top: 1px solid color-mix(in srgb, var(--theme-line) 85%, transparent);
-  background: var(--theme-paper, #fff9fd);
-  box-shadow: 0 -12px 22px -18px rgb(73 54 83 / 0.35);
+  background: var(--theme-paper);
+  box-shadow: 0 -12px 22px -18px rgb(84 51 68 / 0.35);
 }
 
 /* The page under the sheet holds still. */
@@ -205,7 +205,7 @@ html.corner-sheet-open body {
   gap: 14px;
   padding: 14px 16px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--theme-soft) 70%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--theme-soft) 70%, var(--theme-paper));
 }
 .corner-view__emoji {
   flex: none;
@@ -214,8 +214,8 @@ html.corner-sheet-open body {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-hand, #97679a) 55%, transparent);
-  background: var(--theme-paper, #fff9fd);
+  border: 1.5px dashed color-mix(in srgb, var(--theme-hand) 55%, transparent);
+  background: var(--theme-paper);
   font: 28px/1 "Apple Color Emoji", "Segoe UI Emoji", var(--font-hand);
   color: var(--theme-accent);
 }
@@ -234,7 +234,7 @@ html.corner-sheet-open body {
   margin: 0;
   border: 1px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
   border-radius: 16px;
-  background: var(--theme-paper, #fff9fd);
+  background: var(--theme-paper);
 }
 .corner-view__list > div {
   display: grid;

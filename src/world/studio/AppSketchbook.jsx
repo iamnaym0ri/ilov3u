@@ -219,7 +219,7 @@ export default function AppSketchbook() {
             <div className="sk-sizes" role="radiogroup" aria-label="brush size">
               {SIZE_STEPS.map((each) => (
                 <button key={each} type="button" role="radio" aria-checked={size === each} aria-label={sizeName(each)} className="sk-size-option" onClick={() => { setSize(each); haptic("light"); }}>
-                  <span style={{ "--d": `${Math.min(30, 4 + each)}px`, "--ink": erasing ? "#b9a3c8" : ink }} />
+                  <span style={{ "--d": `${Math.min(30, 4 + each)}px`, "--ink": erasing ? "#c99fb3" : ink }} />
                 </button>
               ))}
             </div>
@@ -526,7 +526,7 @@ const PaletteIcon = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <path d="M16 4C9 4 4 9 4 15c0 6 4.5 10 9.5 10 2.2 0 2.8-1.4 2.8-2.8 0-1.8 1.3-2.8 3.2-2.8h2.6C25.4 19.4 28 17 28 13.8 28 8.2 22.6 4 16 4Z" fill="#fff7ec" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
     <circle cx="10" cy="14" r="2.6" fill="#dba1bf" />
-    <circle cx="14.5" cy="9" r="2.6" fill="#c0a5d9" />
+    <circle cx="14.5" cy="9" r="2.6" fill="#d79ebe" />
     <circle cx="21" cy="10" r="2.6" fill="#efcf88" />
     <circle cx="11.5" cy="20" r="2.4" fill="#94b888" />
   </svg>

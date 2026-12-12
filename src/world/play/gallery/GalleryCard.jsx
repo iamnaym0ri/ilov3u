@@ -103,11 +103,11 @@ export default function GalleryCard({ onOpen, onOpenArt, onStart }) {
 function FrameArt() {
   return (
     <svg viewBox="0 0 56 56">
-      <rect x="5" y="6" width="46" height="44" rx="6" fill="#f3e6fb" stroke="#9c7ab8" strokeWidth="2.4" />
-      <rect x="11" y="12" width="34" height="32" rx="3" fill="#fffaf2" stroke="#c9b1ee" strokeWidth="1.6" />
+      <rect x="5" y="6" width="46" height="44" rx="6" fill="#fce4f0" stroke="#b77295" strokeWidth="2.4" />
+      <rect x="11" y="12" width="34" height="32" rx="3" fill="#fffaf2" stroke="#e5aaca" strokeWidth="1.6" />
       <path d="M28 37c-6-4-9-7.5-8-11 .8-3 5-3.6 8-.6 3-3 7.2-2.4 8 .6 1 3.5-2 7-8 11Z" fill="#f6b6cf" stroke="#c77ba1" strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M17 20l1 2.2 2.4.3-1.8 1.6.5 2.3-2.1-1.1-2.1 1.1.5-2.3-1.8-1.6 2.4-.3Z" fill="#efcf88" />
-      <circle cx="28" cy="4.5" r="2.6" fill="#9c7ab8" />
+      <circle cx="28" cy="4.5" r="2.6" fill="#b77295" />
     </svg>
   );
 }

@@ -14,11 +14,11 @@
 // the compositor while the app loads underneath. 14–28 pieces a scene.
 import { LETTERS, SPARKLE, SPLASH, WORD } from "./wordmark.js";
 
-const INK = "#4e2f63";
-const SPARK = "#9a6fb4";
+const INK = "#612848";
+const SPARK = "#b4668f";
 const PAPER = "#fff9fd";
-const LILAC = "#d9c3ee";
-const LILAC_D = "#a27cc7";
+const LILAC = "#edbed7";
+const LILAC_D = "#c3719c";
 const PINK = "#f6cfe0";
 const PINK_D = "#e597bd";
 const ROSE = "#c46d98";
@@ -100,7 +100,7 @@ const LETTER_POINTS = LETTERS.map((l) => ({ x: S(l.x + l.w / 2), y: S(l.y + l.h 
 
 /** The launch image's backdrop (scripts/make-app-icon.mjs, the lilac theme), drawn the same way. */
 export function backdropMarkup() {
-  return `<svg class="opening__backdrop" viewBox="0 0 ${SPLASH} ${SPLASH}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="opening-bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#f3e9fa"/><stop offset="0.55" stop-color="#e2cff0"/><stop offset="1" stop-color="#cfb2e4"/></linearGradient><radialGradient id="opening-glow" cx="0.78" cy="0.18" r="0.55"><stop offset="0" stop-color="#ffe6f1" stop-opacity="0.85"/><stop offset="1" stop-color="#ffe6f1" stop-opacity="0"/></radialGradient></defs><rect width="${SPLASH}" height="${SPLASH}" fill="url(#opening-bg)"/><rect width="${SPLASH}" height="${SPLASH}" fill="url(#opening-glow)"/></svg>`;
+  return `<svg class="opening__backdrop" viewBox="0 0 ${SPLASH} ${SPLASH}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="opening-bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fbeaf5"/><stop offset="0.55" stop-color="#fdf3f8"/><stop offset="1" stop-color="#f8ebf8"/></linearGradient><radialGradient id="opening-glow" cx="0.78" cy="0.18" r="0.55"><stop offset="0" stop-color="#ffe6f1" stop-opacity="0.85"/><stop offset="1" stop-color="#ffe6f1" stop-opacity="0"/></radialGradient></defs><rect width="${SPLASH}" height="${SPLASH}" fill="url(#opening-bg)"/><rect width="${SPLASH}" height="${SPLASH}" fill="url(#opening-glow)"/></svg>`;
 }
 
 /** Back layer, the word's glow, the word (or its letters), its sparkle, then the front layer. */
@@ -381,7 +381,7 @@ const NIGHT = {
   id: "night",
   beat: 1450,
   back: () =>
-    piece("dusk", "inset:0;", "", "background:linear-gradient(180deg, #4b3478 0%, #7b5ea8cc 30%, #b79bd640 62%, #b79bd600 80%);") +
+    piece("dusk", "inset:0;", "", "background:linear-gradient(180deg, #6d264f 0%, #9f517bcc 30%, #d492b340 62%, #d492b300 80%);") +
     NIGHT_STARS.map((p, i) => piece("nstar", at(p.x, p.y, (i % 3 === 0 ? 0.9 : 1.4 + p.j * 1.1) * DEPTH[depth(p.k)].size), i % 3 === 0 ? shape.dot(PAPER) : shape.star(i % 2 ? "#fff6d6" : PAPER), `opacity:${DEPTH[depth(p.k)].opacity};`)).join(""),
   front: () =>
     piece("trail", at(50, LINE_Y, 36, 0.9), svg("0 0 360 10", `<defs><linearGradient id="opening-trail"><stop offset="0" stop-color="${LILAC_D}" stop-opacity="0"/><stop offset=".55" stop-color="${PINK_D}"/><stop offset="1" stop-color="#fff6d6"/></linearGradient></defs><rect x="0" y="3.5" width="360" height="3" rx="1.5" fill="url(#opening-trail)"/>`), "transform-origin:0% 50%;") +
@@ -442,7 +442,7 @@ const LIGHTS = {
     GLINT_SET.map((p, i) => {
       const d = depth(p.k);
       const size = (3.4 + p.j * 4.6) * (d === 0 ? 1.25 : d === 1 ? 0.9 : 0.65);
-      const tint = ["#ffffff", "#ffd9ec", "#e6d4fb", "#fff3d6"][i % 4];
+      const tint = ["#ffffff", "#ffd9ec", "#f9cfe5", "#fff3d6"][i % 4];
       return piece("bokeh", at(p.x, p.y, size), "", `border-radius:50%;background:radial-gradient(circle, ${tint} 0%, ${tint}cc 38%, ${tint}00 70%);opacity:${d === 0 ? 0.55 : 0.8};`);
     }).join(""),
   front: () =>

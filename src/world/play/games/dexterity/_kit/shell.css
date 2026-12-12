@@ -1,15 +1,15 @@
 /* The dexterity shelf's shared frame: fills the play hub's sheet. */
 .dex {
-  --dex-ink: #493653;
-  --dex-soft: #7e6689;
-  --dex-paper: #fff9fd;
-  --dex-line: #ba97c9;
-  --dex-plum: #755180;
+  --dex-ink: var(--text);
+  --dex-soft: #8b6277;
+  --dex-paper: var(--surface);
+  --dex-line: #cd92af;
+  --dex-plum: #844c69;
   position: relative;
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background: #f2ebf7;
+  background: var(--bg);
   color: var(--dex-ink);
   touch-action: none;
   overscroll-behavior: none;
@@ -47,22 +47,22 @@
   gap: 5px;
   min-height: 34px;
   padding: 5px 12px 4px;
-  border: 1px solid #d8c3e4;
+  border: 1px solid #e5c0d4;
   border-radius: 999px;
   background: rgb(255 249 253 / 0.86);
-  box-shadow: 0 2px 0 #d9c6e3;
+  box-shadow: 0 2px 0 #e5c3d5;
   font: 700 21px/1 var(--font-hand);
   color: var(--dex-ink);
   white-space: nowrap;
 }
-.dex__chip small { font: 10px/1 var(--font-pixel); letter-spacing: 0.06em; color: #8b6c95; }
+.dex__chip small { font: 10px/1 var(--font-pixel); letter-spacing: 0.06em; color: #996881; }
 .dex__chip[data-kind="hearts"] { align-items: center; padding-inline: 9px; }
 .dex__chip[data-kind="hearts"] b { display: flex; gap: 3px; }
-.dex__chip[data-kind="hearts"] svg { width: 21px; height: 19px; fill: #f58cba; stroke: #2b1b35; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.2s, scale 0.2s; }
+.dex__chip[data-kind="hearts"] svg { width: 21px; height: 19px; fill: #f58cba; stroke: #351827; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.2s, scale 0.2s; }
 .dex__chip[data-kind="hearts"] b[data-value="0"] svg,
 .dex__chip[data-kind="hearts"] b[data-value="1"] svg[data-index="1"],
 .dex__chip[data-kind="hearts"] b[data-value="1"] svg[data-index="2"],
-.dex__chip[data-kind="hearts"] b[data-value="2"] svg[data-index="2"] { fill: #f1e6f5; stroke: #b9a3c6; scale: 0.88; }
+.dex__chip[data-kind="hearts"] b[data-value="2"] svg[data-index="2"] { fill: #f7e5ee; stroke: #c89fb3; scale: 0.88; }
 .dex__chip:has(> b:empty) { display: none; }
 .dex__tools { display: flex; gap: 6px; pointer-events: auto; }
 .dex__tool {
@@ -70,16 +70,16 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #d8c3e4;
+  border: 1px solid #e5c0d4;
   border-radius: 14px;
   background: rgb(255 249 253 / 0.88);
-  box-shadow: 0 2px 0 #d9c6e3;
+  box-shadow: 0 2px 0 #e5c3d5;
   color: var(--dex-plum);
   touch-action: manipulation;
 }
 .dex__tool svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; }
 .dex__tool:disabled { opacity: 0.45; }
-.dex__tool:active { translate: 0 1px; box-shadow: 0 1px 0 #d9c6e3; }
+.dex__tool:active { translate: 0 1px; box-shadow: 0 1px 0 #e5c3d5; }
 
 .dex__loading {
   position: absolute;
@@ -98,7 +98,7 @@
   display: flex;
   flex-direction: column;
   padding: 16px;
-  background: rgb(242 235 247 / 0.55);
+  background: rgb(248 234 241 / 0.55);
   overflow-y: auto;
   touch-action: pan-y;
   animation: dex-veil 0.22s ease-out;
@@ -115,7 +115,7 @@
   border: 1px solid var(--dex-line);
   border-radius: 14px;
   background: var(--dex-paper);
-  box-shadow: 5px 6px 0 #ccb7d366;
+  box-shadow: 5px 6px 0 #d6b4c666;
   text-align: center;
   touch-action: pan-y;
   user-select: text;
@@ -123,7 +123,7 @@
   animation: dex-card 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .dex__card--small { width: min(100%, 300px); }
-.dex__kicker { font: 10px/1.6 var(--font-pixel); letter-spacing: 0.1em; color: #886591; text-transform: uppercase; }
+.dex__kicker { font: 10px/1.6 var(--font-pixel); letter-spacing: 0.1em; color: #96617c; text-transform: uppercase; }
 .dex__title { font: 700 40px/0.95 var(--font-hand); letter-spacing: -0.03em; color: var(--dex-ink); margin: 0; }
 .dex__howto { font-size: 14px; line-height: 1.6; color: var(--dex-soft); margin: 0; }
 .dex__howto p { margin: 0; }
@@ -140,12 +140,12 @@
   border: 1px solid var(--dex-plum);
   border-radius: 10px;
   background: var(--dex-plum);
-  box-shadow: 0 3px 0 #51375f;
-  color: #fff9fd;
+  box-shadow: 0 3px 0 #5f324a;
+  color: var(--surface);
   font: 700 25px/1 var(--font-hand);
   touch-action: manipulation;
 }
-.dex__play:active { translate: 0 2px; box-shadow: 0 1px 0 #51375f; }
+.dex__play:active { translate: 0 2px; box-shadow: 0 1px 0 #5f324a; }
 .dex__play:disabled { opacity: 0.5; }
 .dex__quiet, .dex__link {
   min-height: 44px;
@@ -160,8 +160,8 @@
 /* an inline link in a line of text, with a 44 pt touch area around it */
 .dex__link::after { content: ""; position: absolute; inset: -12px -8px; }
 .dex__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
-.dex__meta { font: 19px/1.2 var(--font-hand); color: #956ba3; margin: 0; }
-.dex__note { font-size: 12px; line-height: 1.5; color: #8f7b98; margin: 0; max-width: 30ch; }
+.dex__meta { font: 19px/1.2 var(--font-hand); color: #a76588; margin: 0; }
+.dex__note { font-size: 12px; line-height: 1.5; color: #9b7889; margin: 0; max-width: 30ch; }
 
 .dex__switch {
   display: flex;
@@ -170,7 +170,7 @@
   width: 100%;
   min-height: 52px;
   padding: 6px 12px;
-  border: 1px dashed #d4bfdc;
+  border: 1px dashed #dfbcce;
   border-radius: 12px;
   background: #fbf5fc;
   text-align: left;
@@ -186,8 +186,8 @@
   width: 46px;
   height: 28px;
   border-radius: 999px;
-  background: #e3d4ee;
-  box-shadow: inset 0 0 0 1px #cdb5da;
+  background: #efd1e1;
+  box-shadow: inset 0 0 0 1px #dcb1c8;
   transition: background 0.2s;
 }
 .dex__switch-track::after {
@@ -199,10 +199,10 @@
   height: 22px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(73 54 83 / 0.3);
+  box-shadow: 0 1px 3px rgb(84 51 68 / 0.3);
   transition: translate 0.2s;
 }
-.dex__switch input:checked + .dex__switch-track { background: #a988bf; }
+.dex__switch input:checked + .dex__switch-track { background: #c081a1; }
 .dex__switch input:checked + .dex__switch-track::after { translate: 18px 0; }
 .dex__switch input:focus-visible + .dex__switch-track { outline: 2px solid var(--dex-plum); outline-offset: 2px; }
 
@@ -213,7 +213,7 @@
   gap: 1px;
   min-height: 48px;
   padding: 7px 10px;
-  border: 1px solid #dcc8e5;
+  border: 1px solid #e7c5d7;
   border-radius: 11px;
   background: #fbf5fc;
   color: var(--dex-ink);
@@ -223,7 +223,7 @@
 }
 .dex__choices--row .dex__choice { text-align: center; }
 .dex__choice small { font: 11px/1.35 var(--font-ui); color: var(--dex-soft); font-weight: 400; }
-.dex__choice[aria-pressed="true"] { background: #efe2f6; border-color: #a988bf; box-shadow: inset 0 0 0 1px #a988bf; }
+.dex__choice[aria-pressed="true"] { background: #f7e0ec; border-color: #c081a1; box-shadow: inset 0 0 0 1px #c081a1; }
 
 .dex__earned { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .dex__earned li {
@@ -241,7 +241,7 @@
 .dex__earned small { display: block; font: 12px/1.4 var(--font-ui); font-weight: 400; color: var(--dex-soft); }
 .dex__earned svg { flex: none; }
 
-.dex__credit { font-size: 10.5px; line-height: 1.5; color: #9a88a3; margin: 2px 0 0; }
+.dex__credit { font-size: 10.5px; line-height: 1.5; color: #a58594; margin: 2px 0 0; }
 .dex__credit a { color: inherit; }
 
 @keyframes dex-veil { from { opacity: 0; } }

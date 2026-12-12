@@ -1,16 +1,16 @@
 /* The luck shelf's shared look: lilac paper, plum ink, hand-written labels. Every game fills the
    hub's sheet (.luck-stage); nothing here reaches outside it. */
 .luck-stage {
-  --luck-ink: #54385f;
-  --luck-ink-soft: #7e6689;
-  --luck-plum: #755180;
-  --luck-plum-deep: #51375f;
-  --luck-paper: #fff9fd;
+  --luck-ink: var(--text);
+  --luck-ink-soft: #8b6277;
+  --luck-plum: #844c69;
+  --luck-plum-deep: #5f324a;
+  --luck-paper: var(--surface);
   --luck-cream: #fffaf2;
-  --luck-lilac: #e9dcf3;
-  --luck-lilac-deep: #d9c3ea;
-  --luck-line: #ba97c9;
-  --luck-hand: #9b6091;
+  --luck-lilac: #f3d9e7;
+  --luck-lilac-deep: #eabed6;
+  --luck-line: #cd92af;
+  --luck-hand: #a35e82;
   --luck-pink: #f6c1da;
   --luck-gold: #ffd166;
   position: absolute;
@@ -28,7 +28,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .luck-stage button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.luck-stage :focus-visible { outline: 3px solid #b589ff; outline-offset: 2px; }
+.luck-stage :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
 .luck-status {
   position: relative;
@@ -72,7 +72,7 @@ button.luck-chip:active { transform: translateY(1px); }
   cursor: pointer;
 }
 .luck-round:active { transform: scale(.94); }
-.luck-round[aria-pressed="false"] { color: #a991b4; }
+.luck-round[aria-pressed="false"] { color: #b78da2; }
 
 .luck-btn {
   display: inline-flex;
@@ -92,7 +92,7 @@ button.luck-chip:active { transform: translateY(1px); }
   transition: transform .12s, box-shadow .12s, background .2s;
 }
 .luck-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--luck-plum-deep); }
-.luck-btn:disabled { opacity: .55; cursor: default; box-shadow: 0 4px 0 #8f7899; }
+.luck-btn:disabled { opacity: .55; cursor: default; box-shadow: 0 4px 0 #9c7588; }
 .luck-btn--soft {
   background: var(--luck-paper);
   color: var(--luck-plum);
@@ -121,7 +121,7 @@ button.luck-chip:active { transform: translateY(1px); }
   position: absolute;
   inset: 0;
   border: 0;
-  background: #3a2346;
+  background: #461f34;
   opacity: 0;
   transition: opacity .25s;
 }
@@ -135,7 +135,7 @@ button.luck-chip:active { transform: translateY(1px); }
   background: var(--luck-paper);
   border-radius: 22px 22px 0 0;
   border-top: 1.5px solid var(--luck-line);
-  box-shadow: 0 -10px 30px #49365322;
+  box-shadow: 0 -10px 30px #54334422;
   transform: translateY(104%);
   transition: transform .34s cubic-bezier(.2, .9, .25, 1);
 }

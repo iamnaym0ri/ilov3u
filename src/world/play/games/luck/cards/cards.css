@@ -1,8 +1,8 @@
 .cards-game {
   background:
-    radial-gradient(ellipse at 50% 40%, #fbf6ff 0, transparent 65%),
+    radial-gradient(ellipse at 50% 40%, #fff5fa 0, transparent 65%),
     repeating-linear-gradient(45deg, #ffffff40 0 10px, transparent 10px 20px),
-    linear-gradient(#efe4f8, #e6d7f3);
+    linear-gradient(#f8e2ed, #f3d4e4);
 }
 .cards-streak[data-hot="true"] { border-color: #ffa4c9; background: #fff2f8; }
 .cards-streak span { color: #f96cab; }
@@ -24,8 +24,8 @@
   width: var(--card-w);
   aspect-ratio: 5 / 7;
   border-radius: 16px;
-  border: 2.4px solid #4a2f57;
-  box-shadow: 0 5px 0 #cdb6e0, 0 10px 18px #6b4a7a1f;
+  border: 2.4px solid #582a43;
+  box-shadow: 0 5px 0 #e0b1ca, 0 10px 18px #7c44621f;
 }
 .lilac-card--face {
   display: grid;
@@ -39,7 +39,7 @@
   position: absolute;
   inset: 7px;
   border-radius: 11px;
-  border: 1.6px dashed #e1cfe9;
+  border: 1.6px dashed #ebccdd;
 }
 .lilac-card__corner {
   position: absolute;
@@ -49,14 +49,14 @@
   justify-items: center;
   gap: 1px;
   font: 700 24px/1 var(--font-hand);
-  color: #4a2f57;
+  color: #582a43;
 }
 .lilac-card__corner--end { top: auto; left: auto; right: 11px; bottom: 9px; transform: rotate(180deg); }
 .lilac-card__middle { position: relative; display: grid; justify-items: center; gap: 2px; }
 .lilac-card__middle .card-suit { width: calc(var(--card-w) * .3); height: calc(var(--card-w) * .3); }
-.lilac-card__middle b { font: 700 calc(var(--card-w) * .4)/.9 var(--font-hand); color: #4a2f57; }
+.lilac-card__middle b { font: 700 calc(var(--card-w) * .4)/.9 var(--font-hand); color: #582a43; }
 .lilac-card[data-suit="heart"] .lilac-card__middle b { color: #c2006f; }
-.lilac-card[data-suit="moon"] .lilac-card__middle b { color: #632bb5; }
+.lilac-card[data-suit="moon"] .lilac-card__middle b { color: #892c63; }
 .lilac-card[data-suit="flower"] .lilac-card__middle b { color: #1f7a66; }
 .lilac-card[data-suit="star"] .lilac-card__middle b { color: #a56a00; }
 .lilac-card--back {
@@ -65,7 +65,7 @@
   background:
     repeating-linear-gradient(45deg, #ffffff33 0 6px, transparent 6px 14px),
     repeating-linear-gradient(-45deg, #ffffff33 0 6px, transparent 6px 14px),
-    #c9a8f5;
+    #ee9cca;
 }
 .lilac-card--back::before {
   content: "";
@@ -81,11 +81,11 @@
   position: absolute;
   inset: 0;
   border-radius: 16px;
-  border: 2.4px solid #4a2f57;
-  background: #b48de8;
+  border: 2.4px solid #582a43;
+  background: #da83b0;
   transform: translate(4px, 4px) rotate(2deg);
 }
-.cards-deck__under--2 { transform: translate(8px, 7px) rotate(4deg); background: #a983e0; }
+.cards-deck__under--2 { transform: translate(8px, 7px) rotate(4deg); background: #cf79a6; }
 .cards-flip__back, .cards-flip__face { position: absolute; inset: 0; }
 .cards-flip__back { animation: cards-flip-out .2s ease-in forwards; }
 .cards-flip__face { transform: scaleX(0); animation: cards-flip-in .22s ease-out .2s forwards; }
@@ -102,13 +102,13 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 2.4px solid #4a2f57;
+  border: 2.4px solid #582a43;
   background: #97dcc8;
   color: #fff;
   font: 700 24px/1 var(--font-ui);
   animation: cards-badge .35s cubic-bezier(.3, 1.6, .5, 1);
 }
-.cards-badge[data-result="same"] { background: #ffd166; color: #4a2f57; }
+.cards-badge[data-result="same"] { background: #ffd166; color: #582a43; }
 .cards-badge[data-result="wrong"] { background: #ffa4c9; }
 @keyframes cards-badge { from { transform: scale(0); } to { transform: scale(1); } }
 .cards-current[data-arrive="true"] { animation: cards-arrive .34s cubic-bezier(.25, .9, .35, 1); }
@@ -146,4 +146,4 @@ html[data-little-motion="off"] .cards-flip__face { transform: none; }
 
 /* How many cards left in the deck would make each guess right. */
 .cards-btn__text { display: grid; justify-items: start; gap: 4px; line-height: 1; }
-.cards-btn__text small { font: 10px/1 var(--font-pixel); letter-spacing: .06em; color: #f3e6ff; opacity: .85; }
+.cards-btn__text small { font: 10px/1 var(--font-pixel); letter-spacing: .06em; color: #fee3f1; opacity: .85; }

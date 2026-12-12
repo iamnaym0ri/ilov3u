@@ -1,8 +1,8 @@
 .capsule-game {
   background:
     radial-gradient(circle, #ffffffb3 0 1.6px, transparent 2.4px) 0 0 / 26px 26px,
-    radial-gradient(circle at 50% 30%, #fbf6ff 0, transparent 70%),
-    linear-gradient(#f5edfb, #ecdff6 70%, #e6d6f2);
+    radial-gradient(circle at 50% 30%, #fff5fa 0, transparent 70%),
+    linear-gradient(#fbebf4, #f6dcea 70%, #f3d3e3);
 }
 
 .capsule-turns__dots { display: inline-flex; gap: 4px; margin-right: 2px; }
@@ -10,11 +10,11 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: linear-gradient(#f7f1ff 50%, #c9a8f5 50%);
-  border: 1.6px solid #4a2f57;
+  background: linear-gradient(#ffeff7 50%, #ee9cca 50%);
+  border: 1.6px solid #582a43;
 }
 .capsule-turns__dots > span[data-bonus="true"] { background: linear-gradient(#fff8dd 50%, #ffcf4d 50%); }
-.capsule-turns__dots > span[data-used="true"] { background: transparent; border-color: #c4aed2; border-style: dashed; }
+.capsule-turns__dots > span[data-used="true"] { background: transparent; border-color: #d3aac0; border-style: dashed; }
 
 .capsule-area {
   position: relative;
@@ -117,7 +117,7 @@
   justify-content: center;
   padding: 20px 26px 28px;
   text-align: center;
-  background: radial-gradient(circle at 50% 34%, #fffdfffa 0, #f8f1fdf5 45%, #efe3f8f2 100%);
+  background: radial-gradient(circle at 50% 34%, #fffdfffa 0, #fef0f7f5 45%, #f9e1edf2 100%);
   animation: capsule-fade .3s ease-out;
 }
 @keyframes capsule-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -129,7 +129,7 @@
   height: 300px;
   margin: -150px 0 0 -150px;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, #e8d6fb 0 9deg, transparent 9deg 22deg);
+  background: repeating-conic-gradient(from 0deg, #f1d6e4 0 9deg, transparent 9deg 22deg);
   mask: radial-gradient(circle, #000 20%, transparent 68%);
   -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
   animation: capsule-rays 14s linear infinite;
@@ -146,8 +146,8 @@
   height: 150px;
   border-radius: 50%;
   background: #fffdfd;
-  border: 2px dashed #d6c0e6;
-  box-shadow: 0 10px 30px #8c65a833;
+  border: 2px dashed #e6bcd2;
+  box-shadow: 0 10px 30px #a65c8433;
   animation: capsule-pop .55s cubic-bezier(.2, 1.6, .4, 1);
 }
 .capsule-reveal[data-rarity="sparkle"] .capsule-reveal__art { border-color: #f0c45a; box-shadow: 0 10px 34px #e7a92a55; }
@@ -190,15 +190,15 @@
   min-height: 104px;
   padding: 8px 4px 9px;
   border-radius: 14px;
-  background: #f7f0fb;
-  border: 1.5px dashed #dccbe7;
+  background: #fceff5;
+  border: 1.5px dashed #e8c8d9;
   text-align: center;
 }
-.charm-book__item[data-found="true"] { background: #fffdfd; border-style: solid; border-color: #e3d2ee; box-shadow: 0 3px 0 #eadcf3; }
+.charm-book__item[data-found="true"] { background: #fffdfd; border-style: solid; border-color: #efcfe0; box-shadow: 0 3px 0 #f4dae7; }
 .charm-book__item[data-found="true"][data-rarity="rare"] { background: #fff6fb; }
 .charm-book__item[data-found="true"][data-rarity="sparkle"] { background: #fffaea; border-color: #f2d68f; box-shadow: 0 3px 0 #f6e5b6; }
 .charm-book__item b { font: 700 17px/1 var(--font-hand); color: var(--luck-ink); }
-.charm-book__item[data-found="false"] b { color: #b8a1c4; font-weight: 400; }
+.charm-book__item[data-found="false"] b { color: #c79db1; font-weight: 400; }
 .charm-book__item small {
   position: absolute;
   top: 6px;

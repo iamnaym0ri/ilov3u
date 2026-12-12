@@ -9,11 +9,11 @@ html.mail-reveal-open body {
 
 .mail-reveal {
   --reveal-w: 352px;
-  --reveal-ink: var(--theme-ink, #54385f);
-  --reveal-muted: var(--theme-muted, #7a6583);
-  --reveal-accent: var(--theme-accent, #785383);
-  --reveal-line: var(--theme-line, #d5bedf);
-  --reveal-paper: var(--theme-paper, #fff9fd);
+  --reveal-ink: var(--theme-ink);
+  --reveal-muted: var(--theme-muted);
+  --reveal-accent: var(--theme-accent);
+  --reveal-line: var(--theme-line);
+  --reveal-paper: var(--theme-paper);
   position: fixed;
   inset: 0;
   z-index: 2147482000;
@@ -34,7 +34,7 @@ html.mail-reveal-open body {
   inset: 0;
   background:
     radial-gradient(80% 50% at 50% 44%, color-mix(in srgb, #fff8fd 70%, transparent), transparent 80%),
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-page, #efe6f5) 86%, transparent), color-mix(in srgb, var(--theme-soft, #e4d5ec) 88%, transparent));
+    linear-gradient(180deg, color-mix(in srgb, var(--theme-page) 86%, transparent), color-mix(in srgb, var(--theme-soft) 88%, transparent));
   -webkit-backdrop-filter: blur(16px) saturate(1.25);
   backdrop-filter: blur(16px) saturate(1.25);
   animation: reveal-veil-in 320ms ease-out both;
@@ -81,7 +81,7 @@ html.mail-reveal-open body {
   border-radius: 50%;
   background: color-mix(in srgb, var(--reveal-paper) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--reveal-line) 80%, transparent);
-  box-shadow: 0 4px 12px -6px rgb(84 56 95 / 0.4);
+  box-shadow: 0 4px 12px -6px rgb(97 52 76 / 0.4);
 }
 .mail-reveal__close svg {
   position: relative;
@@ -220,7 +220,7 @@ html.mail-reveal-open body {
 .reveal-fold__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(90 50 110 / 0.5), rgb(90 50 110 / 0.15));
+  background: linear-gradient(180deg, rgb(109 42 80 / 0.5), rgb(109 42 80 / 0.15));
   opacity: 0;
   pointer-events: none;
 }
@@ -231,12 +231,12 @@ html.mail-reveal-open body {
   right: 0;
   display: grid;
   place-items: center;
-  border: 1px solid #e3d2df;
+  border: 1px solid #e5d2dc;
   border-radius: 5px;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 40%),
     linear-gradient(180deg, #fbf4ec, #f5ebe4);
-  box-shadow: 0 10px 24px -14px rgb(84 56 95 / 0.55);
+  box-shadow: 0 10px 24px -14px rgb(97 52 76 / 0.55);
   transform: rotateX(180deg);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
@@ -253,7 +253,7 @@ html.mail-reveal-open body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #a5789f;
+  color: #ad7692;
   font: 400 21px/1 var(--font-hand);
 }
 .reveal-fold__sticker {
@@ -270,13 +270,13 @@ html.mail-reveal-open body {
   content: "";
   position: absolute;
   inset: 6px;
-  border: 1px dashed color-mix(in srgb, #d8bfd2 70%, transparent);
+  border: 1px dashed color-mix(in srgb, #dbbecd 70%, transparent);
   border-radius: 3px;
   pointer-events: none;
 }
 .reveal-fold__back:has(.reveal-fold__word) {
-  background: linear-gradient(180deg, #4d3768, #3d2954);
-  border-color: #7a62a0;
+  background: linear-gradient(180deg, #632f4b, #50223b);
+  border-color: #99577a;
 }
 
 /* A little puff of hearts as it opens. */
@@ -299,7 +299,7 @@ html.mail-reveal-open body {
   animation: reveal-heart 1150ms calc(var(--i) * 55ms) ease-out both;
 }
 .reveal-hearts span:nth-child(3n) {
-  color: #b58ad0;
+  color: #d181aa;
 }
 
 /* ---------- what goes under the paper ---------- */
@@ -337,11 +337,11 @@ html.mail-reveal-open body {
   border-style: solid;
   border-color: color-mix(in srgb, var(--reveal-line) 85%, transparent);
   background: color-mix(in srgb, var(--reveal-paper) 92%, transparent);
-  box-shadow: 0 6px 16px -10px rgb(84 56 95 / 0.55);
+  box-shadow: 0 6px 16px -10px rgb(97 52 76 / 0.55);
 }
 .mail-reveal__after .reaction-bar__heart[aria-pressed="true"],
 .mail-reveal__after .reaction-bar__more[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 92%, #fff);
+  background: color-mix(in srgb, var(--theme-soft) 92%, #fff);
 }
 .mail-reveal__after .reaction-bar__note {
   margin: 0;
@@ -376,7 +376,7 @@ html.mail-reveal-open body {
   font: 400 19px/1 var(--font-hand);
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 6px 16px -10px rgb(84 56 95 / 0.55);
+  box-shadow: 0 6px 16px -10px rgb(97 52 76 / 0.55);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -390,8 +390,8 @@ html.mail-reveal-open body {
 .mail-reveal__pill--jar {
   padding-left: 10px;
   border-color: transparent;
-  background: linear-gradient(135deg, #8f63ad, #a4609a);
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 600 15px/1 var(--font-ui);
 }
 .mail-reveal__pill--jar .jar-mini {
@@ -400,8 +400,8 @@ html.mail-reveal-open body {
 }
 .mail-reveal__pill--go {
   border-color: transparent;
-  background: var(--reveal-accent);
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 600 14.5px/1 var(--font-ui);
 }
 
@@ -418,12 +418,12 @@ html.mail-reveal-open body {
 .jar-finding__note {
   width: 120px;
   height: 64px;
-  border: 1px solid #e3d2df;
+  border: 1px solid #e5d2dc;
   border-radius: 5px;
   background:
     radial-gradient(circle at 50% 50%, #e0476f 0 7px, transparent 8px),
     linear-gradient(180deg, #fbf4ec, #f5ebe4);
-  box-shadow: 0 10px 24px -14px rgb(84 56 95 / 0.55);
+  box-shadow: 0 10px 24px -14px rgb(97 52 76 / 0.55);
 }
 @media (prefers-reduced-motion: no-preference) {
   .jar-finding__note {
@@ -449,27 +449,27 @@ html.mail-reveal-open body {
 
 /* a note from the jar, on the jar's cream paper */
 .jar-paper {
-  border: 1px solid #decbdc;
+  border: 1px solid #e2cad6;
   border-radius: 6px;
   background:
     radial-gradient(120% 50% at 50% 0%, #fffefb, transparent 70%),
     #fffdf9;
-  color: #4a3456;
-  box-shadow: 0 2px 0 #f3e8f1, 0 22px 40px -22px rgb(84 56 95 / 0.55);
+  color: #573044;
+  box-shadow: 0 2px 0 #f5e8ee, 0 22px 40px -22px rgb(97 52 76 / 0.55);
 }
 .jar-paper__scroll {
   padding: 28px 24px 20px;
 }
 .jar-paper__label {
   margin: 0;
-  color: #8b6c92;
+  color: #976980;
   font: 10px/1.5 var(--font-pixel);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .jar-paper__hey {
   margin: 14px 0 6px;
-  color: #a57aa1;
+  color: #ae7893;
   font: 400 24px/1.1 var(--font-hand);
 }
 .jar-paper__text {
@@ -479,15 +479,15 @@ html.mail-reveal-open body {
 }
 .jar-paper__byline {
   margin: 0;
-  color: #917297;
+  color: #9d6f86;
   font: 400 21px/1.2 var(--font-hand);
   text-align: right;
 }
 .jar-paper__foot {
   margin: 14px 0 0;
   padding-top: 10px;
-  border-top: 1px dashed #e1cedf;
-  color: #836b8b;
+  border-top: 1px dashed #e5cdd9;
+  color: #8f687b;
   font: 500 12px/1.4 var(--font-ui);
 }
 
@@ -497,8 +497,8 @@ html.mail-reveal-open body {
   border: 1px solid #ebdfe5;
   border-radius: 5px;
   background: #fffdf9;
-  color: #4a3456;
-  box-shadow: 0 1px 2px rgb(84 56 95 / 0.06), 0 22px 40px -22px rgb(84 56 95 / 0.5);
+  color: #573044;
+  box-shadow: 0 1px 2px rgb(97 52 76 / 0.06), 0 22px 40px -22px rgb(97 52 76 / 0.5);
 }
 .note-sheet__scroll {
   border-radius: inherit;
@@ -526,7 +526,7 @@ html.mail-reveal-open body {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #f6edf7;
+  background: #f9ecf3;
   color: var(--reveal-accent);
 }
 .note-sheet[data-kind="surprise"] .note-sheet__mark {
@@ -545,7 +545,7 @@ html.mail-reveal-open body {
 }
 .note-sheet__title {
   margin: 4px 0 8px;
-  color: #6f3f7f;
+  color: #823861;
   font: 700 25px/1.15 var(--font-hand);
   text-wrap: balance;
 }
@@ -562,7 +562,7 @@ html.mail-reveal-open body {
 }
 .note-sheet__sign {
   margin: 12px 0 0;
-  color: #8a5b93;
+  color: #9a567a;
   font: 400 21px/var(--rule) var(--font-hand);
   text-align: right;
 }
@@ -574,8 +574,8 @@ html.mail-reveal-open body {
   background:
     radial-gradient(120% 60% at 50% 0%, #fffefb 0%, transparent 70%),
     linear-gradient(180deg, #fffdf8, #fdf7ef);
-  color: #4a3456;
-  box-shadow: 0 1px 2px rgb(84 56 95 / 0.06), 0 24px 44px -24px rgb(84 56 95 / 0.55);
+  color: #573044;
+  box-shadow: 0 1px 2px rgb(97 52 76 / 0.06), 0 24px 44px -24px rgb(97 52 76 / 0.55);
 }
 .letter-sheet::before {
   content: "";
@@ -592,7 +592,7 @@ html.mail-reveal-open body {
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: linear-gradient(180deg, transparent 32.9%, rgb(120 80 130 / 0.06) 33.3%, rgb(255 255 255 / 0.55) 33.6%, transparent 34.2%, transparent 66.2%, rgb(120 80 130 / 0.06) 66.6%, rgb(255 255 255 / 0.55) 66.9%, transparent 67.5%);
+  background: linear-gradient(180deg, transparent 32.9%, rgb(135 75 107 / 0.06) 33.3%, rgb(255 255 255 / 0.55) 33.6%, transparent 34.2%, transparent 66.2%, rgb(135 75 107 / 0.06) 66.6%, rgb(255 255 255 / 0.55) 66.9%, transparent 67.5%);
   pointer-events: none;
 }
 .letter-sheet__scroll {
@@ -612,14 +612,14 @@ html.mail-reveal-open body {
 }
 .letter-sheet__title {
   margin: 4px 0 0;
-  color: #6f3f7f;
+  color: #823861;
   font: 700 24px/1.15 var(--font-hand);
   text-align: center;
   text-wrap: balance;
 }
 .letter-sheet__when {
   margin: 6px 0 0;
-  color: #8a5b93;
+  color: #9a567a;
   font: 400 19px/1.2 var(--font-hand);
   text-align: center;
 }
@@ -642,20 +642,20 @@ html.mail-reveal-open body {
 }
 .letter-sheet__name {
   margin: 0;
-  color: #6f3f7f;
+  color: #823861;
   font: 400 34px/1.15 "Parisienne", cursive;
 }
 .letter-sheet[data-tone="night"] {
-  border-color: #6b5590;
-  background: linear-gradient(180deg, #fbf7ff, #f3ecfb);
+  border-color: #894b6c;
+  background: linear-gradient(180deg, #fbf7ff, #fbeaf3);
 }
 
 /* a letter that isn't ready yet */
 .sealed-paper {
-  border: 1px solid #e6dcef;
+  border: 1px solid #efdae5;
   border-radius: 18px;
-  background: linear-gradient(180deg, #fffdfc, #f8f2fb);
-  box-shadow: 0 22px 40px -22px rgb(84 56 95 / 0.55);
+  background: linear-gradient(180deg, #fffdfc, #fcf1f7);
+  box-shadow: 0 22px 40px -22px rgb(97 52 76 / 0.55);
 }
 .sealed-paper__scroll {
   display: grid;
@@ -681,7 +681,7 @@ html.mail-reveal-open body {
 }
 .sealed-paper__when {
   margin: 6px 0 0;
-  color: #6f3f7f;
+  color: #823861;
   font: 400 21px/1.2 var(--font-hand);
 }
 .sealed-paper__count {
@@ -701,10 +701,10 @@ html.mail-reveal-open body {
 
 /* a few quiet words */
 .message-paper {
-  border: 1px solid #e6dcef;
+  border: 1px solid #efdae5;
   border-radius: 6px;
   background: #fffdf9;
-  box-shadow: 0 22px 40px -22px rgb(84 56 95 / 0.55);
+  box-shadow: 0 22px 40px -22px rgb(97 52 76 / 0.55);
 }
 .message-paper__scroll {
   padding: 28px 22px 22px;

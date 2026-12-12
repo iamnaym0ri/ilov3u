@@ -8,7 +8,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
-  background: var(--page);
+  /* The palette's page colour, so a rubber-band overscroll never flashes white (brand/theme). */
+  background: var(--bg);
   color-scheme: light;
 }
 
@@ -93,14 +94,14 @@ a {
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--colead);
+  outline: 2.5px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 6px;
 }
 
 ::selection {
-  background: var(--purple-200);
-  color: var(--purple-950);
+  background: var(--primary-soft);
+  color: var(--text);
 }
 
 .sr-only {
@@ -145,20 +146,22 @@ a {
   cursor: default;
 }
 
+/* Filled: the soft pink with plum ink; soft: the pink-lilac chip; ghost: plum-rose label on a
+   visible edge (brand/theme/README.md). */
 .btn--primary {
-  color: var(--white);
-  background: var(--grad-signature);
+  color: var(--text-on-primary);
+  background: var(--primary);
   box-shadow: var(--shadow-pink);
 }
 
 .btn--soft {
-  color: var(--lead-deep);
-  background: var(--surface-tint);
+  color: var(--on-primary-soft);
+  background: var(--primary-soft);
 }
 
 .btn--ghost {
-  color: var(--lead-deep);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  color: var(--primary-ink);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
 }
 
 .btn--night {
@@ -221,7 +224,7 @@ a {
   line-height: 1;
   font-size: var(--size, 18px);
   color: var(--tone, var(--pink-500));
-  text-shadow: 0 1px 2px rgb(25 8 58 / 0.25);
+  text-shadow: 0 1px 2px rgb(46 0 29 / 0.25);
   animation: burst-fly 0.85s cubic-bezier(0.15, 0.75, 0.3, 1) forwards;
 }
 
@@ -265,5 +268,5 @@ a {
     drop-shadow(-2px 0 0 var(--white))
     drop-shadow(0 2px 0 var(--white))
     drop-shadow(0 -2px 0 var(--white))
-    drop-shadow(0 5px 8px rgb(25 8 58 / 0.22));
+    drop-shadow(0 5px 8px rgb(46 0 29 / 0.22));
 }

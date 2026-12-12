@@ -4,7 +4,7 @@
   "webDir": "dist-app",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#efe5f6"
+    "backgroundColor": "#fdf3f8"
   },
   "plugins": {
     "SplashScreen": {

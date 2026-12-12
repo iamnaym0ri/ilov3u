@@ -1,15 +1,16 @@
 import SwiftUI
 import WidgetKit
 
-// The site's lilac look, for widgets: soft lilac paper, plum ink, a red heart.
+// The app's look for widgets (setup 2j, the v3 palette in brand/theme): white-pink paper fading to
+// the splash pink, plum ink, the rosy heart. The names are historical (lilac = the pink top).
 enum AppTheme {
-    static let paper = Color(red: 1.0, green: 0.969, blue: 0.984)        // #fff7fb
-    static let lilac = Color(red: 0.937, green: 0.898, blue: 0.965)      // #efe5f6
-    static let lilacDeep = Color(red: 0.851, green: 0.776, blue: 0.925)  // #d9c6ec
-    static let lid = Color(red: 0.706, green: 0.541, blue: 0.816)        // #b48ad0
-    static let plum = Color(red: 0.306, green: 0.184, blue: 0.388)       // #4e2f63
-    static let soft = Color(red: 0.541, green: 0.416, blue: 0.639)       // #8a6aa3
-    static let heart = Color(red: 0.886, green: 0.267, blue: 0.361)      // #e2445c
+    static let paper = Color(red: 1.000, green: 0.992, blue: 0.996)        // #fffdfe surface
+    static let lilac = Color(red: 0.984, green: 0.918, blue: 0.961)      // #fbeaf5 header-bg
+    static let lilacDeep = Color(red: 0.922, green: 0.757, blue: 0.843)  // #ebc1d7 (the old deep lilac, in the plum-rose family)
+    static let lid = Color(red: 0.816, green: 0.506, blue: 0.667)        // #d081aa
+    static let plum = Color(red: 0.306, green: 0.106, blue: 0.220)       // #4e1b38 text
+    static let soft = Color(red: 0.427, green: 0.263, blue: 0.349)       // #6d4359 text-muted
+    static let heart = Color(red: 0.890, green: 0.220, blue: 0.373)      // #e3385f accent-red
 
     static let noteColors: [Color] = [
         Color(red: 1.0, green: 0.957, blue: 0.788),  // #fff4c9

@@ -74,8 +74,8 @@
 }
 
 .tool[aria-pressed="true"] {
-  background: var(--lead);
-  color: var(--white);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
 }
 
 .tool:disabled {
@@ -182,7 +182,7 @@
   display: grid;
   place-items: center;
   padding: var(--s-4);
-  background: rgb(25 8 58 / 0.7);
+  background: rgb(46 0 29 / 0.7);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }

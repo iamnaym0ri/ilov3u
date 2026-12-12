@@ -6,7 +6,10 @@
    the -ink pair is the same idea dark enough for the status word beside it.
    --chat-reply is the reply line's colour (the chat mixes a little of it in behind a quote); the
    bar and menus are a touch see-through over the chat's blur. --chat-backdrop and --chat-glow are
-   this folder's own: the theme's background when "the theme's own" is picked, and a soft tint. */
+   this folder's own: the theme's background when "the theme's own" is picked, and a soft tint.
+   --chat-send/--chat-send-ink (optional) colour the send button; without them it takes the accent.
+   Setup 2j: the first theme (key "lilac", shown as "pink") is the v3 palette; white and dark moved
+   off the old deep lilac onto the plum-rose family; cream, love and sky keep their own colours. */
 
 .chat[data-theme],
 :is(.chat-preview, .chat-themed)[data-theme] {
@@ -15,41 +18,44 @@
 
 .chat[data-theme="lilac"],
 :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #f3eaf7;
-  --chat-ink: #3c2650;
-  --chat-meta: #6d5779;
-  --chat-line: #dcc8e4;
-  --chat-accent: #82559f;
+  --chat-bg: #fdf3f8;
+  --chat-ink: #4e1b38;
+  --chat-meta: #6d4359;
+  --chat-line: #f1dae6;
+  --chat-accent: #943569;
   --chat-accent-ink: #ffffff;
-  --chat-mine: #82559f;
-  --chat-mine-ink: #fffaff;
-  --chat-theirs: #fffaff;
-  --chat-theirs-ink: #3c2650;
-  --chat-bar: #fbf6fde6;
-  --chat-bar-ink: #4e2f63;
+  --chat-mine: #fce3ee;
+  --chat-mine-ink: #4e1b38;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #4e1b38;
+  --chat-bar: #fffbfde6;
+  --chat-bar-ink: #4e1b38;
   --chat-field: #ffffff;
-  --chat-field-ink: #3c2650;
-  --chat-menu: #fffaffef;
-  --chat-menu-ink: #3c2650;
-  --chat-reply: #b48ccb;
-  --chat-danger: #c4335c;
+  --chat-field-ink: #4e1b38;
+  --chat-menu: #ffffffef;
+  --chat-menu-ink: #4e1b38;
+  --chat-reply: #f2a7c6;
+  --chat-danger: #af3628;
   --chat-active: #2d8655;
   --chat-sleep: #a86a12;
   --chat-active-ink: #226c46;
   --chat-sleep-ink: #85540e;
-  --chat-glow: #e8d6f1;
-  --chat-backdrop: linear-gradient(#f6eefbcc, #ede0f4d9), radial-gradient(circle at 18% 12%, #e9d8f5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #efe4f8 0 8%, transparent 30%);
+  --chat-glow: #ffe7ee;
+  /* The send button: the palette's filled pink with plum ink (setup 2j). */
+  --chat-send: #f4bedf;
+  --chat-send-ink: #42162e;
+  --chat-backdrop: radial-gradient(90% 32% at 100% 0%, #ffe7ee, transparent 70%), radial-gradient(80% 30% at 0% 100%, #ffe7ee, transparent 70%), linear-gradient(180deg, #fbeaf5 0px, #fdf3f8 260px, #f8ebf8 100%);
 }
 
 .chat[data-theme="white"],
 :is(.chat-preview, .chat-themed)[data-theme="white"] {
   --chat-bg: #ffffff;
   --chat-ink: #1f1b24;
-  --chat-meta: #66606c;
+  --chat-meta: #6c5e65;
   --chat-line: #ebe9ef;
-  --chat-accent: #6e46a0;
+  --chat-accent: #943569;
   --chat-accent-ink: #ffffff;
-  --chat-mine: #6e46a0;
+  --chat-mine: #943569;
   --chat-mine-ink: #ffffff;
   --chat-theirs: #f1f0f4;
   --chat-theirs-ink: #1f1b24;
@@ -59,7 +65,7 @@
   --chat-field-ink: #1f1b24;
   --chat-menu: #ffffff;
   --chat-menu-ink: #1f1b24;
-  --chat-reply: #a58bc9;
+  --chat-reply: #c481a3;
   --chat-danger: #c4335c;
   --chat-active: #2b8452;
   --chat-sleep: #a5680f;
@@ -100,29 +106,29 @@
 .chat[data-theme="dark"],
 :is(.chat-preview, .chat-themed)[data-theme="dark"] {
   --chat-bg: #15121a;
-  --chat-ink: #ede7f3;
-  --chat-meta: #aaa0b6;
-  --chat-line: #2e2836;
-  --chat-accent: #c9a8ea;
-  --chat-accent-ink: #1d1527;
-  --chat-mine: #6a478c;
-  --chat-mine-ink: #fbf6ff;
-  --chat-theirs: #27222f;
-  --chat-theirs-ink: #ede7f3;
-  --chat-bar: #1c1822e6;
-  --chat-bar-ink: #ede7f3;
-  --chat-field: #27222f;
-  --chat-field-ink: #ede7f3;
-  --chat-menu: #221d29f2;
-  --chat-menu-ink: #ede7f3;
-  --chat-reply: #8c6aae;
+  --chat-ink: #f3e6ec;
+  --chat-meta: #b69da9;
+  --chat-line: #35262d;
+  --chat-accent: #e69fc7;
+  --chat-accent-ink: #26121c;
+  --chat-mine: #863c65;
+  --chat-mine-ink: #fff5fa;
+  --chat-theirs: #2e2027;
+  --chat-theirs-ink: #f3e6ec;
+  --chat-bar: #21161ce6;
+  --chat-bar-ink: #f3e6ec;
+  --chat-field: #2e2027;
+  --chat-field-ink: #f3e6ec;
+  --chat-menu: #281b22f2;
+  --chat-menu-ink: #f3e6ec;
+  --chat-reply: #aa6087;
   --chat-danger: #ff8fa8;
   --chat-active: #4fcb8c;
   --chat-sleep: #f0b452;
   --chat-active-ink: #5fd398;
   --chat-sleep-ink: #f2bc62;
-  --chat-glow: #2a2333;
-  --chat-backdrop: radial-gradient(circle at 70% 120%, #3c2652 0, transparent 60%), linear-gradient(165deg, #1b1524 0%, #15121a 60%, #100d14 100%);
+  --chat-glow: #322129;
+  --chat-backdrop: radial-gradient(circle at 70% 120%, #4e1f39 0, transparent 60%), linear-gradient(165deg, #23131b 0%, #15121a 60%, #100d14 100%);
   color-scheme: dark;
 }
 

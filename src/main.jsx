@@ -8,6 +8,7 @@ import { forgetSession, isSessionEnded, sessionKey } from "./lib/session.js";
 import { MotionConfig } from "motion/react";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+import "./styles/palette.css";
 import "./styles/base.css";
 import "./styles/world-design.css";
 import { MusicProvider } from "./shared/music/MusicRoom.jsx";

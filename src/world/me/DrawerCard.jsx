@@ -47,8 +47,8 @@ export default function DrawerCard() {
         }}
       >
         <svg className="me-drawer__art" viewBox="0 0 72 50" aria-hidden="true">
-          <rect x="2" y="6" width="68" height="42" rx="4" fill="#fffaf3" stroke="#b996c6" strokeWidth="1.6" />
-          <path className="me-drawer__flap" d="M3 8 36 31 69 8" fill="#f6e9f7" stroke="#b996c6" strokeWidth="1.6" strokeLinejoin="round" />
+          <rect x="2" y="6" width="68" height="42" rx="4" fill="#fffaf3" stroke="#ca91ae" strokeWidth="1.6" />
+          <path className="me-drawer__flap" d="M3 8 36 31 69 8" fill="#fae8f1" stroke="#ca91ae" strokeWidth="1.6" strokeLinejoin="round" />
           <path d="M36 28c-5-3.4-6.2-6.6-3.6-8 1.4-.7 2.8 0 3.6 1.1.8-1.1 2.2-1.8 3.6-1.1 2.6 1.4 1.4 4.6-3.6 8z" fill="#c9739f" />
         </svg>
         <span className="me-drawer__words">{opened ? "opened today · another tomorrow" : "psst… a little surprise"}</span>

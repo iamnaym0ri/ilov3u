@@ -192,7 +192,7 @@ public class ChatPlugin: CAPPlugin, CAPBridgedPlugin {
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.accessibilityIdentifier = "privacy-cover"
         let lock = UIImageView(image: UIImage(systemName: "lock.heart.fill"))
-        lock.tintColor = UIColor(red: 0.56, green: 0.39, blue: 0.68, alpha: 1)
+        lock.tintColor = UIColor(red: 0.671, green: 0.349, blue: 0.522, alpha: 1)
         lock.contentMode = .scaleAspectFit
         lock.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(lock)

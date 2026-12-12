@@ -49,7 +49,7 @@
   top: -40px;
   left: var(--x, 50%);
   display: block;
-  color: var(--charm-color, #a481b0);
+  color: var(--charm-color, #b47c98);
   font: 24px/1 Georgia, serif;
   opacity: 0;
   will-change: transform;
@@ -104,7 +104,7 @@
   animation-name: charm-fall, charm-breathe;
   /* Soft lights without a filter: the glyph is only its own blurred shadow, painted once. */
   color: transparent;
-  text-shadow: 0 0 7px var(--charm-color, #997ca4);
+  text-shadow: 0 0 7px var(--charm-color, #a87890);
 }
 /* Less to take in: only a few soft lights. */
 :root[data-feeling="overwhelmed"] .ambient-charms > span:nth-child(odd) {
@@ -213,7 +213,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   min-width: 44px;
   min-height: 44px;
   font-size: 11px;
-  color: #795589;
+  color: #8b4f6f;
 }
 .motion-toggle > span:first-child {
   font: 24px Georgia;
@@ -237,10 +237,10 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   position: relative;
   z-index: 2;
   overflow: hidden;
-  background: #735180;
-  color: #fff7fb;
-  border-block: 1px dashed #e2c1db;
-  outline: 3px solid #735180;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  border-block: 1px dashed var(--border-strong);
+  outline: 3px solid var(--primary-soft);
   margin: 3px 0;
   height: 34px;
   display: flex;
@@ -265,7 +265,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   padding-right: 22px;
 }
 .birthday-ribbon b {
-  color: #debada;
+  color: var(--primary-ink);
   font-weight: 400;
 }
 .birthday-ribbon__wish {
@@ -277,7 +277,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   display: inline-block;
   font: 16px/1 Georgia, serif;
   color: #f4e3ac;
-  text-shadow: 0 0 6px #fce0f766;
+  text-shadow: 0 0 6px #fce1ef66;
   transform-origin: 50% 65%;
   animation: ribbon-charm-dance 2.8s ease-in-out infinite;
 }
@@ -312,7 +312,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
 .ribbon-bow {
   width: 76px;
   height: 58px;
-  filter: drop-shadow(0 3px 1px #49365313);
+  filter: drop-shadow(0 3px 1px #54334413);
   transform-origin: 50% 40%;
   animation: bow-sway 5s ease-in-out infinite;
 }
@@ -338,12 +338,12 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   transition: filter 0.2s;
 }
 .mascot-buddy .mascot:hover {
-  filter: drop-shadow(0 0 8px #fff9fd);
+  filter: drop-shadow(0 0 8px var(--surface));
 }
 .mascot-buddy .mascot__svg {
   filter: drop-shadow(3px 0 0 white) drop-shadow(-3px 0 0 white)
     drop-shadow(0 3px 0 white) drop-shadow(0 -3px 0 white)
-    drop-shadow(0 5px 6px #49365322);
+    drop-shadow(0 5px 6px #54334422);
 }
 .mascot__iris-gaze {
   transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px));
@@ -353,13 +353,13 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   position: relative;
   background: #fffafb;
   padding: 12px 15px;
-  border: 1px solid #c49ebb;
+  border: 1px solid #c99db2;
   border-radius: 18px 18px 18px 3px;
   font: 22px/1.03 var(--font-hand);
   text-align: center;
   width: 210px;
   margin-bottom: 8px;
-  box-shadow: 3px 3px 0 #d2b9d45c;
+  box-shadow: 3px 3px 0 #dab7c95c;
 }
 .buddy-bubble::after {
   content: "";
@@ -367,8 +367,8 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   height: 12px;
   width: 12px;
   background: inherit;
-  border-bottom: 1px solid #c49ebb;
-  border-right: 1px solid #c49ebb;
+  border-bottom: 1px solid #c99db2;
+  border-right: 1px solid #c99db2;
   bottom: -7px;
   left: 52%;
   rotate: 45deg;
@@ -376,7 +376,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
 .buddy-name {
   display: block;
   font: 9px var(--font-pixel);
-  color: #785c85;
+  color: #875770;
   text-align: center;
   margin-top: 3px;
 }

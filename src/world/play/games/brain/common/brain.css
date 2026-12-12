@@ -1,12 +1,12 @@
 /* The brain-power shelf: lilac paper, hand-drawn ink, plum buttons. Each game adds its own look
    on top (in its own folder); this is the frame, the strip and the shared bits. */
 .brain-game {
-  --b-ink: #54385f;
-  --b-ink-soft: #7e6689;
-  --b-plum: #755180;
-  --b-plum-deep: #51375f;
-  --b-lilac: #e6d7f0;
-  --b-lilac-deep: #c9aed8;
+  --b-ink: var(--text);
+  --b-ink-soft: #8b6277;
+  --b-plum: #844c69;
+  --b-plum-deep: #5f324a;
+  --b-lilac: #f1d4e3;
+  --b-lilac-deep: #d9aac3;
   --b-pink: #e8a6c6;
   --b-paper: #fffafd;
   position: relative;
@@ -17,8 +17,8 @@
   color: var(--b-ink);
   font-family: var(--font-ui);
   background:
-    radial-gradient(circle at 1px 1px, #dccbe8 1px, transparent 1.4px) 0 0 / 18px 18px,
-    linear-gradient(180deg, #fbf6fd 0%, #f4ecf9 100%);
+    radial-gradient(circle at 1px 1px, #e9c8d9 1px, transparent 1.4px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #fbf6fd 0%, #faebf2 100%);
   touch-action: manipulation;
   overscroll-behavior: none;
   -webkit-user-select: none;
@@ -40,7 +40,7 @@
   gap: 8px;
   min-height: 48px;
   padding: 2px 8px 2px 16px;
-  border-bottom: 1.5px dashed #d8c3e4;
+  border-bottom: 1.5px dashed #e5c0d4;
 }
 .brain-strip__status {
   flex: 1;
@@ -75,7 +75,7 @@
   color: var(--b-plum);
   cursor: pointer;
 }
-.brain-tool:active { background: #eadcf2; }
+.brain-tool:active { background: #f3dae7; }
 .brain-tool:focus-visible { outline: 2px solid var(--b-plum); outline-offset: -3px; }
 .brain-tool__q {
   display: grid;
@@ -86,7 +86,7 @@
   border-radius: 50% 46% 52% 48%;
   font: 700 17px/1 var(--font-hand);
 }
-.brain-tool--sound[aria-pressed="false"] { color: #a99bb2; }
+.brain-tool--sound[aria-pressed="false"] { color: #b398a5; }
 
 /* ---------- the board area ---------- */
 .brain-stage {
@@ -105,26 +105,26 @@
   gap: 8px;
   min-height: 46px;
   padding: 10px 20px;
-  border: 1px solid #755180;
+  border: 1px solid #844c69;
   border-radius: 14px 12px 15px 12px;
-  background: #755180;
-  color: #fff9ff !important;
+  background: var(--primary);
+  color: var(--text-on-primary) !important;
   font: 700 19px/1 var(--font-hand) !important;
   letter-spacing: 0.01em;
-  box-shadow: 0 3px 0 #51375f;
+  box-shadow: 0 3px 0 #5f324a;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.brain-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #51375f; }
+.brain-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5f324a; }
 .brain-btn:disabled { opacity: 0.55; box-shadow: none; transform: none; }
 .brain-btn--soft {
   background: #fffafd;
-  color: #755180 !important;
-  border: 1.5px solid #c9aed8;
-  box-shadow: 0 3px 0 #dccbe6;
+  color: #844c69 !important;
+  border: 1.5px solid #d9aac3;
+  box-shadow: 0 3px 0 #e7c8d8;
 }
-.brain-btn--soft:active { box-shadow: 0 1px 0 #dccbe6; }
-.brain-btn:focus-visible { outline: 2px solid #51375f; outline-offset: 3px; }
+.brain-btn--soft:active { box-shadow: 0 1px 0 #e7c8d8; }
+.brain-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
 /* A row of choices (sizes, difficulty) as a soft segmented control. */
 .brain-choice {
@@ -132,8 +132,8 @@
   gap: 4px;
   padding: 4px;
   border-radius: 16px;
-  background: #efe3f5;
-  border: 1px dashed #cdb3da;
+  background: #f6e1ec;
+  border: 1px dashed #dcafc7;
 }
 .brain-choice > button {
   flex: 1;
@@ -142,15 +142,15 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: #806087;
+  color: #8c5c75;
   font: 700 18px/1.05 var(--font-hand);
   cursor: pointer;
 }
-.brain-choice > button small { display: block; font: 500 10.5px/1.3 var(--font-ui); color: #9a83a3; }
+.brain-choice > button small { display: block; font: 500 10.5px/1.3 var(--font-ui); color: #a68092; }
 .brain-choice > button[aria-pressed="true"] {
   background: var(--b-paper);
   color: var(--b-ink);
-  box-shadow: 0 2px 0 #d6c0df;
+  box-shadow: 0 2px 0 #e2bdd0;
 }
 
 /* ---------- how to play ---------- */
@@ -162,7 +162,7 @@
   align-items: flex-end;
   justify-content: center;
   padding: 16px;
-  background: rgb(73 48 88 / 0.28);
+  background: rgb(88 43 67 / 0.28);
   animation: brain-fade 0.2s ease-out;
 }
 .brain-howto__card {
@@ -173,15 +173,15 @@
   padding: 20px 20px 18px;
   border-radius: 24px 22px 26px 22px;
   background: var(--b-paper);
-  border: 1.5px solid #cdb3da;
-  box-shadow: 0 18px 40px -16px rgb(73 48 88 / 0.5);
+  border: 1.5px solid #dcafc7;
+  box-shadow: 0 18px 40px -16px rgb(88 43 67 / 0.5);
   animation: brain-rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
   outline: none;
   display: grid;
   gap: 12px;
 }
 .brain-howto__card h2 { font: 700 28px/1 var(--font-hand); color: var(--b-ink); }
-.brain-howto__body { display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: #6a5276; }
+.brain-howto__body { display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: #784e63; }
 .brain-howto__body ul { display: grid; gap: 7px; padding-left: 0; list-style: none; }
 .brain-howto__body li { position: relative; padding-left: 22px; }
 /* The bullet is a drawn blossom (a glyph like ✿ can fall back to a box on some iPhones). */
@@ -207,8 +207,8 @@
   text-align: center;
   border-radius: 22px 20px 24px 20px;
   background: var(--b-paper);
-  border: 1.5px solid #d6bfe2;
-  box-shadow: 0 6px 0 #e6d6ee;
+  border: 1.5px solid #e4bbd1;
+  box-shadow: 0 6px 0 #f0d4e2;
 }
 .brain-done h3 { font: 700 28px/1 var(--font-hand); color: var(--b-ink); }
 .brain-done p { font-size: 13.5px; line-height: 1.5; color: var(--b-ink-soft); }
@@ -235,10 +235,10 @@
   align-items: center;
   border-radius: 18px 20px 18px 6px;
   background: var(--b-paper);
-  border: 1.5px solid #cbb3d8;
-  box-shadow: 0 3px 0 #e4d5ec;
+  border: 1.5px solid #daafc6;
+  box-shadow: 0 3px 0 var(--primary-soft);
   font: 700 17.5px/1.15 var(--font-hand);
-  color: #5d3f69;
+  color: #6b3a54;
   animation: brain-say 0.25s ease-out;
 }
 .brain-mao__bubble::before {
@@ -249,8 +249,8 @@
   width: 13px;
   height: 13px;
   background: var(--b-paper);
-  border-left: 1.5px solid #cbb3d8;
-  border-bottom: 1.5px solid #cbb3d8;
+  border-left: 1.5px solid #daafc6;
+  border-bottom: 1.5px solid #daafc6;
   transform: rotate(45deg) skew(10deg, 10deg);
   border-radius: 0 0 0 4px;
 }
@@ -269,11 +269,11 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: #6f4f7c;
+  color: #7e4a65;
   font: 700 17px/1 var(--font-hand) !important;
   cursor: pointer;
 }
-.brain-action:active { background: #efe3f5; }
+.brain-action:active { background: #f6e1ec; }
 .brain-action:disabled { opacity: 0.4; }
 .brain-action:focus-visible { outline: 2px solid var(--b-plum); outline-offset: -3px; }
 

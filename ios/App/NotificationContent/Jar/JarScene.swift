@@ -216,7 +216,7 @@ struct JarPaperView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // .note-jar__paper's box-shadow: 0 7px 18px #60436512, 4px 4px 0 #f3e8f1.
+            // .note-jar__paper's box-shadow: 0 7px 18px #6a405612, 4px 4px 0 #f5e8ee.
             Rectangle()
                 .fill(JarPalette.paperSheet.color)
                 .frame(width: size.width, height: extent)

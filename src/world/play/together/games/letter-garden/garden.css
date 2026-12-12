@@ -6,7 +6,7 @@
   --lawn-deep: #c7e4bd;
   --plot: #fff8ef;
   --plot-edge: #ecd5bf;
-  --plot-ink: #5b3f55;
+  --plot-ink: #5f3e4e;
   --soil: #ecd9c6;
   --soil-edge: #d9bea4;
   --fresh: #d4f4cb;
@@ -17,7 +17,7 @@
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-family: var(--font-ui);
 }
 
@@ -39,7 +39,7 @@
     var(--lawn);
   box-shadow:
     inset 0 calc(var(--bed) * -0.012) 0 rgb(80 140 80 / 0.16),
-    0 6px 18px -6px rgb(84 56 95 / 0.22);
+    0 6px 18px -6px rgb(97 52 76 / 0.22);
 }
 .garden-bed[data-size="5"] {
   --n: 5;
@@ -127,13 +127,13 @@
   animation: garden-shake 340ms ease;
 }
 .garden-plot[data-result="pick"] {
-  background: var(--owner-soft, #ece4fb);
-  color: var(--owner-ink, #5b3f8f);
+  background: var(--owner-soft, #f9e0ed);
+  color: var(--owner-ink, #822e5f);
 }
 .garden-plot[data-result="pick"][data-first] {
   box-shadow:
     0 calc(var(--cell) * 0.07) 0 var(--plot-edge),
-    0 0 0 calc(var(--cell) * 0.06) color-mix(in srgb, var(--owner, #8f7ad6) 50%, transparent);
+    0 0 0 calc(var(--cell) * 0.06) color-mix(in srgb, var(--owner, #c06c98) 50%, transparent);
 }
 @keyframes garden-pop {
   45% {
@@ -209,7 +209,7 @@
 }
 .garden-bed__vine polyline {
   fill: none;
-  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 55%, transparent);
+  stroke: color-mix(in srgb, var(--owner, #c06c98) 55%, transparent);
   stroke-width: 0.17;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -266,11 +266,11 @@
   display: grid;
   gap: 2px;
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 14px/1.5 var(--font-ui);
 }
 .garden__tips strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-weight: 700;
 }
 .garden__go {
@@ -283,7 +283,7 @@
   margin: 0;
   padding: 6px 14px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper));
   color: var(--owner-ink);
   font: 600 13.5px/1.35 var(--font-ui);
 }
@@ -295,11 +295,11 @@
 .garden__their-note {
   max-width: 280px;
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 12.5px/1.3 var(--font-ui);
 }
 .garden-plot:focus-visible {
-  outline: 3px solid var(--owner, var(--theme-accent, #785383));
+  outline: 3px solid var(--owner, var(--theme-accent));
   outline-offset: 2px;
 }
 .garden__keys {
@@ -338,7 +338,7 @@
   flex: 1;
   height: 10px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
   overflow: hidden;
 }
 .garden__bar i {
@@ -406,7 +406,7 @@
 }
 .garden__said {
   font: 600 15px/1.3 var(--font-ui);
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   animation: garden-say 1.1s ease forwards;
 }
 .garden__said[data-kind="new"] {
@@ -446,7 +446,7 @@
   }
 }
 .garden__hint {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 14.5px/1.3 var(--font-ui);
 }
 .garden__stage {
@@ -463,16 +463,16 @@
   justify-items: center;
   gap: 8px;
   border-radius: calc(var(--bed) * 0.08);
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 72%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 72%, transparent);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 14px/1.3 var(--font-ui);
   text-align: center;
   animation: duo-fade 240ms ease backwards;
 }
 .garden__veil strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 30px/1 var(--font-hand);
 }
 .garden__found {
@@ -487,11 +487,11 @@
 }
 .garden__tally {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13.5px/1.2 var(--font-ui);
 }
 .garden__tally strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font-weight: 800;
 }
 .garden__chips {
@@ -515,8 +515,8 @@
   padding: 5px 10px;
   border: 0;
   border-radius: 99px;
-  background: var(--owner-soft, #efe6f7);
-  color: var(--owner-ink, #5b3f55);
+  background: var(--owner-soft, #f7e4ee);
+  color: var(--owner-ink, #5f3e4e);
   font: 700 14px/1.2 var(--font-ui);
   animation: garden-chip 320ms cubic-bezier(0.25, 1.5, 0.5, 1) backwards;
 }
@@ -558,7 +558,7 @@
   inset: 8px 0;
   z-index: -1;
   border-radius: 99px;
-  background: var(--owner-soft, #efe6f7);
+  background: var(--owner-soft, #f7e4ee);
   transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 .garden__chips--list .garden-chip[data-unique]::before {
@@ -571,25 +571,25 @@
   font-size: 11px;
 }
 .garden__chips--list .garden-chip:not([data-owner])::before {
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--theme-soft) 70%, var(--theme-paper));
 }
 .garden__chips--list .garden-chip:not([data-owner]) {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
 }
 .garden__chips--list .garden-chip[aria-pressed="true"]::before {
-  box-shadow: 0 0 0 2.5px var(--owner, var(--theme-accent, #785383));
+  box-shadow: 0 0 0 2.5px var(--owner, var(--theme-accent));
 }
 .garden__chips--list .garden-chip:active::before {
   transform: scale(0.96);
 }
 .garden-chip:focus-visible {
-  outline: 2.5px solid var(--theme-accent, #785383);
+  outline: 2.5px solid var(--theme-accent);
   outline-offset: -6px;
   border-radius: 99px;
 }
 .garden__empty {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 14px/1.4 var(--font-ui);
 }
 
@@ -642,7 +642,7 @@
   gap: 8px;
 }
 .reveal-scores__vs {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 700 20px/1 var(--font-hand);
 }
 .reveal-score {
@@ -652,7 +652,7 @@
   gap: 2px;
   padding: 12px 8px 10px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper));
   color: var(--owner-ink);
   animation: reveal-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
@@ -674,7 +674,7 @@
 }
 @keyframes reveal-ring {
   from {
-    background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper, #fff9fd));
+    background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper));
     box-shadow:
       0 0 0 0 transparent,
       0 8px 20px -8px transparent;
@@ -722,11 +722,11 @@
   min-width: 0;
   max-width: 170px;
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13.5px/1.45 var(--font-ui);
 }
 .reveal-garden__note strong {
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 24px/1.1 var(--font-hand);
   overflow-wrap: anywhere;
 }
@@ -742,7 +742,7 @@
   min-width: 0;
   padding: 12px 10px 14px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--owner-soft) 32%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--owner-soft) 32%, var(--theme-paper));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--owner) 18%, transparent);
   isolation: isolate;
   animation: reveal-in 520ms ease var(--delay, 0ms) backwards;
@@ -750,7 +750,7 @@
 .reveal-column h4,
 .reveal-missed h4 {
   margin: 0;
-  color: var(--owner-ink, var(--theme-ink, #54385f));
+  color: var(--owner-ink, var(--theme-ink));
   font: 700 20px/1.1 var(--font-hand);
 }
 .reveal-column__longest {
@@ -773,7 +773,7 @@
   justify-content: center;
   gap: 2px 14px;
   margin: -4px 0 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13px/1.4 var(--font-ui);
   text-align: center;
 }
@@ -782,7 +782,7 @@
   gap: 8px;
   padding: 14px 12px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--lawn) 55%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--lawn) 55%, var(--theme-paper));
   isolation: isolate;
   text-align: center;
   animation: reveal-in 520ms ease 700ms backwards;
@@ -792,7 +792,7 @@
 }
 .reveal-missed p {
   margin: 0;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 13px/1.4 var(--font-ui);
 }
 .reveal-missed .garden__chips--list {
@@ -833,7 +833,7 @@
 }
 .garden-bed__ghost polyline {
   fill: none;
-  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 30%, transparent);
+  stroke: color-mix(in srgb, var(--owner, #c06c98) 30%, transparent);
   stroke-width: 0.16;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -843,7 +843,7 @@
 }
 .garden-bed__ghost circle {
   fill: color-mix(in srgb, #fff 70%, transparent);
-  stroke: color-mix(in srgb, var(--owner, #8f7ad6) 55%, transparent);
+  stroke: color-mix(in srgb, var(--owner, #c06c98) 55%, transparent);
   stroke-width: 0.04;
   animation: garden-ghost-dot 3.2s ease infinite;
 }

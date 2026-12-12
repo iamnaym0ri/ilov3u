@@ -1,9 +1,9 @@
 .lanterns-game {
-  background: linear-gradient(#3e2c5e 0%, #5d4386 30%, #9a77b8 62%, #e3b4cf 86%, #f7cfd3 100%);
+  background: linear-gradient(#572240 0%, #7d375e 30%, #b66e93 62%, #e3b4cf 86%, #f7cfd3 100%);
   color: #fff;
 }
 .lanterns-game .luck-status .luck-chip { background: #ffffff24; border-color: #ffffff4d; color: #fff8ff; }
-.lanterns-game .luck-status .luck-chip small { color: #f1e3ff; }
+.lanterns-game .luck-status .luck-chip small { color: #fce1ef; }
 .lanterns-game .luck-status .luck-round { background: #ffffff24; border-color: #ffffff4d; color: #fff8ff; }
 .lanterns-count { gap: 6px; }
 .lanterns-count > span { width: 10px; height: 13px; border-radius: 45% 45% 40% 40%; border: 1.6px dashed #ffffff99; }
@@ -66,7 +66,7 @@
   text-align: center;
   font-size: 23px;
   color: #fff8ff;
-  text-shadow: 0 2px 6px #3e2c5e88;
+  text-shadow: 0 2px 6px #57224088;
   pointer-events: none;
 }
 
@@ -77,7 +77,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #2c1d4466;
+  background: #3f162d66;
   animation: lanterns-fade .25s ease-out;
 }
 @keyframes lanterns-fade { from { opacity: 0; } }
@@ -89,16 +89,16 @@
   width: min(330px, 100%);
   padding: 26px 22px 22px;
   border-radius: 18px;
-  background: repeating-linear-gradient(transparent 0 29px, #f1e4f5 29px 30px), #fffaf3;
-  border: 2px solid #e8d3ef;
-  box-shadow: 0 0 0 6px #ffcf8a44, 0 20px 40px #2c1d4466;
+  background: repeating-linear-gradient(transparent 0 29px, #f7e3ed 29px 30px), #fffaf3;
+  border: 2px solid #f2d1e2;
+  box-shadow: 0 0 0 6px #ffcf8a44, 0 20px 40px #3f162d66;
   color: var(--luck-ink);
   text-align: center;
   animation: lanterns-unfurl .45s cubic-bezier(.25, 1.3, .45, 1);
 }
-.lanterns-card[data-kind="coin"] .lanterns-card__paper, .lanterns-card[data-kind="golden"] .lanterns-card__paper { box-shadow: 0 0 0 6px #ffd16688, 0 0 40px #ffd16699, 0 20px 40px #2c1d4466; border-color: #f2d68f; }
+.lanterns-card[data-kind="coin"] .lanterns-card__paper, .lanterns-card[data-kind="golden"] .lanterns-card__paper { box-shadow: 0 0 0 6px #ffd16688, 0 0 40px #ffd16699, 0 20px 40px #3f162d66; border-color: #f2d68f; }
 @keyframes lanterns-unfurl { from { transform: scale(.6) translateY(30px); opacity: 0; } }
-.lanterns-card__text { margin: 0; font: 26px/1.2 var(--font-hand); color: #4a2f57; text-wrap: balance; }
+.lanterns-card__text { margin: 0; font: 26px/1.2 var(--font-hand); color: #582a43; text-wrap: balance; }
 
 .lanterns-done {
   position: absolute;
@@ -112,13 +112,13 @@
   padding: 16px 22px 28px;
   text-align: center;
 }
-.lanterns-done h2 { margin: 0; font-size: 36px; font-weight: 700; color: #fff8ff; text-shadow: 0 2px 8px #3e2c5e99; }
+.lanterns-done h2 { margin: 0; font-size: 36px; font-weight: 700; color: #fff8ff; text-shadow: 0 2px 8px #57224099; }
 .lanterns-done ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: min(340px, 100%); }
 .lanterns-done li {
   padding: 12px 16px;
   border-radius: 14px;
   background: #fffaf3f2;
-  color: #4a2f57;
+  color: #582a43;
   font: 21px/1.15 var(--font-hand);
   box-shadow: 0 0 18px #ffcf8a55;
 }

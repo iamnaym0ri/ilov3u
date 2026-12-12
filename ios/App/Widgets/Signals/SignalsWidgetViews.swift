@@ -381,12 +381,12 @@ struct SignalsWidgetSetUpNote: View {
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(look.isMono ? Color.white.opacity(0.2) : SignalsWidgetPalette.cream)
-                .shadow(color: look.isMono ? .clear : SignalsWidgetPalette.rgb(0x632bb5, 0.25), radius: 5, y: 2)
+                .shadow(color: look.isMono ? .clear : SignalsWidgetPalette.rgb(0x892c63, 0.25), radius: 5, y: 2)
         )
         .overlay(alignment: .top) {
             // A strip of lilac washi tape holding the note on.
             Rectangle()
-                .fill(look.isMono ? Color.white.opacity(0.35) : SignalsWidgetPalette.rgb(0xd9c6ec, 0.85))
+                .fill(look.isMono ? Color.white.opacity(0.35) : SignalsWidgetPalette.rgb(0xebc1d7, 0.85))
                 .frame(width: 44, height: 12)
                 .rotationEffect(.degrees(-4))
                 .offset(y: -6)

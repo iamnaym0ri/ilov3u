@@ -102,14 +102,14 @@ function paragraphsOf(letter) {
 function Sprig() {
   return (
     <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
-      <path d="M20 36C20 26 21 16 26 5" fill="none" stroke="#8d6aa6" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M20 36C20 26 21 16 26 5" fill="none" stroke="#a56285" strokeWidth="1.4" strokeLinecap="round" />
       {[[24, 9], [22.6, 14], [21.6, 19], [20.9, 24], [20.4, 29]].map(([x, y], i) => (
         <g key={i}>
-          <ellipse cx={x - 2.6} cy={y} rx="2.3" ry="1.4" fill="#b796d6" transform={`rotate(-35 ${x - 2.6} ${y})`} />
-          <ellipse cx={x + 2.4} cy={y - 1} rx="2.3" ry="1.4" fill="#a57fcb" transform={`rotate(35 ${x + 2.4} ${y - 1})`} />
+          <ellipse cx={x - 2.6} cy={y} rx="2.3" ry="1.4" fill="#d48db1" transform={`rotate(-35 ${x - 2.6} ${y})`} />
+          <ellipse cx={x + 2.4} cy={y - 1} rx="2.3" ry="1.4" fill="#c7749f" transform={`rotate(35 ${x + 2.4} ${y - 1})`} />
         </g>
       ))}
-      <circle cx="26.4" cy="4.6" r="1.8" fill="#c7a6e3" />
+      <circle cx="26.4" cy="4.6" r="1.8" fill="#e19ec3" />
     </svg>
   );
 }

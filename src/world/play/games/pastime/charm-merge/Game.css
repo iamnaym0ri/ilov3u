@@ -7,7 +7,7 @@
 }
 .charm .pastime-stats { margin: 0; flex: none; }
 .charm-takeback { flex: none; align-self: stretch; min-width: 80px; height: auto; font-size: 24px; gap: 4px; }
-.charm-takeback__count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: #efe3f5; font-size: 15px; color: #8b6c95; }
+.charm-takeback__count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: #f6e1ec; font-size: 15px; color: #996881; }
 
 .charm-stage {
   flex: 1;
@@ -18,8 +18,8 @@
 .charm-board {
   position: relative;
   border-radius: 22px;
-  background: #eadcf1;
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.6), 0 0 0 1.5px #c9aed8, 0 7px 0 #dccbe4;
+  background: #f3dae7;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.6), 0 0 0 1.5px #d9aac3, 0 7px 0 #e6c9d8;
   touch-action: none;
   contain: layout paint;
 }
@@ -28,8 +28,8 @@
   left: 0;
   top: 0;
   border-radius: 16px;
-  background: #f5edf8;
-  box-shadow: inset 0 2px 3px rgb(150 110 170 / 0.12);
+  background: #f9ecf3;
+  box-shadow: inset 0 2px 3px rgb(172 103 139 / 0.12);
 }
 .charm-tile {
   position: absolute;
@@ -75,9 +75,9 @@
   justify-content: space-between;
   gap: 2px;
   padding: 6px 10px;
-  border: 1px dashed #cdb3d8;
+  border: 1px dashed #dbafc7;
   border-radius: 16px;
-  background: color-mix(in srgb, #fff9fd 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
 .charm-rung { position: relative; display: grid; place-items: center; }
 .charm-rung + .charm-rung::before {
@@ -88,9 +88,9 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #d9c1df;
+  background: #e3bfd2;
 }
-.charm-rung[data-reached="true"] { filter: drop-shadow(0 1px 0 rgb(120 80 140 / 0.2)); }
+.charm-rung[data-reached="true"] { filter: drop-shadow(0 1px 0 rgb(141 73 109 / 0.2)); }
 .charm-rung[data-goal="true"] { padding: 2px; border-radius: 12px; background: #fff3c9; box-shadow: 0 0 0 1.5px #e3b84a; }
 
 .charm-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }

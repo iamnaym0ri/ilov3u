@@ -8,10 +8,10 @@ import { DEFAULT_TZ } from "../../../shared/timeZone.js";
 
 const TONES = {
   blush: { paper: "#f8dde8", light: "#fdeef4", line: "#d9a3bf", inner: "#eec2d6", wax: "#9b3a69", waxLight: "#c75f8c" },
-  lilac: { paper: "#e8dbf5", light: "#f4ecfb", line: "#bfa6db", inner: "#d6c2ec", wax: "#673f8d", waxLight: "#9168b8" },
+  lilac: { paper: "#f3d8e6", light: "#fbeaf3", line: "#d89fbe", inner: "#eabcd5", wax: "#863262", waxLight: "#b15e8a" },
   cream: { paper: "#f8eedc", light: "#fdf7ec", line: "#d8c09b", inner: "#ecd8b8", wax: "#87385b", waxLight: "#b65b84" },
-  night: { paper: "#3d2954", light: "#4d3768", line: "#7a62a0", inner: "#291a3b", wax: "#b98f44", waxLight: "#e8ca86" },
-  locked: { paper: "#ece6f2", light: "#f6f2f9", line: "#c9bdd6", inner: "#ddd3e7", wax: "#b48c42", waxLight: "#ecd290" },
+  night: { paper: "#50223b", light: "#632f4b", line: "#99577a", inner: "#381428", wax: "#b98f44", waxLight: "#e8ca86" },
+  locked: { paper: "#f2e5eb", light: "#f6f2f9", line: "#d5bac8", inner: "#e7d0dc", wax: "#b48c42", waxLight: "#ecd290" },
 };
 
 /** A wavy wax-seal outline around (cx, cy). */
@@ -56,7 +56,7 @@ export default function EnvelopeArt({ tone = "blush", open = false, locked = fal
           <stop offset="1" stopColor={t.wax} />
         </radialGradient>
       </defs>
-      <ellipse cx="100" cy="146" rx="84" ry="4" fill="#6b4a80" opacity="0.1" />
+      <ellipse cx="100" cy="146" rx="84" ry="4" fill="#7f4363" opacity="0.1" />
       {open ? (
         <>
           {/* the back of the envelope, its flap folded up behind the letter */}
@@ -64,7 +64,7 @@ export default function EnvelopeArt({ tone = "blush", open = false, locked = fal
           <path d="M6 41 L100 3 L194 41 Z" fill={t.light} stroke={t.line} strokeWidth="1.4" strokeLinejoin="round" />
           <g className="envelope-art__paper">
             <rect x="26" y="16" width="148" height="96" rx="3" fill="#fffdf8" stroke="#e2d4dc" strokeWidth="1" />
-            <path d="M40 34h88M40 46h112M40 58h104M40 70h70" stroke="#d9c6dd" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M40 34h88M40 46h112M40 58h104M40 70h70" stroke="#e1c4d3" strokeWidth="2.4" strokeLinecap="round" />
           </g>
           <path d="M4 44 L100 92 L196 44 V138 Q196 144 190 144 H10 Q4 144 4 138 Z" fill={`url(#${id}-body)`} stroke={t.line} strokeWidth="1.4" strokeLinejoin="round" />
           <path d="M6 142 L84 86 M194 142 L116 86" stroke={t.line} strokeWidth="1.2" opacity="0.7" />
@@ -161,12 +161,12 @@ export function EnvelopeOpening({ tone = "blush", origin = null, leaving = false
             <stop offset="1" stopColor={t.wax} />
           </radialGradient>
         </defs>
-        <ellipse cx="100" cy="146" rx="84" ry="4" fill="#6b4a80" opacity="0.12" />
+        <ellipse cx="100" cy="146" rx="84" ry="4" fill="#7f4363" opacity="0.12" />
         <rect x="4" y="40" width="192" height="104" rx="9" fill={t.inner} />
         <path className="envelope-opening__flap-back" d="M6 41 L100 3 L194 41 Z" fill={t.light} stroke={t.line} strokeWidth="1.4" strokeLinejoin="round" />
         <g ref={paper} className="envelope-opening__paper">
           <rect x="26" y="48" width="148" height="92" rx="3" fill="#fffdf8" stroke="#e2d4dc" strokeWidth="1" />
-          <path d="M40 66h88M40 78h112M40 90h104M40 102h70" stroke="#d9c6dd" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M40 66h88M40 78h112M40 90h104M40 102h70" stroke="#e1c4d3" strokeWidth="2.4" strokeLinecap="round" />
         </g>
         <path d="M4 44 L100 92 L196 44 V138 Q196 144 190 144 H10 Q4 144 4 138 Z" fill={`url(#${id}-body)`} stroke={t.line} strokeWidth="1.4" strokeLinejoin="round" />
         <path d="M6 142 L84 86 M194 142 L116 86" stroke={t.line} strokeWidth="1.2" opacity="0.7" />

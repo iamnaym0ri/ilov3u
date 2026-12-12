@@ -9,9 +9,9 @@
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-sizing: border-box;
   background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--theme-soft, #e4d5ec) 55%, transparent), transparent 70%),
-    var(--theme-page, #f2ebf7);
-  color: var(--theme-ink, #54385f);
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--theme-soft) 55%, transparent), transparent 70%),
+    var(--theme-page);
+  color: var(--theme-ink);
   overscroll-behavior: none;
   outline: none;
   animation: game-sheet-rise 320ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
@@ -43,7 +43,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   padding: 0 8px;
-  border-bottom: 0.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 80%, transparent);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -59,7 +59,7 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   font: 500 16px/1 var(--font-ui);
   white-space: nowrap;
   cursor: pointer;
@@ -76,7 +76,7 @@
   transform: rotate(45deg);
 }
 .game-sheet__back:active {
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
 }
 .game-sheet__title {
   margin: 0;
@@ -84,7 +84,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 21px/44px var(--font-hand);
   letter-spacing: -0.01em;
   text-align: center;

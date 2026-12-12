@@ -33,7 +33,7 @@
   inset: 0;
   border-radius: 50%;
   overflow: hidden;
-  box-shadow: 0 0 0 6px #fffafd, 0 0 0 7px var(--a-line), 0 18px 40px -18px rgb(73 30 140 / 0.55);
+  box-shadow: 0 0 0 6px #fffafd, 0 0 0 7px var(--a-line), 0 18px 40px -18px rgb(111 16 76 / 0.55);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -41,7 +41,7 @@
   transition: box-shadow 0.2s;
 }
 .kal-plate[data-drawing] {
-  box-shadow: 0 0 0 6px #fffafd, 0 0 0 8px #c9b1ee, 0 18px 40px -18px rgb(73 30 140 / 0.55);
+  box-shadow: 0 0 0 6px #fffafd, 0 0 0 8px #e5aaca, 0 18px 40px -18px rgb(111 16 76 / 0.55);
 }
 .kal-plate[data-spin="true"] {
   will-change: transform;
@@ -52,7 +52,7 @@
   position: absolute;
   inset: -7px;
   border-radius: 50%;
-  border: 3px solid #c9b1ee;
+  border: 3px solid #e5aaca;
   opacity: 0;
   pointer-events: none;
 }
@@ -96,11 +96,11 @@
   margin: 0;
   text-align: center;
   font-size: 22px;
-  color: #b9a6d6;
+  color: #d29fbb;
   pointer-events: none;
 }
 .kal[data-paper="night"] .kal-hello {
-  color: #cdb9ef;
+  color: #eab1d0;
 }
 
 /* ---------- the first-time coach ---------- */
@@ -123,7 +123,7 @@
 }
 .kal-coach__stroke {
   fill: none;
-  stroke: #c9b1ee;
+  stroke: #e5aaca;
   stroke-width: 14;
   stroke-linecap: round;
   opacity: 0.42;
@@ -142,11 +142,11 @@
   stroke: none;
 }
 .kal-coach:not([data-night]) .kal-coach__finger circle {
-  stroke: #9a6cc8;
-  fill: rgb(154 108 200 / 0.18);
+  stroke: #b96592;
+  fill: rgb(185 101 146 / 0.18);
 }
 .kal-coach:not([data-night]) .kal-coach__finger .kal-coach__tip {
-  fill: #9a6cc8;
+  fill: #b96592;
 }
 .kal-coach__words {
   position: absolute;
@@ -157,8 +157,8 @@
   text-align: center;
   font-size: 21px;
   line-height: 1.15;
-  color: #e9defa;
-  text-shadow: 0 1px 8px rgb(29 16 56 / 0.6);
+  color: #f6dbe9;
+  text-shadow: 0 1px 8px rgb(49 7 32 / 0.6);
 }
 .kal-coach__words b {
   font-weight: 700;
@@ -204,13 +204,13 @@
   background: var(--swatch);
   border: 3px solid #fff;
   box-sizing: border-box;
-  box-shadow: 0 0 0 1px rgb(73 52 89 / 0.18), 0 2px 0 rgb(73 52 89 / 0.12);
+  box-shadow: 0 0 0 1px rgb(88 47 69 / 0.18), 0 2px 0 rgb(88 47 69 / 0.12);
   transform: translate(-50%, -50%);
   transition: transform 0.15s, box-shadow 0.15s;
 }
 .kal-swatch[aria-checked="true"]::before {
   transform: translate(-50%, -50%) scale(1.12);
-  box-shadow: 0 0 0 2px var(--a-plum), 0 3px 0 rgb(73 52 89 / 0.2);
+  box-shadow: 0 0 0 2px var(--a-plum), 0 3px 0 rgb(88 47 69 / 0.2);
 }
 .kal-swatch--palette::before {
   display: none;
@@ -222,7 +222,7 @@
   width: min(38px, calc(100% - 4px));
   height: min(38px, calc(100% - 4px));
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 1px 0 rgb(73 52 89 / 0.25));
+  filter: drop-shadow(0 1px 0 rgb(88 47 69 / 0.25));
 }
 .kal-swatch--palette[aria-expanded="true"] svg {
   transform: translate(-50%, -50%) scale(1.1);
@@ -255,8 +255,8 @@
 }
 .kal-dock__button[data-on] {
   background: #fffafd;
-  border-color: #bd9fd6;
-  box-shadow: 0 0 0 2px #e3d4ff;
+  border-color: #d698b7;
+  box-shadow: 0 0 0 2px #fbcde6;
 }
 .kal-dock__icon {
   display: grid;
@@ -296,7 +296,7 @@
   inset: 0;
   z-index: 1;
   border: 0;
-  background: rgb(48 18 98 / 0.08);
+  background: rgb(79 2 52 / 0.08);
   animation: artsy-fade 0.15s ease-out;
 }
 .kal-pop {
@@ -308,7 +308,7 @@
   border: 1px solid var(--a-line);
   border-radius: 20px;
   background: var(--a-paper);
-  box-shadow: 0 14px 34px -14px rgb(73 30 140 / 0.45);
+  box-shadow: 0 14px 34px -14px rgb(111 16 76 / 0.45);
   animation: kal-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes kal-pop {
@@ -361,8 +361,8 @@
 .kal-palette-option[aria-checked="true"],
 .kal-slice[aria-checked="true"] {
   background: #fffafd;
-  border-color: #bd9fd6;
-  box-shadow: 0 0 0 2px #e3d4ff;
+  border-color: #d698b7;
+  box-shadow: 0 0 0 2px #fbcde6;
 }
 .kal-pop__slices {
   display: grid;
@@ -409,7 +409,7 @@
   margin-right: -4px;
   border-radius: 50%;
   border: 2px solid #fff;
-  box-shadow: 0 0 0 1px rgb(73 52 89 / 0.12);
+  box-shadow: 0 0 0 1px rgb(88 47 69 / 0.12);
 }
 
 /* ---------- saving ---------- */
@@ -425,7 +425,7 @@
   padding: 10px 10px 30px;
   border-radius: 6px;
   background: #fffdfb;
-  box-shadow: 0 1px 0 #ebdff3, 0 14px 30px -16px rgb(73 30 140 / 0.45);
+  box-shadow: 0 1px 0 #f4dde9, 0 14px 30px -16px rgb(111 16 76 / 0.45);
 }
 .kal-share__preview {
   display: grid;
@@ -433,7 +433,7 @@
   aspect-ratio: 1;
   border-radius: 4px;
   overflow: hidden;
-  background: #f3ecfc;
+  background: #fceaf3;
   color: var(--a-ink-soft);
   font-size: 20px;
 }

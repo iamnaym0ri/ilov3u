@@ -1,11 +1,11 @@
 .cups-game {
   background:
     radial-gradient(circle, #ffffffa6 0 1.4px, transparent 2.2px) 0 0 / 24px 24px,
-    linear-gradient(#f4ecfb, #ecdff7);
+    linear-gradient(#fbeaf3, #f7dcea);
 }
 .cups-hearts { gap: 3px; }
-.cups-hearts svg { fill: #f96cab; stroke: #4a2f57; stroke-width: 1.8; }
-.cups-hearts svg[data-full="false"] { fill: transparent; stroke: #c4aed2; stroke-dasharray: 3 2; }
+.cups-hearts svg { fill: #f96cab; stroke: #582a43; stroke-width: 1.8; }
+.cups-hearts svg[data-full="false"] { fill: transparent; stroke: #d3aac0; stroke-dasharray: 3 2; }
 
 .cups-table {
   position: relative;
@@ -25,9 +25,9 @@
   background:
     repeating-linear-gradient(90deg, #ffffff66 0 12px, transparent 12px 24px),
     repeating-linear-gradient(0deg, #ffffff66 0 12px, transparent 12px 24px),
-    #e7d6f4;
-  border: 2px solid #d4bde6;
-  box-shadow: inset 0 -10px 0 #dcc8ee;
+    #f4d3e4;
+  border: 2px solid #e6b8d1;
+  box-shadow: inset 0 -10px 0 #edc3da;
 }
 .cups-row { position: relative; height: calc(var(--cup) * 1.25); }
 .cups-cup {

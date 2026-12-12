@@ -207,8 +207,8 @@
   width: 46px;
   height: 28px;
   border-radius: var(--r-pill);
-  background: var(--purple-100);
-  box-shadow: inset 0 0 0 1px #c9b6d5;
+  background: var(--toggle-off);
+  box-shadow: inset 0 0 0 1px var(--border);
   transition: background 0.18s;
 }
 
@@ -220,13 +220,14 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--toggle-knob);
   box-shadow: var(--shadow-1);
   transition: translate 0.18s;
 }
 
 .settings-toggle input:checked {
-  background: var(--lead);
+  background: var(--toggle-on);
+  box-shadow: none;
 }
 
 .settings-toggle input:checked::after {
@@ -234,7 +235,7 @@
 }
 
 .settings-toggle input:focus-visible {
-  outline: 2px solid var(--lead);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

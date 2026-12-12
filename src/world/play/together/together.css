@@ -9,9 +9,9 @@
   --duo-a: #ec5f95;
   --duo-a-soft: #ffdbe8;
   --duo-a-ink: #a3305f;
-  --duo-b: #6f74d8;
-  --duo-b-soft: #e1e2fb;
-  --duo-b-ink: #474ba6;
+  --duo-b: #b4618d;
+  --duo-b-soft: #f6dcea;
+  --duo-b-ink: #8d2f66;
 }
 [data-owner="a"] {
   --owner: var(--duo-a);
@@ -37,12 +37,12 @@
 }
 .duo-section__title {
   margin: 0;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 28px/1.1 var(--font-hand);
   letter-spacing: -0.015em;
 }
 .duo-section__blurb {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 13px/1.35 var(--font-ui);
 }
 /* The top of the play tab: "your move ♡" (TogetherWaiting). */
@@ -75,11 +75,11 @@
   box-sizing: border-box;
   border: 0;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--tint) 85%, var(--theme-paper, #fff9fd));
-  color: var(--theme-ink, #54385f);
+  background: color-mix(in srgb, var(--tint) 85%, var(--theme-paper));
+  color: var(--theme-ink);
   text-align: left;
   font: inherit;
-  box-shadow: 0 2px 10px rgb(84 56 95 / 0.08);
+  box-shadow: 0 2px 10px rgb(97 52 76 / 0.08);
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -126,7 +126,7 @@
 .duo-waiting__detail {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13px/1.3 var(--font-ui);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -166,13 +166,13 @@
   max-width: calc(100% - 16px);
   padding: 3px 9px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 92%, transparent);
-  color: var(--theme-muted, #7a6583);
+  background: color-mix(in srgb, var(--theme-paper) 92%, transparent);
+  color: var(--theme-muted);
   font: 700 11px/1.4 var(--font-ui);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 1px 3px rgb(84 56 95 / 0.16);
+  box-shadow: 0 1px 3px rgb(97 52 76 / 0.16);
 }
 /* With a label up top, the picture sits a touch lower and smaller, so the two never overlap. */
 .duo-tile .play-tile__art:has(.duo-tile__chip) > svg {
@@ -223,7 +223,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
   min-height: 0;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -261,7 +261,7 @@
   max-height: var(--game-max, none);
 }
 .duo-players__middle {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 12px/1.2 var(--font-ui);
   text-align: center;
   white-space: nowrap;
@@ -281,8 +281,8 @@
   display: inline-block;
   padding: 4px 10px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 60%, transparent);
-  color: var(--theme-ink, #54385f);
+  background: color-mix(in srgb, var(--theme-soft) 60%, transparent);
+  color: var(--theme-ink);
 }
 .duo-seat {
   display: flex;
@@ -314,12 +314,12 @@
   fill: rgb(255 255 255 / 0.95);
 }
 .duo-seat[data-turn] .duo-seat__dot {
-  box-shadow: 0 0 0 3px var(--theme-paper, #fff9fd), 0 0 0 5.5px var(--owner);
+  box-shadow: 0 0 0 3px var(--theme-paper), 0 0 0 5.5px var(--owner);
   animation: duo-turn 2.2s ease-in-out infinite;
 }
 @keyframes duo-turn {
   50% {
-    box-shadow: 0 0 0 3px var(--theme-paper, #fff9fd), 0 0 0 7px color-mix(in srgb, var(--owner) 45%, transparent);
+    box-shadow: 0 0 0 3px var(--theme-paper), 0 0 0 7px color-mix(in srgb, var(--owner) 45%, transparent);
   }
 }
 .duo-seat__here {
@@ -328,7 +328,7 @@
   bottom: -2px;
   width: 11px;
   height: 11px;
-  border: 2px solid var(--theme-page, #f2ebf7);
+  border: 2px solid var(--theme-page);
   border-radius: 50%;
   background: #34c759;
 }
@@ -365,7 +365,7 @@
   margin: 0;
   padding: 2px 20px 0;
   min-height: 34px;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 25px/1.25 var(--font-hand);
   text-align: center;
   text-wrap: balance;
@@ -388,7 +388,7 @@
 .duo-headline__label {
   display: block;
   margin-bottom: 2px;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 12px/1.2 var(--font-ui);
   letter-spacing: 0.02em;
 }
@@ -414,11 +414,11 @@
   margin: 0;
   padding: 9px 16px;
   border-radius: 99px;
-  background: color-mix(in srgb, #ffe0e6 88%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, #ffe0e6 88%, var(--theme-paper));
   color: #8f2f4b;
   font: 600 14px/1.3 var(--font-ui);
   text-align: center;
-  box-shadow: 0 4px 14px rgb(84 56 95 / 0.16);
+  box-shadow: 0 4px 14px rgb(97 52 76 / 0.16);
   transform: translateX(-50%);
   animation: duo-toast 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
   pointer-events: none;
@@ -453,7 +453,7 @@
   width: 100%;
   height: 100%;
   fill: var(--owner);
-  filter: drop-shadow(0 1px 1px rgb(84 56 95 / 0.2));
+  filter: drop-shadow(0 1px 1px rgb(97 52 76 / 0.2));
 }
 @keyframes duo-burst {
   0% {
@@ -484,8 +484,8 @@
   min-height: 58px;
   padding: 8px 16px;
   box-sizing: border-box;
-  border-top: 0.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 80%, transparent);
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 70%, transparent);
+  border-top: 0.5px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 70%, transparent);
   font: 600 15px/1.3 var(--font-ui);
 }
 .duo-strip__line {
@@ -496,7 +496,7 @@
   display: none;
 }
 .duo-strip__line--quiet {
-  color: color-mix(in srgb, var(--theme-muted, #7a6583) 80%, var(--theme-ink, #54385f));
+  color: color-mix(in srgb, var(--theme-muted) 80%, var(--theme-ink));
   font: 500 14px/1.3 var(--font-ui);
 }
 .duo-strip__here {
@@ -521,16 +521,16 @@
   padding: 0 18px;
   border: 0;
   border-radius: 99px;
-  background: var(--theme-accent, #785383);
-  color: #fff9ff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 600 15px/1 var(--font-ui);
-  box-shadow: 0 2px 0 var(--theme-deep, #554062);
+  box-shadow: 0 2px 0 var(--theme-deep);
   cursor: pointer;
   transition: transform 120ms ease, opacity 120ms ease;
 }
 .duo-button:active {
   transform: translateY(1px) scale(0.98);
-  box-shadow: 0 1px 0 var(--theme-deep, #554062);
+  box-shadow: 0 1px 0 var(--theme-deep);
 }
 .duo-button:disabled {
   opacity: 0.55;
@@ -541,8 +541,8 @@
   font-size: 17px;
 }
 .duo-button--soft {
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 80%, var(--theme-paper, #fff9fd));
-  color: var(--theme-accent, #785383);
+  background: color-mix(in srgb, var(--theme-soft) 80%, var(--theme-paper));
+  color: var(--theme-accent);
   box-shadow: none;
 }
 .duo-button--rose {
@@ -570,12 +570,12 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   fill: currentColor;
   cursor: pointer;
 }
 .duo-menu-button:active {
-  background: color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
 }
 
 /* ---------- before the first match ---------- */
@@ -595,7 +595,7 @@
   border-radius: 36px;
   background:
     radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
-    color-mix(in srgb, var(--theme-soft, #e4d5ec) 70%, transparent);
+    color-mix(in srgb, var(--theme-soft) 70%, transparent);
 }
 .duo-lobby__art > svg {
   width: 92px;
@@ -615,7 +615,7 @@
   list-style: none;
   text-align: left;
   text-wrap: pretty;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 14.5px/1.4 var(--font-ui);
 }
 .duo-lobby__how li {
@@ -626,7 +626,7 @@
   content: "✦";
   position: absolute;
   left: 0;
-  color: var(--theme-accent, #785383);
+  color: var(--theme-accent);
   opacity: 0.6;
 }
 .duo-lobby > p.duo-lobby__how {
@@ -634,7 +634,7 @@
 }
 .duo-lobby__note {
   margin: 0;
-  color: color-mix(in srgb, var(--theme-muted, #7a6583) 80%, var(--theme-ink, #54385f));
+  color: color-mix(in srgb, var(--theme-muted) 80%, var(--theme-ink));
   font: 400 12.5px/1.4 var(--font-ui);
 }
 .duo-lobby__error {
@@ -648,7 +648,7 @@
   justify-items: center;
 }
 .duo-choice__label {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 12px/1.2 var(--font-ui);
   letter-spacing: 0.02em;
 }
@@ -661,17 +661,17 @@
 .duo-choice__pill {
   min-height: 44px;
   padding: 0 14px;
-  border: 1.5px solid color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--theme-line) 90%, transparent);
   border-radius: 99px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-ink, #54385f);
+  background: var(--theme-paper);
+  color: var(--theme-ink);
   font: 600 13.5px/1 var(--font-ui);
   cursor: pointer;
 }
 .duo-choice__pill[aria-checked="true"] {
-  border-color: var(--theme-accent, #785383);
-  background: var(--theme-accent, #785383);
-  color: #fff9ff;
+  border-color: var(--theme-accent);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
 }
 
 /* ---------- the ⋯ menu ---------- */
@@ -682,7 +682,7 @@
   z-index: 20;
   display: flex;
   align-items: flex-end;
-  background: rgb(40 24 50 / 0.32);
+  background: rgb(50 21 36 / 0.32);
   animation: duo-fade 180ms ease backwards;
 }
 .duo-menu__panel {
@@ -695,8 +695,8 @@
   box-sizing: border-box;
   border-radius: 28px;
   outline: none;
-  box-shadow: 0 10px 40px rgb(40 24 50 / 0.25);
-  background: var(--theme-paper, #fff9fd);
+  box-shadow: 0 10px 40px rgb(50 21 36 / 0.25);
+  background: var(--theme-paper);
   animation: duo-rise 260ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
 }
 .duo-menu__panel .duo-lobby__how {
@@ -710,7 +710,7 @@
   width: 36px;
   height: 5px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  background: color-mix(in srgb, var(--theme-line) 90%, transparent);
   transform: translateX(-50%);
 }
 .duo-menu__panel h3 {

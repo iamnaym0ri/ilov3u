@@ -1,8 +1,8 @@
 .kitten {
   --fur: #fffaf4;
   --ginger: #f1a46c;
-  --patch: #2b1b35;
-  --line: #2b1b35;
+  --patch: #351827;
+  --line: #351827;
   position: fixed;
   left: 0;
   top: 0;
@@ -19,7 +19,7 @@
   pointer-events: auto;
   border-radius: 40%;
   transition: scale var(--dur-2) var(--ease-out);
-  filter: drop-shadow(0 4px 6px rgb(25 8 58 / 0.18));
+  filter: drop-shadow(0 4px 6px rgb(46 0 29 / 0.18));
 }
 
 .kitten__body svg {

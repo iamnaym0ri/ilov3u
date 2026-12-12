@@ -10,7 +10,7 @@
 .spot-found { flex: 1.25; }
 .spot-dots { display: flex; gap: 2px; font-size: 18px; line-height: 1; }
 .spot-dots [data-on="true"] { color: #e5579a; }
-.spot-dots [data-on="false"] { color: #dccbe4; }
+.spot-dots [data-on="false"] { color: #e6c9d8; }
 .spot-hint-button { flex: none; align-self: stretch; padding-inline: 12px; }
 
 .spot-stage {
@@ -23,7 +23,7 @@
 .spot-frame {
   position: relative;
   border-radius: 14px;
-  box-shadow: 0 0 0 1.5px #c9aed8, 0 5px 0 #e3d3ea;
+  box-shadow: 0 0 0 1.5px #d9aac3, 0 5px 0 #ecd1df;
   overflow: hidden;
   background: #fff;
 }
@@ -41,7 +41,7 @@
   filter: drop-shadow(0 0 2px #fff);
 }
 .spot-hint { fill: rgb(255 240 160 / 0.28); stroke: #f0b429; stroke-width: 3; stroke-dasharray: 6 6; animation: spot-glow 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-.spot-miss path { fill: none; stroke: #9a83a6; stroke-width: 3; stroke-linecap: round; animation: spot-miss 0.7s ease-out forwards; }
+.spot-miss path { fill: none; stroke: #a87f93; stroke-width: 3; stroke-linecap: round; animation: spot-miss 0.7s ease-out forwards; }
 .spot-done__count { font: 20px/1.2 var(--font-hand, "Gaegu", cursive); color: var(--ink-faint); }
 .spot-next { width: 100%; margin-top: 6px; }
 

@@ -49,9 +49,9 @@ let textShapes;
 function shapes() {
   textShapes ??= [
     confetti.shapeFromText({ text: "♡", scalar: 2, color: "#e52f8c" }),
-    confetti.shapeFromText({ text: "♡", scalar: 2, color: "#995cf7" }),
-    confetti.shapeFromText({ text: "✦", scalar: 2, color: "#b589ff" }),
-    confetti.shapeFromText({ text: "✞", scalar: 2, color: "#19083a" }),
+    confetti.shapeFromText({ text: "♡", scalar: 2, color: "#ba6693" }),
+    confetti.shapeFromText({ text: "✦", scalar: 2, color: "#dc85b2" }),
+    confetti.shapeFromText({ text: "✞", scalar: 2, color: "#2e001d" }),
     confetti.shapeFromText({ text: "🎀", scalar: 2 }),
   ];
   return textShapes;
@@ -77,6 +77,6 @@ export function celebrate(origin = { x: 0.5, y: 0.5 }, power = 1) {
     spread: 130,
     startVelocity: 40,
     scalar: 0.85,
-    colors: ["#7e39df", "#b589ff", "#e52f8c", "#ffa4c9", "#ffffff", "#19083a"],
+    colors: ["#a4447a", "#dc85b2", "#e52f8c", "#ffa4c9", "#ffffff", "#2e001d"],
   });
 }

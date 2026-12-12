@@ -21,10 +21,10 @@ enum FormalLetterPalette {
     }
 
     // Ink (on the ivory paper: ink 10.6:1, soft 5.9:1, faint 4.6:1).
-    static let ink = rgb(0x47295a)
-    static let plum = rgb(0x4e2f63)
-    static let soft = rgb(0x765891)
-    static let faint = rgb(0x8a6f9f)
+    static let ink = rgb(0x582241)
+    static let plum = rgb(0x612848)
+    static let soft = rgb(0x8e5071)
+    static let faint = rgb(0x9f6984)
     static let rose = rgb(0xc4587f)
     static let heart = rgb(0xe2445c)
 
@@ -48,8 +48,8 @@ enum FormalLetterPalette {
     static let waxShadow = rgb(0x4a0a1b)
 
     // The envelope's plum liner.
-    static let liner = rgb(0x4d2e62)
-    static let linerDeep = rgb(0x3b2150)
+    static let liner = rgb(0x602747)
+    static let linerDeep = rgb(0x4d1a37)
     static let linerHeart = rgb(0xe6a2c0)
     static let linerGold = rgb(0xd9bb78)
 
@@ -66,9 +66,9 @@ enum FormalLetterPalette {
         let sheen: Double
 
         static let blush = Tone(top: rgb(0xf4dde8), bottom: rgb(0xebcadb), seam: rgb(0xb98aa6),
-                                seamLight: rgb(0xfff4f8), edge: rgb(0xd5aec4), ink: rgb(0x55305f), inkSoft: rgb(0x7f5a8a), sheen: 1)
-        static let night = Tone(top: rgb(0x5f4869), bottom: rgb(0x4b3655), seam: rgb(0x2f1f38),
-                                seamLight: rgb(0x7a6383), edge: rgb(0x3c2a45), ink: rgb(0xf3e6c4), inkSoft: rgb(0xd9c7e6), sheen: 0.25)
+                                seamLight: rgb(0xfff4f8), edge: rgb(0xd5aec4), ink: rgb(0x622b49), inkSoft: rgb(0x8e5573), sheen: 1)
+        static let night = Tone(top: rgb(0x6b4458), bottom: rgb(0x563245), seam: rgb(0x381c2b),
+                                seamLight: rgb(0x866073), edge: rgb(0x462737), ink: rgb(0xf3e6c4), inkSoft: rgb(0xe7c3d6), sheen: 0.25)
     }
 
     /// The card's own background (it never follows the system's dark mode): the lilac world, with
@@ -76,7 +76,7 @@ enum FormalLetterPalette {
     static var background: some View {
         ZStack {
             // Two stops only: CoreGraphics can leave a faint seam at a gradient's inner stops.
-            LinearGradient(colors: [rgb(0xfaf3fc), rgb(0xe8daf2)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [rgb(0xfdf2f8), rgb(0xf2d7e6)], startPoint: .top, endPoint: .bottom)
             RadialGradient(colors: [Color.white.opacity(0.6), Color.white.opacity(0)],
                            center: UnitPoint(x: 0.5, y: 0.18), startRadius: 0, endRadius: 280)
         }

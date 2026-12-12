@@ -21,7 +21,7 @@ export const MEDIA_SCHEME = "ilov3u-media";
 const PAGE_URL = new RegExp(`^${MEDIA_SCHEME}://item/(${UUID})(?:/(?:full|thumb)(?:/\\d{1,2})?)?$`);
 // The website's stand-in picture: it names its item after the #, so a request body maps it back.
 const PLACEHOLDER = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="#efe5f6"/><text x="60" y="58" font-family="system-ui" font-size="12" text-anchor="middle" fill="#7a6a8a">sealed ♡</text><text x="60" y="76" font-family="system-ui" font-size="9" text-anchor="middle" fill="#7a6a8a">open the app</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="#f7e3ed"/><text x="60" y="58" font-family="system-ui" font-size="12" text-anchor="middle" fill="#896677">sealed ♡</text><text x="60" y="76" font-family="system-ui" font-size="9" text-anchor="middle" fill="#896677">open the app</text></svg>',
 )}`;
 
 /** `value` when the page may load it without asking anyone else (a bundled path, data:, blob:), else null. */

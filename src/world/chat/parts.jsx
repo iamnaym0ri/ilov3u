@@ -170,8 +170,8 @@ export function TypingIndicator({ style = "hearts", name }) {
         <svg className="typing__pencil" width="64" height="28" viewBox="0 0 64 28" aria-hidden="true">
           <path className="scribble" d="M4 20q6-10 12 0t12 0 12 0 12 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           <g className="pencil">
-            <path d="m4 18 3-12 4 1-3 12-3 1Z" fill="#f6c28b" stroke="#6e4a85" strokeWidth="1.2" />
-            <path d="m4 18 1 2 2-1Z" fill="#4e2f63" />
+            <path d="m4 18 3-12 4 1-3 12-3 1Z" fill="#f6c28b" stroke="#844266" strokeWidth="1.2" />
+            <path d="m4 18 1 2 2-1Z" fill="#612848" />
           </g>
         </svg>
       )}

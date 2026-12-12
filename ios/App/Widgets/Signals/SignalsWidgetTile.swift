@@ -612,7 +612,7 @@ struct SignalsWidgetSentBadge: View {
                 }
             }
             .frame(width: s, height: s)
-            .shadow(color: look.isMono ? .clear : SignalsWidgetPalette.rgb(0x632bb5, 0.25), radius: 1.5, y: 0.5)
+            .shadow(color: look.isMono ? .clear : SignalsWidgetPalette.rgb(0x892c63, 0.25), radius: 1.5, y: 0.5)
         }
     }
 }

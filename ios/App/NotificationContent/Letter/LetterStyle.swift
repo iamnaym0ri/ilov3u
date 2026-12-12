@@ -22,15 +22,15 @@ enum LetterPalette {
     static let paper = rgb(0xfff9fd)
     static let paperShade = rgb(0xfdf0f7)
     static let paperBack = rgb(0xf9eef6)
-    static let paperEdge = rgb(0xe4d3ea)
-    static let rule = rgb(0xe9dcf2)
-    static let lilac = rgb(0xefe5f6)
-    static let lilacDeep = rgb(0xd9c6ec)
-    static let lid = rgb(0xb48ad0)
-    static let plum = rgb(0x4e2f63)
-    static let ink = rgb(0x553868)        // body text: 9.4:1 on the paper
-    static let soft = rgb(0x8a6aa3)
-    static let softInk = rgb(0x7a5b93)    // small secondary text: 5.6:1 on the paper
+    static let paperEdge = rgb(0xedd1df)
+    static let rule = rgb(0xf3dae7)
+    static let lilac = rgb(0xf7e3ed)
+    static let lilacDeep = rgb(0xebc1d7)
+    static let lid = rgb(0xd081aa)
+    static let plum = rgb(0x612848)
+    static let ink = rgb(0x67324e)        // body text: 9.4:1 on the paper
+    static let soft = rgb(0xa26283)
+    static let softInk = rgb(0x915374)    // small secondary text: 5.6:1 on the paper
     static let heart = rgb(0xe2445c)
     static let seal = rgb(0xcc2945)
     static let sealDeep = rgb(0xa81c36)
@@ -40,8 +40,8 @@ enum LetterPalette {
     static let cream = rgb(0xfff6e8)
     static let creamShade = rgb(0xfaecdb)
     static let creamDeep = rgb(0xf1dcc6)
-    static let foldLine = rgb(0xa58bb4)
-    static let lining = rgb(0xf1e2f5)
+    static let foldLine = rgb(0xb6869e)
+    static let lining = rgb(0xf8e0ed)
     static let liningDot = rgb(0xffffff, 0.85)
     static let liningHeart = rgb(0xe9a7c4)
 
@@ -51,14 +51,14 @@ enum LetterPalette {
     static let ribbonDeep = rgb(0xe0739e)
     static let ribbonShadow = rgb(0xc85a86)
     static let lace = Color.white
-    static let laceLine = rgb(0xccb8e0)
-    static let sparkle = rgb(0xb48ad0)
-    static let sparkleLight = rgb(0xd4b8ec)
+    static let laceLine = rgb(0xdfb3ca)
+    static let sparkle = rgb(0xd081aa)
+    static let sparkleLight = rgb(0xebb2d1)
 
     /// The card's own background (it never follows the system's dark mode).
     static var background: some View {
         ZStack {
-            LinearGradient(colors: [rgb(0xfdf6fb), rgb(0xf4eaf8), rgb(0xebdff4)],
+            LinearGradient(colors: [rgb(0xfdf6fb), rgb(0xfae9f1), rgb(0xf5dde9)],
                            startPoint: .top, endPoint: .bottom)
             RadialGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)],
                            center: UnitPoint(x: 0.5, y: 0.22), startRadius: 0, endRadius: 260)

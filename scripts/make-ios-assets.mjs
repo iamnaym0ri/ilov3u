@@ -24,6 +24,7 @@ const app = path.join(root, "ios/App/App");
 const assets = path.join(app, "Assets.xcassets");
 const nse = path.join(root, "ios/App/NotificationService");
 const sounds = path.join(app, "Sounds");
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : null;
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ilov3u-assets-"));
 const rel = (file) => path.relative(root, file);
 const say = (file) => console.log("wrote", rel(file), `${Math.round(statSync(file).size / 1024)} KB`);
@@ -67,22 +68,23 @@ const ICONS = {
   Paper: { top: "#fbf6ee", bottom: "#efe2cf", ink: "#ff8fb8", shadow: RED },
 };
 const contents = (json) => JSON.stringify(json, null, 2) + "\n";
-for (const [name, look] of Object.entries(ICONS)) {
+for (const [name, look] of only ? [] : Object.entries(ICONS)) {
   const dir = path.join(assets, `${name}.appiconset`);
   rmSync(dir, { recursive: true, force: true });
   png(icon(look), path.join(dir, `${name}-1024.png`), 1024, { opaque: true });
   writeFileSync(path.join(dir, "Contents.json"), contents({ images: [{ filename: `${name}-1024.png`, idiom: "universal", platform: "ios", size: "1024x1024" }], info: { author: "xcode", version: 1 } }));
 }
-// The notification pictures (the source app's drawings, unchanged).
-const LILAC = "#efe5f6";
-const PLUM = "#4e2f63";
+// The notification pictures (the source app's drawings; since setup 2j in the v3 palette's plum-rose
+// family: `node scripts/make-ios-assets.mjs --only notification-pictures` redraws just these two).
+const BLUSH = "#f7e3ed";
+const PLUM = "#612848";
 const HEART = "#e2445c";
 const heart = (x, y, s, fill = HEART) =>
   `<path transform="translate(${x} ${y}) scale(${s})" fill="${fill}" d="M0 30C-28 10-46-6-46-24-46-38-35-48-22-48-12-48-4-42 0-34 4-42 12-48 22-48 35-48 46-38 46-24 46-6 28 10 0 30Z"/>`;
 
 const envelope = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6"><stop offset="0" stop-color="#fff6fb"/><stop offset="1" stop-color="${LILAC}"/></radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6"><stop offset="0" stop-color="#fff6fb"/><stop offset="1" stop-color="${BLUSH}"/></radialGradient>
     <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f6ead9"/></linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#glow)"/>
@@ -93,17 +95,17 @@ const envelope = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" 
     <circle cx="0" cy="18" r="40" fill="#c9304a"/>
     ${heart(0, 22, 0.6, "#ffe9ee")}
   </g>
-  <path d="M398 92Q402 112 422 116 402 120 398 140 394 120 374 116 394 112 398 92Z" fill="#b48ad0"/>
+  <path d="M398 92Q402 112 422 116 402 120 398 140 394 120 374 116 394 112 398 92Z" fill="#d081aa"/>
   <path d="M112 380Q115 394 129 397 115 400 112 414 109 400 95 397 109 394 112 380Z" fill="#d99ab8"/>
 </svg>`;
 
 const jar = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#fff6fb"/><stop offset="1" stop-color="${LILAC}"/></radialGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/><stop offset="0.5" stop-color="#f3ecfb" stop-opacity="0.45"/><stop offset="1" stop-color="#e4d6f2" stop-opacity="0.8"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#fff6fb"/><stop offset="1" stop-color="${BLUSH}"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/><stop offset="0.5" stop-color="#fbeaf3" stop-opacity="0.45"/><stop offset="1" stop-color="#f2d2e3" stop-opacity="0.8"/></linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#glow)"/>
-  <rect x="176" y="92" width="160" height="44" rx="12" fill="#b48ad0" stroke="${PLUM}" stroke-width="7"/>
+  <rect x="176" y="92" width="160" height="44" rx="12" fill="#d081aa" stroke="${PLUM}" stroke-width="7"/>
   <path d="M188 136h136v20q52 26 52 96v130q0 46-46 46H182q-46 0-46-46V252q0-70 52-96Z" fill="url(#glass)" stroke="${PLUM}" stroke-width="8" stroke-linejoin="round"/>
   <g stroke="${PLUM}" stroke-width="4" stroke-linejoin="round">
     <rect x="170" y="330" width="70" height="48" rx="6" fill="#fff4c9" transform="rotate(-14 205 354)"/>
@@ -118,6 +120,10 @@ const jar = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width
 
 png(envelope, path.join(nse, "envelope.png"), 512);
 png(jar, path.join(nse, "jar.png"), 512);
+if (only === "notification-pictures") {
+  rmSync(tmp, { recursive: true, force: true });
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------- sounds
 const RATE = 44100;

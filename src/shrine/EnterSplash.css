@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(ellipse 70% 50% at 50% 42%, rgb(153 92 247 / 0.35), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 42%, rgb(186 102 147 / 0.35), transparent 70%),
     radial-gradient(ellipse 60% 40% at 60% 80%, rgb(229 47 140 / 0.18), transparent 70%),
     var(--grad-night);
   overflow: hidden;

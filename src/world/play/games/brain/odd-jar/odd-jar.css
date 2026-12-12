@@ -42,7 +42,7 @@
 }
 .oj-cell:active:not(:disabled) { background: rgb(255 255 255 / 0.5); }
 .oj-cell:disabled { cursor: default; }
-.oj-cell:focus-visible { outline: 2.5px solid #51375f; outline-offset: -2px; }
+.oj-cell:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: -2px; }
 .oj-jar { width: 100%; height: 100%; transform: rotate(var(--wobble, 0deg)); transform-origin: 50% 92%; overflow: visible; }
 .oj-shelf .oj-jar { animation: oj-arrive 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 25ms); }
 @keyframes oj-arrive { from { transform: translateY(10px) rotate(var(--wobble, 0deg)); opacity: 0; } }
@@ -58,8 +58,8 @@
   height: 24px;
   border-radius: 50%;
   background: #fffafd;
-  border: 1.5px solid #d6bfe2;
-  color: #a17fb0;
+  border: 1.5px solid #e4bbd1;
+  color: #b37a97;
   font: 700 13px/1 var(--font-ui);
 }
 .oj-cell[data-found] { box-shadow: 0 0 0 3px #e48bb3, 0 0 0 7px rgb(228 139 179 / 0.25); background: rgb(255 255 255 / 0.65); }

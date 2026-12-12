@@ -1,8 +1,8 @@
 .fortune-game {
   background:
-    radial-gradient(circle at 50% 42%, #fffaff 0, #f7effc 38%, transparent 70%),
+    radial-gradient(circle at 50% 42%, #fffaff 0, #fdeef5 38%, transparent 70%),
     radial-gradient(circle, #ffffffa6 0 1.4px, transparent 2.2px) 0 0 / 24px 24px,
-    linear-gradient(#f3ebfa, #eadcf5);
+    linear-gradient(#fae9f2, #f5dae8);
 }
 
 .fortune-area {
@@ -74,25 +74,25 @@
   justify-content: center;
   padding: 10px 20px;
   background:
-    repeating-linear-gradient(transparent 0 27px, #efe3f3 27px 28px),
+    repeating-linear-gradient(transparent 0 27px, #f5e2ec 27px 28px),
     #fffaf3;
-  border-inline: 1.6px solid #d9c3ea;
+  border-inline: 1.6px solid #eabed6;
 }
-.fortune-slip__panel--top .fortune-slip__face { border-top: 1.6px solid #d9c3ea; border-radius: 6px 6px 0 0; justify-content: space-between; padding-top: 14px; }
+.fortune-slip__panel--top .fortune-slip__face { border-top: 1.6px solid #eabed6; border-radius: 6px 6px 0 0; justify-content: space-between; padding-top: 14px; }
 .fortune-slip__panel--middle .fortune-slip__face {
-  box-shadow: inset 0 9px 10px -10px #8d6aa566, inset 0 -9px 10px -10px #8d6aa566;
+  box-shadow: inset 0 9px 10px -10px #a5628566, inset 0 -9px 10px -10px #a5628566;
   align-items: center;
 }
-.fortune-slip__panel--bottom .fortune-slip__face { border-bottom: 1.6px solid #d9c3ea; border-radius: 0 0 6px 6px; padding-bottom: 14px; }
+.fortune-slip__panel--bottom .fortune-slip__face { border-bottom: 1.6px solid #eabed6; border-radius: 0 0 6px 6px; padding-bottom: 14px; }
 .fortune-slip__back {
   transform: rotateX(180deg);
   background:
-    linear-gradient(90deg, transparent calc(50% - 15px), #c9a8f5 calc(50% - 15px), #c9a8f5 calc(50% + 15px), transparent calc(50% + 15px)),
-    radial-gradient(circle, #e7d7f5 0 1.6px, transparent 2.4px) 0 0 / 14px 14px,
-    #f6effc;
-  border: 1.6px solid #c9b0dd;
+    linear-gradient(90deg, transparent calc(50% - 15px), #ee9cca calc(50% - 15px), #ee9cca calc(50% + 15px), transparent calc(50% + 15px)),
+    radial-gradient(circle, #f1d6e4 0 1.6px, transparent 2.4px) 0 0 / 14px 14px,
+    #fcedf5;
+  border: 1.6px solid #dcabc6;
   border-radius: 6px;
-  box-shadow: 0 6px 16px #6b4a7a22;
+  box-shadow: 0 6px 16px #7c446222;
 }
 .fortune-slip__meta { display: flex; justify-content: space-between; gap: 8px; }
 .fortune-slip__meta .luck-pixel { font-size: 9px; }
@@ -121,14 +121,14 @@
   margin: 0;
   text-align: center;
   font: clamp(19px, calc(var(--slip-h) * .055), 25px)/1.18 var(--font-hand);
-  color: #4a2f57;
+  color: #582a43;
   text-wrap: balance;
 }
 .fortune-slip__lucky { display: grid; gap: 8px; margin: 0; }
-.fortune-slip__lucky > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #e1cfe9; padding-bottom: 4px; }
+.fortune-slip__lucky > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #ebccdd; padding-bottom: 4px; }
 .fortune-slip__lucky dt { font: 9px var(--font-pixel); letter-spacing: .08em; color: var(--luck-ink-soft); text-transform: uppercase; white-space: nowrap; }
 .fortune-slip__lucky dd { margin: 0; display: inline-flex; align-items: center; gap: 6px; font: 700 19px/1.05 var(--font-hand); color: var(--luck-ink); text-align: right; }
-.fortune-swatch { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1.6px solid #4a2f57; }
+.fortune-swatch { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1.6px solid #582a43; }
 .fortune-slip__wax {
   position: absolute;
   right: 12px;
@@ -140,10 +140,10 @@
   width: 34px;
   height: 34px;
   border-radius: 46% 54% 50% 50%;
-  background: #b78be0;
+  background: #d882af;
   color: #fff;
   font-size: 16px;
-  box-shadow: inset 0 -3px 0 #9468c6, 0 2px 4px #4a2f5733;
+  box-shadow: inset 0 -3px 0 #b4618d, 0 2px 4px #582a4333;
   transform: rotate(10deg);
 }
 
@@ -186,7 +186,7 @@
 
 /* ---------- keepsakes ---------- */
 .fortune-keep { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.fortune-keep li { border-radius: 12px; background: #fffaf3; border: 1.5px solid #eadcf2; box-shadow: 0 3px 0 #efe4f5; }
+.fortune-keep li { border-radius: 12px; background: #fffaf3; border: 1.5px solid #f3dae7; box-shadow: 0 3px 0 #f6e2ed; }
 .fortune-keep button {
   width: 100%;
   display: flex;
@@ -233,9 +233,9 @@ html[data-little-motion="off"] .fortune-slip__panel { transition: none !importan
   top: 50%;
   transform: translateY(-50%) rotate(-4deg);
   font: 700 22px/1 var(--font-hand);
-  color: #9b6091;
+  color: #a35e82;
 }
-.fortune-slip__back-note small { display: block; margin-top: 4px; font: 9px var(--font-pixel); letter-spacing: .1em; color: #a991b4; }
+.fortune-slip__back-note small { display: block; margin-top: 4px; font: 9px var(--font-pixel); letter-spacing: .1em; color: #b78da2; }
 
 /* Which side of a folding panel shows. backface-visibility alone isn't reliable everywhere (some
    WebKit paths ignore it), so each side also switches exactly halfway through its turn. */

@@ -12,7 +12,7 @@ html.in-app body::before {
   z-index: 2147482000;
   inset: 0 0 auto;
   height: env(safe-area-inset-top);
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 94%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 94%, transparent);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   pointer-events: none;

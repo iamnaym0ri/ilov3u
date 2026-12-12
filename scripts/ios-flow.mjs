@@ -170,6 +170,14 @@
 //     server/content/pushLines.js's lines, and that phone shows it as a notification.
 // Screenshots default to ~/ilov3u-agent/reports/p6d-shots.
 //
+// ILOV3U_FLOW_LOOK=1 (setup 2j, the colours of the v5 logo) runs steps 1–4, then:
+//  65 a message each way in the chat and a note in the second phone's jar, so the screens have
+//     something on them;
+//  66 each screen opened by its link and photographed: home (the shrine) on both phones, the chat,
+//     the jar, play, a game, Me, and a settings screen (notifications; the app's settings live in
+//     Me). No words are read: the pictures are what's checked.
+// Screenshots default to ~/ilov3u-agent/reports/p2j-shots.
+//
 // It builds a development web bundle pointed at the throwaway server into the iOS project's
 // public/ folder, and puts the release bundle back afterwards (npx cap copy ios). Development only.
 //
@@ -185,6 +193,7 @@
 //   ILOV3U_FLOW_STORE=1 npm run ios:flow
 //   ILOV3U_FLOW_FINAL=1 npm run ios:flow
 //   ILOV3U_FLOW_6D=1 npm run ios:flow
+//   ILOV3U_FLOW_LOOK=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -210,9 +219,10 @@ const PROD = process.env.ILOV3U_FLOW_PROD === "1";
 const STORE = process.env.ILOV3U_FLOW_STORE === "1";
 const FINAL = process.env.ILOV3U_FLOW_FINAL === "1";
 const QC6D = process.env.ILOV3U_FLOW_6D === "1";
+const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", LOOK ? "p2j-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -232,7 +242,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE || DAYS || FIXES || PROD || QC6D ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE || DAYS || FIXES || PROD ? { ILOV3U_FAKE_LIVE: "1" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE || DAYS || FIXES || PROD || QC6D || LOOK ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE || DAYS || FIXES || PROD || LOOK ? { ILOV3U_FAKE_LIVE: "1" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -489,6 +499,31 @@ try {
       pause(15_000);
     }
     step("09-widget-shows-b", B, "testWidgetShowsSignal", { FLOW_PARTNER: "Robin" });
+  } else if (LOOK) {
+    // 65. A message each way, and a note in the second phone's jar.
+    const hello = { FLOW_TEXT: "the new pink suits us" };
+    const back = { FLOW_TEXT: "it really does" };
+    step("65-chat-send-a", A, "testChatSend", hello, { open: "ilov3u://open/world/chat" });
+    step("65-chat-sees-b", B, "testChatSees", hello, { open: "ilov3u://open/world/chat" });
+    step("65-chat-send-b", B, "testChatSend", back);
+    step("65-chat-sees-a", A, "testChatSees", back);
+    step("65-fill-jar-a", A, "testFillJar", { FLOW_TEXT: "a small note to say good morning" }, { open: "ilov3u://open/world/mail?compose=jar" });
+    // 66. Each screen by its link, a few seconds to draw, then its picture.
+    for (const [name, sim, open] of [
+      ["66-home-a", A, "ilov3u://open/world"],
+      ["66-shrine-b", B, "ilov3u://open/world"],
+      ["66-chat-a", A, "ilov3u://open/world/chat"],
+      ["66-jar-b", B, "ilov3u://open/world/mail?jar=1"],
+      ["66-play-a", A, "ilov3u://open/world/play"],
+      ["66-game-a", A, "ilov3u://open/world/play?game=charm-grid"],
+      ["66-me-a", A, "ilov3u://open/world/me"],
+      ["66-settings-a", A, "ilov3u://open/world/me/notifications"],
+    ]) {
+      log(`${name}: (opening ${open})`);
+      quiet("xcrun", ["simctl", "openurl", sim, open]);
+      pause(8000);
+      results.push({ name, ok: true, file: shot(name, sim), note: open });
+    }
   } else if (MEDIA) {
     const since = (t) => logSince(t);
     const seen = (lines, pattern) => lines.filter((l) => pattern.test(l)).length;

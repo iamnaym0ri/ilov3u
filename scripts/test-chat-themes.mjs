@@ -176,9 +176,10 @@ test("Each picks their own look (phase 5b): one `look` item each, the newest of 
   const custom = chatLook({ theme: "custom", custom: { paper: "#101820", mine: "#FFD1E8", theirs: "url(x)" } });
   assert.equal(custom["data-theme"], "lilac");
   assert.equal(custom["data-custom"], "");
-  assert.deepEqual([custom.style["--chat-bg"], custom.style["--chat-ink"], custom.style["--chat-mine"], custom.style["--chat-mine-ink"], custom.style["--chat-theirs"]], ["#101820", "#fffaff", "#ffd1e8", "#2a1a33", "#fffaff"]);
-  assert.equal(customStyle(undefined)["--chat-bg"], "#f6eefa");
-  for (const hex of ["#000000", "#ffffff", "#8a4f9e", "#f6eefa"]) assert.ok(wcagContrast(hex, inkOn(hex)) >= 4.5, `ink on ${hex}`);
+  // (Setup 2j: the inks and the starting colours are the v3 palette's: plum, its pink-white, the page.)
+  assert.deepEqual([custom.style["--chat-bg"], custom.style["--chat-ink"], custom.style["--chat-mine"], custom.style["--chat-mine-ink"], custom.style["--chat-theirs"]], ["#101820", "#fff2f8", "#ffd1e8", "#4e1b38", "#ffffff"]);
+  assert.equal(customStyle(undefined)["--chat-bg"], "#fdf3f8");
+  for (const hex of ["#000000", "#ffffff", "#8a4f9e", "#f6eefa", "#fdf3f8", "#fce3ee", "#943569"]) assert.ok(wcagContrast(hex, inkOn(hex)) >= 4.5, `ink on ${hex}`);
   // The sounds are notes, drawn on the phone: none of them a file.
   assert.ok(soundNotes("chime").length > 0);
   assert.deepEqual(soundNotes("none"), []);

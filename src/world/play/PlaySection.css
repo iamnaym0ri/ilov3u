@@ -10,10 +10,10 @@
   margin: 0 12px 12px;
   padding: 12px 14px 12px 10px;
   box-sizing: border-box;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-line, #d5bedf) 90%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
   border-radius: 18px;
-  background: var(--theme-notebook, #fffaf6);
-  color: var(--theme-ink, #54385f);
+  background: var(--theme-notebook);
+  color: var(--theme-ink);
   text-align: left;
   font: inherit;
   cursor: pointer;
@@ -38,7 +38,7 @@
   letter-spacing: -0.01em;
 }
 .play-doodle__words > span:not(.play-doodle__cta) {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 13.5px/1.35 var(--font-ui);
 }
 .play-doodle__cta {
@@ -46,10 +46,10 @@
   margin-top: 6px;
   padding: 7px 14px;
   border-radius: 99px;
-  background: var(--theme-accent, #785383);
-  color: #fff9ff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 600 13px/1.2 var(--font-ui);
-  box-shadow: 0 2px 0 var(--theme-deep, #554062);
+  box-shadow: 0 2px 0 var(--theme-deep);
 }
 .play-doodle__news {
   display: flex;
@@ -62,8 +62,8 @@
   box-sizing: border-box;
   border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, #ffcce0 55%, var(--theme-paper, #fff9fd));
-  color: var(--theme-ink, #54385f);
+  background: color-mix(in srgb, #ffcce0 55%, var(--theme-paper));
+  color: var(--theme-ink);
   font: 600 14px/1.3 var(--font-ui);
   text-align: left;
   cursor: pointer;
@@ -94,7 +94,7 @@
   width: 76px;
   height: 76px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--theme-line, #d5bedf) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-line) 70%, transparent);
   border-radius: 14px;
   background: #fff;
   overflow: hidden;
@@ -117,8 +117,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 94%, transparent);
-  box-shadow: 0 1px 3px rgb(84 56 95 / 0.25);
+  background: color-mix(in srgb, var(--theme-paper) 94%, transparent);
+  box-shadow: 0 1px 3px rgb(97 52 76 / 0.25);
   font-size: 12px;
   line-height: 1;
 }
@@ -148,7 +148,7 @@
   place-items: center;
   border-radius: 18px;
   background: #fff;
-  border: 1px solid var(--purple-100, #f1e8ff);
+  border: 1px solid var(--purple-100, #fee5f2);
   overflow: hidden;
 }
 .doodle-notes-sheet__picture img {
@@ -166,8 +166,8 @@
   border: 0;
   border-radius: 50%;
   background: color-mix(in srgb, #fff 86%, transparent);
-  box-shadow: 0 2px 8px rgb(84 56 95 / 0.2);
-  color: var(--purple-700, #632bb5);
+  box-shadow: 0 2px 8px rgb(97 52 76 / 0.2);
+  color: var(--purple-700, #892c63);
   font: 600 24px/1 var(--font-ui);
   cursor: pointer;
 }
@@ -187,7 +187,7 @@
 .doodle-notes-sheet__notes li {
   padding: 10px 12px;
   border-radius: 14px;
-  background: var(--purple-100, #f1e8ff);
+  background: var(--purple-100, #fee5f2);
 }
 .doodle-notes-sheet__notes p {
   margin: 0 0 4px;
@@ -200,7 +200,7 @@
   gap: 8px;
 }
 .doodle-notes-sheet__notes small {
-  color: var(--mist-600, #6f6879);
+  color: var(--mist-600, #78656e);
 }
 .doodle-notes-sheet__notes button {
   min-height: 36px;
@@ -221,7 +221,7 @@
 .doodle-notes-sheet__notify input {
   width: 20px;
   height: 20px;
-  accent-color: var(--purple-600, #7e39df);
+  accent-color: var(--purple-600, #a4447a);
 }
 
 /* The sketchbook inside its sheet: the website's notebook, given room. */
@@ -236,7 +236,7 @@
 
 /* ---------- quizzes (until the quizzes card lands) ---------- */
 .play-quizzes-soon .app-card__body p {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
 }
 
 /* ---------- the game library ---------- */
@@ -247,28 +247,28 @@
 }
 .play-library__title {
   margin: 0;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 28px/1.1 var(--font-hand);
   letter-spacing: -0.015em;
 }
 .play-shelf {
-  --shelf-tint: #f1e6f7;
-  --shelf-ink: #7d5a96;
+  --shelf-tint: #f8e4ef;
+  --shelf-ink: #955275;
   display: grid;
   gap: 10px;
   min-width: 0;
 }
 .play-shelf[data-shelf="brain"] {
-  --shelf-tint: #e9e7f8;
-  --shelf-ink: #5f5c9c;
+  --shelf-tint: #f5e4ed;
+  --shelf-ink: #8e4c6f;
 }
 .play-shelf[data-shelf="luck"] {
   --shelf-tint: #fbe5ef;
   --shelf-ink: #a24d7a;
 }
 .play-shelf[data-shelf="artsy"] {
-  --shelf-tint: #f6e5f2;
-  --shelf-ink: #93558c;
+  --shelf-tint: #f8e5ef;
+  --shelf-ink: #9d527a;
 }
 .play-shelf[data-shelf="dexterity"] {
   --shelf-tint: #e2f1ee;
@@ -298,17 +298,17 @@
 .play-shelf__head h3 {
   grid-area: title;
   margin: 0;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   font: 700 21px/1.1 var(--font-hand);
 }
 .play-shelf__blurb {
   grid-area: blurb;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 12.5px/1.3 var(--font-ui);
 }
 .play-shelf__count {
   grid-area: count;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 600 12px/1 var(--font-ui);
 }
 .play-shelf__row {
@@ -339,11 +339,11 @@
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 1px solid var(--app-card-line, #e4d5ec);
+  border: 1px solid var(--app-card-line, var(--primary-soft));
   border-radius: 20px;
-  background: var(--app-card-bg, #fff9fd);
+  background: var(--app-card-bg, var(--surface));
   box-shadow: var(--app-card-shadow);
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   text-align: left;
   font: inherit;
   overflow: hidden;
@@ -364,7 +364,7 @@
 .play-tile__art > svg {
   width: 74px;
   height: 74px;
-  filter: drop-shadow(0 2px 2px rgb(84 56 95 / 0.12));
+  filter: drop-shadow(0 2px 2px rgb(97 52 76 / 0.12));
 }
 .play-tile__glyph {
   color: var(--shelf-ink);
@@ -403,7 +403,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 400 12.5px/1.3 var(--font-ui);
 }
 @media (prefers-reduced-motion: reduce) {

@@ -15,13 +15,13 @@ const NOTE_MAX = 300;
 function SketchbookArt() {
   return (
     <svg viewBox="0 0 88 76" aria-hidden="true" className="play-doodle__art">
-      <path d="M10 8h66q4 0 4 4v54q0 4-4 4H10q-4 0-4-4V12q0-4 4-4Z" fill="#fffaf2" stroke="#b39ac4" strokeWidth="2" />
-      <path d="M14 22h58M14 34h58M14 46h58M14 58h58" stroke="#efe2f5" strokeWidth="1.5" />
+      <path d="M10 8h66q4 0 4 4v54q0 4-4 4H10q-4 0-4-4V12q0-4 4-4Z" fill="#fffaf2" stroke="#c595ad" strokeWidth="2" />
+      <path d="M14 22h58M14 34h58M14 46h58M14 58h58" stroke="#f7e0ec" strokeWidth="1.5" />
       {[16, 26, 36, 46, 56, 66].map((x) => (
-        <path key={x} d={`M${x} 4v8`} stroke="#9c86ad" strokeWidth="2.4" strokeLinecap="round" />
+        <path key={x} d={`M${x} 4v8`} stroke="#ae8197" strokeWidth="2.4" strokeLinecap="round" />
       ))}
       <path d="M26 52c-6-4-9-8-8-12 1-4 6-5 8-1 2-4 7-3 8 1 1 4-2 8-8 12Z" fill="#f6b6cf" stroke="#c77ba1" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M46 52c2-9 8-14 16-14M54 30c1 4 4 6 8 6" fill="none" stroke="#7e5aa0" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M46 52c2-9 8-14 16-14M54 30c1 4 4 6 8 6" fill="none" stroke="#9c4f79" strokeWidth="2.2" strokeLinecap="round" />
       <path d="M62 22l1.6 3.4 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z" fill="#efcf88" />
     </svg>
   );

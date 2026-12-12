@@ -10,13 +10,13 @@
 .profile-dateline > span:last-child { font: 20px/1.1 var(--font-hand); letter-spacing: 0; }
 .profile-opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; padding: 20px 12px 0; }
 .profile-welcome { min-width: 0; padding-top: 12px; }
-.profile-dedication { position: relative; background: color-mix(in srgb, var(--theme-paper) 92%, transparent); border: 1px dashed var(--theme-line); box-shadow: 4px 5px 0 #e8dcef66; margin: 28px 0 22px; padding: 22px 25px; rotate: -1deg; }
+.profile-dedication { position: relative; background: color-mix(in srgb, var(--theme-paper) 92%, transparent); border: 1px dashed var(--theme-line); box-shadow: 4px 5px 0 #f0dae566; margin: 28px 0 22px; padding: 22px 25px; rotate: -1deg; }
 .profile-dedication .micro-label { font: 9px var(--font-pixel); color: var(--theme-hand); }
 .profile-dedication p { font: 26px/1.3 var(--font-hand); color: var(--theme-accent); margin-top: 12px; }
 .profile-dedication__heart { position: absolute; bottom: 12px; right: 21px; font: 28px Georgia, serif; color: var(--theme-hand); rotate: 12deg; }
 .profile-stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 23px 0; }
-.profile-stamps span { padding: 8px 10px; border: 1px dashed var(--theme-hand); box-shadow: 2px 2px 0 #fffafc; font: 9px/1.3 var(--font-pixel); color: var(--theme-accent); background: #eddae9b0; rotate: -3deg; }
-.profile-stamps span:nth-child(2) { background: #e2d3edc9; rotate: 3deg; }
+.profile-stamps span { padding: 8px 10px; border: 1px dashed var(--theme-hand); box-shadow: 2px 2px 0 #fffafc; font: 9px/1.3 var(--font-pixel); color: var(--theme-accent); background: #f0d9e5b0; rotate: -3deg; }
+.profile-stamps span:nth-child(2) { background: #eed0e0c9; rotate: 3deg; }
 .profile-stamps span:nth-child(3) { background: #e0ebe0aa; rotate: -1deg; }
 .profile-door { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-top: 26px; }
 .profile-door .button-plum { justify-content: center; gap: 12px; min-height: 50px; }
@@ -25,8 +25,8 @@
 .profile-collage { position: relative; min-width: 0; padding: 20px 6px 0; }
 .profile-collage__bow { position: absolute; left: calc(50% - 38px); top: -7px; z-index: 3; }
 .profile-collage__star { position: absolute; width: 33px; height: 33px; right: -13px; top: 5px; color: var(--theme-hand); }
-.profile-portrait { margin: 0; background: var(--theme-paper, #fff9fd); border: 4px double var(--theme-line, #c9a8d3); border-radius: 30px 34px 5px 5px; padding: 10px; rotate: 1.5deg; }
-.profile-portrait__mat { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px 26px 3px 3px; background: var(--theme-soft, #f0e4ef); }
+.profile-portrait { margin: 0; background: var(--theme-paper); border: 4px double var(--theme-line); border-radius: 30px 34px 5px 5px; padding: 10px; rotate: 1.5deg; }
+.profile-portrait__mat { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px 26px 3px 3px; background: var(--theme-soft); }
 .profile-portrait__mat img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .profile-portrait__initial { font: 400 120px/1 "Parisienne", cursive; color: var(--theme-hand); }
 .profile-music { position: relative; margin: 26px 8px 0; rotate: -3deg; }

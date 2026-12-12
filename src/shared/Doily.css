@@ -11,7 +11,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 10px 22px rgb(99 43 181 / 0.22));
+  filter: drop-shadow(0 10px 22px rgb(137 44 99 / 0.22));
 }
 
 .doily__edge {

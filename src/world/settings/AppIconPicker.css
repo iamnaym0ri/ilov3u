@@ -20,13 +20,13 @@
   width: 60px;
   height: 60px;
   border-radius: 14px;
-  box-shadow: 0 3px 10px #49365326;
+  box-shadow: 0 3px 10px #54334426;
   transition: transform 150ms ease;
 }
 .app-icon-picker__choice:active img {
   transform: scale(0.92);
 }
 .app-icon-picker__choice[aria-checked="true"] img {
-  outline: 3px solid var(--theme-accent, #7d4f9c);
+  outline: 3px solid var(--theme-accent);
   outline-offset: 3px;
 }

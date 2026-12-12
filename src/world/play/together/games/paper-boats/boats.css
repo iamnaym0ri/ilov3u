@@ -12,7 +12,7 @@
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  color: var(--theme-ink, #54385f);
+  color: var(--theme-ink);
   overflow: hidden;
 }
 
@@ -41,7 +41,7 @@
   font: 700 22px/1.1 var(--font-hand);
 }
 .pb__head span {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13px/1.3 var(--font-ui);
 }
 .pb__actions {
@@ -55,12 +55,12 @@
   font-size: 16px;
 }
 .pb__button--go {
-  background: color-mix(in srgb, var(--theme-accent, #785383) 88%, #ec5f95);
+  background: color-mix(in srgb, var(--theme-accent) 88%, #ec5f95);
 }
 .pb__aside {
   margin: 0;
   min-height: 18px;
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 13px/1.35 var(--font-ui);
   text-align: center;
 }
@@ -290,7 +290,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--theme-muted, #7a6583);
+  background: var(--theme-muted);
   opacity: 0.4;
   animation: pb-dot 1.2s ease-in-out infinite;
 }
@@ -592,9 +592,9 @@
   translate: -50% 0;
   padding: 2px 8px;
   border-radius: 99px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-muted, #7a6583);
-  box-shadow: 0 1px 3px rgb(84 56 95 / 0.18);
+  background: var(--theme-paper);
+  color: var(--theme-muted);
+  box-shadow: 0 1px 3px rgb(97 52 76 / 0.18);
   font: 700 10.5px/1.4 var(--font-ui);
   white-space: nowrap;
 }
@@ -618,7 +618,7 @@
   min-height: 52px;
 }
 .pb__hint {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 12.5px/1.3 var(--font-ui);
 }
 .pb__note {
@@ -631,7 +631,7 @@
   font: 700 19px/1.15 var(--font-hand);
 }
 .pb__note span {
-  color: var(--theme-muted, #7a6583);
+  color: var(--theme-muted);
   font: 500 12.5px/1.3 var(--font-ui);
 }
 .pb__note[data-tone="won"] strong {
@@ -681,7 +681,7 @@
 }
 .pb-cell:focus-visible {
   opacity: 1;
-  outline: 3px solid var(--theme-accent, #785383);
+  outline: 3px solid var(--theme-accent);
   outline-offset: -3px;
   border-radius: 8px;
 }
@@ -714,11 +714,11 @@
 }
 .pb-aim[data-spent]::before {
   border-style: dashed;
-  border-color: var(--theme-muted, #7a6583);
+  border-color: var(--theme-muted);
   background: rgb(255 255 255 / 0.3);
 }
 .pb-aim[data-spent]::after {
-  background: var(--theme-muted, #7a6583);
+  background: var(--theme-muted);
 }
 .pb-aim--theirs::before {
   border-style: dashed;
@@ -743,9 +743,9 @@
   translate: -50% -100%;
   padding: 7px 14px;
   border-radius: 99px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-ink, #54385f);
-  box-shadow: 0 6px 16px rgb(84 56 95 / 0.2);
+  background: var(--theme-paper);
+  color: var(--theme-ink);
+  box-shadow: 0 6px 16px rgb(97 52 76 / 0.2);
   font: 700 15px/1.2 var(--font-ui);
   white-space: nowrap;
   pointer-events: none;

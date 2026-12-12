@@ -5,7 +5,7 @@
   opacity: 0.37;
 }
 .world::after {
-  background: #f2ebf7a8;
+  background: #f8eaf1a8;
 }
 .world-mast {
   position: sticky;
@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 30px;
-  border-bottom: 1px solid #c9b6d568;
+  border-bottom: 1px solid #d6b3c568;
   background: #f9f3f9eb;
   backdrop-filter: blur(14px);
 }
@@ -27,7 +27,7 @@
   gap: 28px;
 }
 .world-bookmarks a {
-  color: #826c8b;
+  color: #8e697b;
   font-size: 12px;
   text-decoration: none;
   min-height: 44px;
@@ -36,14 +36,14 @@
   position: relative;
 }
 .world-bookmarks a.active {
-  color: #493653;
+  color: var(--text);
 }
 .world-bookmarks a.active::after {
   content: "";
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #806298;
+  background: var(--primary-ink);
   position: absolute;
   bottom: 0;
   left: calc(50% - 2px);
@@ -68,9 +68,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  border-top: 1px solid #c9b6d5;
+  border-top: 1px solid #d6b3c5;
   padding: 25px 0 36px;
-  color: #826c8b;
+  color: #8e697b;
   font-size: 11px;
 }
 .world-footer a {
@@ -96,7 +96,7 @@
   top: -100px;
   z-index: 110;
   padding: 12px;
-  background: #fff9fd;
+  background: var(--surface);
 }
 .skip-link:focus {
   top: 10px;
@@ -157,22 +157,22 @@
     left: 0;
     right: 0;
     padding: 10px 22px 24px;
-    background: #fff9fd;
-    border-bottom: 1px solid #c9b6d5;
-    box-shadow: 0 20px 30px #49365312;
+    background: var(--surface);
+    border-bottom: 1px solid #d6b3c5;
+    box-shadow: 0 20px 30px #54334412;
   }
   .world-mobile-menu a {
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-height: 49px;
-    border-bottom: 1px solid #eee2f2;
-    color: #493653;
+    border-bottom: 1px solid #f4e1eb;
+    color: var(--text);
     text-decoration: none;
     font-size: 14px;
   }
   .world-mobile-menu a.active {
-    color: #94749f;
+    color: #a37089;
   }
 }
 
@@ -189,7 +189,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background: #b77ea6;
-  color: #fff9fd;
+  color: var(--surface);
   font-size: 10px;
   line-height: 17px;
   text-align: center;

@@ -4,7 +4,7 @@
 .drop-jar {
   position: relative;
   border-radius: 6px 6px 16px 16px;
-  box-shadow: 0 0 0 4px #fff9fd, 0 0 0 5.5px #c9aed8, 0 8px 0 5px #e3d3ea;
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 5.5px #d9aac3, 0 8px 0 5px #ecd1df;
   overflow: hidden;
 }
 .drop-jar canvas { display: block; touch-action: none; }
@@ -16,9 +16,9 @@
   align-content: start;
   gap: 6px;
   padding: 8px 4px;
-  border: 1px dashed #cdb3d8;
+  border: 1px dashed #dbafc7;
   border-radius: 14px;
-  background: color-mix(in srgb, #fff9fd 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--ink);
 }
 .drop-keep { min-height: 72px; font: inherit; }

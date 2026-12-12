@@ -267,8 +267,8 @@ function EmptyArt() {
     <svg className="gallery-empty__art" viewBox="0 0 120 80" aria-hidden="true">
       {KINDS.map((kind, i) => (
         <g key={kind.id} transform={`translate(${8 + i * 27} ${i % 2 ? 22 : 14}) rotate(${i % 2 ? 5 : -6} 14 18)`}>
-          <rect width="28" height="34" rx="3" fill="#fffaf2" stroke="#c9b1ee" strokeWidth="1.6" />
-          <g transform="translate(5 5) scale(0.75)" color="#9a6cc8">
+          <rect width="28" height="34" rx="3" fill="#fffaf2" stroke="#e5aaca" strokeWidth="1.6" />
+          <g transform="translate(5 5) scale(0.75)" color="#b96592">
             <KindIcon kind={kind.id} size={24} />
           </g>
         </g>

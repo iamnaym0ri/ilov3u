@@ -8,8 +8,8 @@
   inset: 0;
   z-index: 2147483647;
   overflow: hidden;
-  /* The launch image's middle colour, under the backdrop while it draws. */
-  background: #e2cff0;
+  /* The splash's pink (#fbeaf5, setup 2i/2j), under the backdrop while it draws: no seam. */
+  background: #fbeaf5;
   contain: strict;
   touch-action: none;
   -webkit-user-select: none;

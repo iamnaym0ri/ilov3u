@@ -17,11 +17,11 @@ html.app-shell {
   --app-bar-h: 44px;
   --app-card-bg: color-mix(in srgb, var(--theme-paper) 95%, transparent);
   --app-card-line: color-mix(in srgb, var(--theme-line) 70%, transparent);
-  --app-card-shadow: 0 1px 2px rgb(84 56 95 / 0.05), 0 8px 22px -14px rgb(84 56 95 / 0.32);
+  --app-card-shadow: 0 1px 2px rgb(97 52 76 / 0.05), 0 8px 22px -14px rgb(97 52 76 / 0.32);
   --app-hairline: color-mix(in srgb, var(--theme-line) 80%, transparent);
   --app-press: color-mix(in srgb, var(--theme-soft) 70%, transparent);
   /* The rubber band at either end shows lilac paper, never white. */
-  background: var(--theme-page, #f2ebf7);
+  background: var(--theme-page);
   overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -93,7 +93,7 @@ html.app-shell .world-mobile-menu {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 93%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 93%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(18px);
   backdrop-filter: saturate(1.5) blur(18px);
   border-bottom: 0.5px solid var(--app-hairline);
@@ -140,7 +140,7 @@ html.app-shell .app-topbar .app-topbar__back {
   z-index: 109;
   inset: 0 0 auto;
   height: var(--app-safe-top);
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 90%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 90%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   pointer-events: none;

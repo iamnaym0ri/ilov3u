@@ -8,9 +8,8 @@
   --font-pixel: "DotGothic16", monospace;
   --font-literary: var(--font-hand);
   --font-ui: "M PLUS Rounded 1c", system-ui, sans-serif;
-  --ink: #54385f;
-  --text: #54385f;
-  --paper: #fff9fd;
+  --ink: var(--text);
+  --paper: var(--surface);
 }
 :root .handwritten {
   font-family: var(--font-hand);
@@ -28,13 +27,13 @@
 :root .section-heading h2 em {
   font-style: normal;
   font-weight: 400;
-  color: #a06f9e;
+  color: #ab6c8c;
 }
 :root .micro-label {
   letter-spacing: 0.1em;
 }
 :root .editorial-section {
-  border-top: 1px dashed #b996cd9c;
+  border-top: 1px dashed #cf90af9c;
   padding-block: 57px;
 }
 :root .section-heading .micro-label {
@@ -42,38 +41,38 @@
   font-size: 10px;
 }
 :root .note-slip {
-  border: 1px solid #ddc5e1;
+  border: 1px solid #e6c3d5;
   border-radius: 3px;
-  box-shadow: 4px 5px 0 #e8dcef66;
+  box-shadow: 4px 5px 0 #f0dae566;
 }
 :root .note-slip p {
   font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.8;
-  color: #71517b;
+  color: #7f4d67;
 }
 :root .note-slip .micro-label {
   font-family: var(--font-pixel);
   font-size: 10px;
 }
 :root .button-plum {
-  background: #755180;
-  border-color: #755180;
+  background: #844c69;
+  border-color: #844c69;
   border-radius: 6px;
-  box-shadow: 0 3px 0 #51375f;
+  box-shadow: 0 3px 0 #5f324a;
   transition:
     transform 0.18s,
     box-shadow 0.18s,
     background 0.18s;
 }
 :root .button-plum:hover {
-  background: #896298;
+  background: #9b5c7d;
   transform: translateY(-2px);
-  box-shadow: 0 5px 0 #51375f;
+  box-shadow: 0 5px 0 #5f324a;
 }
 :root .button-plum:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #51375f;
+  box-shadow: 0 1px 0 #5f324a;
 }
 :root .button-plum:disabled {
   box-shadow: none;
@@ -87,7 +86,7 @@
   /* Tall enough for Mascot to sit on this bar rather than overhang it (world/mascot/). */
   height: 104px;
   background: #fff9fdf2;
-  border-bottom: 1px dashed #c7a5d2;
+  border-bottom: 1px dashed #d6a1be;
   gap: 20px;
 }
 :root .world-mast__actions {
@@ -138,14 +137,14 @@
   font-size: 44px;
   line-height: 1;
   margin-bottom: 5px;
-  color: #a06394;
+  color: #a76186;
   rotate: -3deg;
 }
 :root .home-welcome h1 {
   font-size: clamp(115px, 10vw, 157px);
   margin-top: 0;
   margin-bottom: 4px;
-  color: #55365f;
+  color: #62324b;
   text-shadow: 3px 4px 0 #fff6;
 }
 :root .home-welcome h1 > span {
@@ -171,7 +170,7 @@
 }
 :root .home-welcome__line em {
   font-style: normal;
-  color: #ae7fa8;
+  color: #b67d9a;
 }
 :root .home-welcome__description {
   font-size: 14px;
@@ -195,7 +194,7 @@
 :root .home-discovery .note-slip {
   padding: 16px 21px;
   background: #fffaf8e8;
-  border: 1px dashed #c8a0c8;
+  border: 1px dashed #d19eba;
   rotate: -1.2deg;
   max-width: 430px;
 }
@@ -214,11 +213,11 @@
 :root .home-portrait {
   rotate: 5deg;
   margin: 0 8px 0 24px;
-  border: 7px double #c2a3cd;
+  border: 7px double #d09fba;
   border-radius: 44% 44% 4px 4px / 24% 24% 4px 4px;
   padding: 12px;
   background: #fffaff;
-  box-shadow: 7px 8px 0 #d4bcdd66;
+  box-shadow: 7px 8px 0 #e0b9ce66;
 }
 :root .home-portrait .portrait-frame__mat {
   border-radius: 45% 45% 2px 2px / 27% 27% 2px 2px;
@@ -281,15 +280,15 @@
   font: 10px var(--font-pixel);
   padding: 7px 10px;
   background: #f7e4ef;
-  border: 1px dashed #bc86b1;
-  color: #916187;
+  border: 1px dashed #c384a4;
+  color: #975f7c;
   rotate: -3deg;
-  box-shadow: 2px 2px 0 #fff9fd;
+  box-shadow: 2px 2px 0 var(--surface);
 }
 :root .birthday-stamps > span:nth-child(2) {
   rotate: 3deg;
-  background: #e3d8ef;
-  color: #806099;
+  background: #efd5e2;
+  color: #985879;
 }
 :root .birthday-stamps > span:nth-child(3) {
   rotate: -1deg;
@@ -297,8 +296,8 @@
   color: #527e73;
 }
 :root .home-section-index {
-  border-top: 1px dashed #c4a4d0;
-  border-bottom: 1px dashed #c4a4d0;
+  border-top: 1px dashed #d3a0bc;
+  border-bottom: 1px dashed #d3a0bc;
   font-family: var(--font-pixel);
   font-size: 10px;
   padding-block: 4px;
@@ -314,7 +313,7 @@
 }
 :root .lookbook-photo > img {
   border-radius: 4px;
-  box-shadow: 4px 5px 0 #d5bce060;
+  box-shadow: 4px 5px 0 #e2b8cf60;
 }
 :root .lookbook-photo {
   transition: transform 0.25s;
@@ -338,11 +337,11 @@
   font-size: 9px;
 }
 :root .sketchbook-spread {
-  border: 1px solid #d5bcda;
+  border: 1px solid #dfbacd;
   border-radius: 5px 18px 18px 5px;
   box-shadow:
-    5px 6px 0 #fff9fd,
-    6px 7px 0 #cdb1d4;
+    5px 6px 0 var(--surface),
+    6px 7px 0 #d8aec5;
   background: #fffaf7;
 }
 :root .sketchbook-spread::before {
@@ -351,12 +350,12 @@
   background: repeating-linear-gradient(
     to bottom,
     transparent 0 20px,
-    #b5a6bc 20px 24px,
+    #bea4b0 20px 24px,
     transparent 24px 42px
   );
   top: 20px;
   bottom: 20px;
-  border-inline: 1px solid #e0d6e1;
+  border-inline: 1px solid #e3d5dd;
 }
 :root .sketchbook-tab {
   font: 23px var(--font-hand);
@@ -378,13 +377,13 @@
   transform: rotate(2deg) translateY(-3px);
 }
 :root .music-object {
-  background: #554062;
-  border: 1px solid #735582;
-  box-shadow: 4px 5px 0 #d3bbdd80;
+  background: var(--theme-deep);
+  border: 1px solid #84506b;
+  box-shadow: 4px 5px 0 #e0b8cd80;
   border-radius: 9px;
 }
 :root .music-object:hover {
-  background: #654b74;
+  background: #75465e;
 }
 :root .music-object__copy strong {
   font: 700 31px/0.95 var(--font-hand);
@@ -431,9 +430,9 @@
   }
 }
 :root .gift-margin {
-  border: 1px dashed #b895c5;
+  border: 1px dashed #c990ad;
   border-radius: 6px;
-  background: #ead7eccc;
+  background: #f0d6e4cc;
   position: relative;
 }
 :root .gift-margin h2 {
@@ -447,24 +446,24 @@
 }
 :root .identity-paper {
   background: #fff8fcee;
-  border: 1px solid #e1c9e8;
+  border: 1px solid #ecc6da;
   box-shadow:
-    6px 7px 0 #f8effb9c,
-    0 15px 45px #55356314;
+    6px 7px 0 #fdeef59c,
+    0 15px 45px #64304c14;
   padding-top: 35px;
 }
 :root .identity-paper::before {
   border-style: dashed;
-  border-color: #cfaedc;
+  border-color: #dfaac7;
 }
 :root .identity-hello {
   font: 700 33px var(--font-hand);
   margin-top: 25px;
-  color: #a06394;
+  color: #a76186;
 }
 :root .identity-name {
-  color: #55365f;
-  text-shadow: 3px 4px 0 #e5d6ed60;
+  color: #62324b;
+  text-shadow: 3px 4px 0 #eed4e260;
 }
 :root .identity-name__heart {
   animation: heart-hello 4s ease-in-out infinite;
@@ -483,7 +482,7 @@
   font-size: 10px;
 }
 :root .identity-portrait {
-  border: 6px double #c4a0cd;
+  border: 6px double #d29cba;
   padding: 10px;
   border-radius: 44% 44% 4px 4px / 20% 20% 4px 4px;
 }
@@ -578,10 +577,10 @@
   font: 700 36px/1 var(--font-hand);
 }
 :root .studio .canvas-wrap {
-  border: 1px solid #d7bfdd;
+  border: 1px solid #e1bdd0;
   box-shadow:
     5px 5px 0 #fffaf6,
-    6px 6px 0 #cfb4d8;
+    6px 6px 0 #dcb1c8;
 }
 :root .studio__head {
   margin-top: 22px;
@@ -594,8 +593,8 @@
   margin: 12px auto 25px;
   max-width: 600px;
   padding: 10px 17px;
-  background: #e9d7ed;
-  border: 1px dashed #bf9ecc;
+  background: #f0d5e3;
+  border: 1px dashed #d099b4;
   border-radius: 4px;
   font-family: var(--font-pixel);
   font-size: 10px;
@@ -963,11 +962,11 @@
 :root .home-discovery .birthday-love-note p {
   font: 25px/1.15 var(--font-hand);
   max-width: 380px;
-  color: #87618f;
+  color: #955d7a;
 }
 .birthday-forever {
   display: inline-block;
-  color: #a15894;
+  color: #a85683;
   font-weight: 700;
   text-decoration: underline wavy #d8a4ca 1px;
   text-underline-offset: 5px;
@@ -980,7 +979,7 @@
 }
 :root .birthday-love-note > .handwritten {
   font-size: 22px;
-  color: #a27399;
+  color: #a9718d;
   display: block;
   margin-top: 9px;
 }
@@ -993,8 +992,8 @@
 :root .personal-home > .birthday-gift,
 :root .letters > .birthday-gift {
   margin: 24px 0 43px;
-  background: #efdeec9e;
-  border: 1px dashed #c7a6cf;
+  background: #f2dde89e;
+  border: 1px dashed #d4a3bd;
   border-radius: 5px;
 }
 :root .doodle-tools > div > button {
@@ -1049,7 +1048,7 @@
   inset: 0;
   z-index: -1;
   background: #fffaf6;
-  border: 1px solid #ddc9d8;
+  border: 1px solid #dfc9d4;
   rotate: 1.2deg;
   pointer-events: none;
 }
@@ -1100,7 +1099,7 @@
     display: block;
     position: relative;
     background: #fffaf6;
-    border: 4px double #c9a8d3;
+    border: 4px double #d7a4c0;
     border-radius: 43% 43% 2px 2px / 26% 26% 2px 2px;
     padding: 7px;
     margin: 20px 0 22px;
@@ -1123,7 +1122,7 @@
   }
   :root .identity-mobile-portrait > figcaption {
     font: 21px/1.1 var(--font-hand);
-    color: #97679a;
+    color: #a46385;
     padding: 8px 0 4px;
   }
   :root .identity-paper > .identity-paper__bow {
@@ -1394,12 +1393,12 @@
 :root .buddy-offers button {
   min-height: 44px;
   padding: 7px 12px;
-  border: 1px dashed #bea3c9;
+  border: 1px dashed #cc9fb7;
   border-radius: 8px;
   background: #fff9fbd9;
-  color: #76547f;
+  color: #84506b;
   font: 18px/1.1 var(--font-hand);
 }
-:root .buddy-offers button:hover { background: #eee4f2; }
+:root .buddy-offers button:hover { background: #f4e3eb; }
 :root .buddy-offers button:active { translate: 0 1px; }
 :root .buddy-offers button span { margin-right: 4px; }

@@ -4,12 +4,13 @@
 // what the free plan has (shared/limits.js LOOK_LIMITS counts the rest; nothing is stopped).
 import { WALLPAPERS, wallpaperUrl } from "../wallpapers.js";
 
-/** Whole-chat themes: [key, name, what it's like, three colours for its chip]. */
+/** Whole-chat themes: [key, name, what it's like, three colours for its chip]. The first one's key stays
+ *  "lilac" (people's saved looks name it), though since setup 2j it is the pink v3 palette. */
 export const THEMES = [
-  { key: "lilac", label: "lilac", note: "the original", swatch: ["#f3eaf7", "#82559f", "#fffaff"], free: true },
-  { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#6e46a0", "#f1f0f4"], free: true },
+  { key: "lilac", label: "pink", note: "the original", swatch: ["#fdf3f8", "#f4bedf", "#ffffff"], free: true },
+  { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#943569", "#f1f0f4"], free: true },
   { key: "cream", label: "cream", note: "warm paper", swatch: ["#faf3e6", "#ecd5b5", "#95583a"], free: true },
-  { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#6a478c", "#27222f"], free: true },
+  { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#863c65", "#2e2027"], free: true },
   { key: "love", label: "love", note: "all heart", swatch: ["#fff0f4", "#c42a60", "#ffd9e5"] },
   { key: "sky", label: "cloudy sky", note: "soft blue", swatch: ["#eef4fd", "#376aae", "#ffffff"] },
 ];
@@ -36,7 +37,7 @@ export const BUBBLES = [
 export const BACKGROUNDS = [
   { key: "theme", label: "the theme's own" },
   { key: "plain", label: "plain" },
-  { key: "petals", label: "lilac petals" },
+  { key: "petals", label: "pink petals" },
   { key: "hearts", label: "little hearts" },
   { key: "clouds", label: "clouds" },
   { key: "notebook", label: "notebook" },
@@ -74,21 +75,21 @@ export const SOUNDS = [
 ];
 
 /** A theme of their own colours (the paid theme editor): the chat's paper, their bubbles and the other's. */
-export const CUSTOM_DEFAULTS = { paper: "#f6eefa", mine: "#8a4f9e", theirs: "#fffaff" };
+export const CUSTOM_DEFAULTS = { paper: "#fdf3f8", mine: "#fce3ee", theirs: "#ffffff" };
 const HEX = /^#[0-9a-f]{6}$/i;
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-/** Ink that reads on `hex`: near-black on light colours, near-white on dark ones. */
-export const inkOn = (hex) => (luminance(hex) > 0.36 ? "#2a1a33" : "#fffaff");
+/** Ink that reads on `hex`: the palette's plum on light colours, its pink-white on dark ones. */
+export const inkOn = (hex) => (luminance(hex) > 0.36 ? "#4e1b38" : "#fff2f8");
 /** The custom colours, kept to six-digit hex. */
 export function customColours(custom) {
   const out = { ...CUSTOM_DEFAULTS };
   for (const key of Object.keys(CUSTOM_DEFAULTS)) if (HEX.test(custom?.[key] ?? "")) out[key] = custom[key].toLowerCase();
   return out;
 }
-/** The --chat-* colours a custom theme sets over the lilac one. */
+/** The --chat-* colours a custom theme sets over the first (palette) one. */
 export function customStyle(custom) {
   const { paper, mine, theirs } = customColours(custom);
   const ink = inkOn(paper);
@@ -103,7 +104,7 @@ export function customStyle(custom) {
     "--chat-mine-ink": inkOn(mine),
     "--chat-theirs": theirs,
     "--chat-theirs-ink": inkOn(theirs),
-    "--chat-field-ink": "#2a1a33",
+    "--chat-field-ink": "#4e1b38",
   };
 }
 

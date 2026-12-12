@@ -30,7 +30,7 @@ enum FormalLetterInk {
         if layout.mascot {
             FormalLetterTouches.herb(ctx, from: CGPoint(x: x - 60, y: y - 4), angle: -24, length: 36)
         } else {
-            let ink = FormalLetterPalette.rgb(0xb59bd2, 0.7)
+            let ink = FormalLetterPalette.rgb(0xd093b1, 0.7)
             FormalLetterTouches.paw(ctx, center: CGPoint(x: x - 48, y: y - 2), size: 8.5, angle: 62, color: ink)
             FormalLetterTouches.paw(ctx, center: CGPoint(x: x - 27, y: y - 15), size: 8.5, angle: 70, color: ink)
         }

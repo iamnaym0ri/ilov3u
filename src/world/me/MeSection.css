@@ -14,8 +14,8 @@
   stroke-linejoin: round;
 }
 html.app-shell .me-tile {
-  --tile-bg: #ece0f6;
-  --tile-ink: #7a4f93;
+  --tile-bg: #f6ddea;
+  --tile-ink: #924670;
   background: var(--tile-bg);
   color: var(--tile-ink);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--tile-ink) 18%, transparent);
@@ -24,7 +24,7 @@ html.app-shell .me-tile[data-tone="pink"] { --tile-bg: #fbe1ea; --tile-ink: #a84
 html.app-shell .me-tile[data-tone="mint"] { --tile-bg: #dcf1ea; --tile-ink: #2f7c6a; }
 html.app-shell .me-tile[data-tone="peach"] { --tile-bg: #fde6d8; --tile-ink: #a55c3a; }
 html.app-shell .me-tile[data-tone="sky"] { --tile-bg: #e0e8fa; --tile-ink: #4a62a3; }
-html.app-shell .me-tile[data-tone="plum"] { --tile-bg: #e7d9ee; --tile-ink: #5c3b6c; }
+html.app-shell .me-tile[data-tone="plum"] { --tile-bg: #f0d7e4; --tile-ink: #6d3553; }
 html.app-shell .me-tile[data-tone="butter"] { --tile-bg: #fbf0cf; --tile-ink: #8f6b17; }
 
 .me-row__label { overflow-wrap: anywhere; }
@@ -59,7 +59,8 @@ html.app-shell .me-row--switch { padding: 0; }
   height: 31px;
   margin: 0 0 0 auto;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-line) 75%, #e9e2ee);
+  background: var(--toggle-off);
+  box-shadow: inset 0 0 0 1px var(--border);
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
@@ -73,14 +74,14 @@ html.app-shell .me-row--switch { padding: 0; }
   width: 27px;
   height: 27px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 5px rgb(60 30 80 / 0.22), 0 0 0 0.5px rgb(60 30 80 / 0.06);
+  background: var(--toggle-knob);
+  box-shadow: 0 2px 5px rgb(77 22 54 / 0.22), 0 0 0 0.5px rgb(77 22 54 / 0.06);
   transition: transform 220ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
-.me-switch:checked { background: var(--theme-accent); }
+.me-switch:checked { background: var(--toggle-on); box-shadow: none; }
 .me-switch:checked::before { transform: translateX(20px); }
 .me-switch:disabled { opacity: 0.45; cursor: default; }
-.me-switch:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+.me-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* A titled group of rows, and the small print under it. */
 .me-group { display: grid; gap: 7px; min-width: 0; }
@@ -118,7 +119,7 @@ html.app-shell .me-profile {
   height: 46px;
   opacity: 0.55;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46' fill='none' stroke='%23a07fb3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M48 4c.6 4 2.2 6 6.4 7-4.2 1-5.8 3-6.4 7-.6-4-2.2-6-6.4-7 4.2-1 5.8-3 6.4-7z'/%3E%3Cpath d='M28 26c.3 2.2 1.2 3.3 3.5 3.8-2.3.5-3.2 1.6-3.5 3.8-.3-2.2-1.2-3.3-3.5-3.8 2.3-.5 3.2-1.6 3.5-3.8z'/%3E%3Cpath d='M58 33h.01M20 10h.01'/%3E%3C/svg%3E") no-repeat center / contain;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46' fill='none' stroke='%23b57997' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M48 4c.6 4 2.2 6 6.4 7-4.2 1-5.8 3-6.4 7-.6-4-2.2-6-6.4-7 4.2-1 5.8-3 6.4-7z'/%3E%3Cpath d='M28 26c.3 2.2 1.2 3.3 3.5 3.8-2.3.5-3.2 1.6-3.5 3.8-.3-2.2-1.2-3.3-3.5-3.8 2.3-.5 3.2-1.6 3.5-3.8z'/%3E%3Cpath d='M58 33h.01M20 10h.01'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 .me-profile__top {
   position: relative;
@@ -149,7 +150,7 @@ html.app-shell .me-profile {
 .me-profile__monogram {
   display: grid;
   place-items: center;
-  background: linear-gradient(150deg, #efe1f8, #f9dbe9);
+  background: linear-gradient(150deg, #f9dfec, #f9dbe9);
   color: var(--theme-accent);
   font: 700 38px/1 var(--font-hand);
   padding-bottom: 4px;
@@ -183,7 +184,7 @@ html.app-shell .me-profile {
 .me-profile__theirs {
   margin: 6px 0 0;
   font-size: 0.82rem;
-  color: var(--ink-soft, #6b5b6e);
+  color: var(--ink-soft, #715965);
 }
 
 .me-profile__feeling {
@@ -339,7 +340,7 @@ html.app-shell .me-icons {
   width: 64px;
   height: 64px;
   border-radius: 15px;
-  box-shadow: 0 4px 12px rgb(73 54 83 / 0.18);
+  box-shadow: 0 4px 12px rgb(84 51 68 / 0.18);
   transition: transform 150ms ease;
 }
 .me-icons__choice:active img { transform: scale(0.92); }
@@ -354,7 +355,7 @@ html.app-shell .me-icons {
   padding: 0 28px 0 12px;
   border: 1px solid var(--theme-line);
   border-radius: 10px;
-  background: var(--theme-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23785383' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 9px center / 12px;
+  background: var(--theme-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23943569' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 9px center / 12px;
   color: var(--theme-ink);
   font: 500 16px/1 var(--font-ui);
   -webkit-appearance: none;
@@ -377,7 +378,7 @@ html.app-shell .me-icons {
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
 }
-.me-segments button[aria-checked="true"] { background: var(--theme-paper); box-shadow: 0 1px 4px rgb(60 30 80 / 0.16); color: var(--theme-accent); }
+.me-segments button[aria-checked="true"] { background: var(--theme-paper); box-shadow: 0 1px 4px rgb(77 22 54 / 0.16); color: var(--theme-accent); }
 
 /* Passphrase fields: label on the left, the field filling the row. */
 html.app-shell .me-field { gap: 10px; padding-block: 0; }
@@ -400,8 +401,8 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   min-height: 50px;
   border: 0;
   border-radius: 14px;
-  background: var(--theme-accent);
-  color: #fff9ff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 700 17px/1 var(--font-ui);
   box-shadow: 0 3px 0 var(--theme-deep);
   cursor: pointer;
@@ -461,7 +462,7 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   overflow: hidden;
   box-sizing: border-box;
   background: var(--theme-paper);
-  box-shadow: 0 1px 2px rgb(84 56 95 / 0.08), 0 10px 24px -12px rgb(84 56 95 / 0.4);
+  box-shadow: 0 1px 2px rgb(97 52 76 / 0.08), 0 10px 24px -12px rgb(97 52 76 / 0.4);
   color: var(--theme-ink);
 }
 .me-widget small { font: 10px/1 var(--font-pixel); letter-spacing: 0.1em; text-transform: uppercase; color: var(--theme-hand); }
@@ -488,7 +489,7 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
 .me-widget--jar { background: linear-gradient(170deg, #e5f5ef, #fdf8ff 75%); justify-items: start; }
 .me-widget__jar { position: relative; color: #3b8a74; margin: 6px 0 2px; }
 .me-widget__heart { position: absolute; right: -8px; top: -2px; color: #e0476f; font-size: 15px; }
-.me-widget--signals { background: linear-gradient(165deg, #fde4ee, #f6efff 80%); }
+.me-widget--signals { background: linear-gradient(165deg, #fde4ee, #ffedf6 80%); }
 .me-widget__taps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .me-widget__taps span {
   display: grid;
@@ -507,7 +508,7 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   background:
     radial-gradient(circle at 0 62%, var(--theme-page) 0 8px, transparent 8.5px),
     radial-gradient(circle at 100% 62%, var(--theme-page) 0 8px, transparent 8.5px),
-    linear-gradient(165deg, #efe4fb, #fff8fc 80%);
+    linear-gradient(165deg, #fbe1ee, #fff8fc 80%);
 }
 
 /* ---------- the website's settings pieces, dressed for the app ---------- */
@@ -575,12 +576,12 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
 .me-meet__unit[data-quiet] { opacity: 0.38; }
 
 .me-meet__progress { display: grid; gap: 6px; margin-top: 14px; }
-.me-meet__track { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--theme-soft) 80%, transparent); box-shadow: inset 0 1px 2px rgb(84 56 95 / 0.12); }
+.me-meet__track { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--theme-soft) 80%, transparent); box-shadow: inset 0 1px 2px rgb(97 52 76 / 0.12); }
 .me-meet__fill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #b99ad6, #e48cb1);
+  background: linear-gradient(90deg, #d592b3, #e48cb1);
   transform-origin: left center;
   transition: transform 900ms ease;
 }
@@ -703,7 +704,7 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
   border: 0;
   border-radius: 14px;
   background: none;
-  color: var(--theme-hand, var(--theme-ink));
+  color: var(--theme-hand);
   font: 21px/1.1 var(--font-hand);
   cursor: pointer;
 }
@@ -736,7 +737,7 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
   padding: 14px 18px 12px;
   border-radius: 4px;
   background: #fffaf1;
-  box-shadow: 3px 7px 14px -8px rgb(73 54 83 / 0.45);
+  box-shadow: 3px 7px 14px -8px rgb(84 51 68 / 0.45);
   color: var(--theme-ink);
   font: 19px/1.2 var(--font-hand);
   text-align: center;

@@ -31,15 +31,15 @@
   margin: 0 12px 10px;
   border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--a-line), 0 14px 30px -18px rgb(73 30 140 / 0.45);
+  box-shadow: 0 0 0 1px var(--a-line), 0 14px 30px -18px rgb(111 16 76 / 0.45);
   touch-action: none;
   transition: box-shadow 0.2s;
 }
 .pd-stage[data-target="yes"] {
-  box-shadow: 0 0 0 3px #b79be0, 0 14px 30px -18px rgb(73 30 140 / 0.45);
+  box-shadow: 0 0 0 3px #db90b6, 0 14px 30px -18px rgb(111 16 76 / 0.45);
 }
 .pd-stage[data-target="off"] {
-  box-shadow: 0 0 0 3px #f6a9c7, 0 14px 30px -18px rgb(73 30 140 / 0.45);
+  box-shadow: 0 0 0 3px #f6a9c7, 0 14px 30px -18px rgb(111 16 76 / 0.45);
 }
 .pd-doll {
   position: absolute;
@@ -72,7 +72,7 @@
   background: rgb(255 250 253 / 0.9);
   color: var(--a-plum);
   font-size: 18px;
-  box-shadow: 0 4px 12px -6px rgb(73 30 140 / 0.4);
+  box-shadow: 0 4px 12px -6px rgb(111 16 76 / 0.4);
   pointer-events: none;
 }
 .pd-tray {
@@ -130,8 +130,8 @@
 }
 .pd-tile[aria-pressed="true"] {
   background: #fffafd;
-  border-color: #bd9fd6;
-  box-shadow: 0 0 0 2px #e3d4ff;
+  border-color: #d698b7;
+  box-shadow: 0 0 0 2px #fbcde6;
 }
 .pd-tile--scene svg {
   border-radius: 10px;
@@ -175,8 +175,8 @@
 }
 .pd-set[aria-pressed="true"] {
   background: #fffafd;
-  border-color: #bd9fd6;
-  box-shadow: 0 0 0 2px #e3d4ff;
+  border-color: #d698b7;
+  box-shadow: 0 0 0 2px #fbcde6;
 }
 .pd-set__new {
   position: absolute;
@@ -201,7 +201,7 @@
   width: 96px;
   height: 96px;
   pointer-events: none;
-  filter: drop-shadow(0 8px 10px rgb(73 30 140 / 0.3));
+  filter: drop-shadow(0 8px 10px rgb(111 16 76 / 0.3));
   transition: opacity 0.15s;
 }
 .pd-ghost svg {
@@ -281,7 +281,7 @@
   padding: 10px 10px 8px;
   border-radius: 8px;
   background: #fffdfb;
-  box-shadow: 0 1px 0 #ebdff3, 0 14px 30px -16px rgb(73 30 140 / 0.45);
+  box-shadow: 0 1px 0 #f4dde9, 0 14px 30px -16px rgb(111 16 76 / 0.45);
   transform: rotate(-1.5deg);
   animation: pd-card-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2);
   text-align: center;
@@ -296,7 +296,7 @@
   aspect-ratio: 3 / 4;
   border-radius: 4px;
   overflow: hidden;
-  background: #f6eefb;
+  background: #fcedf4;
 }
 .pd-keep__picture img,
 .pd-keep__picture svg {

@@ -117,7 +117,7 @@
   animation: cs-fade-in 160ms ease-out both;
 }
 .cs-body:focus-visible {
-  outline: 2px dashed var(--theme-accent, #9a6cba);
+  outline: 2px dashed var(--theme-accent);
   outline-offset: 2px;
   border-radius: 24px;
 }
@@ -195,11 +195,11 @@
   max-width: min(64vw, 240px);
   margin: 0;
   padding: 8px 12px 9px;
-  border: 1px solid var(--theme-line, #ceb2d9);
+  border: 1px solid var(--theme-line);
   border-radius: 15px;
-  background: var(--theme-paper, #fff9fd);
-  box-shadow: 0 4px 14px -4px rgb(73 54 83 / 0.22);
-  color: var(--theme-ink, #4b3557);
+  background: var(--theme-paper);
+  box-shadow: 0 4px 14px -4px rgb(84 51 68 / 0.22);
+  color: var(--theme-ink);
   font: 14px/1.4 var(--font-hand, inherit);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -247,8 +247,8 @@
 }
 .cs-bubble[data-aside] {
   border-style: dashed;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 90%, transparent);
-  color: color-mix(in srgb, var(--theme-ink, #4b3557) 82%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 90%, transparent);
+  color: color-mix(in srgb, var(--theme-ink) 82%, transparent);
   font-style: italic;
   box-shadow: none;
 }
@@ -287,14 +287,14 @@
 /* The lab's level guides. */
 .cs-level-guide {
   height: 0;
-  border-top: 1.5px dashed color-mix(in srgb, var(--theme-accent, #9a6cba) 55%, transparent);
+  border-top: 1.5px dashed color-mix(in srgb, var(--theme-accent) 55%, transparent);
 }
 .cs-level-guide > span {
   position: absolute;
   top: 2px;
   left: 2px;
   font: 600 10px/1 ui-monospace, monospace;
-  color: var(--theme-accent, #9a6cba);
+  color: var(--theme-accent);
 }
 
 /* --- The tap menu ---------------------------------------------------------------------------------
@@ -310,12 +310,12 @@
   gap: 6px;
   box-sizing: border-box;
   padding: 5px;
-  border: 1px solid color-mix(in srgb, var(--theme-line, #ceb2d9) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
   border-radius: 28px;
-  background: color-mix(in srgb, var(--theme-paper, #fff9fd) 74%, transparent);
+  background: color-mix(in srgb, var(--theme-paper) 74%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: 0 8px 22px -8px rgb(73 54 83 / 0.34);
+  box-shadow: 0 8px 22px -8px rgb(84 51 68 / 0.34);
   pointer-events: auto;
   will-change: transform;
   animation: cs-menu-in 200ms cubic-bezier(0.2, 1.3, 0.45, 1) both;
@@ -349,10 +349,10 @@
   max-width: 210px;
   margin: 0;
   padding: 0 16px 0 12px;
-  border: 1px solid var(--theme-line, #ceb2d9);
+  border: 1px solid var(--theme-line);
   border-radius: 22px;
-  background: var(--theme-paper, #fff9fd);
-  color: var(--theme-ink, #4b3557);
+  background: var(--theme-paper);
+  color: var(--theme-ink);
   font: 600 16px/1.1 var(--font-hand, inherit);
   white-space: nowrap;
   cursor: pointer;
@@ -381,15 +381,15 @@
   text-overflow: ellipsis;
 }
 .cs-chip:active {
-  background: color-mix(in srgb, var(--theme-accent, #9a6cba) 16%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--theme-accent) 16%, var(--theme-paper));
   scale: 0.96;
 }
 .cs-chip:focus-visible {
-  outline: 2px solid var(--theme-accent, #9a6cba);
+  outline: 2px solid var(--theme-accent);
   outline-offset: 2px;
 }
 .cs-chip[data-chip="wander"] {
-  background: color-mix(in srgb, var(--theme-accent, #9a6cba) 10%, var(--theme-paper, #fff9fd));
+  background: color-mix(in srgb, var(--theme-accent) 10%, var(--theme-paper));
 }
 @keyframes cs-menu-in {
   from {

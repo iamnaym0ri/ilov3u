@@ -1,20 +1,21 @@
 /*
-  partner A's palette: purple leads, pink co-leads, black and white as accents, purple-tinted neutrals
-  to balance. Each ramp is 11 perceptual (OKLCH) steps, so any two shades of the same colour sit
-  well together. Contrast on white: 600 ≈ 6:1, 700 ≈ 8:1, so body text uses 700+ and 500 is decoration.
+  The ramps the app's styles use. Since setup 2j the "purple" and "mist" ramps are the v3 palette's
+  plum-rose family (the old lilac shades moved to hue 345-348 at the same lightness), so the names
+  are historical; the colour roles themselves are src/styles/palette.css's. Each ramp is 11
+  perceptual (OKLCH) steps, so any two shades of the same colour sit well together. Contrast on white: 600 ≈ 6:1, 700 ≈ 8:1, so body text uses 700+ and 500 is decoration.
 */
 :root {
-  --purple-50: #f8f5ff;
-  --purple-100: #f1e8ff;
-  --purple-200: #e3d4ff;
-  --purple-300: #cfb4ff;
-  --purple-400: #b589ff;
-  --purple-500: #995cf7;
-  --purple-600: #7e39df;
-  --purple-700: #632bb5;
-  --purple-800: #491e8c;
-  --purple-900: #301262;
-  --purple-950: #19083a;
+  --purple-50: #fef3f9;
+  --purple-100: #fee5f2;
+  --purple-200: #fbcde6;
+  --purple-300: #eab0d0;
+  --purple-400: #dc85b2;
+  --purple-500: #ba6693;
+  --purple-600: #a4447a;
+  --purple-700: #892c63;
+  --purple-800: #6f104c;
+  --purple-900: #4f0234;
+  --purple-950: #2e001d;
 
   --pink-50: #fff3f8;
   --pink-100: #ffe5ef;
@@ -30,49 +31,29 @@
 
   --mist-50: #f8f5fb;
   --mist-100: #eeebf2;
-  --mist-200: #dedae3;
+  --mist-200: #e3d9de;
   --mist-300: #c6c2cd;
-  --mist-400: #a8a1b0;
-  --mist-500: #8a8294;
-  --mist-600: #6f6879;
-  --mist-700: #585261;
-  --mist-800: #423d49;
+  --mist-400: #b09fa7;
+  --mist-500: #947f89;
+  --mist-600: #78656e;
+  --mist-700: #605058;
+  --mist-800: #493b42;
   --mist-900: #2c2831;
   --mist-950: #17151a;
 
   --white: #fff;
   --black: #000;
 
-  /* ---------- roles ---------- */
-  --page: var(--purple-50);
-  --surface: var(--white);
-  --surface-tint: var(--purple-100);
-  --surface-blush: var(--pink-50);
+  /* ---------- roles: on the v3 palette (src/styles/palette.css; daily-style.css maps the rest) ---------- */
   --surface-night: var(--purple-950);
-  --text: var(--purple-950);
-  --text-soft: #5c4f70;
-  --text-faint: var(--mist-500);
+  --text-soft: var(--text-muted);
   --text-on-night: var(--purple-50);
-  --line: var(--purple-100);
-  --line-strong: var(--purple-200);
 
-  --lead: var(--purple-600);
-  --lead-deep: var(--purple-800);
-  --lead-soft: var(--purple-200);
-  --colead: var(--pink-500);
-  --colead-deep: var(--pink-700);
-  --colead-soft: var(--pink-200);
-
-  /* Gradients are used on purpose, not as wallpaper: the wordmark, primary buttons, progress. */
-  --grad-signature: linear-gradient(120deg, var(--purple-600) 0%, var(--purple-500) 38%, var(--pink-500) 100%);
-  --grad-dawn: linear-gradient(160deg, var(--pink-100) 0%, var(--purple-100) 55%, var(--purple-200) 100%);
-  --grad-night: linear-gradient(160deg, var(--purple-900) 0%, var(--purple-950) 60%, #12051f 100%);
-
-  /* ---------- depth: shadows are tinted purple, never grey ---------- */
-  --shadow-1: 0 1px 2px rgb(25 8 58 / 0.06), 0 3px 10px -3px rgb(99 43 181 / 0.12);
-  --shadow-2: 0 2px 4px rgb(25 8 58 / 0.05), 0 14px 32px -10px rgb(99 43 181 / 0.24);
-  --shadow-3: 0 6px 12px rgb(25 8 58 / 0.06), 0 30px 64px -18px rgb(99 43 181 / 0.36);
-  --shadow-pink: 0 12px 30px -12px rgb(229 47 140 / 0.5);
+  /* ---------- depth: shadows are the palette's plum-rose shadow, never grey ---------- */
+  --shadow-1: 0 1px 2px var(--shadow), 0 10px 24px -16px var(--shadow);
+  --shadow-2: 0 2px 4px var(--shadow), 0 14px 32px -10px var(--shadow);
+  --shadow-3: 0 6px 12px var(--shadow), 0 30px 64px -18px var(--shadow);
+  --shadow-pink: 0 12px 30px -12px var(--shadow);
 
   /* ---------- shape ---------- */
   --r-xs: 8px;
@@ -116,45 +97,5 @@
   --dur-3: 420ms;
 }
 
-/*
-  Daily mood only re-balances partner A's own palette. The keys are colour names on purpose; what each one
-  means is decided on the server and never written into this file.
-*/
-:root[data-mood="rose"] {
-  --lead: var(--pink-600);
-  --lead-deep: var(--pink-800);
-  --lead-soft: var(--pink-200);
-  --colead: var(--purple-500);
-  --colead-deep: var(--purple-700);
-  --colead-soft: var(--purple-200);
-  --page: var(--pink-50);
-  --surface-tint: var(--pink-100);
-  --line: var(--pink-100);
-  --line-strong: var(--pink-200);
-  --grad-signature: linear-gradient(120deg, var(--pink-600) 0%, var(--pink-500) 45%, var(--purple-500) 100%);
-}
-
-:root[data-mood="iris"] {
-  --grad-signature: linear-gradient(120deg, var(--purple-700) 0%, var(--pink-500) 50%, var(--purple-500) 100%);
-}
-
-:root[data-mood="night"] {
-  --lead: var(--purple-700);
-  --lead-deep: var(--purple-900);
-  --colead: var(--pink-600);
-  --page: #f3f0f8;
-  --surface-tint: var(--mist-100);
-  --line: var(--mist-100);
-  --line-strong: var(--mist-200);
-  --grad-signature: linear-gradient(120deg, var(--purple-950) 0%, var(--purple-700) 60%, var(--pink-600) 100%);
-}
-
-:root[data-mood="cloud"] {
-  --lead: var(--purple-700);
-  --colead: var(--purple-400);
-  --colead-deep: var(--purple-600);
-  --colead-soft: var(--mist-200);
-  --page: var(--mist-50);
-  --surface-tint: var(--mist-100);
-  --grad-signature: linear-gradient(120deg, var(--mist-800) 0%, var(--purple-600) 70%, var(--purple-400) 100%);
-}
+/* The check-in's looks (data-mood) no longer re-balance the colours: every look is the v3 palette,
+   and the day's feeling tints it (daily-style.css, palette.css). */

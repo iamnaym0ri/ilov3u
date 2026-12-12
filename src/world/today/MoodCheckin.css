@@ -32,7 +32,7 @@
 .mood-energy input:active { cursor: grabbing; }
 .mood-energy input::-webkit-slider-runnable-track { height: 9px; border: 1px solid var(--theme-line); border-radius: 20px; background: linear-gradient(to right, var(--theme-accent) var(--charge), var(--theme-soft) var(--charge)); }
 .mood-energy input::-moz-range-track { height: 9px; border: 1px solid var(--theme-line); border-radius: 20px; background: linear-gradient(to right, var(--theme-accent) var(--charge), var(--theme-soft) var(--charge)); }
-.mood-energy input::-webkit-slider-thumb { appearance: none; width: 27px; height: 27px; margin-top: -10px; border: 3px solid var(--theme-paper); border-radius: 10px 13px 10px 13px; background: var(--theme-accent); box-shadow: 0 0 0 1px var(--theme-line), 0 3px 6px #54385f20; transform: rotate(-12deg); }
+.mood-energy input::-webkit-slider-thumb { appearance: none; width: 27px; height: 27px; margin-top: -10px; border: 3px solid var(--theme-paper); border-radius: 10px 13px 10px 13px; background: var(--theme-accent); box-shadow: 0 0 0 1px var(--theme-line), 0 3px 6px #61344c20; transform: rotate(-12deg); }
 .mood-energy input::-moz-range-thumb { width: 23px; height: 23px; border: 3px solid var(--theme-paper); border-radius: 10px 13px 10px 13px; background: var(--theme-accent); }
 .energy-endpoints { display: flex; align-items: center; justify-content: space-between; font-size: 9px; color: var(--theme-muted); }
 .energy-endpoints button { min-height: 44px; color: var(--theme-accent); font: 18px var(--font-hand); }
