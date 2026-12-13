@@ -145,6 +145,15 @@ html.app-shell .app-topbar .app-topbar__back {
   backdrop-filter: blur(12px);
   pointer-events: none;
 }
+/* #281 A2: where a page's own background runs up behind the clock (Us: its header-bg fading into bg,
+   us-profile v2 §2; the labs: bg), the strip takes that colour, so there's no band under the status
+   bar; it still hides whatever scrolls under the clock. (The chat hides the strip: its header is there.) */
+html.app-shell body:has(.us-home) .app-topbar-strip {
+  background: color-mix(in srgb, var(--header-bg) 94%, transparent);
+}
+html.app-shell body:has(.header-lab, .album-lab) .app-topbar-strip {
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+}
 /* in-app.css draws its own strip for the native app; the top bar's replaces it in the app layout. */
 html.app-shell.in-app body::before {
   content: none;

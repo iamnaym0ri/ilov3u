@@ -1,5 +1,10 @@
 // The parts of scripts/sign-app-bundle.mjs that decide whether to sign, kept free of git, npm and
 // the network so scripts/test-app-signing.mjs can check them.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { existsSync, statSync } from "node:fs";
+import path from "node:path";
 import { BRAND } from "../../shared/brand.js";
 import { timeFromVersion, versionFromTime } from "../../shared/appVersion.js";
 
@@ -132,4 +137,137 @@ export function purposeProblem(purpose) {
     "Say what this update is: --purpose fix (a bug fix) or --purpose content (words, pictures, stickers, the day's content). " +
     "An over-the-air update never adds a feature or changes what the app does: that's a store build through App Review (docs/deploy.md)."
   );
+}
+
+// ---- nothing to update (setup 2h U2) -------------------------------------------------------------
+// Every export has a version of its own (its commit time), so a docs-only release builds the same
+// app files under a new version. Signing that would make every phone download a "new" bundle that
+// changes nothing. The signer compares a fingerprint of the files with the last version it signed
+// and with the bundle built into the store app, and refuses when either is the same.
+//
+// The fingerprint leaves out what only the version changes: the version literal itself
+// (1.YYYYMMDD.HHMMSS in quotes) and the content hashes in the built files' names (assets/x-AbCd1234.js),
+// which change with it, in the names and in the files that name them. Everything else counts.
+
+/** The version literal the build defines (vite.config.js, __APP_BUNDLE_VERSION__), in quotes. */
+const VERSION_LITERAL = /(["'`])1\.2\d{7}\.\d{1,6}\1/g;
+/** A built file's content hash: `-` and 8 characters before the extension, under assets/. */
+const HASHED = /^(assets\/(?:.*\/)?[^/]*?)-[A-Za-z0-9_-]{8}(\.[A-Za-z0-9]+)$/;
+const TEXT = /\.(?:js|mjs|css|html|json|svg|txt|webmanifest)$/;
+
+/** A built file's name without its content hash (`assets/index-AbCd1234.js` → `assets/index.js`). */
+export const unhashedName = (name) => name.replace(HASHED, "$1$2");
+
+/** The version a bundle's files carry (the first version literal in them), or null. */
+export function bundleVersionOf(files) {
+  for (const { name, data } of files) {
+    if (!TEXT.test(name)) continue;
+    const match = /(["'`])(1\.2\d{7}\.\d{1,6})\1/.exec(data.toString("utf8"));
+    if (match) return match[2];
+  }
+  return null;
+}
+
+/**
+ * The fingerprint of a bundle's files (`[{ name, data: Buffer }]`, the manifest's names): SHA-256
+ * over each file's unhashed name and the SHA-256 of its contents with the version literal and every
+ * other file's content hash taken out. Two builds of the same app files under different versions
+ * have the same fingerprint; any other change to any file changes it.
+ */
+export function bundleFingerprint(files, { hash = (data) => createHash("sha256").update(data).digest("hex") } = {}) {
+  const hashedNames = new Map();
+  for (const { name } of files) {
+    const plain = unhashedName(name);
+    if (plain !== name) hashedNames.set(name.slice(name.lastIndexOf("/") + 1), plain.slice(plain.lastIndexOf("/") + 1));
+  }
+  // Each place a hashed name ends ("-" and 8 characters, then the extension), and the longest known
+  // hashed name ending there (a name's own prefix may run into it). Found from the end, a bounded
+  // look back, so it stays linear: an unbounded name-run before the hash (as a first try had)
+  // backtracks over a run of name characters, and the word list's chunk is one run of 477 KB.
+  const ending = /-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+/g;
+  const longest = Math.max(0, ...[...hashedNames.keys()].map((known) => known.length));
+  const plainNames = (text) => {
+    let out = "";
+    let done = 0;
+    for (const found of text.matchAll(ending)) {
+      const end = found.index + found[0].length;
+      for (let start = Math.max(done, end - longest); start < found.index; start += 1) {
+        const known = hashedNames.get(text.slice(start, end));
+        if (known !== undefined) {
+          out += text.slice(done, start) + known;
+          done = end;
+          break;
+        }
+      }
+    }
+    return out + text.slice(done);
+  };
+  const lines = files.map(({ name, data }) => {
+    let body = data;
+    if (TEXT.test(name)) body = Buffer.from(plainNames(data.toString("utf8").replace(VERSION_LITERAL, "$1<version>$1")), "utf8");
+    return `${unhashedName(name)}\t${hash(body)}`;
+  });
+  return hash(Buffer.from(lines.sort().join("\n"), "utf8"));
+}
+
+/**
+ * Whether signing would update nothing: the files are the same as the last signed version's or the
+ * store app's built-in bundle's (`ledger`: `{ signed, builtIn }`, each `{ version, fingerprint }`).
+ * Without a record of the built-in bundle it can't tell, so it says how to give one. Returns the
+ * problem, or null.
+ */
+export function nothingToUpdateProblem({ fingerprint, version, ledger }) {
+  const signed = ledger?.signed;
+  const builtIn = ledger?.builtIn;
+  if (signed?.fingerprint === fingerprint)
+    return `Nothing to update: ${version}'s files are the same as ${signed.version}'s, the version signed last (${signed.at ?? "earlier"}). Phones would download a new version that changes nothing; leave it unsigned.`;
+  if (!builtIn?.fingerprint)
+    return "No record of the store app's built-in bundle on this Mac, so this can't tell whether the update changes anything: pass --built-in <App.xcarchive or its built-in-bundle.json> (scripts/ios-archive.mjs writes it next to each signed archive).";
+  if (builtIn.fingerprint === fingerprint)
+    return `Nothing to update: ${version}'s files are the same as the bundle built into the store app (${builtIn.version ?? "its version"}${builtIn.appBuild ? `, build ${builtIn.appBuild}` : ""}). Leave it unsigned.`;
+  return null;
+}
+
+/**
+ * A bundle folder's record, `{ version, fingerprint, files }`: an app folder (dist-app/, or the
+ * archived App.app/public) lists its files in ota-builtin-hashes.json; a site build (dist/) in
+ * app-bundle/latest.json's manifest. An .xcarchive means its App.app/public.
+ */
+export async function bundleRecord(dir) {
+  let folder = path.resolve(dir);
+  const archived = path.join(folder, "Products/Applications/App.app/public");
+  if (existsSync(archived)) folder = archived;
+  let names;
+  // ota-builtin-hashes.json is { files: { name: { sha256, size } } } (scripts/build-app-bundle.mjs).
+  if (existsSync(path.join(folder, "ota-builtin-hashes.json"))) names = Object.keys(JSON.parse(await readFile(path.join(folder, "ota-builtin-hashes.json"), "utf8")).files ?? {});
+  else if (existsSync(path.join(folder, "app-bundle/latest.json"))) names = JSON.parse(await readFile(path.join(folder, "app-bundle/latest.json"), "utf8")).manifest.map((entry) => entry.file_name);
+  else throw new Error(`${dir} isn't a bundle: no ota-builtin-hashes.json or app-bundle/latest.json (an .xcarchive, dist-app/ or dist/)`);
+  const files = await Promise.all(names.map(async (name) => ({ name, data: await readFile(path.join(folder, name)) })));
+  return { version: bundleVersionOf(files), fingerprint: bundleFingerprint(files), files: files.length };
+}
+
+/** `--built-in <path>`: a built-in-bundle.json record, or a bundle folder or archive to fingerprint. */
+export async function builtInRecord(file) {
+  if (statSync(file).isFile()) {
+    const record = JSON.parse(await readFile(file, "utf8"));
+    if (!/^[0-9a-f]{64}$/.test(record?.fingerprint ?? "")) throw new Error(`${file} has no fingerprint`);
+    return record;
+  }
+  return bundleRecord(file);
+}
+
+/** This Mac's record of the last signed version and the store app's built-in bundle. */
+export const LEDGER = path.join(homedir(), ".cache", "ilov3u-signing", "ledger.json");
+
+export async function readLedger(file = LEDGER) {
+  const text = await readFile(file, "utf8").catch((error) => (error.code === "ENOENT" ? "{}" : Promise.reject(error)));
+  const ledger = JSON.parse(text);
+  return { signed: ledger.signed ?? null, builtIn: ledger.builtIn ?? null };
+}
+
+export async function writeLedger(ledger, file = LEDGER) {
+  await mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
+  await writeFile(temporary, `${JSON.stringify({ signed: ledger.signed ?? null, builtIn: ledger.builtIn ?? null }, null, 2)}\n`);
+  await rename(temporary, file);
 }

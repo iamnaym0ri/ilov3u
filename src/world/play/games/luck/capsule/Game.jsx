@@ -196,7 +196,7 @@ function Reveal({ pull, count, onKeep, onBook }) {
   );
 }
 
-export default function CapsuleGame({ onReward }) {
+export default function CapsuleGame({ onSticker }) {
   const luck = useLuck();
   const pullAction = useLuckAction("capsule");
   const capsule = luck.data?.capsule;
@@ -420,7 +420,8 @@ export default function CapsuleGame({ onReward }) {
     if (special) celebrate(confettiRef.current, { y: 0.35, big: pull.capsule === "gold" });
     if (pull.kind === "sticker" && pull.sticker && !rewarded.current.has(pull.id)) {
       rewarded.current.add(pull.id);
-      onReward?.({ sticker: pull.sticker.id, game: "capsule", reason: `capsule ${pull.id}`, saved: true });
+      // The capsule machine's sticker is the server's own prize (it's in the book already).
+      onSticker?.(pull.sticker);
     }
   };
 

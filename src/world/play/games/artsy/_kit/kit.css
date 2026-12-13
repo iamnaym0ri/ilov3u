@@ -104,7 +104,9 @@
   box-shadow: 0 2px 0 #4d1f39;
 }
 .artsy-chip--primary[aria-pressed="true"] {
-  background: #5f2746;
+  /* #259 U3: a pressed primary chip, not a deep fill */
+  background: var(--primary-pressed);
+  color: var(--text-on-primary);
 }
 .artsy-chip small {
   font-weight: 500;
@@ -306,10 +308,11 @@
   margin: 0;
   padding: 10px 16px;
   border-radius: 999px;
-  background: var(--a-plum);
-  color: var(--surface);
-  font: 600 14px/1.2 var(--font-ui);
-  box-shadow: 0 8px 20px -8px rgb(79 2 52 / 0.5);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: 600 14px/1.25 var(--font-ui);
+  box-shadow: var(--shadow-2);
   transform: translate(-50%, -12px);
   opacity: 0;
   pointer-events: none;

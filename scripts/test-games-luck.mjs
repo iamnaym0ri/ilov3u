@@ -45,7 +45,10 @@ const NEXT = "2026-11-28";
 const stickerRows = async () => (await db.select().from(schema.kv).where(eq(schema.kv.key, "stickers")))[0]?.value ?? [];
 const reset = async () => {
   await db.delete(schema.kv);
+  // Phase 7a: each person's luck is their game_progress row "luck" (was the kv rows `games-luck:*`).
+  await db.delete(schema.gameProgress);
 };
+const games = await import("../server/lib/games.js");
 const never = () => 0.99; // no sticker capsule, everyday charm
 const always = () => 0.01; // a sticker capsule whenever one is allowed
 
@@ -160,14 +163,19 @@ test("One fortune a day, the same one all day, and no repeats until partner A ha
   assert.equal(new Set(content.FORTUNES.map((f) => f.id)).size, content.FORTUNES.length, "fortune ids are unique");
 });
 
-test("Best streaks only ever go up, and report the best before", async () => {
+test("Best streaks only ever go up, come only from a finished game in range, and stay per space", async () => {
   await reset();
-  assert.deepEqual((await luck.saveBest(db, P.partnerA, { game: "cards", streak: 4, day: DAY })).previous, 0);
-  const up = await luck.saveBest(db, P.partnerA, { game: "cards", streak: 6, day: DAY });
-  assert.equal(up.previous, 4);
-  assert.equal(up.best, 6);
-  const down = await luck.saveBest(db, P.partnerA, { game: "cards", streak: 2, day: DAY });
-  assert.equal(down.best, 6);
+  // Phase 7a: a best is a finished game's report (POST /me/games/cards/finish), checked against the
+  // game's range (cards: a streak of 0 to 52), never a number the phone sets.
+  assert.equal((await games.finishGame(db, P.partnerA, "cards", { streak: 4 })).progress.best, 4);
+  assert.equal((await games.finishGame(db, P.partnerA, "cards", { streak: 6 })).progress.best, 6);
+  assert.equal((await games.finishGame(db, P.partnerA, "cards", { streak: 2 })).progress.best, 6);
+  for (const streak of [53, -1, 4.5, "9", 1e9]) await assert.rejects(games.finishGame(db, P.partnerA, "cards", { streak }), (error) => error.status === 400, `streak ${streak}`);
+  await assert.rejects(games.finishGame(db, P.partnerA, "cards", { best: 9 }), (error) => error.status === 400, "no other fields");
+  assert.deepEqual(await luck.luckBests(db, PEOPLE.partnerA), { cups: 0, cards: 6 });
+  assert.deepEqual(await luck.luckBests(db, PEOPLE.partnerB), { cups: 0, cards: 0 }, "each person's best is their own");
+  const rows = await db.select().from(schema.gameProgress);
+  assert.ok(rows.every((row) => row.spaceId === SEEDED_SPACE_ID), "kept in the space's rows");
 });
 
 // ---------- the API ----------
@@ -198,7 +206,8 @@ test("The luck API needs a sign-in, checks its input, and answers a used-up mach
   const tired = await request("me/games/luck/capsule", { method: "POST", auth, body: { pullId: randomUUID() } });
   assert.equal(tired.status, 429);
   assert.match((await tired.json()).message, /tomorrow/);
-  assert.equal((await request("me/games/luck/best", { method: "POST", auth, body: { game: "darts", streak: 3 } })).status, 400);
+  // Phase 7a: the phone no longer sets its own best (it comes from a finished game).
+  assert.equal((await request("me/games/luck/best", { method: "POST", auth, body: { game: "cards", streak: 3 } })).status, 404);
   const fortune = await (await request("me/games/luck/fortune", { method: "POST", auth, body: {} })).json();
   assert.ok(fortune.fortune.text);
 });

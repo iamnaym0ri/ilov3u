@@ -19,6 +19,23 @@ function safeArea() {
 
 const CLOSE_SVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24" width="24" height="24"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+// The one open viewer, and a ticket per open: an open still loading when its page goes away (or
+// another opens) never shows.
+let current = null;
+let ticket = 0;
+const shut = (lightbox) => (lightbox.pswp ? lightbox.pswp.destroy() : lightbox.destroy());
+
+/**
+ * Closes the open viewer, if any, when its page goes away: the viewer lives on the document's body,
+ * so without this it would stay over whatever opens next. A view-once one counts as seen, as any close.
+ */
+export function closeViewer() {
+  ticket += 1;
+  const lightbox = current;
+  current = null;
+  if (lightbox) shut(lightbox);
+}
+
 /**
  * Opens the viewer.
  * @param slides [{ type: "image"|"video", src, poster?, width, height, alt?, element? }]
@@ -27,7 +44,9 @@ const CLOSE_SVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24"
  *   save, and closing it is for good; `onClose` is called once the viewer has closed.
  */
 export async function openViewer(slides, index = 0, { once = false, onClose = null } = {}) {
+  const mine = ++ticket;
   const [{ default: PhotoSwipeLightbox }, { default: PhotoSwipeVideoPlugin }] = await Promise.all([import("photoswipe/lightbox"), import("photoswipe-video-plugin")]);
+  if (mine !== ticket) return null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse = matchMedia("(pointer: coarse)").matches;
   const dataSource = slides.map((slide) => ({
@@ -73,7 +92,13 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     const video = content?.element;
     if (video?.tagName === "VIDEO") video.play?.()?.catch?.(() => {});
   });
-  lightbox.on("destroy", () => setTimeout(() => lightbox.destroy(), 0));
+  lightbox.on("destroy", () => {
+    if (current === lightbox) current = null;
+    setTimeout(() => lightbox.destroy(), 0);
+  });
+  const previous = current;
+  current = lightbox;
+  if (previous) shut(previous);
   lightbox.init();
   lightbox.loadAndOpen(index);
   return lightbox;

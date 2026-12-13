@@ -1,0 +1,56 @@
+/* Us, in pieces (phase 7b). */
+.pieces-board {
+  position: relative;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fae2ef;
+}
+.pieces-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  transition: transform 140ms ease;
+  background: #fffaf3;
+}
+/* Each piece holds the whole photo, moved so its own part shows: the whole photo's size, never
+   capped to the piece by base.css's img max-width (that squeezed it into the first column). */
+.pieces-tile img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pieces-tile { transition: none; }
+}
+.pieces-pick {
+  display: grid;
+  place-items: center;
+  width: 220px;
+  height: 220px;
+  border-radius: 20px;
+  border: 2px dashed #dbb1c7;
+  background: #fffaf3;
+  overflow: hidden;
+  color: var(--theme-muted);
+  cursor: pointer;
+}
+.pieces-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pieces-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

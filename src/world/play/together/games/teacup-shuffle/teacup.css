@@ -1,0 +1,47 @@
+/* Teacup shuffle (phase 7b). */
+.tc-table {
+  position: relative;
+  width: 300px;
+  height: 140px;
+  margin: 8px auto 0;
+  border-radius: 18px;
+  background: #fff3e6;
+}
+.tc-place {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: 86px;
+  height: 80px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateX(calc(12px + var(--slot) * 98px));
+  transition: transform 360ms ease;
+  cursor: pointer;
+}
+.tc-place:disabled {
+  cursor: default;
+}
+.tc-cup {
+  width: 100%;
+  height: 100%;
+  transition: transform 300ms ease;
+}
+.tc-cup[data-lifted] {
+  transform: translateY(-34px);
+}
+.tc-charm {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffdc7d;
+  border: 2px solid #582a43;
+  transform: translateX(calc(44px + var(--slot) * 98px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-place, .tc-cup { transition: none; }
+}

@@ -4,12 +4,13 @@
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { randomBytes } from "node:crypto";
-import rules, { LIMITS, NAME_MAX, PANEL, PARTS, STRIP, STRIP_CHARS, cleanName } from "../shared/duo/folded-monsters.js";
+import { randomBytes, randomUUID } from "node:crypto";
+import rules, { LIMITS, NAME_MAX, PANEL, PARTS, STRIP, STRIP_CHARS, cleanName, foldStrip } from "../shared/duo/folded-monsters.js";
 import { DuoMoveError } from "../shared/duo/kit.js";
-import { ERASER, clipBand, decodeStroke, drawingChars, encodeStroke, fitBand, joinMarks } from "../shared/duo/drawing.js";
+import { ERASER, checkDrawing, clipBand, decodeStroke, drawingChars, encodeStroke, fitBand, joinMarks } from "../shared/duo/drawing.js";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 import { bearer } from "./test-support/session.mjs";
+import { sealedPart } from "./test-support/sealed-parts.mjs";
 
 const refuses = (fn, pattern) =>
   assert.throws(fn, (error) => {
@@ -26,8 +27,11 @@ const EYES = [stroke([[300, 200], [320, 210], [340, 200]], 0, 1), stroke([[600, 
 const NECK = [stroke([[400, 500], [400, 640], [410, 700], [420, PANEL]], 3), stroke([[600, 500], [600, 650], [590, PANEL + 20]], 3)];
 const head = () => [...EYES, ...NECK];
 const body = () => [stroke([[420, 0], [380, 300], [400, 600], [430, PANEL]], 2), stroke([[590, 0], [640, 300], [600, 700], [560, PANEL]], 2), stroke([[500, 300], [500, 300]], 4, 1)];
-/** A part as the server keeps it (checked like a real move). */
+/** A part as the drawer's phone checks it before sealing it. */
 const checkPart = (strokes) => strokes.slice(0, LIMITS.strokes);
+/** Phase 7a: a part goes as its sealed item's id and its fold's sealed strip's id, nothing else. */
+const drawn = (part) => ({ type: "draw", part, item: randomUUID(), ...(part < PARTS.length - 1 ? { strip: randomUUID() } : {}) });
+const named = () => ({ type: "name", item: randomUUID() });
 const legs = () => [stroke([[430, 0], [420, 400], [380, 700]], 5), stroke([[560, 0], [580, 400], [620, 700]], 5)];
 
 /** Every point of every strip sits inside the strip, and nothing of a part's secret top shows. */
@@ -38,9 +42,9 @@ function assertFolded(state) {
     assert.equal(seen.names, null);
     assert.equal(seen.secret, undefined);
     const text = JSON.stringify(seen);
-    for (const part of state.secret.parts) for (const secret of part) assert.ok(!text.includes(JSON.stringify(secret)), `${seat}'s view carries a whole stroke`);
     assert.equal(seen.strips, undefined, "only the latest strip travels");
-    for (const piece of seen.strip ?? []) for (const [x, y] of decodeStroke(piece).points) assert.ok(y >= 0 && y <= STRIP && Number.isInteger(x), `a strip point at y ${y}`);
+    assert.ok(seen.strip === null || /^[0-9a-f-]{36}$/.test(seen.strip), "the strip is a sealed item's id");
+    for (const part of state.secret.parts) assert.ok(!text.includes(part), `${seat}'s view names a folded part`);
   }
 }
 
@@ -115,14 +119,8 @@ test("A zig-zag across the fold: the strip stays small, the join lines come firs
   const strip = fitBand(raw, STRIP, STRIP_CHARS);
   assert.ok(drawingChars(strip) <= STRIP_CHARS, `the strip is ${drawingChars(strip)} characters`);
   assert.equal(joinMarks(strip, STRIP).length >= 2, true, "the lines to join survive");
-  let state = rules.setup({ first: "a" });
-  state = play(state, "a", { type: "draw", part: 0, strokes: part }).state;
-  assert.ok(drawingChars(state.strip) <= STRIP_CHARS);
-  state = play(state, "b", { type: "draw", part: 1, strokes: part }).state;
-  const size = JSON.stringify(state).length;
-  assert.ok(size < 70_000, `two zig-zag parts and the strip: ${size} characters`);
-  const seen = JSON.stringify(view(state, "a")).length;
-  assert.ok(seen < 10_000, `what a phone gets while folded: ${seen} characters`);
+  // The drawer's phone cuts the strip it seals (foldStrip): the same small strip.
+  assert.deepEqual(foldStrip(part), strip);
 });
 
 test("Join marks skip ink that was rubbed out", () => {
@@ -140,60 +138,75 @@ test("Setup: the starter draws the head and the legs, the partner the body", () 
   assertFolded(state);
 });
 
-test("Drawing a part: only whose turn it is, only that part, only a real drawing", () => {
+test("Drawing a part: only whose turn it is, only that part, only sealed parts", () => {
   let state = rules.setup({ first: "a" });
-  refuses(() => play(state, "b", { type: "draw", part: 0, strokes: head() }), /drawing the head/);
-  refuses(() => play(state, "a", { type: "draw", part: 1, strokes: head() }), /already drawn/);
-  refuses(() => play(state, "a", { type: "draw", strokes: head() }), /already drawn/);
-  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: [] }), /draw something first/);
-  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: [[0, 0, 10, PANEL + 200]] }), /didn’t come through/, "off the bottom of a part");
-  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: Array.from({ length: LIMITS.strokes + 1 }, () => [0, 0, 5, 5]) }), /too big to post ♡/);
-  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: [stroke(Array.from({ length: LIMITS.points + 1 }, (_, i) => [i % 1000, (i * 7) % PANEL]))] }), /too big to post ♡/);
-  refuses(() => play(state, "a", { type: "name", name: "bob" }), /finish the monster first/);
+  refuses(() => play(state, "b", drawn(0)), /drawing the head/);
+  refuses(() => play(state, "a", drawn(1)), /already drawn/);
+  refuses(() => play(state, "a", { ...drawn(0), part: undefined }), /already drawn/);
+  // Phase 7a: strokes never travel in a move: the part and its fold are sealed items, named by id.
+  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: head() }), /sealed/);
+  refuses(() => play(state, "a", { type: "draw", part: 0, item: randomUUID() }), /sealed/, "the fold's strip is sealed too");
+  refuses(() => play(state, "a", { type: "draw", part: 0, item: randomUUID(), strip: foldStrip(head()) }), /sealed/);
+  refuses(() => play(state, "a", { type: "draw", part: 0, item: "https://example.com/head.png", strip: randomUUID() }), /sealed/);
+  // What the drawer's phone checks before sealing: a real drawing, on the page, not too big.
+  const check = (strokes) => checkDrawing(strokes, { height: PANEL, limits: LIMITS });
+  refuses(() => check([]), /draw something first/);
+  refuses(() => check([[0, 0, 10, PANEL + 200]]), /didn’t come through/, "off the bottom of a part");
+  refuses(() => check(Array.from({ length: LIMITS.strokes + 1 }, () => [0, 0, 5, 5])), /too big to post ♡/);
+  refuses(() => check([stroke(Array.from({ length: LIMITS.points + 1 }, (_, i) => [i % 1000, (i * 7) % PANEL]))]), /too big to post ♡/);
+  assert.doesNotThrow(() => check(head()));
+  refuses(() => play(state, "a", named()), /finish the monster first/);
   refuses(() => play(state, "a", { type: "scribble" }), /isn’t a folded monsters move/);
   refuses(() => play(state, "a", undefined), /isn’t a folded monsters move/);
-  const outcome = play(state, "a", { type: "draw", part: 0, strokes: head() });
+  const move = drawn(0);
+  const outcome = play(state, "a", move);
   assert.equal(outcome.done, undefined);
   state = outcome.state;
   assert.equal(state.part, 1);
   assert.equal(rules.turn(state), "b");
-  assert.ok(state.strip.length > 0);
+  assert.equal(state.strip, move.strip);
   assertFolded(state);
+  assert.deepEqual(rules.sealed(move), [move.item, move.strip], "the server checks both are hers");
   // The same head sent twice (a double tap, a slow network) is turned away, not drawn twice.
-  refuses(() => play(state, "a", { type: "draw", part: 0, strokes: head() }), /already drawn/);
-  refuses(() => play(state, "a", { type: "draw", part: 1, strokes: body() }), /drawing the body/);
+  refuses(() => play(state, "a", drawn(0)), /already drawn/);
+  refuses(() => play(state, "a", drawn(1)), /drawing the body/);
 });
 
 test("A whole monster: folded until the legs, then both name it; names show together", () => {
   let state = rules.setup({ first: "b" });
-  state = play(state, "b", { type: "draw", part: 0, strokes: head() }).state;
+  const parts = [drawn(0), drawn(1), drawn(2)];
+  state = play(state, "b", parts[0]).state;
   assertFolded(state);
-  state = play(state, "a", { type: "draw", part: 1, strokes: body() }).state;
+  state = play(state, "a", parts[1]).state;
   assertFolded(state);
   assert.equal(rules.turn(state), "b");
-  assert.ok(state.strip.length > 0, "the body's strip, for the legs");
-  const { state: drawn, done } = play(state, "b", { type: "draw", part: 2, strokes: legs() });
+  assert.equal(state.strip, parts[1].strip, "the body's strip, for the legs");
+  refuses(() => play(state, "b", { ...parts[2], strip: undefined, item: undefined }), /sealed/);
+  const { state: legsDrawn, done } = play(state, "b", parts[2]);
   assert.equal(done, undefined, "not done until it's named");
-  state = drawn;
+  state = legsDrawn;
   assert.equal(state.phase, "name");
   assert.equal(state.strip, null, "no strip needed once it unfolds");
   assert.deepEqual(rules.turn(state).sort(), ["a", "b"]);
-  // Unfolded for both now.
-  for (const seat of ["a", "b"]) assert.deepEqual(view(state, seat).parts, [head(), body(), legs()]);
-  refuses(() => play(state, "b", { type: "draw", part: 3, strokes: legs() }), /give it a name/);
-  refuses(() => play(state, "a", { type: "name", name: "   " }), /give it a name/);
-  refuses(() => play(state, "a", { type: "name" }), /give it a name/);
-  state = play(state, "a", { type: "name", name: "  lady   noodle  " }).state;
+  // Unfolded for both now: the three sealed parts' ids.
+  for (const seat of ["a", "b"]) assert.deepEqual(view(state, seat).parts, parts.map((part) => part.item));
+  refuses(() => play(state, "b", drawn(3)), /give it a name/);
+  refuses(() => play(state, "a", { type: "name", name: "lady noodle" }), /sealed/, "a name travels sealed");
+  refuses(() => play(state, "a", { type: "name" }), /sealed/);
+  const hers = named();
+  state = play(state, "a", hers).state;
   assert.deepEqual(rules.turn(state), ["b"]);
-  assert.equal(view(state, "a").myName, "lady noodle");
+  assert.equal(view(state, "a").myName, hers.item);
   assert.equal(view(state, "b").myName, null);
-  assert.ok(!JSON.stringify(view(state, "b")).includes("noodle"), "her name stays hidden until his is in");
+  assert.ok(!JSON.stringify(view(state, "b")).includes(hers.item), "her name stays hidden until his is in");
   assert.deepEqual(view(state, "b").named, { a: true, b: false });
   // Partner A can change partner A's before partner B names it.
-  state = play(state, "a", { type: "name", name: "lady mochi" }).state;
-  assert.equal(view(state, "a").myName, "lady mochi");
-  const finished = play(state, "b", { type: "name", name: "sir wobbles the third of his name" });
-  assert.deepEqual(finished.done, { won: true, names: { a: "lady mochi", b: "sir wobbles the third of" } }, "cut at 24 characters, tidy at the end");
+  const again = named();
+  state = play(state, "a", again).state;
+  assert.equal(view(state, "a").myName, again.item);
+  const his = named();
+  const finished = play(state, "b", his);
+  assert.deepEqual(finished.done, { won: true, names: { a: again.item, b: his.item } });
   assert.equal(rules.turn(finished.state), null);
   const end = view(finished.state, "a", true);
   assert.deepEqual(end.names, finished.done.names);
@@ -203,38 +216,15 @@ test("A whole monster: folded until the legs, then both name it; names show toge
 test("Ending early: a finished creature still counts (with any names); an unfinished one doesn't", () => {
   let state = rules.setup({ first: "a" });
   assert.deepEqual(rules.end(state, { seat: "a" }), {}, "half a monster neither counts nor breaks a streak");
-  state = play(state, "a", { type: "draw", part: 0, strokes: head() }).state;
-  state = play(state, "b", { type: "draw", part: 1, strokes: body() }).state;
-  state = play(state, "a", { type: "draw", part: 2, strokes: legs() }).state;
-  state = play(state, "b", { type: "name", name: "blob" }).state;
-  assert.deepEqual(rules.end(state, { seat: "a" }), { won: true, names: { a: null, b: "blob" } });
+  state = play(state, "a", drawn(0)).state;
+  state = play(state, "b", drawn(1)).state;
+  state = play(state, "a", drawn(2)).state;
+  const blob = named();
+  state = play(state, "b", blob).state;
+  assert.deepEqual(rules.end(state, { seat: "a" }), { won: true, names: { a: null, b: blob.item } });
 });
 
-test("Notifications: the invite, whose part, the finished monster, the names — never a drawing", () => {
-  const names = { a: "Partner A", b: "Partner B" };
-  const said = (state, by, what = "move", done) => rules.notify({ state, by, to: by === "a" ? "b" : "a", names, what, done });
-  // Partner A starts and draws first: the invite waits for partner A's head.
-  let state = rules.setup({ first: "a", starter: "a" });
-  assert.match(rules.notify({ state, by: "b", to: "a", names, what: "start" }).body, /you draw the head first/);
-  state = play(state, "a", { type: "draw", part: 0, strokes: head() }).state;
-  assert.deepEqual(said(state, "a"), { title: "Partner A wants to draw a folded monster ♡", body: "Partner A drew a head ✂︎ your turn: draw the body, join the lines at the fold" });
-  state = play(state, "b", { type: "draw", part: 1, strokes: body() }).state;
-  assert.deepEqual(said(state, "b"), { title: "Partner B folded the paper ✂︎", body: "your turn: draw the legs, join the lines at the fold ♡" });
-  state = play(state, "a", { type: "draw", part: 2, strokes: legs() }).state;
-  assert.equal(said(state, "a").title, "your monster is finished ✨");
-  state = play(state, "a", { type: "name", name: "puff" }).state;
-  assert.equal(said(state, "a"), undefined, "the first name doesn't buzz them again");
-  const { state: over, done } = play(state, "b", { type: "name", name: "gloop" });
-  assert.match(said(over, "b", "done", done).body, /Partner B calls it “gloop”/);
-  for (const text of [said(over, "b", "done", done)]) assert.ok(!JSON.stringify(text).includes("[["));
-  // Partner B starts but it's partner A's turn to go first: "start" invites partner A; partner A's head is an ordinary turn.
-  let next = rules.setup({ first: "a", starter: "b" });
-  assert.match(rules.notify({ state: next, by: "b", to: "a", names, what: "start" }).body, /you draw the head first/);
-  next = play(next, "a", { type: "draw", part: 0, strokes: head() }).state;
-  assert.equal(said(next, "a").title, "Partner A folded the paper ✂︎");
-});
-
-test("The biggest allowed monster stays under the state's size", () => {
+test("The biggest allowed part folds into a small strip, and the board holds only ids", () => {
   // As much ink as a part may hold: strokes added until the next would be too much.
   const big = [];
   for (let i = 0; ; i += 1) {
@@ -254,15 +244,14 @@ test("The biggest allowed monster stays under the state's size", () => {
     low.push(next);
   }
   for (const part of [big, low]) {
-    let state = rules.setup({ first: "a" });
-    state = play(state, "a", { type: "draw", part: 0, strokes: part }).state;
-    state = play(state, "b", { type: "draw", part: 1, strokes: part }).state;
-    const drawing = JSON.stringify(state).length;
-    assert.ok(drawing < 100_000, `two parts and their strips: ${drawing} characters`);
-    state = play(state, "a", { type: "draw", part: 2, strokes: part }).state;
-    const size = JSON.stringify(state).length;
-    assert.ok(size < 100_000, `unfolded: ${size} characters`);
+    assert.doesNotThrow(() => checkDrawing(part, { height: PANEL, limits: LIMITS }));
+    assert.ok(drawingChars(foldStrip(part)) <= STRIP_CHARS, "the sealed strip stays small");
   }
+  let state = rules.setup({ first: "a" });
+  for (const [part, seat] of [[0, "a"], [1, "b"], [2, "a"]]) state = play(state, seat, drawn(part)).state;
+  state = play(state, "a", named()).state;
+  const size = JSON.stringify(state).length;
+  assert.ok(size < 1_000, `a whole monster on the server: ${size} characters`);
 });
 
 // ---------- through the API ----------
@@ -270,37 +259,50 @@ test("The biggest allowed monster stays under the state's size", () => {
 test("Through the API: a monster drawn, folded, named at the same moment, and in the book", async () => {
   const api = await openApi();
   const GAME = "folded-monsters";
+  const hersOf = async (part) => ({ type: "draw", part, item: await sealedPart(api.db, SEEDED_USERS.a), ...(part < 2 ? { strip: await sealedPart(api.db, SEEDED_USERS.a) } : {}) });
+  const hisOf = async (part) => ({ type: "draw", part, item: await sealedPart(api.db, SEEDED_USERS.b), ...(part < 2 ? { strip: await sealedPart(api.db, SEEDED_USERS.b) } : {}) });
   let match = (await api.json(await api.request(`me/duo/games/${GAME}/start`, { method: "POST", auth: api.him, body: {} }), 201)).match;
   assert.deepEqual(match.view.order, ["b", "a", "b"]);
   const move = (auth, m, status = 200) => api.request(`me/duo/matches/${match.id}/move`, { method: "POST", auth, body: { version: match.version, move: m } }).then((r) => api.json(r, status));
-  const early = await move(api.her, { type: "draw", part: 0, strokes: head() }, 400);
+  const early = await move(api.her, await hersOf(0), 400);
   assert.match(early.message, /drawing the head/);
-  match = await move(api.him, { type: "draw", part: 0, strokes: head() });
+  const plain = await move(api.him, { type: "draw", part: 0, strokes: head() }, 400);
+  assert.match(plain.message, /sealed/);
+  // A part that isn't his own sealed item (hers, or one that doesn't exist) is refused.
+  await move(api.him, { type: "draw", part: 0, item: await sealedPart(api.db, SEEDED_USERS.a), strip: await sealedPart(api.db, SEEDED_USERS.b) }, 409);
+  await move(api.him, { type: "draw", part: 0, item: randomUUID(), strip: await sealedPart(api.db, SEEDED_USERS.b) }, 409);
+  const headMove = await hisOf(0);
+  match = await move(api.him, headMove);
   // Partner A's: only the strip, through the real route too.
   const hers = (await api.json(await api.request(`me/duo/games/${GAME}`, { auth: api.her }))).match;
   assert.equal(hers.view.parts, null);
   assert.equal(hers.yourTurn, true);
-  assert.ok(!JSON.stringify(hers).includes(JSON.stringify(EYES[0])));
+  assert.equal(hers.view.strip, headMove.strip);
+  assert.ok(!JSON.stringify(hers).includes(headMove.item), "the head stays folded away");
   match = hers;
-  match = await move(api.her, { type: "draw", part: 1, strokes: body() });
+  const bodyMove = await hersOf(1);
+  match = await move(api.her, bodyMove);
   // A stale double-send of the body is refused (the paper has moved on), not drawn twice.
-  const again = await move(api.her, { type: "draw", part: 1, strokes: body() }, 400);
+  const again = await move(api.her, bodyMove, 400);
   assert.match(again.message, /already drawn/);
-  match = await move(api.him, { type: "draw", part: 2, strokes: legs() });
+  const legsMove = await hisOf(2);
+  match = await move(api.him, legsMove);
   assert.equal(match.status, "active");
   assert.equal(match.turn, "both");
-  assert.equal(match.view.parts.length, 3);
+  assert.deepEqual(match.view.parts, [headMove.item, bodyMove.item, legsMove.item]);
   // Both name it in the same instant: one finished match, both names kept.
-  const [a, b] = await Promise.all([move(api.her, { type: "name", name: "lady mochi" }), move(api.him, { type: "name", name: "sir wobbles" })]);
+  const herName = await sealedPart(api.db, SEEDED_USERS.a);
+  const hisName = await sealedPart(api.db, SEEDED_USERS.b);
+  const [a, b] = await Promise.all([move(api.her, { type: "name", item: herName }), move(api.him, { type: "name", item: hisName })]);
   assert.ok(a.status === "done" || b.status === "done");
   const final = (await api.json(await api.request(`me/duo/games/${GAME}`, { auth: api.her }))).match;
   assert.equal(final.status, "done");
-  assert.deepEqual(final.view.names, { a: "lady mochi", b: "sir wobbles" });
+  assert.deepEqual(final.view.names, { a: herName, b: hisName });
   assert.equal(final.result.won, true);
   const book = await api.json(await api.request(`me/duo/games/${GAME}/history`, { auth: api.him }));
   assert.equal(book.matches.length, 1);
   assert.equal(book.matches[0].view.parts.length, 3);
-  assert.deepEqual(book.matches[0].view.names, { a: "lady mochi", b: "sir wobbles" });
+  assert.deepEqual(book.matches[0].view.names, { a: herName, b: hisName });
   // The next monster starts with the other one drawing the head.
   const next = (await api.json(await api.request(`me/duo/games/${GAME}/start`, { method: "POST", auth: api.him, body: {} }), 201)).match;
   assert.deepEqual(next.view.order, ["a", "b", "a"]);
@@ -354,5 +356,5 @@ for (const [name, value] of Object.entries(productionBootVars())) if (!process.e
     return data;
   };
   const unlock = (seat) => bearer(seat);
-  return { request, json, her: await unlock("a"), him: await unlock("b") };
+  return { request, json, her: await unlock("a"), him: await unlock("b"), db };
 }

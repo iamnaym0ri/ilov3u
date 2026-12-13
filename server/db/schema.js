@@ -504,6 +504,11 @@ export const duoMatches = pgTable(
     result: jsonb("result"), // { winner: a | b | draw | null, coop, score, scores, ended, line }
     lastBy: text("last_by"), // the seat that made the latest move (or started it)
     nudgedAt: timestamp("nudged_at", { withTimezone: true }),
+    // Phase 7a (MIGRATION-MAP decision 8): a match with no move for 7 days expires (the start or the
+    // latest move + 7 days, moved forward by every move); `reminded_at`: the day-3 "your move" for
+    // this quiet stretch went out (a move clears it).
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
     notified: jsonb("notified").notNull().default({}), // { a, b }: when each last got a push about it
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -513,6 +518,40 @@ export const duoMatches = pgTable(
     index("duo_matches_game_created").on(t.spaceId, t.game, t.createdAt),
     uniqueIndex("duo_matches_one_live").on(t.spaceId, t.game).where(sql`status = 'active'`),
   ],
+);
+
+/**
+ * Each person's progress in a game (phase 7a; replaces the `games-luck:*` and `play:played:*` kv
+ * rows): `data` is what the server keeps for that game: how many were finished, the best (kept per
+ * space only, inside the range shared/games/catalogue.js gives it), the values a reward counts, the
+ * rewards already given, and the game's own state (the luck shelf's charms and fortunes, the
+ * secret words set for this person). `rev` guards every write (compare and swap).
+ */
+export const gameProgress = pgTable(
+  "game_progress",
+  {
+    spaceId: spaceId(),
+    userId: userId("user_id").notNull(),
+    game: text("game").notNull(),
+    data: jsonb("data").notNull().default({}),
+    rev: integer("rev").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.spaceId, t.userId, t.game] })],
+);
+
+/**
+ * How often each game is played, across every space, by week (phase 7a, MIGRATION-MAP decision 7).
+ * App-wide on purpose: no space id, no person, only the game, the week's Monday and a count.
+ */
+export const gameStats = pgTable(
+  "game_stats",
+  {
+    game: text("game").notNull(),
+    week: date("week").notNull(),
+    plays: integer("plays").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.game, t.week] })],
 );
 
 // ---------- The delivery service (ENCRYPTION.md sections 2-4; phase 3c) ----------

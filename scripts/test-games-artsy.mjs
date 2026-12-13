@@ -9,7 +9,7 @@ import { smooth, star } from "../src/world/play/games/artsy/colour-by-number/sha
 import { readdirSync, existsSync } from "node:fs";
 import { FOLDS, PALETTES, SLICE_CHOICES, beadPoints, copyPoint, isBlank, nearestCheckpoint, nextFold, strokeColour, symmetry, tidyPoints, visibleStrokes } from "../src/world/play/games/artsy/kaleidoscope/logic.js";
 import { STORE_PREFIX, readJson, writeJson } from "../src/world/play/games/artsy/_kit/store.js";
-import { ARTSY_REWARDS, countMade, rewardOnce } from "../src/world/play/games/artsy/_kit/rewards.js";
+import { GAMES as CATALOGUE_GAMES, GAME_VALUES } from "../shared/games/catalogue.js";
 import { stickers as CATALOGUE } from "../server/content/stickers.js";
 
 const memory = () => {
@@ -193,12 +193,14 @@ for (const folder of readdirSync(artsyDir)) {
   for (const sticker of (await import(file)).default) GAME_STICKERS.set(sticker.id, { ...sticker, folder });
 }
 
-test("artsy rewards: stickers from partner A's catalogue or a game's own stickers.js, each given once", () => {
+test("artsy rewards: the server's catalogue names them (phase 7a), each with its art somewhere", () => {
   const known = new Set(CATALOGUE.filter((sticker) => !sticker.birthdayOnly).map((sticker) => sticker.id));
-  for (const [game, rewards] of Object.entries(ARTSY_REWARDS))
-    for (const reward of Object.values(rewards)) {
+  const artsy = CATALOGUE_GAMES.filter((game) => ["bouquet", "colour-by-number", "kaleidoscope", "palette-party", "paper-doll"].includes(game.id));
+  assert.equal(artsy.length, 5);
+  for (const game of artsy)
+    for (const reward of game.rewards) {
       assert.match(reward.sticker, /^st-[a-z0-9-]{1,40}$/);
-      assert.ok(known.has(reward.sticker) || GAME_STICKERS.has(reward.sticker), `${game}: ${reward.sticker} has art somewhere`);
+      assert.ok(known.has(reward.sticker) || GAME_STICKERS.has(reward.sticker), `${game.id}: ${reward.sticker} has art somewhere`);
       assert.ok(reward.reason.length <= 80);
     }
   for (const [id, sticker] of GAME_STICKERS) {
@@ -206,15 +208,10 @@ test("artsy rewards: stickers from partner A's catalogue or a game's own sticker
     assert.ok(sticker.name && sticker.line, `${id} has a name and a line`);
     assert.match(sticker.art, /^<(path|g|circle|rect|ellipse)/, `${id} is 64×64 svg markup`);
   }
-  assert.ok(!("sticker-scene" in ARTSY_REWARDS), "the sticker scenes are gone from the shelf");
+  assert.ok(!CATALOGUE_GAMES.some((game) => game.id === "sticker-scene"), "the sticker scenes are gone from the shelf");
   assert.ok(known.has("st-kitten"), "the sticker scene's old reward stays in her catalogue");
-  const store = memory();
-  const got = [];
-  assert.equal(rewardOnce((reward) => got.push(reward), "kaleidoscope", "first", store), true);
-  assert.equal(rewardOnce((reward) => got.push(reward), "kaleidoscope", "first", store), false);
-  assert.equal(rewardOnce((reward) => got.push(reward), "nope", "first", store), false);
-  assert.deepEqual(got, [{ sticker: "st-mirror", reason: "kept a first kaleidoscope" }]);
-  assert.deepEqual([countMade("bouquet", store), countMade("bouquet", store), countMade("kaleidoscope", store)], [1, 2, 1]);
+  // The "every picture" reward counts the game's own pictures.
+  assert.deepEqual([...GAME_VALUES.colourPictures].sort(), PICTURES.map((picture) => picture.id).sort());
 });
 
 // ---------------------------------------------------------------- Mascot's colour club (the app's version)

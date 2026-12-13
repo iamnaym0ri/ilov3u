@@ -83,17 +83,17 @@ try {
   });
 
   await test("Play rewards: both of them earn, into one collection, with no preview-only side", async () => {
-    const reward = { sticker: "st-star", game: "petal-catch", reason: "a hundred petals" };
+    // Phase 7a: a finished game's report; the server picks the sticker (the phone names none).
     for (const [one] of sides) {
-      const earned = await json(await request("me/stickers", { method: "POST", auth: people[one], body: reward }), 201);
-      assert.equal(earned.saved, true, `${one} earns it`);
+      const earned = await json(await request("me/games/cups/finish", { method: "POST", auth: people[one], body: { result: { round: 5 } } }));
+      assert.deepEqual(earned.rewards.map((card) => card.id), ["st-teacup"], `${one} earns it`);
       assert.equal(earned.preview, undefined);
-      const again = await json(await request("me/stickers", { method: "POST", auth: people[one], body: reward }));
-      assert.deepEqual([again.saved, again.already], [false, true], `${one} earns each moment once`);
+      const again = await json(await request("me/games/cups/finish", { method: "POST", auth: people[one], body: { result: { round: 5 } } }));
+      assert.deepEqual(again.rewards, [], `${one} earns each moment once`);
     }
     for (const [one] of sides) {
-      const state = await json(await request("me/play", { auth: people[one] }));
-      assert.equal(state.collected.find((entry) => entry.id === "st-star").count, 2, `${one} sees both of theirs`);
+      const state = await json(await request("me/games", { auth: people[one] }));
+      assert.equal(state.collected.find((entry) => entry.id === "st-teacup").count, 2, `${one} sees both of theirs`);
     }
   });
 
@@ -150,18 +150,15 @@ try {
       // The other's phone can't make a new version of it, nor delete it.
       assert.equal((await json(await request(`items/${letter}`, { method: "PUT", auth: people[other], body: sealed(2) }), 403)).error, "not_author", `${other} can't edit ${one}'s item`);
       assert.equal((await json(await request(`items/${letter}`, { method: "DELETE", auth: people[other] }), 403)).error, "not_author", `${other} can't delete ${one}'s item`);
-      // Nor name it (or the photo) as their own file in any feature, then let go of it.
-      for (const target of [`media:${letter}`, photo]) {
-        // (Chat messages are sealed items since phase 5a, and the shrine, the doodles and the chat's
-        // look since 5b; each claims its own stored files.)
-        const writes = [
-          ["me/games/pastime/slide-photos", "PUT", { photos: [{ url: target }] }],
-          ["me/quizzes", "POST", { clientId: randomUUID(), mode: "me", question: "which?", image: { kind: "upload", url: target, width: 10, height: 10 }, choices: [{ emoji: "🍓", text: "one" }, { emoji: "🍰", text: "two" }], answer: 0 }],
-        ];
-        for (const [route, method, body] of writes) {
-          const answer = await request(route, { method, auth: people[other], body });
-          assert.equal(answer.status, 403, `${route}: refused as not ${other}'s file`);
-        }
+      // Nor name it (or the photo) as their own file in any feature, then let go of it. Phase 7b took
+      // the last two such features off the server (the slide puzzle's photo list and the quizzes'
+      // pictures: both sealed now): their routes answer 404.
+      for (const [route, method, body] of [
+        ["me/games/pastime/slide-photos", "PUT", { photos: [{ url: photo }] }],
+        ["me/quizzes", "POST", { mode: "me", question: "which?", image: { kind: "upload", url: photo } }],
+      ]) {
+        const answer = await request(route, { method, auth: people[other], body });
+        assert.equal(answer.status, 404, `${route}: gone`);
       }
       // Still there, for both of them.
       for (const who of [one, other]) assert.equal((await request(`items/${letter}`, { auth: people[who] })).status, 200);

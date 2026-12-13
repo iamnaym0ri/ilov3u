@@ -8,6 +8,7 @@
 // Secrets: the current round's target (`state.secret.target`) shows only to that round's clue-giver;
 // the guesser sees it in the round's reveal. The rest of the deck (`state.secret.deck`) never shows.
 import { illegal, isSeat, other, randomInt, shuffled } from "./kit.js";
+import { sealedPart } from "./sealed.js";
 
 export const ROUNDS = 6;
 export const IN_SYNC = 12;
@@ -205,6 +206,25 @@ const line = (text) => String(text ?? "").normalize("NFC").replace(/\s+/g, " ").
 /** Letters count as characters the way a person would (an emoji is one). */
 const length = (text) => [...text].length;
 
+/** Why a typed clue can't go ("" when it can); the phone checks it before sealing (phase 7a). */
+export function clueProblem(text) {
+  const clue = line(text);
+  if (!clue) return "write a little clue ♡";
+  if (length(clue) > CLUE_MAX) return `${CLUE_MAX} letters at most ♡`;
+  if (/\p{N}/u.test(clue) && !/\p{L}/u.test(clue)) return "words, not numbers ♡";
+  return "";
+}
+/** Why a card of your own can't go ("" when it can). */
+export function cardProblem(leftText, rightText) {
+  const left = line(leftText);
+  const right = line(rightText);
+  if (!left || !right) return "write both ends ♡";
+  if (length(left) > SIDE_MAX || length(right) > SIDE_MAX) return `${SIDE_MAX} letters at most for each end ♡`;
+  if (plain(left) === plain(right)) return "make the two ends different ♡";
+  return "";
+}
+export const tidyLine = (text) => line(text);
+
 function nextCard(state, rng) {
   const deck = [...state.secret.deck];
   const index = deck.length ? deck.shift() : randomInt(rng, PAIRS.length);
@@ -216,6 +236,9 @@ export default {
   id: "somewhere-between",
   kind: "fun",
   title: "somewhere between",
+  // Phase 7a (decision 11): a clue, and a card of your own, are sealed `play` items the move names;
+  // the server keeps the turns, the target and the score, never the words.
+  sealed: (move) => ((move?.type === "clue" || move?.type === "card") && move.item ? [move.item] : []),
 
   setup({ first, starter, rng }) {
     // Enough cards for six rounds and every change; none repeats within a match.
@@ -262,26 +285,16 @@ export default {
       let card;
       let deck = state.secret.deck;
       if (type === "swap") ({ card, deck } = nextCard(state, rng));
-      else {
-        if (typeof move.left !== "string" || typeof move.right !== "string") illegal("write both ends ♡");
-        const left = line(move.left);
-        const right = line(move.right);
-        if (!left || !right) illegal("write both ends ♡");
-        if (length(left) > SIDE_MAX || length(right) > SIDE_MAX) illegal(`${SIDE_MAX} letters at most for each end ♡`);
-        if (plain(left) === plain(right)) illegal("make the two ends different ♡");
-        card = { left, right, own: seat };
-      }
+      // A card of your own: its two ends are a sealed item (the phone checks them, cardProblem).
+      else card = { own: seat, item: sealedPart(move.item, "your card") };
       return { state: { ...state, card, changes: state.changes + 1, moves: state.moves + 1, last: { by: seat, what: type }, secret: { target: randomTarget(rng), deck } } };
     }
 
     if (type === "clue") {
       if (state.phase !== "clue") illegal("the clue is already sent ♡");
       if (!giving) illegal("it’s their turn to give the clue ♡");
-      const clue = typeof move.text === "string" ? line(move.text) : "";
-      if (!clue) illegal("write a little clue ♡");
-      if (length(clue) > CLUE_MAX) illegal(`${CLUE_MAX} letters at most ♡`);
-      // Numbers alone ("50!", "~50", "50 ♡", "½") would just be the answer; an emoji clue is fine.
-      if (/\p{N}/u.test(clue) && !/\p{L}/u.test(clue)) illegal("words, not numbers ♡");
+      // The clue is a sealed item (the phone checks it first, clueProblem); the server keeps its id.
+      const clue = sealedPart(move.item, "your clue");
       return { state: { ...state, clue, phase: "guess", clueAt: now, moves: state.moves + 1, last: { by: seat, what: "clue" } } };
     }
 
@@ -318,23 +331,4 @@ export default {
   },
 
   end: (state) => ({ score: state.score, of: MAX_POINTS }),
-
-  /**
-   * The words on the other phone's notification; null when this move needn't buzz them. A clue
-   * always goes (it's their turn). A new card, or a guess (the guesser writes the next clue at
-   * once), stays quiet, except as the opening move, which carries the invite.
-   */
-  notify({ state, by, to, names, what, done }) {
-    const who = names?.[by] ?? "they";
-    const invite = `${who} wants to play somewhere between ♡`;
-    if (what === "start") return { title: invite, body: state.giver === to ? "you give the first clue ♡" : `${who} is thinking of a clue…` };
-    if (what === "done") return { title: "somewhere between", body: done?.won ? `${done.score} of ${MAX_POINTS} together, so in sync ♡` : `${done?.score ?? 0} of ${MAX_POINTS} together ♡ again?` };
-    const last = state.last;
-    if (!last || last.by !== by) return null;
-    const opening = state.moves === 1 && by === state.starter;
-    const card = `${state.card.left} ↔ ${state.card.right}`;
-    if (last.what === "clue") return opening ? { title: invite, body: `a clue for you: “${state.clue}” · ${card}` } : { title: `a clue from ${who} ♡`, body: `“${state.clue}” · ${card}` };
-    // Swapping the card stays quiet: the clue itself is the news.
-    return null;
-  },
 };

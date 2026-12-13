@@ -18,8 +18,9 @@ const ALLOWED = [
   { path: "shared/checkin.js", why: "the check-in's copy in the form of address the person picked for themselves" },
   { path: "shared/duo/meet-in-the-middle.js", why: "a word game's spelling rules (words that only look plural), not copy" },
   { path: "shared/duo/_words/", why: "word game dictionaries" },
-  { path: "src/world/play/games/brain/secret-word/dictionary.js", why: "the word game's guess dictionary: every five-letter word" },
   { path: "src/shared/WorldPrimitives.jsx", inside: "Credits", why: "credits name other people's work the way they credit it" },
+  { path: "src/lib/account.js", why: "the Us tab's form-of-address presets (us-profile v2), which a person picks for themselves, beside their own words" },
+  { path: "src/world/me/us/UsLab.jsx", why: "the Us mock's two sample halves (development-only lab), each with the address they picked" },
 ];
 const allowed = (file, inside) =>
   ALLOWED.some((entry) => (entry.path.endsWith("/") ? file.startsWith(entry.path) : file === entry.path) && (!entry.inside || inside.includes(entry.inside)));

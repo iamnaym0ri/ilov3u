@@ -1,13 +1,19 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api.js";
 import { useStats } from "../../lib/days.js";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 import { coreAvailable } from "../../lib/core.js";
 import { SIGNALS } from "../../../shared/taps.js";
+import { phoneZone } from "../../../shared/timeZone.js";
+import { gameTotals } from "../play/together/gameTotals.js";
 import { Group, Note, Screen } from "./parts.jsx";
 
 // Our stats (phase 5c; MIGRATION-MAP section 7): counts only, worked out on this phone from the
 // space's sealed items (ilov3u-core stats.rs), never by the server. "This week" runs Monday to
-// Sunday on this phone's calendar. Free for everyone; games and wins come with the games (phase 7).
+// Sunday on this phone's calendar. Free for everyone. Games and wins (phase 7) are counted here
+// too, from each finished match's outcome (play/together/gameTotals.js): the server keeps the
+// boards, not the totals.
 
 const ROWS = [
   ["messages", "messages", "message"],
@@ -58,9 +64,47 @@ function BySignal({ counts }) {
   );
 }
 
+/** Every finished match's outcome, for the games group (counted by gameTotals on this phone). */
+function useGameResults() {
+  return useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: 60_000, refetchOnWindowFocus: true });
+}
+
+function Games({ results, weekStart, span }) {
+  if (!results) return <Note>counting…</Note>;
+  const totals = gameTotals(results.results, results.me, { weekStart, zone: phoneZone() })[span];
+  if (!totals.played) return <Note>{span === "thisWeek" ? "no games finished yet this week ♡" : "no games finished yet ♡ play one together?"}</Note>;
+  return (
+    <dl className="me-stats__us">
+      <div>
+        <dt>games finished</dt>
+        <dd>{number(totals.played)}</dd>
+      </div>
+      <div>
+        <dt>you won</dt>
+        <dd>{number(totals.mine)}</dd>
+      </div>
+      <div>
+        <dt>they won</dt>
+        <dd>{number(totals.theirs)}</dd>
+      </div>
+      {totals.draws ? (
+        <div>
+          <dt>draws</dt>
+          <dd>{number(totals.draws)}</dd>
+        </div>
+      ) : null}
+      <div>
+        <dt>won together</dt>
+        <dd>{number(totals.together)}</dd>
+      </div>
+    </dl>
+  );
+}
+
 export default function StatsScreen() {
   const [span, setSpan] = useState("thisWeek");
   const stats = useStats();
+  const games = useGameResults();
   useLiveOrPoll();
   const data = stats.data;
   const counts = data?.[span];
@@ -95,8 +139,8 @@ export default function StatsScreen() {
               </div>
             </dl>
           </Group>
-          <Group title="games">
-            <Note>games played and who won arrive with the games ♡</Note>
+          <Group title={span === "thisWeek" ? "games since monday" : "games"}>
+            <Games results={games.data} weekStart={data.weekStart} span={span} />
           </Group>
         </>
       )}

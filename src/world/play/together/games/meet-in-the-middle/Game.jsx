@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MAX_ROUNDS, REVEAL_MS, WORD_MAX, tidyWord, wordProblem } from "../../../../../../shared/duo/meet-in-the-middle.js";
+import { MAX_ROUNDS, REVEAL_MS, WORD_MAX, tidyWord, wordForms, wordProblem } from "../../../../../../shared/duo/meet-in-the-middle.js";
+import { openKey, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
+import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { Mark } from "../../DuoStage.jsx";
@@ -142,7 +144,39 @@ function Reveal({ pair, me, them, names, revealAt, onDone, round, onLanded }) {
   );
 }
 
-export default function Game({ duo }) {
+/**
+ * The board with its sealed words opened (phase 7a): each shown round's two words, and your own
+ * pick this round. The server holds only their ids and tags.
+ */
+function useOpened(duo) {
+  const view = duo.view;
+  const chain = view?.chain ?? [];
+  const body = useSealedParts([view?.mine?.word?.item, ...chain.flatMap((pair) => [pair.a?.item, pair.b?.item])]);
+  if (!view) return duo;
+  const wordOf = (pick) => (pick?.item ? (textOf(body(pick.item)) ?? "…") : (pick ?? null));
+  return {
+    ...duo,
+    view: {
+      ...view,
+      chain: chain.map((pair) => ({ ...pair, a: wordOf(pair.a), b: wordOf(pair.b) })),
+      mine: view.mine ? { ...view.mine, word: wordOf(view.mine.word) } : view.mine,
+    },
+  };
+}
+
+/** A word as a pick: sealed, with its tags under the match's key (opened from `view.key`). */
+async function sealPick(view, word) {
+  const key = await openKey(view.key);
+  if (!key) return null;
+  const forms = wordForms(word);
+  const [tag, ...formTags] = await tagsOf(key, [forms.key, ...forms.forms.slice(0, 6)]);
+  const item = await sealPart("meet-in-the-middle", "word", { text: word });
+  rememberPart(item, { game: "meet-in-the-middle", part: "word", text: word });
+  return { item, tag, forms: formTags, plural: forms.plural };
+}
+
+export default function Game({ duo: sealed }) {
+  const duo = useOpened(sealed);
   const { view, me, them, names } = duo;
   const matchId = duo.match.id;
   const chain = view.chain;
@@ -199,7 +233,7 @@ export default function Game({ duo }) {
 
   const problem = useMemo(() => {
     const word = tidyWord(text);
-    return word ? wordProblem(word, chain) : "";
+    return word ? wordProblem(word, chain.flatMap((pair) => [pair.a, pair.b])) : "";
   }, [text, chain]);
   const send = async (event) => {
     event.preventDefault();
@@ -210,7 +244,12 @@ export default function Game({ duo }) {
       haptic("warning");
       return;
     }
-    const next = await duo.move({ type: "pick", round: view.round, word });
+    const pick = await sealPick(view, word).catch(() => null);
+    if (!pick) {
+      duo.showError("that word didn’t go, try again? ♡");
+      return;
+    }
+    const next = await duo.move({ type: "pick", round: view.round, ...pick });
     if (next) {
       setText("");
       haptic("light");

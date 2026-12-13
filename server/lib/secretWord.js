@@ -1,30 +1,25 @@
+// The secret word, refereed from tags (phase 7a; shared/games/secretWord.js has the scheme): each
+// person's partner sets their words, a day each, and the server keeps only each word's tags and the
+// id of its sealed key, in the guesser's own game_progress row (game "secret-word"; it was the kv
+// rows `games.secret-word.*`, and a built-in tin whose word went to the phone in plain). A guess
+// arrives as tags, and the server answers with its colours; it never holds a letter, and the
+// guesser's phone never gets the answer's tags. A day nobody set a word for has no puzzle.
+//
+// Phase 7b (the redesign): a word is 4 to 7 letters (its tags say how many); a guess is answered with
+// its plant, `{ blooms, seeds, bee }` (shared/games/secretWord.js `plant`), and that is all a play
+// keeps: no colours per place. Tries: the length + 4.
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { schema } from "../db/client.js";
+import { isClassList, isTagList, pinnedBy, plant, solvedRow, triesFor } from "../../shared/games/secretWord.js";
+import { gameEntry } from "../../shared/games/catalogue.js";
+import { giveStickers, readProgress, updateProgress } from "./games.js";
 import { localDay } from "./time.js";
-import {
-  MAX_TRIES,
-  NOTE_MAX,
-  addDays,
-  isDay,
-  isFiveLetters,
-  normalizeWord,
-  solvedStreak,
-  tinWord,
-  wordStatus,
-} from "../../src/world/play/games/brain/secret-word/words.js";
 
-// The secret word (brain-power shelf): one five-letter word a day. Each person has their own queue,
-// filled by their partner with dates from their own phone; a day without one takes a word from the
-// built-in tin. Each person's guesses are kept so a game resumes on another device, and the partner
-// who picks their words can see how they did. Stored in `kv`.
-
-// The words picked for one person (`player`, a user id).
-const QUEUE = (player) => `games.secret-word.queue:${player}`;
-const PLAYS = "games.secret-word.plays";
+export const GAME = "secret-word";
 const KEEP_PLAYS_DAYS = 400;
 const KEEP_PAST_WORDS_DAYS = 60;
 const MAX_QUEUE = 400;
+const ITEM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class SecretWordError extends Error {
   constructor(code, message, status = 400) {
@@ -34,172 +29,157 @@ export class SecretWordError extends Error {
   }
 }
 
-async function readKv(db, key, fallback) {
-  const [row] = await db.select().from(schema.kv).where(eq(schema.kv.key, key));
-  return row?.value ?? fallback;
-}
-async function writeKv(db, key, value) {
-  await db
-    .insert(schema.kv)
-    .values({ key, value })
-    .onConflictDoUpdate({ target: schema.kv.key, set: { value, updatedAt: new Date() } });
-}
-
+const isDay = (day) => typeof day === "string" && DAY.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
+export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const byDay = (a, b) => a.day.localeCompare(b.day);
-export async function listQueue(db, player) {
-  return [...(await readKv(db, QUEUE(player), []))].sort(byDay);
+
+/** A guesser's row: { queue: [{ id, day, key, pos, has, setAt }], plays: { day: { rows: [{ blooms, seeds, bee }], solved, at } } }. */
+async function readWords(db, player) {
+  const { data } = await readProgress(db, player, GAME);
+  return { queue: Array.isArray(data.queue) ? data.queue : [], plays: data.plays && typeof data.plays === "object" ? data.plays : {} };
+}
+function tidy(data, today) {
+  const oldestWord = addDays(today, -KEEP_PAST_WORDS_DAYS);
+  const oldestPlay = addDays(today, -KEEP_PLAYS_DAYS);
+  const plays = Object.fromEntries(Object.entries(data.plays ?? {}).filter(([day]) => day >= oldestPlay));
+  return { ...data, queue: (data.queue ?? []).filter((item) => item.day >= oldestWord).sort(byDay), plays };
 }
 
+/** Days solved in a row, ending today (or yesterday, if today isn't solved yet). */
+export function solvedStreak(plays, today) {
+  let day = plays[today]?.solved ? today : addDays(today, -1);
+  let streak = 0;
+  while (plays[day]?.solved) {
+    streak += 1;
+    day = addDays(day, -1);
+  }
+  return streak;
+}
+
+// `guesses`: the id of the guesser's sealed list of their guesses (a `play` item, part "guesses"), so
+// another of their phones shows the letters too; the server holds only the plants.
+const lengthOf = (entry) => entry.pos.length;
+const playView = (play, length) =>
+  play ? { rows: play.rows, tries: play.rows.length, solved: Boolean(play.solved), done: Boolean(play.solved) || play.rows.length >= triesFor(length), pinned: pinnedBy(play.rows), guesses: play.guesses ?? null } : null;
+
 /**
- * The puzzle for a day in a person's `queue` (listQueue): the word their partner picked for it
- * (`by: "picked"`), otherwise the tin's.
+ * What the guesser's phone gets for today: the sealed key's id (to make its guesses' tags), never
+ * the answer's tags; their colours so far; their streak.
  */
-export async function puzzleFor(db, day, queue) {
+export async function todayFor(db, me, { now = new Date() } = {}) {
+  const day = localDay(now, me.tz);
+  const { queue, plays } = await readWords(db, me.userId);
   const entry = queue.find((item) => item.day === day);
-  return entry
-    ? { day, word: entry.word, by: "picked", note: entry.note || null }
-    : { day, word: tinWord(day), by: "tin", note: null };
+  return {
+    day,
+    maxTries: entry ? triesFor(lengthOf(entry)) : null,
+    puzzle: entry ? { id: entry.id, key: entry.key, length: lengthOf(entry), by: "partner" } : null,
+    play: entry ? playView(plays[day]?.id === entry.id ? plays[day] : null, lengthOf(entry)) : null,
+    streak: solvedStreak(plays, day),
+    waiting: queue.filter((item) => item.day > day).length,
+  };
 }
 
-// Plays are kept by user id.
-const resultsOf = (plays, userId) => plays[userId] ?? {};
-
-/** What the game needs today: the word, who picked it, and this person's saved guesses. */
-export async function todayFor(db, person, { now = new Date(), tz } = {}) {
-  const day = localDay(now, tz);
-  const [queue, plays] = await Promise.all([listQueue(db, person), readKv(db, PLAYS, {})]);
-  const puzzle = await puzzleFor(db, day, queue);
-  const mine = resultsOf(plays, person);
-  const play = mine[day]?.word === puzzle.word ? publicPlay(mine[day]) : null;
-  return { ...puzzle, play, streak: solvedStreak(mine, day) };
-}
-
-const publicPlay = (play) => ({ guesses: play.guesses, status: play.status, at: play.at });
-
-/**
- * Saves this person's guesses for a day (today, or yesterday for a game finished just after
- * midnight). The server scores them itself, and a finished game stays finished.
- */
-export async function savePlay(db, person, { day, guesses }, { now = new Date(), tz } = {}) {
-  const today = localDay(now, tz);
-  if (!isDay(day) || (day !== today && day !== addDays(today, -1)))
-    throw new SecretWordError("old_day", "That day’s word has gone back in the tin.");
-  const words = (Array.isArray(guesses) ? guesses : []).map(normalizeWord);
-  if (!words.length || words.length > MAX_TRIES || !words.every(isFiveLetters))
-    throw new SecretWordError("bad_guesses", "Those guesses couldn’t be saved.");
-  const { word } = await puzzleFor(db, day, await listQueue(db, person));
-  const solvedAt = words.indexOf(word);
-  if (solvedAt !== -1 && solvedAt !== words.length - 1)
-    throw new SecretWordError("bad_guesses", "Those guesses couldn’t be saved.");
-
-  const plays = await readKv(db, PLAYS, {});
-  const mine = { ...resultsOf(plays, person) };
-  const saved = mine[day]?.word === word ? mine[day] : null;
-  if (saved && saved.status !== "playing") return publicPlay(saved);
-  if (saved && (words.length < saved.guesses.length || saved.guesses.some((g, i) => g !== words[i])))
-    return publicPlay(saved); // an older copy of the game arrived late: keep the longer one
-  mine[day] = { word, guesses: words, status: wordStatus(words, word), at: now.toISOString() };
-  const oldest = addDays(today, -KEEP_PLAYS_DAYS);
-  for (const key of Object.keys(mine)) if (key < oldest) delete mine[key];
-  await writeKv(db, PLAYS, { ...plays, [person]: mine });
-  return publicPlay(mine[day]);
-}
-
-function cleanEntry({ word, day, note }) {
-  const clean = {};
-  if (word !== undefined) {
-    clean.word = normalizeWord(word);
-    if (!isFiveLetters(clean.word)) throw new SecretWordError("bad_word", "A secret word is five letters, a to z.");
+/** A guess, as tags: its plant, and the stickers a solve earns. */
+export async function guessWord(db, me, input, { now = new Date() } = {}) {
+  const today = localDay(now, me.tz);
+  if (input?.day !== today) throw new SecretWordError("old_day", "That day’s word has gone ♡ have a look at today’s");
+  const length = Array.isArray(input?.pos) ? input.pos.length : 0;
+  if (!isTagList(input?.pos, length) || !isTagList(input?.has, length) || !isClassList(input?.cls, length)) throw new SecretWordError("bad_guess", "That guess didn’t come through sealed, try again?");
+  if (input.guesses !== undefined && (typeof input.guesses !== "string" || !ITEM_ID.test(input.guesses))) throw new SecretWordError("bad_guess", "That guess didn’t come through sealed, try again?");
+  const outcome = await updateProgress(db, me.userId, GAME, (raw) => {
+    const data = tidy({ queue: raw.queue ?? [], plays: raw.plays ?? {} }, today);
+    const entry = data.queue.find((item) => item.day === today);
+    if (!entry) throw new SecretWordError("no_word", "Nobody set a word for today yet ♡", 404);
+    const play = data.plays[today]?.id === entry.id ? data.plays[today] : { id: entry.id, rows: [], solved: false };
+    if (play.solved || play.rows.length >= triesFor(lengthOf(entry))) throw new SecretWordError("done", "Today’s word is done ♡", 409);
+    if (length !== lengthOf(entry)) throw new SecretWordError("bad_length", `Today’s word has ${lengthOf(entry)} letters ♡`);
+    const row = plant({ pos: entry.pos, has: entry.has }, { pos: input.pos, has: input.has, cls: input.cls }, pinnedBy(play.rows));
+    const solved = solvedRow(row, length);
+    const next = { ...play, rows: [...play.rows, row], solved, at: now.toISOString(), ...(input.guesses ? { guesses: input.guesses.toLowerCase() } : {}) };
+    data.plays = { ...data.plays, [today]: next };
+    return { data, result: { row, play: next, length, streak: solvedStreak(data.plays, today) } };
+  });
+  let rewards = [];
+  if (outcome.play.solved) {
+    const by = Object.fromEntries(gameEntry(GAME).rewards.map((reward) => [reward.id, reward]));
+    const granted = [by.first, ...(outcome.play.rows.length <= 3 ? [by.two] : []), ...(outcome.streak >= 7 ? [by.week] : [])];
+    rewards = await giveStickers(db, me, GAME, granted, { now });
   }
-  if (day !== undefined) {
-    if (!isDay(day)) throw new SecretWordError("bad_day", "Pick a day for this word.");
-    clean.day = day;
+  return { row: outcome.row, play: playView(outcome.play, outcome.length), streak: outcome.streak, rewards };
+}
+
+function cleanEntry(input) {
+  const out = {};
+  if (input.day !== undefined) {
+    if (!isDay(input.day)) throw new SecretWordError("bad_day", "Pick a day for this word.");
+    out.day = input.day;
   }
-  if (note !== undefined) {
-    clean.note = String(note ?? "").trim();
-    if (clean.note.length > NOTE_MAX) throw new SecretWordError("bad_note", `A note can be up to ${NOTE_MAX} characters.`);
+  if (input.key !== undefined || input.pos !== undefined || input.has !== undefined) {
+    const length = Array.isArray(input.pos) ? input.pos.length : 0;
+    if (typeof input.key !== "string" || !ITEM_ID.test(input.key) || !isTagList(input.pos, length) || !isTagList(input.has, length)) throw new SecretWordError("bad_word", "That word didn’t come through sealed, try again?");
+    Object.assign(out, { key: input.key.toLowerCase(), pos: input.pos, has: input.has });
   }
-  return clean;
+  return out;
 }
 
-/** The first day from tomorrow that has no word yet. */
-export function nextFreeDay(queue, today) {
-  const taken = new Set(queue.map((item) => item.day));
-  let day = addDays(today, 1);
-  while (taken.has(day)) day = addDays(day, 1);
-  return day;
-}
-
-async function saveQueue(db, player, queue, today) {
-  const oldest = addDays(today, -KEEP_PAST_WORDS_DAYS);
-  await writeKv(db, QUEUE(player), queue.filter((item) => item.day >= oldest).sort(byDay));
-}
-
-/** Picks a word for `player` (the picker's partner), on their day. */
+/** Sets a word for `player` (the setter's partner) on a day: its key's id and its tags. */
 export async function addWord(db, player, input, { now = new Date(), tz } = {}) {
   const today = localDay(now, tz);
-  const queue = await listQueue(db, player);
-  if (queue.filter((item) => item.day >= today).length >= MAX_QUEUE)
-    throw new SecretWordError("full", "That’s a lot of words already. Use some up first ♡");
-  const clean = cleanEntry({ note: "", ...input });
-  if (!clean.word) throw new SecretWordError("bad_word", "A secret word is five letters, a to z.");
-  clean.day ??= nextFreeDay(queue, today);
-  if (clean.day < today) throw new SecretWordError("past_day", "That day has already been.");
-  if (queue.some((item) => item.day === clean.day))
-    throw new SecretWordError("day_taken", "That day already has a word. Change that one instead.", 409);
-  const entry = { id: randomUUID(), ...clean, addedAt: now.toISOString() };
-  await saveQueue(db, player, [...queue, entry], today);
-  return entry;
+  const clean = cleanEntry(input ?? {});
+  if (!clean.key) throw new SecretWordError("bad_word", "That word didn’t come through sealed, try again?");
+  if (!clean.day || clean.day < today) throw new SecretWordError("bad_day", "Pick today or a day ahead.");
+  return updateProgress(db, player, GAME, (raw) => {
+    const data = tidy({ queue: raw.queue ?? [], plays: raw.plays ?? {} }, today);
+    if (data.queue.length >= MAX_QUEUE) throw new SecretWordError("full", "That’s a lot of words already. Use some up first ♡");
+    if (data.queue.some((item) => item.day === clean.day)) throw new SecretWordError("day_taken", "That day already has a word. Change that one instead.", 409);
+    if (clean.day === today && data.plays[today]?.rows?.length) throw new SecretWordError("day_taken", "They’ve started today’s already ♡", 409);
+    const entry = { id: randomUUID(), ...clean, setAt: now.toISOString() };
+    data.queue = [...data.queue, entry].sort(byDay);
+    return { data, result: { id: entry.id, day: entry.day, key: entry.key } };
+  });
 }
 
-export async function editWord(db, player, id, change, { now = new Date(), tz } = {}) {
+/** Moves a word to another day, or replaces it (a new key and tags), before its day. */
+export async function editWord(db, player, id, input, { now = new Date(), tz } = {}) {
   const today = localDay(now, tz);
-  const queue = await listQueue(db, player);
-  const index = queue.findIndex((item) => item.id === id);
-  if (index === -1) throw new SecretWordError("not_found", "That word isn’t in the queue any more.", 404);
-  const clean = cleanEntry(change);
-  const next = { ...queue[index], ...clean };
-  if (queue[index].day < today) throw new SecretWordError("past_day", "That day has already been.");
-  if (next.day < today) throw new SecretWordError("past_day", "That day has already been.");
-  if (queue.some((item, i) => i !== index && item.day === next.day))
-    throw new SecretWordError("day_taken", "That day already has a word. Change that one instead.", 409);
-  const updated = queue.map((item, i) => (i === index ? next : item));
-  await saveQueue(db, player, updated, today);
-  return next;
+  const clean = cleanEntry(input ?? {});
+  return updateProgress(db, player, GAME, (raw) => {
+    const data = tidy({ queue: raw.queue ?? [], plays: raw.plays ?? {} }, today);
+    const index = data.queue.findIndex((item) => item.id === id);
+    if (index === -1) throw new SecretWordError("not_found", "That word isn’t in the queue any more.", 404);
+    const before = data.queue[index];
+    if (before.day < today || (before.day === today && data.plays[today]?.rows?.length)) throw new SecretWordError("started", "That one’s been played already ♡", 409);
+    const after = { ...before, ...clean };
+    if (after.day < today) throw new SecretWordError("bad_day", "Pick today or a day ahead.");
+    if (data.queue.some((item, i) => i !== index && item.day === after.day)) throw new SecretWordError("day_taken", "That day already has a word. Change that one instead.", 409);
+    data.queue = data.queue.map((item, i) => (i === index ? after : item)).sort(byDay);
+    return { data, result: { id: after.id, day: after.day, key: after.key } };
+  });
 }
 
 export async function deleteWord(db, player, id, { now = new Date(), tz } = {}) {
-  const queue = await listQueue(db, player);
-  if (!queue.some((item) => item.id === id)) throw new SecretWordError("not_found", "That word isn’t in the queue any more.", 404);
-  await saveQueue(db, player, queue.filter((item) => item.id !== id), localDay(now, tz));
-  return true;
+  const today = localDay(now, tz);
+  return updateProgress(db, player, GAME, (raw) => {
+    const data = tidy({ queue: raw.queue ?? [], plays: raw.plays ?? {} }, today);
+    if (!data.queue.some((item) => item.id === id)) throw new SecretWordError("not_found", "That word isn’t in the queue any more.", 404);
+    data.queue = data.queue.filter((item) => item.id !== id);
+    return { data, result: { deleted: true } };
+  });
 }
 
 /**
- * The picker's view of `player`'s queue ({ userId, tz }: their partner): what's queued, what the
- * tin will give on empty days, and how the player did lately.
+ * The setter's view of their partner's words: each set day (its id and key: the setter's phone
+ * remembers its own words, the server has none), and how the partner did lately (plants only).
  */
-export async function pickerView(db, player, { now = new Date(), past = 10, ahead = 7 } = {}) {
-  const today = localDay(now, player?.tz);
-  const [queue, plays] = await Promise.all([player?.userId ? listQueue(db, player.userId) : [], readKv(db, PLAYS, {})]);
-  const theirs = player?.userId ? resultsOf(plays, player.userId) : {};
-  const summary = (play, word) =>
-    play && play.word === word ? { status: play.status, tries: play.guesses.length } : null;
+export async function pickerView(db, player, { now = new Date(), tz, past = 10 } = {}) {
+  const today = localDay(now, tz);
+  const { queue, plays } = await readWords(db, player);
   const recent = [];
-  for (let n = 0; n <= past; n++) {
-    const day = addDays(today, -n);
-    const puzzle = await puzzleFor(db, day, queue);
-    recent.push({ day, word: puzzle.word, by: puzzle.by, theirs: summary(theirs[day], puzzle.word) });
+  for (let n = 0, day = today; n < past; n += 1, day = addDays(day, -1)) {
+    const entry = queue.find((item) => item.day === day);
+    const play = entry && plays[day]?.id === entry.id ? playView(plays[day], lengthOf(entry)) : null;
+    recent.push({ day, set: Boolean(entry), id: entry?.id ?? null, theirs: play });
   }
-  const tin = [];
-  for (let n = 0, day = today; tin.length < ahead && n < 60; n++, day = addDays(day, 1))
-    if (!queue.some((item) => item.day === day)) tin.push({ day, word: tinWord(day) });
-  return {
-    today,
-    nextFreeDay: nextFreeDay(queue, today),
-    upcoming: queue.filter((item) => item.day >= today),
-    recent,
-    tin,
-    theirStreak: solvedStreak(theirs, today),
-  };
+  return { today, queue: queue.filter((item) => item.day >= today).map((item) => ({ id: item.id, day: item.day, key: item.key })), recent };
 }

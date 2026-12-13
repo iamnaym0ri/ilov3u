@@ -141,3 +141,16 @@ export function signalWordsTable() {
   }
   return table;
 }
+
+// ---------- The hourly cap (the source app's, ported; lists/68) ----------
+// The source app's server counted a person's signals in the last hour. ilov3u's server can't (a signal is
+// sealed like every other message), so the sending phone counts its own from the loaded chat.
+export const SIGNALS_PER_HOUR = 30;
+export const SIGNAL_CAP_WORDS = "that’s a lot of love for one hour ♡ try again in a bit.";
+const HOUR = 60 * 60 * 1000;
+/** How many signals `me` sent in the hour before `now` (failed ones never went, so they don't count). */
+export function signalsThisHour(messages = [], me, now = Date.now()) {
+  return messages.filter((m) => m.kind === "tap" && m.sender === me && !m.failed && now - Date.parse(m.createdAt) < HOUR).length;
+}
+/** Whether one more signal from `me` fits in the hour. */
+export const canSignal = (messages, me, now = Date.now()) => signalsThisHour(messages, me, now) < SIGNALS_PER_HOUR;

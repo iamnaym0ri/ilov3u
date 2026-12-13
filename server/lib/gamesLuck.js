@@ -1,15 +1,17 @@
-import { and, eq, sql } from "drizzle-orm";
-import { schema } from "../db/client.js";
 import { addToStickerBook, readStickerBook } from "./stickerBook.js";
+import { gameEntry } from "../../shared/games/catalogue.js";
+import { giveStickers, readProgress, updateProgress } from "./games.js";
 import { stickers as drawerStickers } from "../content/stickers.js";
 import {
   CHARMS, CHARM_RARITIES, FORTUNES, FORTUNE_LEVELS, LUCKY_COLOURS, LUCKY_THINGS, LUCK_STICKERS, charmById, fortuneById,
 } from "../content/luck.js";
 
 // The luck shelf's per-person state: the capsule machine's
-// daily turns and charm book, the daily fortune slip and its keepsakes, best streaks, and the
-// golden lantern's spare capsule coin. One kv row per person (`games-luck:<user id>`), updated with a
-// revision check so two quick taps, or two devices at once, can never double-dip.
+// daily turns and charm book, the daily fortune slip and its keepsakes, and the golden lantern's
+// spare capsule coin. One game_progress row per person (game "luck"; phase 7a, it was the kv row
+// `games-luck:<user id>`), updated with a revision check so two quick taps, or two devices at once,
+// can never double-dip. The cups' and cards' best streaks are those games' own progress rows, kept
+// from their finished games inside the catalogue's range (shared/games/catalogue.js).
 
 export const CAPSULE_TURNS_PER_DAY = 3;
 export const CAPSULE_STICKER_CHANCE = 0.2; // per turn, and never more than one sticker capsule a day
@@ -26,14 +28,14 @@ export const STICKER_POOL = [
 ];
 const stickerById = (id) => STICKER_POOL.find((sticker) => sticker.id === id) ?? null;
 
-const keyFor = (userId) => `games-luck:${userId}`;
+/** The luck shelf's own game_progress row (not a game of its own: the shelf's shared state). */
+export const LUCK_ROW = "luck";
 
 export function blankLuck() {
   return {
     rev: 0,
     capsule: { day: null, used: 0, bonus: 0, stickerDay: null, pulls: [], charms: {}, stickers: [] },
     fortune: { history: [] },
-    best: { cups: 0, cards: 0 },
     lanterns: { coinDay: null, coins: 0 },
   };
 }
@@ -46,37 +48,30 @@ export function normaliseLuck(value) {
     rev: Number.isInteger(v.rev) ? v.rev : 0,
     capsule: { ...blank.capsule, ...v.capsule },
     fortune: { ...blank.fortune, ...v.fortune },
-    best: { ...blank.best, ...v.best },
     lanterns: { ...blank.lanterns, ...v.lanterns },
   };
 }
 
 export async function readLuck(db, userId) {
-  const [row] = await db.select().from(schema.kv).where(eq(schema.kv.key, keyFor(userId)));
-  return { state: normaliseLuck(row?.value), exists: Boolean(row) };
+  const row = await readProgress(db, userId, LUCK_ROW);
+  return { state: normaliseLuck(row.data), exists: row.exists };
 }
 
 /**
- * Applies `change(state)` → `{ state?, result }` with a revision check, retrying when another
- * request saved first. Returning no `state` means nothing changed (nothing is written).
+ * Applies `change(state)` → `{ state?, result }` with a revision check (lib/games.js), retrying
+ * when another request saved first. Returning no `state` means nothing changed (nothing is written).
  */
 export async function updateLuck(db, userId, change) {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const current = await readLuck(db, userId);
-    const { state, result } = await change(structuredClone(current.state));
-    if (!state) return result;
-    const next = { ...state, rev: current.state.rev + 1 };
-    const key = keyFor(userId);
-    const [row] = current.exists
-      ? await db
-          .update(schema.kv)
-          .set({ value: next, updatedAt: new Date() })
-          .where(and(eq(schema.kv.key, key), sql`coalesce((${schema.kv.value}->>'rev')::int, 0) = ${current.state.rev}`))
-          .returning()
-      : await db.insert(schema.kv).values({ key, value: next }).onConflictDoNothing().returning();
-    if (row) return result;
-  }
-  throw Object.assign(new Error("Two taps landed at once. Try again."), { status: 409 });
+  return updateProgress(db, userId, LUCK_ROW, async (data) => {
+    const { state, result } = await change(normaliseLuck(data));
+    return state ? { data: state, result } : { result };
+  });
+}
+
+/** The cups' and cards' best streaks, from their own progress rows. */
+export async function luckBests(db, userId) {
+  const [cups, cards] = await Promise.all(STREAK_GAMES.map((game) => readProgress(db, userId, game)));
+  return { cups: cups.data.best ?? 0, cards: cards.data.best ?? 0 };
 }
 
 /** The capsule counters for `day`: yesterday's turns and spare coins don't carry over. */
@@ -141,7 +136,7 @@ export function describeFortune(entry) {
 }
 
 /** Everything the luck games show, for one person on `day`. */
-export function luckSummary(state, day) {
+export function luckSummary(state, day, best = { cups: 0, cards: 0 }) {
   const capsule = capsuleToday(state.capsule, day);
   const history = state.fortune.history;
   return {
@@ -159,7 +154,7 @@ export function luckSummary(state, day) {
       history: history.map(describeFortune),
       count: history.length,
     },
-    best: state.best,
+    best,
     lanterns: { coinToday: state.lanterns.coinDay === day, coins: state.lanterns.coins },
   };
 }
@@ -205,7 +200,7 @@ export async function pullCapsule(db, me, { pullId, day, random = Math.random })
     await saveCapsuleSticker(db, { stickerId: outcome.pull.id, day: outcome.pull.day, pullId });
   }
   const { state } = await readLuck(db, me.userId);
-  return { pull: describePull(outcome.pull), repeat: outcome.repeat, luck: luckSummary(state, day) };
+  return { pull: describePull(outcome.pull), repeat: outcome.repeat, luck: luckSummary(state, day, await luckBests(db, me.userId)) };
 }
 
 /** Today's fortune slip: drawn once a day, never a repeat until the person has read them all. */
@@ -231,19 +226,12 @@ export async function drawFortune(db, me, { day, random = Math.random }) {
     return { state, result: { entry, isNew: true } };
   });
   const { state } = await readLuck(db, me.userId);
-  return { fortune: describeFortune(outcome.entry), isNew: outcome.isNew, luck: luckSummary(state, day) };
-}
-
-/** Records a streak; returns the best before and after, so a game can tell a first milestone. */
-export async function saveBest(db, me, { game, streak, day }) {
-  const outcome = await updateLuck(db, me.userId, (state) => {
-    const previous = state.best[game] ?? 0;
-    if (streak <= previous) return { result: { previous, best: previous } };
-    state.best = { ...state.best, [game]: streak };
-    return { state, result: { previous, best: streak } };
-  });
-  const { state } = await readLuck(db, me.userId);
-  return { ...outcome, luck: luckSummary(state, day) };
+  // The fortune slip's stickers are the server's to give: the first slip, and the seventh kept.
+  const kept = state.fortune.history.length;
+  const by = Object.fromEntries(gameEntry("fortune").rewards.map((reward) => [reward.id, reward]));
+  const granted = outcome.isNew ? [...(kept >= 1 ? [by.first] : []), ...(kept >= 7 ? [by.seven] : [])] : [];
+  const rewards = granted.length ? await giveStickers(db, me, "fortune", granted) : [];
+  return { fortune: describeFortune(outcome.entry), isNew: outcome.isNew, rewards, luck: luckSummary(state, day, await luckBests(db, me.userId)) };
 }
 
 /** The golden lantern's spare capsule coin: one a day. */
@@ -256,5 +244,7 @@ export async function claimLanternCoin(db, me, { day }) {
     return { state, result: { granted: true } };
   });
   const { state } = await readLuck(db, me.userId);
-  return { ...outcome, coins: state.lanterns.coins, luck: luckSummary(state, day) };
+  // The first golden lantern's sticker is the server's to give (the phone names none).
+  const rewards = outcome.granted && state.lanterns.coins === 1 ? await giveStickers(db, me, "lanterns", gameEntry("lanterns").rewards) : [];
+  return { ...outcome, coins: state.lanterns.coins, rewards, luck: luckSummary(state, day, await luckBests(db, me.userId)) };
 }

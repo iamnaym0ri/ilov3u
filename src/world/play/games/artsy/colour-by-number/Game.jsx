@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGesture } from "@use-gesture/react";
 import { haptic } from "../../../../../lib/native.js";
 import { useCalm, useElementSize, useSavedState, useToast } from "../_kit/hooks.js";
-import { rewardOnce } from "../_kit/rewards.js";
 import { canvasFile, useArtShare } from "../_kit/share.js";
 import { burst } from "../_kit/confetti.js";
 import { Sheet, Toast } from "../_kit/Sheet.jsx";
@@ -14,7 +13,7 @@ import "./colour-by-number.css";
 
 const EMPTY = { current: null, fills: {}, finished: {} };
 
-export default function ColourByNumber({ onReward }) {
+export default function ColourByNumber({ onFinish: onFinished }) {
   const [saved, setSaved] = useSavedState("colour-by-number", EMPTY);
   const [openId, setOpenId] = useState(null);
   const picture = openId ? pictureById(openId) : null;
@@ -48,9 +47,8 @@ export default function ColourByNumber({ onReward }) {
           onPaint={(regions) => paint(picture.id, regions)}
           onFinish={() => {
             finish(picture.id);
-            rewardOnce(onReward, "colour-by-number", "first");
-            const finishedIds = new Set([...Object.keys(saved.finished ?? {}), picture.id]);
-            if (PICTURES.every((each) => finishedIds.has(each.id))) rewardOnce(onReward, "colour-by-number", "all");
+            // The server counts the different pictures finished (every one of them earns a sticker).
+            onFinished?.({ picture: picture.id });
           }}
           onAgain={() => again(picture.id)}
           onClose={() => setOpenId(null)}

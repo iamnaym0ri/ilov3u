@@ -1,41 +1,102 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../../../lib/api.js";
+import { newKey, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
 import { EditField, EditSheet } from "../../../../../shared/edit/EditPencil.jsx";
-import { NOTE_MAX, isFiveLetters, normalizeWord } from "./words.js";
+import { readStore, writeStore } from "../common/hooks.js";
+import { MAX_LENGTH, MIN_LENGTH, NOTE_MAX, addDays, isWordShape, normalizeWord, triesFor } from "./words.js";
+import { answerMessages } from "../../../../../../shared/games/secretWord.js";
 import { DEFAULT_TZ } from "../../../../../../shared/timeZone.js";
 
-// The words you pick for your partner, in place: what's coming up, what the tin will give on days
-// you haven't picked, and how your partner did lately. Each of them picks the other's (never their own).
+// The words you set for your partner, in place (phase 7a, sealed): each word's key and your note go
+// to the space as a sealed item, and the server gets only the word's tags, so it can answer your
+// partner's guesses (a plant for each) without ever holding a letter. The words themselves are remembered on this
+// phone only (a word set on your other phone shows as such). Each of them sets the other's words,
+// never their own; a day nobody set a word for has no puzzle.
 
-const PICKS_KEY = ["write", "games", "secret-word"];
+const GAME = "secret-word";
+const PICKS_KEY = ["write", "games", GAME];
+const MINE = "ilov3u:brain:secret-word:set";
 const label = (day) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: DEFAULT_TZ }).toLowerCase();
-const theirResult = (play) => (!play ? "not played" : play.status === "won" ? `found in ${play.tries} ♡` : play.status === "lost" ? "didn’t find it" : `on try ${play.tries + 1}`);
+const theirResult = (play) => (!play ? "not played" : play.solved ? `found in ${play.tries} ♡` : play.done ? "didn’t find it" : `on try ${play.tries + 1}`);
+
+/** A word's key (sealed with the note) and its tags: what the server is given for it. */
+async function sealWord(word, note) {
+  const key = newKey();
+  const keyId = await sealPart(GAME, "key", { key, ...(note ? { text: note } : {}) });
+  const { pos, has } = answerMessages(word);
+  const [posTags, hasTags] = await Promise.all([tagsOf(key, pos), tagsOf(key, has)]);
+  // The letter tags go in no particular order (sorted tags are as good as shuffled).
+  return { key: keyId, pos: posTags, has: [...hasTags].sort() };
+}
+
+/** Days solved in a row, from the newest of `recent` (today counts once it's found). */
+function theirStreak(recent = []) {
+  const days = recent[0]?.theirs?.solved ? recent : recent.slice(1);
+  let streak = 0;
+  for (const day of days) {
+    if (!day.theirs?.solved) break;
+    streak += 1;
+  }
+  return streak;
+}
+
+function nextFreeDay(queue = [], today) {
+  if (!today) return "";
+  const taken = new Set(queue.map((item) => item.day));
+  let day = today;
+  while (taken.has(day)) day = addDays(day, 1);
+  return day;
+}
 
 export default function WordPicker({ open, onClose, loadDictionary }) {
   const client = useQueryClient();
-  const view = useQuery({ queryKey: PICKS_KEY, queryFn: () => api("/write/games/secret-word"), enabled: open });
-  const [form, setForm] = useState(null); // null = the list; { id?, word, day, note } = adding or changing one
+  const view = useQuery({ queryKey: PICKS_KEY, queryFn: () => api(`/write/games/${GAME}`), enabled: open });
+  const [form, setForm] = useState(null); // null = the list; { id?, word, day, note, known } = adding or changing one
   const [known, setKnown] = useState(null);
+  const [mine, setMine] = useState(() => readStore(MINE, {}));
   useEffect(() => {
     loadDictionary().then(setKnown, () => {});
   }, [loadDictionary]);
 
+  const remember = (id, entry) => {
+    const next = { ...readStore(MINE, {}) };
+    if (entry) next[id] = entry;
+    else delete next[id];
+    writeStore(MINE, next);
+    setMine(next);
+  };
   const done = () => {
     client.invalidateQueries({ queryKey: PICKS_KEY });
-    client.invalidateQueries({ queryKey: ["games", "secret-word"] });
+    client.invalidateQueries({ queryKey: ["games", GAME] });
   };
   const save = useMutation({
-    mutationFn: ({ id, ...body }) => (id ? api(`/write/games/secret-word/${id}`, { method: "PATCH", body }) : api("/write/games/secret-word", { method: "POST", body })),
+    mutationFn: async ({ id, word, day, note, changed }) => {
+      const sealed = changed ? await sealWord(word, note) : {};
+      const body = { day, ...sealed };
+      const saved = id ? await api(`/write/games/${GAME}/${id}`, { method: "PATCH", body }) : await api(`/write/games/${GAME}`, { method: "POST", body });
+      if (changed) remember(saved.id, { word, note });
+      return saved;
+    },
     onSuccess: done,
   });
-  const remove = useMutation({ mutationFn: (id) => api(`/write/games/secret-word/${id}`, { method: "DELETE" }), onSuccess: done });
+  const remove = useMutation({
+    mutationFn: async (id) => {
+      await api(`/write/games/${GAME}/${id}`, { method: "DELETE" });
+      remember(id, null);
+    },
+    onSuccess: done,
+  });
 
   const data = view.data;
   const word = normalizeWord(form?.word);
-  const valid = form && isFiveLetters(word) && form.day;
-  const startNew = (day) => setForm({ word: "", day: day ?? data?.nextFreeDay ?? "", note: "" });
+  const note = (form?.note ?? "").trim();
+  // A word set on another phone can move to another day as it is, or be replaced by a new word.
+  const changed = Boolean(form) && (!form.id || word !== form.known?.word || note !== (form.known?.note ?? ""));
+  // A word the guess dictionary doesn't have couldn't be typed on their phone, so it can't be set.
+  const valid = form && form.day && (changed ? isWordShape(word) && (!known || known.has(word)) : true);
+  const startNew = (day) => setForm({ word: "", day: day ?? nextFreeDay(data?.queue, data?.today), note: "", known: null });
 
   if (form) {
     const editingToday = form.day === data?.today;
@@ -48,31 +109,37 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
         saveDisabled={!valid}
         dirty={Boolean(form.word || form.note)}
         onSave={async () => {
-          await save.mutateAsync({ id: form.id, word, day: form.day, note: form.note.trim() });
+          await save.mutateAsync({ id: form.id, word, day: form.day, note, changed });
           setForm(null);
           return false; // back to the list, the sheet stays open
         }}
-        onDelete={form.id ? async () => {
-          await remove.mutateAsync(form.id);
-          setForm(null);
-          return false;
-        } : undefined}
+        onDelete={
+          form.id
+            ? async () => {
+                await remove.mutateAsync(form.id);
+                setForm(null);
+                return false;
+              }
+            : undefined
+        }
         deleteLabel="Remove this word"
       >
         <EditField
           label="the word"
           hint={
-            word.length === 5 && !isFiveLetters(word)
-              ? "letters a to z only"
-              : isFiveLetters(word) && known && !known.has(word)
-                ? "not in the guess dictionary. that’s fine: it still counts when your partner types it."
-                : "five letters. your partner gets six tries."
+            form.id && !form.known && !form.word
+              ? "set on your other phone. type a word to replace it, or just move its day."
+              : isWordShape(word) && known && !known.has(word)
+                ? "not in the guess dictionary, so your partner couldn’t guess it. pick another?"
+                : isWordShape(word)
+                  ? `${word.length} letters: your partner gets ${triesFor(word.length)} tries. only your phones ever see it.`
+                  : `${MIN_LENGTH} to ${MAX_LENGTH} letters, a to z. your partner gets four more tries than it has letters.`
           }
         >
           <input
             className="sw-picker-word"
             value={form.word}
-            maxLength={5}
+            maxLength={MAX_LENGTH}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -81,7 +148,7 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
             onChange={(event) => setForm({ ...form, word: event.target.value.replace(/[^a-zA-Z]/g, "").toLowerCase() })}
           />
         </EditField>
-        <EditField label="the day" hint={editingToday ? "today: if your partner has already started, a new word starts them over." : "their day, in local."}>
+        <EditField label="the day" hint={editingToday ? "today: once your partner has started, today’s word stays as it is." : "their day, in local."}>
           <input type="date" value={form.day} min={data?.today} onChange={(event) => setForm({ ...form, day: event.target.value })} />
         </EditField>
         <EditField label="a little note (optional)" hint={`your partner sees it after they find the word. ${form.note.length}/${NOTE_MAX}`}>
@@ -92,7 +159,7 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
   }
 
   return (
-    <EditSheet open={open} title="secret words" subtitle={data ? `their streak: ${data.theirStreak} ♡` : undefined} onClose={onClose}>
+    <EditSheet open={open} title="secret words" subtitle={data ? `their streak: ${theirStreak(data.recent)} ♡` : undefined} onClose={onClose}>
       {view.isPending ? (
         <p className="sw-picker-note">opening the word box…</p>
       ) : view.isError ? (
@@ -100,40 +167,29 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
       ) : (
         <div className="sw-picker">
           <button type="button" className="brain-btn sw-picker-add" onClick={() => startNew()}>
-            + pick a word
+            + set a word
           </button>
           <section>
             <h3>coming up</h3>
-            {data.upcoming.length === 0 ? (
-              <p className="sw-picker-note">nothing picked yet. the tin fills in the days.</p>
+            {data.queue.length === 0 ? (
+              <p className="sw-picker-note">nothing set yet. a day without a word has no puzzle.</p>
             ) : (
               <ul className="sw-picker-list">
-                {data.upcoming.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => setForm({ id: item.id, word: item.word, day: item.day, note: item.note ?? "" })}>
-                      <span className="sw-picker-day">{item.day === data.today ? "today" : label(item.day)}</span>
-                      <b>{item.word}</b>
-                      {item.note && <small>“{item.note}”</small>}
-                      <span className="sw-picker-go" aria-hidden="true">›</span>
-                    </button>
-                  </li>
-                ))}
+                {data.queue.map((item) => {
+                  const kept = mine[item.id] ?? null;
+                  return (
+                    <li key={item.id}>
+                      <button type="button" onClick={() => setForm({ id: item.id, word: kept?.word ?? "", day: item.day, note: kept?.note ?? "", known: kept })}>
+                        <span className="sw-picker-day">{item.day === data.today ? "today" : label(item.day)}</span>
+                        <b>{kept?.word ?? "•••"}</b>
+                        {kept?.note ? <small>“{kept.note}”</small> : !kept && <small>set on your other phone</small>}
+                        <span className="sw-picker-go" aria-hidden="true">›</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-          </section>
-          <section>
-            <h3>days the tin will fill</h3>
-            <ul className="sw-picker-list sw-picker-list--tin">
-              {data.tin.map((item) => (
-                <li key={item.day}>
-                  <button type="button" onClick={() => startNew(item.day)}>
-                    <span className="sw-picker-day">{item.day === data.today ? "today" : label(item.day)}</span>
-                    <b>{item.word}</b>
-                    <small>tap to pick your own</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
           </section>
           <section>
             <h3>how they did</h3>
@@ -142,8 +198,8 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
                 <li key={item.day}>
                   <div>
                     <span className="sw-picker-day">{item.day === data.today ? "today" : label(item.day)}</span>
-                    <b>{item.word}</b>
-                    <small>{item.by === "picked" ? "yours" : "tin"} · {theirResult(item.theirs)}</small>
+                    <b>{item.set ? (mine[item.id]?.word ?? "•••") : "—"}</b>
+                    <small>{item.set ? theirResult(item.theirs) : "no word set"}</small>
                   </div>
                 </li>
               ))}

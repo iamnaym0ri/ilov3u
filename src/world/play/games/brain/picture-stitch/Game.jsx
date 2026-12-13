@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BrainGame, { ToolButton } from "../common/BrainGame.jsx";
 import { feel } from "../common/feel.js";
 import { clock, readStore, useBoxSize, usePageVisible, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { solveByLines } from "./lineSolver.js";
 import { PUZZLES, hintsFor } from "./puzzles.js";
 import "./picture-stitch.css";
@@ -75,7 +74,7 @@ function Gallery({ progress, current, onPick, onClose }) {
   );
 }
 
-export default function PictureStitch({ onReward }) {
+export default function PictureStitch({ onFinish }) {
   const [state, setState] = useState(restore);
   const [mode, setMode] = useState("stitch");
   const [history, setHistory] = useState([]);
@@ -133,9 +132,8 @@ export default function PictureStitch({ onReward }) {
     if (!isDone(next, puzzle)) return;
     save({ marks: next, solved: true });
     feel("win");
-    rewardOnce(onReward, { sticker: "st-stitch-heart", game: GAME, reason: "first picture stitched" });
-    const allSolved = PUZZLES.every((p) => p.id === puzzle.id || state.progress[p.id]?.solved);
-    if (allSolved) rewardOnce(onReward, { sticker: "st-bow", game: GAME, reason: "every picture stitched" });
+    // The server counts the different pictures stitched (every one of them earns a sticker).
+    onFinish?.({ picture: puzzle.id });
   }
 
   const cellAt = (event) => {

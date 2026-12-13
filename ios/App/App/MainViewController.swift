@@ -23,6 +23,9 @@ import WebKit
 ///   could otherwise call the app's plugins. Capacitor's "bridge" handler is wrapped so messages
 ///   from anything but the main frame are dropped; the swipe-back switch is main-frame only too.
 class MainViewController: CAPBridgeViewController {
+    /// The launch argument for the UI tests' still mode (Debug builds only).
+    static let stillArgument = "--ui-test-still"
+
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         // Sealed files, opened on the phone for the page (MediaScheme.swift).
@@ -50,6 +53,15 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RegionPlugin())
         webView?.allowsBackForwardNavigationGestures = true
         webView?.configuration.userContentController.add(SwipeBackSwitch(owner: self), name: SwipeBackSwitch.name)
+        #if DEBUG
+        // The UI tests' still mode (lists/66 U8; src/lib/still.js): the two-phone flow starts the
+        // Debug app with this argument; the page then takes its Reduce Motion path and shows a
+        // "scene settled" flag that XCUITest waits on. Release builds never look.
+        if ProcessInfo.processInfo.arguments.contains(Self.stillArgument) {
+            webView?.configuration.userContentController.addUserScript(
+                WKUserScript(source: "window.__ILOV3U_STILL__ = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         if let router = bridge?.notificationRouter {
             NotificationDelegate.shared.attach(router)
         }

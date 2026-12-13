@@ -69,8 +69,6 @@ function missedWords(state) {
   return [...left.filter((word) => known.has(word)).sort(longest), ...left.filter((word) => !known.has(word)).sort(longest)].slice(0, MISSED_SHOWN);
 }
 
-const countWords = (n) => `${n} word${n === 1 ? "" : "s"}`;
-
 export default {
   id: "letter-garden",
   kind: "versus",
@@ -192,21 +190,5 @@ export default {
     };
   },
 
-  notify({ state, by, to, names, what, done }) {
-    // No notification when a garden is planted: the one that matters comes when the planter has played.
-    if (what === "start") return null;
-    const byName = names[by] ?? "they";
-    if (done) {
-      const mine = done.scores[to];
-      const theirs = done.scores[by];
-      const body =
-        done.winner === "draw" ? `a draw, ${mine} each ♡ come see the garden` : done.winner === to ? `you won ${mine} to ${theirs} ✨ come see the garden` : `${byName} won ${theirs} to ${mine} ♡ come see the garden`;
-      return { title: "letter garden ♡", body };
-    }
-    // Only the move that closed their round says so (the engine sends any text we return).
-    if (state.last?.seat !== by || state.last.type !== "done") return undefined;
-    const n = state.rounds[by].words.length;
-    return { title: "letter garden ♡", body: `${byName} played their garden${n ? `: ${countWords(n)}` : ""}. your turn ♡` };
-  },
 };
 

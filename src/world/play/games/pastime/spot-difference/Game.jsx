@@ -3,7 +3,7 @@ import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
 import PastimeShell, { PastimeSheet, PausedCard, usePause, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
-import { load, rewardOnce, save } from "../_shared/storage.js";
+import { load, save } from "../_shared/storage.js";
 import { DIFFERENCES, HEIGHT, WIDTH, buildRound, hitTest, sceneSvg, svgUrl } from "./scenes.js";
 import "./Game.css";
 
@@ -66,7 +66,7 @@ const HELP = (
   </>
 );
 
-export default function SpotDifference({ onReward }) {
+export default function SpotDifference({ onFinish }) {
   const initial = useMemo(restore, []);
   const [state, setState] = useState(initial);
   const [misses, setMisses] = useState([]);
@@ -129,8 +129,8 @@ export default function SpotDifference({ onReward }) {
     haptic("success");
     const rect = stage.current?.getBoundingClientRect();
     if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight }, 0.8);
-    rewardOnce(onReward, { sticker: "st-mirror", game: GAME, reason: "first picture spotted" });
-    if (completed >= 10) rewardOnce(onReward, { sticker: "st-magnifier", game: GAME, reason: "ten pictures spotted" });
+    // The server counts finished pictures itself (the first, the tenth earn stickers).
+    onFinish?.({});
   }
 
   function hint() {

@@ -73,10 +73,8 @@ test("The page's Content-Security-Policy keeps pictures, video and sound to know
   }
   for (const host of MUSIC_COVER_HOSTS) assert(directives["img-src"].includes(host));
   assert(directives["media-src"].includes("https://audio-ssl.itunes.apple.com"));
-  // The quiz photo picker shows Openverse's thumbnails (its API's host) before a photo is picked.
-  const openverse = /const API = "(https:\/\/[^/"]+)/.exec(readFileSync(`${ROOT}src/world/play/quizzes/openverse.js`, "utf8"))?.[1];
-  assert(openverse && directives["img-src"].includes(openverse), "the quiz photo picker's thumbnails");
-  assert(!directives["media-src"].includes(openverse), "pictures only");
+  // Phase 7b: no stock photos (the plain quizzes' Openverse picker is gone): no host of theirs.
+  assert(!JSON.stringify(directives).includes("openverse"), "no stock photo host");
   // A test build's API (VITE_API_ORIGIN) is its origin only.
   assert.match(appContentPolicy({ apiOrigin: "http://127.0.0.1:5199/x" }), /img-src [^;]* http:\/\/127\.0\.0\.1:5199 /);
   // index.html carries the placeholder the build fills (vite.config.js contentPolicy()).

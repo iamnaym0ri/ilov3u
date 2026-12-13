@@ -361,3 +361,178 @@ test("the committed allowlist lets the owner's name and the team id through only
   // "any" is for Apple's signing parts only.
   assert.deepEqual(allow.filter((a) => a.count === "any" && !/^App\.app\/\*\*\/(\*#code-signature|embedded\.mobileprovision)$/.test(a.file)), []);
 });
+
+// Credentials (lists/84). The key text is put together here, so this file never holds one.
+const DASHES = "-".repeat(5);
+const PEM_HEAD = `${DASHES}BEGIN PRIVATE KEY${DASHES}`;
+const PEM = `${PEM_HEAD}\nMIGTAgEAMBMGByqGSM49AwEHBHkwdwIBAQQg${"Q".repeat(40)}\n${DASHES}END PRIVATE KEY${DASHES}\n`;
+const ISSUER = "00000000-1111-2222-3333-444444444444\n";
+
+test("credentials (lists/84): a key file, an issuer.txt or a PEM private key in the repository fails, never showing it", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("keys/AuthKey_TEST123456.p8", PEM);
+  r.write("ops/issuer.txt", ISSUER);
+  r.write("other/ApiKey_ABC.p8", "x");
+  r.write("src/conf.js", `export const key = ${JSON.stringify(PEM)};\n`); // escaped newlines, as in JSON or code
+  r.write("src/pem.js", `export const HEAD = "${PEM_HEAD}";\n`); // only naming the line: fine
+  r.write("docs/keys.md", "the key lives in ~/.appstoreconnect/ilov3u/AuthKey_<id>.p8 with issuer.txt\n"); // only naming the files: fine
+  r.commit();
+  const { leaks, out } = r.check();
+  for (const line of [
+    "keys/AuthKey_TEST123456.p8 (file name):1 secret-key-file",
+    "keys/AuthKey_TEST123456.p8:1 secret-private-key",
+    "ops/issuer.txt (file name):1 secret-issuer-file",
+    "other/ApiKey_ABC.p8 (file name):1 secret-key-file",
+    "src/conf.js:1 secret-private-key",
+  ])
+    assert.ok(leaks.includes(line), `${line}\n${out}`);
+  assert.ok(!leaks.some((l) => l.startsWith("src/pem.js") || l.startsWith("docs/keys.md")), out);
+  assert.ok(!out.includes("MIGTAgEA") && !out.includes("444444444444"), "the output never shows the key or the issuer");
+});
+
+test("credentials (lists/84): a key removed from the repository still fails from history; staged files and commit messages too", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("AuthKey_OLD.p8", PEM);
+  r.commit();
+  r.git("rm", "-q", "AuthKey_OLD.p8");
+  r.commit("removed");
+  const { leaks } = r.check();
+  assert.ok(leaks.some((l) => /^commit [0-9a-f]{12} AuthKey_OLD\.p8 \(file name\):1 secret-key-file$/.test(l)), leaks.join("\n"));
+  assert.ok(leaks.some((l) => /^commit [0-9a-f]{12} AuthKey_OLD\.p8:1 secret-private-key$/.test(l)), leaks.join("\n"));
+  r.write("tools/issuer.txt", ISSUER);
+  r.git("add", "tools/issuer.txt");
+  assert.ok(r.check(["--staged"]).leaks.includes("tools/issuer.txt (file name):1 secret-issuer-file"));
+  const msg = path.join(r.dir, "MSG");
+  fs.writeFileSync(msg, `oops\n${PEM}`);
+  assert.ok(r.check(["--msg-file", msg]).leaks.includes("commit message:2 secret-private-key"));
+});
+
+test("credentials (lists/84): in the build output and in an archive (--path), by name and by bytes inside a binary", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  r.commit();
+  r.write("dist/AuthKey_X1.p8", "x");
+  r.write("dist-app/issuer.txt", ISSUER);
+  assert.ok(r.check(["--dist-only"]).leaks.includes("dist/AuthKey_X1.p8 (file name):1 secret-key-file"));
+  assert.ok(r.check(["--dist-only"]).leaks.includes("dist-app/issuer.txt (file name):1 secret-issuer-file"));
+  r.write("out/App.xcarchive/Products/Applications/App.app/App", Buffer.concat([Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0]), Buffer.from(PEM), Buffer.from([0, 7])]));
+  r.write("out/App.xcarchive/Products/Applications/App.app/public/issuer.txt", ISSUER);
+  r.write("out/App.xcarchive/Products/Applications/App.app/AuthKey_Y.p8", "x");
+  const { leaks } = r.check(["--path", "out/App.xcarchive"]);
+  assert.ok(leaks.includes("App.xcarchive/Products/Applications/App.app/App:1 secret-private-key"), leaks.join("\n"));
+  assert.ok(leaks.includes("App.xcarchive/Products/Applications/App.app/public/issuer.txt (file name):1 secret-issuer-file"));
+  assert.ok(leaks.includes("App.xcarchive/Products/Applications/App.app/AuthKey_Y.p8 (file name):1 secret-key-file"));
+});
+
+test("credentials (lists/84): no allowlist entry lets one through", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("keys/AuthKey_Z.p8", PEM);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ file: "keys/**", label: "secret-key-file", count: "any", reason: "test" }]));
+  r.commit();
+  assert.throws(() => r.check(), /can't be allowlisted/);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ file: "**", label: "<personal-1>", count: "any", reason: "test" }]));
+  r.commit();
+  assert.ok(r.check().leaks.includes("keys/AuthKey_Z.p8 (file name):1 secret-key-file"));
+});
+
+test("run through a symlinked path (macOS's /tmp), the check still runs and fails: it never exits 0 unchecked", async (t) => {
+  const { spawnSync } = await import("node:child_process");
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("a.txt", "zebracorn\n");
+  r.commit();
+  const link = path.join(r.dir, "linked-check-leaks.mjs");
+  fs.symlinkSync(path.join(path.dirname(new URL(import.meta.url).pathname), "check-leaks.mjs"), link);
+  const run = spawnSync(process.execPath, [link], { cwd: r.dir, env: { ...process.env, ILOV3U_LEAK_WORDS: r.words }, encoding: "utf8" });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /^LEAK a\.txt:1 <personal-1>$/m);
+  assert.match(run.stdout, /^check-leaks: .* 2 leak\(s\)/m); // the working tree and the history copy
+});
+
+// lists/66 U6: shapes, not counts, for what a build moves around.
+test("a names entry allows a hit only inside names of that shape; its count is a warning", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  const entry = { file: "out/x.dSYM/Contents/Resources/DWARF/x", label: "<personal-1>", count: 1, names: "^_{1,2}R[0-9A-Za-z_]+$", reason: "test" };
+  r.write("scripts/leak-allowlist.json", JSON.stringify([entry]));
+  r.write("out/x.dSYM/Contents/Resources/DWARF/x", "__RNvCs1zebracornNt\n_RNvzebracorn2\0");
+  let result = r.check(["--path", "out"]);
+  assert.deepEqual(result.leaks, []);
+  assert.equal(result.allowed, 2);
+  assert.equal(result.warnings.length, 1, "two lines where the allowlist says one: a warning");
+  assert.match(result.out, /WARNING .* <personal-1>: 2 lines in allowlisted shapes, the allowlist says 1/);
+  assert.doesNotMatch(result.out, /zebracorn/, "the names themselves are never printed");
+  // The same word anywhere else in the file is still a leak.
+  r.write("out/x.dSYM/Contents/Resources/DWARF/x", "__RNvCs1zebracornNt\nhello zebracorn friend\n");
+  result = r.check(["--path", "out"]);
+  assert.deepEqual(result.leaks, ["out/x.dSYM/Contents/Resources/DWARF/x:2 <personal-1> (not where the allowlist's shape allows it)"]);
+  // A split hit (only there with the zero bytes out) isn't a name: refused unless `split` says so.
+  r.write("out/x.dSYM/Contents/Resources/DWARF/x", "zebra\0corn\n");
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, names: undefined, split: true }]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  r.write("out/x.dSYM/Contents/Resources/DWARF/x", "zebracorn\n");
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1, "split only: a plain one is a leak");
+  // A pattern must be a whole name.
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, names: "R" }]));
+  assert.throws(() => r.check(["--path", "out"]), /whole-name pattern/);
+});
+
+test("a dSYM entry's count is a warning; any other file's still fails", (t) => {
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([
+    { file: "out/x.dSYM/**", label: "<personal-1>", count: 1, reason: "test" },
+    { file: "out/y.txt", label: "<personal-1>", count: 1, reason: "test" },
+  ]));
+  r.write("out/x.dSYM/a", "zebracorn\nzebracorn\n");
+  r.write("out/y.txt", "zebracorn\nzebracorn\n");
+  const result = r.check(["--path", "out"]);
+  assert.deepEqual(result.leaks, ["out/y.txt:1 <personal-1> (over the allowlisted count)", "out/y.txt:2 <personal-1> (over the allowlisted count)"]);
+  assert.equal(result.warnings.length, 1);
+});
+
+test("a code signature's digests aren't scanned; its identifier, entitlements and certificates are", async () => {
+  const { withoutDigests } = await import("./check-leaks.mjs");
+  // A SuperBlob with one CodeDirectory: identifier "app.zebracorn", then 1 special and 2 code
+  // slots of 32 bytes, the second code slot holding the word (random hash bytes can).
+  const ident = Buffer.from("app.zebracorn\0");
+  const cdHeader = 44;
+  const identOffset = cdHeader;
+  const hashOffset = identOffset + ident.length + 32; // one special slot before it
+  const cdLength = hashOffset + 2 * 32;
+  const cd = Buffer.alloc(cdLength);
+  cd.writeUInt32BE(0xfade0c02, 0);
+  cd.writeUInt32BE(cdLength, 4);
+  cd.writeUInt32BE(0x20400, 8);
+  cd.writeUInt32BE(hashOffset, 16);
+  cd.writeUInt32BE(identOffset, 20);
+  cd.writeUInt32BE(1, 24);
+  cd.writeUInt32BE(2, 28);
+  cd.writeUInt8(32, 36);
+  ident.copy(cd, identOffset);
+  Buffer.from("zebracorn").copy(cd, hashOffset + 32 + 4);
+  const entitlements = Buffer.from("<key>group.zebracorn</key>");
+  const sig = Buffer.alloc(12 + 2 * 8 + cd.length + entitlements.length);
+  sig.writeUInt32BE(0xfade0cc0, 0);
+  sig.writeUInt32BE(sig.length, 4);
+  sig.writeUInt32BE(2, 8);
+  sig.writeUInt32BE(0, 12);
+  sig.writeUInt32BE(28, 16);
+  sig.writeUInt32BE(5, 20);
+  sig.writeUInt32BE(28 + cd.length, 24);
+  cd.copy(sig, 28);
+  entitlements.copy(sig, 28 + cd.length);
+  const words = parseWords(WORDS);
+  const count = (buf) => (buf.toString("latin1").match(/zebracorn/g) ?? []).length;
+  assert.equal(count(sig), 3);
+  const cleaned = withoutDigests(sig);
+  assert.equal(count(cleaned), 2, "the identifier and the entitlements are still read");
+  assert.equal(cleaned.length, sig.length);
+  assert.equal(count(sig), 3, "a copy: the file's own bytes are untouched");
+  assert.equal(scanBuffer(cleaned, words).length, 1, "one line, still a hit");
+  assert.equal(withoutDigests(Buffer.from("not a signature")).toString(), "not a signature");
+});

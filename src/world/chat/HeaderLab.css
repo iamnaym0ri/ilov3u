@@ -1,0 +1,33 @@
+/* The header lab (development and flow builds only): frames 375 pt wide, each on its look's bg. */
+.header-lab {
+  display: grid;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 12px) 0 40px;
+  min-height: 100dvh;
+  background: var(--bg);
+  overflow-y: auto;
+}
+.header-lab__frame {
+  width: 375px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.header-lab__frame figcaption {
+  padding: 0 12px 4px;
+  color: var(--text-muted);
+  font: 500 11px/1.3 var(--font-ui);
+}
+.header-lab__chat {
+  background: var(--chat-bg);
+  padding-bottom: 14px;
+}
+/* The app's header padding, without the status bar's room (that's the real screen's; :root beats
+   html.app-shell's safe-area rule). */
+:root .header-lab .chat__head {
+  min-height: 52px;
+  padding: 4px 4px 4px 12px;
+}
+/* Large text: the words grow, the photo and the buttons keep their size. */
+.header-lab__frame[data-large] :is(.chat__name, .chat__sub, .chat__streak) {
+  zoom: 1.3;
+}

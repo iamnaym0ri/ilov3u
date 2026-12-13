@@ -7,6 +7,7 @@ import { BirthdayRibbon, MotionToggle } from "../shared/play/PlayfulWorld.jsx";
 import { SketchbookProvider } from "./studio/SketchbookState.jsx";
 import { DailyStyleButton } from "../shared/DailyStyle.jsx";
 import CompanionHost from "./companions/CompanionHost.jsx";
+import OpenWhenNudge from "./mail/OpenWhenNudge.jsx";
 import CornerWidget from "./home/CornerWidget.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
@@ -197,6 +198,7 @@ function AppShell() {
           {!redirecting && <Outlet />}
         </main>
         <CompanionHost />
+        <OpenWhenNudge />
         <AppTopBar />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />

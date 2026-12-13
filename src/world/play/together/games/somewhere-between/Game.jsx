@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, SIDE_MAX } from "../../../../../../shared/duo/somewhere-between.js";
+import { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, SIDE_MAX, cardProblem, clueProblem, tidyLine } from "../../../../../../shared/duo/somewhere-between.js";
+import { sealPart } from "../../../../../lib/gameSeal.js";
+import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useDuoSignal } from "../../useDuo.js";
 import { Mark } from "../../DuoStage.jsx";
@@ -97,9 +99,14 @@ function ClueWriter({ duo, view, own, setOwn }) {
   const left = CHANGES - view.changes;
   const send = async (event) => {
     event.preventDefault();
-    const clue = text.trim();
-    if (!clue) return;
-    const next = await duo.move({ type: "clue", text: clue });
+    // Checked here (the server can't read it), then sealed; the move names the item (phase 7a).
+    const problem = clueProblem(text);
+    if (problem) return duo.showError(problem);
+    const clue = tidyLine(text);
+    const item = await sealPart("somewhere-between", "clue", { text: clue }).catch(() => null);
+    if (!item) return duo.showError("that clue didn’t go, try again? ♡");
+    rememberPart(item, { game: "somewhere-between", part: "clue", text: clue });
+    const next = await duo.move({ type: "clue", item });
     if (next) {
       setText("");
       haptic("success");
@@ -111,8 +118,13 @@ function ClueWriter({ duo, view, own, setOwn }) {
   };
   const useOwn = async (event) => {
     event.preventDefault();
-    if (!own.left.trim() || !own.right.trim()) return duo.showError("write both ends ♡");
-    if (await duo.move({ type: "card", left: own.left, right: own.right })) {
+    const problem = cardProblem(own.left, own.right);
+    if (problem) return duo.showError(problem);
+    const ends = { left: tidyLine(own.left), right: tidyLine(own.right) };
+    const item = await sealPart("somewhere-between", "word", ends).catch(() => null);
+    if (!item) return duo.showError("that card didn’t go, try again? ♡");
+    rememberPart(item, { game: "somewhere-between", part: "word", ...ends });
+    if (await duo.move({ type: "card", item })) {
       setOwn(null);
       haptic("success");
     }
@@ -372,7 +384,29 @@ function useAnnouncement(duo) {
   return said;
 }
 
-export default function Game({ duo }) {
+/**
+ * The board with its sealed parts opened (phase 7a): the clue's text, and a card of your own's two
+ * ends, for this round and every round before.
+ */
+function useOpened(duo) {
+  const view = duo.view;
+  const history = view?.history ?? [];
+  const body = useSealedParts([view?.clue, view?.card?.item, ...history.flatMap((entry) => [entry.clue, entry.card?.item])]);
+  if (!view) return duo;
+  const clueOf = (id) => (id ? (textOf(body(id)) ?? "…") : id);
+  const cardOf = (card) => {
+    if (!card?.item) return card;
+    const ends = body(card.item);
+    return { own: card.own, left: typeof ends?.left === "string" ? ends.left : "…", right: typeof ends?.right === "string" ? ends.right : "…" };
+  };
+  return {
+    ...duo,
+    view: { ...view, clue: clueOf(view.clue), card: cardOf(view.card), history: history.map((entry) => ({ ...entry, clue: clueOf(entry.clue), card: cardOf(entry.card) })) },
+  };
+}
+
+export default function Game({ duo: sealed }) {
+  const duo = useOpened(sealed);
   const said = useAnnouncement(duo);
   return (
     <>

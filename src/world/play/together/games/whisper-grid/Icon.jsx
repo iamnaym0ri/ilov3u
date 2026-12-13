@@ -1,23 +1,23 @@
-// A little grid of word cards, two in bloom, and a speech bubble with a heart (the whisper).
+// A little garden of word cards (phase 7b: rows of four), one pair in bloom, and the whisper's bubble.
 export default function Icon() {
   const cards = [];
-  for (let row = 0; row < 3; row += 1) for (let col = 0; col < 3; col += 1) cards.push([8 + col * 17, 22 + row * 13.5, row * 3 + col]);
-  const bloom = new Set([1, 6]);
+  for (let row = 0; row < 3; row += 1) for (let col = 0; col < 4; col += 1) cards.push([3 + col * 14.6, 24 + row * 13, row * 4 + col]);
+  const bloom = new Set([2, 9]);
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
       {cards.map(([x, y, at]) => (
         <g key={at}>
-          <rect x={x} y={y + 1.6} width="14.5" height="11" rx="3.4" fill={bloom.has(at) ? "#e9a3c0" : "#dccbe6"} />
-          <rect x={x} y={y} width="14.5" height="11" rx="3.4" fill={bloom.has(at) ? "#ffdbe8" : "#fff8fd"} />
+          <rect x={x} y={y + 1.6} width="12.4" height="10.6" rx="3.4" fill={bloom.has(at) ? "#e9a3c0" : "#dccbe6"} />
+          <rect x={x} y={y} width="12.4" height="10.6" rx="3.4" fill={bloom.has(at) ? "#ffdbe8" : "#fff8fd"} />
           {bloom.has(at) ? (
-            <g transform={`translate(${x + 7.25} ${y + 5.5})`}>
+            <g transform={`translate(${x + 6.2} ${y + 5.3})`}>
               {[0, 72, 144, 216, 288].map((angle) => (
                 <ellipse key={angle} cx="0" cy="-2.3" rx="1.6" ry="2.2" fill="#f28ab2" transform={`rotate(${angle})`} />
               ))}
               <circle r="1.4" fill="#ffd36e" />
             </g>
           ) : (
-            <rect x={x + 3.2} y={y + 4.6} width="8" height="1.8" rx="0.9" fill="#c9b6d6" />
+            <rect x={x + 2.6} y={y + 4.4} width="7.2" height="1.8" rx="0.9" fill="#c9b6d6" />
           )}
         </g>
       ))}

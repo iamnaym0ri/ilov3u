@@ -4,6 +4,8 @@ import { haptic, useLuck, useLuckAction, useReducedMotion, useStageSize } from "
 import { play } from "../_kit/sound.js";
 import { celebrate } from "../_kit/celebrate.js";
 import "./fortune.css";
+import { useGive } from "../../../together/games/_made/useGive.js";
+import { useNames } from "../../../../../lib/account.js";
 
 const SWATCHES = {
   lilac: "#c9a8f5", "butter yellow": "#ffdc7d", "strawberry-milk pink": "#ffb3cf", mint: "#97dcc8", "cloud white": "#fbf8ff",
@@ -137,8 +139,11 @@ function Keepsakes({ open, onClose, history }) {
   );
 }
 
-export default function FortuneGame({ onReward }) {
+export default function FortuneGame({ onSticker }) {
   const luck = useLuck();
+  // Phase 7b: "send this one to them" (a fortune for you, in play together): the slip, sealed.
+  const partner = useNames().partner || "them";
+  const gift = useGive("fortune-send", "fortune", { partner });
   const draw = useLuckAction("fortune");
   const reduced = useReducedMotion();
   const stageRef = useRef(null);
@@ -151,7 +156,7 @@ export default function FortuneGame({ onReward }) {
   const [drawn, setDrawn] = useState(null);
   const [message, setMessage] = useState("");
   const [keepOpen, setKeepOpen] = useState(false);
-  const rewarded = useRef(new Set());
+  const won = useRef([]);
 
   const today = luck.data?.fortune?.today ?? null;
   const history = luck.data?.fortune?.history ?? [];
@@ -165,12 +170,6 @@ export default function FortuneGame({ onReward }) {
 
   const slipH = Math.max(300, Math.min(450, area.height - 24));
   const slipW = Math.max(250, Math.min(330, area.width - 44));
-
-  const reward = (sticker, reason) => {
-    if (rewarded.current.has(reason)) return;
-    rewarded.current.add(reason);
-    onReward?.({ sticker, game: "fortune", reason });
-  };
 
   const shake = async () => {
     if (state !== "tin") return;
@@ -189,6 +188,8 @@ export default function FortuneGame({ onReward }) {
     try {
       const data = await request;
       setDrawn(data.fortune);
+      // The first slip's and the seventh's stickers come from the server with the draw; shown as it opens.
+      won.current = data.rewards ?? [];
       play("whoosh");
       setState("landing");
       await wait(reduced ? 0 : 650);
@@ -219,14 +220,10 @@ export default function FortuneGame({ onReward }) {
     setState("open");
     play("chime");
     haptic("success");
-    const total = luck.data?.fortune?.count ?? 1;
-    if (total === 1) {
-      celebrate(confettiRef.current, { y: 0.4 });
-      reward("st-fortune", "first fortune slip");
-    } else if (total === 7) {
-      celebrate(confettiRef.current, { y: 0.4, big: true });
-      reward("st-clover", "seven fortunes kept");
-    }
+    const cards = won.current;
+    won.current = [];
+    if (cards.length) celebrate(confettiRef.current, { y: 0.4, big: cards.some((card) => card.id === "st-clover") });
+    for (const card of cards) onSticker?.(card);
   };
 
   const index = fortune ? history.findIndex((entry) => entry.day === fortune.day) : -1;
@@ -265,6 +262,12 @@ export default function FortuneGame({ onReward }) {
             <small>{count > 1 ? `you've kept ${count} slips so far` : "your first keepsake ✿"}</small>
           </p>
         )}
+        {state === "open" && fortune && (
+          <button type="button" className="luck-btn fortune-foot__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give({ text: String(fortune.text ?? "").slice(0, 200), colour: fortune.colour, thing: fortune.thing })}>
+            {gift.state === "giving" ? "folding it up…" : gift.state === "given" ? `sent to ${partner} ♡` : `send this one to ${partner} ♡`}
+          </button>
+        )}
+        {gift.error && <p className="luck-hand fortune-foot__line">{gift.error}</p>}
       </div>
 
       <ConfettiCanvas ref={confettiRef} />

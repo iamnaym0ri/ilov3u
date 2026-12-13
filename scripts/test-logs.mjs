@@ -88,9 +88,8 @@ await test("A failed query on a route with someone's words logs the error's kind
   for (const method of Object.keys(original)) console[method] = (...args) => lines.push(format(...args));
   let match;
   try {
-    // A quiz (routes/quizzes.js; the chat is sealed items since phase 5a): the question's words are
-    // a bound value.
-    const sent = await call("me/quizzes", "POST", a, { clientId: randomUUID(), mode: "me", question: words, choices: [{ emoji: "🍜", text: "ramen" }, { emoji: "🍣", text: "sushi" }], answer: 0 });
+    // A quiz sent with its words in plain (phase 7b: they go sealed): refused, with the route's own words.
+    const sent = await call("me/duo/games/quizzes/start", "POST", a, { options: { item: words, answers: words, choices: [2], tags: [words] } });
     assert.equal(sent.status, 400, "refused, and answered with the route's own words");
     // A duo game (routes/duo.js fail): a match, then its update refused.
     const started = await call("me/duo/games/four-in-a-row/start", "POST", a, {});

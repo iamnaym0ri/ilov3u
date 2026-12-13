@@ -2,6 +2,7 @@
 // runs only inside it: on the web, `isNativeApp()` is false and nothing else in this file is
 // reached. Plugins load on demand, so browsers never download them, and each one is checked with
 // isPluginAvailable first, so an older app build without a plugin simply skips that feature.
+import { setScheme } from "./scheme.js";
 import { Capacitor } from "@capacitor/core";
 import { API_ORIGIN, api, sessionDevice } from "./api.js";
 import { keepExtensionKey } from "./auth.js";
@@ -156,6 +157,7 @@ export async function haptic(kind = "light") {
     kind === "success" ? Haptics.notification({ type: NotificationType.Success })
     : kind === "warning" ? Haptics.notification({ type: NotificationType.Warning })
     : kind === "medium" ? Haptics.impact({ style: ImpactStyle.Medium })
+    : kind === "selection" ? Haptics.selectionStart().then(() => Haptics.selectionChanged()).then(() => Haptics.selectionEnd())
     : Haptics.impact({ style: ImpactStyle.Light });
   await run.catch(() => {});
 }
@@ -315,6 +317,9 @@ export async function listenForDeepLinks(open) {
   const { App } = await import("@capacitor/app");
   const listener = await App.addListener("appUrlOpen", ({ url }) => {
     const path = deepLinkPath(url);
+    // A link may carry the light or dark preview (lib/scheme.js), e.g. for the two-simulator photos.
+    const scheme = path ? new URLSearchParams(path.split("?")[1]?.split("#")[0] ?? "").get("scheme") : null;
+    if (scheme) setScheme(scheme);
     if (path) open(path);
   });
   return () => listener.remove();

@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { refreshWidgets } from "./native.js";
 import { location } from "./location.js";
-import { CHECKIN_KINDS, MOOD, STATUS, addressBody, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods } from "../../shared/checkin.js";
+import { CHECKIN_KINDS, MOOD, STATUS, addressBody, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods, todayBody } from "../../shared/checkin.js";
 import { DISTANCE, distanceBody, offForRegion } from "../../shared/distance.js";
 import { applyDistanceRegion, onRegionChange, regionState } from "./region.js";
 import { localDay } from "../../shared/time.js";
@@ -76,9 +76,53 @@ export function useSetMood() {
       if (bodies.status) await saveOwn(STATUS, bodies.status, status);
       return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
     },
-    onSuccess: (data) => {
+    onSuccess: (data, choice) => {
       queryClient.setQueryData([...checkinKey, "mine"], data);
       queryClient.invalidateQueries({ queryKey: prefsKey });
+      // 2l: an open-when letter for this feeling says hello (world/mail/OpenWhenNudge.jsx), on this
+      // phone only.
+      if (choice?.feeling && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ilov3u:feeling", { detail: { feeling: choice.feeling } }));
+    },
+  });
+}
+
+/**
+ * The Us tab's today (us-profile v2): `{ feeling }` (one of shared/feelings.js's 16, or null to clear)
+ * and/or `{ battery }` (0-8), saved as they're chosen into today's own `mood` item. It shows on
+ * this phone at once and is rolled back if the save fails.
+ */
+export function useSetToday() {
+  const queryClient = useQueryClient();
+  const key = [...checkinKey, "mine"];
+  return useMutation({
+    mutationFn: async (choice) => {
+      const items = await tidy(await read(CHECKIN_KINDS, { sync: false }));
+      const day = phoneDay();
+      const today = moodOfDay(items, day, "mine");
+      await saveOwn(MOOD, todayBody(choice, { day, zone: phoneZone(), previous: today?.body ?? null }), today);
+      return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
+    },
+    onMutate: async (choice) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData(key);
+      const current = before?.current;
+      const day = phoneDay();
+      const base = current?.setDay === day ? current : { setDay: day, zone: phoneZone(), usFeeling: null, battery: null };
+      queryClient.setQueryData(key, {
+        ...(before ?? {}),
+        current: {
+          ...base,
+          ...(choice.feeling !== undefined ? { usFeeling: choice.feeling } : {}),
+          ...(choice.battery !== undefined ? { battery: choice.battery } : {}),
+          setAt: new Date().toISOString(),
+        },
+      });
+      return { before };
+    },
+    onError: (_error, _choice, context) => queryClient.setQueryData(key, context?.before),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, data);
+      refreshWidgets().catch(() => {});
     },
   });
 }

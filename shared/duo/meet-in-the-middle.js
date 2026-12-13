@@ -5,9 +5,14 @@
 // one that was already said. Each plays whenever they like (`concurrent`), and a round shows when
 // the second word is in. A classic word game played aloud by friends; this version is our own.
 //
-// Secrets: this round's word stays in `state.private[seat]` until both are in; the other one only
-// sees that you've picked (`state.picked`).
+// Sealed (phase 7a, ENCRYPTION.md decision 11): each word is a sealed `play` item (part "word") the
+// move names, with its tags (shared/duo/sealed.js): the word's key under the match's key, and the
+// keys of its plural forms. The server says "the same word" when the tags say so, and refuses a word
+// whose tag was already said; it never reads a word. The starter's phone seals the match's key as
+// its `key` part (`options.key`). This round's pick stays in `state.private[seat]` until both are
+// in; the other one only sees that you've picked (`state.picked`).
 import { illegal, isSeat, other } from "./kit.js";
+import { isTag, sealedPart, tagOf } from "./sealed.js";
 
 export const MAX_ROUNDS = 10;
 export const WORD_MAX = 24;
@@ -69,15 +74,39 @@ export function sameWord(a, b) {
   return (!NOT_PLURAL.has(y) && plurals(x).includes(y)) || (!NOT_PLURAL.has(x) && plurals(y).includes(x));
 }
 
-/** Why this word can't be played ("" when it can). */
-export function wordProblem(word, chain) {
+/**
+ * Why this word can't be played ("" when it can). The phone checks it before sealing: `said` is the
+ * words already shown, opened from their items.
+ */
+export function wordProblem(word, said = []) {
   if (!word) return "type a word ♡";
   if ([...word].length > WORD_MAX) return "a shorter word, please ♡";
   if (!/\p{L}/u.test(word)) return "a word with letters ♡";
   if (!/^[\p{L}\p{M}\p{N}' -]+$/u.test(word)) return "just letters, please ♡";
   if (word.split(" ").length > WORDS_MAX) return "three words at most ♡";
-  for (const pair of chain) for (const said of [pair.a, pair.b]) if (sameWord(word, said)) return `“${said}” was already said ♡`;
+  for (const before of said) if (before && sameWord(word, before)) return `“${before}” was already said ♡`;
   return "";
+}
+
+/**
+ * The strings a phone tags for a word (each under the match's key): its key, then its plural forms,
+ * and whether it may be matched as a plural (not "news", "bus"…). `sameTags` mirrors `sameWord`.
+ */
+export function wordForms(word) {
+  const key = wordKey(word);
+  return { key, forms: key ? plurals(key).filter((form) => form !== key) : [], plural: !NOT_PLURAL.has(key) };
+}
+/** Two picks' tags say the same word (as `sameWord` would on the words). */
+export function sameTags(x, y) {
+  if (!x || !y) return false;
+  if (x.tag === y.tag) return true;
+  return (y.plural && x.forms.includes(y.tag)) || (x.plural && y.forms.includes(x.tag));
+}
+/** A pick as the move sends it, checked: { item, tag, forms (≤ 6 tags), plural }. */
+function pickOf(move) {
+  const forms = Array.isArray(move?.forms) ? move.forms : [];
+  if (forms.length > 6 || !forms.every(isTag)) illegal("that word didn’t come through sealed, try again? ♡");
+  return { item: sealedPart(move?.item, "your word"), tag: tagOf(move?.tag), forms, plural: move?.plural !== false };
 }
 
 export default {
@@ -87,10 +116,16 @@ export default {
   concurrent: true,
   best: "low",
 
-  setup: () => ({
+  /** The sealed items a move or a start names (lib/duo.js checks each is the mover's own). */
+  sealed: (move) => (move?.type === "pick" && move.item ? [move.item] : []),
+  sealedOptions: (options) => (options?.key ? [options.key] : []),
+
+  setup: ({ options }) => ({
+    // The match's key, sealed by the starter's phone: both phones open it to make their tags.
+    key: sealedPart(options?.key, "the game’s key"),
     round: 1,
     max: MAX_ROUNDS,
-    // Each shown round: { a, b, match } (the word each seat said).
+    // Each shown round: { a, b, match }: each seat's pick ({ item, tag, forms, plural }).
     chain: [],
     picked: { a: false, b: false },
     revealAt: null,
@@ -113,19 +148,19 @@ export default {
       return { state: { ...state, picked: { ...state.picked, [seat]: false }, private: { ...state.private, [seat]: { word: null } }, last: { by: seat, what: "unpick" } } };
     }
     if (state.picked[seat]) illegal("your word is in ♡");
-    const word = typeof move.word === "string" ? tidyWord(move.word) : "";
-    const problem = wordProblem(word, state.chain);
-    if (problem) illegal(problem);
+    const pick = pickOf(move);
+    // A word already said can't be said again (the tags say so; the phone checks the words too).
+    for (const pair of state.chain) for (const said of [pair.a, pair.b]) if (sameTags(pick, said)) illegal("that word was already said ♡");
     const theirs = state.private[other(seat)].word;
     if (!state.picked[other(seat)]) {
-      return { state: { ...state, picked: { ...state.picked, [seat]: true }, private: { ...state.private, [seat]: { word } }, last: { by: seat, what: "pick" } } };
+      return { state: { ...state, picked: { ...state.picked, [seat]: true }, private: { ...state.private, [seat]: { word: pick } }, last: { by: seat, what: "pick" } } };
     }
-    const pair = { [seat]: word, [other(seat)]: theirs };
-    const match = sameWord(pair.a, pair.b);
+    const pair = { [seat]: pick, [other(seat)]: theirs };
+    const match = sameTags(pair.a, pair.b);
     const shown = { a: pair.a, b: pair.b, match };
     const chain = [...state.chain, shown];
     const base = { ...state, chain, revealAt: now + REVEAL_MS, last: { by: seat, what: "reveal" }, private: { a: { word: null }, b: { word: null } } };
-    if (match) return { state: { ...base, picked: { a: true, b: true } }, done: { won: true, score: state.round, word: pair.a } };
+    if (match) return { state: { ...base, picked: { a: true, b: true } }, done: { won: true, score: state.round } };
     if (state.round >= state.max) return { state: { ...base, picked: { a: true, b: true } }, done: { won: false, score: state.round } };
     return { state: { ...base, round: state.round + 1, picked: { a: false, b: false } } };
   },
@@ -134,21 +169,5 @@ export default {
   view(state, seat) {
     const { private: words, ...rest } = state;
     return { ...rest, mine: words?.[seat] ?? null };
-  },
-
-  /**
-   * The words on the other phone's notification; null when this move needn't buzz them. The second
-   * word of a round always goes ("see what you both said"); a first word goes from round two on
-   * (round one's invite already asked for one); taking a word back is quiet.
-   */
-  notify({ state, by, names, what, done }) {
-    const who = names?.[by] ?? "they";
-    if (what === "start") return { title: `${who} wants to play meet in the middle ♡`, body: "type any word, then find your way to each other" };
-    if (what === "done") return { title: "meet in the middle", body: done?.won ? `you both said the same word! ♡ in ${done.score} ${done.score === 1 ? "step" : "steps"}` : "ten steps of almost ♡ try again together?" };
-    const last = state.last;
-    if (!last || last.by !== by) return null;
-    if (last.what === "reveal") return { title: "meet in the middle ♡", body: `${who} picked a word too. see what you both said ♡` };
-    if (last.what === "pick" && state.round > 1) return { title: "meet in the middle ♡", body: `${who} picked a word ♡ what’s yours? (step ${state.round})` };
-    return null;
   },
 };

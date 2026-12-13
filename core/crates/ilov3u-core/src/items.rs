@@ -5,7 +5,8 @@
 //! The server can't see that link (it can't see reactions, ENCRYPTION.md section 7), so the phones
 //! keep it: when a parent is deleted, every device drops its children, and the device of each
 //! child's author deletes that child on the server too, as soon as it hears. A child that opens
-//! after its parent is gone goes the same way. Children never ask for a content push.
+//! after its parent is gone goes the same way. Children never ask for a content push, but one
+//! (2l): a letter's opened mark carries `"of": "letter"` and tells the writer ([`asks_for_push`]).
 //!
 //! **The jar.** One per person, filled by the partner: the partner's `jar` items
 //! (`{ "jar": owner's user id, "text", "feelings": [...] }`), each held until its release time.
@@ -91,6 +92,22 @@ pub const MOOD: &str = "mood";
 pub const STATUS: &str = "status";
 /// Distance on or off (phase 5c, decision M6): `{ "on", "setAt" }`, one per person. No push.
 pub const DISTANCE: &str = "distance";
+/// A game's sealed part (phase 7a, ENCRYPTION.md decision 11): the words typed and the drawings
+/// made in a two-player game, which the match's moves name by id and the server never reads:
+/// `{ "game", "part", "text"?, "strokes"?, "key"?, "media"? }`. Quiet: the move itself tells the
+/// partner ("your move", or "something new ♡" for a made thing), and it's never the widgets' news.
+/// Phase 7b's made things: a bouquet, a doll's outfit, a colour's name, a photo for a slide puzzle
+/// (its `media` names the sealed photo, `media:<item id>`) with its caption, a fortune, a quiz's
+/// questions and a set of answers.
+pub const PLAY: &str = "play";
+/// The parts a game's sealed item may be.
+pub const PLAY_PARTS: [&str; 14] = [
+    "drawing", "strip", "word", "clue", "name", "key", "guesses", "bouquet", "outfit", "colour", "photo", "fortune", "quiz", "answers",
+];
+/// The most a game's sealed item may hold (a drawing's strokes are the big ones).
+pub const PLAY_MAX_BYTES: usize = 64 * 1024;
+/// The longest typed text in a game's sealed item.
+pub const PLAY_TEXT_MAX: usize = 200;
 /// The sealed kind of a location (`crate::location`): never one of the space's stored items.
 pub const LOCATION: &str = "location";
 /// The quiet kinds of a person's own day and settings (phase 5c).
@@ -112,14 +129,21 @@ pub fn is_child_kind(kind: Option<&str>) -> bool {
 /// "together since", read receipts and the catalogue's named signals.
 pub fn is_quiet_kind(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND))
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
+}
+
+/// Whether a new item asks for a content push: every kind but the quiet ones, and (2l) a letter's
+/// opened mark, the one child that does (`{ "parent", "of": "letter" }`): the writer hears their
+/// letter was opened ("{name} opened your letter"). A note's or a jar note's opened mark stays quiet.
+pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
+    !is_quiet_kind(kind) || (kind == Some(OPENED) && body.get("of").and_then(Value::as_str) == Some(LETTER))
 }
 
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -306,6 +330,29 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// A game's sealed part (phase 7a): a known game id and part, typed text of 200 characters at
+/// most, and 64 KB in all.
+/// `media:<item id>`: a sealed photo of the space's (phase 7b).
+fn is_media_ref(value: &str) -> bool {
+    value.strip_prefix("media:").is_some_and(|id| {
+        id.len() == 36 && id.char_indices().all(|(i, c)| if matches!(i, 8 | 13 | 18 | 23) { c == '-' } else { c.is_ascii_hexdigit() })
+    })
+}
+
+pub fn check_play(body: &Value) -> Result<()> {
+    let game = body.get("game").and_then(Value::as_str).unwrap_or("");
+    let game_ok = !game.is_empty() && game.len() <= 40 && game.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    let part = body.get("part").and_then(Value::as_str).unwrap_or("");
+    let text_ok = body.get("text").is_none_or(|t| t.as_str().is_some_and(|t| t.chars().count() <= PLAY_TEXT_MAX));
+    // A picture in a game's part is a sealed photo of the space's, by reference: never an address.
+    let media_ok = body.get("media").is_none_or(|m| m.as_str().is_some_and(is_media_ref));
+    let size = serde_json::to_vec(body).map_or(usize::MAX, |b| b.len());
+    if !game_ok || !PLAY_PARTS.contains(&part) || !text_ok || !media_ok || size > PLAY_MAX_BYTES {
+        return Err(CoreError::Format("a game's part names its game and part, with 200 characters of text, a picture only as media:<item id>, and 64 KB at most".into()));
     }
     Ok(())
 }
@@ -652,6 +699,27 @@ pub fn forget_jar(p: &ilov3u_store::Provider) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_games_part_is_quiet_never_news_and_checked() {
+        assert!(is_quiet_kind(Some(PLAY)));
+        assert!(is_not_news(Some(PLAY)));
+        assert!(check_play(&json!({ "game": "meet-in-the-middle", "part": "word", "text": "lantern" })).is_ok());
+        assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
+        assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());
+        assert!(check_play(&json!({ "game": "doodle-post", "part": "photograph" })).is_err());
+        // Phase 7b's made things.
+        for part in ["bouquet", "outfit", "colour", "photo", "fortune", "quiz", "answers"] {
+            assert!(check_play(&json!({ "game": "bouquet-gift", "part": part })).is_ok(), "{part}");
+        }
+        let photo = "media:0f8fad5b-d9cb-469f-a165-70867728950e";
+        assert!(check_play(&json!({ "game": "us-in-pieces", "part": "photo", "media": photo, "text": "us at the lake", "n": 4 })).is_ok());
+        for bad in [json!("https://example.com/a.jpg"), json!("media:not-an-id"), json!("media:0f8fad5b-d9cb-469f-a165-70867728950"), json!(7)] {
+            assert!(check_play(&json!({ "game": "us-in-pieces", "part": "photo", "media": bad })).is_err(), "{bad}");
+        }
+        assert!(check_play(&json!({ "game": "whisper-grid", "part": "clue", "text": "x".repeat(201) })).is_err());
+        assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": "x".repeat(PLAY_MAX_BYTES) })).is_err());
+    }
 
     fn note(id: &str, feelings: &[&str], short: bool) -> JarNote {
         let feelings: Vec<String> = feelings.iter().map(|f| f.to_string()).collect();

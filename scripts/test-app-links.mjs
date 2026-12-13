@@ -39,3 +39,17 @@ test("Location objects map too, and unchanged paths stay identical", () => {
   assert.equal(appPath({ pathname: "/world", search: "", hash: "#note-jar" }), "/world/mail#note-jar");
   assert.equal(appPath({ pathname: "/world/play", search: "?game=herb-match", hash: "" }), "/world/play?game=herb-match");
 });
+
+test("2k: the tabs, left to right: shrine, notes & letters, chat, play, us (photo); no settings tab", async () => {
+  const { APP_TABS, tabOf } = await import("../src/lib/appLinks.js");
+  assert.deepEqual(APP_TABS.map((tab) => tab.key), ["home", "mail", "chat", "play", "me"]);
+  assert.equal(tabOf("/world/settings/notifications"), "me", "every setting lives in Us");
+  const { readFile } = await import("node:fs/promises");
+  const bar = await readFile(new URL("../src/shared/AppTabBar.jsx", import.meta.url), "utf8");
+  const labels = [...bar.slice(bar.indexOf("export const TABS"), bar.indexOf("];", bar.indexOf("export const TABS"))).matchAll(/key: "(\w+)", label: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(labels, [["home", "shrine"], ["mail", "notes"], ["chat", "chat"], ["play", "play"], ["me", "us"]]);
+  assert.match(bar, /name: "notes & letters"/, "its full name for VoiceOver");
+  assert.match(bar, /tab\.key === "me" \? <UsIcon \/>/, "Us shows the round photo");
+  assert.match(bar, /readCard\(\)/, "from this person's own sealed card");
+  assert.doesNotMatch(bar, /settings/i, "no settings tab or icon");
+});

@@ -201,10 +201,26 @@ test("An App Store export uploads its symbols, and nothing in them names this Ma
   assert(signed.indexOf("-allowProvisioningUpdates") < signed.indexOf("archive"), "an option, before the action");
   assert(!args.includes("-allowProvisioningUpdates"), "an unsigned archive doesn't");
 
-  // The Rust core: its C (SQLite) and Rust paths mapped too; it ships stripped, with no dSYM.
+  // The Rust core: its C (SQLite) and Rust paths mapped too; it ships stripped, with its dSYM
+  // (setup 2h U3): line tables kept for this build only, dsymutil before the strip on a copy outside
+  // the home folder, the dSYM in the xcframework, and no home folder in either.
   const core = fs.readFileSync(path.join(root, "core/scripts/build-xcframework.sh"), "utf8");
   assert.match(core, /--remap-path-prefix/);
   assert.match(core, /export CFLAGS="-ffile-prefix-map=\$CORE=\/ilov3u\/core -ffile-prefix-map=\$CARGO_HOME_DIR=\/cargo"/);
+  assert.match(core, /^export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only$/m);
+  assert.match(core, /^export CARGO_PROFILE_RELEASE_STRIP=none$/m);
+  assert.match(core, /^export CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=unpacked$/m);
+  assert.match(core, /case "\$DSYM_WORK" in "\$HOME"\/\*\) echo "core: \$DSYM_WORK is inside the home folder"; exit 1 ;; esac/);
+  const maker = core.slice(core.indexOf("make_framework() {"));
+  const dsym = maker.indexOf('dsymutil "$work/$NAME" -o "$slice_dir/$NAME.framework.dSYM"');
+  assert(dsym > 0 && dsym < maker.indexOf('strip -S -x "$fw/$NAME"'), "dsymutil before the strip");
+  assert(maker.indexOf('cp "$fw/$NAME" "$work/$NAME"') < dsym, "on a copy outside the home folder");
+  assert.match(maker, /grep -rlF "\$HOME" "\$slice_dir\/\$NAME\.framework\.dSYM"/);
+  assert.match(core, /-framework "\$STAGE\/ios-arm64\/\$NAME\.framework" -debug-symbols "\$STAGE\/ios-arm64\/\$NAME\.framework\.dSYM"/);
+  assert.match(core, /-framework "\$STAGE\/ios-simulator\/\$NAME\.framework" -debug-symbols "\$STAGE\/ios-simulator\/\$NAME\.framework\.dSYM"/);
+  assert.match(core, /grep -rlF "\$HOME" "\$STAGE\/\$NAME\.xcframework"/);
+  // The release profile in Cargo.toml stays without debug info (wasm and the tests use it).
+  assert.match(fs.readFileSync(path.join(root, "core/Cargo.toml"), "utf8"), /\[profile\.release\][^[]*debug = false/);
 });
 
 test("The privacy manifests: the app's and the Rust core's, as App Store Connect is told (phase 6b)", () => {

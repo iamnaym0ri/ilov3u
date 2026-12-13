@@ -5,6 +5,7 @@ import { usePrefs } from "../../lib/prefs.js";
 import { usePublicProfile } from "../../lib/profile.js";
 import { useBirthdayWords } from "../../lib/birthday.js";
 import { watchCover } from "./engine/cover.js";
+import { COMPANIONS_ON } from "../../../shared/companions.js";
 
 // The engine is its own chunk: the website never downloads it.
 const Stage = lazy(() => import("./engine/Stage.jsx"));
@@ -16,7 +17,8 @@ const OWN_STAGE = /^\/world\/(companion-lab|game-lab)(\/|$)/;
 // every page: one stage for the whole app shell, mounted once and kept across tabs, so it keeps its
 // spot, its stay and what it was doing; each page's own layout gives it its levels.
 export default function CompanionHost() {
-  if (!isAppShell()) return null;
+  // Off until the real characters come (#268 fix 7: shared/companions.js COMPANIONS_ON).
+  if (!COMPANIONS_ON || !isAppShell()) return null;
   return <AppCompanions />;
 }
 

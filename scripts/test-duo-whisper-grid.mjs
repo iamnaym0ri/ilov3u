@@ -1,16 +1,19 @@
-// whisper grid: the deal, every move and refusal, keys staying secret,
-// winning, both ways of losing, and one game through the real API.
+// whisper grid (phase 7b's redesign: a 4×6 garden of pairs): the deal, every move and refusal,
+// keys staying secret, winning, running out of dew, and one game through the real API.
 //   node --test scripts/test-duo-whisper-grid.mjs
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { randomBytes } from "node:crypto";
-import rules, { deal } from "../shared/duo/whisper-grid.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { inflateSync } from "node:zlib";
+import { randomBytes, randomUUID } from "node:crypto";
+import rules, { deal, whisperProblem } from "../shared/duo/whisper-grid.js";
+import { sealedPart } from "./test-support/sealed-parts.mjs";
 import { DuoMoveError } from "../shared/duo/kit.js";
 import { FAIR, FORMS, NOUNS, PARTS } from "../shared/duo/_words/nouns.js";
 import { everydayIn } from "../shared/duo/_words/everyday.js";
 import { lexicon } from "../shared/duo/_words/lexicon.js";
-import { BLOOMS, CARDS, PETALS, TOTAL_BLOOMS, cleanClue, clueClash, clueShape, stem } from "../shared/duo/_words/whisper.js";
+import { CARDS, COLUMNS, DEW, PAIRS, ROWS, TOTAL_PAIRS, WEEDS, cleanClue, clueClash, clueShape, stem } from "../shared/duo/_words/whisper.js";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 import { bearer } from "./test-support/session.mjs";
 
@@ -32,6 +35,9 @@ const other = (seat) => (seat === "a" ? "b" : "a");
 const marks = (state, seat, mark) => [...state.private[seat].key].flatMap((m, at) => (m === mark ? [at] : []));
 /** A fair clue for this board: a word from the list that clashes with no card. */
 const CHECK = { everyday: everydayIn(lexicon()), parts: PARTS, forms: FORMS, fair: FAIR };
+/** The two cards of `seat`'s pair `pair` (1–3). */
+const pairOf = (state, seat, pair) => marks(state, seat, String(pair));
+const whisper = (state) => play(state, state.giver, { type: "clue", item: randomUUID() }).state;
 const clueFor = (state, n = 0) => ["picnic", "sleepy", "cosy", "sparkly", "breakfast", "holiday", "winter", "pocket"].filter((word) => !clueClash(word, state.cards, CHECK))[n];
 
 test("the nouns: about 400, short, plain, different", () => {
@@ -40,27 +46,23 @@ test("the nouns: about 400, short, plain, different", () => {
   for (const noun of NOUNS) assert.match(noun, /^[a-z]{2,9}$/, noun);
 });
 
-test("the deal: 25 different cards, none inside another; 8 blooms and 2 thorns each; 13 to find", () => {
-  for (let seed = 1; seed <= 200; seed += 1) {
+test("the garden: 4×6, 24 different cards, none inside another; three pairs and two weeds on each key, no card on both", () => {
+  assert.equal(ROWS * COLUMNS, CARDS);
+  assert.equal(CARDS, 24);
+  for (let seed = 1; seed <= 60; seed += 1) {
     const { cards, keys } = deal(seeded(seed));
-    assert.equal(cards.length, CARDS);
-    assert.equal(new Set(cards).size, CARDS);
-    for (const a of cards) for (const b of cards) if (a !== b) assert.ok(!a.includes(b) && stem(a) !== stem(b), `${a} / ${b}`);
-    const count = (key, mark) => [...key].filter((m) => m === mark).length;
-    for (const key of Object.values(keys)) {
-      assert.equal(key.length, CARDS);
-      assert.equal(count(key, "b"), BLOOMS);
-      assert.equal(count(key, "t"), 2);
+    assert.equal(cards.length, 24);
+    assert.equal(new Set(cards).size, 24);
+    for (const card of cards) for (const other of cards) if (card !== other) assert.ok(!card.includes(other), `${card} hides ${other}`);
+    for (const seat of ["a", "b"]) {
+      assert.equal(keys[seat].length, 24);
+      for (let pair = 1; pair <= PAIRS; pair += 1) assert.equal([...keys[seat]].filter((m) => m === String(pair)).length, 2);
+      assert.equal([...keys[seat]].filter((m) => m === "w").length, WEEDS);
     }
-    const blooms = [...Array(CARDS).keys()].filter((at) => keys.a[at] === "b" || keys.b[at] === "b");
-    assert.equal(blooms.length, TOTAL_BLOOMS);
-    const bothThorn = [...Array(CARDS).keys()].filter((at) => keys.a[at] === "t" && keys.b[at] === "t");
-    assert.equal(bothThorn.length, 1);
-    // Each one's other thorn is a bloom the other one needs found.
-    for (const [mine, theirs] of [[keys.a, keys.b], [keys.b, keys.a]]) {
-      const lone = [...Array(CARDS).keys()].find((at) => mine[at] === "t" && theirs[at] !== "t");
-      assert.equal(theirs[lone], "b");
-    }
+    // The keys never share a card: 12 pair cards and 4 weeds between them, 8 cards of soil.
+    const marked = (seat) => [...keys[seat]].flatMap((m, at) => (m === "." ? [] : [at]));
+    assert.equal(marked("a").filter((at) => marked("b").includes(at)).length, 0);
+    assert.equal([...keys.a].filter((m, at) => m === "." && keys.b[at] === ".").length, 8);
   }
 });
 
@@ -109,192 +111,138 @@ test("clues: everyday words that only look like a card's form or a compound stay
   for (const [clue, card] of [["goldfish", "fish"], ["bedroom", "bed"], ["catfish", "cat"], ["beehive", "bee"], ["anteater", "ant"], ["honeybee", "honey"], ["sunny", "sun"], ["piglet", "pig"], ["pig", "piglet"], ["doggy", "dog"], ["pup", "puppy"], ["rosy", "rose"], ["snowy", "snow"], ["cloudy", "cloud"]]) gives(clue, card);
 });
 
-test("a clue: only the whisperer, only when it's time, a fair word and a sensible number", () => {
+test("a whisper: only the whisperer, sealed, and no number (it always means two cards)", () => {
   const state = begin(3, "a");
   assert.equal(rules.turn(state), "a");
+  assert.equal(state.dew, DEW);
   const fair = clueFor(state);
-  refused(state, "b", { type: "clue", word: fair, count: 1 }, /their turn to whisper/);
-  refused(state, "a", { type: "clue", word: state.cards[4], count: 1 }, /too close/);
-  refused(state, "a", { type: "clue", word: `${state.cards[4]}s`, count: 1 }, /too close/);
-  refused(state, "a", { type: "clue", word: "two words", count: 1 }, /one word/);
-  refused(state, "a", { type: "clue", word: "", count: 1 }, /one word/);
-  refused(state, "a", { type: "clue", word: fair, count: 0 }, /1 to 8/);
-  refused(state, "a", { type: "clue", word: fair, count: 9 }, /1 to 8/);
-  refused(state, "a", { type: "clue", word: fair, count: 1.5 }, /1 to 8/);
-  refused(state, "a", { type: "clue", word: fair }, /1 to 8/);
-  refused(state, "a", { type: "clue", word: fair, count: "2" }, /1 to 8/);
-  refused(state, "a", { type: "clue", word: fair, count: [2] }, /1 to 8/);
-  refused(state, "a", { type: "guess", at: 0 }, /wait for a whisper/);
-  refused(state, "a", { type: "stop" }, /wait for a whisper/);
-  refused(state, "a", { type: "wink" }, /isn’t a whisper grid move/);
+  refused(state, "b", { type: "clue", item: randomUUID() }, /their turn to whisper/);
+  assert.match(whisperProblem(state.cards[4], state.cards), /too close/);
+  assert.match(whisperProblem(`${state.cards[4]}s`, state.cards), /too close/);
+  assert.match(whisperProblem("two words", state.cards), /one word/);
+  assert.match(whisperProblem("", state.cards), /one word/);
+  assert.equal(whisperProblem(` ${fair.toUpperCase()} `, state.cards), "");
+  refused(state, "a", { type: "clue", word: fair }, /sealed/);
+  refused(state, "a", { type: "plant", at: [0, 1] }, /wait for a whisper/);
+  refused(state, "a", { type: "guess", at: 0 }, /isn’t a whisper grid move/);
+  refused(state, "a", { type: "stop" }, /isn’t a whisper grid move/);
   refused(state, "a", null, /isn’t a whisper grid move/);
-  const { state: next } = play(state, "a", { type: "clue", word: ` ${fair.toUpperCase()} `, count: 2 });
-  assert.deepEqual(next.clue, { word: fair, count: 2 });
-  assert.equal(next.phase, "guess");
+  const item = randomUUID();
+  const { state: next } = play(state, "a", { type: "clue", item, count: 3 });
+  assert.deepEqual(next.clue, { item }, "a number sent along is ignored: a whisper means a pair");
+  assert.equal(next.phase, "plant");
   assert.equal(rules.turn(next), "b");
-  refused(next, "a", { type: "clue", word: fair, count: 1 }, /waiting to be guessed/);
+  refused(next, "a", { type: "clue", item: randomUUID() }, /waiting to be planted/);
 });
 
-test("guessing: blooms keep going, a leaf ends the turn (a petal falls, seats swap), stop after one", () => {
-  let state = begin(4, "a");
-  state = play(state, "a", { type: "clue", word: clueFor(state), count: 2 }).state;
-  refused(state, "a", { type: "guess", at: 0 }, /partner is guessing/);
-  refused(state, "b", { type: "stop" }, /at least one/);
-  refused(state, "b", { type: "guess", at: 25 }, /pick a card/);
-  refused(state, "b", { type: "guess", at: -1 }, /pick a card/);
-  refused(state, "b", { type: "guess", at: "x" }, /pick a card/);
-  // Nothing that merely turns into 0 counts as card 0.
-  for (const at of [null, "", [], "0", false, undefined]) refused(state, "b", { type: "guess", at }, /pick a card/);
-  const [bloom, bloom2] = marks(state, "a", "b");
-  state = play(state, "b", { type: "guess", at: bloom }).state;
-  assert.equal(state.bloomed[bloom], "a");
-  assert.equal(state.phase, "guess", "a bloom: keep going");
-  refused(state, "b", { type: "guess", at: bloom }, /already blooming/);
-  state = play(state, "b", { type: "guess", at: bloom2 }).state;
-  const leaf = marks(state, "a", "n")[0];
-  const after = play(state, "b", { type: "guess", at: leaf }).state;
-  assert.equal(after.petals, PETALS - 1);
-  assert.equal(after.phase, "clue");
-  assert.equal(after.giver, "b", "seats swap");
-  assert.deepEqual(after.tried.a, [leaf]);
-  assert.deepEqual(after.turns[0].picks.map((pick) => pick.hit), ["bloom", "bloom", "leaf"]);
-  assert.equal(after.turns[0].ended, "leaf");
-  // Stopping after a pick ends the turn the same way.
-  const stopped = play(state, "b", { type: "stop" }).state;
-  assert.equal(stopped.petals, PETALS - 1);
-  assert.equal(stopped.giver, "b");
-  assert.equal(stopped.turns[0].ended, "stop");
-  // A card that was a leaf on partner A's key can't be picked again for partner A's clues.
-  let back = play(after, "b", { type: "clue", word: clueFor(after), count: 1 }).state;
-  back = play(back, "a", { type: "guess", at: marks(back, "b", "n").find((at) => !back.bloomed[at]) }).state;
-  back = play(back, "a", { type: "clue", word: clueFor(back, 1), count: 1 }).state;
-  refused(back, "b", { type: "guess", at: leaf }, /a leaf on this key/);
+test("planting: two cards together; a pair blooms, otherwise only how many halves; a weed takes a second drop; roles swap", () => {
+  const state = whisper(begin(5, "a"));
+  refused(state, "a", { type: "plant", at: [0, 1] }, /partner is planting/);
+  refused(state, "b", { type: "plant", at: [0] }, /two cards/);
+  refused(state, "b", { type: "plant", at: [0, 1, 2] }, /two cards/);
+  refused(state, "b", { type: "plant", at: [3, 3] }, /two different/);
+  refused(state, "b", { type: "plant", at: [0, 24] }, /pick a card/);
+  refused(state, "b", { type: "plant", at: 4 }, /two cards/);
+  // Her pair 1: both cards bloom, and it says so.
+  const [p, q] = pairOf(state, "a", 1);
+  const bloomed = play(state, "b", { type: "plant", at: [p, q] }).state;
+  assert.equal(bloomed.bloomed[p], "a");
+  assert.equal(bloomed.bloomed[q], "a");
+  assert.deepEqual(bloomed.turns.at(-1), { giver: "a", item: state.clue.item, at: [p, q], bloom: true, halves: 2, weeds: 0 });
+  assert.equal(bloomed.dew, DEW - 1);
+  assert.equal(bloomed.giver, "b", "Partner B whispers next");
+  assert.equal(bloomed.phase, "clue");
+  // Two halves of different pairs: no bloom, "2 halves", and never which.
+  const halves = play(state, "b", { type: "plant", at: [pairOf(state, "a", 1)[0], pairOf(state, "a", 2)[0]] }).state;
+  assert.equal(halves.bloomed.filter(Boolean).length, 0);
+  assert.deepEqual(halves.turns.at(-1).halves, 2);
+  assert.equal(halves.turns.at(-1).bloom, false);
+  // A half and a weed: one half, a weed pulled, two drops gone.
+  const [weed] = marks(state, "a", "w");
+  const weedy = play(state, "b", { type: "plant", at: [pairOf(state, "a", 3)[0], weed] }).state;
+  assert.equal(weedy.turns.at(-1).halves, 1);
+  assert.equal(weedy.turns.at(-1).weeds, 1);
+  assert.equal(weedy.pulled[weed], "a");
+  assert.equal(weedy.dew, DEW - 2);
+  // A pulled weed and a bloomed card can't be planted again.
+  const next = whisper(bloomed);
+  refused(next, "a", { type: "plant", at: [p, marks(next, "b", "1")[0]] }, /already blooming/);
+  const nextWeedy = whisper(weedy);
+  refused(nextWeedy, "a", { type: "plant", at: [weed, marks(nextWeedy, "b", "1")[0]] }, /was a weed/);
+  // Plain soil on her key (one of his pairs, say): nothing.
+  const soil = play(state, "b", { type: "plant", at: pairOf(state, "b", 1) }).state;
+  assert.equal(soil.turns.at(-1).halves, 0);
+  assert.equal(soil.bloomed.filter(Boolean).length, 0, "his own pair, planted on her whisper, doesn't bloom");
 });
 
-test("a thorn on the whisperer's key loses at once (a thorn on the guesser's own key doesn't)", () => {
-  let state = begin(5, "a");
-  state = play(state, "a", { type: "clue", word: clueFor(state), count: 1 }).state;
-  const herLoneThorn = marks(state, "a", "t").find((at) => state.private.b.key[at] !== "t");
-  const { state: lost, done } = play(state, "b", { type: "guess", at: herLoneThorn });
-  assert.deepEqual(done, { won: false, thorn: herLoneThorn, found: 0, total: TOTAL_BLOOMS });
-  assert.equal(lost.phase, "over");
-  assert.equal(rules.turn(lost), null);
-  // Partner B's own lone thorn is one of partner A's blooms: picking it on partner A's clue is a bloom.
-  const hisLoneThorn = marks(state, "b", "t").find((at) => state.private.a.key[at] !== "t");
-  assert.equal(play(state, "b", { type: "guess", at: hisLoneThorn }).state.bloomed[hisLoneThorn], "a");
-});
-
-test("a whole game won: every bloom on both keys, petals left are the score", () => {
-  let state = begin(6, "b");
-  let turns = 0;
-  for (let guard = 0; guard < 40 && state.phase !== "over"; guard += 1) {
+test("a whole garden: all six pairs bloom; the dew left is the score", () => {
+  let state = begin(11, "a");
+  let whispers = 0;
+  const left = { a: [1, 2, 3], b: [1, 2, 3] };
+  while (state.phase !== "over") {
     const giver = state.giver;
-    const left = marks(state, giver, "b").filter((at) => !state.bloomed[at]);
-    state = play(state, giver, { type: "clue", word: clueFor(state, turns % 3), count: left.length }).state;
-    let outcome;
-    for (const at of left) {
-      outcome = play(state, other(giver), { type: "guess", at });
-      state = outcome.state;
-    }
-    turns += 1;
+    state = whisper(state);
+    whispers += 1;
+    const pair = left[giver].shift();
+    const outcome = play(state, other(giver), { type: "plant", at: pairOf(state, giver, pair) });
+    state = outcome.state;
     if (outcome.done) {
-      assert.deepEqual(outcome.done, { won: true, score: PETALS - turns + 1, found: TOTAL_BLOOMS, total: TOTAL_BLOOMS });
-      break;
+      assert.deepEqual(outcome.done, { won: true, score: DEW - whispers, found: TOTAL_PAIRS, total: TOTAL_PAIRS });
+      assert.equal(rules.turn(state), null);
     }
-    // Clearing a key ends the turn by itself.
-    assert.equal(state.phase, "clue");
-    assert.equal(state.turns.at(-1).ended, "cleared");
   }
-  assert.equal(state.phase, "over");
-  assert.equal(turns, 2, "two careful whispers find everything");
-  assert.equal(state.bloomed.filter(Boolean).length, TOTAL_BLOOMS);
-  // After partner A's key is cleared partner B keeps whispering (partner A has nothing left to whisper about).
+  assert.equal(whispers, TOTAL_PAIRS);
+  assert.equal(state.bloomed.filter(Boolean).length, 12);
+  assert.deepEqual(rules.end(state), { found: TOTAL_PAIRS, total: TOTAL_PAIRS });
 });
 
-test("when one key is all found, the other whispers every turn", () => {
-  let state = begin(7, "a");
-  // Partner A's blooms, the ones on both keys first, so the last is partner A's alone.
-  const shared = (at) => state.private.b.key[at] === "b";
-  const hers = marks(state, "a", "b").sort((a, b) => shared(b) - shared(a));
-  state = play(state, "a", { type: "clue", word: clueFor(state), count: 8 }).state;
-  for (const at of hers.slice(0, -1)) state = play(state, "b", { type: "guess", at }).state;
-  // Partner B's last guess for partner A: a leaf. Now Partner B whispers…
-  state = play(state, "b", { type: "guess", at: marks(state, "a", "n").find((at) => state.private.b.key[at] === "n") }).state;
+test("when one key's pairs have all bloomed, the other whispers every turn", () => {
+  let state = begin(12, "a");
+  for (const pair of [1, 2, 3]) {
+    // Partner A's pairs, each found; Partner B's whispers in between miss.
+    state = whisper(state);
+    state = play(state, "b", { type: "plant", at: pairOf(state, "a", pair) }).state;
+    if (pair < 3) {
+      assert.equal(state.giver, "b");
+      state = whisper(state);
+      state = play(state, "a", { type: "plant", at: marks(state, "b", ".").filter((at) => state.private.a.key[at] === ".").slice(0, 2) }).state;
+      assert.equal(state.giver, "a");
+    }
+  }
   assert.equal(state.giver, "b");
-  // …partner A finds all of partner B's that are left; partner B's key is cleared, the turn ends, and it's partner A's turn again.
-  state = play(state, "b", { type: "clue", word: clueFor(state), count: 1 }).state;
-  const hisLeft = marks(state, "b", "b").filter((at) => !state.bloomed[at]);
-  for (const at of hisLeft) state = play(state, "a", { type: "guess", at }).state;
-  assert.equal(state.giver, "a");
-  assert.equal(state.phase, "clue");
-  assert.equal(state.turns.at(-1).ended, "cleared");
-  const last = hers.at(-1);
-  assert.ok(!state.bloomed[last]);
-  // Partner A has one left; give it, partner B finds it, and that's every bloom.
-  state = play(state, "a", { type: "clue", word: clueFor(state), count: 1 }).state;
-  const { done } = play(state, "b", { type: "guess", at: last });
-  assert.equal(done.won, true);
-  assert.equal(done.score, PETALS - 2);
+  state = whisper(state);
+  state = play(state, "a", { type: "plant", at: marks(state, "b", ".").filter((at) => state.private.a.key[at] === ".").slice(0, 2) }).state;
+  assert.equal(state.giver, "b", "Partner A has nothing left to whisper");
 });
 
-test("out of petals: ten turns without finding everything is a gentle loss", () => {
-  let state = begin(8, "a");
-  let result;
-  for (let turn = 0; turn < PETALS; turn += 1) {
-    const giver = state.giver;
-    state = play(state, giver, { type: "clue", word: clueFor(state), count: 1 }).state;
-    const guess = other(giver);
-    const leaf = marks(state, giver, "n").find((at) => !state.bloomed[at] && !state.tried[giver].includes(at));
-    result = play(state, guess, { type: "guess", at: leaf });
-    state = result.state;
+test("out of dew: a gentle loss, with the pairs found counted", () => {
+  let state = begin(13, "a");
+  let outcome;
+  for (let turn = 0; turn < DEW; turn += 1) {
+    state = whisper(state);
+    const soil = marks(state, state.giver, ".").filter((at) => !state.bloomed[at] && !state.pulled[at]);
+    outcome = play(state, other(state.giver), { type: "plant", at: soil.slice(0, 2) });
+    state = outcome.state;
+    if (outcome.done) break;
   }
-  assert.deepEqual(result.done, { won: false, found: 0, total: TOTAL_BLOOMS, out: true });
-  assert.equal(state.petals, 0);
-  assert.equal(rules.turn(state), null);
-  assert.deepEqual(rules.end(state), { found: 0, total: TOTAL_BLOOMS });
+  assert.deepEqual(outcome.done, { won: false, found: 0, total: TOTAL_PAIRS, out: true });
+  assert.equal(state.dew, 0);
+  assert.deepEqual(rules.end(state), { found: 0, total: TOTAL_PAIRS });
 });
 
 test("secrets: only your own key until the game is over, then both", () => {
   let state = begin(9, "a");
   for (const seat of ["a", "b"]) {
     const seen = rules.view(state, seat, { done: false });
-    const text = JSON.stringify(seen);
     assert.equal(seen.mine, state.private[seat].key);
     assert.equal(seen.keys, null);
     assert.ok(!("private" in seen));
-    assert.ok(!text.includes(state.private[other(seat)].key), "their key never shows");
+    assert.ok(!JSON.stringify(seen).includes(state.private[other(seat)].key), "their key never shows");
   }
-  state = play(state, "a", { type: "clue", word: clueFor(state), count: 1 }).state;
+  state = whisper(state);
   assert.ok(!JSON.stringify(rules.view(state, "b", { done: false })).includes(state.private.a.key));
-  const thorn = marks(state, "a", "t")[0];
-  const { state: over } = play(state, "b", { type: "guess", at: thorn });
-  const end = rules.view(over, "b", { done: true });
+  const end = rules.view(state, "b", { done: true });
   assert.deepEqual(end.keys, { a: state.private.a.key, b: state.private.b.key });
-});
-
-test("notifications: the whisper itself, the turn coming back, and the ending", () => {
-  let state = begin(10, "a");
-  assert.equal(rules.notify({ state, by: "a", to: "b", names: NAMES, what: "start" }), null, "she whispers first: no need to wake him yet");
-  assert.deepEqual(rules.notify({ state, by: "b", to: "a", names: NAMES, what: "start" }), { title: "whisper grid ♡", body: "Partner B wants to play ♡ you whisper first" });
-  const word = clueFor(state);
-  state = play(state, "a", { type: "clue", word, count: 2 }).state;
-  // Partner A's first whisper carries the invite (the engine held the "wants to play" back for it).
-  assert.deepEqual(rules.notify({ state, by: "a", to: "b", names: NAMES, what: "move" }), { title: "Partner A wants to play whisper grid ♡", body: `they whispered “${word}” · 2 · your guess ♡` });
-  // Picks don't buzz anyone (the engine sends whatever text the rules give, so they give none).
-  const bloom = marks(state, "a", "b")[0];
-  const picked = play(state, "b", { type: "guess", at: bloom }).state;
-  assert.equal(rules.notify({ state: picked, by: "b", to: "a", names: NAMES, what: "move" }), undefined);
-  // Partner B ends partner B's turn: now it's partner B's to whisper, and partner A has nothing to do: no text for partner A.
-  let turn = play(picked, "b", { type: "stop" }).state;
-  assert.equal(rules.notify({ state: turn, by: "b", to: "a", names: NAMES, what: "move" }), undefined);
-  const word2 = clueFor(turn, 1);
-  turn = play(turn, "b", { type: "clue", word: word2, count: 1 }).state;
-  assert.deepEqual(rules.notify({ state: turn, by: "b", to: "a", names: NAMES, what: "move" }), { title: "whisper grid ♡", body: `Partner B whispered “${word2}” · 1 ♡` });
-  const names = { ...NAMES };
-  const won = { won: true, score: 1, found: 13, total: 13 };
-  assert.equal(rules.notify({ state, by: "b", to: "a", names, what: "done", done: won }).body, "you found every bloom together ♡ 1 petal left");
-  assert.match(rules.notify({ state, by: "b", to: "a", names, what: "done", done: { won: false, thorn: 3, found: 4, total: 13 } }).body, /a thorn/);
-  assert.match(rules.notify({ state, by: "b", to: "a", names, what: "done", done: { won: false, out: true, found: 9, total: 13 } }).body, /out of petals: 9 of 13/);
 });
 
 // ---------- through the real API ----------
@@ -346,7 +294,7 @@ const json = async (response, status = 200) => {
 };
 const unlock = (seat) => bearer(seat);
 
-test("through the API: whisper, guess, the turn swaps, a thorn ends it, both keys revealed", async () => {
+test("through the API: whisper, plant, a pair blooms, the turn swaps, given up; both keys revealed", async () => {
   const cookies = { a: await unlock("a"), b: await unlock("b") };
   const GAME = "whisper-grid";
   const look = (seat) => request(`me/duo/games/${GAME}`, { auth: cookies[seat] }).then((r) => json(r));
@@ -354,36 +302,83 @@ test("through the API: whisper, guess, the turn swaps, a thorn ends it, both key
   const started = await request(`me/duo/games/${GAME}/start`, { method: "POST", auth: cookies.a, body: {} }).then((r) => json(r, 201));
   let match = started.match;
   assert.equal(match.turn, "a");
+  assert.equal(match.view.cards.length, 24);
   const herKey = match.view.mine;
   const his = await look("b");
   assert.notEqual(his.match.view.mine, herKey);
   assert.ok(!JSON.stringify(his).includes(herKey), "her key never reaches his phone");
-  const clash = await move("a", match, { type: "clue", word: match.view.cards[0], count: 1 }, 400);
-  assert.match(clash.message, /too close/);
-  const word = clueFor({ cards: match.view.cards });
-  match = await move("a", match, { type: "clue", word, count: 1 });
+  const plain = await move("a", match, { type: "clue", word: clueFor({ cards: match.view.cards }) }, 400);
+  assert.match(plain.message, /sealed/);
+  await move("a", match, { type: "clue", item: await sealedPart(db, SEEDED_USERS.b) }, 409);
+  match = await move("a", match, { type: "clue", item: await sealedPart(db, SEEDED_USERS.a) });
   assert.equal(match.turn, "b");
-  const stale = await move("b", { ...match, version: 0 }, { type: "guess", at: 0 }, 409);
+  const stale = await move("b", { ...match, version: 0 }, { type: "plant", at: [0, 1] }, 409);
   assert.equal(stale.match.version, match.version);
-  const bloom = [...herKey].findIndex((mark) => mark === "b");
+  const pair = [...herKey].flatMap((mark, at) => (mark === "2" ? [at] : []));
   let seen = (await look("b")).match;
-  seen = await move("b", seen, { type: "guess", at: bloom });
-  assert.equal(seen.view.bloomed[bloom], "a");
-  seen = await move("b", seen, { type: "stop" });
+  seen = await move("b", seen, { type: "plant", at: pair });
+  assert.equal(seen.view.bloomed[pair[0]], "a");
   assert.equal(seen.turn, "b", "Partner B whispers next");
-  assert.equal(seen.view.petals, PETALS - 1);
-  seen = await move("b", seen, { type: "clue", word: clueFor({ cards: seen.view.cards }, 1), count: 1 });
-  const hisKey = seen.view.mine;
-  // The thorn on both keys (partner B's other one is one of partner A's blooms, maybe already found).
-  const thorn = [...hisKey].findIndex((mark, at) => mark === "t" && herKey[at] === "t");
-  let hers = (await look("a")).match;
-  hers = await move("a", hers, { type: "guess", at: thorn });
-  assert.equal(hers.status, "done");
-  assert.equal(hers.result.won, false);
-  assert.equal(hers.result.coop, true);
-  assert.deepEqual(hers.view.keys, { a: herKey, b: hisKey });
-  const after = await look("b");
+  assert.equal(seen.view.dew, DEW - 1);
+  const ended = await request(`me/duo/matches/${seen.id}/end`, { method: "POST", auth: cookies.b, body: {} }).then((r) => json(r));
+  assert.equal(ended.status, "done");
+  assert.equal(ended.result.ended, "stopped");
+  assert.deepEqual([ended.result.found, ended.result.total], [1, TOTAL_PAIRS]);
+  assert.deepEqual(Object.keys(ended.view.keys).sort(), ["a", "b"]);
+  const after = await look("a");
   assert.equal(after.stats.played, 1);
-  assert.equal(after.stats.best, null, "a lost game sets no best");
   await client.close();
+});
+
+// The characters a WOFF file draws: its cmap's format 4 table (WOFF 1 tables are zlib'd).
+const drawnBy = (file) => {
+  const woff = readFileSync(file);
+  const tables = {};
+  for (let i = 0; i < woff.readUInt16BE(12); i++) {
+    const at = 44 + 20 * i;
+    const [offset, packed, size] = [woff.readUInt32BE(at + 4), woff.readUInt32BE(at + 8), woff.readUInt32BE(at + 12)];
+    const raw = woff.subarray(offset, offset + packed);
+    tables[woff.toString("latin1", at, at + 4)] = packed < size ? inflateSync(raw) : raw;
+  }
+  const cmap = tables.cmap;
+  const drawn = new Set();
+  for (let i = 0; i < cmap.readUInt16BE(2); i++) {
+    const at = cmap.readUInt32BE(4 + 8 * i + 4);
+    if (cmap.readUInt16BE(at) !== 4) continue;
+    const segments = cmap.readUInt16BE(at + 6) / 2;
+    for (let s = 0; s < segments; s++) {
+      const end = cmap.readUInt16BE(at + 14 + 2 * s);
+      const start = cmap.readUInt16BE(at + 16 + 2 * segments + 2 * s);
+      if (start !== 0xffff) for (let c = start; c <= end; c++) drawn.add(c);
+    }
+  }
+  return drawn;
+};
+
+test("the 7b screens (7b): no ✿, whole words on the cards, and story lines that wrap rather than overlap", () => {
+  // Why no ✿: the bundled rounded UI font says it has U+273F and has no glyph for it, so a phone
+  // draws an empty box (seen in the two-simulator run).
+  const fonts = new URL("../node_modules/@fontsource/m-plus-rounded-1c/", import.meta.url);
+  const claim = readFileSync(new URL("700.css", fonts), "utf8")
+    .split("@font-face")
+    .find((face) => /unicode-range:[^;]*U\+273f\b/i.test(face));
+  assert.ok(claim, "the UI font claims ✿");
+  const file = claim.match(/url\(\.\/files\/([^)]+\.woff)\)/)[1];
+  assert.equal(drawnBy(new URL(`files/${file}`, fonts)).has(0x273f), false, "and draws none");
+
+  const games = new URL("../src/world/play/together/games/", import.meta.url);
+  const screens = ["whisper-grid", "bouquet-gift", "doll-gift", "colour-club", "us-in-pieces", "fortune-send", "teacup-shuffle", "quizzes", "_made"]
+    .flatMap((game) => readdirSync(new URL(`${game}/`, games)).map((name) => new URL(`${game}/${name}`, games)))
+    .concat(["Game.jsx", "secret-word.css", "WordPicker.jsx", "index.js"].map((name) => new URL(`../src/world/play/games/brain/secret-word/${name}`, import.meta.url)));
+  for (const file of screens) assert.doesNotMatch(readFileSync(file, "utf8"), /✿/, `${file.pathname.split("/src/")[1]} has no ✿`);
+
+  const css = readFileSync(new URL("whisper-grid/whisper.css", games), "utf8");
+  const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.*]/g, "\\$&")} \\{([^}]*)\\}`))[1];
+  // Up to 9 letters (the longest noun), each word shrinks to its card before it would break.
+  assert.ok(Math.max(...NOUNS.map((noun) => noun.length)) <= 9);
+  assert.match(rule(".wg-card"), /container-type:\s*inline-size/);
+  assert.match(rule(".wg-card__word"), /font-size:[^;]*100cqi \/ \(var\(--letters/);
+  assert.doesNotMatch(rule(".wg-card__word"), /overflow-wrap:\s*anywhere/);
+  assert.match(readFileSync(new URL("whisper-grid/Game.jsx", games), "utf8"), /"--letters": word\.length/);
+  assert.match(rule(".wg-story li"), /display:\s*flex;[^}]*flex-wrap:\s*wrap/);
 });

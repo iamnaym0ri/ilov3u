@@ -24,7 +24,7 @@ const LINES = {
 };
 const pick = (list, n) => list[n % list.length];
 
-export default function ColourClub({ onReward }) {
+export default function ColourClub({ onFinish }) {
   const navigate = useNavigate();
   const calm = useCalm();
   const [saved, setSaved] = useSavedState("colour-club", FRESH);
@@ -108,7 +108,7 @@ export default function ColourClub({ onReward }) {
     set((old) => ({ round: old.round + 1, drops: {}, checks: 0, best: last ? Math.max(old.best ?? 0, (old.results ?? []).reduce((sum, each) => sum + each.stars, 0)) : old.best }));
     setSaid(null);
     setSplash(null);
-    if (last) onReward?.({ sticker: "st-brush", reason: "a whole palette mixed" });
+    if (last) onFinish?.({});
   }
   function again() {
     setSaved((old) => ({ ...FRESH(), best: old?.best ?? 0 }));

@@ -98,7 +98,7 @@ test("a jar note on its paper: the label from its feeling, signed by who filled 
 });
 
 test("the free limits are counted in one place behind one switch, which is off (nothing gated)", () => {
-  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3 });
+  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: 2 });
   assert.deepEqual(SIGNAL_LIMITS, { free: 3, paid: Infinity });
   assert.equal(LIMITS_ON, false);
   const future = s("2026-12-31T00:00:00Z");
@@ -114,23 +114,24 @@ test("the free limits are counted in one place behind one switch, which is off (
     item("signal_kind", { name: "gone", emoji: "🌙", sound: "night" }, { mine: true, state: "deleted" }),
   ];
   const { counts, over } = countLimits(items, { now: NOW });
-  assert.deepEqual(counts, { lockedLetters: 4, jarNotes: 31, papers: 3, namedSignals: 4 });
-  assert.deepEqual(over, { lockedLetters: true, jarNotes: true, papers: true, namedSignals: true });
+  assert.deepEqual(counts, { lockedLetters: 4, jarNotes: 31, papers: 3, namedSignals: 4, openWhen: 0 });
+  assert.deepEqual(over, { lockedLetters: true, jarNotes: true, papers: true, namedSignals: true, openWhen: false });
   assert.deepEqual(countLimits(items, { now: NOW }).blocked, [], "the switch is off: nothing stops a send");
   assert.deepEqual(countLimits(items, { now: NOW, on: true }).blocked, ["lockedLetters", "jarNotes", "papers", "namedSignals"], "on, the same counts would");
-  assert.deepEqual(countLimits([], { now: NOW }).over, { lockedLetters: false, jarNotes: false, papers: false, namedSignals: false });
+  assert.deepEqual(countLimits([], { now: NOW }).over, { lockedLetters: false, jarNotes: false, papers: false, namedSignals: false, openWhen: false });
 });
 
 test("every delete in notes & letters says the plain line: both phones, the server, and screenshots", async () => {
   assert.match(DELETE_LINE, /both phones/);
   assert.match(DELETE_LINE, /server/);
   assert.match(DELETE_LINE, /Screenshots can’t be undone/);
-  for (const file of ["MailWrite.jsx", "Reveals.jsx", "MailHome.jsx"]) {
+  // 2l: a ticket's cancel and a letter's delete are in Ritual.jsx (the ticket and letter sheets).
+  for (const file of ["MailWrite.jsx", "Reveals.jsx", "Ritual.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.match(text, /DELETE_LINE/, file);
   }
   // No screen asks the server for the plain notes, letters or jar any more.
-  for (const file of ["useMail.js", "useJar.js", "MailWrite.jsx", "Reveals.jsx", "MailSection.jsx"]) {
+  for (const file of ["useMail.js", "useJar.js", "MailWrite.jsx", "Reveals.jsx", "MailSection.jsx", "MailHome.jsx", "MailScreens.jsx", "Ritual.jsx", "OpenWhenNudge.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /\/me\/letters|\/me\/notes|\/me\/note-jar|\/write\/letters|\/write\/love-notes|\/write\/note-jar|test-announcement/, file);
   }

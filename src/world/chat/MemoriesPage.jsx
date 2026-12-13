@@ -7,12 +7,14 @@ import { useNamesById } from "../../lib/account.js";
 import { useAppBack } from "../../shared/AppFrame.jsx";
 import { namedTap, tapByKey } from "../../../shared/taps.js";
 import Sheet from "./theme/Sheet.jsx";
+import { SignalGlyph } from "./signals.jsx";
 import { SHELVES, picturesOf, useMemoryShelf, useRemoveMemory } from "./memories/useMemories.js";
 import { VoicePlayer } from "./memories/VoicePlayer.jsx";
 import { Viewer } from "./memories/Viewer.jsx";
 import "./theme/themes.css";
 import "./theme/sheet.css";
 import "./memories/memories.css";
+import "./theme/ornaments.css";
 import { phoneZone } from "../../../shared/timeZone.js";
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: phoneZone() }).toLowerCase() : "");
@@ -86,7 +88,7 @@ function MessageCard({ memory, byline, onRemove }) {
   const tap = s.kind === "tap" ? (tapByKey[s.body] ?? (s.signal ? namedTap(s.body, s.signal) : null)) : null;
   return (
     <article className="mem-card mem-card--message">
-      {s.locked ? <Locked /> : tap ? <p className="mem-card__tap"><span aria-hidden="true">{tap.emoji}</span> {tap.label}</p> : <p className="mem-card__words">{s.body}</p>}
+      {s.locked ? <Locked /> : tap ? <p className="mem-card__tap"><span aria-hidden="true"><SignalGlyph tap={tap} size={16} /></span> {tap.label}</p> : <p className="mem-card__words">{s.body}</p>}
       {memory.caption && <p className="mem-card__caption">“{memory.caption}”</p>}
       <footer>
         <span>{byline(memory)}</span>
@@ -182,7 +184,7 @@ function Shelf({ shelf, byline }) {
   if (!items.length)
     return (
       <div className="memories-empty">
-        <span aria-hidden="true">✿</span>
+        <i className="orn memories-empty__flower" style={{ "--orn": "var(--orn-flower)" }} aria-hidden="true" />
         <p>{shelf.empty}</p>
       </div>
     );

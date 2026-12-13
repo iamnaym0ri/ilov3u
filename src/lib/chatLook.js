@@ -1,9 +1,14 @@
 // The chat's look on sealed items (phase 5b; 5a Unresolved 6: /me/looks and chat_prefs go). Each
 // person keeps one `look` item of their own and edits it forward (a newer `setAt` wins): their
 // theme, bubbles, typing indicator, font, sound, background (a pattern, or their own photo: a sealed
-// media item named `media:<id>`) and, on the paid plan, a theme of their own colours. Each picks
-// their own: the partner's look item says only how their messages and their "typing…" are drawn.
-// The chat lock stays on this phone (lock/lockState.js), never in an item.
+// media item named `media:<id>`) and, on the paid plan, a theme of their own colours.
+// lists/68 (the source app's rule, ported): the theme and the background are theirs together.
+// Either of them changes them for both, right away: a change to one of them stamps `sharedAt` and
+// carries the whole shared set (theme, custom colours, background, photo, wallpaper) into that
+// person's item, and both phones draw the shared set from whichever item's `sharedAt` is newer.
+// Bubbles, typing and font stay each person's own (how their own messages are drawn, on both
+// phones), and so does the sound (it plays on their phone). The chat lock stays on this phone
+// (lock/lockState.js), never in an item.
 //
 // The page reads it in the shape the look sheet always had: { theme, bubble, typing, font, sound,
 // background, backgroundUrl, photo, custom, lock, theirs: { bubble, typing, font } }.
@@ -22,6 +27,12 @@ export const LOCAL_LOOK = "local-look";
 const LOOK_FIELDS = ["theme", "bubble", "typing", "font", "sound", "background", "photo", "custom"];
 const DEFAULTS = { theme: "lilac", bubble: "lilac", typing: "hearts", font: "default", sound: "default", background: "theme", backgroundUrl: null, photo: null, custom: null };
 const setAtOf = (item) => Number(item?.body?.setAt) || 0;
+/** The look's parts the two of them share (lists/68): the theme and the background. */
+export const SHARED_FIELDS = Object.freeze(["theme", "custom", "background", "photo"]);
+const sharedAtOf = (item) => Number(item?.body?.sharedAt) || 0;
+const touchesShared = (look) => SHARED_FIELDS.some((key) => key in look) || "backgroundUrl" in look;
+/** Of the two look items, the one whose theme and background both phones draw (newer `sharedAt`; mine on a tie). */
+export const sharedOf = ({ mine, theirs }) => (sharedAtOf(theirs) > sharedAtOf(mine) ? theirs : mine);
 const newestOf = (items) => [...items].sort((a, b) => setAtOf(b) - setAtOf(a) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0] ?? null;
 
 /** One look item's body as the page reads it. */
@@ -42,18 +53,26 @@ export function foldLooks(items = []) {
   return { mine, theirs };
 }
 
-/** The look sheet's prefs from both items, with the lock from this phone. */
+/** The look sheet's prefs from both items, with the lock from this phone: the shared theme and background, my own bubbles, typing, font and sound. */
 export function prefsFrom({ mine, theirs }, lock = null) {
   const own = lookFrom(mine?.body);
   const other = lookFrom(theirs?.body);
-  return { ...own, lock: lock ?? undefined, theirs: { bubble: other.bubble, typing: other.typing, font: other.font } };
+  const together = lookFrom(sharedOf({ mine, theirs })?.body);
+  const shared = { theme: together.theme, custom: together.custom, background: together.background, photo: together.photo, backgroundUrl: together.backgroundUrl };
+  return { ...own, ...shared, lock: lock ?? undefined, theirs: { bubble: other.bubble, typing: other.typing, font: other.font } };
+}
+
+/** The shared set as an item body carries it (`wallpaper`, not `backgroundUrl`). */
+function sharedBody(items) {
+  const { theme, custom, background, photo, backgroundUrl } = prefsFrom(foldLooks(items));
+  return { theme, custom, background, photo, wallpaper: backgroundUrl };
 }
 
 async function readLooks(core = defaultCore()) {
   return core.items({ kinds: [LOOK] });
 }
 
-/** The chat's look for this person, and the partner's bubbles and typing. */
+/** The chat's look for this person (the shared theme and background), and the partner's bubbles and typing. */
 export function useChatPrefs() {
   const query = useQuery({
     queryKey: lookKey,
@@ -76,16 +95,21 @@ export function useChatPrefs() {
  * id and the looks as they are now.
  */
 export async function saveLook(core, look) {
-  const own = (await readLooks(core)).filter((item) => item.kind === LOOK && item.mine && item.state === "open").sort((a, b) => setAtOf(b) - setAtOf(a));
+  const all = await readLooks(core);
+  const own = all.filter((item) => item.kind === LOOK && item.mine && item.state === "open").sort((a, b) => setAtOf(b) - setAtOf(a));
   const before = own[0]?.body ?? {};
-  const next = { ...before, setAt: Date.now() };
+  const now = Date.now();
+  // A change to the theme or background carries the shared set as both phones see it now.
+  const next = touchesShared(look) ? { ...before, ...sharedBody(all), setAt: now, sharedAt: now } : { ...before, setAt: now };
   for (const key of LOOK_FIELDS) if (key in look) next[key] = look[key];
   if ("backgroundUrl" in look) next.wallpaper = look.backgroundUrl ?? null;
   delete next.backgroundUrl;
   const id = own[0] ? (await core.edit(own[0].id, next), own[0].id) : await core.send(LOOK, next);
   for (const extra of own.slice(1)) await core.delete(extra.id).catch(() => {});
-  // A photo that's no longer the background goes with its media item.
-  if (before.wallpaper && before.wallpaper !== next.wallpaper) await core.delete(itemOf(before.wallpaper)).catch(() => {});
+  // A photo that's no longer the background goes with its media item, if it's mine: one of theirs
+  // (carried in with the shared set) is theirs to remove (the server only lets its sender delete it).
+  const theirsPhoto = foldLooks(all).theirs?.body?.wallpaper ?? null;
+  if (before.wallpaper && before.wallpaper !== next.wallpaper && before.wallpaper !== theirsPhoto) await core.delete(itemOf(before.wallpaper)).catch(() => {});
   return { id, items: await readLooks(core) };
 }
 
@@ -121,6 +145,7 @@ export function previewLook(queryClient, change) {
     // Only the lock changed: nothing of the item, just a redraw (the lock is read from this phone).
     if (!Object.keys(patch).length) return [...items];
     patch.setAt = Date.now();
+    if (touchesShared(change ?? {})) Object.assign(patch, { ...sharedBody(items), ...patch, sharedAt: patch.setAt });
     if (own) return items.map((item) => (item.id === own.id ? { ...item, body: { ...item.body, ...patch } } : item));
     return [...items, { id: LOCAL_LOOK, kind: LOOK, mine: true, state: "open", body: patch }];
   });

@@ -29,21 +29,25 @@ import {
   openOnceMessage,
 } from "../../lib/chat.js";
 import { withQuotes } from "../../lib/chatItems.js";
+import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
 import { useChatPrefs } from "../../lib/chatLook.js";
 import { playChatSound } from "./theme/sounds.js";
 import { usePartnerClock } from "../../lib/session.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
 import PageLoader from "../../shared/PageLoader.jsx";
-import { useNamesById } from "../../lib/account.js";
+import { useNamesById, usePartnerCard } from "../../lib/account.js";
+import { useStats } from "../../lib/days.js";
 import Composer from "./Composer.jsx";
 import ChatLook from "./ChatLook.jsx";
 import { HoldMenu } from "./HoldMenu.jsx";
 import { useKeyboardLift } from "./keyboard.js";
 import { HEART, Message, isHeart } from "./Message.jsx";
-import { openViewer } from "./viewer.js";
+import { closeViewer, openViewer } from "./viewer.js";
 import { useChatRoom } from "./lock/useChatRoom.jsx";
 import { WALLPAPERS } from "./wallpapers.js";
 import { ChatIcon } from "./parts.jsx";
+import { ChatHeaderView } from "./header.jsx";
+import E2ESheet, { PromiseCard } from "./e2e.jsx";
 import { TypingIndicator } from "./theme/Typing.jsx";
 import { dayKey, dayLabel } from "./when.js";
 import { savePhotos } from "./savePhotos.js";
@@ -268,7 +272,12 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
           visible.length > 0 && <p className="chat__beginning">the very beginning of your chat ♡</p>
         )}
         <MessageScroller.Content ref={content} className="chat__content">
-          {visible.length === 0 && <p className="chat__empty">say hi ♡ everything you two send stays right here.</p>}
+          {visible.length === 0 && (
+            <div className="chat__empty-wrap">
+              <PromiseCard name={names[other] || "your person"} />
+              <p className="chat__empty">say hi ♡ everything you two send stays right here.</p>
+            </div>
+          )}
           {visible.map((message, i) => {
             const previous = visible[i - 1];
             const next = visible[i + 1];
@@ -318,7 +327,6 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
   );
 }
 
-/** Their name and whether they're here right now; memories and the design sheet on the right. */
 // How long a check-in counts as "here", and the hours that count as night where they are.
 const ACTIVE_MS = 150_000;
 const hourIn = (tz, now) => {
@@ -338,12 +346,18 @@ export function presenceState({ online, typing, seenAt, tz, now = Date.now() }) 
   return "inactive";
 }
 
-const STATE_WORDS = { typing: "typing…", active: "active", sleep: "sleep", inactive: "inactive" };
-
+/**
+ * The header's data (#270): their name, photo (their profile item), the days-in-a-row streak (the
+ * core's stats, on this phone), and their presence; ChatHeaderView draws it (header.jsx).
+ */
 function ChatHeader({ name, online, typing, app, onOpenDesign }) {
   // Here now is Ably presence on the app's one live connection (lib/live.js); night is their own
   // clock, from the space data (lib/session.js usePartnerClock). No check-ins are kept anywhere.
   const { tz } = usePartnerClock();
+  const navigate = useNavigate();
+  const card = usePartnerCard();
+  const stats = useStats();
+  const [e2e, setE2E] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 30_000);
@@ -351,35 +365,19 @@ function ChatHeader({ name, online, typing, app, onOpenDesign }) {
   }, []);
   const state = presenceState({ online, typing, tz, now });
   return (
-    <header className="chat__head">
-      {!app && (
-        <Link className="chat__icon-button" to="/world#letters-hub" aria-label="Back to letters & notes">
-          <ChatIcon name="back" />
-        </Link>
-      )}
-      <h1 className="chat__who">
-        <span className="chat__name">{name}</span>
-        <span className="chat__status" data-state={state} role="status">
-          {state === "sleep" ? (
-            <svg className="chat__moon" viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M8.6 1.2a5 5 0 1 0 2.2 7.9A4.2 4.2 0 0 1 8.6 1.2Z" />
-            </svg>
-          ) : (
-            <i className="chat__dot" aria-hidden="true" />
-          )}
-          <span className="chat__state">{STATE_WORDS[state]}</span>
-        </span>
-      </h1>
-      <div className="chat__actions">
-        <Link className="chat__memories" to="/world/memories" aria-label="Our memories">
-          <ChatIcon name="memories" size={18} />
-          <span>memories</span>
-        </Link>
-        <button type="button" className="chat__icon-button" aria-label="Chat design" onClick={onOpenDesign}>
-          <ChatIcon name="palette" />
-        </button>
-      </div>
-    </header>
+    <>
+      <ChatHeaderView
+        name={name}
+        picture={card.data?.picture ?? null}
+        streak={stats.data?.streak ?? 0}
+        state={state}
+        app={app}
+        onOpenUs={() => navigate("/world/me")}
+        onOpenDesign={onOpenDesign}
+        onOpenE2E={() => setE2E(true)}
+      />
+      {e2e && <E2ESheet name={name} onClose={() => setE2E(false)} />}
+    </>
   );
 }
 
@@ -403,6 +401,9 @@ export default function ChatPage() {
     if (heard.current && heard.current !== theirNewest) playChatSound(prefs?.sound ?? "default");
     heard.current = theirNewest;
   }, [theirNewest]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the chat (a tab, a notification's link) closes a photo left open in the viewer: it sits
+  // on the document, so it would cover the next page otherwise.
+  useEffect(() => () => closeViewer(), []);
   const named = useNamedSignals({ enabled: Boolean(first) }).data;
   const send = useSendMessage(me);
   const edit = useEditMessage();
@@ -415,13 +416,21 @@ export default function ChatPage() {
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [held, setHeld] = useState(null);
-  const [designOpen, setDesignOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [flashId, setFlashId] = useState(null);
   // "Reply with…" on a signal's notification opens the chat with that signal's choices open
   // (?respond=<id>), whether the chat was already open or not.
   const location = useLocation();
   const navigate = useNavigate();
+  // ?look=<tab> opens the looks sheet on that tab (Us links here; the looks flow photographs it),
+  // whether the chat was already open or not.
+  const [designOpen, setDesignOpen] = useState(() => new URLSearchParams(location.search).get("look") || false);
+  useEffect(() => {
+    const look = new URLSearchParams(location.search).get("look");
+    if (look) setDesignOpen(look);
+  }, [location.search]);
+  // …and &at=<key> brings one of its choices into view.
+  const lookAt = new URLSearchParams(location.search).get("at");
   const [respondId, setRespondId] = useState(null);
   const respondShown = useRef(false);
   useEffect(() => {
@@ -507,6 +516,8 @@ export default function ChatPage() {
   const doSend = useCallback(
     (message) => {
       haptic("light");
+      // The source app's 30 signals an hour, counted on this phone (shared/taps.js canSignal).
+      if (message.kind === "tap" && !canSignal(latest.current.list, latest.current.me)) return Promise.resolve(say(SIGNAL_CAP_WORDS));
       setReplyTo(null);
       // Resolves once it's posted (or has failed), so a composer can keep several sends in order.
       return send.mutateAsync(message).catch(() => {});
@@ -526,7 +537,7 @@ export default function ChatPage() {
     navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
   }, [respondId, list]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = useRef({});
-  latest.current = { list, me, send, messages, react, queryClient, named };
+  latest.current = { list, me, send, messages, react, queryClient, named, say };
   const actions = useMemo(
     () => ({
       hold: (message, element) => {
@@ -579,8 +590,9 @@ export default function ChatPage() {
       // Answering a signal: "send one back ♡" sends the same one ("partner B hugged you back"); "reply
       // with…" another ("partner B responded with a long hug"). `answers` is the key of theirs.
       tapBack: (key, answers = key, answering = null) => {
-        haptic("success");
         setRespondId(null);
+        if (!canSignal(latest.current.list, latest.current.me)) return latest.current.say(SIGNAL_CAP_WORDS);
+        haptic("success");
         // A signal they named themselves carries its words inside the item.
         const own = latest.current.named?.find((s) => s.id === key);
         latest.current.send.mutate({ clientId: newClientId(), kind: "tap", body: key, answers, ...(answering ? { answering } : {}), ...(own ? { signal: { name: own.name, emoji: own.emoji, sound: own.sound } } : {}) });
@@ -761,7 +773,16 @@ export default function ChatPage() {
           </div>,
           document.body,
         )}
-      {designOpen && <ChatLook prefs={prefs} name={names[other]} onClose={() => setDesignOpen(false)} />}
+      {designOpen && (
+        <ChatLook
+          key={`${designOpen}|${lookAt ?? ""}`}
+          prefs={prefs}
+          name={names[other]}
+          tab={typeof designOpen === "string" ? designOpen : undefined}
+          at={lookAt}
+          onClose={() => setDesignOpen(false)}
+        />
+      )}
     </div>
   );
 }

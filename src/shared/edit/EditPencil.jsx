@@ -225,6 +225,9 @@ export function EditSheet({
   onDelete,
   deleteLabel = "Delete",
   deleteWarning = "are you sure? this can’t be undone.",
+  // "us": the Us tab's own bar (#281 A9, us-profile v2 B1): the title in the UI font, no dashed
+  // line under it, and a hairline only once the body scrolls (B2).
+  variant = null,
 }) {
   const titleId = useId();
   const sheet = useRef(null);
@@ -235,6 +238,7 @@ export function EditSheet({
   const [pending, setPending] = useState(false);
   const [ownError, setOwnError] = useState(null);
   const [asking, setAsking] = useState(null); // "discard" | "delete" | null
+  const [scrolled, setScrolled] = useState(false);
   const dismissed = useRef(false);
 
   // Mount on open; on close, play the exit before unmounting.
@@ -376,7 +380,7 @@ export function EditSheet({
       role="presentation"
       onClick={(event) => event.target === event.currentTarget && requestClose()}
     >
-      <div ref={panel} className="edit-sheet__panel" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="edit-sheet__grab-zone">
           <div className="edit-sheet__grabber" aria-hidden="true" />
           <header className="edit-sheet__head">
@@ -398,7 +402,7 @@ export function EditSheet({
             )}
           </header>
         </div>
-        <div ref={body} className="edit-sheet__body">
+        <div ref={body} className="edit-sheet__body" onScroll={variant ? (event) => setScrolled(event.currentTarget.scrollTop > 2) : undefined}>
           {children}
           {onDelete && (
             <button type="button" className="edit-sheet__delete" onClick={() => setAsking("delete")} disabled={busy}>

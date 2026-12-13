@@ -2,13 +2,17 @@
 // The rules (shared/duo/whisper-grid.js) and the screen both import this file; the screen checks a
 // clue as it's typed, and the server checks it again (also against the word list, for compounds).
 
-export const CARDS = 25;
-export const PETALS = 10;
-export const BLOOMS = 8;
-export const THORNS = 2;
-/** Blooms on both keys, so the two of you have 13 different words to find between you. */
-export const SHARED_BLOOMS = 3;
-export const TOTAL_BLOOMS = 2 * BLOOMS - SHARED_BLOOMS;
+// Phase 7b (the redesign, MIGRATION-MAP decision 2): a 4×6 garden of pairs.
+export const ROWS = 4;
+export const COLUMNS = 6;
+export const CARDS = ROWS * COLUMNS;
+/** Pairs on each key; the two keys never share a card. */
+export const PAIRS = 3;
+export const TOTAL_PAIRS = 2 * PAIRS;
+/** Weeds on each key (never a pair card of either key). */
+export const WEEDS = 2;
+/** The dew: each whisper takes a drop, each weed pulled one more. */
+export const DEW = 12;
 export const CLUE_MAX = 20;
 
 /** A typed clue as it's stored: lowercase, trimmed, straight apostrophes, accents off (café → cafe). */

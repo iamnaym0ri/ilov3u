@@ -1,6 +1,6 @@
 // Dates in the notes & letters section, always in local time.
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
-const TZ = DEFAULT_TZ;
+import { phoneZone } from "../../../shared/timeZone.js";
+const TZ = phoneZone();
 const dayKey = (date) => new Date(date).toLocaleDateString("en-CA", { timeZone: TZ });
 const time = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", timeZone: TZ, hour12: true });
 const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TZ });

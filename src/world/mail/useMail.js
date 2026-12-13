@@ -18,6 +18,8 @@ import { sendAtFor } from "../../../shared/quietHours.js";
 import { countLimits } from "../../../shared/limits.js";
 import { cleanFeelings } from "../../../shared/jar.js";
 import { FEELINGS } from "../../../shared/moods.js";
+import { letterBody, noteColourOf } from "../../../shared/letters.js";
+import { sendFile } from "../../lib/media.js";
 import { jarNoteOf, localDay, mailOf } from "./mailItems.js";
 
 const PARTNER = "your partner";
@@ -117,10 +119,10 @@ export function useSendNote() {
   const refresh = useRefreshItems();
   const clock = usePartnerClock();
   return useMutation({
-    mutationFn: async ({ kind = "note", title, body, when = { mode: "now" } }) => {
+    mutationFn: async ({ kind = "note", title, body, colour = null, when = { mode: "now" } }) => {
       const picked = when.mode === "at" ? at(when.at) : when.mode === "surprise" ? surpriseTime(clock.hours, new Date(), Math.random, clock.tz) : null;
       const sendAt = sendAtFor(picked, clock);
-      const id = await defaultCore().send("note", { kind, title, text: body }, sendAt ? { visibleAt: sendAt } : {});
+      const id = await defaultCore().send("note", { kind, title, text: body, ...(colour ? { colour: noteColourOf(colour) } : {}) }, sendAt ? { visibleAt: sendAt } : {});
       return { note: { id, sendAt: (sendAt ?? new Date()).toISOString() } };
     },
     onSuccess: refresh,
@@ -143,13 +145,15 @@ export function useMyLetters(enabled = true) {
 
 /**
  * Seals a new letter (or changes one): `unlockAt` keeps it sealed until then (MailWrite: 00:00 on its
- * day in the receiver's zone). It carries how its writer signs, inside the sealed body (phase 4c).
+ * day in the receiver's zone). It carries how its writer signs, inside the sealed body (phase 4c),
+ * and (2l) its paper, wax seal, handwriting, open-when topic and add-ins (shared/letters.js
+ * letterBody; a photo or voice note is its own sealed upload, named as `media:<id>`).
  */
 export function useSaveLetter() {
   const refresh = useRefreshItems();
   return useMutation({
-    mutationFn: async ({ id, kind, title, body, openWhen = null, paper = null, unlockAt = null, signature = signOf(readCard()) }) => {
-      const content = { kind, title, text: body, ...(openWhen ? { openWhen } : {}), ...(paper ? { paper } : {}), ...(signature ? { signature: String(signature).slice(0, 40) } : {}) };
+    mutationFn: async ({ id, unlockAt = null, signature = signOf(readCard()), ...draft }) => {
+      const content = letterBody({ ...draft, signature });
       const visibleAt = unlockAt && Date.parse(unlockAt) > Date.now() ? new Date(unlockAt) : null;
       if (id) {
         // A date taken away (or already past) opens it now.
@@ -162,9 +166,43 @@ export function useSaveLetter() {
   });
 }
 
+/** A letter's sealed uploads (its photo and voice note), as item ids. */
+const addinMedia = (body) => [body?.addins?.photo, body?.addins?.voice?.media].map((ref) => (typeof ref === "string" && ref.startsWith("media:") ? ref.slice(6) : null)).filter(Boolean);
+
+/** Deletes one of this person's letters, and (2l) the photo and voice note sealed with it. */
 export function useDeleteLetter() {
   const refresh = useRefreshItems();
-  return useMutation({ mutationFn: (id) => defaultCore().delete(id), onSuccess: refresh });
+  return useMutation({
+    mutationFn: async (id) => {
+      const core = defaultCore();
+      const item = await core.open(id).catch(() => null);
+      await core.delete(id);
+      for (const media of addinMedia(item?.body)) await core.delete(media).catch(() => {});
+    },
+    onSuccess: refresh,
+  });
+}
+
+/** Seals a photo or a voice note for a letter's add-ins (2l): resolves with `media:<id>`. */
+export async function sealAddin(file, { mime, width, height, duration } = {}) {
+  return sendFile(file, { kind: "media", body: { for: "letter" }, mime, width, height, duration });
+}
+
+/**
+ * Changes a scheduled note before it goes (2l: tickets are editable until sent): its words, colour
+ * and time. A time already past sends it now.
+ */
+export function useEditNote() {
+  const refresh = useRefreshItems();
+  const clock = usePartnerClock();
+  return useMutation({
+    mutationFn: async ({ id, kind = "note", title, body, colour, sendAt }) => {
+      const at = sendAt ? sendAtFor(new Date(sendAt), clock) : null;
+      await defaultCore().edit(id, { kind, title, text: body, ...(colour ? { colour: noteColourOf(colour) } : {}) }, { visibleAt: at && at.getTime() > Date.now() ? at : 0 });
+      return { id, sendAt: at?.toISOString() ?? null };
+    },
+    onSuccess: refresh,
+  });
 }
 
 /**

@@ -141,3 +141,55 @@ test("bouquet: a surprise is always a real bouquet", () => {
     assert.equal(new Set(made.items.map((item) => item.id)).size, made.items.length, "ids are unique");
   }
 });
+
+// lists/66 U7: the back papers, turned about the tie, reach past bouquet space's sides; the
+// picture's viewBox has room for them (they were clipped at its edge).
+test("the papers fit inside the picture: the viewBox has padding on each side", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { PAD, VIEW, VIEW_W, W, H } = await import("../src/world/play/games/artsy/bouquet/logic.js");
+  assert.equal(VIEW, `${-PAD} 0 ${VIEW_W} ${H}`);
+  const wraps = await readFile(new URL("../src/world/play/games/artsy/bouquet/wraps.jsx", import.meta.url), "utf8");
+  const pathOf = (name) => new RegExp(`const ${name} = "([^"]+)"`).exec(wraps)[1];
+  // Points along an absolute M/L/C/H/V/Z path.
+  const points = (d) => {
+    const out = [];
+    const tokens = d.match(/[MLCHVZ]|-?\d*\.?\d+/g);
+    let cmd = null, cur = [0, 0], start = [0, 0];
+    for (let i = 0; i < tokens.length; ) {
+      if (/[MLCHVZ]/.test(tokens[i])) cmd = tokens[i++];
+      const n = () => Number(tokens[i++]);
+      if (cmd === "Z") { out.push(start); cur = start; continue; }
+      if (cmd === "M") { cur = start = [n(), n()]; out.push(cur); cmd = "L"; continue; }
+      if (cmd === "L") { cur = [n(), n()]; out.push(cur); continue; }
+      if (cmd === "H") { cur = [n(), cur[1]]; out.push(cur); continue; }
+      if (cmd === "V") { cur = [cur[0], n()]; out.push(cur); continue; }
+      const [p0, c1, c2, p3] = [cur, [n(), n()], [n(), n()], [n(), n()]];
+      for (let k = 1; k <= 40; k++) {
+        const t = k / 40, m = 1 - t;
+        out.push([0, 1].map((j) => m ** 3 * p0[j] + 3 * m * m * t * c1[j] + 3 * m * t * t * c2[j] + t ** 3 * p3[j]));
+      }
+      cur = p3;
+    }
+    return out;
+  };
+  const turned = (list, deg, [cx, cy]) => {
+    const r = (deg * Math.PI) / 180;
+    return list.map(([x, y]) => [cx + (x - cx) * Math.cos(r) - (y - cy) * Math.sin(r), cy + (x - cx) * Math.sin(r) + (y - cy) * Math.cos(r)]);
+  };
+  // Every rotate(…) the wraps give a paper, and the paper itself.
+  const turns = [...wraps.matchAll(/d=\{(BACK|BACK_FRILL|FRONT)\} transform="rotate\((-?\d+) 150 320\)( scale\(([\d.]+)\) translate\((-?\d+) (-?\d+)\))?"/g)];
+  assert.ok(turns.length >= 5, "the turned papers");
+  const xs = [];
+  for (const [, name, deg, , scale = "1", tx = "0", ty = "0"] of turns) {
+    const placed = points(pathOf(name)).map(([x, y]) => [(x + Number(tx)) * Number(scale), (y + Number(ty)) * Number(scale)]);
+    for (const [x] of turned(placed, Number(deg), [150, 320])) xs.push(x);
+  }
+  const stroke = 1.5;
+  assert.ok(Math.min(...xs) - stroke >= -PAD, `the left papers (${Math.min(...xs).toFixed(1)}) inside the picture`);
+  assert.ok(Math.max(...xs) + stroke <= W + PAD, `the right papers (${Math.max(...xs).toFixed(1)}) inside the picture`);
+  const art = await readFile(new URL("../src/world/play/games/artsy/bouquet/Bouquet.jsx", import.meta.url), "utf8");
+  assert.match(art, /viewBox=\{VIEW\}/);
+  const editor = await readFile(new URL("../src/world/play/games/artsy/bouquet/Game.jsx", import.meta.url), "utf8");
+  assert.match(editor, /\* VIEW_W - PAD/, "a finger's place maps through the padded picture");
+  assert.match(editor, /className="bq-overlay" viewBox=\{VIEW\}/);
+});

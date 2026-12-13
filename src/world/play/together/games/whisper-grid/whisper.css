@@ -1,13 +1,13 @@
-/* whisper grid (Game.jsx): a daisy of petals and the whisper on top, 25 paper cards, and the
-   whisper box or the pick bar underneath. Sizes follow the room the frame leaves (container units). */
+/* whisper grid, ours (phase 7b; Game.jsx): the dew and the whisper on top, a 4×6 garden of paper
+   cards, and the whisper box or the plant bar underneath; the whispers so far below. */
 
 .wg {
   --card: #fffaf3;
   --card-edge: #ecdbe3;
   --card-ink: var(--text);
-  --bloom-ring: #a9dca0;
-  --thorn-ring: #f0b4c6;
-  container-type: size;
+  --pair-1: #e86a92;
+  --pair-2: #b25f8c;
+  --pair-3: #d99a2b;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -15,15 +15,10 @@
   min-height: 0;
   padding: 10px 12px 12px;
   box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--theme-ink);
   font-family: var(--font-ui);
-}
-.wg[data-done] {
-  overflow-y: auto;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
-  mask-image: linear-gradient(180deg, transparent 0, #000 10px);
-  overscroll-behavior: contain;
-  padding-bottom: 24px;
 }
 .wg-sr {
   position: absolute;
@@ -34,58 +29,29 @@
   white-space: nowrap;
 }
 
-/* ---------- the head: petals and the whisper ---------- */
+/* ---------- the head: the dew and the whisper ---------- */
 .wg-head {
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-}
-.wg-daisy {
-  flex: none;
-  width: 50px;
-  height: 50px;
-}
-.wg-daisy svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.wg-daisy__petal ellipse {
-  fill: #fff;
-  stroke: #ecd6e6;
-  stroke-width: 2;
-}
-/* The <g>'s rotate attribute is the petal's place; the fall moves the ellipse inside it. */
-.wg-daisy__petal {
-  transition: opacity 800ms ease 150ms;
-}
-.wg-daisy__petal ellipse {
-  transition: transform 900ms cubic-bezier(0.5, 0, 0.75, 0);
-}
-.wg-daisy__petal[data-fallen] {
-  opacity: 0;
-}
-.wg-daisy__petal[data-fallen] ellipse {
-  transform: translate(12px, 46px) rotate(60deg);
-}
-.wg-daisy__heart {
-  fill: #ffd36e;
-}
-.wg-daisy__count {
-  fill: #8a5a12;
-  font: 800 16px var(--font-ui);
-}
-.wg-head__main {
-  flex: 1;
-  min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 6px;
+  justify-items: start;
 }
-.wg-head__line {
-  margin: 0;
-  font: 700 22px/1.15 var(--font-hand);
+.wg-dew {
+  display: flex;
+  gap: 3px;
+}
+.wg-drop {
+  width: 12px;
+  height: 16px;
+  fill: #8fc7ea;
+  stroke: #4f8fb8;
+  stroke-width: 1;
+  transition: opacity 600ms ease, transform 600ms ease;
+}
+.wg-drop[data-dry] {
+  fill: #f1ecf3;
+  stroke: #e1cbd6;
+  transform: scale(0.8);
 }
 .wg-head__count {
   margin: 0;
@@ -97,8 +63,6 @@
   font-weight: 800;
 }
 .wg-bubble {
-  position: relative;
-  justify-self: start;
   display: grid;
   max-width: 100%;
   padding: 6px 14px 8px;
@@ -126,451 +90,164 @@
 }
 .wg-bubble__progress {
   font: 700 12px/1.3 var(--font-ui);
-  letter-spacing: 0.02em;
   opacity: 0.85;
 }
-.wg-bubble__clue b {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  height: 26px;
-  margin-left: 4px;
-  border-radius: 99px;
-  background: var(--owner);
-  color: #fff;
-  font: 800 15px/1 var(--font-ui);
-  vertical-align: 3px;
-}
 
-/* ---------- the cards ---------- */
+/* ---------- the garden: 4 rows of 6 ---------- */
 .wg-grid {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  flex: 1 1 0;
-  width: min(100%, 520px);
-  min-height: 244px;
-  max-height: 420px;
-  margin: auto;
-}
-.wg[data-done] .wg-grid {
   flex: none;
-  max-height: none;
-  margin: 0 auto;
-  grid-template-rows: repeat(5, minmax(56px, auto));
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
+  gap: 5px;
 }
 .wg-card {
-  --tint: var(--card);
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 0;
-  min-height: 44px;
-  padding: 2px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--tint);
-  box-shadow:
-    0 2.5px 0 var(--card-edge),
-    0 4px 10px -6px rgb(97 52 76 / 0.25);
+  min-height: 54px;
+  padding: 14px 2px 6px;
+  border: 1.5px solid var(--card-edge);
+  border-radius: 12px;
+  background: var(--card);
   color: var(--card-ink);
-  cursor: pointer;
-  transition:
-    transform 140ms ease,
-    box-shadow 140ms ease,
-    background-color 200ms ease,
-    opacity 200ms ease;
-  /* Every override below keeps wg-deal first, so dropping an override never restarts the deal. */
-  animation: wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards;
-}
-@keyframes wg-deal {
-  from {
-    transform: translateY(10px) scale(0.85);
-    opacity: 0;
-  }
+  font: 700 clamp(10.5px, 2.9cqw, 13px) / 1.1 var(--font-ui);
+  overflow: hidden;
+  container-type: inline-size;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 .wg-card:disabled {
-  cursor: default;
   opacity: 1;
 }
+/* A word stays whole: it shrinks to its card (up to 9 letters, at about 0.62em a letter) before it
+   would break, and breaks only if it still can't fit. */
 .wg-card__word {
   position: relative;
   max-width: 100%;
-  overflow: hidden;
-  font: 700 clamp(11.5px, calc((100cqw - 24px) / 5 / (var(--len) * 0.7)), 15px) / 1.1 var(--font-ui);
-  letter-spacing: -0.01em;
-  text-overflow: clip;
-  white-space: nowrap;
+  font-size: min(1em, max(8.5px, calc(100cqi / (var(--letters, 6) * 0.62))));
+  overflow-wrap: break-word;
+  text-align: center;
 }
-.wg-card[data-mark="b"] {
-  box-shadow:
-    inset 0 0 0 2px var(--bloom-ring),
-    0 2.5px 0 #c4e3bb,
-    0 4px 10px -6px rgb(97 52 76 / 0.25);
-}
-.wg-card[data-mark="t"] {
-  --tint: #fff4f6;
-  box-shadow:
-    inset 0 0 0 2px var(--thorn-ring),
-    0 2.5px 0 #f0c9d5,
-    0 4px 10px -6px rgb(97 52 76 / 0.25);
-}
-.wg-card__mark {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 15px;
-  height: 15px;
-  pointer-events: none;
-}
-.wg-card__mark--thorn {
-  width: 16px;
-  height: 16px;
-}
-/* Guessing your partner's whisper: your own key is still yours to read, but quietly (it's their key
-   that counts now). */
-.wg[data-guessing] .wg-card[data-mark="b"],
-.wg[data-guessing] .wg-card[data-mark="t"] {
-  --tint: var(--card);
-  box-shadow:
-    0 2.5px 0 var(--card-edge),
-    0 4px 10px -6px rgb(97 52 76 / 0.25);
-}
-/* Guessing: your own marks hide (only their key counts); hold "peek at my key" to see them. */
-.wg[data-guessing] .wg-card__mark {
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-.wg[data-guessing][data-peek-mine] .wg-card__mark {
-  opacity: 1;
-}
-/* The card that ended it keeps its red ring while your own key is hidden (the finale). */
-.wg[data-guessing] .wg-card[data-thorn] {
-  --tint: #ffd9e1;
-  box-shadow:
-    0 0 0 2.5px #d9475e,
-    0 2.5px 0 #e9a2b4;
-}
-/* The card you're holding up keeps its ring even when it's one of your own blooms or thorns. */
-.wg[data-guessing] .wg-card[data-lifted] {
-  box-shadow:
-    0 0 0 2.5px var(--duo-a),
-    0 10px 18px -8px rgb(97 52 76 / 0.45);
-}
-.wg[data-me="b"][data-guessing] .wg-card[data-lifted] {
-  box-shadow:
-    0 0 0 2.5px var(--duo-b),
-    0 10px 18px -8px rgb(97 52 76 / 0.45);
+.wg-card[data-lifted] {
+  transform: translateY(-4px);
+  border-color: var(--theme-accent);
+  box-shadow: 0 6px 0 -2px color-mix(in srgb, var(--theme-accent) 30%, transparent);
 }
 .wg-card[data-bloomed] {
-  --tint: var(--duo-a-soft);
-  box-shadow: 0 2.5px 0 #f3b9cf;
+  background: #f3fbef;
+  border-color: #a9dca0;
 }
-.wg-card[data-bloomed="b"] {
-  --tint: var(--duo-b-soft);
-  box-shadow: 0 2.5px 0 #e9bcd4;
+.wg-card[data-pulled] {
+  background: #f2efe8;
+  color: #a39a8b;
 }
 .wg-card__bloom {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(80%, 54px);
-  height: min(80%, 54px);
-  translate: -50% -50%;
-  opacity: 0.5;
-  pointer-events: none;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
 }
-.wg-card[data-bloomed] .wg-card__word {
-  color: var(--card-ink);
-}
-.wg-card__leaves {
+.wg-card__weed {
   position: absolute;
-  left: 3px;
-  bottom: 3px;
-  display: flex;
-  gap: 1px;
-  pointer-events: none;
-}
-.wg-card__leaf {
-  width: 12px;
-  height: 12px;
-  opacity: 0.85;
-}
-.wg-card[data-blocked] {
-  opacity: 0.5;
-}
-.wg-card[data-lifted] {
-  z-index: 1;
-  transform: translateY(-4px) scale(1.08);
-  box-shadow:
-    0 0 0 2.5px var(--duo-a),
-    0 10px 18px -8px rgb(97 52 76 / 0.45);
-}
-.wg[data-me="b"] .wg-card[data-lifted] {
-  box-shadow:
-    0 0 0 2.5px var(--duo-b),
-    0 10px 18px -8px rgb(97 52 76 / 0.45);
-}
-.wg-card[data-peek] {
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--theme-accent) 70%, transparent);
-  animation:
-    wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards,
-    wg-peek 900ms ease-in-out infinite;
-}
-@keyframes wg-peek {
-  25% {
-    transform: rotate(-3deg) translateY(-2px);
-  }
-  75% {
-    transform: rotate(3deg) translateY(-2px);
-  }
-}
-.wg-card[data-fresh="bloom"] {
-  animation:
-    wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards,
-    wg-bloomed 620ms cubic-bezier(0.25, 1.5, 0.5, 1);
-}
-.wg-card[data-fresh="bloom"] .wg-card__bloom {
-  animation: wg-flower 900ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-.wg-card[data-fresh="leaf"] {
-  animation:
-    wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards,
-    wg-nope 420ms ease;
-}
-@keyframes wg-bloomed {
-  40% {
-    transform: scale(1.14);
-  }
-}
-@keyframes wg-flower {
-  0% {
-    transform: scale(0) rotate(-60deg);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.3) rotate(10deg);
-    opacity: 0.9;
-  }
-}
-@keyframes wg-nope {
-  25% {
-    transform: translateX(-4px);
-  }
-  50% {
-    transform: translateX(4px);
-  }
-  75% {
-    transform: translateX(-2px);
-  }
-}
-.wg-card[data-thorn] {
-  --tint: #ffd9e1;
-  box-shadow:
-    0 0 0 2.5px #d9475e,
-    0 2.5px 0 #e9a2b4;
-  animation:
-    wg-deal 420ms cubic-bezier(0.25, 1.3, 0.5, 1) calc(var(--i) * 18ms) backwards,
-    wg-nope 420ms ease 2;
-}
-.wg-card[data-missed] {
-  box-shadow:
-    inset 0 0 0 2px #c9e9bf,
-    0 2.5px 0 var(--card-edge);
-}
-/* The card that ended the game keeps its red ring, even when it was also a bloom nobody found. */
-.wg-card[data-thorn][data-missed] {
-  box-shadow:
-    0 0 0 2.5px #d9475e,
-    0 2.5px 0 #e9a2b4;
-}
-.wg-card__keys {
-  position: absolute;
-  inset: auto 3px 3px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-.wg-card__key {
-  display: grid;
-  place-items: center;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
 }
-.wg-card__key[data-key="n"] .duo-mark {
-  width: 9px;
-  height: 9px;
-  fill: color-mix(in srgb, var(--owner) 40%, transparent);
+.wg-card__marks {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  display: flex;
+  gap: 2px;
 }
-.wg-card__key[data-key="b"] {
-  background: color-mix(in srgb, var(--owner) 22%, #fff);
+.wg-card__mark {
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  font: 800 12px/1 var(--font-ui);
 }
-.wg-card__key[data-key="t"] {
-  background: #ffe2ea;
-}
-.wg-card__key svg {
+.wg-card__mark svg {
   width: 14px;
   height: 14px;
 }
-.wg[data-done] .wg-card {
-  animation: wg-turn 560ms cubic-bezier(0.3, 0.7, 0.3, 1.1) calc(var(--i) * 30ms) backwards;
+.wg-card__mark[data-key="1"] { color: var(--pair-1); }
+.wg-card__mark[data-key="2"] { color: var(--pair-2); }
+.wg-card__mark[data-key="3"] { color: var(--pair-3); }
+.wg-card[data-key="1"] { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--pair-1) 45%, transparent); }
+.wg-card[data-key="2"] { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--pair-2) 45%, transparent); }
+.wg-card[data-key="3"] { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--pair-3) 45%, transparent); }
+.wg[data-done] .wg-card__mark[data-owner] {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--owner-soft, #f9edf3) 80%, transparent);
 }
-.wg[data-done] .wg-card[data-thorn] {
-  animation:
-    wg-turn 560ms cubic-bezier(0.3, 0.7, 0.3, 1.1) calc(var(--i) * 30ms) backwards,
-    wg-nope 420ms ease calc(var(--i) * 30ms + 600ms) 2;
+.wg-card[data-fresh="bloom"] .wg-card__bloom {
+  animation: wg-open 600ms cubic-bezier(0.25, 1.4, 0.5, 1) backwards;
 }
-@keyframes wg-turn {
-  from {
-    transform: rotateY(90deg);
-    opacity: 0.4;
-  }
+.wg-card[data-fresh="plain"] {
+  animation: wg-nudge 420ms ease;
+}
+@keyframes wg-open {
+  from { transform: scale(0.2) rotate(-40deg); opacity: 0; }
+}
+@keyframes wg-nudge {
+  30% { transform: translateY(-3px); }
+  60% { transform: translateY(1px); }
 }
 
-/* ---------- underneath: the whisper box, the pick bar ---------- */
+/* ---------- underneath: the whisper box, the plant bar ---------- */
 .wg-actions {
   flex: none;
   display: grid;
   min-height: 52px;
 }
 .wg-pickbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-}
-.wg-pickbar__go {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
 }
 .wg-pickbar__hint,
 .wg-waiting {
-  flex: 1;
   margin: 0;
   color: var(--theme-muted);
   font: 500 14px/1.35 var(--font-ui);
   text-align: center;
 }
-.wg-pickbar__hint {
-  text-align: left;
-}
-.wg-pickbar--rest {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-.wg-pickbar--rest .wg-pickbar__hint {
-  font-size: 12.5px;
-  text-align: center;
-}
-.wg-pickbar__row {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-.wg-peek {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
-  border-radius: 99px;
-  background: var(--theme-paper);
-  color: var(--theme-muted);
-  font: 600 13px/1 var(--font-ui);
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: none;
-  cursor: pointer;
-}
-.wg-peek[aria-pressed="true"] {
-  border-style: solid;
-  border-color: var(--bloom-ring);
-  background: #eef9ea;
-  color: #2f7a46;
-}
-.wg-waiting--moment {
-  color: var(--theme-ink);
-  font: 700 19px/1.3 var(--font-hand);
-  animation: wg-bubble 380ms cubic-bezier(0.25, 1.3, 0.5, 1) backwards;
-}
-.wg-waiting {
-  align-self: center;
-}
-.wg-waiting strong {
-  color: var(--theme-ink);
-  font-weight: 700;
-}
 .wg-compose {
   display: grid;
   gap: 8px;
 }
-.wg-compose__row {
-  display: flex;
-  gap: 8px;
+.wg-aim {
+  margin: 0;
+  color: var(--theme-muted);
+  font: 500 12.5px/1.5 var(--font-ui);
 }
-.wg-compose__field {
-  flex: 1;
-  min-width: 0;
-  display: flex;
+.wg-aim__pair {
+  display: inline-block;
+  margin: 0 6px 0 2px;
+  font-weight: 700;
 }
+.wg-aim__pair[data-key="1"] { color: var(--pair-1); }
+.wg-aim__pair[data-key="2"] { color: var(--pair-2); }
+.wg-aim__pair[data-key="3"] { color: var(--pair-3); }
 .wg-compose__field input {
   width: 100%;
-  min-width: 0;
-  height: 46px;
-  padding: 0 16px;
   box-sizing: border-box;
-  border: 2px solid color-mix(in srgb, var(--owner) 35%, var(--theme-line));
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1.5px solid var(--theme-line);
   border-radius: 16px;
   background: var(--theme-paper);
-  color: var(--theme-ink);
-  font: 600 17px/1 var(--font-ui);
-  outline: none;
-  -webkit-user-select: text;
-  user-select: text;
+  color: inherit;
+  font: 700 20px var(--font-hand);
 }
 .wg-compose__field input:focus {
-  border-color: var(--owner);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--owner) 20%, transparent);
-}
-.wg-count {
-  flex: none;
-  display: flex;
-  align-items: center;
-  height: 46px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--owner-soft) 75%, var(--theme-paper));
-  color: var(--owner-ink);
-}
-.wg-count button {
-  width: 44px;
-  height: 46px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: 700 24px/1 var(--font-ui);
-  cursor: pointer;
-}
-.wg-count button:disabled {
-  opacity: 0.3;
-}
-.wg-count output {
-  min-width: 20px;
-  font: 800 19px/1 var(--font-ui);
-  text-align: center;
+  outline: none;
+  border-color: var(--owner, #c46b9e);
 }
 .wg-compose__send {
   width: 100%;
-  min-height: 46px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .wg-compose__hint {
   margin: 0;
@@ -579,163 +256,84 @@
   text-align: center;
 }
 .wg-compose__hint[data-problem] {
-  color: #b0365a;
-  font-weight: 600;
+  color: #b04a6e;
+  font-weight: 700;
 }
 
-/* Typing: the keyboard takes the room, so the grid steps aside for a short list of what to aim for. */
-.wg[data-typing] .wg-grid,
-.wg[data-typing] .wg-head {
-  display: none;
-}
-.wg[data-typing] .wg-actions {
-  margin-top: auto;
-}
-.wg-aim {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: color-mix(in srgb, #dff3d8 70%, var(--theme-paper));
-  font: 600 14px/1.4 var(--font-ui);
-}
-.wg-aim p {
-  margin: 0;
-}
-.wg-aim p[data-thorns] {
-  color: #9a3a5a;
-  font-weight: 500;
-}
-.wg-aim__icon {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 2px;
-  vertical-align: -3px;
-}
-
-/* ---------- the end ---------- */
+/* ---------- the end and the story ---------- */
 .wg-ending {
-  position: relative;
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 14px 16px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--theme-soft) 45%, var(--theme-paper));
   text-align: center;
-  animation: wg-bubble 520ms cubic-bezier(0.25, 1.3, 0.5, 1) backwards;
-}
-.wg-ending[data-won] {
-  background:
-    radial-gradient(80% 90% at 50% 0%, #fff 0%, transparent 70%),
-    color-mix(in srgb, #dff3d8 80%, var(--theme-paper));
 }
 .wg-ending__flower {
   width: 42px;
   height: 42px;
-  animation: wg-flower 1s cubic-bezier(0.2, 0.9, 0.3, 1.2) 300ms backwards;
 }
 .wg-ending h3 {
   margin: 0;
-  font: 700 26px/1.1 var(--font-hand);
+  font: 700 24px/1.15 var(--font-hand);
 }
 .wg-ending p {
   margin: 0;
   color: var(--theme-muted);
-  font: 500 13.5px/1.4 var(--font-ui);
+  font-size: 13.5px;
 }
 .wg-ending__legend [data-owner] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   color: var(--owner-ink);
-  font-weight: 700;
 }
 .wg-story {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: whisper;
 }
+/* A line wraps rather than overlap: who, the whisper, then what the plant earned. */
 .wg-story li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 10px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--owner-soft) 45%, var(--theme-paper));
-  color: var(--owner-ink);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--owner-soft, #f9edf3) 60%, transparent);
+  font-size: 13px;
 }
 .wg-story__who {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font: 700 12.5px/1.6 var(--font-ui);
+  font-weight: 700;
+  color: var(--owner-ink);
 }
 .wg-story__who .duo-mark,
 .wg-ending__legend .duo-mark {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   fill: var(--owner);
-  vertical-align: -1px;
-}
-.wg-ending__legend [data-owner] {
-  white-space: nowrap;
-}
-/* Waiting on the other one: the cards rest a little. */
-.wg-grid {
-  transition: filter 300ms ease, opacity 300ms ease;
-}
-.duo[data-waiting] .wg-grid {
-  filter: saturate(0.82);
-  opacity: 0.9;
 }
 .wg-story__clue {
-  font: 700 18px/1.2 var(--font-hand);
+  font: 700 17px/1 var(--font-hand);
 }
 .wg-story__picks {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
   color: var(--theme-muted);
-  font: 500 12.5px/1.4 var(--font-ui);
 }
-.wg-story__picks [data-hit="bloom"] {
-  color: #2f7a46;
+.wg-story__picks[data-bloom] {
+  color: #3f8a4a;
   font-weight: 700;
 }
-.wg-story__picks [data-hit="bloom"]::after {
-  content: " ✿";
-}
-.wg-story__picks [data-hit="thorn"] {
-  color: #b0365a;
-  font-weight: 700;
-}
-.wg-story__picks [data-hit="leaf"] {
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .wg-card,
-  .wg[data-done] .wg-card,
-  .wg-card[data-fresh],
-  .wg-card__bloom,
-  .wg-card[data-peek],
-  .wg-card[data-thorn],
   .wg-bubble,
-  .wg-ending,
-  .wg-ending__flower {
-    animation: none !important;
-  }
   .wg-card,
-  .wg-daisy__petal,
-  .wg-daisy__petal ellipse {
+  .wg-card[data-fresh] .wg-card__bloom,
+  .wg-drop {
+    animation: none;
     transition: none;
-  }
-  .wg-card[data-lifted] {
-    transform: none;
   }
 }

@@ -2,7 +2,9 @@
 // server/lib/personState.js): sealed items worked out on the phone, never plain rows.
 //
 //   mood    { day: "YYYY-MM-DD" (the author's own day), zone, mood (colour key), energy 0-4,
-//             feeling?, note?, setAt }   one per person per day (an edit changes that day's)
+//             feeling?, note?, battery? 0-8 | null, setAt }   one per person per day (an edit
+//             changes that day's). The Us tab (shared/feelings.js) writes its 16 feelings and the
+//             8-cell battery here too, `todayBody`; energy then follows the battery.
 //   status  { address?, identityCheckin?, sharing?, motion?, cornerSmall?, companion?, hints?,
 //             setAt }                    one per person, edited forward (was person_state.prefs)
 //
@@ -11,6 +13,7 @@
 // by default: the owner's call in 2c). Pure: scripts/test-checkin.mjs.
 import { ADDRESS_OPTIONS, ENERGY_LABELS, ENERGY_LEVELS, FEELINGS, MOODS, feelingByKey, moodByKey } from "./moods.js";
 import { COMPANION_IDS } from "./companions.js";
+import { batteryOf, energyOf, isBattery, usFeeling, usFeelingByKey } from "./feelings.js";
 
 export const MOOD = "mood";
 export const STATUS = "status";
@@ -143,7 +146,18 @@ export function describeCheckin(day, { mood = null, status = null } = {}) {
   const feeling = FEELINGS.find((item) => item.key === mood?.feeling) ?? null;
   const energy = Number.isInteger(mood?.energy) && mood.energy >= 0 && mood.energy <= 4 ? mood.energy : 2;
   const current = choice
-    ? { ...choice, energy, feeling, note: typeof mood.note === "string" && mood.note ? mood.note : null, setAt: mood.setAt ? new Date(mood.setAt * 1000).toISOString() : null, setDay: mood.day ?? null, zone: mood.zone ?? null }
+    ? {
+        ...choice,
+        energy,
+        feeling,
+        // The Us tab's reading of the same day: one of its 16 feelings and the 8-cell battery.
+        usFeeling: usFeeling(mood.feeling)?.key ?? null,
+        battery: batteryOf(mood),
+        note: typeof mood.note === "string" && mood.note ? mood.note : null,
+        setAt: mood.setAt ? new Date(mood.setAt * 1000).toISOString() : null,
+        setDay: mood.day ?? null,
+        zone: mood.zone ?? null,
+      }
     : null;
   return {
     day,
@@ -196,10 +210,37 @@ export function checkinBodies(choice, { day, zone, now = Date.now(), status = nu
     // An older screen sends no feeling: the day's one stays.
     feeling: feeling === undefined ? (previous?.feeling ?? null) : feeling,
     ...(keptNote ? { note: keptNote } : {}),
+    // The Us tab's battery stays while the corner's energy agrees with it.
+    ...(previous && Object.hasOwn(previous, "battery") && previous.energy === energy ? { battery: previous.battery } : {}),
     setAt,
   };
   const statusBody = address !== undefined ? { ...(status ?? {}), address: { ...(status?.address ?? {}), [mood]: address }, setAt } : null;
   return { mood: moodBody, status: statusBody };
+}
+
+/**
+ * The day's `mood` body from the Us tab: `feeling` (one of its 16, or null to clear) and `battery`
+ * (0-8, or null for none), each left as it was when not given. The colour, the note and a form of
+ * address stay; energy follows the battery for the widgets and older phones.
+ */
+export function todayBody(choice, { day, zone, now = Date.now(), previous = null } = {}) {
+  const { feeling, battery } = choice ?? {};
+  if (!choice || (feeling === undefined && battery === undefined)) throw new CheckinError("bad_choice", "Choose one of today’s options and try again.");
+  if (feeling != null && !Object.hasOwn(usFeelingByKey, feeling)) throw new CheckinError("bad_choice", "Choose one of today’s options and try again.");
+  if (battery != null && !isBattery(battery)) throw new CheckinError("bad_choice", "Choose one of today’s options and try again.");
+  const was = previous && previous.day === day ? previous : null;
+  const cells = battery === undefined ? (was ? batteryOf(was) : null) : battery;
+  const mood = Object.hasOwn(moodByKey, was?.mood ?? "") ? was.mood : MOODS[0].key;
+  return {
+    day,
+    zone: zone || "UTC",
+    mood,
+    energy: cells == null ? (Number.isInteger(was?.energy) ? was.energy : 2) : energyOf(cells),
+    feeling: feeling === undefined ? (was?.feeling ?? null) : feeling,
+    ...(was?.note ? { note: was.note } : {}),
+    battery: cells,
+    setAt: Math.floor(now / 1000),
+  };
 }
 
 /** Forms of address for one colour (Settings), as a status change. */

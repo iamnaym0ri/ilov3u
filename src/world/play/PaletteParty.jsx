@@ -5,7 +5,7 @@ import { celebrate } from "../../shared/effects.js";
 import MascotMascot from "../mascot/MascotMascot.jsx";
 import { PALETTE_PASS_SCORE, newPaletteRounds, blendColour, matchScore } from "./palette.js";
 import "./PlayDesk.css";
-export default function PaletteParty({ onReward }) {
+export default function PaletteParty({ onFinish }) {
   const [round, setRound] = useState(0);
   const [rounds, setRounds] = useState(() => newPaletteRounds());
   const [amount, setAmount] = useState(50);
@@ -18,7 +18,7 @@ export default function PaletteParty({ onReward }) {
   const { moving } = usePlayful();
   const done = round === rounds.length;
   useEffect(() => {
-    if (done) onReward?.({ sticker: "st-brush", game: "palette-party", reason: "a whole palette mixed" });
+    if (done) onFinish?.({});
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = rounds[Math.min(round, rounds.length - 1)];
   const colour = blendColour(current.a, current.b, amount);

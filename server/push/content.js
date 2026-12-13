@@ -7,7 +7,8 @@
 // no fetch at all. Never plain words.
 //
 // - Who: the partner's live devices with a push token. The author's own other devices catch up
-//   on their next sync.
+//   on their next sync; when a held item goes out, the author's devices hear it went (2l,
+//   pushDelivered: `delivered` and the ids, no sealed copy).
 // - Quiet hours (lib/quietHours.js): passive and silent, as every push.
 // - A per-device cap (CONTENT_PUSH_CAP): past it the alert is skipped; the message still waits in
 //   the inbox, and the next push or the app opening picks it up.
@@ -120,6 +121,37 @@ export async function pushItem(db, { itemId, now = new Date() }) {
   }
   const result = await deliverToDevices(db, targets, (device) => notes.get(device.id) ?? null);
   return { ...result, capped, widgets };
+}
+
+/**
+ * 2l: tells an item's writer that it went out (push/held.js, when a scheduled note or a dated
+ * letter is released to the partner). Their own live devices get a content push with `delivered`
+ * beside the ids, the same neutral words as every push, and no sealed copy (they have it): their
+ * phone words it ("your note arrived", core notify.rs present_delivered). Jar notes never come here.
+ */
+export async function pushDelivered(db, { itemId, now = new Date() }) {
+  if (!apnsConfigured()) return { sent: 0, failed: 0, targets: 0, skipped: "apns_not_configured" };
+  const [item] = await db.select().from(sealedItems).where(eq(sealedItems.id, itemId));
+  if (!item || item.deletedAt || item.viewedAt) return { sent: 0, failed: 0, targets: 0, skipped: "gone" };
+  const targets = await db
+    .select()
+    .from(devices)
+    .where(and(eq(devices.userId, item.authorUserId), isNull(devices.revokedAt), isNotNull(devices.pushToken), isNotNull(devices.mlsCertificate)));
+  if (!targets.length) return { sent: 0, failed: 0, targets: 0 };
+  const quiet = await quietSettings(db, [item.authorUserId]);
+  const capped = [];
+  const notes = new Map();
+  for (const device of targets) {
+    if (limited(`content-push:${device.id}`, CONTENT_PUSH_CAP.limit, CONTENT_PUSH_CAP.ms, now.getTime())) {
+      capped.push(device.id);
+      continue;
+    }
+    const note = contentNotification({ spaceId: db.spaceId, itemId: item.id, version: item.version }, { quiet: inQuietHours(quiet[device.userId], now), now: now.getTime() });
+    note.payload = { ilov3u: { ...note.payload.ilov3u, delivered: true } };
+    notes.set(device.id, note);
+  }
+  const result = await deliverToDevices(db, targets, (device) => notes.get(device.id) ?? null);
+  return { ...result, capped };
 }
 
 // Pushes go out after the answer: a slow gateway never holds up the sender. The tests (and a clean

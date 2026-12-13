@@ -134,7 +134,7 @@ compliance, 7 games, 8 subscriptions, 9 chibis, 11 web. "E2E" means the content 
 | Realtime | adapt | 2 | `lib/realtime.js`, `src/lib/chat.js` | Channel `space:<id>`, subscribe and presence only. Done in 5a: one connection for the whole app (`src/lib/live.js`, `src/lib/appLive.js`): `sync` wakes the chat, cards, widgets and shrine; `typing`, `look`, `space`, play together's `duo`, `here` and `live`. |
 | Push (APNs, web push, planner) | adapt | 2–3 | `server/push/*`, `routes/push.js` | Per device; the receiver's quiet hours; in-house APNs sender; no plain words. |
 | Solo and duo games | see section 3 | 7 | `src/world/play/*`, `shared/duo`, `lib/duo.js` | Space ids, seats, match expiry; typed text E2E. |
-| Quizzes | port | 7 | `src/world/play/quizzes`, `lib/quizzes.js` | Commercial-licence photos only (0e); answers per space. |
+| Quizzes | port | 7 | `src/world/play/quizzes`, `lib/quizzes.js` | Commercial-licence photos only (0e); answers per space. Done in 7b as a made game (`shared/duo/quizzes.js`): the questions, choices and both sets of answers are sealed `play` items, the server compares HMAC tags only; the plain quizzes, their routes and the stock photos are gone (migration 0007). |
 | Doodle studio, gallery, sketchbook | port | 7 | `src/world/play/Doodle*`, `MiniSketchbook.jsx` | Drawings become E2E media items; they can be pinned to the shrine. Done in 5b for the gallery: a kept doodle is a `pin` item (`type: drawing`, `board: false` until pinned), its notes `comment` items, its reaction a `reaction` item (`src/world/play/gallery/useArtworks.js`); the plain artwork routes and tables gone. The studio itself is phase 7's. |
 | Stickers, luck and play rewards | adapt | 8 | `lib/playRewards.js`, `lib/gamesLuck.js`, `content/luck.js`, `routes/play.js` | Rewards earned on the server, not claimed by the phone (section 6). The economy is checked against free and paid. |
 | Companion engine | port | 9 | `src/world/companions` | Front-facing chibis only, on the existing engine. |
@@ -189,7 +189,8 @@ Deleting a parent deletes its children from both phones and the server.
 - `notejar:state`, `notejar:pull:*`, `notejar:reminded:*`, `notejar:announce:last`: become
   `jars(space_id, owner_id, announced_at, reminded_at)` and `jar_pulls(space_id, item_id,
   pulled_at, created_at)` (done in 4a; ENCRYPTION.md section 7 lists what they show).
-- `quiz:item:*`: becomes `quiz_items` (a shared stock-photo cache).
+- `quiz:item:*`: was to become `quiz_items` (a shared stock-photo cache). Gone instead in 7b: the
+  quizzes are sealed and have no stock photos; migration 0007 deletes every `quiz:*` row.
 - `daily_feeling:<day>`: becomes items (moods). Done in 5c: deleted by migration 0004, with the
   `address_overrides`, `together_since` and `next_meeting` settings.
 - `app_bundle_signatures`: becomes `app_bundles(version, signature, created_at)`.
@@ -213,33 +214,33 @@ refers to App Store guideline 4.3 and others' trade dress.
 | bouquet maker | fun | Make a bouquet for your partner; it arrives as a gift card | creative, calm | low |
 | colour by number | solo | — | calm, creative | low |
 | kaleidoscope | solo | — | creative, calm | low |
-| colour club (palette) | fun | One mixes a colour; the other matches it by eye | creative | low (own mixer since 0a) |
-| paper doll | fun | Dress your partner's doll and send the look | creative | low; wardrobe redone in step 9 |
+| colour club (palette) | fun | One mixes a colour; the other matches it by eye | creative | low (own mixer since 0a). Done in 7b |
+| paper doll | fun | Dress your partner's doll and send the look | creative | low; wardrobe redone in step 9. Done in 7b ("dress them up") |
 | charm grid | solo | — | logic | low (Latin-square puzzles are generic) |
 | herb sequence | competitive | Take turns adding one note to a shared sequence | memory, async | low; avoid the "Simon" name, colours and pads |
 | lantern corridor | solo | — | logic | low |
 | memory drawer | competitive | Classic pairs, taking turns | memory, async | low |
 | odd jar | competitive | The same puzzle, live race, best of 5 | quick, live | low |
 | picture stitch | solo | — | logic, calm | low (nonograms are generic) |
-| secret word | competitive | Each sets a word for the other; it's sealed, so the answer never comes from the server | words, async | **high (Wordle).** No green and yellow squares, no daily global word, any length 4–7, our own reveal style |
+| secret word | competitive | Each sets a word for the other; it's sealed, so the answer never comes from the server | words, async | **high (Wordle).** No green and yellow squares, no daily global word, any length 4–7, our own reveal style. Done in 7b: a plant per guess (flowers and seeds, counted) and the bee's one pinned place; no grid, no keyboard colours |
 | shy shade | competitive | The same swatches, live race | quick, live | low |
 | three in a row | competitive | Folded into four in a row as a quick mode | quick | low |
 | boop the cats | competitive | Same field, live, most boops wins | reflex, live | low (generic whack-a-mole) |
-| paper-crane flight | drop | (Ghost runs would still be Flappy) | reflex | **high (Flappy Bird clones).** Drop (decision 2) |
+| paper-crane flight | drop | (Ghost runs would still be Flappy) | reflex | **high (Flappy Bird clones).** Dropped in 7a (decision 2) |
 | mochi tower | team | Stack one tower together, taking turns | reflex, async | medium; own physics and look |
 | petal catch | solo | — | reflex, calm | low |
 | rhythm tap | team | Each taps one lane of the same song | reflex, live | low; our own chiptunes |
 | charm capsules | solo | — | luck | low; free only, odds shown |
 | lilac cards | competitive | Higher-or-lower streak duel | luck, quick | low |
-| teacup shuffle | fun | One sets the shuffle; the other follows it | luck, live | low |
-| fortune slip | solo | Plus "send this one to your partner" | luck, calm | low |
+| teacup shuffle | fun | One sets the shuffle; the other follows it | luck, async | low. Done in 7b (sent, watched once) |
+| fortune slip | solo | Plus "send this one to your partner" | luck, calm | low. Done in 7b ("a fortune for you") |
 | wishing lanterns | solo | — | luck, calm | low |
 | charm drop | competitive | Clears send a charm to your partner's jar | reflex | **high (Tetris trade dress).** A new core: 1–3-cell charms in a round jar, clearing by colour groups, no 10×20 well and no tetrominoes |
 | charm ladder | team | One board, alternate moves to reach the crown together | logic, async | medium (2048 clones); the team play and the charm art make it ours |
 | herb patch | solo | — | calm | medium (match-3 is crowded); own art and goals |
-| us, in pieces | fun | Send your partner a photo as a slide puzzle (E2E) | calm, creative | low |
+| us, in pieces | fun | Send your partner a photo as a slide puzzle (E2E) | calm, creative | low. Done in 7b: the photo and its caption sealed, cut on the phones |
 | look twice | team | Each sees one picture; tap a difference together | live, memory | low |
-| quizzes | fun | Guess each other's answers | words | low (licensed photos) |
+| quizzes | fun | Guess each other's answers | words | low. Done in 7b, sealed, without photos |
 | doodle post | fun | — | drawing, async | medium (Draw Something): our own word bank and scoring |
 | folded monsters | fun | — | drawing, async | low (a public-domain parlour game) |
 | four in a row | competitive | — | logic, async | low; not Connect Four's blue grid with red and yellow discs |
@@ -249,7 +250,7 @@ refers to App Store guideline 4.3 and others' trade dress.
 | one in common | competitive | — | quick, live | **high (Dobble).** A different card count and shape (order 5: 31 cards, 6 pictures), our own art, not round cards |
 | paper boats | competitive | — | logic, async | low (no "Battleship" name or look) |
 | somewhere between | fun | — | words | **high (Wavelength).** No half-dial: a path between two places, our own scoring |
-| whisper grid | team | — | words | **high (Codenames Duet).** A 4×6 garden, different counts and turn limits, no key-card look |
+| whisper grid | team | — | words | **high (Codenames Duet).** A 4×6 garden, different counts and turn limits, no key-card look. Done in 7b: pairs and weeds on disjoint keys, a one-word whisper for a pair, two cards planted at once, dew instead of turns (docs/phase-7.md) |
 
 **The 10 duo games' gaps (phase 7):**
 - **No expiry.** Add `expires_at` (decision 8): a nudge after 3 days with no moves, and the match
@@ -257,6 +258,46 @@ refers to App Store guideline 4.3 and others' trade dress.
 - **Text and drawings aren't moderated.** In an E2E space they're reportable through the report flow
   (ACCOUNTS.md section 6). Guesses keep the profanity list.
 - **The server referees the moves** (ENCRYPTION.md decision 11).
+
+**As built in phase 7a:**
+- **Matches** (`duo_matches`): one live match per game per space (a unique index), a "your move"
+  nudge on day 3 with no move and expiry on day 7 (the hourly sweep; expired and abandoned matches
+  count for nothing). Every turn push says only "your move". Live games' "here" goes over the one
+  live connection.
+- **Refereeing:** the server checks every move and keeps the board. Typed words and drawings are
+  sealed `play` items the moves point to (ENCRYPTION.md section 7 lists what it sees per game).
+- **Progress** (`game_progress(space_id, user_id, game, data)`) replaces the `kv` rows: finished
+  counts, bests per space (only within each game's checked range, `shared/games/catalogue.js`),
+  and the values a reward counts. Stickers come from the server when a game or a match finishes;
+  no route takes a sticker id.
+- **Popularity** (`game_stats(game, plays, week)`, no space id) counts finished games and matches;
+  the hub's "more like …" row is the games sharing a tag, most played first.
+- **Ported:** the ten duo games, with their typed and drawn parts sealed. The copycat redesigns
+  (decision 2) wait for the next steps; crane flight is gone. The secret word is set by the
+  partner, refereed from tags, and its answer never reaches the guesser's phone.
+- **Free (decision 3):** every game in full. The extra modes (the little pond, the 5×5 garden, one
+  in common's trial), skins and history past 30 days are counted in `shared/limits.js`
+  (`countGame`), never gated.
+- **Stats:** games and wins on the stats screen are counted on the phone from each finished
+  match's outcome (`GET /me/duo/results`).
+- **Gone:** the `duo:*`, `games-luck:*`, `play:played:*` and secret word `kv` rows (migration
+  0006_games) and the old routes (`/me/play`, `/me/stickers`, `/me/games/luck/best`, the secret
+  word's `PUT /play`), which answer 404.
+
+**As built in phase 7b** (docs/phase-7.md "7b"):
+- **Made for each other:** a bouquet for you, dress them up, a fortune for you, colour club, us in
+  pieces, teacup shuffle and quizzes. One makes, the other opens or plays, both see the result.
+  Everything made is a sealed `play` item the match points to; the server keeps only what it
+  referees (a colour's drops, the tiles' order, the cups and swaps, the quiz's answer tags until
+  compared). The receiver hears only "something new ♡"; an unopened gift is abandoned at day 7.
+  Stickers come from finished matches only.
+- **Redesigns (decision 2):** the secret word (4 to 7 letters, plants and the bee) and whisper grid
+  (a 4×6 garden of pairs). One in common, somewhere between and charm drop's core come in 7c/7d.
+- **Free (decision 3):** teacup shuffle's brisk and quick paces and us in pieces' 5×5 are counted
+  in `shared/limits.js`, never gated.
+- **Gone:** the plain quizzes (`quiz:*` rows, `/me/quizzes`), the slide puzzle's photo list and
+  captions (`games.pastime.slidePhotos`, `/me/games/pastime/*`), the stock photo hosts, the secret
+  word's 5-letter plays and the 5×5 whisper grid matches (migration 0007_made_games).
 
 ## 4. Free and paid
 
@@ -319,10 +360,10 @@ beside `LIMITS_ON` and likewise not gated.
 | No per-session revoke | `server/auth/session.js` | 2 | Sessions per device (ACCOUNTS.md section 2) |
 | The chat cursor is `createdAt` only | `server/lib/chat.js:234` | 5 | Cursor on (`created_at`, `id`), or a per-space sequence number (done in 5a: the history pages by each item's `place` in this phone's store, a sequence number; tested across 500 messages with equal times) |
 | The jar's `seen` arrays are unbounded | `server/lib/noteJar.js:25` | 4 | `jar_pulls` rows, and "seen" kept on the phone (done in 4a: one row per note, gone with it) |
-| No match expiry | `server/lib/duo.js` | 7 | `expires_at`: a nudge at day 3 with no moves, expiry at day 7 |
-| Bests are reported by the phone | `lib/gamesLuck.js`, `routes/gamesPastime.js` | 7 | Kept per space only, with no global board; the server checks a range |
-| The sticker route accepts any id | `server/routes/play.js:13,26` | 7–8 | The server grants rewards from a finished game or match |
-| The secret word's answer reaches the phone | `lib/secretWord.js` | 7 | The partner sets the word (section 3) |
+| No match expiry | `server/lib/duo.js` | 7 | `expires_at`: a nudge at day 3 with no moves, expiry at day 7 (done in 7a: `sweepMatches` in the hourly sweep, tested on a fake clock) |
+| Bests are reported by the phone | `lib/gamesLuck.js`, `routes/gamesPastime.js` | 7 | Kept per space only, with no global board; the server checks a range (done in 7a: `game_progress`, each field's range in `shared/games/catalogue.js`; `/me/games/luck/best` answers 404) |
+| The sticker route accepts any id | `server/routes/play.js:13,26` | 7–8 | The server grants rewards from a finished game or match (done in 7a: `routes/play.js` is gone, `POST /me/stickers` answers 404) |
+| The secret word's answer reaches the phone | `lib/secretWord.js` | 7 | The partner sets the word (section 3) (done in 7a: refereed from tags, the answer never reaches the guesser's phone) |
 
 ## 7. Stats, distance and the shrine
 

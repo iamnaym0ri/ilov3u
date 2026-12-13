@@ -1,7 +1,8 @@
-// WCAG 2.x contrast check for palette.json, base tokens and v3 card tints (no npm installs).
+// WCAG 2.x contrast check for palette.json: base tokens, v4 materials (object colours), chat looks and v5 feelings (no npm installs).
 // Usage: node contrast.mjs [path/to/palette.json] [--feeling #rrggbb ...]
 // Exit 1 if body text < 4.5:1 or meaningful UI (icons, borders, large text) < 3:1,
-// in either mode, at base values or with the mood tint applied at the set percent.
+// in either mode, at base values or with the mood tint applied at the set percent
+// (the three samples, every feeling's glow, and any --feeling given).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -17,13 +18,35 @@ const P = JSON.parse(readFileSync(file, 'utf8'));
 const MODES = ['light', 'dark'];
 const MIN = { text: 4.5, ui: 3 };
 
-// v3 card tints: merged into each mode; every pair is generated from tints.names.
-if (P.tints) {
-  for (const m of MODES) Object.assign(P[m], P.tints[m]);
-  P.mood['tint-half'] = [...P.mood['tint-half'], ...P.tints.mood['tint-half']];
-  for (const n of P.tints.names) {
-    P.checks.text.push([`tint-${n}-ink`, `tint-${n}`, 'surface-raised'], ['text', `tint-${n}`]);
-    P.checks.ui.push([`tint-${n}-line`, `tint-${n}`, 'surface-raised']);
+// v4 materials and chat looks: merged into each mode; every pair is generated from the names.
+// Materials are real objects and never take the mood tint, so they are fixed while the chrome around them is tinted.
+if (P.materials) {
+  for (const m of MODES) Object.assign(P[m], P.materials[m]);
+  for (const n of P.materials.names) {
+    P.checks.text.push([`mat-${n}-ink`, `mat-${n}`]);
+    P.checks.ui.push([`mat-${n}-line`, 'bg', 'surface', 'surface-raised']);
+  }
+  for (const n of P.materials.sheets) {
+    P.checks.text.push(['text', `mat-${n}`]);
+    P.checks.ui.push([`mat-${n}-line`, `mat-${n}`]);
+  }
+}
+if (P.looks) {
+  for (const m of MODES) Object.assign(P[m], P.looks[m]);
+  for (const n of P.looks.names) P.checks.text.push([`look-${n}-ink`, `look-${n}`]);
+}
+// v5 feelings: the one place emotional colour lives (pairs from design/us-profile/SPEC.md, section 3).
+// Feeling colours never take the mood tint; the page around a selected tile does, so its ring is checked tinted too.
+// Each feeling's glow is also the --feeling value, so every glow is tested as the mood tint below.
+const feelingTints = {};
+if (P.feelings) {
+  for (const m of MODES) Object.assign(P[m], P.feelings[m]);
+  for (const n of P.feelings.names) {
+    const f = `feel-${n}`;
+    P.checks.text.push([`${f}-ink`, f]);                                // the tag and tile text, and the mini battery
+    P.checks.ui.push([`${f}-ring`, 'surface-raised', 'surface', 'bg']); // the selected tile: a 2pt surface-raised gap, then the ring on the sheet
+    P.checks.ui.push([`${f}-line`, `${f}-face`]);                       // the face's features on its disc
+    feelingTints[n] = P.feelings.light[`${f}-glow`];
   }
 }
 
@@ -111,7 +134,7 @@ for (const m of MODES) {
   console.log(`\nlowest in ${m}: ${w.fg} on ${w.bg} ${w.r.toFixed(2)}:1 (min ${w.min})`);
 }
 
-const samples = { ...P.mood.samples, ...feelings };
+const samples = { ...P.mood.samples, ...feelingTints, ...feelings };
 console.log(`\nmood tint: color-mix(in oklch, base, feeling P%) on ${P.mood['tint-full'].length} tokens, P/2 on ${P.mood['tint-half'].length}` +
   (optional.length ? `, ${optional.join(' and ')} tested at 0, P/2 and P` : ''));
 console.log('feeling'.padEnd(22) + 'mode   P   lowest tinted pair at P'.padEnd(52) + 'max safe P');

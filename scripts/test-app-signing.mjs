@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash, randomBytes, webcrypto } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ import * as schema from "../server/db/schema.js";
 import { BRAND } from "../shared/brand.js";
 import { APP_BUNDLE_KEY, appBundleKeys, bundleDigest, canonicalBundle, keyIdOf, signBundle, toBase64, updatesConfigured, verifyBundle } from "../shared/appBundleSignature.js";
 import { exportedCommit, isNewerVersion, needsReinstall, timeFromVersion, versionFromTime } from "../shared/appVersion.js";
-import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile, sourceProblem } from "./lib/app-signing.mjs";
+import { buildInputs, builtInRecord, bundleFingerprint, bundleRecord, bundleVersionOf, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, nothingToUpdateProblem, purposeProblem, readLedger, sandboxProfile, sourceProblem, unhashedName, writeLedger } from "./lib/app-signing.mjs";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 
 const { subtle } = webcrypto;
@@ -604,4 +604,130 @@ test("An export carries its commit's version, the same on every rebuild without 
   assert.equal(sourceProblem({ sha: signing, liveSource: signing, commitArg: "main" }), null);
   assert.match(sourceProblem({ sha: signing, liveSource: "2".repeat(40), commitArg: "main" }), /built from the export of 222222222222, not 111111111111 \(main\)\. Run again with --commit 2{40}\./);
   assert.match(sourceProblem({ sha: signing, liveSource: "junk", commitArg: "main" }), /isn't a commit/);
+});
+
+// Setup 2h U2: one version per export, so a docs-only release builds the same files under a new
+// version (its content-hashed names change with the version literal). The signer refuses those.
+function bundleAt(version, { hashes = ["AAAAAAAA", "BBBBBBBB", "CCCCCCCC"], chunk = "export const ok = 1;", font = [1, 2, 3], extra = [] } = {}) {
+  const [entry, lazy, css] = hashes;
+  const files = {
+    "index.html": `<script type="module" src="/assets/index-${entry}.js"></script><link rel="stylesheet" href="/assets/index-${css}.css">`,
+    [`assets/index-${entry}.js`]: `const v="${version}";const later=()=>import("./Lazy_Part-${lazy}.js");`,
+    [`assets/Lazy_Part-${lazy}.js`]: chunk,
+    [`assets/index-${css}.css`]: "body{color:#c55}",
+    "fonts/allura-400.woff2": Buffer.from(font),
+    ...Object.fromEntries(extra),
+  };
+  return Object.entries(files).map(([name, data]) => ({ name, data: Buffer.isBuffer(data) ? data : Buffer.from(data) }));
+}
+
+test("Signer: nothing to update: the same files under a new version fingerprint the same; any real change doesn't (setup 2h U2)", () => {
+  assert.equal(unhashedName("assets/index-zkYekEyP.js"), "assets/index.js");
+  assert.equal(unhashedName("assets/MeSection-CVz3v27_.js"), "assets/MeSection.js");
+  assert.equal(unhashedName("fonts/allura-400.woff2"), "fonts/allura-400.woff2", "only assets/ carry content hashes");
+  const before = bundleAt("1.20261211.203145");
+  // The docs-only export: a new version literal, so the entry chunk's hash, and the name the page uses, change.
+  const docsOnly = bundleAt("1.20261211.230030", { hashes: ["DDDDDDDD", "BBBBBBBB", "CCCCCCCC"] });
+  assert.equal(bundleVersionOf(before), "1.20261211.203145");
+  assert.equal(bundleVersionOf(docsOnly), "1.20261211.230030");
+  assert.equal(bundleFingerprint(docsOnly), bundleFingerprint(before));
+  // A lazy chunk renamed by a dependency's hash only: still the same.
+  assert.equal(bundleFingerprint(bundleAt("1.20261212.1", { hashes: ["EEEEEEEE", "FFFFFFFF", "CCCCCCCC"] })), bundleFingerprint(before));
+  // Real changes: code, a font's bytes, a new file, a file gone.
+  for (const changed of [
+    bundleAt("1.20261211.230030", { chunk: "export const ok = 2;" }),
+    bundleAt("1.20261211.230030", { font: [1, 2, 4] }),
+    bundleAt("1.20261211.230030", { extra: [["stickers/new.webp", Buffer.from([9])]] }),
+    before.filter((file) => !file.name.endsWith(".css")),
+  ])
+    assert.notEqual(bundleFingerprint(changed), bundleFingerprint(before));
+  // A version-looking text that isn't in quotes is content, not the version.
+  assert.notEqual(bundleFingerprint(bundleAt("1.20261211.203145", { chunk: "// 1.20261211.203145" })), bundleFingerprint(bundleAt("1.20261211.203145", { chunk: "// 1.20261211.230030" })));
+});
+
+test("Signer: the fingerprint stays linear on a long run of name characters (the word list's chunk is one run of 477 KB)", { timeout: 20_000 }, () => {
+  // The first fingerprint looked back over the whole run before each hash: about n² steps here.
+  const words = Array.from({ length: 30_000 }, (_, i) => `w${i.toString(36)}`).join("-");
+  const lexicon = `export const packed="${words}";import("./Lazy_Part-BBBBBBBB.js");`;
+  const started = performance.now();
+  const one = bundleFingerprint(bundleAt("1.20261211.203145", { chunk: lexicon }));
+  const two = bundleFingerprint(bundleAt("1.20261211.230030", { chunk: lexicon, hashes: ["DDDDDDDD", "BBBBBBBB", "CCCCCCCC"] }));
+  assert.ok(performance.now() - started < 5_000, `fingerprinted in ${Math.round(performance.now() - started)} ms`);
+  assert.equal(one, two);
+  // A hashed name inside the run is still found (the run ran into its prefix).
+  const inside = (hash) => bundleAt("1.2", { chunk: `x="${words.slice(0, 5000)}-a.Lazy_Part-${hash}.js"`, hashes: ["AAAAAAAA", hash, "CCCCCCCC"] });
+  assert.equal(bundleFingerprint(inside("BBBBBBBB")), bundleFingerprint(inside("GGGGGGGG")));
+});
+
+test("Signer: refuses when the files equal the last signed or the built-in bundle's, or when it can't know (setup 2h U2)", () => {
+  const fingerprint = "a".repeat(64);
+  const other = "b".repeat(64);
+  const builtIn = { version: "1.20261211.203145", fingerprint: other, appBuild: "1" };
+  assert.equal(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: { signed: null, builtIn } }), null);
+  assert.equal(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: { signed: { version: "1.1", fingerprint: other }, builtIn } }), null);
+  assert.match(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: { signed: { version: "1.1", fingerprint }, builtIn } }), /^Nothing to update: 1\.2's files are the same as 1\.1's, the version signed last/);
+  assert.match(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: { signed: null, builtIn: { ...builtIn, fingerprint } } }), /^Nothing to update: .*built into the store app \(1\.20261211\.203145, build 1\)/);
+  assert.match(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: { signed: null, builtIn: null } }), /--built-in/);
+  assert.match(nothingToUpdateProblem({ fingerprint, version: "1.2", ledger: undefined }), /--built-in/);
+});
+
+test("Signer: the same record from dist/, dist-app/ and an archive; the ledger keeps the last signed and built-in (setup 2h U2)", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ilov3u-ledger-"));
+  try {
+    const files = bundleAt("1.20261211.203145");
+    const hashes = {};
+    const site = path.join(dir, "dist");
+    const app = path.join(dir, "dist-app");
+    const archived = path.join(dir, "App.xcarchive/Products/Applications/App.app/public");
+    for (const root of [site, app, archived])
+      for (const { name, data } of files) {
+        await mkdir(path.dirname(path.join(root, name)), { recursive: true });
+        await writeFile(path.join(root, name), data);
+        hashes[name] = { sha256: createHash("sha256").update(data).digest("hex"), size: data.length };
+      }
+    await mkdir(path.join(site, "app-bundle"));
+    await writeFile(path.join(site, "app-bundle/latest.json"), JSON.stringify({ manifest: files.map(({ name }) => ({ file_name: name })) }));
+    // The app folders list their files in ota-builtin-hashes.json, as scripts/build-app-bundle.mjs
+    // writes it ({ files }); Capacitor adds files of its own.
+    const builder = await readFile(fileURLToPath(new URL("./build-app-bundle.mjs", import.meta.url)), "utf8");
+    assert.match(builder, /writeFile\(path\.join\(out, "ota-builtin-hashes\.json"\), JSON\.stringify\(\{ files: hashes \}\)\)/);
+    for (const root of [app, archived]) await writeFile(path.join(root, "ota-builtin-hashes.json"), JSON.stringify({ files: hashes }));
+    await writeFile(path.join(archived, "cordova.js"), "// capacitor");
+    const records = await Promise.all([bundleRecord(site), bundleRecord(app), bundleRecord(path.join(dir, "App.xcarchive"))]);
+    for (const record of records) assert.deepEqual(record, { version: "1.20261211.203145", fingerprint: bundleFingerprint(files), files: files.length });
+    await assert.rejects(bundleRecord(path.join(dir, "nowhere-to-be-found")), /ENOENT|isn't a bundle/);
+
+    const ledgerFile = path.join(dir, "cache/ledger.json");
+    assert.deepEqual(await readLedger(ledgerFile), { signed: null, builtIn: null });
+    await writeLedger({ signed: null, builtIn: { ...records[2], appBuild: "1" } }, ledgerFile);
+    const recordFile = path.join(dir, "built-in-bundle.json");
+    await writeFile(recordFile, JSON.stringify({ ...records[2], appBuild: "1" }));
+    assert.deepEqual(await builtInRecord(recordFile), (await readLedger(ledgerFile)).builtIn);
+    assert.deepEqual(await builtInRecord(path.join(dir, "App.xcarchive")), records[2]);
+    // The docs-only version of the same app is refused against the built-in record.
+    const docsOnly = bundleFingerprint(bundleAt("1.20261211.230030", { hashes: ["DDDDDDDD", "BBBBBBBB", "CCCCCCCC"] }));
+    assert.match(nothingToUpdateProblem({ fingerprint: docsOnly, version: "1.20261211.230030", ledger: await readLedger(ledgerFile) }), /^Nothing to update/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Signer: the refusal comes before the key is loaded; the ledger changes only after a publish; signed archives record the built-in bundle", async () => {
+  const signer = await readFile(fileURLToPath(new URL("./sign-app-bundle.mjs", import.meta.url)), "utf8");
+  const run = signer.slice(signer.indexOf("async function main"));
+  const at = (needle) => {
+    const index = run.indexOf(needle);
+    assert(index > 0, `sign-app-bundle.mjs main() has ${needle}`);
+    return index;
+  };
+  assert(at("compareManifests(local, live)") < at("nothingToUpdateProblem("));
+  assert(at("nothingToUpdateProblem(") < at("const { key, pub } = await loadSigningKey();"));
+  assert(at("nothingToUpdateProblem(") < at("signBundle(live"));
+  assert(at("if (args.dryRun)") < at("await writeLedger("));
+  assert(at("if (!check.ok)") < at("await writeLedger("));
+  assert.match(signer, /"--built-in"\]/);
+  const archive = await readFile(fileURLToPath(new URL("./ios-archive.mjs", import.meta.url)), "utf8");
+  const main = archive.slice(archive.indexOf("async function main"));
+  assert.match(main, /if \(problems\.length\) return 1;\n  if \(signed\) \{\n    const record = await recordBuiltIn\(archive\);/);
+  assert.match(main, /signed = !unsigned;/);
 });

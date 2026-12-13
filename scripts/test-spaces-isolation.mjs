@@ -83,7 +83,9 @@ try {
     // The shrine (5b) and the dates (5c) are sealed items like the message above; the drawer's
     // sticker joins the space's own plain collection.
     await json(await request("me/drawer", { method: "POST", auth: one.b }));
-    await json(await request("me/play/played", { method: "POST", auth: one.a, body: { game: "space-one-game" } }));
+    await json(await request("me/games/memory-drawer/opened", { method: "POST", auth: one.a }));
+    // A finished game: progress, a best and a sticker, all the first space's (phase 7a).
+    written.finished = await json(await request("me/games/cards/finish", { method: "POST", auth: one.a, body: { result: { streak: 10 } } }));
     written.key = await extensionKey(phones.one.a);
     // The first couple sees it all.
     assert.equal((await spaceOne.select().from(schema.jarPulls).where(eq(schema.jarPulls.itemId, written.jar))).length, 1);
@@ -94,7 +96,10 @@ try {
       assert.equal((await json(await request("me/glance", { auth }))).counts.stickers, 0);
       const changes = await json(await request("items/changes?since=0", { auth }));
       assert.ok(!changes.items.some((item) => [written.message, written.jar].includes(item.id)), "no item of the first space");
-      assert.deepEqual((await json(await request("me/play", { auth }))).played, []);
+      const games = await json(await request("me/games", { auth }));
+      assert.deepEqual(games.played, []);
+      assert.deepEqual(games.progress, { me: {}, partner: {} }, "no progress or best of the first space");
+      assert.ok(!games.collected.some((entry) => entry.id === "st-mirror"), "no sticker of the first space");
     }
   });
 
@@ -108,7 +113,8 @@ try {
     const [pull] = await spaceOne.select().from(schema.jarPulls).where(eq(schema.jarPulls.itemId, written.jar));
     assert.equal(pull.spaceId, SEEDED_SPACE_ID);
     assert.equal(pull.pulledAt, null, "not drawn");
-    assert.equal((await json(await request("me/glance", { auth: one.a }))).counts.stickers, 1);
+    // The drawer's sticker and the finished game's two.
+    assert.equal((await json(await request("me/glance", { auth: one.a }))).counts.stickers, 3);
   });
 
   await test("Widgets: a key reads its own person's space only", async () => {
@@ -146,7 +152,7 @@ try {
 
       // Typing and play signals go through the server, onto the sender's space's channel only.
       await json(await request("space/typing", { method: "POST", auth: two.b, body: {} }));
-      await json(await request("space/live", { method: "POST", auth: two.b, body: { game: "doodle", kind: "stroke", data: { x: 1 } } }));
+      await json(await request("space/live", { method: "POST", auth: two.b, body: { game: "four-in-a-row", kind: "aim", data: { x: 1 } } }));
       assert.deepEqual(published.map((p) => p.channel), [spaceChannel(OTHER), spaceChannel(OTHER)]);
       assert.equal(published[0].data.from, OTHER_USERS.b);
     } finally {

@@ -1,0 +1,146 @@
+/* The E2E sheet (NOTIFICATIONS.md §3.2), inside the chat's sheet; the app's tokens, light and dark. */
+.e2e-sheet__body {
+  display: grid;
+  gap: 10px;
+  padding: 0 4px 8px;
+  color: var(--text);
+  font: 400 15px/1.45 var(--font-ui);
+}
+.e2e-sheet__body p,
+.e2e-sheet__body ul {
+  margin: 0;
+}
+.e2e-sheet__lead {
+  font-weight: 600;
+}
+.e2e-sheet__body h3 {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font: 650 13px/1.2 var(--font-ui);
+}
+.e2e-sheet__body ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--text-muted);
+}
+.e2e-sheet__check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-sunken);
+}
+.e2e-sheet__check > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.e2e-sheet__check small {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.e2e-sheet__check small[data-checked] {
+  color: var(--primary-ink);
+}
+.e2e-sheet__compare {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font: 650 13px/1 var(--font-ui);
+  text-decoration: none;
+}
+.e2e-sheet__links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.e2e-sheet__links a {
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+/* "done" stays on the right while "how it works" is hidden (the policy isn't published yet). */
+.e2e-sheet__links button {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 650 15px/1 var(--font-ui);
+}
+
+/* The empty-chat promise card (NOTIFICATIONS.md §4), in the chat's own colours so every look
+   follows it: the "theirs" bubble's paper, the chat's ink and meta, the accent for the link. */
+.chat-promise {
+  box-sizing: border-box;
+  width: min(300px, calc(100% - 40px));
+  padding: 18px 20px 12px;
+  border: 1px solid var(--chat-line);
+  border-radius: 22px;
+  background: var(--chat-theirs);
+  color: var(--chat-theirs-ink);
+  text-align: center;
+  font: 400 14px/1.45 var(--font-ui);
+}
+/* Centred above the centred title (lists/93 A6): a block, so the card's text-align can't leave it at the side. */
+.chat-promise__lock {
+  display: block;
+  margin: 0 auto;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--chat-accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chat-promise__lock circle {
+  fill: var(--chat-accent);
+  stroke: none;
+}
+.chat-promise h2 {
+  margin: 6px 0 10px;
+  font: 650 16px/1.3 var(--font-ui);
+}
+.chat-promise ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--chat-meta);
+  text-align: left;
+}
+.chat-promise li {
+  position: relative;
+  padding-left: 16px;
+}
+.chat-promise li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--chat-accent);
+}
+.chat-promise__how {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--chat-accent);
+  font: 600 14px/1 var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

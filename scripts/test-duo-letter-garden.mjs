@@ -295,28 +295,6 @@ test("a draw is a draw", () => {
   assert.equal(play(state, "b", { type: "done" }).done.winner, "draw");
 });
 
-test("notifications: nothing at planting; 'played their garden' to the other; the result", () => {
-  let state = plant(14);
-  assert.equal(rules.notify({ state, by: "a", to: "b", names: NAMES, what: "start" }), null);
-  state = play(state, "a", { type: "begin" }).state;
-  assert.equal(rules.notify({ state, by: "a", to: "b", names: NAMES, what: "move" }), undefined);
-  state = play(state, "a", { type: "words", words: state.secret.words.slice(0, 14) }).state;
-  state = play(state, "a", { type: "done" }).state;
-  assert.deepEqual(rules.notify({ state, by: "a", to: "b", names: NAMES, what: "move" }), { title: "letter garden ♡", body: "Partner A played their garden: 14 words. your turn ♡" });
-  // The engine sends any text the rules give, so only the move that closed partner A's round has one.
-  const again = play(state, "b", { type: "begin" }).state;
-  assert.equal(rules.notify({ state: again, by: "b", to: "a", names: NAMES, what: "move" }), undefined);
-  state = play(again, "b", { type: "words", words: state.secret.words.slice(0, 2) }).state;
-  assert.equal(rules.notify({ state, by: "b", to: "a", names: NAMES, what: "move" }), undefined);
-  const { state: end, done } = play(state, "b", { type: "done" });
-  const result = { ...done, coop: false };
-  assert.match(rules.notify({ state: end, by: "b", to: "a", names: NAMES, what: "done", done: result }).body, /^you won \d+ to \d+ ✨/);
-  const flipped = { ...result, winner: "b", scores: { a: 3, b: 9 } };
-  assert.equal(rules.notify({ state: end, by: "b", to: "a", names: NAMES, what: "done", done: flipped }).body, "Partner B won 9 to 3 ♡ come see the garden");
-  const empty = play(play(plant(15), "b", { type: "begin" }).state, "b", { type: "done" }).state;
-  assert.equal(rules.notify({ state: empty, by: "b", to: "a", names: NAMES, what: "move" }).body, "Partner B played their garden. your turn ♡");
-});
-
 // ---------- through the real API ----------
 
 for (const name of ["DATABASE_URL", "kData_DATABASE_URL", "BLOB_READ_WRITE_TOKEN", "QSTASH_TOKEN", "VAPID_PUBLIC_KEY", "VITE_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "OPENAI_API_KEY", "APNS_KEY", "ABLY_API_KEY", "KLIPY_APP_KEY"])

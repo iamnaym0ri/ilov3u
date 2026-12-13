@@ -64,12 +64,4 @@ export function grade({ perfect = 0, great = 0, good = 0, miss = 0 }) {
   return { accuracy, word };
 }
 
-export function rewardsFor({ accuracy, fullCombo, cleared = [] }) {
-  const earned = [];
-  if (accuracy >= 85) earned.push({ sticker: "st-star", reason: "a lovely run, start to finish" });
-  if (fullCombo) earned.push({ sticker: "st-penlight", reason: "a full combo" });
-  if (cleared.length >= 3) earned.push({ sticker: "st-mirror", reason: "all three songs cleared" });
-  return earned;
-}
-
 export const songBars = (song) => arrange(song).length;

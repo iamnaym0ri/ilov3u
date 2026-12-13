@@ -3,7 +3,6 @@ import BrainGame from "../common/BrainGame.jsx";
 import MascotSays from "../common/MascotSays.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, shuffle, usePageVisible, useReducedMotion, useShowWhen, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { GameSymbol, SYMBOL_NAMES } from "../../../GamePieces.jsx";
 import "./memory-drawer.css";
 
@@ -70,7 +69,7 @@ function restore() {
   return { cabinet, best: saved?.best ?? {} };
 }
 
-export default function MemoryDrawer({ onReward }) {
+export default function MemoryDrawer({ onFinish }) {
   const [state, setState] = useState(restore);
   const visible = usePageVisible();
   const reduced = useReducedMotion();
@@ -117,10 +116,7 @@ export default function MemoryDrawer({ onReward }) {
         cabinet: { ...s.cabinet, open: nextOpen, found: nextFound, tries: nextTries, event, last: cards[index], talk: s.cabinet.talk + 1 },
       };
     });
-    if (event === "done") {
-      if (pairs === 4) rewardOnce(onReward, { sticker: "st-bottle", game: GAME, reason: "four pairs found" });
-      if (pairs >= 6) rewardOnce(onReward, { sticker: "st-mirror", game: GAME, reason: "six pairs found" });
-    }
+    if (event === "done") onFinish?.({ pairs });
   };
 
   const restart = (nextSize = size) => {

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import BrainGame from "../common/BrainGame.jsx";
 import { feel } from "../common/feel.js";
 import { clock, readStore, usePageVisible, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { BOX, TIERS, clashes, generate, isSolved, nextSingle, peers } from "./logic.js";
 import { Charm, charmName } from "./Charms.jsx";
 import "./charm-grid.css";
@@ -27,7 +26,7 @@ function restore() {
   return { tier, games, best: saved?.best ?? {} };
 }
 
-export default function CharmGrid({ onReward }) {
+export default function CharmGrid({ onFinish }) {
   const [state, setState] = useState(restore);
   const [selected, setSelected] = useState(null);
   const [noting, setNoting] = useState(false);
@@ -69,8 +68,7 @@ export default function CharmGrid({ onReward }) {
       feel("win");
       const previous = best[tier];
       setState((s) => ({ ...s, games: { ...s.games, [tier]: next }, best: { ...s.best, [tier]: previous ? Math.min(previous, next.seconds) : next.seconds } }));
-      if (n === 6) rewardOnce(onReward, { sticker: "st-charm", game: GAME, reason: "first six-by-six charm grid" });
-      if (tier === "tricky") rewardOnce(onReward, { sticker: "st-kitten", game: GAME, reason: "first tricky charm grid" });
+      onFinish?.({ size: n, tier });
       setSelected(null);
       return;
     }

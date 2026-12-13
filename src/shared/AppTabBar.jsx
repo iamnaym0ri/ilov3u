@@ -8,21 +8,31 @@ import { useJarSummary } from "../world/mail/useMail.js";
 import { setPendingRestore, tabDepth, tabTarget } from "./AppFrame.jsx";
 import "./AppTabBar.css";
 import { useDuoTurns } from "../world/play/together/useDuo.js";
+import { readCard } from "../lib/account.js";
 
-// The iPhone app's tab bar. Five sections; the last one
-// is named after whoever is signed in. Each tab remembers where partner A was in it; tapping the tab partner A is
-// on goes back to its first screen, then to the top.
-const TABS = [
-  { key: "home", label: "home" },
+// The iPhone app's tab bar (2k, lists/60 section 3): Shrine · Notes & letters · Chat · Play · Us,
+// left to right. Us, the couple's shared profile, shows this person's round photo (their initial
+// when there's none) and holds the profile and every setting. Each tab remembers where they were in
+// it; tapping the tab they're on goes back to its first screen, then to the top.
+export const TABS = [
+  { key: "home", label: "shrine" },
+  { key: "mail", label: "notes", name: "notes & letters" },
   { key: "chat", label: "chat" },
   { key: "play", label: "play" },
-  { key: "mail", label: "notes & letters" },
-  { key: "me", label: "me" },
+  { key: "me", label: "us" },
 ];
 
 // Hand-drawn icons, a little wobbly on purpose, in the site's ink-and-paper style. `shape` takes a
 // soft fill when the tab is active; `lines` and `dots` are the details drawn on top.
 const ICONS = {
+  // The shrine: an arched frame on its little shelf, a heart inside.
+  shrine: {
+    shape: "M6.3 19.4c-.1-3-.1-6 0-8.9.2-3.6 2.6-5.9 5.7-6 3.2 0 5.6 2.4 5.7 6 .1 2.9.1 5.9 0 8.9Z",
+    lines: [
+      "M4.4 19.6c5.1-.2 10.1-.2 15.2 0",
+      "M12 15.4c-1.8-1.2-2.6-2.2-2.4-3.1.2-1 1.5-1.3 2.4-.3.9-1 2.2-.7 2.4.3.2.9-.6 1.9-2.4 3.1Z",
+    ],
+  },
   home: {
     shape: "M5.3 10.6c-.1 3 .1 6 .3 8.9 4.2.3 8.5.2 12.8-.1.2-3 .2-6 .1-8.9L12.1 4.6Z",
     lines: [
@@ -73,6 +83,18 @@ const ICONS = {
     ],
   },
 };
+
+/** Us: this person's round photo from their own sealed card, or their initial on a soft pink. */
+function UsIcon() {
+  const card = readCard();
+  const picture = typeof card?.picture === "string" ? card.picture : null;
+  const initial = (card?.name ?? "").trim().slice(0, 1).toLowerCase();
+  return (
+    <span className="app-tabs__us" aria-hidden="true">
+      {picture ? <img src={picture} alt="" width="28" height="28" draggable="false" /> : <span className="app-tabs__initial">{initial || "♡"}</span>}
+    </span>
+  );
+}
 
 function TabIcon({ name }) {
   const icon = ICONS[name];
@@ -130,8 +152,8 @@ export default function AppTabBar() {
     <nav className="app-tabs" aria-label="Sections">
       {TABS.map((tab) => {
         const count = counts[tab.key] ?? 0;
-        const label = tab.label;
-        const icon = tab.key === "me" ? "bow" : tab.key;
+        const label = tab.name ?? tab.label;
+        const icon = tab.key === "home" ? "shrine" : tab.key;
         return (
           <a
             key={tab.key}
@@ -143,7 +165,7 @@ export default function AppTabBar() {
             onClick={(event) => choose(event, tab.key)}
           >
             <span className="app-tabs__icon">
-              <TabIcon name={icon} />
+              {tab.key === "me" ? <UsIcon /> : <TabIcon name={icon} />}
               {count > 0 &&
                 (tab.key === "play" ? (
                   // A game waiting on your move: a soft pink dot, not a red number to clear.
@@ -155,7 +177,7 @@ export default function AppTabBar() {
                 ))}
             </span>
             <span className="app-tabs__label" aria-hidden="true">
-              {label}
+              {tab.label}
             </span>
           </a>
         );

@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, SIDE, TIERS } from "../../../../../../shared/duo/doodle-post.js";
+import { checkDrawing } from "../../../../../../shared/duo/drawing.js";
 import { haptic } from "../../../../../lib/native.js";
-import { useDuoSignal } from "../../useDuo.js";
 import { Mark } from "../../DuoStage.jsx";
 import Sketch from "../_draw/Sketch.jsx";
+import SealedSketch from "../_draw/SealedSketch.jsx";
 import Studio from "../_draw/Studio.jsx";
-import { applyInk, emptyInk, inkMessage } from "../_draw/live.js";
+import { sealDrawing, useSealedDrawing } from "../_draw/sealed.js";
 import { dropDraft } from "../_draw/draft.js";
 import { reducedMotion } from "../_draw/ink.js";
 import "./doodle.css";
 
 // doodle post: pick a word, draw it with the small kit, post it. The
-// other one watches it replay stroke by stroke (or live, if you're both here) and spells the word
-// from a bank of letters. Right guesses add the word's points and swap who draws; "I give up" ends
+// other one watches it replay stroke by stroke and spells the word from a bank of letters (phase
+// 7a: the doodle travels sealed, a `play` item the move names; nothing is streamed live). Right guesses add the word's points and swap who draws; "I give up" ends
 // the run and shows the little gallery of everything you drew together.
 
 const pointsOf = (tier) => TIERS.find((each) => each.id === tier)?.points ?? 1;
@@ -161,28 +162,21 @@ function Pick({ duo }) {
 
 function DrawTurn({ duo }) {
   const { view, match, names, them } = duo;
-  const r = `${match.id}:${view.round}`;
-  const strokes = useRef([]);
-  const duoRef = useRef(duo);
-  duoRef.current = duo;
-  // Live ink, only while they're watching: they're here, or they said hello a moment ago (presence
-  // can lag a heartbeat behind; a hello can't). Signals are dropped quietly without the live connection.
-  const hello = useRef(0);
-  const watching = () => duoRef.current.here || Date.now() - hello.current < 45_000;
-  const send = (kind, message) => watching() && duoRef.current.signal(kind, message);
-  // Someone just came in while you draw (or missed a bit): send them everything so far.
-  useDuoSignal(duo, "ink-hello", (data) => {
-    if (data?.r !== r) return;
-    hello.current = Date.now();
-    send("ink-all", { r, all: strokes.current });
-  });
   const onSend = async (all) => {
+    // Checked here (the server can't see it), then sealed to the space; the move names the item.
+    try {
+      checkDrawing(all, { height: SIDE, limits: LIMITS });
+    } catch {
+      return false;
+    }
     const ms = all.reduce((sum, stroke) => {
       let t = stroke[1] * 10;
       for (let i = 6; i < stroke.length; i += 3) t += stroke[i] * 10;
       return sum + t;
     }, 0);
-    const next = await duo.move({ type: "draw", strokes: all, ms });
+    const item = await sealDrawing("doodle-post", all).catch(() => null);
+    if (!item) return false;
+    const next = await duo.move({ type: "draw", item, ms });
     if (next) haptic("success");
     return Boolean(next);
   };
@@ -196,11 +190,6 @@ function DrawTurn({ duo }) {
       sendLabel={`send to ${names[them]} ✉︎`}
       sending={duo.pending}
       onSend={onSend}
-      onStrokes={(before, after) => {
-        strokes.current = after;
-        send("ink", inkMessage(r, after));
-      }}
-      onLive={({ stroke }) => send("ink", inkMessage(r, strokes.current, stroke))}
       fullNote="out of ink ♡ undo a little, or send it"
     />
   );
@@ -242,44 +231,13 @@ function Opening() {
 }
 
 function Waiting({ duo }) {
-  const { view, names, them, here, match } = duo;
-  const name = names[them];
+  const { view, here } = duo;
   const drawing = view.phase === "draw";
-  const r = `${match.id}:${view.round}`;
-  const [ink, setInk] = useState(() => emptyInk(r));
-  const take = (message) => {
-    if (message?.r === r) setInk((now) => applyInk(now, message));
-  };
-  useDuoSignal(duo, "ink", take);
-  useDuoSignal(duo, "ink-all", take);
-  // Coming in while they draw, or missing strokes: ask once for everything so far.
-  const signal = duo.signal;
-  const asked = useRef(null);
-  const canAsk = drawing && here && duo.live;
-  useEffect(() => {
-    if (canAsk && asked.current !== r) {
-      asked.current = r;
-      signal("ink-hello", { r });
-    }
-  }, [canAsk, r, signal]);
-  useEffect(() => {
-    if (canAsk && ink.behind) signal("ink-hello", { r });
-  }, [ink.behind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const watching = drawing && (ink.strokes.length > 0 || ink.live);
-  useEffect(() => {
-    if (watching) watched.add(r);
-  }, [watching, r]);
   return (
-    <div className="doodle__wait" data-watching={watching || undefined}>
+    <div className="doodle__wait">
       <RunLine view={view} />
       {view.phase === "pick" && <LastRound duo={duo} />}
-      {watching ? (
-        <Sketch className="doodle__page" mode="live" strokes={ink.strokes} live={ink.live} label={`${name} drawing, live`}>
-          <span className="doodle__live">live ✎</span>
-        </Sketch>
-      ) : (
-        <Envelope pencil={drawing && here} />
-      )}
+      <Envelope pencil={drawing && here} />
       {drawing && <p className="doodle__wait-line">{`${aTier(view.tier)} word, worth ${pointsOf(view.tier)} ♡`}</p>}
       <p className="doodle__wait-sub">{here ? "you’ll see it the moment it’s posted ♡" : "the doodle comes to you by post ✉︎"}</p>
     </div>
@@ -294,6 +252,7 @@ function Guess({ duo }) {
   const bank = view.bank ?? [];
   const pattern = view.pattern ?? [];
   const total = pattern.reduce((sum, n) => sum + n, 0);
+  const { strokes: drawing } = useSealedDrawing(view.drawing);
   const [play, setPlay] = useState(() => (watched.has(r) ? 0 : 1));
   const [playing, setPlaying] = useState(() => !watched.has(r));
   // A first look: the envelope opens (about 600 ms), then the doodle replays.
@@ -367,8 +326,8 @@ function Guess({ duo }) {
     <div className="doodle__guess" data-long={bank.length > 12 || undefined}>
       <Sketch
         className="doodle__page"
-        strokes={view.drawing}
-        mode={opening ? "blank" : playing ? "replay" : "still"}
+        strokes={drawing ?? []}
+        mode={opening || !drawing ? "blank" : playing ? "replay" : "still"}
         playKey={play}
         onEnd={() => {
           setPlaying(false);
@@ -475,7 +434,7 @@ function TheyGuess({ duo }) {
   return (
     <div className="doodle__theirs">
       <RunLine view={view} extra="posted ✉︎" />
-      <Sketch className="doodle__page" strokes={view.drawing} label={`your doodle of ${view.word}`} />
+      <SealedSketch className="doodle__page" id={view.drawing} label={`your doodle of ${view.word}`} />
       <p className="doodle__wait-line">
         your <strong>“{view.word}”</strong> is in the post ✉︎
       </p>
@@ -587,7 +546,7 @@ function Finale({ duo }) {
           {rounds.map((round, index) => (
             <li key={`${index}-${round.word}`}>
               <button type="button" className="doodle__thumb" data-owner={round.by} data-missed={!round.guessed || undefined} disabled={!round.drawing} onClick={() => setOpen(index)}>
-                {round.drawing ? <Sketch strokes={round.drawing} label={`${round.word}, drawn by ${round.by === me ? "you" : names[round.by]}`} /> : <span className="doodle__thumb-gone">✎</span>}
+                {round.drawing ? <SealedSketch id={round.drawing} label={`${round.word}, drawn by ${round.by === me ? "you" : names[round.by]}`} /> : <span className="doodle__thumb-gone">✎</span>}
                 <span className="doodle__thumb-word">
                   {round.guessed ? "✓ " : ""}
                   {round.word}
@@ -613,7 +572,7 @@ function Viewer({ round, names, me, onClose }) {
   return (
     <div className="doodle__viewer" role="dialog" aria-modal="true" aria-label={round.word} onClick={(event) => event.target === event.currentTarget && onClose()}>
       <div className="doodle__viewer-card" data-owner={round.by}>
-        <Sketch className="doodle__page" strokes={round.drawing} mode={playing ? "replay" : "still"} playKey={play} onEnd={() => setPlaying(false)} label={round.word}>
+        <SealedSketch className="doodle__page" id={round.drawing} mode={playing ? "replay" : "still"} playKey={play} onEnd={() => setPlaying(false)} label={round.word}>
           {!playing && (
             <button
               type="button"
@@ -627,7 +586,7 @@ function Viewer({ round, names, me, onClose }) {
               ↻
             </button>
           )}
-        </Sketch>
+        </SealedSketch>
         <p className="doodle__viewer-line">
           <strong>“{round.word}”</strong> by {round.by === me ? "you" : names[round.by]}
           {round.guessed ? ` · guessed ${round.tries > 1 ? `on the ${ordinal(round.tries)} try` : "first try"}` : " · the one that got away"}

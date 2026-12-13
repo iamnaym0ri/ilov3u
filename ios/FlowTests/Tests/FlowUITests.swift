@@ -1,3 +1,4 @@
+import ObjectiveC
 import XCTest
 
 /// The scripted two-phone run (scripts/ios-flow.mjs runs one step at a time, on one Simulator or the
@@ -25,6 +26,8 @@ import XCTest
 /// FLOW_SONG (a song link), FLOW_MOOD and FLOW_FEELING (a check-in's), FLOW_GIF (a GIF's title),
 /// (phase 6c: the KLIPY picker's attribution, the Privacy Policy link at sign-in and Help & contact),
 /// (phase 6d: a sticker from outside the app shown as an empty box, a planned push's line),
+/// (phase 7a: four in a row to the end, a doodle round, hush with both here: FLOW_START, FLOW_EXPECT,
+/// FLOW_COLUMN, FLOW_WORD, FLOW_READY),
 /// FLOW_OUT (where `FLOW-…`
 /// lines also go).
 final class FlowUITests: XCTestCase {
@@ -34,6 +37,9 @@ final class FlowUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // lists/66 U8: the still app (src/lib/still.js) says when it has settled; XCTest's own wait
+        // for it to go idle (60 s a tap while anything on the page moves) is skipped.
+        if settings["FLOW_STILL"] == "1" { StillMode.skipIdleWaits() }
     }
 
     // MARK: the steps
@@ -442,15 +448,10 @@ final class FlowUITests: XCTestCase {
     /// On the writing phone: a letter sealed until tomorrow, the date picked in iOS's own date picker
     /// for the web view's date field. (The script then makes its day come on the throwaway server.)
     func testWriteDatedLetter() throws {
-        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
-        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
-        ready(showing: "a new letter")
-        try pickTomorrow(in: "keep it sealed until")
-        waitFor("no date, your partner can open it now", timeout: 10)
-        type("title", title)
-        typeArea("the letter", text)
-        tap("Seal it")
-        waitFor("sealed ♡", timeout: 30)
+        // 2l: the letter's ritual (paper, seal, words with the date, then sealed).
+        var dated = settings
+        dated["FLOW_DATED"] = "1"
+        try sealLetter(dated)
     }
 
     /// On the other phone before its day: the section opens, and nothing of the letter shows (the
@@ -497,8 +498,208 @@ final class FlowUITests: XCTestCase {
     func testPullJar() throws {
         let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
         ready(showing: "notes & letters")
-        tap("pull ur new note", timeout: 90)
+        tap("pull one", timeout: 90)
         waitFor(String(text.prefix(24)), timeout: 30)
+    }
+
+    // MARK: 2l: notes & letters (the ritual, the opening, open when, the jar, stickies, tickets)
+
+    /// A picture of the screen right now, to FLOW_SNAPS/<FLOW_SNAP>-<name>.png, for a moment the
+    /// step's own picture (taken after it) can't catch: the fold, the press, the envelope opening.
+    private func snap(_ name: String) {
+        guard let dir = settings["FLOW_SNAPS"], let prefix = settings["FLOW_SNAP"] else { return }
+        FileManager.default.createFile(atPath: "\(dir)/\(prefix)-\(name).png", contents: XCUIScreen.main.screenshot().pngRepresentation)
+    }
+
+    /// Anything in the web view whose label contains `text` (words inside a button are part of the
+    /// button's label).
+    private func waitForContaining(_ text: String, timeout: TimeInterval = 30) {
+        let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: timeout), "“…\(text)…” on screen; showing: \(onScreen())")
+    }
+
+    /// Whatever is open over the section closed (a sheet's "close", a reveal's "Close").
+    private func closeOverlays() {
+        for label in ["Close", "close"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            if button.exists && button.isHittable {
+                button.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+            }
+        }
+    }
+
+    /// The letter's ritual from `?compose=letter` (an open-when one from `&when=`): FLOW_PAPER,
+    /// FLOW_SEAL and FLOW_FONT chosen (each optional), FLOW_TITLE and FLOW_TEXT written, FLOW_DATED=1
+    /// sealed until tomorrow, FLOW_FLOWER tucked in (optional); then sealed: the fold, the seal
+    /// pressed, the flight, "on its way".
+    func testSealLetter() throws {
+        try sealLetter(settings)
+    }
+
+    private func sealLetter(_ settings: [String: String]) throws {
+        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "choose the paper", timeout: 60)
+        if let paper = settings["FLOW_PAPER"] { tapControl(paper) }
+        Thread.sleep(forTimeInterval: 0.8)
+        snap("paper")
+        tap("next")
+        waitFor("choose the seal", timeout: 15)
+        if let seal = settings["FLOW_SEAL"] { tapControl(seal) }
+        Thread.sleep(forTimeInterval: 0.8)
+        snap("seal")
+        tap("next")
+        waitFor("write it", timeout: 15)
+        if let font = settings["FLOW_FONT"] { tapControl(font) }
+        type("title", title)
+        typeArea("your letter", text)
+        putKeyboardAway(near: "write it")
+        if settings["FLOW_DATED"] == "1" { try pickTomorrow(in: "keep it sealed until") }
+        snap("write")
+        tap("next")
+        waitFor("add something small", timeout: 15)
+        if let flower = settings["FLOW_FLOWER"] {
+            tapControl("a pressed flower")
+            tapControl(flower)
+            waitForContaining("tucked in", timeout: 10)
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        snap("addins")
+        tap("seal it")
+        Thread.sleep(forTimeInterval: 0.35)
+        snap("fold")
+        Thread.sleep(forTimeInterval: 0.6)
+        snap("press")
+        waitFor("on its way", timeout: 60)
+        Thread.sleep(forTimeInterval: 0.6)
+        snap("sent")
+        report("FLOW-LETTER-SEALED yes")
+        tap("done")
+    }
+
+    /// The ritual's four choosing steps, each pictured (for the dark preview), then closed unsealed.
+    func testRitualTour() throws {
+        ready(showing: "choose the paper", timeout: 60)
+        if let paper = settings["FLOW_PAPER"] { tapControl(paper) }
+        Thread.sleep(forTimeInterval: 0.8)
+        snap("paper")
+        tap("next")
+        waitFor("choose the seal", timeout: 15)
+        if let seal = settings["FLOW_SEAL"] { tapControl(seal) }
+        Thread.sleep(forTimeInterval: 0.8)
+        snap("seal")
+        tap("next")
+        waitFor("write it", timeout: 15)
+        if let title = settings["FLOW_TITLE"] { type("title", title) }
+        if let text = settings["FLOW_TEXT"] { typeArea("your letter", text) }
+        putKeyboardAway(near: "write it")
+        snap("write")
+        tap("next")
+        waitFor("add something small", timeout: 15)
+        tapControl("a pressed flower")
+        Thread.sleep(forTimeInterval: 0.8)
+        snap("addins")
+        closeOverlays()
+    }
+
+    /// On the reader's phone, the section open: the letter (FLOW_OPEN, how its envelope starts)
+    /// tapped; the envelope flies up, its seal lifts and the letter unfolds, then its words
+    /// (FLOW_TEXT) come in its writer's hand. FLOW_REACT=1 hearts it.
+    func testOpenLetter() throws {
+        let open = try XCTUnwrap(settings["FLOW_OPEN"], "FLOW_OPEN")
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: settings["FLOW_SHOWING"] ?? "notes & letters", timeout: 90)
+        snap("before")
+        tapControl(open, timeout: 60)
+        Thread.sleep(forTimeInterval: 0.25)
+        snap("envelope")
+        Thread.sleep(forTimeInterval: 0.5)
+        snap("seal-lifts")
+        waitFor(String(text.prefix(20)), timeout: 30)
+        Thread.sleep(forTimeInterval: 3)
+        snap("letter")
+        if settings["FLOW_REACT"] == "1" {
+            tapToggle("heart this letter", timeout: 30)
+            waitFor("hearted", timeout: 20)
+        }
+        report("FLOW-LETTER-OPENED yes")
+    }
+
+    /// On the writer's phone: the receipt on the letter they sent ("opened today 9:02 ♡", the seal
+    /// broken), on the section and on the letter itself.
+    func testSeesReceipt() throws {
+        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
+        ready(showing: "letters you sent", timeout: 90)
+        waitForContaining("opened today", timeout: 120)
+        snap("home")
+        tapControl(title)
+        waitFor("opened today", timeout: 30)
+        Thread.sleep(forTimeInterval: 1)
+        snap("receipt")
+        report("FLOW-RECEIPT-SEEN yes")
+        closeOverlays()
+    }
+
+    /// Right after a check-in: the open-when nudge (one of its three lines), pictured, then kept for later.
+    func testSeesNudge() throws {
+        allowSystemAlerts()
+        let line = waitForAny("a letter for this|for right now|there’s one for this", timeout: 60)
+        Thread.sleep(forTimeInterval: 1)
+        snap("nudge")
+        report("FLOW-NUDGE \(line?.replacingOccurrences(of: " ", with: "_") ?? "none")")
+        tap("keep it for later")
+    }
+
+    /// A screen as a link opened it: FLOW_SHOWING on it; then FLOW_TAP tapped (optional), FLOW_THEN
+    /// on screen after (optional, anywhere in a label), and FLOW_CLOSE=1 closes what it opened.
+    func testSees() throws {
+        let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
+        ready(showing: showing, timeout: 90)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("shown")
+        if let target = settings["FLOW_TAP"] {
+            tapControl(target, timeout: 60)
+            if let then = settings["FLOW_THEN"] { waitForContaining(then, timeout: 30) }
+            Thread.sleep(forTimeInterval: 2.5)
+            snap("tapped")
+        }
+        if settings["FLOW_CLOSE"] == "1" { closeOverlays() }
+    }
+
+    /// The jar's owner: the jar tapped (it shuffles), then "pull one ♡": the note pops out (FLOW_TEXT).
+    func testJarShuffleAndPull() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "notes & letters")
+        tapControl("shuffle the jar", timeout: 90)
+        Thread.sleep(forTimeInterval: 0.2)
+        snap("shuffle")
+        Thread.sleep(forTimeInterval: 1)
+        tap("pull one", timeout: 60)
+        waitFor(String(text.prefix(24)), timeout: 30)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("drawn")
+        report("FLOW-JAR-DRAWN yes")
+        closeOverlays()
+    }
+
+    /// A sticky note now (`?compose=note`) or a ticket for later (`?compose=ticket`, its time left
+    /// as offered): FLOW_COLOUR its paper (optional), FLOW_TITLE and FLOW_TEXT; then stuck on the
+    /// partner's board, or scheduled.
+    func testWriteNote() throws {
+        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        let ticket = settings["FLOW_TICKET"] == "1"
+        ready(showing: ticket ? "a ticket for later" : "a little note", timeout: 60)
+        if let colour = settings["FLOW_COLOUR"] { tapControl(colour, exactly: true) }
+        type("title", title)
+        typeArea("the note", text)
+        putKeyboardAway(near: ticket ? "a ticket for later" : "a little note")
+        Thread.sleep(forTimeInterval: 0.6)
+        snap("writing")
+        tap(ticket ? "schedule it" : "stick it on their board")
+        waitFor(ticket ? "a ticket for" : "stuck on", timeout: 30)
+        report(ticket ? "FLOW-TICKET-SCHEDULED yes" : "FLOW-STICKY-SENT yes")
     }
 
     // MARK: phase 4c: the app switcher's cover
@@ -794,7 +995,8 @@ final class FlowUITests: XCTestCase {
         let theme = try XCTUnwrap(settings["FLOW_THEME"], "FLOW_THEME")
         let bubble = try XCTUnwrap(settings["FLOW_BUBBLE"], "FLOW_BUBBLE")
         ready(showing: "Message")
-        tap("Chat design")
+        // #270: the header's palette button, "chat design"
+        tap("chat design")
         waitFor("make it yours", timeout: 30)
         tapControl(theme)
         Thread.sleep(forTimeInterval: 2)
@@ -865,12 +1067,14 @@ final class FlowUITests: XCTestCase {
     /// are read in order from the screen's texts.
     func testSeesPartnerCheckIn() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
-        ready(showing: "until we meet")
-        var text = screenText()
+        // us-profile v2: their half on the Us tab (its label: "<name>, … feeling happy. social battery …").
+        ready(showing: settings["FLOW_READY"] ?? "our little numbers")
+        let half = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", showing)).firstMatch
+        var text = screenText() + (half.exists ? half.label : "")
         let deadline = Date().addingTimeInterval(120)
         while !text.contains(showing) && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(2))
-            text = screenText()
+            text = screenText() + (half.exists ? half.label : "")
         }
         XCTAssertTrue(text.contains(showing), "“\(showing)”; showing: \(onScreen())")
         report("FLOW-PARTNER-CHECKIN \(showing.replacingOccurrences(of: " ", with: "_"))")
@@ -907,7 +1111,8 @@ final class FlowUITests: XCTestCase {
     /// second visit the same day, already opened ("opened today").
     func testOpenDrawer() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
-        ready(showing: "until we meet")
+        // us-profile v2 moved the little drawer to the settings screen (/world/me/settings).
+        ready(showing: settings["FLOW_READY"] ?? "settings")
         let env = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "a little surprise", "opened today")).firstMatch
         XCTAssertTrue(env.waitForExistence(timeout: 60), "the drawer; showing: \(onScreen())")
         report("FLOW-DRAWER-BEFORE \(env.label.replacingOccurrences(of: " ", with: "_"))")
@@ -981,7 +1186,7 @@ final class FlowUITests: XCTestCase {
     /// being reopened (the throwaway server gives no live connection: the Me tab's 4 s catch-up).
     func testMeTabUpdates() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING").split(separator: "|").map(String.init)
-        ready(showing: "until we meet")
+        ready(showing: settings["FLOW_READY"] ?? "our little numbers")
         let started = Date()
         // The screen's texts in order (WebKit splits a line into pieces), or a control's label (this
         // person's own check-in is a button).
@@ -1063,6 +1268,745 @@ final class FlowUITests: XCTestCase {
         return found.label.trimmingCharacters(in: .whitespaces)
     }
 
+    // MARK: games (phase 7a)
+
+    /// One of `texts` (prefixes, "|"-separated) on screen: the first that shows within `timeout`.
+    @discardableResult
+    private func waitForAny(_ texts: String, timeout: TimeInterval = 90) -> String? {
+        let wanted = texts.split(separator: "|").map(String.init)
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            for text in wanted where app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch.exists { return text }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTFail("one of “\(texts)” on screen; showing: \(onScreen())")
+        return nil
+    }
+
+    /// A two-player game's screen (the script opened ?duo=<game>): FLOW_START taps its start button
+    /// first if it shows ("challenge Sam", "let’s play ♡"), then FLOW_EXPECT (prefixes, "|"-separated).
+    func testDuoOpen() throws {
+        ready(showing: settings["FLOW_READY"] ?? "game menu")
+        if let start = settings["FLOW_START"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+            if button.waitForExistence(timeout: 8) { tapControl(start) }
+        }
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// Four in a row: on "your turn ♡", a piece into column FLOW_COLUMN; then FLOW_EXPECT.
+    func testDuoColumn() throws {
+        ready(showing: "game menu")
+        if let start = settings["FLOW_START"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+            if button.waitForExistence(timeout: 8) { tapControl(start) }
+        }
+        waitFor("your turn", timeout: 120)
+        let column = settings["FLOW_COLUMN"] ?? "1"
+        tapControl("column \(column),")
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// Doodle post, the drawer's turn: the easy word, a stroke on the paper, sent.
+    func testDoodleDraw() throws {
+        ready(showing: "game menu")
+        if let start = settings["FLOW_START"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+            if button.waitForExistence(timeout: 8) { tapControl(start) }
+        }
+        tapControl("easy", timeout: 90)
+        let paper = element(startingWith: "drawing paper", timeout: 60)
+        reveal(paper)
+        let from = paper.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.3))
+        from.press(forDuration: 0.1, thenDragTo: paper.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.7)))
+        let back = paper.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.25))
+        back.press(forDuration: 0.1, thenDragTo: paper.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.75)))
+        tapControl("send to")
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// Doodle post, the guesser's turn: the letters of FLOW_WORD from the tiles, in order.
+    func testDoodleGuess() throws {
+        ready(showing: "game menu")
+        let word = (settings["FLOW_WORD"] ?? "").replacingOccurrences(of: " ", with: "")
+        waitFor("letters", timeout: 120)
+        for letter in word {
+            let tile = app.webViews.buttons.matching(NSPredicate(format: "label == %@ AND enabled == true", String(letter))).firstMatch
+            XCTAssertTrue(tile.waitForExistence(timeout: 20), "the “\(letter)” tile; showing: \(onScreen())")
+            reveal(tile)
+            tile.tap()
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// Hush: FLOW_EXPECT first (the other one here), then the ready stone held for 2.5 s.
+    func testHushReady() throws {
+        ready(showing: "game menu")
+        if let start = settings["FLOW_START"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+            if button.waitForExistence(timeout: 8) { tapControl(start) }
+        }
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect, timeout: 120) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+        let stone = element(startingWith: "press and hold to say", timeout: 60)
+        reveal(stone)
+        stone.press(forDuration: 2.5)
+        // Ready: the stone says so, or (the other one already ready) the level begins at once.
+        if let seen = waitForAny("you’re ready|level 1 begins|shh", timeout: 30) { report("FLOW-HUSH-READY \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// Hush: the lowest card of this hand, laid down; then FLOW_EXPECT.
+    func testHushPlay() throws {
+        ready(showing: "game menu")
+        tapControl("play your lowest card", timeout: 90)
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    // MARK: made for each other and the redesigns (phase 7b)
+
+    /// FLOW_EXPECT (prefixes, "|"-separated) on screen, reported as FLOW-DUO-SEES.
+    private func expectSeen(timeout: TimeInterval = 120) {
+        if let expect = settings["FLOW_EXPECT"], let seen = waitForAny(expect, timeout: timeout) { report("FLOW-DUO-SEES \(seen.replacingOccurrences(of: " ", with: "_"))") }
+    }
+
+    /// A game's how-to, the first time it opens: "let’s play".
+    private func pastHowTo() {
+        let go = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "let’s play")).firstMatch
+        if go.waitForExistence(timeout: 6) {
+            reveal(go)
+            go.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    /// A text field by the start of its label, typed into once it's enabled.
+    /// The keyboard put away: the web view's "Done" above it if there is one, else a tap on a heading.
+    private func putKeyboardAway(near heading: String) {
+        let done = app.toolbars.buttons["Done"]
+        if done.waitForExistence(timeout: 3) { done.tap() } else { element(startingWith: heading).tap() }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    private func typeField(startingWith label: String, _ text: String, timeout: TimeInterval = 90) {
+        let field = app.webViews.textFields.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: timeout), "the “\(label)” field; showing: \(onScreen())")
+        let deadline = Date().addingTimeInterval(timeout)
+        while !field.isEnabled && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+        reveal(field)
+        field.tap()
+        field.typeText(text)
+    }
+
+    /// The bouquet maker: the first flower, tied, then "give it to …" (sealed and sent as a bouquet
+    /// for you); then FLOW_EXPECT (the made game's "sent ♡").
+    func testBouquetGive() throws {
+        ready(showing: "tie it")
+        tapControl("add ", timeout: 60)
+        Thread.sleep(forTimeInterval: 1)
+        tapControl("tie it")
+        tapControl("give it to", timeout: 60)
+        expectSeen()
+    }
+
+    /// A quiz of one question (FLOW_QUESTION), two answers (FLOW_CHOICES, "|"-separated) and this
+    /// phone's pick (FLOW_PICK, 1-based), sent; then FLOW_EXPECT.
+    func testQuizWrite() throws {
+        ready(showing: "game menu")
+        waitFor("write them a quiz", timeout: 60)
+        typeField(startingWith: "question 1", settings["FLOW_QUESTION"] ?? "")
+        for (i, choice) in (settings["FLOW_CHOICES"] ?? "").split(separator: "|").map(String.init).enumerated() {
+            typeField(startingWith: "question 1, answer \(i + 1)", choice)
+        }
+        tapControl("my answer is choice \(settings["FLOW_PICK"] ?? "1")")
+        tapControl("send to")
+        expectSeen()
+    }
+
+    /// A quiz that arrived: opened, FLOW_ANSWER (its words) picked, the answers sent; then FLOW_EXPECT.
+    func testQuizAnswer() throws {
+        ready(showing: "game menu")
+        tapControl("open the quiz", timeout: 90)
+        tapControl(settings["FLOW_ANSWER"] ?? "", exactly: true, timeout: 60)
+        tapControl("send my answers")
+        expectSeen()
+    }
+
+    /// Us, in pieces: the library's newest photo (the script put one there), a caption
+    /// (FLOW_CAPTION), 3×3, sent; then FLOW_EXPECT.
+    func testPiecesSend() throws {
+        ready(showing: "game menu")
+        element(startingWith: "+ pick a photo", timeout: 60).tap()
+        let library = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Photo Library")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15), "Photo Library; \(String(app.debugDescription.prefix(5000)))")
+        library.tap()
+        let photo = app.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d AND label BEGINSWITH %@", XCUIElement.ElementType.image.rawValue, "Photo")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 30), "a photo in the picker; \(String(app.debugDescription.prefix(5000)))")
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // One photo: the picker closes on the tap (or asks to confirm).
+        let confirm = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "Add", "Done", "Choose")).firstMatch
+        if confirm.waitForExistence(timeout: 4) && confirm.isHittable { confirm.tap() }
+        let preview = app.webViews.images.matching(NSPredicate(format: "label == %@", "your photo")).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 30), "the photo, picked; showing: \(onScreen())")
+        // The size first, while nothing covers it; then the caption, and the keyboard put away (a tap
+        // on the heading) so the send button is in reach.
+        tapControl("3×3", exactly: true)
+        typeField(startingWith: "a caption", settings["FLOW_CAPTION"] ?? "")
+        putKeyboardAway(near: "send a photo as a puzzle")
+        tapControl("send to", timeout: 30)
+        expectSeen(timeout: 180)
+    }
+
+    /// Us, in pieces, arrived: opened, then the pieces tapped in FLOW_PIECES order ("piece 3|piece 6|…",
+    /// worked out by the script from the dealt tiles); then FLOW_EXPECT.
+    func testPiecesSolve() throws {
+        ready(showing: "game menu")
+        tapControl("open the pieces", timeout: 90)
+        for piece in (settings["FLOW_PIECES"] ?? "").split(separator: "|").map(String.init) {
+            let tile = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", piece)).firstMatch
+            XCTAssertTrue(tile.waitForExistence(timeout: 60), "\(piece); showing: \(onScreen())")
+            tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        expectSeen()
+    }
+
+    /// The secret word's desk: FLOW_WORD set for the partner today, with FLOW_NOTE; then FLOW_EXPECT.
+    func testSecretWordSet() throws {
+        ready(showing: "how to play")
+        pastHowTo()
+        tapControl("Edit the secret words")
+        tapControl("+ set a word", timeout: 60)
+        typeField(startingWith: "the word", settings["FLOW_WORD"] ?? "")
+        if let note = settings["FLOW_NOTE"] { typeArea("a little note", note) }
+        tapExactly("Save")
+        expectSeen()
+    }
+
+    /// The secret word: each of FLOW_GUESSES ("|"-separated) typed and planted; then FLOW_EXPECT.
+    func testSecretWordGuess() throws {
+        ready(showing: "how to play")
+        pastHowTo()
+        // Each guess typed and sent with the keyboard's Go (the field's form), so nothing waits under the keyboard.
+        for guess in (settings["FLOW_GUESSES"] ?? "").split(separator: "|").map(String.init) {
+            typeField(startingWith: "your guess", "\(guess)\n")
+            Thread.sleep(forTimeInterval: 4)
+        }
+        expectSeen()
+    }
+
+    /// Whisper grid, the whisperer's turn: FLOW_WORD whispered; then FLOW_EXPECT.
+    func testWhisperGive() throws {
+        ready(showing: "game menu")
+        // Sent with the keyboard's Send (the whisper's form).
+        typeField(startingWith: "your whisper", "\(settings["FLOW_WORD"] ?? "")\n", timeout: 120)
+        expectSeen()
+    }
+
+    /// Whisper grid, the planter's turn: the two cards of FLOW_CARDS ("|"-separated) planted; then FLOW_EXPECT.
+    func testWhisperPlant() throws {
+        ready(showing: "game menu")
+        waitFor("tap two cards for", timeout: 120)
+        for word in (settings["FLOW_CARDS"] ?? "").split(separator: "|").map(String.init) {
+            let card = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", word, "\(word), ")).firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 30), "the “\(word)” card; showing: \(onScreen())")
+            reveal(card)
+            card.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        tapControl("plant these two")
+        expectSeen()
+    }
+
+    // MARK: #268/#269/#270: the two-phone chat run
+
+    /// The chat's pictures (tiles) as the web view names them: "a photo" (", opening" while it
+    /// opens), "a video, 0:02", "a spoiler photo, tap to see it"; `loaded` counts only open ones.
+    private func tiles(loaded: Bool = false) -> Int {
+        let open = NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", "a photo", "a video, ", "a spoiler")
+        let any = NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", "a photo", "a video, ", "a spoiler")
+        return app.webViews.buttons.matching(loaded ? open : any).count
+    }
+
+    /// Waits until the chat holds at least `total` tiles (loaded ones if `loaded`); reports the count.
+    private func waitTiles(_ total: Int, loaded: Bool = false, timeout: TimeInterval = 180) -> Int {
+        let deadline = Date().addingTimeInterval(timeout)
+        var seen = tiles(loaded: loaded)
+        while seen < total && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            seen = tiles(loaded: loaded)
+        }
+        return seen
+    }
+
+    /// The chat's photo button, the system picker, then the library's newest `count` items (the
+    /// script added them, the newest last: the grid's end), picked newest first and added to the tray.
+    /// `count` items from the photo picker's newest: pictures only, or with `video` the newest video
+    /// and the newest pictures for the rest (the simulators keep their library between runs, so it
+    /// holds every earlier run's video too).
+    private func pickPhotos(_ count: Int, video: Bool = false) throws {
+        tap("Add photos or videos")
+        let library = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Photo Library")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15), "Photo Library; \(String(app.debugDescription.prefix(3000)))")
+        library.tap()
+        let cells = app.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d AND (label BEGINSWITH %@ OR label BEGINSWITH %@)", XCUIElement.ElementType.image.rawValue, "Photo", "Video"))
+        XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 30), "the library in the picker; \(String(app.debugDescription.prefix(3000)))")
+        Thread.sleep(forTimeInterval: 1)
+        // The grid in reading order (rows top to bottom, each left to right).
+        let grid = cells.allElementsBoundByIndex.filter { $0.frame.width > 20 }.sorted { a, b in
+            abs(a.frame.minY - b.frame.minY) > 4 ? a.frame.minY < b.frame.minY : a.frame.minX < b.frame.minX
+        }
+        // The picker shows the library oldest first and opens at its end: the newest are the last
+        // cells (the first run took the grid's top and so picked the older video into every album).
+        // The picker runs in its own process, so isHittable is false for every cell: keep the ones
+        // drawn wholly on the screen instead.
+        let screen = app.windows.firstMatch.frame
+        let shown = grid.filter { $0.frame.minY >= screen.minY && $0.frame.maxY <= screen.maxY }
+        let pictures = shown.reversed().filter { $0.label.hasPrefix("Photo") }
+        let videos = shown.reversed().filter { $0.label.hasPrefix("Video") }
+        let newest = video ? Array(videos.prefix(1)) + Array(pictures.prefix(count - 1)) : Array(pictures.prefix(count))
+        XCTAssertGreaterThanOrEqual(newest.count, count, "\(count) items in the library; screen \(screen); cells \(grid.map { "\($0.label) \($0.frame)" })")
+        for cell in newest {
+            cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        let confirm = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "Add", "Done", "Choose")).firstMatch
+        if confirm.waitForExistence(timeout: 5) && confirm.isHittable {
+            confirm.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.905, dy: 0.126)).tap()
+        }
+        element(startingWith: "\(count) of 10 attached", timeout: 60)
+        // Each one ready in the tray (no "getting it ready" left).
+        let loading = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "getting it ready"))
+        let deadline = Date().addingTimeInterval(60)
+        while loading.count > 0 && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+    }
+
+    /// FLOW_COUNT items from the library in one message, FLOW_TEXT as its caption, FLOW_SPOILER=1 a
+    /// spoiler; sent. The chat then shows FLOW_TOTAL tiles in all.
+    func testSendAlbum() throws {
+        let count = Int(settings["FLOW_COUNT"] ?? "1") ?? 1
+        let total = Int(settings["FLOW_TOTAL"] ?? "\(count)") ?? count
+        ready(showing: "Message")
+        try pickPhotos(count, video: settings["FLOW_VIDEO"] == "1")
+        if settings["FLOW_SPOILER"] == "1" { tapToggle("spoiler") }
+        if let caption = settings["FLOW_TEXT"] { typeArea("Message", caption) }
+        tapExactly("Send")
+        let seen = waitTiles(total, timeout: 240)
+        report("FLOW-ALBUM-SENT \(count) tiles=\(seen)")
+        XCTAssertGreaterThanOrEqual(seen, total, "\(total) tiles in the chat; showing: \(onScreen())")
+        if let caption = settings["FLOW_TEXT"] { waitFor(caption, timeout: 30) }
+    }
+
+    /// The other phone: the chat shows FLOW_TOTAL tiles, opened (FLOW_LOADED=1 waits for them to open).
+    func testSeesAlbum() throws {
+        let total = Int(settings["FLOW_TOTAL"] ?? "1") ?? 1
+        ready(showing: "Message")
+        let seen = waitTiles(total, timeout: 240)
+        let open = waitTiles(settings["FLOW_LOADED"] == "1" ? total : 0, loaded: true, timeout: 120)
+        report("FLOW-ALBUM-SEES tiles=\(seen) open=\(open)")
+        XCTAssertGreaterThanOrEqual(seen, total, "\(total) tiles; showing: \(onScreen())")
+        if let caption = settings["FLOW_TEXT"] { waitFor(caption, timeout: 30) }
+    }
+
+    /// The viewer from the newest album's first tile: its counter, two swipes to the third, a double
+    /// tap to zoom and back; left open for the script's picture (FLOW_CLOSE=1 closes it with a swipe
+    /// down instead, and checks it's gone).
+    func testViewer() throws {
+        let count = Int(settings["FLOW_COUNT"] ?? "10") ?? 10
+        ready(showing: "Message")
+        // Every tile in the chat, photos and videos, in order: the newest album's are the last `count`.
+        let tile = NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "a photo", "a video, ")
+        let all = app.webViews.buttons.matching(tile).allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(all.count, count, "the album's tiles; showing: \(onScreen())")
+        let first = all[all.count - count]
+        reveal(first)
+        first.tap()
+        let counter = { (n: Int) in self.app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", "\(n) / \(count)")).firstMatch }
+        XCTAssertTrue(counter(1).waitForExistence(timeout: 30), "the viewer at 1 / \(count); showing: \(onScreen())")
+        let view = app.webViews.firstMatch
+        view.swipeLeft()
+        XCTAssertTrue(counter(2).waitForExistence(timeout: 10), "swiped to 2 / \(count)")
+        view.swipeLeft()
+        XCTAssertTrue(counter(3).waitForExistence(timeout: 10), "swiped to 3 / \(count)")
+        view.doubleTap()
+        Thread.sleep(forTimeInterval: 1.2)
+        view.doubleTap()
+        Thread.sleep(forTimeInterval: 1.2)
+        report("FLOW-VIEWER 1,2,3 of \(count), zoomed and back")
+        if settings["FLOW_CLOSE"] == "1" {
+            let middle = view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.05, thenDragTo: view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+            let gone = Date().addingTimeInterval(10)
+            while counter(3).exists && Date() < gone { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+            if counter(3).exists { tapExactly("Close") }
+            XCTAssertFalse(counter(3).exists, "the viewer closed")
+            report("FLOW-VIEWER-CLOSED swipe down")
+        }
+    }
+
+    /// The viewer closed by a swipe down (the one left open for its picture).
+    func testViewerClose() throws {
+        let view = app.webViews.firstMatch
+        let open = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", " / ")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the viewer is open")
+        view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        let gone = Date().addingTimeInterval(10)
+        while open.exists && Date() < gone { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+        if open.exists { tapExactly("Close") }
+        XCTAssertFalse(open.exists, "the viewer closed")
+        ready(showing: "Message")
+        report("FLOW-VIEWER-CLOSED swipe down")
+    }
+
+    /// A heart on FLOW_TEXT (their message: a double tap), then a reply to it from its hold menu,
+    /// FLOW_REPLY, sent. The chat shows the reply under its quote.
+    func testReactAndReply() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        // Without FLOW_REPLY, only the heart (#285: the reply isn't run again).
+        let reply = settings["FLOW_REPLY"]
+        ready(showing: "Message")
+        let target = element(startingWith: text, timeout: 60)
+        reveal(target)
+        // Still mode skips XCUITest's idle waits, so a scroll from reveal() can still be coasting:
+        // iOS takes a tap on a moving scroller as "stop", and the double-tap would count once.
+        Thread.sleep(forTimeInterval: 2)
+        let hearted = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "reactions:")).firstMatch
+        var via = "double-tap"
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        if !hearted.waitForExistence(timeout: 8) {
+            via = "double-tap, second try"
+            Thread.sleep(forTimeInterval: 1)
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        }
+        if !hearted.waitForExistence(timeout: 8) {
+            // The hold menu's first reaction is the same heart.
+            via = "the hold menu's heart"
+            target.press(forDuration: 0.8)
+            // The reactions are emoji (VoiceOver names them, the Simulator draws boxes): the heart
+            // is the row's first button, left of "React with another emoji".
+            let more = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "React with another emoji")).firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 10), "the hold menu's reactions; showing: \(onScreen())")
+            let row = app.webViews.buttons.allElementsBoundByIndex.filter { abs($0.frame.midY - more.frame.midY) < 8 && $0.frame.maxX <= more.frame.minX + 1 }
+            let heart = try XCTUnwrap(row.min { $0.frame.minX < $1.frame.minX }, "the row's first reaction")
+            heart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        element(startingWith: "reactions:", timeout: 30)
+        report("FLOW-REACT-VIA \(via)")
+        guard let reply else { return }
+        Thread.sleep(forTimeInterval: 1)
+        target.press(forDuration: 0.8)
+        tap("reply")
+        typeArea("Message", reply)
+        tapExactly("Send")
+        waitFor(reply, timeout: 60)
+        report("FLOW-REACT-REPLY yes")
+    }
+
+    /// The sender's phone: their heart on FLOW_TEXT, and their reply FLOW_REPLY quoting it (the heart
+    /// alone without FLOW_REPLY).
+    func testSeesReactAndReply() throws {
+        let reply = settings["FLOW_REPLY"]
+        ready(showing: "Message")
+        if let reply { waitFor(reply, timeout: 120) }
+        element(startingWith: "reactions:", timeout: reply == nil ? 120 : 60)
+        report(reply == nil ? "FLOW-SEES-REACT yes" : "FLOW-SEES-REACT-REPLY yes")
+    }
+
+    /// A message of one's own edited from its hold menu: FLOW_TEXT becomes FLOW_EDIT.
+    func testEditMessage() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        let edit = try XCTUnwrap(settings["FLOW_EDIT"], "FLOW_EDIT")
+        ready(showing: "Message")
+        let target = element(startingWith: text, timeout: 60)
+        reveal(target)
+        target.press(forDuration: 0.8)
+        tap("edit")
+        let field = app.webViews.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the field")
+        // The app puts the caret after the old words; a tap in the field's middle can move it to the
+        // start (the #273 run typed the new words in front of the old), so tap at its far end.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        // the field holds the old words: cleared, then the new ones
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count + 2))
+        field.typeText(edit)
+        tapExactly("Save the edit")
+        waitFor(edit, timeout: 60)
+        // The old words are gone, not kept beside the new ones.
+        let both = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", edit, text)).firstMatch
+        XCTAssertFalse(both.exists, "the edit replaced the words; showing: \(onScreen())")
+        report("FLOW-EDITED yes")
+    }
+
+    /// Deletes this phone's own message (its hold menu: delete, then "delete for both of us?").
+    /// FLOW_TEXT names a message by its words; FLOW_TILE=first|last holds the oldest or newest album.
+    /// The chat then has FLOW_TOTAL tiles (when given).
+    func testUnsend() throws {
+        ready(showing: "Message")
+        let target: XCUIElement
+        if let which = settings["FLOW_TILE"] {
+            // "first": the chat's oldest album's tile; else the newest's
+            let all = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "a photo")).allElementsBoundByIndex
+            target = try XCTUnwrap(which == "first" ? all.first : all.last, "a tile")
+        } else {
+            target = element(startingWith: try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT"), timeout: 60)
+        }
+        reveal(target)
+        target.press(forDuration: 0.8)
+        tap("delete")
+        tap("delete for both of us?")
+        if let total = settings["FLOW_TOTAL"].flatMap(Int.init) {
+            let deadline = Date().addingTimeInterval(60)
+            while tiles() > total && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(1)) }
+            report("FLOW-UNSENT tiles=\(tiles())")
+            XCTAssertEqual(tiles(), total, "\(total) tiles left")
+        } else {
+            report("FLOW-UNSENT yes")
+        }
+    }
+
+    /// The other phone: FLOW_TOTAL tiles once a message folded away, FLOW_TEXT showing (an edit)
+    /// with its "edited" mark (FLOW_EDITED=1), or FLOW_GONE no longer there.
+    func testSeesChange() throws {
+        ready(showing: "Message")
+        if let total = settings["FLOW_TOTAL"].flatMap(Int.init) {
+            let deadline = Date().addingTimeInterval(120)
+            while tiles() != total && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(1)) }
+            report("FLOW-SEES-CHANGE tiles=\(tiles())")
+            XCTAssertEqual(tiles(), total, "\(total) tiles")
+        }
+        if let text = settings["FLOW_TEXT"] {
+            waitFor(text, timeout: 120)
+            if settings["FLOW_EDITED"] == "1" { element(startingWith: "edited", timeout: 30) }
+        }
+        if let gone = settings["FLOW_GONE"] {
+            let item = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", gone)).firstMatch
+            let deadline = Date().addingTimeInterval(120)
+            while item.exists && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(1)) }
+            XCTAssertFalse(item.exists, "“\(gone)” folded away")
+        }
+        report("FLOW-SEES-CHANGE yes")
+    }
+
+    /// A spoiler album on the other phone: its first tile tapped once shows every picture in it.
+    func testRevealSpoiler() throws {
+        ready(showing: "Message")
+        let hidden = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "a spoiler"))
+        XCTAssertTrue(hidden.firstMatch.waitForExistence(timeout: 120), "a spoiler; showing: \(onScreen())")
+        let before = hidden.count
+        reveal(hidden.firstMatch)
+        hidden.firstMatch.tap()
+        let deadline = Date().addingTimeInterval(15)
+        while hidden.count > 0 && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+        report("FLOW-SPOILER-REVEALED \(before) at once, left \(hidden.count)")
+        XCTAssertEqual(hidden.count, 0, "one tap showed all \(before)")
+    }
+
+    /// One of the seven signals (FLOW_SIGNAL, its label) from the heart; the chat says it went.
+    func testSendSignal() throws {
+        let name = try XCTUnwrap(settings["FLOW_SIGNAL"], "FLOW_SIGNAL")
+        ready(showing: "Message")
+        tapToggle("Send a signal")
+        tap(name, timeout: 30)
+        waitFor("You sent", timeout: 60)
+        report("FLOW-SIGNAL-SENT \(name)")
+    }
+
+    // MARK: #281 A5: presence on two phones (the flow server's live stand-in, ILOV3U_FAKE_LIVE=stream)
+
+    /// The chat's header says FLOW_STATE about them ("active", "typing…") within FLOW_WAIT seconds
+    /// (60): the header's own status line (its exact words), not the typing row in the thread.
+    func testSeesPresence() throws {
+        let state = try XCTUnwrap(settings["FLOW_STATE"], "FLOW_STATE")
+        let wait = TimeInterval(settings["FLOW_WAIT"] ?? "60") ?? 60
+        ready(showing: "Message")
+        let status = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", state)).firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: wait), "the header says “\(state)”; showing: \(onScreen())")
+        report("FLOW-PRESENCE-SEEN \(state.replacingOccurrences(of: " ", with: "_"))")
+    }
+
+    /// Typing for FLOW_SECONDS (40) without sending, one letter of FLOW_TEXT every 1.5 s (so
+    /// "typing…" keeps going out to the other phone), then the field emptied again: nothing is sent.
+    /// It runs alongside the other phone's testSeesPresence (scripts/ios-flow.mjs).
+    func testKeepTyping() throws {
+        let letters = Array(settings["FLOW_TEXT"] ?? "thinking of you")
+        let seconds = TimeInterval(settings["FLOW_SECONDS"] ?? "40") ?? 40
+        ready(showing: "Message")
+        let labelled = app.webViews.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Message")).firstMatch
+        let field = labelled.waitForExistence(timeout: 10) ? labelled : app.webViews.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "the message field; showing: \(onScreen())")
+        field.tap()
+        let until = Date().addingTimeInterval(seconds)
+        var typed = 0
+        while Date() < until {
+            field.typeText(String(letters[typed % letters.count]))
+            typed += 1
+            if typed == 1 { report("FLOW-TYPING-STARTED yes") }
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed + 2))
+        report("FLOW-TYPING-DONE \(typed)")
+    }
+
+    /// The signals open in the composer (their drawn pictures, #281 A4), left open for the picture.
+    func testOpenSignals() throws {
+        ready(showing: "Message")
+        tapToggle("Send a signal")
+        waitFor("a big hug", timeout: 30)
+        Thread.sleep(forTimeInterval: 1.5)
+        report("FLOW-SIGNALS-OPEN yes")
+    }
+
+    /// The header's streak and its bubble (#277). FLOW_DAYS=0: no streak at all. Otherwise a tap on
+    /// the flame shows "N days in a row" under it, which closes by itself after 2.5 s, on a second tap
+    /// on the streak, and on a tap anywhere else. A close is timed only when the tap came in time
+    /// (a busy Simulator's tap can take longer than the bubble lasts); the report says which.
+    func testStreakTip() throws {
+        let days = Int(settings["FLOW_DAYS"] ?? "1") ?? 1
+        ready(showing: "Message")
+        let streak = app.webViews.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "in a row")).firstMatch
+        if days == 0 {
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertFalse(streak.exists, "no streak at 0; showing: \(onScreen())")
+            report("FLOW-STREAK none")
+            return
+        }
+        let words = "\(days) \(days == 1 ? "day" : "days") in a row"
+        XCTAssertTrue(streak.waitForExistence(timeout: 60), "the streak; showing: \(onScreen())")
+        XCTAssertEqual(streak.label, words)
+        let bubble = app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", words)).firstMatch
+        let flame = streak.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        func gone(within seconds: TimeInterval) -> Bool {
+            let until = Date().addingTimeInterval(seconds)
+            while Date() < until {
+                if !bubble.exists { return true }
+                Thread.sleep(forTimeInterval: 0.15)
+            }
+            return !bubble.exists
+        }
+        var said: [String] = []
+        // 1. Opens; closes by itself.
+        flame.tap()
+        XCTAssertTrue(bubble.waitForExistence(timeout: 3), "the bubble opened; showing: \(onScreen())")
+        XCTAssertTrue(gone(within: 6), "the bubble closed by itself")
+        said.append("timer")
+        // 2. A second tap on the streak closes it; 3. so does a tap elsewhere: their name, just left of
+        // the flame (no action of its own, unlike a message or a signal card in the thread).
+        let name = streak.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: -22, dy: 0))
+        for (how, close) in [("tap", { flame.tap() }), ("outside", { name.tap() })] {
+            flame.tap()
+            let opened = Date()
+            XCTAssertTrue(bubble.waitForExistence(timeout: 3), "the bubble opened again; showing: \(onScreen())")
+            close()
+            let inTime = Date().timeIntervalSince(opened) < 2.2
+            XCTAssertTrue(gone(within: inTime ? 1.0 : 4.0), "the bubble closed (\(how))")
+            said.append(inTime ? how : "\(how)-late")
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        report("FLOW-STREAK \(words.replacingOccurrences(of: " ", with: "_")) closed-by:\(said.joined(separator: ","))")
+    }
+
+    /// The other phone answers a signal in kind ("send one back ♡").
+    func testAnswerSignal() throws {
+        ready(showing: "Message")
+        tap("send one back", timeout: 120)
+        // Sent back in kind, the line is the signal's own: "You hugged Sam back", "You love Sam too".
+        let answered = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR (label BEGINSWITH %@ AND (label CONTAINS %@ OR label CONTAINS %@))", "You sent", "You", " back", " too")).firstMatch
+        XCTAssertTrue(answered.waitForExistence(timeout: 60), "the answer in the chat; showing: \(onScreen())")
+        report("FLOW-SIGNAL-ANSWERED \(answered.label)")
+    }
+
+    /// A voice note: the microphone held for FLOW_SECONDS (iOS asks once; allowed), let go to send.
+    func testVoiceNote() throws {
+        let seconds = Double(settings["FLOW_SECONDS"] ?? "3") ?? 3
+        ready(showing: "Message")
+        let mic = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Record a voice note")).firstMatch
+        XCTAssertTrue(mic.waitForExistence(timeout: 20), "the microphone")
+        mic.press(forDuration: 0.6)
+        allowSystemAlerts()
+        Thread.sleep(forTimeInterval: 1)
+        mic.press(forDuration: seconds)
+        Thread.sleep(forTimeInterval: 1)
+        let send = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Send voice note")).firstMatch
+        if send.exists && send.isHittable { send.tap() }
+        let note = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Play voice note", "Pause voice note")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 90), "the voice note in the chat; showing: \(onScreen())")
+        report("FLOW-VOICE-SENT yes")
+    }
+
+    /// The other phone: a voice note in the chat.
+    func testSeesVoiceNote() throws {
+        ready(showing: "Message")
+        let note = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Play voice note", "Pause voice note")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 120), "their voice note; showing: \(onScreen())")
+        report("FLOW-VOICE-SEES yes")
+    }
+
+    /// The GIF box opened from the composer and left open for the script's picture.
+    func testOpenGifBox() throws {
+        ready(showing: "Message")
+        tapToggle("GIFs")
+        let search = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", "Search KLIPY", "Search KLIPY")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30), "the GIF box")
+        Thread.sleep(forTimeInterval: 3)
+        report("FLOW-GIF-BOX open")
+    }
+
+    // MARK: us-profile v2 (#247/#250/#253): the Us tab on two phones
+
+    /// This person's half: the "your half" sheet, the feeling tile FLOW_FEELING (its label, "sad"), the
+    /// battery dragged to FLOW_BATTERY cells (a tap in that cell), then "done". Their tag shows both.
+    func testSetToday() throws {
+        let feeling = try XCTUnwrap(settings["FLOW_FEELING"], "FLOW_FEELING")
+        let cells = Int(settings["FLOW_BATTERY"] ?? "") ?? 4
+        ready(showing: "our little numbers")
+        let mine = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "you, ")).firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 30), "your half; showing: \(onScreen())")
+        mine.tap()
+        waitFor("how are you feeling?", timeout: 30)
+        settle(timeout: 5)
+        // A tile is a toggle (aria-pressed), not a plain button.
+        tapControl(feeling, exactly: true)
+        let battery = app.webViews.sliders.matching(NSPredicate(format: "label BEGINSWITH %@", "social battery")).firstMatch
+        XCTAssertTrue(battery.waitForExistence(timeout: 20), "the battery; showing: \(onScreen())")
+        reveal(battery)
+        // 8 cells inside a 4 pt pad, 3.5 apart, with the 6 pt nub on the right: tap inside cell N.
+        let frame = battery.frame
+        let cell = (frame.width - 6 - 8 - 7 * 3.5) / 8
+        let x = 4 + Double(cells - 1) * (cell + 3.5) + cell * 0.7
+        battery.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: x, dy: 0)).tap()
+        let says = app.webViews.sliders.matching(NSPredicate(format: "value BEGINSWITH %@", "\(cells) of 8")).firstMatch
+        XCTAssertTrue(says.waitForExistence(timeout: 10), "the battery at \(cells); it says \(String(describing: battery.value))")
+        settle(timeout: 5)
+        tapExactly("done")
+        let tag = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@", "you, ", "feeling \(feeling)", "social battery \(cells) of 8")).firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 30), "your half says it; showing: \(onScreen())")
+        report("FLOW-US-SET \(tag.label.replacingOccurrences(of: " ", with: "_"))")
+    }
+
+    /// The other phone: their half says FLOW_FEELING and FLOW_BATTERY without reopening; tapped, their
+    /// sheet's first button is FLOW_COMFORT ("send i love you"), which sends and turns to "sent".
+    func testSeesToday() throws {
+        let feeling = try XCTUnwrap(settings["FLOW_FEELING"], "FLOW_FEELING")
+        let cells = settings["FLOW_BATTERY"] ?? "4"
+        ready(showing: "our little numbers")
+        let theirs = app.webViews.buttons.matching(NSPredicate(format: "NOT (label BEGINSWITH %@) AND label CONTAINS %@ AND label CONTAINS %@", "you, ", "feeling \(feeling)", "social battery \(cells) of 8")).firstMatch
+        XCTAssertTrue(theirs.waitForExistence(timeout: 150), "their half says “feeling \(feeling)”, \(cells) of 8; showing: \(onScreen())")
+        report("FLOW-US-SEES \(theirs.label.replacingOccurrences(of: " ", with: "_"))")
+        guard let comfort = settings["FLOW_COMFORT"] else { return }
+        theirs.tap()
+        tapExactly(comfort)
+        // "sent ♡" shows for 2 s only, quicker than a busy Simulator's snapshot: it's reported, and the
+        // proof is the other phone's chat (the flow's next step).
+        let shown = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "sent")).firstMatch.waitForExistence(timeout: 6)
+        report("FLOW-US-COMFORT \(comfort.replacingOccurrences(of: " ", with: "_")) sent-shown=\(shown)")
+        tapExactly("message")
+        // The sheet's second button opens the chat (#285: both buttons work).
+        let field = app.webViews.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Message")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 60), "“message” opened the chat; showing: \(onScreen())")
+        report("FLOW-US-MESSAGE opened-the-chat")
+    }
+
     // MARK: helpers
 
     /// A control by its label (a button, a radio choice, a tab or a toggle), exactly or by its start;
@@ -1084,6 +2028,7 @@ final class FlowUITests: XCTestCase {
             XCTFail("the “\(label)” control (near: \(near)); showing: \(onScreen())")
             return
         }
+        settle(timeout: 5)
         reveal(control)
         if control.isHittable {
             control.tap()
@@ -1113,7 +2058,17 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 120), "ready: the app's web view")
         let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: timeout), "“\(text)” on screen; showing: \(onScreen())")
+        settle()
         allowSystemAlerts()
+    }
+
+    /// lists/66 U8: in the still app, until its "scene settled" flag shows (src/lib/still.js: no
+    /// change on the page for 250 ms and no CSS animation running). A page that keeps changing
+    /// (a live game's clock) is waited on for `timeout` at most, then the step goes on.
+    private func settle(timeout: TimeInterval = 15) {
+        guard settings["FLOW_STILL"] == "1" else { return }
+        let flag = app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", "scene settled")).firstMatch
+        _ = flag.waitForExistence(timeout: timeout)
     }
 
     /// Anything in the web view whose accessible text starts with `text`.
@@ -1131,6 +2086,7 @@ final class FlowUITests: XCTestCase {
     private func tap(_ label: String, timeout: TimeInterval = 30) {
         let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: timeout), "the “\(label)” button; showing: \(onScreen())")
+        settle(timeout: 5)
         reveal(button)
         button.tap()
     }
@@ -1156,12 +2112,24 @@ final class FlowUITests: XCTestCase {
             swipes += 1
             Thread.sleep(forTimeInterval: 0.8)
         }
+        // A slow swipe still coasts after 0.8 s, and still mode skips the idle waits: let it stop, so
+        // the next tap isn't taken as "stop scrolling".
+        if swipes > 0 { Thread.sleep(forTimeInterval: 1.2) }
     }
 
     private func type(_ field: String, _ text: String) {
         let input = app.webViews.textFields[field]
         XCTAssertTrue(input.waitForExistence(timeout: 30), "the “\(field)” field; showing: \(onScreen())")
         input.tap()
+        // In still mode the tap can land before the web view hands the field the keyboard: wait for
+        // the focus (and tap once more) instead of typing into nothing.
+        let focused = { (input.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+        let until = Date().addingTimeInterval(5)
+        var tapped = 1
+        while !focused() && Date() < until {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            if !focused() && tapped < 2 && Date() > until.addingTimeInterval(-3.5) { input.tap(); tapped += 1 }
+        }
         input.typeText(text)
     }
 
@@ -1208,5 +2176,49 @@ final class FlowUITests: XCTestCase {
             alert.buttons[label].tap()
             return
         }
+    }
+}
+
+/// lists/66 U8: XCTest waits before and after every tap and query for the app to go idle, which a
+/// web view never does while anything on its page animates (each wait ran out at 60 s; the 7b flow
+/// took ~4 h). With the app in its still mode the tests wait on its "scene settled" flag instead, so
+/// that wait is switched off: XCUIApplicationProcess's quiescence waits (private; looked up by name,
+/// and left alone when this Xcode has none of them, which only makes the run slow again).
+enum StillMode {
+    private static var done = false
+
+    static func skipIdleWaits() {
+        guard !done else { return }
+        done = true
+        let names = [
+            "waitForQuiescenceIncludingAnimationsIdle:",
+            "waitForQuiescenceIncludingAnimationsIdle:isPreEvent:",
+            "waitForQuiescenceIncludingAnimationsIdle:usingActivity:isPreEvent:",
+        ]
+        var skipped: [String] = []
+        for className in ["XCUIApplicationProcess", "XCUIApplicationImpl"] {
+            guard let type = NSClassFromString(className) else { continue }
+            for name in names {
+                guard let method = class_getInstanceMethod(type, NSSelectorFromString(name)) else { continue }
+                let encoding = method_copyReturnType(method)
+                let returns = String(cString: encoding)
+                free(encoding)
+                guard returns == "v" || returns == "B" || returns == "c" else { continue }
+                let yes = returns != "v"
+                let block: Any
+                switch method_getNumberOfArguments(method) {
+                case 3 where yes: block = { (_: AnyObject, _: Bool) -> Bool in true } as @convention(block) (AnyObject, Bool) -> Bool
+                case 3: block = { (_: AnyObject, _: Bool) in } as @convention(block) (AnyObject, Bool) -> Void
+                case 4 where yes: block = { (_: AnyObject, _: Bool, _: Bool) -> Bool in true } as @convention(block) (AnyObject, Bool, Bool) -> Bool
+                case 4: block = { (_: AnyObject, _: Bool, _: Bool) in } as @convention(block) (AnyObject, Bool, Bool) -> Void
+                case 5 where yes: block = { (_: AnyObject, _: Bool, _: AnyObject?, _: Bool) -> Bool in true } as @convention(block) (AnyObject, Bool, AnyObject?, Bool) -> Bool
+                case 5: block = { (_: AnyObject, _: Bool, _: AnyObject?, _: Bool) in } as @convention(block) (AnyObject, Bool, AnyObject?, Bool) -> Void
+                default: continue
+                }
+                method_setImplementation(method, imp_implementationWithBlock(block))
+                skipped.append("\(className).\(name)")
+            }
+        }
+        print("FLOW-STILL idle waits skipped: \(skipped.isEmpty ? "none found" : skipped.joined(separator: ", "))")
     }
 }

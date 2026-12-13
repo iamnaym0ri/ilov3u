@@ -42,10 +42,13 @@ spaceRoutes.post("/typing", async (c) => {
   return c.json({ ok: true, sent });
 });
 
-// Play together's quick, unsaved signals (a finger hovering, a stroke being drawn): the latest per
-// kind at most every 100 ms from one phone (src/world/play/together/useDuo.js).
+// Play together's quick, unsaved signals (a finger hovering, the dial moving, "typing…"): the latest
+// per kind at most every 100 ms from one phone (src/world/play/together/useDuo.js). Phase 7a: only
+// these small kinds, never words or drawings (the "ink" signals that carried a doodle's strokes
+// through here are gone: a drawing travels sealed, ENCRYPTION.md decision 11).
 const liveAllowed = rateLimiter({ per: 40, ms: 2000 });
-const LIVE_MAX = 4000;
+const LIVE_MAX = 400;
+export const LIVE_KINDS = new Set(["aim", "dial", "hold", "number", "peek", "reach", "typing"]);
 const liveBody = z
   .object({
     game: z.string().regex(/^[a-z0-9][a-z0-9-]{0,47}$/),
@@ -55,7 +58,7 @@ const liveBody = z
   .strict();
 spaceRoutes.post("/live", async (c) => {
   const body = liveBody.safeParse(await c.req.json().catch(() => null));
-  if (!body.success || JSON.stringify(body.data.data ?? null).length > LIVE_MAX) return c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
+  if (!body.success || !LIVE_KINDS.has(body.data.kind) || JSON.stringify(body.data.data ?? null).length > LIVE_MAX) return c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
   const me = meOf(c);
   if (!liveAllowed(me.userId)) return slowDown(c);
   // Dropped quietly without Ably: these signals are only ever a nicety.

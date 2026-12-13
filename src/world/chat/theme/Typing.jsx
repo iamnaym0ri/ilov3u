@@ -1,5 +1,6 @@
 import { TypingIndicator as Classic } from "../parts.jsx";
 import "./typing.css";
+import "./ornaments.css";
 
 const CLASSIC = new Set(["hearts", "dots", "pencil"]);
 
@@ -45,24 +46,24 @@ function Paws() {
   );
 }
 
-/** Music notes floating up, as if they were humming. */
+/** Music notes floating up, as if they were humming (drawn: ornaments.css). */
 function Notes() {
   return (
     <span className="typing__notes" aria-hidden="true">
-      <i>♪</i>
-      <i>♫</i>
-      <i>♪</i>
+      <i className="orn" style={{ "--orn": "var(--orn-note)" }} />
+      <i className="orn" style={{ "--orn": "var(--orn-note-pair)" }} />
+      <i className="orn" style={{ "--orn": "var(--orn-note)" }} />
     </span>
   );
 }
 
-/** Three stars twinkling in turn. */
+/** Three stars twinkling in turn (drawn: ornaments.css). */
 function Stars() {
   return (
     <span className="typing__stars" aria-hidden="true">
-      <i>✦</i>
-      <i>✧</i>
-      <i>✦</i>
+      <i className="orn" style={{ "--orn": "var(--orn-sparkle)" }} />
+      <i className="orn" style={{ "--orn": "var(--orn-sparkle-line)" }} />
+      <i className="orn" style={{ "--orn": "var(--orn-sparkle)" }} />
     </span>
   );
 }
@@ -82,7 +83,52 @@ function Boba() {
   );
 }
 
-const DRAWN = { bunny: Bunny, paws: Paws, notes: Notes, stars: Stars, boba: Boba };
+/** A ball of yarn rolling on the spot, its loose thread trailing behind (lists/68, handmade). */
+function Yarn() {
+  return (
+    <svg className="typing__yarn" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true">
+      <path className="thread" d="M2 25c6 0 8-3 13-3s7 3 12 3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <g className="ball">
+        <circle cx="33" cy="15" r="9.5" fill="#f8c6d4" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M25 11c5 1 11 6 13 12M27 7c5 2 10 8 11 14M24.5 16c4 0 9 3 11 7.5M30 6c4 3 7 8 8 12" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" opacity="0.55" />
+      </g>
+    </svg>
+  );
+}
+
+/** A little letter with a heart seal, its flap lifting as if a note were going in. */
+function Envelope() {
+  return (
+    <svg className="typing__envelope" width="34" height="28" viewBox="0 0 34 28" aria-hidden="true">
+      <g className="letter">
+        <rect x="4" y="8" width="26" height="17" rx="2.5" fill="#fffaf3" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M4.6 24.2 14 16.5M29.4 24.2 20 16.5" stroke="currentColor" strokeWidth="1" opacity="0.5" strokeLinecap="round" />
+        <path className="flap" d="M4.5 9 17 18.5 29.5 9" fill="#f6e7d6" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+        <path d="M17 15.6c-1.5-1.5-3.6-.4-2.8 1.3.5 1 2.8 2.6 2.8 2.6s2.3-1.6 2.8-2.6c.8-1.7-1.3-2.8-2.8-1.3Z" fill="#e0667f" />
+      </g>
+    </svg>
+  );
+}
+
+/** A needle running a line of stitches, one after another. */
+function Stitch() {
+  return (
+    <svg className="typing__stitch" width="52" height="22" viewBox="0 0 52 22" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <path className="s1" d="M3 14h6" />
+        <path className="s2" d="M13 14h6" />
+        <path className="s3" d="M23 14h6" />
+      </g>
+      <g className="needle">
+        <path d="M33 16 47 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <ellipse cx="45.6" cy="6.1" rx="1.6" ry="0.7" fill="#fffaf3" stroke="currentColor" strokeWidth="0.8" transform="rotate(-38 45.6 6.1)" />
+        <path d="M45 6.6c-3 4-8 8-14 7.4" fill="none" stroke="#e0667f" strokeWidth="1" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+const DRAWN = { bunny: Bunny, paws: Paws, notes: Notes, stars: Stars, boba: Boba, yarn: Yarn, envelope: Envelope, stitch: Stitch };
 
 /**
  * "…is typing": the style the person typing chose (theirs to pick, the other one sees it).

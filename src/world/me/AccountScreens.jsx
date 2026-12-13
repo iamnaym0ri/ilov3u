@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, API_ORIGIN } from "../../lib/api.js";
-import { reportKey } from "../../lib/reportKey.js";
+import { moderationOverride, reportKey } from "../../lib/reportKey.js";
 import { talksToProduction } from "../../lib/gifs.js";
 import { BRAND } from "../../../shared/brand.js";
 import { accountKey, acceptReopen, askToReopen, declineReopen, deleteAccount, deleteThisPhonesCopy, leaveTheSpace, partnerCard, spaceLifeKey, useAccount, useNames, useSpaceLife } from "../../lib/account.js";
@@ -556,7 +556,7 @@ export function ReportScreen() {
   const life = useSpaceLife();
   const served = useQuery({ queryKey: ["reports", "key"], queryFn: () => api("/reports/key"), meta: { persist: false } });
   // Sealed only to the key the app pins (QC6 F5); the server's answer must name the same one.
-  const key = { isPending: served.isPending, data: served.data && reportKey(served.data, { production: talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl) }) };
+  const key = { isPending: served.isPending, data: served.data && reportKey(served.data, { production: talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl), override: moderationOverride(import.meta.env) }) };
   const items = useQuery({ queryKey: ["core", "report-items"], enabled: coreAvailable(), meta: { persist: false }, queryFn: () => defaultCore().items() });
   const [picked, setPicked] = useState(() => new Set());
   const [reason, setReason] = useState(null);

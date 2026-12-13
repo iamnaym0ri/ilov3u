@@ -780,6 +780,29 @@ fn a_held_item_is_pushed_when_its_time_comes() {
     let (r, made) = b1.on_push(&mut nse, &push["payload"]);
     assert!(r.opened, "{r:?} {made:?}");
     assert_eq!(r.presentation.body, "later ♡");
+    // 2l: the writer's devices hear it went ("delivered", wordless on the server), and the writer's
+    // own extension words it from the note it holds; no fetch, nothing sealed in the push.
+    let started = Instant::now();
+    let told = loop {
+        if let Some(p) = pushes_to(&server, &a1.device, before).into_iter().find(|p| p["payload"]["ilov3u"]["delivered"] == true) {
+            break p;
+        }
+        assert!(started.elapsed() < Duration::from_secs(10), "the writer hears it went");
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    assert_eq!(told["payload"]["ilov3u"]["item"], id.as_str());
+    assert_eq!(told["payload"]["aps"]["alert"]["body"], "something new ♡");
+    assert!(told["payload"]["ilov3u"].get("sealed").is_none());
+    let mut a_nse = a1.extension();
+    a_nse.set_partner_name("Robin").unwrap();
+    let (mine, made) = a1.on_push(&mut a_nse, &told["payload"]);
+    assert!(mine.opened && made.is_empty(), "{mine:?} {made:?}");
+    assert_eq!(mine.presentation.category.as_deref(), Some("DELIVERED"));
+    assert!(mine.presentation.body.contains("Robin") || mine.presentation.title.as_deref().unwrap_or("").contains("Robin"), "{mine:?}");
+    // A delivery of an item this phone didn't write reads as the neutral words.
+    let mut b_again = b1.extension();
+    let (theirs, _) = b1.on_push(&mut b_again, &json!({ "ilov3u": { "v": 1, "item": id, "delivered": true } }));
+    assert_eq!(theirs.presentation.body, "something new ♡");
 }
 
 /// ENCRYPTION.md §4, decision 3: B loses their phone and their recovery key and starts over. Both
@@ -1237,7 +1260,29 @@ fn notes_letters_and_jar_notes_go_through_the_core_with_their_children() {
     assert_eq!(a1.engine.open_item(&reactions[0]).unwrap().unwrap().version, 2);
     std::thread::sleep(Duration::from_millis(1500));
     let child_pushes: Vec<Value> = pushes(&server)[pushed_before..].iter().filter(|p| !ids.iter().any(|id| p["payload"]["ilov3u"]["item"] == id.as_str())).cloned().collect();
-    assert!(child_pushes.is_empty(), "reactions and opened marks never push: {child_pushes:?}");
+    // Reactions and opened marks never push, but a letter's opened mark (2l): its writer hears it.
+    let letter_opened = children(&b1, &ids[1]).into_iter().find(|k| k.0 == "opened").expect("the letter's opened mark");
+    assert_eq!(letter_opened.2["of"], "letter");
+    let opened_id = b1
+        .engine
+        .items()
+        .unwrap()
+        .into_iter()
+        .find(|i| i.kind.as_deref() == Some("opened") && i.body.as_deref().and_then(|b| serde_json::from_str::<Value>(b).ok()).is_some_and(|b| b["parent"] == ids[1].as_str()))
+        .map(|i| i.id)
+        .expect("the opened item");
+    assert_eq!(child_pushes.len(), 2, "one push per device of A's, for the letter's opened mark only: {child_pushes:?}");
+    for push in &child_pushes {
+        assert_eq!(push["payload"]["ilov3u"]["item"], opened_id.as_str());
+        assert_eq!(push["payload"]["aps"]["alert"]["body"], "something new ♡", "wordless on the server");
+    }
+    // On A's phone the extension words it: the letter was opened.
+    let mut nse = a1.extension();
+    let (opened_push, _) = a1.on_push(&mut nse, &child_pushes[0]["payload"]);
+    assert!(opened_push.opened);
+    assert_eq!(opened_push.kind.as_deref(), Some("opened"));
+    assert_eq!(opened_push.presentation.thread.as_deref(), Some("letters"));
+    assert!(opened_push.presentation.title.as_deref().is_some_and(|t| t.contains("opened") || t.contains("read")), "{:?}", opened_push.presentation);
     // A's widget: B's reactions aren't news.
     let widget: Value = serde_json::from_str(&a1.engine.widget_snapshot().unwrap()).unwrap();
     assert!(widget["fromPartner"].is_null(), "{widget}");
@@ -3187,4 +3232,577 @@ fn an_app_review_invite_pairs_a_fresh_account() {
     let note = demo.send("note", json!({ "text": "hello, reviewer" }));
     reviewer.sync();
     assert_eq!(reviewer.text(&note).as_deref(), Some("hello, reviewer"));
+}
+
+// ---------- Games (phase 7a) ----------
+
+/// Two accounts paired, one phone each, both with quiet hours off (a turn's push goes at once).
+fn paired_pair() -> Option<(Server, Phone, Phone)> {
+    let server = start_server()?;
+    let mut a1 = Phone::sign_up(&server, "a1");
+    let mut b1 = Phone::sign_up(&server, "b1");
+    pair(&mut a1, &mut b1);
+    a1.drive();
+    b1.sync();
+    assert_eq!((a1.epoch(), b1.epoch()), (Some(1), Some(1)));
+    for phone in [&a1, &b1] {
+        assert_eq!(phone.call("PATCH", "/account", Some(json!({ "quietHours": null }))).0, 200);
+    }
+    Some((server, a1, b1))
+}
+
+/// This phone's seat in the space ("a" or "b"), as the games' answers speak.
+fn seat_of(phone: &Phone) -> String {
+    let (status, summary) = phone.get("/me/duo");
+    assert_eq!(status, 200, "{summary}");
+    summary["me"].as_str().unwrap().to_owned()
+}
+
+fn duo_move(phone: &Phone, id: &str, version: &Value, step: Value) -> (u16, Value) {
+    phone.call("POST", &format!("/me/duo/matches/{id}/move"), Some(json!({ "version": version, "move": step })))
+}
+
+fn finished_count(phone: &Phone, game: &str) -> u64 {
+    let (status, state) = phone.get("/me/games");
+    assert_eq!(status, 200, "{state}");
+    state["progress"]["me"][game]["finished"].as_u64().unwrap_or(0)
+}
+
+/// A game's typed part sealed on the phone (the clue, a name, a word): only its id goes in a move.
+fn seal_part(phone: &mut Phone, game: &str, part: &str, extra: Value) -> String {
+    let mut body = json!({ "game": game, "part": part });
+    for (key, value) in extra.as_object().unwrap() {
+        body[key] = value.clone();
+    }
+    phone.send("play", body)
+}
+
+#[test]
+fn a_match_is_refereed_by_the_server_and_its_words_and_drawings_are_sealed() {
+    let Some((server, mut a1, mut b1)) = paired_pair() else { return };
+    let (seat_a, seat_b) = (seat_of(&a1), seat_of(&b1));
+    assert_ne!(seat_a, seat_b);
+    let game = "somewhere-between";
+    assert_eq!(finished_count(&a1, game), 0);
+
+    // Given up before anyone moved: nothing counted, no sticker.
+    let (status, quit) = a1.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!(status, 201, "{quit}");
+    let quit_id = quit["match"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(a1.call("POST", &format!("/me/duo/matches/{quit_id}/end"), Some(json!({}))).0, 200);
+    assert_eq!(finished_count(&a1, game), 0);
+
+    // A match from start to finish: six rounds, each a sealed clue and a guess on the dial.
+    let (status, started) = a1.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!(status, 201, "{started}");
+    let id = started["match"]["id"].as_str().unwrap().to_owned();
+    // One live match per game: a second start (from either of them) answers with this one.
+    let (status, again) = b1.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again["existing"], true);
+    assert_eq!(again["match"]["id"], id.as_str());
+
+    let clues = ["a lighthouse at dusk", "grandma's teapot", "the last bus home", "warm socks", "a rainy saturday", "our song"];
+    let mut sealed = Vec::new();
+    let mut version = started["match"]["version"].clone();
+    for (round, clue) in clues.iter().enumerate() {
+        let (_, now) = a1.get(&format!("/me/duo/games/{game}"));
+        let giver = now["match"]["view"]["giver"].as_str().unwrap().to_owned();
+        let (giving, guessing) = if giver == seat_a { (&mut a1, &mut b1) } else { (&mut b1, &mut a1) };
+        // The guesser can't move before the clue; a clue that isn't a sealed item is refused.
+        let (status, early) = duo_move(guessing, &id, &version, json!({ "type": "guess", "value": 50 }));
+        assert!(status == 400 || status == 409, "round {round}: {status} {early}");
+        let (status, plain) = duo_move(giving, &id, &version, json!({ "type": "clue", "item": clue }));
+        assert_eq!(status, 400, "a typed clue never goes as text: {plain}");
+        let item = seal_part(giving, game, "clue", json!({ "text": clue }));
+        // Someone else's sealed item can't be played as your own.
+        if round == 0 {
+            let theirs = seal_part(guessing, game, "clue", json!({ "text": "not yours" }));
+            let (status, refused) = duo_move(giving, &id, &version, json!({ "type": "clue", "item": theirs }));
+            assert_eq!(status, 409, "{refused}");
+        }
+        let (status, moved) = duo_move(giving, &id, &version, json!({ "type": "clue", "item": item }));
+        assert_eq!(status, 200, "round {round}: {moved}");
+        assert_eq!(moved["view"]["clue"], item.as_str(), "the board keeps the clue's id, not its words");
+        version = moved["version"].clone();
+        // The guesser's phone opens the clue from the sealed item.
+        guessing.sync();
+        assert_eq!(guessing.text(&item).as_deref(), Some(*clue));
+        let (status, guessed) = duo_move(guessing, &id, &version, json!({ "type": "guess", "value": 40 + round * 3 }));
+        assert_eq!(status, 200, "round {round}: {guessed}");
+        version = guessed["version"].clone();
+        sealed.push(item);
+        if round + 1 == clues.len() {
+            assert_eq!(guessed["status"], "done", "{guessed}");
+            assert!(guessed["result"]["score"].is_number());
+        }
+    }
+    // A move after the end is refused.
+    assert_eq!(duo_move(&a1, &id, &version, json!({ "type": "guess", "value": 50 })).0, 409);
+    // Counted once for each of them, with the game's sticker, only now it's finished.
+    assert_eq!((finished_count(&a1, game), finished_count(&b1, game)), (1, 1));
+    let (_, state) = a1.get("/me/games");
+    assert!(state["collected"].as_array().unwrap().iter().any(|s| s["id"] == "st-pointe"), "{}", state["collected"]);
+    // The results the stats screen counts: the outcome, never the board.
+    let (status, results) = b1.get("/me/duo/results");
+    assert_eq!(status, 200);
+    assert_eq!(results["me"], seat_b.as_str());
+    let outcomes = results["results"].as_array().unwrap();
+    assert_eq!(outcomes.len(), 1, "the quit one (nobody moved) isn't there: {outcomes:?}");
+    assert_eq!(outcomes[0]["game"], game);
+
+    // A doodle: the drawing is a sealed item the move points to, opened on the other phone.
+    let (status, doodle) = b1.call("POST", "/me/duo/games/doodle-post/start", Some(json!({})));
+    assert_eq!(status, 201, "{doodle}");
+    let doodle_id = doodle["match"]["id"].as_str().unwrap().to_owned();
+    let drawer = doodle["match"]["view"]["drawer"].as_str().unwrap().to_owned();
+    let (drawing_phone, other_phone) = if drawer == seat_a { (&mut a1, &mut b1) } else { (&mut b1, &mut a1) };
+    let (status, picked) = duo_move(drawing_phone, &doodle_id, &doodle["match"]["version"], json!({ "type": "pick", "choice": 0 }));
+    assert_eq!(status, 200, "{picked}");
+    let strokes = json!([{ "kit": "pen-0-0", "points": [[12, 34], [56, 78], [91, 23]] }]);
+    let (status, raw_ink) = duo_move(drawing_phone, &doodle_id, &picked["version"], json!({ "type": "draw", "strokes": strokes }));
+    assert_eq!(status, 400, "plain strokes are refused: {raw_ink}");
+    let drawing = seal_part(drawing_phone, "doodle-post", "drawing", json!({ "strokes": strokes }));
+    let (status, drawn) = duo_move(drawing_phone, &doodle_id, &picked["version"], json!({ "type": "draw", "item": drawing, "ms": 4000 }));
+    assert_eq!(status, 200, "{drawn}");
+    other_phone.sync();
+    let opened: Value = serde_json::from_str(other_phone.engine.open_item(&drawing).unwrap().unwrap().body.as_deref().unwrap()).unwrap();
+    assert_eq!(opened["strokes"], strokes);
+    let (_, theirs) = other_phone.get("/me/duo/games/doodle-post");
+    assert_eq!(theirs["match"]["view"]["drawing"], drawing.as_str());
+
+    // What the server holds: the matches keep item ids; no clue or stroke is anywhere in its tables.
+    let everything = dump(&server);
+    let tables = everything["tables"].to_string();
+    for clue in clues {
+        assert!(!tables.contains(clue), "the server never sees a clue: {clue}");
+    }
+    assert!(!tables.contains("[[12,34],[56,78],[91,23]]") && !tables.contains("pen-0-0"), "nor a stroke");
+    let matches = everything["tables"]["duo_matches"].to_string();
+    for item in sealed.iter().chain([&drawing]) {
+        assert!(matches.contains(item.as_str()), "the board points to {item}");
+    }
+}
+
+#[test]
+fn an_illegal_move_is_refused_and_a_quiet_match_nudges_on_day_3_and_expires_on_day_7() {
+    let Some((server, a1, b1)) = paired_pair() else { return };
+    let game = "four-in-a-row";
+    let (status, started) = a1.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!(status, 201, "{started}");
+    let id = started["match"]["id"].as_str().unwrap().to_owned();
+    let first = started["match"]["first"].as_str().unwrap().to_owned();
+    let (mover, waiting) = if first == seat_of(&a1) { (&a1, &b1) } else { (&b1, &a1) };
+    let version = started["match"]["version"].clone();
+
+    // Illegal moves: out of turn, off the board, an old version. The board doesn't change.
+    assert!(matches!(duo_move(waiting, &id, &version, json!({ "col": 0 })).0, 400 | 409));
+    assert_eq!(duo_move(mover, &id, &version, json!({ "col": 9 })).0, 400);
+    assert_eq!(duo_move(mover, &id, &json!(99), json!({ "col": 0 })).0, 409);
+    let (status, moved) = duo_move(mover, &id, &version, json!({ "col": 3 }));
+    assert_eq!(status, 200, "{moved}");
+    // The second live match of the same game: the live one answers.
+    let (status, second) = waiting.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!((status, second["match"]["id"].as_str()), (200, Some(id.as_str())));
+
+    // Day 2: nothing. Day 3: "your move", once, to whoever's move it is, saying nothing else.
+    let before = pushes(&server).len();
+    let (_, day2) = http_at(server.port, "POST", "/__test/sweep-matches", Some(&json!({ "days": 2 }).to_string()), "", None);
+    assert_eq!(serde_json::from_slice::<Value>(&day2).unwrap(), json!({ "expired": 0, "reminded": 0 }));
+    let (_, day3) = http_at(server.port, "POST", "/__test/sweep-matches", Some(&json!({ "days": 3.1 }).to_string()), "", None);
+    assert_eq!(serde_json::from_slice::<Value>(&day3).unwrap(), json!({ "expired": 0, "reminded": 1 }));
+    let (_, again) = http_at(server.port, "POST", "/__test/sweep-matches", Some(&json!({ "days": 4 }).to_string()), "", None);
+    assert_eq!(serde_json::from_slice::<Value>(&again).unwrap()["reminded"], 0, "once");
+    let sent: Vec<Value> = pushes(&server).into_iter().skip(before).collect();
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(sent[0]["deviceId"], waiting.device.as_str());
+    let alert = &sent[0]["payload"]["aps"]["alert"];
+    assert_eq!(alert["body"], "your move", "{alert}");
+    let text = sent[0]["payload"]["aps"].to_string();
+    for word in ["four", "row", "col", "won"] {
+        assert!(!text.contains(word), "the push says only “your move”: {word} in {text}");
+    }
+
+    // Day 7: the match expires, unrewarded and uncounted; a move on it is refused.
+    let (_, day7) = http_at(server.port, "POST", "/__test/sweep-matches", Some(&json!({ "days": 7.1 }).to_string()), "", None);
+    assert_eq!(serde_json::from_slice::<Value>(&day7).unwrap()["expired"], 1);
+    let (_, now) = waiting.get(&format!("/me/duo/games/{game}"));
+    assert_eq!(now["match"]["status"], "done", "{now}");
+    assert_eq!(now["match"]["result"]["ended"], "expired");
+    assert_eq!(duo_move(waiting, &id, &moved["version"], json!({ "col": 2 })).0, 409);
+    assert_eq!((finished_count(&a1, game), finished_count(&b1, game)), (0, 0));
+    let (_, state) = a1.get("/me/games");
+    assert!(!state["collected"].as_array().unwrap().iter().any(|s| s["game"] == game), "{}", state["collected"]);
+}
+
+// ---------- Made for each other, the secret word and whisper grid (phase 7b) ----------
+
+fn b64url(bytes: &[u8]) -> String {
+    ilov3u_core::b64::encode(bytes).trim_end_matches('=').replace('+', "-").replace('/', "_")
+}
+
+fn from_b64url(text: &str) -> Vec<u8> {
+    let mut padded = text.replace('-', "+").replace('_', "/");
+    while padded.len() % 4 != 0 {
+        padded.push('=');
+    }
+    ilov3u_core::b64::decode(&padded).expect("base64url")
+}
+
+/// A tag as the phones make one (src/lib/gameSeal.js `tagsOf`): HMAC-SHA-256 under the key, base64url.
+fn tag(key: &[u8], text: &str) -> String {
+    let mut block = [0u8; 64];
+    block[..key.len()].copy_from_slice(key);
+    let inner: Vec<u8> = block.iter().map(|b| b ^ 0x36).chain(text.bytes()).collect();
+    let outer: Vec<u8> = block.iter().map(|b| b ^ 0x5c).chain(ilov3u_crypto::sha256(&inner)).collect();
+    b64url(&ilov3u_crypto::sha256(&outer))
+}
+
+fn new_key() -> Vec<u8> {
+    ilov3u_crypto::sha256(uuid_v4().unwrap().as_bytes()).to_vec()
+}
+
+fn collected(phone: &Phone, sticker: &str) -> bool {
+    let (status, state) = phone.get("/me/games");
+    assert_eq!(status, 200, "{state}");
+    state["collected"].as_array().unwrap().iter().any(|s| s["id"] == sticker)
+}
+
+/// A made thing goes from `maker` to `receiver`: the start (the receiver hears "something new ♡" and
+/// nothing else), then the receiver's phone syncs. Returns the match.
+fn send_made(server: &Server, maker: &Phone, receiver: &mut Phone, game: &str, options: Value, words: &[&str]) -> Value {
+    let from = pushes(server).len();
+    let (status, started) = maker.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({ "options": options })));
+    assert_eq!(status, 201, "{game}: {started}");
+    let told: Vec<Value> = pushes_to(server, &receiver.device, from).into_iter().filter(|p| !p["payload"]["aps"]["alert"].is_null()).collect();
+    assert_eq!(told.len(), 1, "{game}: one push to the receiver: {told:?}");
+    assert_eq!(told[0]["payload"]["aps"]["alert"]["body"], "something new ♡", "{game}");
+    // What shows (and what Apple carries in the alert): only that. The tap opens the game (`navigate`).
+    let text = told[0]["payload"]["aps"].to_string();
+    for word in words.iter().chain([&game]) {
+        assert!(!text.contains(word), "{game}: the push says only “something new ♡”, not {word}: {text}");
+    }
+    // One live match per game: the maker can't send a second one until this one's opened.
+    let (status, again) = maker.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({ "options": options })));
+    assert_eq!((status, again["existing"].as_bool()), (200, Some(true)), "{game}: {again}");
+    receiver.sync();
+    started["match"].clone()
+}
+
+/// The receiver's last move finishes it; counted and rewarded only now, for both of them.
+fn finish_made(maker: &Phone, receiver: &Phone, game: &str, sticker: &str, started: &Value, version: &Value, step: Value) -> Value {
+    let id = started["id"].as_str().unwrap();
+    for phone in [maker, receiver] {
+        assert_eq!(finished_count(phone, game), 0, "{game}: nothing counted before it's finished");
+        assert!(!collected(phone, sticker), "{game}: no {sticker} before it's finished");
+    }
+    // The maker can't open (or play) their own (and can't name the receiver's sealed items: 409).
+    let (status, refused) = duo_move(maker, id, version, step.clone());
+    assert!(status == 400 || status == 409, "{game}: it's the receiver's to open: {status} {refused}");
+    let (status, moved) = duo_move(receiver, id, version, step);
+    assert_eq!(status, 200, "{game}: {moved}");
+    assert_eq!(moved["status"], "done", "{game}: {moved}");
+    for phone in [maker, receiver] {
+        assert_eq!(finished_count(phone, game), 1, "{game}");
+        assert!(collected(phone, sticker), "{game}: {sticker} once it's finished");
+    }
+    moved
+}
+
+/// The fewest slides that put a 3×3 puzzle back (breadth first): the tiles tapped, in order.
+fn solve_slides(start: &[u8]) -> Vec<u8> {
+    use std::collections::{HashMap, VecDeque};
+    let goal: Vec<u8> = (0..9).collect();
+    let mut seen: HashMap<Vec<u8>, (Vec<u8>, u8)> = HashMap::new();
+    let mut queue = VecDeque::from([start.to_vec()]);
+    seen.insert(start.to_vec(), (Vec::new(), u8::MAX));
+    while let Some(tiles) = queue.pop_front() {
+        if tiles == goal {
+            let mut slides = Vec::new();
+            let mut at = tiles;
+            while let Some((before, tapped)) = seen.get(&at).cloned() {
+                if tapped == u8::MAX {
+                    break;
+                }
+                slides.push(tapped);
+                at = before;
+            }
+            slides.reverse();
+            return slides;
+        }
+        let gap = tiles.iter().position(|&t| t == 8).unwrap();
+        let (row, col) = (gap / 3, gap % 3);
+        let next_to = [(row > 0).then(|| gap - 3), (row < 2).then(|| gap + 3), (col > 0).then(|| gap - 1), (col < 2).then(|| gap + 1)];
+        for index in next_to.into_iter().flatten() {
+            let mut moved = tiles.clone();
+            moved.swap(index, gap);
+            if !seen.contains_key(&moved) {
+                seen.insert(moved.clone(), (tiles.clone(), index as u8));
+                queue.push_back(moved);
+            }
+        }
+    }
+    panic!("a dealt puzzle is always solvable");
+}
+
+#[test]
+fn made_for_each_other_goes_sealed_from_one_phone_to_the_other_and_rewards_only_when_finished() {
+    let Some((server, mut a1, mut b1)) = paired_pair() else { return };
+    let dir = std::env::temp_dir().join(format!("ilov3u-e2e-made-{}", uuid_v4().unwrap()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // Everything typed, picked or photographed here; none of it may reach the server in plain.
+    let mut plain: Vec<&str> = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+
+    // The tags the phones make are exactly Node's HMAC (what the web app's crypto.subtle makes).
+    let key = new_key();
+    let (node_tag, ok) = run_node(&["-e", "process.stdout.write(require('node:crypto').createHmac('sha256', Buffer.from(process.argv[1], 'base64url')).update('q0:1').digest('base64url'))", &b64url(&key)], None);
+    assert!(ok);
+    assert_eq!(tag(&key, "q0:1"), node_tag);
+
+    // A bouquet for you: made on A's phone, opened on B's.
+    let note = "for the rainy days";
+    plain.push(note);
+    let bouquet = seal_part(&mut a1, "bouquet-gift", "bouquet", json!({ "stems": [{ "flower": "ranunculus", "at": [3, 4] }], "wrap": "kraft", "text": note }));
+    let started = send_made(&server, &a1, &mut b1, "bouquet-gift", json!({ "item": bouquet }), &[note, "ranunculus"]);
+    assert_eq!(started["view"]["item"], bouquet.as_str(), "the match points to the sealed item");
+    assert_eq!(body_of(&b1, &bouquet)["text"], note);
+    finish_made(&a1, &b1, "bouquet-gift", "st-bouquet", &started, &started["version"], json!({ "type": "open" }));
+    items.push(bouquet);
+
+    // A dressed-up doll, the other way.
+    let name = "sunday best for the market";
+    plain.push(name);
+    let outfit = seal_part(&mut b1, "doll-gift", "outfit", json!({ "look": { "hair": "bob-2", "dress": "pinafore-1" }, "backdrop": "orchard", "text": name }));
+    let started = send_made(&server, &b1, &mut a1, "doll-gift", json!({ "item": outfit }), &[name, "pinafore"]);
+    assert_eq!(body_of(&a1, &outfit)["look"]["dress"], "pinafore-1");
+    finish_made(&b1, &a1, "doll-gift", "st-wardrobe", &started, &started["version"], json!({ "type": "open" }));
+    items.push(outfit);
+
+    // A fortune, folded in a cookie.
+    let fortune = "a slow picnic by the river is in your future";
+    plain.push(fortune);
+    let slip = seal_part(&mut a1, "fortune-send", "fortune", json!({ "text": fortune }));
+    let started = send_made(&server, &a1, &mut b1, "fortune-send", json!({ "item": slip }), &[fortune]);
+    assert_eq!(b1.text(&slip).as_deref(), Some(fortune));
+    finish_made(&a1, &b1, "fortune-send", "st-fortune", &started, &started["version"], json!({ "type": "open" }));
+    items.push(slip);
+
+    // Colour club: B mixes and names a colour; A matches it by eye, the second try exactly.
+    let colour = "the harbour at six";
+    plain.push(colour);
+    let named = seal_part(&mut b1, "colour-club", "colour", json!({ "text": colour }));
+    let started = send_made(&server, &b1, &mut a1, "colour-club", json!({ "item": named, "drops": [0, 0, 3, 1, 0, 0] }), &[colour]);
+    assert!(started["view"]["target"].as_str().unwrap().starts_with('#'));
+    assert!(started["view"].get("revealed").is_none(), "the recipe stays the server's until the end: {}", started["view"]);
+    let id = started["id"].as_str().unwrap();
+    let (status, first) = duo_move(&a1, id, &started["version"], json!({ "type": "mix", "drops": [3, 0, 0, 0, 0, 3] }));
+    assert_eq!((status, first["status"].as_str()), (200, Some("active")), "{first}");
+    let done = finish_made(&b1, &a1, "colour-club", "st-swatch", &started, &first["version"], json!({ "type": "mix", "drops": [0, 0, 3, 1, 0, 0] }));
+    assert_eq!(done["result"]["score"], 100, "{done}");
+    assert_eq!(done["view"]["revealed"]["drops"], json!([0, 0, 3, 1, 0, 0]));
+    assert_eq!(a1.text(&named).as_deref(), Some(colour));
+    items.push(named);
+
+    // Us, in pieces: a real photo, sealed as media, with its caption in a sealed play item; the
+    // puzzle is cut on B's phone and the server checks only the slides.
+    let photo: Vec<u8> = (0..120_000u32).map(|i| (i.wrapping_mul(2_246_822_519) >> 11) as u8).collect();
+    let file = upload_file(&server, &a1, &dir, "lake", &photo, json!({ "role": "full", "mime": "image/webp", "width": 1200, "height": 1200 }));
+    let media_item = a1.engine.send("media", &json!({}).to_string(), Some(&json!({ "files": [file] }).to_string()), None, false).unwrap();
+    a1.drive();
+    let caption = "us at the lake, wet socks";
+    plain.push(caption);
+    let pieces = seal_part(&mut a1, "us-in-pieces", "photo", json!({ "media": format!("media:{media_item}"), "text": caption, "n": 3 }));
+    // A picture in a game's part is only ever a media reference, never an address.
+    assert!(a1.engine.send("play", &json!({ "game": "us-in-pieces", "part": "photo", "media": "https://example.com/a.jpg" }).to_string(), None, None, false).is_err());
+    let started = send_made(&server, &a1, &mut b1, "us-in-pieces", json!({ "item": pieces, "n": 3 }), &[caption, media_item.as_str()]);
+    let opened = body_of(&b1, &pieces);
+    assert_eq!(opened["text"], caption);
+    let media_id = opened["media"].as_str().unwrap().strip_prefix("media:").unwrap().to_owned();
+    let files = files_of(&b1, &media_id);
+    assert_eq!(open_file(&server, &b1, &dir, &files[0]).as_deref(), Some(photo.as_slice()), "the photo, byte for byte, on B's phone");
+    let tiles: Vec<u8> = started["view"]["tiles"].as_array().unwrap().iter().map(|t| t.as_u64().unwrap() as u8).collect();
+    let slides = solve_slides(&tiles);
+    let id = started["id"].as_str().unwrap();
+    if slides.len() > 1 {
+        let (status, half) = duo_move(&b1, id, &started["version"], json!({ "type": "solve", "slides": [slides[0]] }));
+        assert_eq!(status, 400, "not back together yet: {half}");
+    }
+    let done = finish_made(&a1, &b1, "us-in-pieces", "st-polaroid", &started, &started["version"], json!({ "type": "solve", "slides": slides }));
+    assert_eq!(done["result"]["moves"], slides.len());
+    items.push(pieces);
+
+    // Teacup shuffle: B hides the charm and sets the swaps; A sees them only once they ask to watch.
+    let swaps = json!([[0, 1], [1, 2], [0, 2], [0, 1]]);
+    let started = send_made(&server, &b1, &mut a1, "teacup-shuffle", json!({ "cup": 1, "swaps": swaps, "pace": "gentle" }), &[]);
+    assert!(started["view"]["shuffle"].is_object(), "the maker sees their own shuffle");
+    let (_, before) = a1.get("/me/duo/games/teacup-shuffle");
+    assert!(before["match"]["view"].get("shuffle").is_none() && before["match"]["view"].get("revealed").is_none(), "A's phone gets the swaps only once they watch: {}", before["match"]["view"]);
+    let id = started["id"].as_str().unwrap();
+    assert_eq!(duo_move(&a1, id, &started["version"], json!({ "type": "pick", "cup": 0 })).0, 400, "watch first");
+    let (status, watched) = duo_move(&a1, id, &started["version"], json!({ "type": "watch" }));
+    assert_eq!(status, 200, "{watched}");
+    assert_eq!(watched["view"]["shuffle"]["swaps"], swaps);
+    let mut charm = watched["view"]["shuffle"]["cup"].as_u64().unwrap();
+    for pair in watched["view"]["shuffle"]["swaps"].as_array().unwrap() {
+        let (x, y) = (pair[0].as_u64().unwrap(), pair[1].as_u64().unwrap());
+        charm = if charm == x { y } else if charm == y { x } else { charm };
+    }
+    let done = finish_made(&b1, &a1, "teacup-shuffle", "st-teacup", &started, &watched["version"], json!({ "type": "pick", "cup": charm }));
+    assert_eq!(done["result"]["found"], true);
+
+    // Quizzes: the questions, choices and both sets of answers are sealed; the server compares tags.
+    let questions = json!([
+        { "text": "what would I order first at the pier?", "choices": ["clam chowder", "a lemon tart", "candyfloss"] },
+        { "text": "where shall we go when it's warm?", "choices": ["the old lighthouse", "the bluebell wood"] },
+    ]);
+    plain.extend(["what would I order first at the pier?", "clam chowder", "a lemon tart", "candyfloss", "where shall we go when it's warm?", "the old lighthouse", "the bluebell wood"]);
+    let round_key = new_key();
+    let quiz = seal_part(&mut a1, "quizzes", "quiz", json!({ "questions": questions, "key": b64url(&round_key) }));
+    let mine = seal_part(&mut a1, "quizzes", "answers", json!({ "picks": [2, 0] }));
+    let tags: Vec<String> = [2, 0].iter().enumerate().map(|(i, c)| tag(&round_key, &format!("q{i}:{c}"))).collect();
+    let started = send_made(&server, &a1, &mut b1, "quizzes", json!({ "item": quiz, "answers": mine, "choices": [3, 2], "tags": tags }), &["chowder", "lighthouse"]);
+    let opened = body_of(&b1, &quiz);
+    assert_eq!(opened["questions"], questions);
+    let key_on_b = from_b64url(opened["key"].as_str().unwrap());
+    let id = started["id"].as_str().unwrap();
+    let (status, plain_answers) = duo_move(&b1, id, &started["version"], json!({ "type": "answer", "answers": "candyfloss", "tags": tags }));
+    assert_eq!(status, 400, "answers go sealed: {plain_answers}");
+    let theirs = seal_part(&mut b1, "quizzes", "answers", json!({ "picks": [2, 1] }));
+    let their_tags: Vec<String> = [2, 1].iter().enumerate().map(|(i, c)| tag(&key_on_b, &format!("q{i}:{c}"))).collect();
+    let done = finish_made(&a1, &b1, "quizzes", "st-letter-seal", &started, &started["version"], json!({ "type": "answer", "answers": theirs, "tags": their_tags }));
+    assert_eq!((done["result"]["score"].as_u64(), done["result"]["total"].as_u64()), (Some(1), Some(2)), "{done}");
+    assert_eq!(done["view"]["matches"], json!([true, false]));
+    assert_eq!(done["view"]["answered"], theirs.as_str());
+    assert_eq!(done["view"]["revealed"]["answers"], mine.as_str());
+    a1.sync();
+    assert_eq!(body_of(&a1, &theirs)["picks"], json!([2, 1]), "A sees B's answers at the end");
+    assert_eq!(body_of(&b1, &mine)["picks"], json!([2, 0]), "and B sees A's");
+    items.extend([quiz, mine, theirs]);
+
+    // What the server holds: item ids and numbers; no word, caption, question, answer or photo.
+    let everything = dump(&server);
+    let tables = everything["tables"].to_string();
+    for word in &plain {
+        assert!(!tables.contains(word), "the server never sees {word:?}");
+    }
+    let matches = everything["tables"]["duo_matches"].to_string();
+    for item in &items {
+        assert!(matches.contains(item.as_str()), "the board points to {item}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_secret_word_and_whisper_grid_are_played_to_the_end_without_a_letter_on_the_server() {
+    let Some((server, mut a1, mut b1)) = paired_pair() else { return };
+
+    // The secret word: B sets six letters for A (its key and note sealed, the server only tags).
+    let (word, note) = ("quiver", "for the walk home");
+    let (status, picker) = b1.get("/write/games/secret-word");
+    assert_eq!(status, 200, "{picker}");
+    let today = picker["today"].as_str().unwrap().to_owned();
+    let key = new_key();
+    let key_item = seal_part(&mut b1, "secret-word", "key", json!({ "key": b64url(&key), "text": note }));
+    let letters: Vec<char> = word.chars().collect();
+    let pos: Vec<String> = letters.iter().enumerate().map(|(i, c)| tag(&key, &format!("p{i}:{c}"))).collect();
+    let mut seen = std::collections::HashMap::new();
+    let mut has: Vec<String> = letters
+        .iter()
+        .map(|c| {
+            let n = seen.entry(*c).or_insert(0);
+            *n += 1;
+            tag(&key, &format!("h:{c}:{n}"))
+        })
+        .collect();
+    has.sort();
+    let (status, set) = b1.call("POST", "/write/games/secret-word", Some(json!({ "day": today, "key": key_item, "pos": pos, "has": has })));
+    assert!(status == 200 || status == 201, "{set}");
+
+    a1.sync();
+    let (status, puzzle) = a1.get("/me/games/secret-word");
+    assert_eq!(status, 200, "{puzzle}");
+    assert_eq!((puzzle["puzzle"]["length"].as_u64(), puzzle["maxTries"].as_u64()), (Some(6), Some(10)), "six letters, ten tries");
+    let opened = body_of(&a1, puzzle["puzzle"]["key"].as_str().unwrap());
+    assert_eq!(opened["text"], note);
+    let key_on_a = from_b64url(opened["key"].as_str().unwrap());
+    let guess = |phone: &Phone, guess: &str| {
+        let letters: Vec<char> = guess.chars().collect();
+        let mut seen = std::collections::HashMap::new();
+        let mut order: Vec<char> = Vec::new();
+        let mut has = Vec::new();
+        let mut cls = Vec::new();
+        for c in &letters {
+            let n = seen.entry(*c).or_insert(0);
+            *n += 1;
+            has.push(tag(&key_on_a, &format!("h:{c}:{n}")));
+            if !order.contains(c) {
+                order.push(*c);
+            }
+            cls.push(order.iter().position(|o| o == c).unwrap());
+        }
+        let pos: Vec<String> = letters.iter().enumerate().map(|(i, c)| tag(&key_on_a, &format!("p{i}:{c}"))).collect();
+        phone.call("POST", "/me/games/secret-word/guess", Some(json!({ "day": today, "pos": pos, "has": has, "cls": cls })))
+    };
+    let (status, short) = guess(&a1, "quail");
+    assert_eq!(status, 400, "today's word has six letters: {short}");
+    let (status, first) = guess(&a1, "quaver");
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(first["row"], json!({ "blooms": 5, "seeds": 0, "bee": 0 }), "a plant, counted, and the bee on the first right place");
+    assert_eq!(first["play"]["pinned"], json!([0]));
+    assert!(first["rewards"].as_array().map_or(true, |r| r.is_empty()), "nothing before it's found");
+    let (status, second) = guess(&a1, "quiver");
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(second["row"]["blooms"], 6);
+    assert_eq!(second["play"]["solved"], true);
+    let rewards: Vec<&str> = second["rewards"].as_array().unwrap().iter().filter_map(|r| r["id"].as_str()).collect();
+    assert!(rewards.len() >= 2, "the first find, and found in three tries or fewer: {rewards:?}");
+
+    // Whisper grid: six whispers, each a sealed word for one pair; the planter plants that pair.
+    let whispers = ["moonlit", "featherlight", "honeyed", "starward", "velveteen", "puddlejump"];
+    let game = "whisper-grid";
+    let (status, started) = a1.call("POST", &format!("/me/duo/games/{game}/start"), Some(json!({})));
+    assert_eq!(status, 201, "{started}");
+    let id = started["match"]["id"].as_str().unwrap().to_owned();
+    let mut version = started["match"]["version"].clone();
+    let seat_a = seat_of(&a1);
+    let mut finished = Value::Null;
+    for (turn, whisper) in whispers.iter().enumerate() {
+        let (_, now) = a1.get(&format!("/me/duo/games/{game}"));
+        let giver = now["match"]["view"]["giver"].as_str().unwrap().to_owned();
+        let (giving, planting) = if giver == seat_a { (&mut a1, &mut b1) } else { (&mut b1, &mut a1) };
+        let (_, mine) = giving.get(&format!("/me/duo/games/{game}"));
+        let (_, theirs) = planting.get(&format!("/me/duo/games/{game}"));
+        let key = mine["match"]["view"]["mine"].as_str().unwrap().to_owned();
+        assert_eq!(key.len(), 24, "a 4×6 garden");
+        assert!(theirs["match"]["view"]["keys"].is_null() && !theirs["match"]["view"].to_string().contains(&key), "the planter never sees the whisperer's key");
+        // The whisperer's first pair still to bloom.
+        let bloomed = mine["match"]["view"]["bloomed"].as_array().unwrap().clone();
+        let pair = ('1'..='3')
+            .find(|p| key.char_indices().any(|(at, mark)| mark == *p && bloomed[at].is_null()))
+            .expect("a pair left to whisper for");
+        let at: Vec<usize> = key.char_indices().filter(|(_, mark)| *mark == pair).map(|(at, _)| at).collect();
+        let item = seal_part(giving, game, "word", json!({ "text": whisper }));
+        let (status, whispered) = duo_move(giving, &id, &version, json!({ "type": "clue", "item": item }));
+        assert_eq!(status, 200, "turn {turn}: {whispered}");
+        assert_eq!(whispered["view"]["clue"]["item"], item.as_str(), "the board keeps the whisper's id");
+        planting.sync();
+        assert_eq!(planting.text(&item).as_deref(), Some(*whisper));
+        let (status, planted) = duo_move(planting, &id, &whispered["version"], json!({ "type": "plant", "at": at }));
+        assert_eq!(status, 200, "turn {turn}: {planted}");
+        let last = planted["view"]["turns"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!(last["bloom"], true, "turn {turn}: {last}");
+        version = planted["version"].clone();
+        finished = planted;
+    }
+    assert_eq!(finished["status"], "done", "{finished}");
+    assert_eq!(finished["result"]["won"], true);
+    assert_eq!(finished["result"]["score"], 6, "twelve drops of dew, six whispers");
+    assert_eq!(finished["view"]["dew"], 6);
+    assert_eq!((finished_count(&a1, game), finished_count(&b1, game)), (1, 1));
+
+    let tables = dump(&server)["tables"].to_string();
+    for text in [word, "quaver", note].iter().chain(whispers.iter()) {
+        assert!(!tables.contains(text), "the server never sees {text:?}");
+    }
 }

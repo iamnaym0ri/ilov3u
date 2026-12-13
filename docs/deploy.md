@@ -337,6 +337,15 @@ node scripts/sign-app-bundle.mjs --init-key
      `latest.json`'s `sourceCommit` names the commit; if it isn't the one given, the signer says
      which to sign and stops.
    - `--trust-live-version` is only for a build without that file (a version from the build time).
+   - **Nothing to update** (2h U2): every export gets a version of its own, so a release that changes
+     only docs builds the same app files under a new version. The signer fingerprints the files
+     (leaving out the version literal and the content hashes in the built files' names) and refuses
+     when they are the same as the version it signed last or the store app's built-in bundle. Its
+     record of both is `~/.cache/ilov3u-signing/ledger.json`: it writes `signed` after each publish,
+     and `scripts/ios-archive.mjs` writes `builtIn` (and `built-in-bundle.json` next to the archive)
+     for each signed archive that passes. On a Mac that didn't make the store build, or when the
+     uploaded build isn't the last one archived there, pass `--built-in <App.xcarchive or its
+     built-in-bundle.json>`. Without a record of the built-in bundle it refuses too.
    - Until a version is signed, phones take nothing: `latest.json` holds no signature, and the
      signature route answers 404 while `APP_UPDATES` is unset. The app downloads only a version
      whose signature verifies with `BRAND.updates.publicKey`, and only files with the signed
@@ -685,10 +694,56 @@ Only now, with everything before it done:
 1. **Uploading a build, with its symbols** (phase 6b). On the Mac that builds:
    ```sh
    node scripts/ios-archive.mjs <dir>
+   node scripts/ios-upload.mjs <dir>
+   node scripts/ios-upload.mjs --status <dir>    # later: the build's processing state
    ```
-   Xcode on that Mac must be signed in to an Apple ID of the team (Xcode → Settings → Accounts):
-   the signed archive passes `-allowProvisioningUpdates` (setup 2a), so automatic signing makes or
-   fetches the profiles for the app and its three extensions.
+   **The normal way is the App Store Connect API key** (lists/84), made for ilov3u alone: "ilov3u
+   upload", access Admin (the App Store signing is Apple's cloud-managed distribution certificate,
+   and only an Admin key may use it). It lives in one folder on the Mac that builds, outside the
+   repository:
+   - `~/.appstoreconnect/ilov3u/AuthKey_<KEYID>.p8` (the key ID is in the file name) and
+     `~/.appstoreconnect/ilov3u/issuer.txt` (one line, the Issuer ID); the folder 700, both files
+     600. `ILOV3U_ASC_DIR` names another folder. No other key on the Mac is used, even one in
+     `~/.appstoreconnect/private_keys`.
+   - Both scripts read it (`scripts/lib/asc-key.mjs`): exactly one `.p8`, an issuer that is a UUID
+     once a byte-order mark, carriage returns and spaces are trimmed, and those modes. A folder that
+     is there but wrong stops them, saying what to fix; no folder at all means the fallback below.
+   - The signed archive passes `-allowProvisioningUpdates` (setup 2a) and the key's three flags
+     (`-authenticationKeyPath`, `-authenticationKeyID`, `-authenticationKeyIssuerID`), so automatic
+     signing makes or fetches the profiles for the app and its three extensions with the key.
+   - `ios-upload.mjs` exports the `.ipa` with `ios/App/ExportOptions.plist` (symbols included),
+     signed in with the key; checks what goes up (the leak check on the `.ipa`'s `App.app`, and
+     every bundle in `group.love.ilov3u.app` only); finds the app's Apple ID with
+     `altool --list-apps` (`ILOV3U_ASC_APP_ID` overrides); uploads with
+     `xcrun altool --upload-package … --p8-file-path <the key>`; and keeps the version, the build
+     and the Delivery UUID in `<dir>/upload.json` for `--status`.
+   - Neither script prints the key, its ID or the issuer: all of xcodebuild's and altool's output
+     goes through a redaction first, and after each run they redact the records Apple's tools keep
+     of it (the export's `Packaging.log`, the `.xcdistributionlogs` bundle in the temporary folder,
+     the archive's `Info.plist`, whose `Distributions` entry names the issuer, and altool's logs in
+     `~/Library/Logs/ContentDelivery`). xcodebuild's URL cache
+     (`~/Library/Caches/com.apple.dt.xcodebuild`) also holds the issuer; it is Apple's, like the key
+     file, and is left alone (accepted by the owner, 12 Dec: the issuer alone can't sign in, the cache
+     stays on this Mac, and Apple's database is never cleared or edited). Never run them under `set -x`. `check-leaks` fails on any `.p8` or
+     `AuthKey_*` file, any `issuer.txt` and any PEM private key in the repository, its history, the
+     build output or an archive, and no allowlist entry can let one through; `.gitignore` keeps
+     them out too.
+   - **If the key is ever revoked or lost** (the owner, on the laptop): App Store Connect → Users and
+     Access → Integrations → App Store Connect API → Team Keys: revoke "ilov3u upload", then
+     Generate API Key, the same name, access Admin. Download the `.p8` (Apple offers it once) and
+     copy the Issuer ID shown above the list. On the Mac that builds: take the old `.p8` out of the
+     folder (it must hold exactly one), put the new `AuthKey_<new KEYID>.p8` in, write `issuer.txt`
+     again if the Issuer ID changed, then `chmod 700 ~/.appstoreconnect/ilov3u` and
+     `chmod 600 ~/.appstoreconnect/ilov3u/*`. `node scripts/ios-upload.mjs --status <dir>` on the
+     last upload's folder checks the new key without uploading anything.
+   - **What its errors mean:** "Cloud signing permission error" or "no access to cloud-managed
+     distribution certificates": the key isn't Admin (make a new one; don't create certificates).
+     401 / NOT_AUTHORIZED on every request: the key ID or the issuer doesn't match, or the key was
+     revoked; check the folder and don't retry in a loop.
+
+   **The fallback**, with no key folder: Xcode on that Mac signed in to an Apple ID of the team
+   (Xcode → Settings → Accounts) makes the profiles, and `ios-upload.mjs` uploads with
+   `-exportArchive` and `destination` set to `upload` (as in setup 2h).
    - **After an App ID changes** (step 1), Xcode keeps using the four `love.ilov3u.app*` profiles
      it cached before (setup 2c: the archive still showed the old groups). Delete those four, and
      only those, from `~/Library/Developer/Xcode/UserData/Provisioning Profiles` (each file's
@@ -697,6 +752,12 @@ Only now, with everything before it done:
    - **"No Accounts: Add a new account in Accounts settings"** (with "Provisioning profile … doesn't
      include the App Groups capability" for every target) means Xcode has no Apple ID signed in
      and no cached profile to fall back on: sign in again under Xcode → Settings → Accounts.
+   - **Each upload needs a new build number** (setup 2i: build 2 of version 1.0). Raise
+     `CURRENT_PROJECT_VERSION` in all eight configurations of `ios/App/App.xcodeproj` (the app and
+     its three extensions, Debug and Release) and commit it before archiving. Every extension's
+     number must equal the app's, or App Store Connect refuses the build. `ios/scripts/targets.rb`
+     copies the app's version and build number to the extensions each run, and
+     `scripts/test-ios-build-number.mjs` checks all eight match.
    A signed archive refuses to start until `BRAND.moderation.publicKey` is pinned (phase 6d). It
    archives the Release build with every path under the home folder mapped to `/~` (the Swift
    packages' too) and then checks the archive: the leak check on the `.app` and on each dSYM, this
@@ -752,6 +813,34 @@ Only now, with everything before it done:
      - "Upload Symbols Failed" for `Ilov3uCore.framework`: the Rust core comes in prebuilt and
        stripped, without a dSYM (`core/scripts/build-xcframework.sh`), so crash reports show its
        frames as addresses. The app's and the extensions' dSYMs went up.
+
+   **Setup 2i** (12 Dec 2026), version 1.0 build 2, from release/1.0 at `1a11c42` (the v5 icon and
+   the v3 colours): the web bundle rebuilt first (version 1.20261212.110228). ARCHIVE SUCCEEDED.
+   The first check stopped it: the new icon's compressed bytes in `Assets.car` match the short
+   pattern twice, where the allowlist expected once. Both are three-byte runs inside image data,
+   with no letter on either side, so the allowlist now expects two. The check then said "ready
+   to upload, symbols included". Each bundle says 1.0 (2) and is signed for
+   `group.love.ilov3u.app` only. `Assets.car`'s AppIcon has the kit's three 1024 px renditions
+   (any, dark, tinted).
+   - **The upload stopped at "Failed to Use Accounts":** Xcode found no account with App Store
+     Connect access for the team. The developer side still worked (the archive's signing), and
+     nothing reached the network. Sign in again in Xcode → Settings → Accounts, then run the
+     direct upload above against `~/ilov3u-agent/build/setup2i` (the archive is kept there).
+
+   **lists/84** (12 Dec 2026), the same archive (`~/ilov3u-agent/build/setup2i`, version 1.0,
+   build 2) with the API key, Xcode still with no account:
+   - xcodebuild's direct upload (`destination` upload, the key's three flags) signed with the key
+     (the cloud certificate) and reserved build 2 on App Store Connect, then its upload step was
+     refused: `401 NOT_AUTHORIZED`, "Account credentials have expired" (it "failed to
+     reauthenticate"). The key wasn't at fault: the same key had answered 200 and 201 a moment
+     before, and this Mac's clock was 0.9 s from Apple's time. Nothing was uploaded.
+   - So the key path became export then altool: the export with the key ("EXPORT SUCCEEDED"; each
+     bundle in `group.love.ilov3u.app` only, 6 symbol files, the leak check 0), then
+     `altool --upload-package` with the same key: "UPLOAD SUCCEEDED with no errors", Delivery UUID
+     `bda10f33-f6ca-4b7d-bf65-3f0ec5a1f62c`. `altool --build-status` a few minutes later: VALID, with
+     one warning (90725: from April 2027 uploads need the iOS 27 SDK). `scripts/ios-upload.mjs` does
+     these steps.
+   - The upload's records held the key ID and the issuer (above); they were redacted afterwards.
 
    Apple's crash reports then come symbolicated. Keep each archive anyway.
 2. **The review invite** (phase 6b). App Review needs two accounts that can pair. Before

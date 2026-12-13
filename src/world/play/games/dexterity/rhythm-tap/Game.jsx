@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import GameShell from "../_kit/GameShell.jsx";
 import { audioSessionSupported, setAudioSession } from "../_kit/sound.js";
-import { withArt } from "../_kit/stickers.jsx";
 import { bestScore, readText, writeText } from "../_kit/storage.js";
 import Buddy from "./Buddy.jsx";
-import { rewardsFor } from "./chart.js";
 import { bridge, createEngine } from "./engine.js";
 import { SONGS, songById } from "./songs.js";
 import STICKERS from "./stickers.js";
@@ -17,17 +15,11 @@ const HUD = [
   { name: "combo" },
 ];
 
-// songs partner A has finished with at least "nice" (70%), for the all-three sticker
-function markCleared(result) {
-  const cleared = new Set(readText("rhythm-tap:cleared", "").split(",").filter(Boolean));
-  if (result.accuracy >= 70 && result.song) cleared.add(result.song);
-  writeText("rhythm-tap:cleared", [...cleared].join(","));
-  return [...cleared];
-}
+// The run's report for the server: it counts the songs cleared at 70% or better itself (the
+// all-three sticker), and gives the stickers a run earns (phase 7a).
+const report = (result) => ({ score: Math.round(result.score), accuracy: Math.round(result.accuracy), fullCombo: Boolean(result.fullCombo), ...(result.song ? { song: result.song } : {}) });
 
-const rewards = (result) => withArt(rewardsFor({ ...result, cleared: markCleared(result) }), STICKERS);
-
-export default function Game({ onExit, onReward }) {
+export default function Game({ onExit, onFinish }) {
   const [songId, setSongId] = useState(() => songById(readText("rhythm-tap:song", SONGS[0].id)).id);
   const [difficulty, setDifficulty] = useState(() => (readText("rhythm-tap:difficulty", "gentle") === "lively" ? "lively" : "gentle"));
   const [buffer, setBuffer] = useState(null);
@@ -124,7 +116,8 @@ export default function Game({ onExit, onReward }) {
       beforeStart={() => setAudioSession("playback")}
       hud={HUD}
       createEngine={createEngine}
-      rewardsFor={rewards}
+      report={report}
+      stickers={STICKERS}
       overTitle={(result) => `${result.accuracy}% · ${result.word}`}
       overLine={(result) =>
         `${result.counts.perfect} perfect, ${result.counts.great} great, ${result.counts.good} good, ${result.counts.miss} missed. ${
@@ -139,7 +132,7 @@ export default function Game({ onExit, onReward }) {
       }
       overlay={<Buddy ref={buddyRef} bubbleRef={bubbleRef} />}
       onExit={onExit}
-      onReward={onReward}
+      onFinish={onFinish}
     />
   );
 }

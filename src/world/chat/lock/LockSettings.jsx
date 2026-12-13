@@ -25,7 +25,10 @@ function Switch({ on, onChange, label, detail, disabled }) {
 function SealedStatus({ name }) {
   return (
     <p className="look-sealed">
-      <span aria-hidden="true">🔒</span> sealed end to end. your messages, photos, videos and voice notes are scrambled on your phones before they go, so only the two of you can read them. the safety code in settings → space is the same on {name}’s phone when nobody is in between ♡
+      <svg className="lock-settings__lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+      </svg> sealed end to end. your messages, photos, videos and voice notes are scrambled on your phones before they go, so only the two of you can read them. the safety code in settings → space is the same on {name}’s phone when nobody is in between ♡
     </p>
   );
 }

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfettiCanvas, LuckStage, StatusBar } from "../_kit/parts.jsx";
-import { haptic, useLuck, useSaveBest, useReducedMotion, useStageSize } from "../_kit/hooks.js";
+import { haptic, useLuck, useReducedMotion, useStageSize } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
 import { celebrate } from "../_kit/celebrate.js";
-import { LIVES, MILESTONES, applySwaps, followCharm, planSwaps, roundSettings, swapDuration } from "./logic.js";
+import { LIVES, applySwaps, followCharm, planSwaps, roundSettings, swapDuration } from "./logic.js";
 import "./cups.css";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,9 +58,8 @@ function Hearts({ lives }) {
   );
 }
 
-export default function CupsGame({ onReward }) {
+export default function CupsGame({ onFinish }) {
   const luck = useLuck();
-  const saveBest = useSaveBest();
   const reduced = useReducedMotion();
   const tableRef = useRef(null);
   const confettiRef = useRef(null);
@@ -108,21 +107,6 @@ export default function CupsGame({ onReward }) {
   const width = table.width || 360;
   const cupSize = Math.min(104, (width - 24) / (cups + 0.5));
   const slotX = (slot) => (width * (slot + 1)) / (cups + 1) - cupSize / 2;
-
-  const record = async (value) => {
-    if (value <= knownBest.current) return;
-    knownBest.current = value;
-    try {
-      const data = await saveBest.mutateAsync({ game: "cups", streak: value });
-      for (const milestone of MILESTONES) {
-        if (data.previous < milestone.round && data.best >= milestone.round) {
-          onReward?.({ sticker: milestone.sticker, game: "cups", reason: milestone.reason });
-        }
-      }
-    } catch {
-      // A best that didn't save will be saved next time partner A beats it.
-    }
-  };
 
   const start = async () => {
     if (phase !== "ready") return;
@@ -190,7 +174,7 @@ export default function CupsGame({ onReward }) {
       setLine(CHEERS[(round - 1) % CHEERS.length]);
       setCleared(round);
       if (round % 5 === 0) celebrate(confettiRef.current, { y: 0.5, big: round % 10 === 0 });
-      record(round);
+      knownBest.current = Math.max(knownBest.current, round);
       await wait(1100);
       if (!alive.current) return;
       const next = round + 1;
@@ -216,7 +200,8 @@ export default function CupsGame({ onReward }) {
       if (!alive.current) return;
       if (left <= 0) {
         setPhase("over");
-        record(cleared);
+        // A finished game: the server keeps the best round and gives round 5's and 10's stickers.
+        if (cleared > 0) onFinish?.({ round: cleared });
         setLine("");
       } else {
         setPhase("ready");

@@ -20,11 +20,13 @@ try {
     const tables = Object.values(schema).filter((value) => is(value, PgTable));
     const global = tables.filter((table) => !("spaceId" in getTableColumns(table))).map(getTableName).sort();
     assert.deepEqual(global, [
-      "app_bundle_signatures", "auth_challenges", "blocks", "deletion_requests", "devices", "extension_keys", "invite_attempts",
+      "app_bundle_signatures", "auth_challenges", "blocks", "deletion_requests", "devices", "extension_keys", "game_stats", "invite_attempts",
       "key_packages", "link_channels", "push_subscriptions", "report_files", "sessions", "spaces", "user_identities", "users", "vaults",
     ]);
     // The delivery service: a device's key packages and a person's vault belong to them, not a space.
-    for (const name of ["kv", "settings", "jars", "jar_pulls", "duo_matches", "mls_commits", "mls_inbox", "sealed_items", "key_backups", "locations"])
+    // game_stats is app-wide on purpose (decision M7): a game, a week and a count, never a space.
+    assert(!SPACE_TABLES.has("game_stats"));
+    for (const name of ["kv", "settings", "jars", "jar_pulls", "duo_matches", "game_progress", "mls_commits", "mls_inbox", "sealed_items", "key_backups", "locations"])
       assert(SPACE_TABLES.has(name), `${name} is a space's data`);
     // Membership, reports and invites name a space without being its data: an invite's space is the
     // one it made, a report outlives the space it's about.

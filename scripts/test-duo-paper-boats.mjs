@@ -190,12 +190,6 @@ test("a whole match: the first to sink every boat wins, with a kind notification
     const out = play(state, seat, { type: "shoot", at });
     state = out.state;
     turns += 1;
-    if (seat === "b" && !out.done) {
-      const line = rules.notify({ state, by: "b", to: "a", names, what: "move" });
-      assert.match(line.body, state.last.sunk != null ? /sank one of your boats/ : /hit your boat/);
-    } else if (seat === "a") {
-      assert.match(rules.notify({ state, by: "a", to: "b", names, what: "move" }).body, /went splash/);
-    }
     result = out.done ?? null;
   }
   assert.equal(result.winner, "b");
@@ -204,33 +198,6 @@ test("a whole match: the first to sink every boat wins, with a kind notification
   assert.equal(state.sunk.a.length, 5);
   assert.equal(rules.turn(state), null);
   refused(() => play(state, "a", { type: "shoot", at: 63 }), /their turn/);
-  assert.match(rules.notify({ state, by: "b", to: "a", names, what: "done", done: result }).body, /Partner B found your last boat/);
-  assert.match(rules.notify({ state, by: "a", to: "b", names, what: "start" }).title, /Partner A wants to play paper boats/);
-});
-
-test("notifications: who hears what, and quiet when it isn't their move", () => {
-  const names = { a: "Partner A", b: "Partner B" };
-  const say = (state, by, what = "move") => rules.notify({ state, by, to: by === "a" ? "b" : "a", names, what });
-  let state = rules.setup({ first: "b", starter: "a", rng: seeded(3), now: 0, options: {} });
-  assert.match(say(state, "a", "start").title, /Partner A wants to play paper boats/);
-  // Partner A is ready, partner B is still folding: "fold yours?".
-  state = play(state, "a", { type: "ready", boats: FLEET_A }).state;
-  assert.match(say(state, "a").body, /Partner A’s boats are on the water ♡ fold yours/);
-  // Partner B is ready too and throws first: partner A doesn't need a buzz (partner A waits for partner B's pebble).
-  state = play(state, "b", { type: "ready", boats: FLEET_B }).state;
-  assert.equal(say(state, "b"), null);
-  // The other way round: the second one ready tells the first thrower.
-  let flipped = rules.setup({ first: "b", starter: "a", rng: seeded(3), now: 0, options: {} });
-  flipped = play(flipped, "b", { type: "ready", boats: FLEET_B }).state;
-  flipped = play(flipped, "a", { type: "ready", boats: FLEET_A }).state;
-  assert.match(say(flipped, "a").body, /Partner A’s boats are on the water. you throw first/);
-  // Every pebble tells the other it's their turn.
-  state = play(state, "b", { type: "shoot", at: 63 }).state;
-  assert.match(say(state, "b").body, /Partner B’s pebble went splash. your turn/);
-  state = play(state, "a", { type: "shoot", at: 7 }).state;
-  assert.match(say(state, "a").body, /Partner A hit your boat! your turn/);
-  // A state from someone else's move never speaks for this one.
-  assert.equal(say(state, "b"), null);
 });
 
 // ---------- through the real API ----------

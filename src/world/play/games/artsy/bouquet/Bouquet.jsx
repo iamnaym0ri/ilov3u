@@ -1,9 +1,9 @@
 import { memo } from "react";
 import { flowerById } from "./flowers.jsx";
 import { CardTag, Ribbon, WrapBack, WrapFront } from "./wraps.jsx";
-import { headTransform, stemPath } from "./logic.js";
+import { VIEW, headTransform, stemPath } from "./logic.js";
 
-// A whole bouquet as one SVG (bouquet space 300 × 400): the back of the wrap, every stem, every
+// A whole bouquet as one SVG (bouquet space 300 × 400, shown with a margin each side: logic.js VIEW): the back of the wrap, every stem, every
 // flower head, then the front of the wrap, the ribbon and the card. Used by the editor (which moves
 // heads and stems through refs while partner A drags), the shelf and the picture partner A keeps.
 
@@ -41,7 +41,7 @@ export const Head = memo(function Head({ item, register }) {
 export default function Bouquet({ bouquet, svgRef, className, label = "a bouquet", register, children, width, height }) {
   const items = (bouquet.items ?? []).filter((item) => flowerById(item.kind));
   return (
-    <svg ref={svgRef} className={className} viewBox="0 0 300 400" width={width} height={height} role="img" aria-label={label}>
+    <svg ref={svgRef} className={className} viewBox={VIEW} width={width} height={height} role="img" aria-label={label}>
       <WrapBack wrap={bouquet.wrap} />
       <g>
         {items.map((item) => (

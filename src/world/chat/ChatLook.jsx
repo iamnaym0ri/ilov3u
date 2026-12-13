@@ -12,6 +12,7 @@ import { BACKGROUNDS, BUBBLES, CHAT_FONTS, PHOTO_DEFAULTS, SOUNDS, THEMES, TYPIN
 import { playChatSound } from "./theme/sounds.js";
 import { LIMITS_ON } from "../../../shared/limits.js";
 import { LockSettings } from "./lock/LockSettings.jsx";
+import { tabPadding } from "./lookTabs.js";
 import "./theme/sheet.css";
 
 export { BUBBLES };
@@ -31,7 +32,31 @@ function Paid({ free }) {
   if (free) return null;
   return (
     <span className="look-paid" title={LIMITS_ON ? "with ilov3u plus" : "with ilov3u plus · yours anyway while everything's free"}>
-      ✦ plus
+      <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M6 .5 7.3 4.7 11.5 6 7.3 7.3 6 11.5 4.7 7.3.5 6 4.7 4.7Z" fill="currentColor" />
+      </svg>
+      plus
+    </span>
+  );
+}
+
+/**
+ * A card's caption line (#268 fix 4): the name, a small dot beside it for a new look, and "plus"
+ * right-aligned on the same line, so nothing sits on the preview. An optional note goes under it.
+ */
+function Caption({ label, note = null, free = true, fresh = false, strong = false }) {
+  return (
+    <span className="look-cap" data-strong={strong || undefined}>
+      <span className="look-cap__name">
+        {strong ? <strong>{label}</strong> : label}
+        {fresh && (
+          <span className="look-new" title="new">
+            <span className="sr-only">, new</span>
+          </span>
+        )}
+      </span>
+      <Paid free={free} />
+      {note && <small className="look-cap__note">{note}</small>}
     </span>
   );
 }
@@ -76,6 +101,26 @@ function usePrefsSaver(onError) {
   );
 }
 
+/** A drawn note (or a crossed-out bell for "quiet") in the sheet's line style. */
+function SoundIcon({ quiet }) {
+  return (
+    <svg className="look-sound-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {quiet ? (
+        <>
+          <path d="M6 16V11a6 6 0 0 1 9.2-5.1M18 11v5l1.5 2H8" />
+          <path d="M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16" />
+        </>
+      ) : (
+        <>
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6.5" cy="18" r="2.5" />
+          <circle cx="17.5" cy="16" r="2.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 function Check() {
   return (
     <span className="look-check" aria-hidden="true">
@@ -92,24 +137,16 @@ function ThemePicker({ prefs, set }) {
       {THEMES.map((theme) => {
         const on = (prefs.theme ?? "lilac") === theme.key;
         return (
-          <button key={theme.key} type="button" role="radio" aria-checked={on} className="look-card look-card--theme" onClick={() => (haptic("light"), set({ theme: theme.key }))}>
+          <button key={theme.key} type="button" role="radio" aria-checked={on} className="look-card look-card--theme" data-key={theme.key} onClick={() => (haptic("light"), set({ theme: theme.key }))}>
             <MiniBubbles theme={theme.key} bubble="lilac" background="theme" words={["hi ♡", "hiii"]} />
-            <span className="look-card__text">
-              <strong>{theme.label}</strong>
-              <small>{theme.note}</small>
-            </span>
-            <Paid free={theme.free} />
+            <Caption strong label={theme.label} note={theme.note} free={theme.free} fresh={theme.fresh && !on} />
             {on && <Check />}
           </button>
         );
       })}
       <button type="button" role="radio" aria-checked={prefs.theme === "custom"} className="look-card look-card--theme" data-custom onClick={() => (haptic("light"), set({ theme: "custom", custom: customColours(prefs.custom) }))}>
         <MiniBubbles theme="custom" custom={customColours(prefs.custom)} bubble="lilac" background="theme" words={["hi ♡", "hiii"]} />
-        <span className="look-card__text">
-          <strong>your own colours</strong>
-          <small>the theme editor</small>
-        </span>
-        <Paid free={false} />
+        <Caption strong label="your own colours" note="the theme editor" free={false} />
         {prefs.theme === "custom" && <Check />}
       </button>
     </div>
@@ -147,8 +184,7 @@ function WordsPicker({ prefs, set, name }) {
           return (
             <button key={font.key} type="button" role="radio" aria-checked={on} className="look-card look-card--font chat-themed" data-font={font.key} onClick={() => (haptic("light"), set({ font: font.key }))}>
               <span className="bubble look-card__sample">hi ♡ love u</span>
-              <span className="look-card__label">{font.label}</span>
-              <Paid free={font.free} />
+              <Caption label={font.label} free={font.free} />
               {on && <Check />}
             </button>
           );
@@ -170,8 +206,7 @@ function WordsPicker({ prefs, set, name }) {
                 set({ sound: sound.key });
               }}
             >
-              <span className="look-card__label">{sound.key === "none" ? "🔕" : "♪"} {sound.label}</span>
-              <Paid free={sound.free} />
+              <Caption label={<><SoundIcon quiet={sound.key === "none"} /> {sound.label}</>} free={sound.free} />
               {on && <Check />}
             </button>
           );
@@ -192,10 +227,9 @@ function BubblePicker({ prefs, set, name }) {
         {BUBBLES.map((bubble) => {
           const on = (prefs.bubble ?? "lilac") === bubble.key;
           return (
-            <button key={bubble.key} type="button" role="radio" aria-checked={on} className="look-card look-card--bubble" onClick={() => (haptic("light"), set({ bubble: bubble.key }))}>
+            <button key={bubble.key} type="button" role="radio" aria-checked={on} className="look-card look-card--bubble" data-key={bubble.key} onClick={() => (haptic("light"), set({ bubble: bubble.key }))}>
               <MiniBubbles theme={prefs.theme ?? "lilac"} bubble={bubble.key} background="plain" />
-              <span className="look-card__label">{bubble.label}</span>
-              {bubble.fresh && !on && <span className="look-new">new</span>}
+              <Caption label={bubble.label} free={bubble.free} fresh={bubble.fresh && !on} />
               {on && <Check />}
             </button>
           );
@@ -209,10 +243,9 @@ function BubblePicker({ prefs, set, name }) {
         {TYPING.map((typing) => {
           const on = (prefs.typing ?? "hearts") === typing.key;
           return (
-            <button key={typing.key} type="button" role="radio" aria-checked={on} className="look-card look-card--typing" onClick={() => set({ typing: typing.key })}>
+            <button key={typing.key} type="button" role="radio" aria-checked={on} className="look-card look-card--typing" data-key={typing.key} onClick={() => set({ typing: typing.key })}>
               <TypingIndicator style={typing.key} name="you" />
-              <span className="look-card__label">{typing.label}</span>
-              {typing.fresh && !on && <span className="look-new">new</span>}
+              <Caption label={typing.label} free={typing.free} fresh={typing.fresh && !on} />
               {on && <Check />}
             </button>
           );
@@ -293,14 +326,13 @@ function BackgroundPicker({ prefs, set, onError }) {
               </svg>
             </span>
           )}
-          <span className="look-card__label">{busy ? "adding…" : prefs.backgroundUrl ? "your photo" : "add a photo"}</span>
-          <Paid free={false} />
+          <Caption label={busy ? "adding…" : prefs.backgroundUrl ? "your photo" : "add a photo"} free={false} />
           {current === "photo" && <Check />}
         </button>
         {BACKGROUNDS.map((background) => (
           <button key={background.key} type="button" role="radio" aria-checked={current === background.key} className="look-card look-card--backdrop" onClick={() => (haptic("light"), set({ background: background.key }))}>
             <BackdropThumb prefs={prefs} background={background.key} />
-            <span className="look-card__label">{background.label}</span>
+            <Caption label={background.label} free={background.free} />
             {current === background.key && <Check />}
           </button>
         ))}
@@ -326,14 +358,85 @@ function BackgroundPicker({ prefs, set, onError }) {
 }
 
 /**
+ * The sheet's tabs (#268 fix 3): one row that never wraps; when it's wider than the sheet (375 pt,
+ * large text) it scrolls sideways, with a soft fade on whichever edge has more behind it. The
+ * chosen tab is brought into view.
+ */
+function LookTabs({ tab, setTab }) {
+  const row = useRef(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const [pad, setPad] = useState(null);
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((was) => (was.start === start && was.end === end ? was : { start, end }));
+  }, []);
+  // #281 A7: when the tabs don't all fit, the next one peeks in, so people know there's more.
+  const fit = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const labels = [...el.querySelectorAll("button > span")].map((span) => span.getBoundingClientRect().width);
+    const next = tabPadding(labels, el.clientWidth);
+    setPad((was) => (was === next ? was : next));
+  }, []);
+  useEffect(() => {
+    fit();
+    const el = row.current;
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    if (el && observer) observer.observe(el);
+    document.fonts?.ready?.then(fit, () => {});
+    return () => observer?.disconnect();
+  }, [fit]);
+  useEffect(() => {
+    measure();
+    const el = row.current;
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (el && observer) observer.observe(el);
+    return () => observer?.disconnect();
+  }, [measure]);
+  // A frame later: on the sheet's first open this runs before its dialog is shown (and laid out), so
+  // a sheet opened on its last tab (?look=privacy) kept that tab out of sight (#273).
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
+  return (
+    <div
+      ref={row}
+      className="look-tabs"
+      role="tablist"
+      aria-label="What to change"
+      data-fade-start={edges.start || undefined}
+      data-fade-end={edges.end || undefined}
+      style={pad === null ? undefined : { "--tab-pad": `${pad}px` }}
+      onScroll={measure}
+    >
+      {TABS.map(([key, label]) => (
+        <button key={key} type="button" role="tab" id={`look-tab-${key}`} aria-selected={tab === key} aria-controls="look-panel" onClick={() => setTab(key)}>
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The chat's look and privacy, each person's own (phase 5b): their theme (or their own colours),
  * background (a pattern or their own photo), bubbles, typing indicator, font and sound in their
  * look item, and the lock on this phone.
  */
-export default function ChatLook({ prefs: initial, name, onClose }) {
+export default function ChatLook({ prefs: initial, name, onClose, tab: firstTab = "theme", at = null }) {
   const looked = useChatPrefs();
   const prefs = looked.data ?? initial ?? {};
-  const [tab, setTab] = useState("theme");
+  const [tab, setTab] = useState(() => (TABS.some(([key]) => key === firstTab) ? firstTab : "theme"));
+  // A link's &at=<key> (ChatPage): that choice's card, brought into view once the sheet has drawn.
+  useEffect(() => {
+    if (!at || !/^[a-z0-9-]{1,40}$/.test(at)) return undefined;
+    const timer = setTimeout(() => document.querySelector(`.look-card[data-key="${at}"]`)?.scrollIntoView({ block: "center" }), 400);
+    return () => clearTimeout(timer);
+  }, [at]);
   const [error, setError] = useState("");
   const set = usePrefsSaver(setError);
   useEffect(() => {
@@ -344,13 +447,7 @@ export default function ChatLook({ prefs: initial, name, onClose }) {
   const preview = (
     <div className="look-top">
       <LivePreview prefs={prefs} name={name} onMovePhoto={tab === "background" ? (change, options) => set({ photo: { ...photoSettings(prefs), ...change } }, options) : null} />
-      <div className="look-tabs" role="tablist" aria-label="What to change">
-        {TABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" id={`look-tab-${key}`} aria-selected={tab === key} aria-controls="look-panel" onClick={() => setTab(key)}>
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      <LookTabs tab={tab} setTab={setTab} />
     </div>
   );
   return (
@@ -358,7 +455,7 @@ export default function ChatLook({ prefs: initial, name, onClose }) {
       <div id="look-panel" role="tabpanel" aria-labelledby={`look-tab-${tab}`} className="look-panel">
         {tab === "theme" && (
           <>
-            <Who>your chat, your colours: {name} picks their own.</Who>
+            <Who ours>change it and it changes for {name} too, right away.</Who>
             <ThemePicker prefs={prefs} set={set} />
             {prefs.theme === "custom" && <ThemeEditor prefs={prefs} set={set} />}
           </>
@@ -366,7 +463,7 @@ export default function ChatLook({ prefs: initial, name, onClose }) {
         {tab === "bubbles" && <BubblePicker prefs={prefs} set={set} name={name} />}
         {tab === "background" && (
           <>
-            <Who>your background, on your phone: {name} picks theirs.</Who>
+            <Who ours>one background for both of you: {name} sees what you pick.</Who>
             <BackgroundPicker prefs={prefs} set={set} onError={setError} />
           </>
         )}

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { buzz, calmByDefault, rememberCalm } from "./feel.js";
 import { pixelRatio } from "./sprites.js";
 import { setSoundOn, soundIsOn, suspendAudio, resumeAudio, unlockAudio } from "./sound.js";
-import { bestScore, readFlag, saveBest, writeFlag } from "./storage.js";
+import { bestScore, saveBest } from "./storage.js";
+import { withArt } from "./stickers.jsx";
 import "./shell.css";
 
 // The frame every dexterity game shares: it fills the play
@@ -32,13 +33,16 @@ export default function GameShell({
   settings = null,
   hud = [],
   createEngine,
-  rewardsFor = () => [],
+  // A finished round's report for the server (phase 7a: shared/games/catalogue.js lists each game's
+  // fields); the server answers with the stickers it earned. `stickers`: the game's own art.
+  report = (outcome) => ({ score: outcome.score }),
+  stickers = [],
   overTitle = (result) => `${result.score}`,
   overLine = () => "",
   bestLabel = (best) => `best ${best}`,
   soundNote = "sounds follow your silent switch",
   footer = null,
-  onReward,
+  onFinish,
   onExit,
   beforeStart,
   canStart = true,
@@ -138,19 +142,20 @@ export default function GameShell({
       stopLoop();
       const saved = saveBest(id, outcome.score, boardRef.current);
       setBest(saved.best);
-      const earned = [];
-      for (const reward of rewardsFor(outcome)) {
-        const key = `${id}:reward:${reward.reason}`;
-        if (readFlag(key)) continue;
-        writeFlag(key, true);
-        earned.push(reward);
-        onReward?.({ sticker: reward.sticker, game: id, reason: reward.reason });
-      }
-      setResult({ ...outcome, isNewBest: saved.isNew, earned });
+      setResult({ ...outcome, isNewBest: saved.isNew, earned: [] });
       setPhase("over");
-      buzz(saved.isNew || earned.length ? "success" : "medium");
+      buzz(saved.isNew ? "success" : "medium");
+      // The stickers this round earned arrive with the server's answer, onto the card.
+      Promise.resolve(onFinish?.(report(outcome)))
+        .then((answer) => {
+          const cards = answer?.rewards ?? [];
+          if (!cards.length) return;
+          setResult((shown) => (shown ? { ...shown, earned: withArt(cards.map((card) => ({ sticker: card.id, reason: card.reason })), stickers) } : shown));
+          buzz("success");
+        })
+        .catch(() => {});
     },
-    [id, onReward, rewardsFor, setPhase, stopLoop],
+    [id, onFinish, report, stickers, setPhase, stopLoop],
   );
   const finishRef = useRef(finish);
   finishRef.current = finish;

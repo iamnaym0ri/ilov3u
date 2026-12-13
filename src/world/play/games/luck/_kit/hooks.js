@@ -83,7 +83,3 @@ export function useLuckAction(path) {
   });
 }
 
-/** Saves a best streak; returns { previous, best } (the previous best decides a first milestone). */
-export function useSaveBest() {
-  return useLuckAction("best");
-}

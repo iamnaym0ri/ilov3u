@@ -3,7 +3,7 @@ import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
 import PastimeShell, { PastimeSheet, PausedCard, prefersLessMotion, usePause, useSize } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
-import { load, rewardOnce, save } from "../_shared/storage.js";
+import { load, save } from "../_shared/storage.js";
 import { COLS, ROWS, cellsOf, drop, ghostOf, hardDrop, hold, isGame, level, move, newGame, resting, rotate, stepFor } from "./engine.js";
 import { CharmCell, drawCell, makeSprites } from "./art.jsx";
 import "./Game.css";
@@ -43,7 +43,7 @@ const ControlIcon = ({ name }) => (
   </svg>
 );
 
-export default function CharmDrop({ onReward }) {
+export default function CharmDrop({ onFinish }) {
   const initial = useMemo(restore, []);
   const game = useRef(initial.game ?? newGame());
   const [hud, setHud] = useState(() => ({ ...game.current }));
@@ -81,9 +81,9 @@ export default function CharmDrop({ onReward }) {
       if (cleared.length === 4) {
         const rect = canvas.current?.getBoundingClientRect();
         if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height * 0.7) / window.innerHeight }, 0.6);
-        rewardOnce(onReward, { sticker: "st-star", game: GAME, reason: "a whole string of four" });
+        // Counted with the jar (it's saved and resumed with it), for the report at the end.
+        state.fours = (state.fours ?? 0) + 1;
       }
-      if (state.lines >= 20) rewardOnce(onReward, { sticker: "st-charm-bracelet", game: GAME, reason: "twenty rows in one jar" });
     } else play("drop");
     if (state.over) {
       play("win", 0);
@@ -91,6 +91,8 @@ export default function CharmDrop({ onReward }) {
       const nextBest = Math.max(best, state.score);
       setBest(nextBest);
       save(GAME, { game: null, best: nextBest });
+      // A finished jar: the server keeps the best and gives its stickers (a string of four, twenty rows).
+      onFinish?.({ score: Math.round(state.score), lines: state.lines, fours: state.fours ?? 0 });
     } else save(GAME, { game: state, best });
     sync();
   }

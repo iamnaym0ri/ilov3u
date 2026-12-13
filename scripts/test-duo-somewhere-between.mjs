@@ -4,8 +4,9 @@
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { randomBytes } from "node:crypto";
-import rules, { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, PAIRS, ROUNDS, SIDE_MAX, pointsFor } from "../shared/duo/somewhere-between.js";
+import { randomBytes, randomUUID } from "node:crypto";
+import rules, { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, PAIRS, ROUNDS, SIDE_MAX, cardProblem, clueProblem, pointsFor, tidyLine } from "../shared/duo/somewhere-between.js";
+import { sealedPart } from "./test-support/sealed-parts.mjs";
 import { DuoMoveError } from "../shared/duo/kit.js";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 import { bearer } from "./test-support/session.mjs";
@@ -65,46 +66,47 @@ test("setup: the first player gives the first clue; a target that keeps the bull
 
 test("clue and card changes: every refusal", () => {
   let state = fresh("a");
-  refused(() => play(state, "b", { type: "clue", text: "hi" }), /their turn to give the clue/);
-  refused(() => play(state, "a", { type: "clue", text: "   " }), /write a little clue/);
-  refused(() => play(state, "a", { type: "clue" }), /write a little clue/);
-  refused(() => play(state, "a", { type: "clue", text: { evil: true } }), /write a little clue/);
-  refused(() => play(state, "a", { type: "card", left: ["a"], right: "b" }), /both ends/);
-  refused(() => play(state, "a", { type: "clue", text: "x".repeat(CLUE_MAX + 1) }), /40 letters at most/);
-  refused(() => play(state, "a", { type: "clue", text: "73" }), /not numbers/);
-  refused(() => play(state, "a", { type: "clue", text: " 40 % " }), /not numbers/);
-  for (const text of ["50!", "~50", "#50", "50 ♡", "½"]) refused(() => play(state, "a", { type: "clue", text }), /not numbers/);
-  // An emoji clue is a fine clue.
-  for (const text of ["🥵", "😴💤", "🍝", "❤️", "★"]) assert.equal(play(state, "a", { type: "clue", text }).state.clue, text);
-  // Exactly 40 letters is fine, and iOS's "…" counts as the one letter it was typed as.
-  assert.equal(play(state, "a", { type: "clue", text: "x".repeat(CLUE_MAX) }).state.clue.length, CLUE_MAX);
-  assert.equal(play(state, "a", { type: "clue", text: `${"y".repeat(CLUE_MAX - 1)}…` }).state.clue, `${"y".repeat(CLUE_MAX - 1)}…`);
+  // Phase 7a: a clue and a card of your own are sealed items; the phone checks the words first.
+  refused(() => play(state, "b", { type: "clue", item: randomUUID() }), /their turn to give the clue/);
+  refused(() => play(state, "a", { type: "clue", text: "hi" }), /sealed/);
+  refused(() => play(state, "a", { type: "clue" }), /sealed/);
+  refused(() => play(state, "a", { type: "card", left: "a", right: "b" }), /sealed/);
+  assert.equal(clueProblem("   "), "write a little clue ♡");
+  assert.match(clueProblem("x".repeat(CLUE_MAX + 1)), /40 letters at most/);
+  assert.match(clueProblem("73"), /not numbers/);
+  assert.match(clueProblem(" 40 % "), /not numbers/);
+  for (const text of ["50!", "~50", "#50", "50 ♡", "½"]) assert.match(clueProblem(text), /not numbers/);
+  // An emoji clue is a fine clue; exactly 40 letters too, and iOS's "…" counts as one.
+  for (const text of ["🥵", "😴💤", "🍝", "❤️", "★", "x".repeat(CLUE_MAX), `${"y".repeat(CLUE_MAX - 1)}…`, "  7 dwarfs   singing "]) assert.equal(clueProblem(text), "", text);
+  assert.equal(tidyLine("  7 dwarfs   singing "), "7 dwarfs singing");
+  assert.match(cardProblem("", "b"), /both ends/);
+  assert.match(cardProblem("Cosy", " cosy "), /different/);
+  assert.match(cardProblem("x".repeat(SIDE_MAX + 1), "b"), /24 letters at most/);
+  assert.equal(cardProblem("  my  cooking ", "your cooking"), "");
   refused(() => play(state, "a", { type: "guess", value: 50 }), /write your clue first/);
   refused(() => play(state, "b", { type: "guess", value: 50 }), /wait for their clue/);
   refused(() => play(state, "b", { type: "swap" }), /choosing the card/);
-  refused(() => play(state, "b", { type: "card", left: "a", right: "b" }), /choosing the card/);
-  refused(() => play(state, "a", { type: "card", left: "", right: "b" }), /both ends/);
-  refused(() => play(state, "a", { type: "card", left: "Cosy", right: " cosy " }), /different/);
-  refused(() => play(state, "a", { type: "card", left: "x".repeat(SIDE_MAX + 1), right: "b" }), /24 letters at most/);
+  refused(() => play(state, "b", { type: "card", item: randomUUID() }), /choosing the card/);
   refused(() => play(state, "a", { type: "wiggle" }), /isn’t part/);
-  refused(() => play(state, "someone", { type: "clue", text: "hi" }), /who/);
+  refused(() => play(state, "someone", { type: "clue", item: randomUUID() }), /who/);
 
   // Two changes a round: another card, then one of their own.
   const before = state.card;
   state = play(state, "a", { type: "swap" }).state;
   assert.notDeepEqual(state.card, before);
   assert.equal(state.changes, 1);
-  state = play(state, "a", { type: "card", left: "  my  cooking ", right: "your cooking" }).state;
-  assert.deepEqual(state.card, { left: "my cooking", right: "your cooking", own: "a" });
+  const own = randomUUID();
+  state = play(state, "a", { type: "card", item: own }).state;
+  assert.deepEqual(state.card, { own: "a", item: own });
   refused(() => play(state, "a", { type: "swap" }), /all the new cards/);
-  refused(() => play(state, "a", { type: "card", left: "a", right: "b" }), /all the new cards/);
+  refused(() => play(state, "a", { type: "card", item: randomUUID() }), /all the new cards/);
 
-  // A clue with numbers in it is fine; only numbers aren't.
-  state = play(state, "a", { type: "clue", text: "  7 dwarfs   singing " }).state;
-  assert.equal(state.clue, "7 dwarfs singing");
+  const clue = randomUUID();
+  state = play(state, "a", { type: "clue", item: clue }).state;
+  assert.equal(state.clue, clue);
   assert.equal(state.phase, "guess");
   assert.equal(rules.turn(state), "b");
-  refused(() => play(state, "a", { type: "clue", text: "again" }), /already sent/);
+  refused(() => play(state, "a", { type: "clue", item: randomUUID() }), /already sent/);
   refused(() => play(state, "a", { type: "swap" }), /already sent/);
   refused(() => play(state, "a", { type: "guess", value: 10 }), /they’re the one guessing/);
   refused(() => play(state, "b", { type: "guess", value: 101 }), /move the dial/);
@@ -127,7 +129,7 @@ test("the target shows only to the clue-giver, until the round is shown", () => 
   };
   assert.equal(leaks(view(state, "a")), target);
   assert.equal(leaks(view(state, "b")), null);
-  state = play(state, "a", { type: "clue", text: "a nap" }).state;
+  state = play(state, "a", { type: "clue", item: randomUUID() }).state;
   assert.equal(leaks(view(state, "a")), target);
   assert.equal(leaks(view(state, "b")), null);
   assert.ok(!JSON.stringify(view(state, "b")).includes(`"target":${target}`));
@@ -148,11 +150,7 @@ test("six rounds, taking turns, to the shared score; won at 12 or more", () => {
   for (let round = 0; round < ROUNDS; round += 1) {
     const giver = state.giver;
     assert.equal(giver, round % 2 === 0 ? "b" : "a", "givers alternate");
-    state = play(state, giver, { type: "clue", text: `clue ${round + 1}` }).state;
-    const line = rules.notify({ state, by: giver, to: "x", names, what: "move" });
-    // fresh("b") was started by Partner B, so partner B's opening clue carries the invite.
-    assert.match(line.title, round === 0 ? /Partner B wants to play somewhere between/ : /a clue from/);
-    assert.match(line.body, new RegExp(`clue ${round + 1}`));
+    state = play(state, giver, { type: "clue", item: randomUUID() }).state;
     const target = state.secret.target;
     // Bullseye, near, outer, miss, bullseye, near: 4 + 3 + 2 + 0 + 4 + 3.
     const off = [0, 7, 15, 30, 2, 9][round];
@@ -161,7 +159,6 @@ test("six rounds, taking turns, to the shared score; won at 12 or more", () => {
     const out = play(state, giver === "b" ? "a" : "b", { type: "guess", value: guess + 0.4 });
     state = out.state;
     done = out.done ?? null;
-    if (!done) assert.equal(rules.notify({ state, by: state.giver, to: "x", names, what: "move" }), null, "a guess is quiet: the guesser writes the next clue");
     assert.equal(state.history.at(-1).guess, guess, "the dial is rounded");
     if (round < ROUNDS - 1) assert.equal(done, null);
   }
@@ -170,28 +167,8 @@ test("six rounds, taking turns, to the shared score; won at 12 or more", () => {
   assert.equal(state.phase, "done");
   assert.equal(rules.turn(state), null);
   assert.equal(new Set(state.history.map((entry) => `${entry.card.left}|${entry.card.right}`)).size, ROUNDS, "no card twice");
-  assert.match(rules.notify({ state, by: "a", to: "b", names, what: "done", done }).body, /16 of 24 together, so in sync/);
-  assert.match(rules.notify({ state, by: "a", to: "b", names, what: "done", done: { won: false, score: 9 } }).body, /9 of 24 together/);
   assert.deepEqual(rules.end(state), { score: 16, of: 24 });
   assert.ok(IN_SYNC === 12);
-});
-
-test("notifications: card changes are quiet; the clue is the news (one push, not two)", () => {
-  const names = { a: "Partner A", b: "Partner B" };
-  const say = (state, by, what = "move") => rules.notify({ state, by, to: by === "a" ? "b" : "a", names, what });
-  // Partner A starts and gives first: swapping the card is quiet; partner A's clue will be the news.
-  let state = rules.setup({ first: "a", starter: "a", rng: seeded(4), now: 0, options: {} });
-  state = play(state, "a", { type: "swap" }).state;
-  assert.equal(say(state, "a"), null);
-  state = play(state, "a", { type: "card", left: "tea", right: "coffee" }).state;
-  assert.equal(say(state, "a"), null);
-  state = play(state, "a", { type: "clue", text: "matcha latte" }).state;
-  assert.deepEqual(say(state, "a"), { title: "a clue from Partner A ♡", body: "“matcha latte” · tea ↔ coffee" });
-  // Partner B starts but Partner A gives first: the invite went at the start, saying partner A is first.
-  const his = rules.setup({ first: "a", starter: "b", rng: seeded(4), now: 0, options: {} });
-  assert.match(say(his, "b", "start").body, /you give the first clue/);
-  const clued = play(his, "a", { type: "clue", text: "boba" }).state;
-  assert.match(say(clued, "a").title, /a clue from Partner A/);
 });
 
 for (const name of ["DATABASE_URL", "kData_DATABASE_URL", "BLOB_READ_WRITE_TOKEN", "QSTASH_TOKEN", "VAPID_PUBLIC_KEY", "VITE_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "OPENAI_API_KEY", "APNS_KEY", "ABLY_API_KEY", "KLIPY_APP_KEY"])
@@ -257,9 +234,11 @@ for (const [name, value] of Object.entries(productionBootVars())) if (!process.e
     assert.equal(typeof mine.view.target, "number", "the giver sees the target");
     assert.equal(theirs.view.target, null, "the guesser doesn't");
     assert.ok(!("secret" in theirs.view) && !("secret" in mine.view));
-    const wrongSide = await move(other(giver), theirs, { type: "clue", text: "me first" }, 400);
+    const wrongSide = await move(other(giver), theirs, { type: "clue", item: await sealedPart(db, SEEDED_USERS[other(giver)]) }, 400);
     assert.match(wrongSide.message, /their turn/);
-    match = await move(giver, mine, { type: "clue", text: "warm socks" });
+    // Phase 7a: the clue is a sealed item of the giver's; the partner's item can't stand in for it.
+    await move(giver, mine, { type: "clue", item: await sealedPart(db, SEEDED_USERS[other(giver)]) }, 409);
+    match = await move(giver, mine, { type: "clue", item: await sealedPart(db, SEEDED_USERS[giver]) });
     assert.equal(match.turn, other(giver));
     match = await move(other(giver), (await look(other(giver))).match, { type: "guess", value: mine.view.target });
     assert.equal(match.view.history.at(-1).points, 4);
@@ -273,7 +252,7 @@ for (const [name, value] of Object.entries(productionBootVars())) if (!process.e
   // A second match, ended after a round: it keeps the points so far.
   match = (await request(`me/duo/games/${GAME}/start`, { method: "POST", auth: cookies.a, body: {} }).then((r) => json(r, 201))).match;
   assert.equal(match.turn, "a", "the other one gives first this time");
-  match = await move("a", match, { type: "clue", text: "cat naps" });
+  match = await move("a", match, { type: "clue", item: await sealedPart(db, SEEDED_USERS.a) });
   const target = (await look("a")).match.view.target;
   match = await move("b", (await look("b")).match, { type: "guess", value: target > 50 ? target - 8 : target + 8 });
   const ended = await request(`me/duo/matches/${match.id}/end`, { method: "POST", auth: cookies.b, body: {} }).then((r) => json(r));

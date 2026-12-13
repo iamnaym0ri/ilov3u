@@ -94,9 +94,9 @@ html:not(.app-shell) .memories-head p {
   font-size: 15px;
   line-height: 1.5;
 }
-.memories-empty span {
+.memories-empty .memories-empty__flower {
   display: block;
-  margin-bottom: 6px;
+  margin: 0 auto 6px;
   font-size: 34px;
   color: color-mix(in srgb, var(--chat-accent) 55%, transparent);
 }
@@ -145,6 +145,10 @@ html:not(.app-shell) .memories-head p {
 .mem-card__tap {
   margin: 0;
   font: 22px/1.3 var(--font-hand, cursive);
+}
+.mem-card__tap svg {
+  display: inline-block;
+  vertical-align: -3px;
 }
 .mem-card__caption {
   margin: 0;
@@ -267,16 +271,22 @@ html:not(.app-shell) .memories-head p {
   cursor: pointer;
   font: inherit;
 }
+/* drawn (#268 fix 6): an envelope for a letter, a little flower for a jar note */
 .mem-card--letter::after {
-  content: "✉︎";
+  content: "";
   position: absolute;
   top: 12px;
   right: 14px;
-  font-size: 18px;
+  width: 18px;
+  height: 18px;
   color: color-mix(in srgb, var(--chat-accent) 60%, transparent);
+  background: currentColor;
+  -webkit-mask: var(--orn-envelope) center / contain no-repeat;
+  mask: var(--orn-envelope) center / contain no-repeat;
 }
 .mem-card--letter[data-kind="jar"]::after {
-  content: "✿";
+  -webkit-mask-image: var(--orn-flower);
+  mask-image: var(--orn-flower);
 }
 .mem-card--letter strong {
   padding-right: 26px;

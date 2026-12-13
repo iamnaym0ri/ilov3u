@@ -13,25 +13,33 @@
 //    home folder too, in the system's temporary folder: a dSYM's relocation file names the
 //    binary's build path, which no flag maps. So the dSYMs can go up with the build and
 //    Apple's crash reports come symbolicated (ios/App/ExportOptions.plist `uploadSymbols`).
-//    The Rust core comes in prebuilt and stripped, its paths already mapped
-//    (core/scripts/build-xcframework.sh); it has no dSYM.
+//    The Rust core comes in prebuilt and stripped, its paths already mapped, with its own dSYM
+//    in the xcframework (core/scripts/build-xcframework.sh, setup 2h U3), checked here like the rest.
 // 2. The leak check (scripts/check-leaks.mjs --path) on the .app, extensions included, and on each
 //    dSYM; and the home folder's own path, byte for byte, in none of them.
 // 3. The privacy manifests: the app's, Ilov3uCore.framework's, and Capacitor's and Cordova's own.
 // 4. Info.plist: ITSAppUsesNonExemptEncryption is NO (standard algorithms only; deploy.md).
+// 5. A signed archive that passes: the web bundle built into it is recorded (setup 2h U2) in
+//    <dir>/built-in-bundle.json and in this Mac's signing ledger (~/.cache/ilov3u-signing/), so the
+//    signer refuses an over-the-air version whose files are the same as the store app's own.
 //
 // `--unsigned` archives with CODE_SIGNING_ALLOWED=NO (the checks need no Team ID); without it the
 // archive is signed with Signing.local.xcconfig's team, ready for Organizer or `-exportArchive`. A
-// signed archive passes -allowProvisioningUpdates (setup 2a), so Xcode needs an Apple ID of that
-// team signed in (Settings → Accounts): it makes or fetches the four bundles' profiles.
+// signed archive passes -allowProvisioningUpdates (setup 2a): automatic signing makes or fetches the
+// four bundles' profiles. It signs in to Apple with the App Store Connect API key (lists/84) when
+// its folder holds one (scripts/lib/asc-key.mjs: ~/.appstoreconnect/ilov3u, or $ILOV3U_ASC_DIR),
+// and xcodebuild's output is then redacted (no key ID, no issuer). Without the key, an Apple ID of
+// the team signed in to Xcode (Settings → Accounts) does it, as before: the fallback.
 // A signed archive needs the moderation key pinned in shared/brand.js first (phase 6d, QC6 F5):
 // a build without it can't report, and App Review needs reporting (docs/deploy.md, step 2).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { BRAND } from "../shared/brand.js";
+import { bundleRecord, readLedger, writeLedger } from "./lib/app-signing.mjs";
+import { distributionLogBundles, findAscKey, redactor, runRedacted, scrubKeyFiles, xcodebuildAuthArgs } from "./lib/asc-key.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** What the home folder becomes in the debug info. */
@@ -41,7 +49,7 @@ export const HOME_MAP = "/~";
 export const buildFolder = (tmp = os.tmpdir()) => path.join(tmp, "ilov3u-archive-build");
 
 /** xcodebuild's arguments for the archive (exported for scripts/test-ios-guard.mjs). */
-export function archiveArgs({ archivePath, home = os.homedir(), unsigned = false, derivedData = buildFolder() }) {
+export function archiveArgs({ archivePath, home = os.homedir(), unsigned = false, derivedData = buildFolder(), auth = [] }) {
   if (derivedData.startsWith(home)) throw new Error(`the archive's build folder must be outside the home folder: ${derivedData}`);
   return [
     "-project",
@@ -62,9 +70,10 @@ export function archiveArgs({ archivePath, home = os.homedir(), unsigned = false
     "SWIFT_SERIALIZE_DEBUGGING_OPTIONS=NO",
     "DEBUG_INFORMATION_FORMAT=dwarf-with-dsym",
     // Signed (setup 2a): automatic signing may register the App IDs and make or fetch the profiles
-    // for the app and its three extensions, with the account Xcode has signed in for the team. An
-    // unsigned archive never talks to Apple.
-    ...(unsigned ? ["CODE_SIGNING_ALLOWED=NO"] : ["-allowProvisioningUpdates"]),
+    // for the app and its three extensions, signed in with the API key's three flags (`auth`,
+    // lists/84) or else the account Xcode has signed in for the team. An unsigned archive never
+    // talks to Apple, so it never gets the key.
+    ...(unsigned ? ["CODE_SIGNING_ALLOWED=NO"] : ["-allowProvisioningUpdates", ...auth]),
     "archive",
   ];
 }
@@ -87,6 +96,22 @@ export function homeHits(dir, home = os.homedir()) {
     for (let at = bytes.indexOf(needle); at !== -1; at = bytes.indexOf(needle, at + 1)) hits++;
     if (path.relative(dir, file).includes(home)) hits++;
     if (hits) found.push([path.relative(dir, file), hits]);
+  }
+  return found;
+}
+
+// What only a development build may hold (#285): the flow server's live stand-in, src/lib/testLive.js,
+// which lib/realtime.js reaches behind import.meta.env.DEV. A release bundle with either is refused.
+export const DEV_ONLY_MARKERS = Object.freeze(["ilov3u-test-live", "/__test/live"]);
+
+/** Files in the app's web bundle (App.app/public) holding a development-only marker: [relative path, marker]. */
+export function devOnlyHits(app, markers = DEV_ONLY_MARKERS) {
+  const web = path.join(app, "public");
+  if (!fs.existsSync(web)) return [];
+  const found = [];
+  for (const file of files(web)) {
+    const bytes = fs.readFileSync(file);
+    for (const marker of markers) if (bytes.includes(Buffer.from(marker))) found.push([path.relative(app, file), marker]);
   }
   return found;
 }
@@ -117,10 +142,15 @@ export function checkArchive(archive, { home = os.homedir(), leakCheck = default
     const hits = homeHits(dir, home);
     const homeCount = hits.reduce((n, [, count]) => n + count, 0);
     report.push(`${label}: ${leaks.leaks} leak(s), ${leaks.allowed} allowlisted, home folder ${homeCount}`);
+    // lists/66 U6: a dSYM's allowlisted count that moved is a note in the report, not a problem.
+    for (const warning of leaks.warnings ?? []) report.push(`${label}: note: ${warning}`);
     if (leaks.leaks) problems.push(`${label}: the leak check found ${leaks.leaks}${leaks.lines?.length ? `: ${leaks.lines.join("; ")}` : ""}`);
     if (homeCount) problems.push(`${label}: this Mac's home folder in ${hits.map(([file, n]) => `${file} (${n})`).join(", ")}`);
   }
   for (const missing of missingManifests(app)) problems.push(`App.app: no ${missing}`);
+  const devOnly = devOnlyHits(app);
+  report.push(`development-only code in the web bundle: ${devOnly.length}`);
+  for (const [file, marker] of devOnly) problems.push(`App.app/${file}: development-only code (${marker})`);
   for (const manifest of ["PrivacyInfo.xcprivacy", "Frameworks/Ilov3uCore.framework/PrivacyInfo.xcprivacy"]) {
     const file = path.join(app, manifest);
     if (fs.existsSync(file) && plistValue(file, "NSPrivacyTracking") !== "false") problems.push(`App.app/${manifest}: NSPrivacyTracking isn't false`);
@@ -130,15 +160,17 @@ export function checkArchive(archive, { home = os.homedir(), leakCheck = default
   return { problems, report };
 }
 
-function defaultLeakCheck(dir) {
+/** check-leaks --path on one directory: { leaks, allowed, lines } (lines name places and labels only). */
+export function defaultLeakCheck(dir) {
   const run = spawnSync(process.execPath, [path.join(ROOT, "scripts/check-leaks.mjs"), "--path", dir], { cwd: ROOT, encoding: "utf8" });
   const line = run.stdout.split("\n").find((l) => l.startsWith("check-leaks:")) ?? "";
   const leaks = Number(/(\d+) leak\(s\)/.exec(line)?.[1] ?? NaN);
   const allowed = Number(/(\d+) allowlisted/.exec(line)?.[1] ?? 0);
   // Its LEAK lines name the place and the label only, never the matched text.
   const lines = run.stdout.split("\n").filter((l) => l.startsWith("LEAK ")).map((l) => l.slice(5));
-  if (!Number.isFinite(leaks)) return { leaks: 1, allowed, lines: [(run.stderr || run.stdout).trim().slice(0, 300)] };
-  return { leaks, allowed, lines };
+  const warnings = run.stdout.split("\n").filter((l) => l.startsWith("WARNING ")).map((l) => l.slice(8));
+  if (!Number.isFinite(leaks)) return { leaks: 1, allowed, lines: [(run.stderr || run.stdout).trim().slice(0, 300)], warnings };
+  return { leaks, allowed, lines, warnings };
 }
 
 /** What an upload needs pinned in shared/brand.js before it is archived (exported for test-ios-guard). */
@@ -149,8 +181,32 @@ export function releasePinIssues(brand = BRAND) {
   return issues;
 }
 
-function main(argv) {
+/** Records the archive's built-in web bundle next to it and in the signing ledger (step 5). */
+export async function recordBuiltIn(archive, { ledgerFile } = {}) {
+  const app = path.join(archive, "Products/Applications/App.app");
+  const record = {
+    ...(await bundleRecord(archive)),
+    appVersion: plistValue(path.join(app, "Info.plist"), "CFBundleShortVersionString"),
+    appBuild: plistValue(path.join(app, "Info.plist"), "CFBundleVersion"),
+    at: new Date().toISOString(),
+  };
+  fs.writeFileSync(path.join(path.dirname(archive), "built-in-bundle.json"), `${JSON.stringify(record, null, 2)}\n`);
+  const ledger = await readLedger(ledgerFile);
+  await writeLedger({ ...ledger, builtIn: record }, ledgerFile);
+  return record;
+}
+
+/** How a signed archive or upload signs in to Apple: { auth, redact, note } or { problems }. */
+export function appleSignIn({ find = findAscKey } = {}) {
+  const key = find();
+  if (key.state === "unusable") return { problems: key.problems };
+  if (key.state === "ready") return { key, auth: xcodebuildAuthArgs(key), redact: redactor(key), note: `signing in to Apple with the App Store Connect API key in ${key.dir}` };
+  return { auth: [], note: "no App Store Connect API key folder: Xcode's signed-in account signs in (the fallback)" };
+}
+
+async function main(argv) {
   let archive;
+  let signed = false;
   if (argv[0] === "--check") {
     archive = path.resolve(argv[1] ?? "");
   } else {
@@ -160,15 +216,27 @@ function main(argv) {
       return 2;
     }
     const unsigned = argv.includes("--unsigned");
+    signed = !unsigned;
     const pins = releasePinIssues();
     if (pins.length && !unsigned) {
       for (const line of pins) console.error(`ios-archive: ${line}`);
       return 1;
     }
     for (const line of pins) console.log(`ios-archive: note (unsigned, not for upload): ${line}`);
+    const signIn = unsigned ? { auth: [] } : appleSignIn();
+    if (signIn.problems) {
+      for (const line of signIn.problems) console.error(`ios-archive: the API key folder: ${line}`);
+      return 1;
+    }
+    if (signIn.note) console.log(`ios-archive: ${signIn.note}`);
     fs.mkdirSync(dir, { recursive: true });
     archive = path.join(path.resolve(dir), "App.xcarchive");
-    const run = spawnSync("xcodebuild", archiveArgs({ archivePath: archive, unsigned }), { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"] });
+    const args = archiveArgs({ archivePath: archive, unsigned, auth: signIn.auth });
+    const run = signIn.redact
+      ? await runRedacted("xcodebuild", args, { cwd: ROOT, redact: signIn.redact })
+      : spawnSync("xcodebuild", args, { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"] });
+    // Apple's own records of a keyed run hold the key ID and the issuer (scripts/lib/asc-key.mjs).
+    if (signIn.redact) scrubKeyFiles([path.join(archive, "Info.plist"), ...distributionLogBundles(run.output)], signIn.redact);
     if (run.status !== 0) {
       console.error(`ios-archive: xcodebuild failed (${run.status})`);
       return 1;
@@ -178,7 +246,22 @@ function main(argv) {
   for (const line of report) console.log(`ios-archive: ${line}`);
   for (const line of problems) console.log(`ios-archive: PROBLEM ${line}`);
   console.log(problems.length ? `ios-archive: ${problems.length} problem(s): don't upload` : "ios-archive: ready to upload, symbols included");
-  return problems.length ? 1 : 0;
+  if (problems.length) return 1;
+  if (signed) {
+    const record = await recordBuiltIn(archive);
+    console.log(`ios-archive: built-in web bundle ${record.version} (${record.files} files, build ${record.appBuild}) recorded for the signer`);
+  }
+  return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+/** Run as a command (not imported)? Both sides as real paths, so a symlinked path (macOS's /tmp)
+ * still runs it: comparing URLs skipped the command there and exited 0 without checking anything. */
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) main(process.argv.slice(2)).then((code) => process.exit(code));

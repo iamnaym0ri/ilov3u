@@ -1,11 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router";
-import MeHome from "./MeHome.jsx";
+import MeHome, { MeetScreen, SettingsHome } from "./MeHome.jsx";
 import CharacterScreen from "./CharacterScreen.jsx";
 import { IconScreen, NotificationsScreen } from "./SettingsScreens.jsx";
 import { WidgetsScreen } from "./WidgetsScreen.jsx";
 import StatsScreen from "./StatsScreen.jsx";
 import { DataScreen, DeleteScreen, DevicesScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
+import { COMPANIONS_ON } from "../../../shared/companions.js";
 import "./MeSection.css";
 
 const SheetLab = import.meta.env.DEV ? lazy(() => import("./SheetLab.jsx")) : null;
@@ -37,8 +38,10 @@ export default function MeSection() {
   return (
     <Routes>
       <Route index element={<MeHome />} />
+      <Route path="settings" element={<SettingsHome />} />
+      <Route path="meet" element={<MeetScreen />} />
       <Route path="icon" element={<IconScreen />} />
-      <Route path="companion" element={<CharacterScreen />} />
+      <Route path="companion" element={COMPANIONS_ON ? <CharacterScreen /> : <Navigate to="/world/me" replace />} />
       <Route path="notifications" element={<NotificationsScreen />} />
       {/* Songs moved into the shrine (phase 5b): the old link lands on home. */}
       <Route path="songs" element={<Navigate to="/world" replace />} />

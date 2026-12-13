@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfettiCanvas, LuckStage, StatusBar } from "../_kit/parts.jsx";
-import { haptic, useLuck, useSaveBest, useReducedMotion } from "../_kit/hooks.js";
+import { haptic, useLuck, useReducedMotion } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
 import { celebrate } from "../_kit/celebrate.js";
 import { MILESTONES, chances, guessTurn, newDeck, newGame } from "./logic.js";
@@ -67,9 +67,8 @@ function CardBack() {
   );
 }
 
-export default function CardsGame({ onReward }) {
+export default function CardsGame({ onFinish }) {
   const luck = useLuck();
-  const saveBest = useSaveBest();
   const reduced = useReducedMotion();
   const confettiRef = useRef(null);
   const [game, setGame] = useState(() => newGame());
@@ -88,20 +87,11 @@ export default function CardsGame({ onReward }) {
     };
   }, []);
 
-  const record = async (value) => {
-    if (value <= knownBest.current) return;
-    knownBest.current = value;
-    try {
-      const data = await saveBest.mutateAsync({ game: "cards", streak: value });
-      for (const milestone of MILESTONES) {
-        if (data.previous < milestone.streak && data.best >= milestone.streak) {
-          onReward?.({ sticker: milestone.sticker, game: "cards", reason: milestone.reason });
-          celebrate(confettiRef.current, { y: 0.45, big: milestone.streak >= 10 });
-        }
-      }
-    } catch {
-      // Saved next time partner A beats it.
-    }
+  // A streak that ends is a finished game: the server keeps the best (per space) and gives the
+  // stickers a streak of 5 and of 10 earn (phase 7a: the phone names none).
+  const finishStreak = (value) => {
+    knownBest.current = Math.max(knownBest.current, value);
+    if (value > 0) onFinish?.({ streak: value });
   };
 
   const guess = async (choice) => {
@@ -120,12 +110,13 @@ export default function CardsGame({ onReward }) {
       play("soft");
       haptic("warning");
       setLine(WRONG[next.turns % WRONG.length]);
-      record(next.last.streakBefore);
+      finishStreak(next.last.streakBefore);
     } else {
       play(next.streak % 5 === 0 ? "yay" : "chime");
       haptic(next.streak % 5 === 0 ? "success" : "light");
       setLine(result === "same" ? "the same number! that counts ♡" : RIGHT[next.turns % RIGHT.length]);
-      if (next.streak >= 5) record(next.streak);
+      knownBest.current = Math.max(knownBest.current, next.streak);
+      if (MILESTONES.some((milestone) => milestone.streak === next.streak)) celebrate(confettiRef.current, { y: 0.45, big: next.streak >= 10 });
     }
     await wait(reduced ? 500 : 900);
     if (!alive.current) return;

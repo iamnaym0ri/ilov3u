@@ -3,7 +3,7 @@ import { z } from "zod";
 import { meOf, spaceDb } from "../auth/session.js";
 import { localDay } from "../lib/time.js";
 import {
-  STREAK_GAMES, claimLanternCoin, drawFortune, luckSummary, pullCapsule, readLuck, saveBest,
+  claimLanternCoin, drawFortune, luckBests, luckSummary, pullCapsule, readLuck,
 } from "../lib/gamesLuck.js";
 
 // The luck shelf's server side (src/world/play/games/luck/): mounted at /me/games/luck, behind the
@@ -11,7 +11,6 @@ import {
 export const gamesLuckRoutes = new Hono();
 const today = (c) => localDay(new Date(), meOf(c).tz);
 const pullBody = z.object({ pullId: z.string().uuid() }).strict();
-const bestBody = z.object({ game: z.enum(STREAK_GAMES), streak: z.number().int().min(0).max(9999) }).strict();
 
 gamesLuckRoutes.use("*", async (c, next) => {
   c.header("Cache-Control", "private, no-store");
@@ -23,12 +22,13 @@ function busy(c, error) {
   throw error;
 }
 
-// Each person's luck is their own: their charms, pulls, fortunes and bests.
+// Each person's luck is their own: their charms, pulls and fortunes. Bests come from the cups' and
+// cards' finished games (POST /me/games/:game/finish); POST /best is gone (phase 7a).
 gamesLuckRoutes.get("/", async (c) => {
   const db = await spaceDb(c);
   const { state } = await readLuck(db, meOf(c).userId);
   const day = today(c);
-  return c.json(luckSummary(state, day));
+  return c.json(luckSummary(state, day, await luckBests(db, meOf(c).userId)));
 });
 
 gamesLuckRoutes.post("/capsule", async (c) => {
@@ -45,16 +45,6 @@ gamesLuckRoutes.post("/capsule", async (c) => {
 gamesLuckRoutes.post("/fortune", async (c) => {
   try {
     return c.json(await drawFortune(await spaceDb(c), meOf(c), { day: today(c) }));
-  } catch (error) {
-    return busy(c, error);
-  }
-});
-
-gamesLuckRoutes.post("/best", async (c) => {
-  const parsed = bestBody.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: "bad_best", message: "That score couldn't be saved." }, 400);
-  try {
-    return c.json(await saveBest(await spaceDb(c), meOf(c), { ...parsed.data, day: today(c) }));
   } catch (error) {
     return busy(c, error);
   }

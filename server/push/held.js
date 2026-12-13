@@ -10,6 +10,9 @@
 // daily job (routes/jobs.js). Each item is claimed with one compare-and-set (`waiting` -> `sent`),
 // so two sweeps (or two instances) never push it twice.
 //
+// When a scheduled note or a dated letter goes out, its writer's devices hear it too (2l,
+// content.js pushDelivered); a jar note's morning doesn't.
+//
 // The jar (lib/jars.js): the notes released together one morning make one push (the first one's;
 // `jars.announced_at`), and the same sweep sends the jar's evening reminder (`jars.reminded_at`).
 // An edit that releases a waiting item early ("skip the wait": no `visible_at` any more) goes on the
@@ -18,9 +21,9 @@
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 import { getDb, schema } from "../db/client.js";
 import { forSpace } from "../db/space.js";
-import { pushItem } from "./content.js";
+import { pushDelivered, pushItem } from "./content.js";
 import { errorLabel } from "../lib/logSafe.js";
-import { announceRelease, remindJars } from "../lib/jars.js";
+import { announceRelease, isJarNote, remindJars } from "../lib/jars.js";
 import { sendDuePlannedPushes } from "./planner.js";
 
 const { sealedItems, spaces } = schema;
@@ -50,7 +53,10 @@ export async function pushDueItems(db, now = new Date()) {
       continue;
     }
     const result = await pushItem(db, { itemId: id, now }).catch((error) => ({ error: error.name }));
-    pushed.push({ id, ...result });
+    // 2l: a scheduled note or a dated letter that waited for its time: its writer hears it went.
+    // (A jar note's morning, or an item released early by its writer, tells no one but the partner.)
+    const delivered = item.visibleAt && !(await isJarNote(db, id)) ? await pushDelivered(db, { itemId: id, now }).catch((error) => ({ error: error.name })) : null;
+    pushed.push({ id, ...result, ...(delivered ? { delivered } : {}) });
   }
   return pushed;
 }

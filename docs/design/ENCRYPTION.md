@@ -150,6 +150,14 @@ APNs.
   refuses them.
 - While you're together, your partner can read the whole space. That's what it's for.
 
+**A partner's own modified app, in a game** (accepted, lists/66 U4). Partners trust each other's
+clients. A game's sealed parts (a teacup shuffle's swaps, a made thing's hidden half, a quiz's
+answers) are opened by the players' own phones, and a phone sometimes holds one before its owner
+should look (the receiver asks to watch the teacups, and their phone gets the swaps). A modified
+app could peek early. That only spoils a game between the two of them: it reads nothing the space
+doesn't already share with them. The server, as referee, sees only numbers and tags (section 7,
+Games), so a breached server can't peek at all.
+
 **A network attacker.** TLS on every connection, with end-to-end encryption on top. They see only
 timing and sizes to our hosts.
 
@@ -332,6 +340,15 @@ chat tables and routes are gone (section 7):
   gets "hide for me", which hides the item on that phone only (nothing is sent).
 - Paging reads the store in the order this phone learned the items (each item's `place`), so the
   history's cursor is a per-phone sequence number, never a time (MIGRATION-MAP section 6).
+
+**Games (phase 7a, 7b).** `play` `{ game, part, text?, media?, … }`: what someone types, draws,
+makes or photographs in a game, sealed on their phone; a match's start or move names it by id
+(section 7). `part` is one of `drawing`, `strip`, `word`, `clue`, `name`, `key` (a tag key, with the
+setter's note as `text`), `guesses` (a secret word guesser's own guesses) or, for the made games
+(7b), `bouquet`, `outfit`, `colour`, `photo`, `fortune`, `quiz` (with the round's tag key inside)
+and `answers`. `text` is 200 characters at most, a picture is only ever `media` as `media:<item id>`
+(a photo the space sealed, never an address), and the whole body is 64 KB at most (the core's
+`check_play`). No push of their own: the server's "your move" or "something new ♡" is the only one.
 
 Locations use it too, with three differences:
 - they're never backed up;
@@ -818,6 +835,70 @@ the new phone goes through the vault instead.
   the person to all of their devices. Pushes are worded the same either way ("something new ♡"); the
   phone does the wording.
 
+- **Games** (phase 7a and 7b, MIGRATION-MAP §3 and §6). The server is the referee of the two-player games
+  and the keeper of the solo games' progress; what it holds, per kind of game:
+  - **Two-player matches** (`duo_matches`, one live match per game per space, a unique index): the
+    game, whose turn, the board and its moves, the score and how it ended, when each move came,
+    and who started. The board is what the rules need to check a move (four in a row's discs,
+    paper boats' fleets, hush's numbers, one in common's cards, letter garden's letters and the
+    words each found from the game's own dictionary). It is plain, as the moves are.
+  - **What anyone types or draws in a match is a sealed `play` item** (section 3, part `drawing`,
+    `strip`, `word`, `clue`, `name`, `key` or `guesses`): doodle post's doodles, folded monsters'
+    parts and names, somewhere between's clues and own cards, whisper grid's whispers, meet in the
+    middle's words. A move names the item by id; the server checks it's the mover's own, not
+    deleted and not view-once, and keeps only the id. Live play sends no ink: the live signals
+    are `aim`, `dial`, `hold`, `number`, `peek`, `reach` and `typing`, each a number or a seat.
+  - **Meet in the middle and the secret word compare words as tags:** HMAC-SHA-256 under a key
+    that is itself a sealed `key` item (base64url, 43 characters). Meet in the middle's two picks
+    match when their tags do. A secret word guess sends a tag per place and per letter and count
+    (`pos`, `has`) and which places repeat a letter (`cls`); the server compares them with the
+    setter's (shared/games/secretWord.js). Since 7b a word is 4 to 7 letters, and the server
+    keeps only each guess's plant: how many letters are in the right place, how many elsewhere,
+    and the one place the bee pins. It learns those counts and that place, as the guesser does,
+    and which places of a guess repeat a letter, never a letter. The answer never reaches the
+    guesser's phone, even after a loss. The setter's words live only on the setter's phone, and
+    each guesser's past guesses are a sealed `guesses` item.
+  - **Made for each other** (7b; docs/phase-7.md "7b"): what was made is a sealed `play` item and
+    the match holds its id; the receiver hears only "something new ♡". Per game, the server holds:
+    - a bouquet, an outfit, a fortune: the item's id and when it was opened;
+    - colour club: the recipe (drops of six paints), its colour, each try's drops and score; the
+      colour's name is sealed;
+    - us, in pieces: the size, the order the tiles were dealt in and the slides that put them back;
+      the photo is sealed media and its caption is in the sealed item, so the puzzle is cut on
+      the phones;
+    - teacup shuffle: the cup and the swaps, numbers only, sent to the receiver's phone when they
+      ask to watch;
+    - quizzes: how many questions and choices, and HMAC tags of the maker's picks under the round's
+      key (sealed inside the quiz) until the receiver's tags are compared; then only which
+      matched. The questions, the choices and both sets of picks are sealed.
+  - **Whisper grid** (redesigned in 7b): the 24 cards, both keys (pairs and weeds), the dew, and
+    each turn's whisper id, the two cards planted, and whether they bloomed or how many were
+    halves. Each phone gets its own key, and the other's only at the end.
+  - **Solo games** (`game_progress`, one row per person per game per space): how many times each
+    was finished, its best (only from a report inside the game's checked range,
+    shared/games/catalogue.js), the values a reward counts (the pictures finished, the songs
+    cleared at 70 per cent) and whether it was opened. A finished game sends only the few fields
+    its entry lists (a score, a level, a picture's id), never free text or an address.
+  - **Stickers** are given by the server from a finished game or match, into the space's sticker
+    book (above). No route takes a sticker id from a phone (`POST /me/stickers` answers 404).
+  - **Popularity** (`game_stats`, app-wide): plays per game per week, with no space or person.
+  - **Pictures** in any game's data are the app's bundled assets or the space's sealed media
+    (`media:` references); a start or a move that holds any other address is refused.
+  - **Turn pushes say only "your move"**, and a made game's start only "something new ♡": no game
+    name, no clue, no score in the alert (the tap's `navigate` path names the game, as every match
+    push's does). A match with no move in 3 days nudges once, and one with none in 7 days expires
+    uncounted and unrewarded (an unopened gift is abandoned, the same).
+  - **Games and wins on the stats screen** are counted on the phone from each finished match's
+    outcome (`GET /me/duo/results`: the game, when, the winning seat or "won together").
+  - **Nothing in the games is plain any more** (7b): the plain quizzes and the slide puzzle's
+    captions are gone.
+  - **Gone:** the `duo:*`, `games-luck:*`, `play:played:*` and secret word `kv` rows (migration
+    0006_games), and `GET /me/play`, `POST /me/play/played`, `POST /me/stickers`, `PUT /me/games/secret-word/play`
+    and `POST /me/games/luck/best`, which answer 404. Migration 0007_made_games (7b) deletes the
+    plain quizzes (`quiz:*` rows), the `games.pastime.slidePhotos` setting, the secret word's
+    old plays and the old 5×5 whisper grid matches; `/me/quizzes` and `/me/games/pastime/*`
+    answer 404.
+
 **It can't see:**
 - words or photos;
 - what type an item is (decision 4), except that a jar note is known to be one, and a view-once
@@ -833,7 +914,8 @@ the new phone goes through the vault instead.
   made until phase 11);
 - which songs you picked or looked up (the phone asks the music service itself);
 - a birthday (a field of the sealed `profile` item);
-- text typed in games, from phase 7 (until then the games keep their plain rows).
+- what anyone types or draws in a two-player game, or the secret word's letters (phase 7a: sealed
+  items and tags; the quizzes and "us, in pieces" captions are still plain, above).
 
 **The same view** belongs to Railway (the server), Supabase (database and storage), Vercel (the web),
 Ably (live events: ids and timing only) and Apple (push timing and size).

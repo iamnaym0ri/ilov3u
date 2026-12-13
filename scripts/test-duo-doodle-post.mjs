@@ -4,11 +4,11 @@
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { sealedPart } from "./test-support/sealed-parts.mjs";
 import rules, { LIMITS, SIDE, TIERS, WORDS, bankFor, patternOf } from "../shared/duo/doodle-post.js";
 import { DuoMoveError } from "../shared/duo/kit.js";
 import { ERASER, MAX_DT, MAX_GAP, checkDrawing, decodeStroke, drawingChars, encodeStroke, inkUsed, kitOf, pointCount, simplify } from "../shared/duo/drawing.js";
-import { TAIL, applyInk, emptyInk, inkMessage } from "../src/world/play/together/games/_draw/live.js";
 import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
 import { bearer } from "./test-support/session.mjs";
 
@@ -185,7 +185,7 @@ test("Picking: only the drawer, only once, only one of the three", () => {
   let state = rules.setup({ first: "a", rng: seeded(2) });
   refuses(() => play(state, "b", { type: "pick", choice: 0 }), /drawing this one/);
   for (const choice of [3, -1, "1", 1.5, null, undefined]) refuses(() => play(state, "a", { type: "pick", choice }), /pick one of the three/);
-  refuses(() => play(state, "a", { type: "draw", strokes: doodle() }), /pick a word first/);
+  refuses(() => play(state, "a", { type: "draw", item: randomUUID() }), /pick a word first/);
   refuses(() => play(state, "a", { type: "dance" }), /isn’t a doodle post move/);
   refuses(() => play(state, "a", null), /isn’t a doodle post move/);
   const choices = view(state, "a").choices;
@@ -215,14 +215,18 @@ test("New words: once per turn, never the same three, and only for the drawer", 
 test("Drawing: only the drawer, a real drawing, then the guesser gets the blanks and letters (not the word)", () => {
   let state = rules.setup({ first: "a", rng: seeded(4) });
   state = play(state, "a", { type: "pick", choice: 1 }).state;
-  refuses(() => play(state, "b", { type: "draw", strokes: doodle() }), /drawing this one/);
+  refuses(() => play(state, "b", { type: "draw", item: randomUUID() }), /drawing this one/);
   refuses(() => play(state, "b", { type: "guess", guess: "cat" }), /isn’t here yet/);
   refuses(() => play(state, "b", { type: "pass" }), /isn’t here yet/);
-  refuses(() => play(state, "a", { type: "draw", strokes: [] }), /draw something first/);
-  refuses(() => play(state, "a", { type: "draw" }), /didn’t come through/);
-  refuses(() => play(state, "a", { type: "draw", strokes: Array.from({ length: 401 }, () => [0, 0, 1, 1]) }), /too big to post/);
-  const strokes = doodle(8);
-  const { state: posted, done } = play(state, "a", { type: "draw", strokes, ms: 41_234.7 });
+  // Phase 7a: the doodle is a sealed item the move names; the phone checks the strokes first.
+  const check = (strokes) => checkDrawing(strokes, { height: SIDE, limits: LIMITS });
+  refuses(() => check([]), /draw something first/);
+  refuses(() => check(Array.from({ length: 401 }, () => [0, 0, 1, 1])), /too big to post/);
+  refuses(() => play(state, "a", { type: "draw", strokes: [[0, 0, 1, 1]] }), /sealed/);
+  refuses(() => play(state, "a", { type: "draw", item: "https://example.com/a.png" }), /sealed/);
+  refuses(() => play(state, "a", { type: "draw" }), /sealed/);
+  const strokes = randomUUID();
+  const { state: posted, done } = play(state, "a", { type: "draw", item: strokes, ms: 41_234.7 });
   assert.equal(done, undefined);
   assert.equal(posted.phase, "guess");
   assert.equal(rules.turn(posted), "b");
@@ -232,14 +236,14 @@ test("Drawing: only the drawer, a real drawing, then the guesser gets the blanks
   assert.deepEqual(theirs.pattern, patternOf(state.secret.word));
   assert.ok(theirs.bank.length >= 12);
   assertHidden(posted);
-  refuses(() => play(posted, "a", { type: "draw", strokes }), /guessing your doodle|already posted/);
+  refuses(() => play(posted, "a", { type: "draw", item: randomUUID() }), /guessing your doodle|already posted/);
 });
 
 test("Guessing: wrong guesses are kept for the drawer to see; a right one scores and swaps", () => {
   let state = rules.setup({ first: "a", rng: seeded(5) });
   state = play(state, "a", { type: "pick", choice: 1 }).state;
   const word = state.secret.word;
-  state = play(state, "a", { type: "draw", strokes: doodle() }).state;
+  state = play(state, "a", { type: "draw", item: randomUUID() }).state;
   const bank = state.bank;
   const letters = word.replace(/ /g, "");
   refuses(() => play(state, "a", { type: "guess", guess: letters }), /they’re guessing your doodle/);
@@ -279,11 +283,11 @@ test("Giving up ends the run: the word is shown, the points stay", () => {
   let state = rules.setup({ first: "b", rng: seeded(6) });
   state = play(state, "b", { type: "pick", choice: 0 }).state;
   const word = state.secret.word;
-  state = play(state, "b", { type: "draw", strokes: doodle() }).state;
+  state = play(state, "b", { type: "draw", item: randomUUID() }).state;
   state = play(state, "a", { type: "guess", guess: word }).state;
   state = play(state, "a", { type: "pick", choice: 2 }).state;
   const second = state.secret.word;
-  state = play(state, "a", { type: "draw", strokes: doodle(3) }).state;
+  state = play(state, "a", { type: "draw", item: randomUUID() }).state;
   refuses(() => play(state, "a", { type: "pass" }), /guessing your doodle/);
   const { state: over, done } = play(state, "b", { type: "pass" });
   assert.deepEqual(done, { won: true, score: 1, rounds: 1, word: second, ended: "passed" });
@@ -297,7 +301,7 @@ test("Giving up ends the run: the word is shown, the points stay", () => {
   // Nothing won yet: the run isn't a win.
   let zero = rules.setup({ first: "a", rng: seeded(7) });
   zero = play(zero, "a", { type: "pick", choice: 0 }).state;
-  zero = play(zero, "a", { type: "draw", strokes: doodle() }).state;
+  zero = play(zero, "a", { type: "draw", item: randomUUID() }).state;
   assert.equal(play(zero, "b", { type: "pass" }).done.won, false);
 });
 
@@ -308,14 +312,14 @@ test("The next run starts with the one who didn't draw last", () => {
   state = play(state, "a", { type: "pick", choice: 0 }).state;
   assert.equal(rules.nextFirst(state, row), "b", "she's drawing: he starts next");
   const word = state.secret.word;
-  state = play(state, "a", { type: "draw", strokes: doodle() }).state;
+  state = play(state, "a", { type: "draw", item: randomUUID() }).state;
   assert.equal(rules.nextFirst(state, row), "b");
   state = play(state, "b", { type: "guess", guess: word }).state;
   // Stopped right after the right guess (partner B is picking, hasn't drawn): partner B starts the next run.
   assert.equal(state.phase, "pick");
   assert.equal(rules.nextFirst(state, row), "b", "the one about to draw, not the one who just drew");
   state = play(state, "b", { type: "pick", choice: 0 }).state;
-  state = play(state, "b", { type: "draw", strokes: doodle() }).state;
+  state = play(state, "b", { type: "draw", item: randomUUID() }).state;
   const { state: over } = play(state, "a", { type: "pass" });
   assert.equal(rules.nextFirst(over, row), "a", "a give-up hands the pencil over");
   assert.equal(rules.setup({ first: "b", rng: seeded(4) }).drawer, "b", "setup draws with the engine's first");
@@ -326,41 +330,9 @@ test("Ending from the menu keeps the run's points", () => {
   assert.deepEqual(rules.end(state, { seat: "a" }), { score: 0, won: null, rounds: 0 }, "an empty run neither counts nor breaks a streak");
   state = play(state, "a", { type: "pick", choice: 2 }).state;
   const word = state.secret.word;
-  state = play(state, "a", { type: "draw", strokes: doodle() }).state;
+  state = play(state, "a", { type: "draw", item: randomUUID() }).state;
   state = play(state, "b", { type: "guess", guess: word }).state;
   assert.deepEqual(rules.end(state, { seat: "b" }), { score: 3, won: true, rounds: 1 });
-});
-
-test("Notifications: the invite, the posted doodle, the end — and never the word before it", () => {
-  const names = { a: "Partner A", b: "Partner B" };
-  const said = (state, by, what = "move", done) => rules.notify({ state, by, to: by === "a" ? "b" : "a", names, what, done });
-  // Partner A starts it but it's partner B's turn to draw first: "start" invites partner B.
-  let state = rules.setup({ first: "b", starter: "a", rng: seeded(9) });
-  assert.match(rules.notify({ state, by: "a", to: "b", names, what: "start" }).body, /you draw first/);
-  state = play(state, "b", { type: "pick", choice: 1 }).state;
-  const word = state.secret.word;
-  assert.equal(said(state, "b"), null, "his pick is no news for her (null: not even the invite; the posted doodle carries it)");
-  state = play(state, "b", { type: "draw", strokes: doodle() }).state;
-  const posted = said(state, "b");
-  assert.deepEqual(posted, { title: "Partner B sent you a doodle ✉︎", body: "a medium one (2 ♡), can you guess it?" });
-  const wrong = [...word.replace(/ /g, "")].reverse().join("");
-  if (wrong !== word.replace(/ /g, "")) {
-    const tried = play(state, "a", { type: "guess", guess: wrong }).state;
-    assert.equal(said(tried, "a"), undefined, "a wrong guess doesn't buzz him");
-  }
-  const right = play(state, "a", { type: "guess", guess: word }).state;
-  assert.ok(!said(right, "a"), "nor does the right one (her doodle will)");
-  const { state: over, done } = play(state, "a", { type: "pass" });
-  assert.match(said(over, "a", "done", done).body, new RegExp(`it was “${word}”`));
-  // Partner A starts and draws first: rerolling and picking stay quiet; partner A's posted doodle is the one push.
-  let mine = rules.setup({ first: "a", starter: "a", rng: seeded(11) });
-  mine = play(mine, "a", { type: "reroll" }).state;
-  assert.ok(!said(mine, "a"), "new words are no news");
-  mine = play(mine, "a", { type: "pick", choice: 0 }).state;
-  assert.ok(!said(mine, "a"), "nor is picking");
-  mine = play(mine, "a", { type: "draw", strokes: doodle() }).state;
-  assert.match(said(mine, "a").title, /Partner A sent you a doodle/);
-  for (const text of [posted, said(mine, "a")]) assert.ok(!JSON.stringify(text ?? "").includes(mine.secret?.word ?? "\u0000") && !JSON.stringify(text ?? "").includes(word));
 });
 
 test("A whole run: many rounds, swapping, the word always hidden, the state staying small", () => {
@@ -378,7 +350,7 @@ test("A whole run: many rounds, swapping, the word always hidden, the state stay
     // Big but allowed drawings, so the run's gallery has to make room.
     const strokes = Array.from({ length: 120 }, (_, i) => line({ n: 30, y: (i * 8) % 1000, ink: i % 6, rng: seeded(round * 1000 + i) }));
     assert.ok(drawingChars(strokes) < LIMITS.chars);
-    state = play(state, drawer, { type: "draw", strokes }, rng).state;
+    state = play(state, drawer, { type: "draw", item: randomUUID() }, rng).state;
     assertHidden(state);
     assert.equal(rules.turn(state), guesser);
     state = play(state, guesser, { type: "guess", guess: state.secret.word }, rng).state;
@@ -388,54 +360,20 @@ test("A whole run: many rounds, swapping, the word always hidden, the state stay
     const size = JSON.stringify(state).length;
     assert.ok(size < 100_000, `round ${round}: the state is ${size} characters`);
   }
-  assert.ok(state.rounds.some((r) => r.drawing === null), "the oldest doodles gave up their drawings to stay small");
+  assert.ok(state.rounds.every((r) => typeof r.drawing === "string" && r.drawing.length === 36), "every doodle is kept by its sealed item's id, never its strokes");
   assert.ok(view(state, "a").rounds.every((r) => r.drawing === null), "mid-run, the gallery's drawings stay on the server");
   assert.ok(JSON.stringify(view(state, "b")).length < 12_000, "so a move's answer stays small");
   assert.ok(state.rounds.at(-1).drawing, "the newest keep theirs");
   assert.equal(new Set(state.rounds.map((r) => r.word)).size, 24, "no word twice in a run");
   const drawer = state.drawer;
   state = play(state, drawer, { type: "pick", choice: 0 }, rng).state;
-  state = play(state, drawer, { type: "draw", strokes: doodle() }, rng).state;
+  state = play(state, drawer, { type: "draw", item: randomUUID() }, rng).state;
   const { done } = play(state, drawer === "a" ? "b" : "a", { type: "pass" }, rng);
   assert.equal(done.score, total);
   assert.equal(done.rounds, 24);
 });
 
 // ---------- live ink (the bonus while both are here) ----------
-
-test("Live ink: every message stands alone, so throttling (latest wins) never loses a stroke", () => {
-  const strokes = Array.from({ length: 9 }, (_, i) => line({ n: 5 + i, y: 100 + i * 80, rng: seeded(i + 40) }));
-  const partial = strokes[3].slice(0, 7);
-  let seen = emptyInk("m:1");
-  // The first stroke, still being drawn.
-  seen = applyInk(seen, inkMessage("m:1", [], partial));
-  assert.deepEqual(seen.strokes, []);
-  assert.deepEqual(seen.live, partial);
-  // Some messages are dropped (throttled): the next one still carries the last few strokes.
-  seen = applyInk(seen, inkMessage("m:1", strokes.slice(0, 3), partial));
-  assert.deepEqual(seen.strokes, strokes.slice(0, 3));
-  seen = applyInk(seen, inkMessage("m:1", strokes.slice(0, 6)));
-  assert.deepEqual(seen.strokes, strokes.slice(0, 6));
-  assert.equal(seen.live, null);
-  // Undo.
-  seen = applyInk(seen, inkMessage("m:1", strokes.slice(0, 5)));
-  assert.deepEqual(seen.strokes, strokes.slice(0, 5));
-  // Too far behind (more than the tail missed): flagged, picture kept, then a full catch-up.
-  const fresh = applyInk(emptyInk("m:1"), inkMessage("m:1", strokes.slice(0, 9)));
-  assert.equal(fresh.behind, true);
-  assert.deepEqual(fresh.strokes, []);
-  const caught = applyInk(fresh, { r: "m:1", all: strokes });
-  assert.deepEqual(caught.strokes, strokes);
-  assert.equal(caught.behind, false);
-  assert.ok(inkMessage("m:1", strokes).tail.length <= TAIL);
-  // A new drawing starts clean; nonsense is ignored.
-  const next = applyInk(caught, inkMessage("m:2", strokes.slice(0, 1)));
-  assert.deepEqual(next.strokes, strokes.slice(0, 1));
-  assert.equal(next.r, "m:2");
-  assert.equal(applyInk(next, null), next);
-  assert.equal(applyInk(next, { r: "m:2", n: -1 }), next);
-  assert.equal(applyInk(next, { r: "m:2", n: 3, from: 0, tail: [strokes[0]] }).behind, true, "a tail that doesn't add up asks for everything");
-});
 
 // ---------- through the API ----------
 
@@ -455,13 +393,18 @@ test("Through the API: pick, post, a wrong and a right guess, then a give-up", a
   match = await move(api.her, { type: "pick", choice: 1 });
   const word = match.view.word;
   assert.ok(WORDS.medium.includes(word));
-  const tooBig = await move(api.her, { type: "draw", strokes: Array.from({ length: 300 }, (_, i) => line({ n: 30, y: (i * 3) % 1000, rng: seeded(i) })) }, 400);
-  assert.match(tooBig.message, /too big to post ♡/);
-  match = await move(api.her, { type: "draw", strokes: doodle(), ms: 12_000 });
+  // Phase 7a: strokes never travel in a move; the doodle is her own sealed item, named by id.
+  const plain = await move(api.her, { type: "draw", strokes: doodle(), ms: 12_000 }, 400);
+  assert.match(plain.message, /sealed/);
+  await move(api.her, { type: "draw", item: await sealedPart(api.db, SEEDED_USERS.b), ms: 12_000 }, 409);
+  const doodleItem = await sealedPart(api.db, SEEDED_USERS.a);
+  match = await move(api.her, { type: "draw", item: doodleItem, ms: 12_000 });
   assert.equal(match.turn, "b");
   let theirs = (await api.json(await api.request(`me/duo/games/${GAME}`, { auth: api.him }))).match;
   assert.ok(!JSON.stringify(theirs).includes(`"${word}"`), "the guesser's match never carries the word");
-  assert.equal(theirs.view.drawing.length, 6);
+  assert.equal(theirs.view.drawing, doodleItem);
+  // Partner B heard "your move" about the posted doodle (their own next move clears the stamp).
+  assert.ok((await api.notified()).includes("b"), "Partner B heard about the posted doodle");
   match = theirs;
   const letters = word.replace(/ /g, "");
   const wrong = [...letters].reverse().join("");
@@ -476,8 +419,10 @@ test("Through the API: pick, post, a wrong and a right guess, then a give-up", a
   assert.equal(match.view.points, 2);
   assert.equal(match.yourTurn, true);
   match = await move(api.him, { type: "pick", choice: 0 });
-  match = await move(api.him, { type: "draw", strokes: doodle(2) });
+  match = await move(api.him, { type: "draw", item: await sealedPart(api.db, SEEDED_USERS.b) });
   match = (await api.json(await api.request(`me/duo/games/${GAME}`, { auth: api.her }))).match;
+  // Live signals carry no drawing any more: the "ink" kinds are refused.
+  for (const kind of ["ink", "ink-all", "ink-hello"]) await api.request("space/live", { method: "POST", auth: api.her, body: { game: GAME, kind, data: { r: "m:1", n: 1, from: 0, tail: [doodle()[0]] } } }).then((r) => api.json(r, 400));
   const over = await move(api.her, { type: "pass" });
   assert.equal(over.status, "done");
   assert.equal(over.result.score, 2);
@@ -487,7 +432,6 @@ test("Through the API: pick, post, a wrong and a right guess, then a give-up", a
   const after = await api.json(await api.request(`me/duo/games/${GAME}`, { auth: api.him }));
   assert.equal(after.stats.best, 2);
   assert.equal(after.stats.won, 1);
-  assert.ok((await api.notified()).includes("b"), "Partner B heard about the start and the posted doodle");
 });
 
 /** The real app on an in-memory database, signed in as both of them (copied from test-duo.mjs). */
@@ -542,5 +486,5 @@ for (const [name, value] of Object.entries(productionBootVars())) if (!process.e
   const him = await unlock("b");
   // Who was told about a match: the rows' `notified` stamps (the push service itself is off here).
   const notified = async () => (await db.select().from(schema.duoMatches)).flatMap((row) => Object.keys(row.notified ?? {}));
-  return { request, json, her, him, notified };
+  return { request, json, her, him, notified, db };
 }

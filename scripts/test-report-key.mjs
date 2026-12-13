@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { BRAND } from "../shared/brand.js";
-import { reportKey } from "../src/lib/reportKey.js";
+import { moderationOverride, reportKey } from "../src/lib/reportKey.js";
 
 const key = () => randomBytes(32).toString("base64url");
 
@@ -31,12 +31,34 @@ test("No pin: production is off whatever the server says; a development server's
   assert.equal(reportKey({ available: false }, { pinned: "", production: false }).available, false);
 });
 
+test("The override (2b U1): a development or flow build off production takes the served key; production refuses all but the pin", () => {
+  const pinned = key();
+  const served = key();
+  const answer = { available: true, publicKey: served };
+  // Development mode (npm run dev, and the flow's --mode development bundle) talking to a local server.
+  assert.deepEqual(reportKey(answer, { pinned, production: false, override: true }), { available: true, publicKey: served, mismatch: false });
+  // The same build talking to production: only the pin.
+  assert.deepEqual(reportKey(answer, { pinned, production: true, override: true }), { available: false, publicKey: null, mismatch: true });
+  // Not knowing whether it talks to production counts as production.
+  assert.deepEqual(reportKey(answer, { pinned, override: true }), { available: false, publicKey: null, mismatch: true });
+  // A production build: never, wherever it points.
+  for (const production of [true, false]) assert.deepEqual(reportKey(answer, { pinned, production, override: moderationOverride({ MODE: "production", PROD: true, DEV: false }) }), { available: false, publicKey: null, mismatch: true });
+  // The pin itself still works with the override on, and reporting off stays off.
+  assert.deepEqual(reportKey({ available: true, publicKey: pinned }, { pinned, production: false, override: true }), { available: true, publicKey: pinned, mismatch: false });
+  assert.equal(reportKey({ available: false, publicKey: served }, { pinned, production: false, override: true }).available, false);
+  // Only development mode overrides; a truthy non-boolean does not.
+  assert.equal(moderationOverride({ MODE: "development", DEV: true, PROD: false }), true);
+  for (const env of [{ MODE: "production", PROD: true }, { MODE: "staging", PROD: true }, { MODE: "development", PROD: true }, undefined, {}]) assert.equal(moderationOverride(env), false);
+  assert.deepEqual(reportKey(answer, { pinned, production: false, override: "yes" }), { available: false, publicKey: null, mismatch: true });
+});
+
 test("The pin lives in shared/brand.js, and the report screen seals only through reportKey", () => {
   assert.equal(typeof BRAND.moderation.publicKey, "string");
   assert(BRAND.moderation.publicKey === "" || /^[A-Za-z0-9_-]{43}$/.test(BRAND.moderation.publicKey), "empty, or the 43-character key keygen.mjs prints");
   const screen = readFileSync(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
   const report = screen.slice(screen.indexOf("export function ReportScreen"));
   assert.match(report, /const key = \{[^\n]*reportKey\(served\.data/);
+  assert.match(report, /const key = \{[^\n]*override: moderationOverride\(import\.meta\.env\)/, "the override comes from the build's own mode");
   assert.match(report, /sealReport\(\{ publicKey: key\.data\.publicKey/);
   assert.equal((report.match(/served\.data\.publicKey/g) ?? []).length, 0, "the server's key is never used directly");
   assert.match(report, /key\.data\?\.mismatch/);

@@ -1,0 +1,91 @@
+/* Colour club (phase 7b). */
+.cc-pots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.cc-pot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: #fffaf3;
+  border: 1.5px solid #f6ddea;
+}
+.cc-pot__paint {
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 46% 46%;
+  border: 2px solid #582a43;
+}
+.cc-pot__count {
+  font-weight: 700;
+  color: var(--theme-ink);
+}
+.cc-pot__buttons {
+  display: flex;
+  gap: 6px;
+}
+.cc-pot__buttons button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #e9c5d8;
+  background: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--theme-ink);
+}
+.cc-pots__total {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--theme-muted);
+  font-size: 0.9rem;
+}
+.cc-pair {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.cc-swatch {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.cc-swatch__colour {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  border: 2px solid #582a43;
+}
+.cc-swatch[data-big] .cc-swatch__colour {
+  width: 104px;
+  height: 104px;
+  border-radius: 24px;
+}
+.cc-swatch__colour--small {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  vertical-align: -4px;
+  margin-right: 6px;
+}
+.cc-swatch__label {
+  font-size: 0.9rem;
+  color: var(--theme-muted);
+}
+.cc-tries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--theme-ink);
+}

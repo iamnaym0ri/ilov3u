@@ -150,15 +150,33 @@ export function readCard() {
  * This person's card. `skipName` (phase 6b, after Sign in with Apple): no name for now; the partner
  * sees "your partner" until one is set (the card is kept as `unnamed` so the step isn't asked again).
  */
-export function saveCard({ name, picture = null, signature = "", birthday = null, skipName = false }) {
+export function saveCard({ name, picture = null, signature = "", birthday = null, skipName = false, ...half }) {
   const clean = String(name ?? "").trim().slice(0, 40);
   if (!clean && !skipName) throw new Error("A name, please.");
   const signs = String(signature ?? "").trim().slice(0, 40);
   const day = cleanBirthday(birthday);
-  const card = { ...(clean ? { name: clean } : { unnamed: true }), picture, ...(signs ? { signature: signs } : {}), ...(day ? { birthday: day } : {}) };
+  const card = { ...(clean ? { name: clean } : { unnamed: true }), picture, ...(signs ? { signature: signs } : {}), ...(day ? { birthday: day } : {}), ...cleanHalf(half) };
   localStore.setItem(CARD, JSON.stringify(card));
   localStore.removeItem(CARD_SENT);
   return card;
+}
+
+export const RINGS = Object.freeze(["plain", "crochet", "satin", "gold"]);
+export const ADDRESS_PRESETS = Object.freeze(["she/her", "he/him", "they/them"]);
+export const NAME_MAX = 20;
+export const ADDRESS_MAX = 16;
+export const LINE_MAX = 60;
+
+/**
+ * The Us tab's half of the card (us-profile v2, SPEC section 9), cleaned: `address` (their form of address: a
+ * preset or their own, up to 16), `line` (up to 60), `ring` (plain unless plus), and `notify` (tell the
+ * partner when the feeling or battery changes; on unless turned off, so only `false` is kept).
+ */
+export function cleanHalf(body = {}) {
+  const address = typeof body.address === "string" ? body.address.trim().slice(0, ADDRESS_MAX) : "";
+  const line = typeof body.line === "string" ? body.line.trim().slice(0, LINE_MAX) : "";
+  const ring = RINGS.includes(body.ring) && body.ring !== "plain" ? body.ring : null;
+  return { ...(address ? { address } : {}), ...(line ? { line } : {}), ...(ring ? { ring } : {}), ...(body.notify === false ? { notify: false } : {}) };
 }
 
 /**
@@ -200,10 +218,16 @@ export async function partnerCard({ fresh = false } = {}) {
   const signature = typeof latest.body.signature === "string" ? latest.body.signature.trim().slice(0, 40) : "";
   const birthday = cleanBirthday(latest.body.birthday);
   const name = typeof latest.body.name === "string" && latest.body.name.trim() ? latest.body.name.slice(0, 40) : null;
-  const card = { name, picture: typeof latest.body.picture === "string" ? latest.body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}) };
+  const card = { name, picture: typeof latest.body.picture === "string" ? latest.body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}), ...cleanHalf(latest.body) };
   // The notification extension titles what they send with the name they chose (it stays on this phone).
   if (name) await core().setPartnerName(name).catch(() => {});
   return card;
+}
+
+export const partnerCardKey = ["core", "partner-card"];
+/** The partner's card (name, picture…) for the chat header's photo (#270); not persisted (a picture). */
+export function usePartnerCard() {
+  return useQuery({ queryKey: partnerCardKey, enabled: coreAvailable(), meta: { persist: false }, staleTime: 60_000, queryFn: () => partnerCard() });
 }
 
 export const namesKey = ["core", "names"];

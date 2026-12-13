@@ -63,7 +63,7 @@ function Hills() {
   );
 }
 
-export default function LanternsGame({ onReward }) {
+export default function LanternsGame({ onSticker }) {
   const luck = useLuck();
   const claimCoin = useLuckAction("lantern-coin");
   const reduced = useReducedMotion();
@@ -131,7 +131,8 @@ export default function LanternsGame({ onReward }) {
           setCard({ kind: "coin", text: "it carried a spare capsule coin: one more turn at charm capsules today ✦" });
           celebrate(confettiRef.current, { y: 0.4 });
           play("fanfare");
-          if (data.coins === 1) onReward?.({ sticker: "st-lantern", game: "lanterns", reason: "first golden lantern" });
+          // The first golden lantern's sticker: given by the server with the coin.
+          for (const card of data.rewards ?? []) onSticker?.(card);
           return;
         }
       } catch {

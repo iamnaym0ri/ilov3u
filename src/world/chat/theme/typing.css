@@ -1,4 +1,5 @@
-/* The five drawn typing indicators (Typing.jsx): bunny, paws, notes, stars, boba. They take the
+/* The drawn typing indicators (Typing.jsx): bunny, paws, notes, stars, boba, and the handmade yarn,
+   envelope and stitch (lists/68). They take the
    theme's accent (the .typing bubble's colour) and move with transform and opacity only; with
    Reduce Motion they simply sit still. */
 
@@ -40,9 +41,11 @@
   }
 }
 
+/* At rest (Reduce Motion, the UI tests' still mode, before a delay ends) the paws show; while it
+   runs, each fades in and out in turn. */
 .typing__paws g {
-  opacity: 0;
-  animation: typing-paw 2s ease-in-out infinite;
+  opacity: 0.85;
+  animation: typing-paw 2s ease-in-out infinite backwards;
 }
 .typing__paws .p2 {
   animation-delay: 0.3s;
@@ -146,7 +149,114 @@
   }
 }
 
+/* yarn: the ball rolls a little forward and back, the thread swaying with it */
+.typing__yarn .ball {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: typing-roll 1.4s ease-in-out infinite;
+}
+.typing__yarn .thread {
+  animation: typing-sway 1.4s ease-in-out infinite;
+}
+@keyframes typing-roll {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-4px) rotate(-50deg);
+  }
+}
+@keyframes typing-sway {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(-2px);
+    opacity: 0.7;
+  }
+}
+
+/* envelope: a soft bob, and the flap lifting as the letter rises */
+.typing__envelope .letter {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: typing-letter 1.6s ease-in-out infinite;
+}
+.typing__envelope .flap {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: typing-flap 1.6s ease-in-out infinite;
+}
+@keyframes typing-letter {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+@keyframes typing-flap {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+
+/* stitch: the stitches appear in turn while the needle dips */
+.typing__stitch path[class^="s"] {
+  opacity: 0.25;
+  animation: typing-sew 1.5s ease-in-out infinite;
+}
+.typing__stitch .s2 {
+  animation-delay: 0.25s;
+}
+.typing__stitch .s3 {
+  animation-delay: 0.5s;
+}
+.typing__stitch .needle {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: typing-needle 0.5s ease-in-out infinite;
+}
+@keyframes typing-sew {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40%,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes typing-needle {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-1px, 2px) rotate(6deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .typing__yarn .ball,
+  .typing__yarn .thread,
+  .typing__envelope .letter,
+  .typing__envelope .flap,
+  .typing__stitch .needle {
+    animation: none !important;
+  }
+  .typing__stitch path[class^="s"] {
+    animation: none !important;
+    opacity: 1;
+  }
   .typing__bunny .body,
   .typing__bunny .shadow,
   .typing__notes i,

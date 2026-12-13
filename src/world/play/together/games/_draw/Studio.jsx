@@ -8,7 +8,7 @@ import { dropDraft, loadDraft, saveDraft } from "./draft.js";
 /**
  * A drawing turn: the paper (with anything the game puts above it or over it), the kit, and the
  * game's send button. The drawing in progress is kept on this phone (`draftKey`) until `onSend`
- * (given the strokes) resolves truthy. `onStrokes(before, after)` and `onLive` feed live ink.
+ * (given the strokes) resolves truthy. `onStrokes(before, after)` and `onLive` report each change (phase 7a: nothing streams a drawing live).
  * `fullNote` is what the paper says when a stroke doesn't fit any more.
  */
 export default function Studio({ draftKey, height, limits, header = null, above = null, overlay = null, sendLabel, sending = false, onSend, onStrokes, onLive, fullNote = "out of ink ♡ undo a little", className = "", label }) {

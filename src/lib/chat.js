@@ -17,7 +17,7 @@ import { fileBytes, itemFileUrl, uploadFile } from "./media.js";
 import { gifFile } from "./gifs.js";
 import { joinLive } from "./live.js";
 import { sessionKey } from "./session.js";
-import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, memoriesByParent, namedSignals, readsOf, signalKindBody } from "./chatItems.js";
+import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody } from "./chatItems.js";
 import { lookKey } from "./chatLook.js";
 
 export { ALBUM_MAX };
@@ -44,13 +44,7 @@ const peopleOf = (queryClient) => {
   return { me: session?.me?.id ?? null, partner: session?.partner?.id ?? null };
 };
 
-/** The photos and videos of a message (an album). */
-export function mediaItems(message) {
-  const media = message?.media;
-  if (!media || (message.kind !== "image" && message.kind !== "video")) return [];
-  if (Array.isArray(media.items)) return media.items;
-  return [{ type: "image", ...media }];
-}
+export { mediaItems };
 
 /** Keeps this phone's own previews of what it just sent, so the picture never flickers. */
 function keepLocal(saved, local) {

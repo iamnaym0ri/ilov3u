@@ -174,10 +174,3 @@ export function boop(state, index) {
   emit(state, "boop", index, cell.kind, points);
   return "boop";
 }
-
-export function rewardsFor({ boops, missed, woke }) {
-  const earned = [];
-  if (boops >= 40) earned.push({ sticker: "st-kitten", reason: "40 boops in one round" });
-  if (boops >= 25 && missed === 0 && woke === 0) earned.push({ sticker: "st-paw", reason: "every cat booped, no nappers woken" });
-  return earned;
-}

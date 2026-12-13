@@ -7,7 +7,9 @@
 //   only needs today's, and the sticker book (kv `stickers`) keeps what was collected, by day;
 // - a planned push (`planned_pushes`: the day's surprise and special pushes) goes 7 days after its
 //   day once it's done with: sent, failed or skipped (phase 6a, 5d Unresolved 1). One still planned
-//   or sending stays for the push job.
+//   or sending stays for the push job;
+// - play together (phase 7a, decision 8): a match with no move for 7 days expires, and at day 3
+//   whoever's move it is hears "your move" once (lib/duo.js sweepMatches).
 // Counts only ever reach the log; never a space's id.
 
 import { and, inArray, lt } from "drizzle-orm";
@@ -15,6 +17,7 @@ import { getDb, schema } from "../db/client.js";
 import { forSpace } from "../db/space.js";
 import { errorLabel } from "./logSafe.js";
 import { LOCATION_HOURS } from "./delivery.js";
+import { sweepMatches } from "./duo.js";
 
 const { days, drawers, locations, plannedPushes, spaces } = schema;
 export const SWEEP_MS = 3_600_000;
@@ -26,7 +29,7 @@ export const PUSH_DONE = ["sent", "failed", "skipped"];
 const isoDay = (date) => date.toISOString().slice(0, 10);
 
 /** One space's sweep at `now` (`db` is the space's handle): what went, as counts. */
-export async function sweepSpace(db, now = new Date()) {
+export async function sweepSpace(db, now = new Date(), { send } = {}) {
   const stale = new Date(now.getTime() - LOCATION_HOURS * 3_600_000);
   const located = await db.delete(locations).where(lt(locations.updatedAt, stale)).returning({ deviceId: locations.deviceId });
   // A day is its person's own (their zone, up to 14 hours either side of UTC): one more than 7 UTC
@@ -38,20 +41,23 @@ export async function sweepSpace(db, now = new Date()) {
     .delete(plannedPushes)
     .where(and(lt(plannedPushes.day, oldest), inArray(plannedPushes.status, PUSH_DONE)))
     .returning({ day: plannedPushes.day });
-  return { locations: located.length, days: dayRows.length, drawers: drawerRows.length, pushes: pushRows.length };
+  const matches = await sweepMatches(db, now, send ? { send } : {});
+  return { locations: located.length, days: dayRows.length, drawers: drawerRows.length, pushes: pushRows.length, expired: matches.expired, reminded: matches.reminded };
 }
 
 /** Every space's sweep (closed ones too, until they're deleted). */
 export async function sweepAll(now = new Date()) {
   const raw = await getDb();
   const rows = await raw.select({ id: spaces.id }).from(spaces);
-  const total = { spaces: rows.length, locations: 0, days: 0, drawers: 0, pushes: 0 };
+  const total = { spaces: rows.length, locations: 0, days: 0, drawers: 0, pushes: 0, expired: 0, reminded: 0 };
   for (const row of rows) {
     const out = await sweepSpace(forSpace(raw, row.id), now);
     total.locations += out.locations;
     total.days += out.days;
     total.drawers += out.drawers;
     total.pushes += out.pushes;
+    total.expired += out.expired;
+    total.reminded += out.reminded;
   }
   return total;
 }

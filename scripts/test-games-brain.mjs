@@ -3,12 +3,13 @@
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHmac, randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "../server/db/schema.js";
-import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, testDb } from "./test-support/db.mjs";
+import { PEOPLE, SEEDED_SPACE_ID, SEEDED_USERS, seatPeople, testDb } from "./test-support/db.mjs";
 import { bearer } from "./test-support/session.mjs";
+import { matchKey, sealedPart } from "./test-support/sealed-parts.mjs";
 
 for (const name of ["DATABASE_URL", "kData_DATABASE_URL", "BLOB_READ_WRITE_TOKEN", "QSTASH_TOKEN", "VAPID_PUBLIC_KEY", "VITE_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "OPENAI_API_KEY", "APNS_KEY", "ABLY_API_KEY", "KLIPY_APP_KEY"])
   process.env[name] = "";
@@ -38,6 +39,7 @@ after(() => client.close());
 const BRAIN = "../src/world/play/games/brain";
 const words = await import(`${BRAIN}/secret-word/words.js`);
 const secretWord = await import("../server/lib/secretWord.js");
+const sealedWord = await import("../shared/games/secretWord.js");
 
 function request(route, { method = "GET", auth, body } = {}) {
   const original = new URL(`/api/${route}`, "https://ilov3u.love");
@@ -61,38 +63,86 @@ const unlock = (role) => bearer(role);
 
 // ---------------------------------------------------------------- secret word
 
-test("secret word: letters score like the genre, repeated letters only count as often as the answer has them", () => {
-  const { scoreGuess } = words;
-  assert.deepEqual(scoreGuess("lilac", "lilac"), ["hit", "hit", "hit", "hit", "hit"]);
-  assert.deepEqual(scoreGuess("pearl", "lilac"), ["miss", "miss", "near", "miss", "near"]);
-  // Two l's guessed, the answer has two: one hit, one near.
-  assert.deepEqual(scoreGuess("allot", "lilac"), ["near", "near", "hit", "miss", "miss"]);
-  // Three e's guessed, the answer has two: the placed one is a hit, the first of the rest is near.
-  assert.deepEqual(scoreGuess("eerie", "crepe"), ["near", "miss", "near", "miss", "hit"]);
-  assert.deepEqual(scoreGuess("speed", "abide"), ["miss", "miss", "near", "miss", "near"]);
+test("secret word, ours (7b): a plant per guess (blooms, seeds) and one bee; no colour per letter", () => {
+  const { plainPlant } = words;
+  assert.deepEqual(plainPlant("lilac", "lilac"), { blooms: 5, seeds: 0, bee: 0 });
+  assert.deepEqual(plainPlant("pearl", "lilac"), { blooms: 0, seeds: 2, bee: null });
+  // Two l's guessed, the answer has two: one bloom (the third place), one seed.
+  assert.deepEqual(plainPlant("allot", "lilac"), { blooms: 1, seeds: 2, bee: 2 });
+  // Three e's guessed, the answer has two: the placed one blooms, the first of the rest is a seed.
+  assert.deepEqual(plainPlant("eerie", "crepe"), { blooms: 1, seeds: 2, bee: 4 });
+  // The bee settles on the leftmost right place it hasn't shown yet, at most one per guess.
+  assert.deepEqual(plainPlant("lilts", "lilac"), { blooms: 3, seeds: 0, bee: 0 });
+  assert.deepEqual(plainPlant("lilts", "lilac", [0]), { blooms: 3, seeds: 0, bee: 1 });
+  assert.deepEqual(plainPlant("lilts", "lilac", [0, 1, 2]), { blooms: 3, seeds: 0, bee: null });
+  // Any length from 4 to 7, with length + 4 tries.
+  assert.deepEqual(words.LENGTHS, [4, 5, 6, 7]);
+  assert.deepEqual(words.LENGTHS.map(words.triesFor), [8, 9, 10, 11]);
+  assert.deepEqual(plainPlant("moon", "noon"), { blooms: 3, seeds: 0, bee: 1 });
+  assert.deepEqual(plainPlant("cupcake", "pancake"), { blooms: 4, seeds: 1, bee: 3 });
+  for (const word of ["moon", "lilac", "sweets", "cupcake"]) assert.ok(words.isWordShape(word), word);
+  for (const word of ["cat", "blossoms", "lil4c", "Lilac"]) assert.ok(!words.isWordShape(word), word);
+  assert.equal(words.wordStatus([plainPlant("pearl", "lilac")], 5), "playing");
+  assert.equal(words.wordStatus([plainPlant("lilac", "lilac")], 5), "won");
+  assert.equal(words.wordStatus(Array(9).fill(plainPlant("pearl", "lilac")), 5), "lost");
+  assert.equal(words.wordStatus(Array(8).fill(plainPlant("pearl", "lilac")), 5), "playing", "nine tries for five letters");
+  assert.deepEqual(words.pinnedLetters(["allot", "lilts"], [plainPlant("allot", "lilac"), plainPlant("lilts", "lilac", [2])]), { 2: "l", 0: "l" });
+  // No tin, no keyboard colours, no 5-letter-only list.
+  assert.equal(words.WORD_TIN, undefined, "phase 7a: no built-in answers (their words went to the phone in plain)");
+  assert.equal(words.letterStates, undefined, "7b: the keyboard shows no colours");
+  assert.equal(words.scoreGuess, undefined, "7b: no colour per letter");
+  assert.ok(!existsSync(new URL(`${BRAIN}/secret-word/dictionary.js`, import.meta.url)), "the guesses come from the shared word list, 4 to 7 letters");
 });
 
-test("secret word: the keyboard keeps the best thing known about each letter", () => {
-  const states = words.letterStates(["pearl", "allot"], "lilac");
-  assert.equal(states.l, "hit");
-  assert.equal(states.a, "near");
-  assert.equal(states.p, "miss");
-  assert.equal(words.wordStatus(["pearl"], "lilac"), "playing");
-  assert.equal(words.wordStatus(["pearl", "lilac"], "lilac"), "won");
-  assert.equal(words.wordStatus(Array(6).fill("pearl"), "lilac"), "lost");
+test("secret word, ours (7b): the screen has no colour tiles, no grid of tiles, and no coloured keyboard", () => {
+  const screen = readFileSync(new URL(`${BRAIN}/secret-word/Game.jsx`, import.meta.url), "utf8");
+  const css = readFileSync(new URL(`${BRAIN}/secret-word/secret-word.css`, import.meta.url), "utf8");
+  for (const text of [screen, css]) {
+    assert.doesNotMatch(text, /\b(?:green|yellow)\b/i);
+    assert.doesNotMatch(text, /data-state=|letterStates|"hit"|"near"|"miss"/);
+  }
+  assert.doesNotMatch(css, /grid-template-columns:\s*repeat\(5/);
+  assert.match(screen, /blooms/);
+  assert.match(screen, /bee/);
 });
 
-test("secret word: the tin is five-letter words partner A can also guess, walked without repeats for months", () => {
-  const dictionary = new Set(readFileSync(new URL(`${BRAIN}/secret-word/dictionary.js`, import.meta.url), "utf8").match(/"([a-z ]+)"/)[1].split(" "));
-  assert.ok(dictionary.size > 8000);
-  assert.equal(new Set(words.WORD_TIN).size, words.WORD_TIN.length, "no duplicates in the tin");
-  for (const word of words.WORD_TIN) assert.ok(words.isFiveLetters(word), word);
-  const outside = words.WORD_TIN.filter((word) => !dictionary.has(word));
-  assert.deepEqual(outside, ["mochi", "ramen", "bento"], "only the snacks are added on top of the dictionary");
-  const seen = new Set();
-  for (let n = 0; n < words.WORD_TIN.length; n++) seen.add(words.tinWord(words.addDays("2026-11-27", n)));
-  assert.equal(seen.size, words.WORD_TIN.length, "every word once before any comes back");
-  assert.equal(words.tinWord("2026-11-27"), words.tinWord("2026-11-27"));
+// Tags the way the phones make them: HMAC-SHA-256 under the word's key, unpadded base64url.
+const tag = (key, text) => createHmac("sha256", key).update(text).digest("base64url");
+const answerTags = (key, word) => {
+  const { pos, has } = sealedWord.answerMessages(word);
+  return { pos: pos.map((m) => tag(key, m)), has: has.map((m) => tag(key, m)).sort() };
+};
+const guessTags = (key, guess) => {
+  const { pos, has, cls } = sealedWord.guessMessages(guess);
+  return { pos: pos.map((m) => tag(key, m)), has: has.map((m) => tag(key, m)), cls };
+};
+
+test("secret word, sealed: plants from tags alone are exactly the plain plants, at every length", () => {
+  const key = randomBytes(32);
+  const pairs = [["lilac", "lilac"], ["pearl", "lilac"], ["allot", "lilac"], ["eerie", "crepe"], ["speed", "abide"], ["llama", "hello"], ["sassy", "asses"], ["geese", "eerie"], ["moon", "noon"], ["cupcake", "pancake"]];
+  // And thousands of random pairs over four letters, each length, so repeats of every kind come up.
+  let seed = 7;
+  const random = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const word = (n) => Array.from({ length: n }, () => "abcd"[Math.floor(random() * 4)]).join("");
+  for (let n = 0; n < 3000; n += 1) {
+    const length = 4 + (n % 4);
+    pairs.push([word(length), word(length)]);
+  }
+  for (const [guess, answer] of pairs) {
+    const pinned = guess.length > 4 ? [0] : [];
+    assert.deepEqual(sealedWord.plant(answerTags(key, answer), guessTags(key, guess), pinned), words.plainPlant(guess, answer, pinned), `${guess} against ${answer}`);
+  }
+  // Another key's tags never match: a word set under one key can't be tested with another.
+  assert.deepEqual(sealedWord.plant(answerTags(key, "lilac"), guessTags(randomBytes(32), "lilac")), { blooms: 0, seeds: 0, bee: null });
+  for (const length of [4, 5, 6, 7]) assert.equal(sealedWord.isTagList(answerTags(key, "abcdefg".slice(0, length)).pos, length), true);
+  assert.equal(sealedWord.isTagList(answerTags(key, "abc").pos, 3), false);
+  assert.equal(sealedWord.isTagList(answerTags(key, "abcdefgh").pos, 8), false);
+  assert.equal(sealedWord.isTagList(answerTags(key, "lilac").pos, 6), false, "the length must match");
+  assert.equal(sealedWord.isTagList(["lilac"], 1), false);
+  assert.equal(sealedWord.isClassList([0, 1, 0, 2, 3], 5), true);
+  assert.equal(sealedWord.isClassList([0, 1, 0, 2], 4), true);
+  assert.equal(sealedWord.isClassList([1, 0, 0, 0, 0], 5), false, "numbered in order of first showing");
+  assert.deepEqual(sealedWord.pinnedBy([{ bee: 2 }, { bee: null }, { bee: 0 }]), [2, 0]);
 });
 
 test("secret word: local's calendar and the streak", () => {
@@ -104,71 +154,116 @@ test("secret word: local's calendar and the streak", () => {
   assert.equal(words.solvedStreak(results, "2026-11-28"), 0);
 });
 
-test("secret word API: the tin fills a day, the partner's word and note replace it, and the player resumes anywhere", async () => {
+test("secret word API: the partner sets the word sealed, the guesser gets colours, the server never a letter", async () => {
   const her = await unlock("partnerA");
   const partnerB = await unlock("partnerB");
   assert.equal((await request("me/games/secret-word")).status, 401);
   assert.equal((await request("write/games/secret-word")).status, 401);
 
+  // No tin: a day nobody set a word for has no puzzle.
   const first = await json(await request("me/games/secret-word", { auth: her }));
-  assert.equal(first.by, "tin");
-  assert.equal(first.word, words.tinWord(first.day));
+  assert.equal(first.puzzle, null);
   assert.equal(first.play, null);
+  await json(await request("me/games/secret-word/guess", { method: "POST", auth: her, body: { day: first.day, ...guessTags(randomBytes(32), "pearl") } }), 404);
 
-  // Partner B picks today's word with a note, and one for later (the next free day by default).
-  await json(await request("write/games/secret-word", { method: "POST", auth: partnerB, body: { word: " LiLaC ", day: first.day, note: "because of your room ♡" } }), 201);
-  const later = await json(await request("write/games/secret-word", { method: "POST", auth: partnerB, body: { word: "honey" } }), 201);
-  assert.equal(later.day, words.addDays(first.day, 1));
-  await json(await request("write/games/secret-word", { method: "POST", auth: partnerB, body: { word: "peach", day: first.day } }), 409);
-  await json(await request("write/games/secret-word", { method: "POST", auth: partnerB, body: { word: "four" } }), 400);
-  await json(await request("write/games/secret-word", { method: "POST", auth: partnerB, body: { word: "peach", day: "2020-01-01" } }), 400);
+  // Partner B sets today's word for her: the key sealed (his own item), the tags; never the word.
+  const key = matchKey();
+  const keyItem = await sealedPart(db, SEEDED_USERS.b);
+  const set = (body, status) => request("write/games/secret-word", { method: "POST", auth: partnerB, body }).then((r) => json(r, status));
+  await set({ word: "lilac", day: first.day }, 400);
+  await set({ day: first.day, key: keyItem, pos: ["lilac", "x", "x", "x", "x"], has: answerTags(key, "lilac").has }, 400);
+  await set({ day: first.day, key: await sealedPart(db, SEEDED_USERS.a), ...answerTags(key, "lilac") }, 409);
+  await set({ day: "2020-01-01", key: keyItem, ...answerTags(key, "lilac") }, 400);
+  const today = await set({ day: first.day, key: keyItem, ...answerTags(key, "lilac") }, 201);
+  await set({ day: first.day, key: keyItem, ...answerTags(key, "peach") }, 409);
+  const laterKey = matchKey();
+  const later = await set({ day: words.addDays(first.day, 1), key: await sealedPart(db, SEEDED_USERS.b), ...answerTags(laterKey, "honey") }, 201);
 
-  const today = await json(await request("me/games/secret-word", { auth: her }));
-  assert.deepEqual([today.word, today.by, today.note], ["lilac", "picked", "because of your room ♡"]);
+  // Her phone gets the key's id, never the answer's tags.
+  const mine = await json(await request("me/games/secret-word", { auth: her }));
+  assert.deepEqual(mine.puzzle, { id: today.id, key: keyItem, length: 5, by: "partner" });
+  assert.equal(mine.maxTries, 9);
+  for (const t of [...answerTags(key, "lilac").pos, ...answerTags(key, "lilac").has]) assert.ok(!JSON.stringify(mine).includes(t), "an answer tag reached the guesser");
 
-  // Partner A plays one guess on partner A's phone; the next visit (another device) sees it.
-  const saved = await json(await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: today.day, guesses: ["pearl"] } }));
-  assert.equal(saved.play.status, "playing");
-  assert.deepEqual((await json(await request("me/games/secret-word", { auth: her }))).play.guesses, ["pearl"]);
-  // A stale copy arriving late doesn't erase progress; the server scores the guesses itself.
-  const won = await json(await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: today.day, guesses: ["pearl", "LILAC"] } }));
-  assert.equal(won.play.status, "won");
-  const after = await json(await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: today.day, guesses: ["pearl", "honey", "lilac"] } }));
-  assert.deepEqual(after.play.guesses, ["pearl", "lilac"], "a finished game stays finished");
-  await json(await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: today.day, guesses: ["lilac", "pearl"] } }), 400);
-  await json(await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: "2026-01-01", guesses: ["pearl"] } }), 400);
-  assert.equal((await json(await request("me/games/secret-word", { auth: her }))).streak, 1);
-  // The picker's own game is their own, with the tin's word: nobody plays a word they picked.
+  // She guesses as tags (with her sealed list of guesses); the server answers with colours.
+  const guess = (word, extra = {}, status = 200) => request("me/games/secret-word/guess", { method: "POST", auth: her, body: { day: mine.day, ...guessTags(key, word), ...extra } }).then((r) => json(r, status));
+  await guess("pearl", { day: "2026-01-01" }, 400);
+  await guess("pearl", { cls: [1, 0, 0, 0, 0] }, 400);
+  await guess("pearl", { word: "pearl" }, 400);
+  await guess("pearl", { guesses: await sealedPart(db, SEEDED_USERS.b) }, 409);
+  const list = await sealedPart(db, SEEDED_USERS.a);
+  // A guess of another length is refused (the word's length is known; its letters aren't).
+  await json(await request("me/games/secret-word/guess", { method: "POST", auth: her, body: { day: mine.day, ...guessTags(key, "pear") } }), 400);
+  const one = await guess("pearl", { guesses: list });
+  assert.deepEqual(one.row, words.plainPlant("pearl", "lilac"));
+  assert.deepEqual(one.rewards, []);
+  const two = await guess("allot");
+  assert.deepEqual(two.row, { blooms: 1, seeds: 2, bee: 2 });
+  // Her other phone sees the plants, the bee's places and her sealed list.
+  const resumed = await json(await request("me/games/secret-word", { auth: her }));
+  assert.deepEqual(resumed.play, { rows: [one.row, two.row], tries: 2, solved: false, done: false, pinned: [2], guesses: list });
+  const won = await guess("lilac");
+  assert.deepEqual(won.row, { blooms: 5, seeds: 0, bee: 0 }, "the bee settles where it hasn't been");
+  assert.equal(won.play.solved, true);
+  assert.equal(won.streak, 1);
+  assert.deepEqual(won.rewards.map((r) => r.sticker ?? r.id).length, 2, "the first word found, and found in three tries");
+  await guess("lilac", {}, 409);
+
+  // The setter's own game is his own: nothing set for him.
   const his = await json(await request("me/games/secret-word", { auth: partnerB }));
-  assert.deepEqual([his.play, his.by, his.word], [null, "tin", words.tinWord(his.day)]);
-  // Her desk is his queue: she sees none of the words picked for her.
+  assert.equal(his.puzzle, null);
+  // Her desk is his queue: she sees none of the words set for her.
   const hers = await json(await request("write/games/secret-word", { auth: her }));
-  assert.deepEqual(hers.upcoming, []);
-  assert.ok(hers.recent.every((entry) => entry.by === "tin"), "only the tin's words, never the ones picked for her");
-
-  // Partner B sees how partner A did, and what's coming.
+  assert.deepEqual(hers.queue, []);
+  assert.ok(hers.recent.every((entry) => !entry.set));
+  // He sees how she did (colours), and his set days (ids and keys; his phone remembers the words).
   const box = await json(await request("write/games/secret-word", { auth: partnerB }));
-  assert.deepEqual(box.recent[0].theirs, { status: "won", tries: 2 });
-  assert.deepEqual(box.upcoming.map((item) => item.word), ["lilac", "honey"]);
-  assert.ok(box.tin.every((item) => item.day !== later.day), "days with a word aren't offered from the tin");
+  assert.equal(box.recent[0].theirs.tries, 3);
+  assert.equal(box.recent[0].theirs.solved, true);
+  assert.deepEqual(box.queue.map((item) => item.id), [today.id, later.id]);
+  for (const item of box.queue) assert.deepEqual(Object.keys(item).sort(), ["day", "id", "key"]);
 
-  // Changing today's word starts partner A over (partner A's guesses were for the old word).
-  const todayEntry = box.upcoming.find((item) => item.day === today.day);
-  await json(await request(`write/games/secret-word/${todayEntry.id}`, { method: "PATCH", auth: partnerB, body: { word: "bloom" } }));
-  const changed = await json(await request("me/games/secret-word", { auth: her }));
-  assert.equal(changed.word, "bloom");
-  assert.equal(changed.play, null);
-  await json(await request(`write/games/secret-word/${later.id}`, { method: "PATCH", auth: partnerB, body: { day: today.day } }), 409);
+  // Today's can't change once she's started; a later one can move or be replaced, then go.
+  await json(await request(`write/games/secret-word/${today.id}`, { method: "PATCH", auth: partnerB, body: { key: keyItem, ...answerTags(key, "plums") } }), 409);
+  await json(await request(`write/games/secret-word/${later.id}`, { method: "PATCH", auth: partnerB, body: { day: mine.day } }), 409);
+  await json(await request(`write/games/secret-word/${later.id}`, { method: "PATCH", auth: partnerB, body: { key: await sealedPart(db, SEEDED_USERS.a) } }), 409);
+  await json(await request(`write/games/secret-word/${later.id}`, { method: "PATCH", auth: partnerB, body: { key: await sealedPart(db, SEEDED_USERS.b), ...answerTags(laterKey, "plums") } }));
   await json(await request(`write/games/secret-word/${later.id}`, { method: "DELETE", auth: partnerB }));
   await json(await request(`write/games/secret-word/${later.id}`, { method: "DELETE", auth: partnerB }), 404);
+
+  // Any length from 4 to 7 (phase 7b): she sets him seven letters for today and four for tomorrow;
+  // his guesses are seven letters too (a guess of another length is refused, as one of five was).
+  const hisKey = matchKey();
+  const hisToday = await json(await request("write/games/secret-word", { method: "POST", auth: her, body: { day: his.day, key: await sealedPart(db, SEEDED_USERS.a), ...answerTags(hisKey, "pancake") } }), 201);
+  await json(await request("write/games/secret-word", { method: "POST", auth: her, body: { day: words.addDays(his.day, 1), key: await sealedPart(db, SEEDED_USERS.a), ...answerTags(matchKey(), "moon") } }), 201);
+  const seven = await json(await request("me/games/secret-word", { auth: partnerB }));
+  assert.deepEqual([seven.puzzle.id, seven.puzzle.length, seven.maxTries], [hisToday.id, 7, 11]);
+  const hisGuess = (word, status = 200) => request("me/games/secret-word/guess", { method: "POST", auth: partnerB, body: { day: seven.day, ...guessTags(hisKey, word) } }).then((r) => json(r, status));
+  await hisGuess("lilac", 400);
+  assert.deepEqual((await hisGuess("cupcake")).row, { blooms: 4, seeds: 1, bee: 3 });
+  const found = await hisGuess("pancake");
+  assert.deepEqual([found.row.blooms, found.play.solved, found.play.pinned], [7, true, [3, 0]]);
+
+  // The old routes are gone, and no word is anywhere on the server.
+  assert.equal((await request("me/games/secret-word/play", { method: "PUT", auth: her, body: { day: mine.day, guesses: ["pearl"] } })).status, 404);
+  const stored = JSON.stringify([await db.select().from(schema.gameProgress), await db.select().from(schema.kv), await db.select().from(schema.sealedItems)]);
+  for (const word of ["lilac", "pearl", "honey", "plums", "allot", "pancake", "cupcake", "moon"]) assert.ok(!stored.includes(word), `${word} is on the server`);
+  // Only plants are kept: no colour per place.
+  assert.ok(!/"hit"|"near"|"miss"/.test(stored), "no colours on the server");
 });
 
-test("secret word: plays only for today or just after midnight", async () => {
-  const now = new Date("2026-11-27T02:00:00Z");
-  await assert.rejects(secretWord.savePlay(db, PEOPLE.partnerA, { day: "2026-11-25", guesses: ["pearl"] }, { now }), /gone back in the tin/);
-  const yesterday = await secretWord.savePlay(db, PEOPLE.partnerA, { day: "2026-11-26", guesses: ["pearl"] }, { now });
-  assert.equal(yesterday.status, "playing");
-  assert.equal(secretWord.nextFreeDay([{ day: "2026-11-28" }, { day: "2026-11-29" }], "2026-11-27"), "2026-11-30");
+test("secret word: a guess is only for today; old days are gone", async () => {
+  const now = new Date("2026-11-27T12:00:00Z");
+  const key = matchKey();
+  const keyItem = await sealedPart(db, SEEDED_USERS.a);
+  await secretWord.addWord(db, SEEDED_USERS.b, { day: "2026-11-27", key: keyItem, ...answerTags(key, "peach") }, { now });
+  await assert.rejects(secretWord.addWord(db, SEEDED_USERS.b, { day: "2026-11-26", key: keyItem, ...answerTags(key, "peach") }, { now }), /today or a day ahead/);
+  const me = seatPeople().b;
+  await assert.rejects(secretWord.guessWord(db, me, { day: "2026-11-26", ...guessTags(key, "peach") }, { now }), /has gone/);
+  const right = await secretWord.guessWord(db, me, { day: "2026-11-27", ...guessTags(key, "peach") }, { now });
+  assert.equal(right.play.solved, true);
+  // The next day, yesterday's word can't be played any more.
+  await assert.rejects(secretWord.guessWord(db, me, { day: "2026-11-27", ...guessTags(key, "peach") }, { now: new Date("2026-11-28T12:00:00Z") }), /has gone/);
 });
 
 // ---------------------------------------------------------------- three in a row

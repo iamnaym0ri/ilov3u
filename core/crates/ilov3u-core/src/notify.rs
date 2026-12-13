@@ -212,6 +212,18 @@ pub fn present_item(kind: Option<&str>, body: &Value, view_once: bool, from: &st
             thread: Some("shrine".into()),
             picture: None,
         },
+        // 2l: a letter's opened mark, on its writer's phone (a note's or a jar note's never pushes).
+        Some("opened") if body.get("of").and_then(Value::as_str) == Some("letter") => {
+            let (title, words) = pick(&OPENED_LINES, body.get("parent").and_then(Value::as_str).unwrap_or(""));
+            Presentation {
+                title: Some(title.replace("{name}", from)),
+                body: words.replace("{name}", from),
+                sound: Some("letter.caf".into()),
+                category: Some("OPENED".into()),
+                thread: Some("letters".into()),
+                picture: None,
+            }
+        }
         Some("jar") => Presentation {
             title: Some("new notes in the jar".into()),
             body: "pull one when you need it ♡".into(),
@@ -221,6 +233,61 @@ pub fn present_item(kind: Option<&str>, body: &Value, view_once: bool, from: &st
             picture: Some("jar".into()),
         },
         _ => Presentation::fallback(),
+    }
+}
+
+// ---------- 2l: receipts and deliveries (docs/design/copy-notes-letters.md) ----------
+
+/// A letter the reader opened (to its writer): title, words. `{name}` is the partner.
+const OPENED_LINES: [(&str, &str); 3] = [
+    ("{name} opened it ✉", "the seal's broken. your words are with them now"),
+    ("letter opened ♡", "{name} just broke the seal on your letter"),
+    ("it's been read ✧", "{name} opened your letter. somewhere, someone is smiling"),
+];
+/// A scheduled note that just went out (to its writer).
+const DELIVERED_NOTE_LINES: [(&str, &str); 3] = [
+    ("your note arrived ✧", "the little ticket you scheduled just reached {name}"),
+    ("right on time ♡", "{name} just got the note you wrote earlier"),
+    ("delivered ✉", "your scheduled note found its way to {name}"),
+];
+/// A dated letter whose day came (to its writer).
+const DELIVERED_LETTER_LINES: [(&str, &str); 3] = [
+    ("it's unsealed ✉", "the letter you dated is open for {name} now"),
+    ("today's the day ♡", "{name} can open your letter now"),
+    ("letter unlocked ✧", "the wait is over. your letter is with {name}"),
+];
+
+/// One of a type's lines, the same for the same item every time (its id picks it), so a
+/// notification that's shown again reads the same. Different items spread over the variants.
+fn pick<'a>(lines: &'a [(&'a str, &'a str); 3], seed: &str) -> (&'a str, &'a str) {
+    let mut h: u32 = 2_166_136_261;
+    for b in seed.bytes() {
+        h = (h ^ u32::from(b)).wrapping_mul(16_777_619);
+    }
+    lines[(h % 3) as usize]
+}
+
+/// The writer's own held item just went out (2l): the server tells the writer's devices with
+/// `delivered` once it releases a scheduled note or a dated letter, and this words it. `id` picks
+/// the variant. Anything else, or locked notifications, reads as the fallback.
+pub fn present_delivered(kind: Option<&str>, id: &str, partner: &str, locked: bool) -> Presentation {
+    if locked {
+        return Presentation::fallback();
+    }
+    let name = if partner.trim().is_empty() { "your partner" } else { partner.trim() };
+    let lines = match kind {
+        Some("note") => &DELIVERED_NOTE_LINES,
+        Some("letter") => &DELIVERED_LETTER_LINES,
+        _ => return Presentation::fallback(),
+    };
+    let (title, words) = pick(lines, id);
+    Presentation {
+        title: Some(title.replace("{name}", name)),
+        body: words.replace("{name}", name),
+        sound: Some("letter.caf".into()),
+        category: Some("DELIVERED".into()),
+        thread: Some(if kind == Some("note") { "notes" } else { "letters" }.into()),
+        picture: None,
     }
 }
 
@@ -273,6 +340,35 @@ mod tests {
         assert_eq!(named.title.as_deref(), Some("Sam sent you boba run 🧋"));
         assert_eq!(named.sound.as_deref(), Some("SignalsWidget-water.caf"));
         assert_eq!(present(Some("chat"), &json!({ "type": "text", "text": "x" }), "Sam", true), Presentation::fallback());
+    }
+
+    #[test]
+    fn a_letters_opened_mark_and_a_delivery_read_to_the_writer_in_lowercase() {
+        let opened = present(Some("opened"), &json!({ "parent": "abc", "of": "letter" }), "mochi", false);
+        assert!(opened.title.as_deref().unwrap().len() <= 24 + 6, "{opened:?}");
+        assert!(OPENED_LINES.iter().any(|(t, b)| opened.title.as_deref() == Some(&t.replace("{name}", "mochi")[..]) && opened.body == b.replace("{name}", "mochi")));
+        assert_eq!(opened.thread.as_deref(), Some("letters"));
+        // The same letter always reads the same; a note's opened mark has no words of its own.
+        assert_eq!(present(Some("opened"), &json!({ "parent": "abc", "of": "letter" }), "mochi", false), opened);
+        assert_eq!(present(Some("opened"), &json!({ "parent": "abc" }), "mochi", false), Presentation::fallback());
+        assert_eq!(present(Some("opened"), &json!({ "parent": "abc", "of": "letter" }), "mochi", true), Presentation::fallback());
+        let note = present_delivered(Some("note"), "n1", "mochi", false);
+        assert!(note.body.contains("mochi") && note.category.as_deref() == Some("DELIVERED"), "{note:?}");
+        let letter = present_delivered(Some("letter"), "l1", "", false);
+        assert!(letter.body.contains("your partner"), "{letter:?}");
+        assert_eq!(present_delivered(Some("chat"), "c1", "mochi", false), Presentation::fallback());
+        assert_eq!(present_delivered(Some("note"), "n1", "mochi", true), Presentation::fallback());
+        // The voice: lowercase, no exclamation marks, at most one symbol a line, short enough.
+        for (title, words) in OPENED_LINES.iter().chain(DELIVERED_NOTE_LINES.iter()).chain(DELIVERED_LETTER_LINES.iter()) {
+            for line in [title, words] {
+                let named = line.replace("{name}", "abcdefghij");
+                assert_eq!(named, named.to_lowercase(), "{line}");
+                assert!(!named.contains('!'), "{line}");
+                assert!(named.chars().filter(|c| !c.is_ascii()).count() <= 1, "{line}");
+            }
+            assert!(title.replace("{name}", "abcdefghij").chars().count() <= 24, "{title}");
+            assert!(words.replace("{name}", "abcdefghij").chars().count() <= 90, "{words}");
+        }
     }
 
     #[test]

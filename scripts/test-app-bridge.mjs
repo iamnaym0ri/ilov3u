@@ -4,6 +4,7 @@
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import { randomBytes, randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "../server/db/schema.js";
@@ -127,11 +128,14 @@ await test("A new extension key replaces the device's old one; only the device i
 await test("App notifications carry their sound and category; the badge is the phone's own count", async () => {
   process.env.APNS_KEY = "";
   const { apnsNotification } = await import("../server/push/apns.js");
-  // A worded notice of a feature still on the server (a quiz): no message id, no badge from the server.
-  const quizNote = apnsNotification({ title: "your partner sent you a quiz question ♡", body: "…", kind: "quiz", navigate: "/world/play" });
-  assert.equal(quizNote.aps.category, "QUIZ");
-  assert.equal(quizNote.aps.badge, undefined, "phase 5a: the phone counts its unread items and sets the badge itself");
-  assert.equal(quizNote.payload.messageId, undefined);
+  // A worded notice of a feature still on the server (an event): no message id, no badge from the server.
+  const eventNote = apnsNotification({ title: "an event", body: "…", kind: "event", navigate: "/world" });
+  assert.equal(eventNote.aps.category, "EVENT");
+  assert.equal(eventNote.aps.badge, undefined, "phase 5a: the phone counts its unread items and sets the badge itself");
+  assert.equal(eventNote.payload.messageId, undefined);
+  // lists/66 U1: the unused QUIZ category is gone, from the server and from the app.
+  assert.equal(apnsNotification({ title: "x", body: "y", kind: "quiz" }).aps.category, undefined, "no quiz kind");
+  assert.doesNotMatch(await readFile(new URL("../ios/App/App/Notifications.swift", import.meta.url), "utf8"), /category\("QUIZ"/);
   // Letters, little notes and the jar have no worded pushes since phase 4a: only content pushes
   // (push/content.js), which the phone words.
   for (const kind of ["letter", "note", "jar", "reminder"]) {

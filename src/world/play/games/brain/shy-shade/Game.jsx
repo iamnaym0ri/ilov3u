@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import BrainGame, { ToolButton } from "../common/BrainGame.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { CUE_LEVELS, HEARTS, newRun, shadeTurn } from "./logic.js";
 import "./shy-shade.css";
 
@@ -37,7 +36,7 @@ function restore() {
   return saved?.round?.swatch && saved.phase !== "over" ? { ...saved, phase: saved.phase === "found" ? "found" : "play", event: null } : newRun();
 }
 
-export default function ShyShade({ onReward }) {
+export default function ShyShade({ onFinish }) {
   const [run, setRun] = useState(restore);
   const [best, setBest] = useState(() => readStore(BEST, 0));
   const visible = usePageVisible();
@@ -63,8 +62,7 @@ export default function ShyShade({ onReward }) {
         setBest(level);
         writeStore(BEST, level);
       }
-      if (level >= 15) rewardOnce(onReward, { sticker: "st-swatch", game: GAME, reason: "found the shy shade on level 15" });
-      if (level >= 25) rewardOnce(onReward, { sticker: "st-brush", game: GAME, reason: "found the shy shade on level 25" });
+      onFinish?.({ level });
     } else feel("oops");
   };
 

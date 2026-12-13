@@ -10,6 +10,7 @@ import { api, API_ORIGIN } from "../../lib/api.js";
 import { gifMedia, searchGifs, talksToProduction } from "../../lib/gifs.js";
 import { BRAND } from "../../../shared/brand.js";
 import { ChatIcon } from "./parts.jsx";
+import { IDEAS, SEARCH_DELAY_MS, columns, nearEnd, uniqueGifs } from "./gifBox.js";
 
 /** What this phone says about where GIFs come from, word for word (FlowUITests and test-gifs.mjs read it). */
 export const KLIPY_NOTICE = "GIFs come from KLIPY, which sees your device’s network address";
@@ -17,19 +18,7 @@ export const KLIPY_PLACEHOLDER = "Search KLIPY";
 
 const production = () => talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl);
 
-const IDEAS = ["hug", "love", "cute", "miss you", "sleepy", "happy", "kiss", "cat"];
 
-/** Three columns, each GIF going to the shortest one, so the grid stays even. */
-function columns(gifs, count = 3) {
-  const cols = Array.from({ length: count }, () => ({ height: 0, items: [] }));
-  for (const gif of gifs) {
-    const ratio = gif.preview?.width && gif.preview?.height ? gif.preview.height / gif.preview.width : 0.75;
-    const col = cols.reduce((low, c) => (c.height < low.height ? c : low), cols[0]);
-    col.items.push({ gif, ratio });
-    col.height += ratio;
-  }
-  return cols;
-}
 
 export default function GifPicker({ onPick, onClose }) {
   const [query, setQuery] = useState("");
@@ -39,7 +28,7 @@ export default function GifPicker({ onPick, onClose }) {
   // the sheet opens, kept only in memory.
   const config = useQuery({ queryKey: ["me", "chat", "klipy"], queryFn: () => api("/me/klipy"), staleTime: 10 * 60_000, retry: false, meta: { persist: false } });
   useEffect(() => {
-    const timer = setTimeout(() => setTerm(query.trim()), 300);
+    const timer = setTimeout(() => setTerm(query.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
   const gifs = useInfiniteQuery({
@@ -54,11 +43,9 @@ export default function GifPicker({ onPick, onClose }) {
   });
   useEffect(() => scroller.current?.scrollTo?.({ top: 0 }), [term]);
   const list = gifs.data?.pages.flatMap((page) => page.gifs) ?? [];
-  const seen = new Set();
-  const unique = list.filter((gif) => !seen.has(gif.id) && seen.add(gif.id));
+  const unique = uniqueGifs(list);
   const onScroll = (event) => {
-    const node = event.currentTarget;
-    if (gifs.hasNextPage && !gifs.isFetchingNextPage && node.scrollHeight - node.scrollTop - node.clientHeight < 400) gifs.fetchNextPage();
+    if (gifs.hasNextPage && !gifs.isFetchingNextPage && nearEnd(event.currentTarget)) gifs.fetchNextPage();
   };
   return (
     <div className="sheet sheet--gif" role="dialog" aria-label="GIFs">

@@ -1,4 +1,4 @@
-// The app's colours follow the v5 logo (setup 2j, theme v3): the palette's tokens are what the app
+// The app's colours follow the v5 logo (setup 2j; theme v5 since 2l): the palette's tokens are what the app
 // paints with, every pair the palette names passes WCAG with the app's own feeling tints, and no
 // lilac or grape from the source app is left outside the listed exceptions.
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { coloursIn, isLilac, oklch } from "./lib/colour.mjs";
-import { paletteCss } from "./make-palette-css.mjs";
+import { paletteCss, tokensOf } from "./make-palette-css.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const text = (file) => readFileSync(path.join(root, file), "utf8");
@@ -17,46 +17,47 @@ const palette = JSON.parse(text("brand/theme/palette.json"));
 const paletteFile = text("src/styles/palette.css");
 
 /** The day's feeling colours, as daily-style.css sets them. */
-const FEELINGS = Object.fromEntries([...text("src/styles/daily-style.css").matchAll(/:root\[data-feeling="([a-z]+)"\] \{\s*--feeling: (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]));
+// The day's feeling colour of each feeling the app sets (daily-style.css): a v5 glow (#259).
+const FEELINGS = Object.fromEntries([...text("src/styles/daily-style.css").matchAll(/:root\[data-feeling="([a-z_]+)"\] \{\s*--feeling: var\(--base-feel-([a-z_]+)-glow\);/g)].map((m) => [m[1], palette.feelings.light[`feel-${m[2]}-glow`]]));
 const MOOD = Number(paletteFile.match(/--mood: (\d+)%;/)[1]);
 
 test("palette.css is written from brand/theme/palette.json, and main.jsx loads it right after tokens.css", () => {
   assert.equal(paletteFile, paletteCss(palette, { mood: `${MOOD}%` }), "re-run node scripts/make-palette-css.mjs");
-  for (const [name, value] of Object.entries({ ...palette.light, ...palette.tints.light })) assert.ok(paletteFile.includes(`--base-${name}: ${value};`), name);
+  for (const mode of ["light", "dark"]) {
+    for (const [name, value] of Object.entries(tokensOf(palette, mode))) assert.ok(paletteFile.includes(`--base-${name}: ${value};`), `${mode} ${name}`);
+  }
   const imports = [...text("src/main.jsx").matchAll(/^import "\.\/styles\/([a-z-]+)\.css";$/gm)].map((m) => m[1]);
   assert.equal(imports[imports.indexOf("tokens") + 1], "palette");
-  // The README's mood rules: backgrounds by the full amount, surfaces and card tints by half, text never.
+  // The README's mood rules: backgrounds by the full amount, surfaces by half, text never.
   assert.match(paletteFile, /--bg: color-mix\(in oklch, var\(--base-bg\), var\(--feeling, var\(--base-bg\)\) var\(--mood\)\);/);
   assert.match(paletteFile, /--surface: color-mix\(in oklch, var\(--base-surface\), var\(--feeling, var\(--base-surface\)\) calc\(var\(--mood\) \/ 2\)\);/);
-  assert.match(paletteFile, /--tint-mint: color-mix\(in oklch, var\(--base-tint-mint\), var\(--feeling, var\(--base-tint-mint\)\) calc\(var\(--mood\) \/ 2\)\);/);
-  for (const never of ["text", "text-muted", "primary-ink", "accent-red", "focus-ring", "tint-sky-ink", "tint-sky-line"]) {
-    assert.match(paletteFile, new RegExp(`\\n  --${never}: var\\(--base-${never}\\);`), never);
-  }
-  for (const tint of palette.tints.names) for (const part of ["", "-ink", "-line"]) assert.ok(paletteFile.includes(`--tint-${tint}${part}:`), tint + part);
+  assert.match(paletteFile, /--fill-disabled: color-mix\(in oklch, var\(--base-fill-disabled\), var\(--feeling, var\(--base-fill-disabled\)\) var\(--mood\)\);/);
+  // Never tinted: text, inks, reds, focus, and (v4/v5) every material, chat look and feeling.
+  const never = ["text", "text-muted", "text-disabled", "primary-ink", "accent-red", "focus-ring"];
+  for (const family of [palette.materials, palette.looks, palette.feelings]) never.push(...Object.keys(family.light));
+  for (const name of never) assert.match(paletteFile, new RegExp(`\\n  --${name}: var\\(--base-${name}\\);`), name);
+  // The v3 card tints are gone (v4: colour only from real things).
+  assert.equal(palette.tints, undefined);
+  assert.doesNotMatch(paletteFile, /--(base-)?tint-/);
+  // Dark is opt-in: its values sit under data-scheme, and the light ones stay the default.
+  assert.match(paletteFile, /:root\[data-scheme="dark"\] \{\n  color-scheme: dark;\n  --base-bg: #/);
+  for (const name of ["mat-cream", "mat-ruby", "mat-butter", "mat-kraft", "mat-glass", "mat-satin"]) assert.ok(paletteFile.includes(`--base-${name}: ${palette.materials.dark[name]};`), name);
 });
 
-test("every pair the palette names passes contrast, with each of the app's eight feelings at the app's mood amount", () => {
-  assert.deepEqual(Object.keys(FEELINGS).sort(), ["angry", "anxious", "content", "excited", "happy", "overwhelmed", "playful", "sad"]);
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ilov3u-theme-"));
-  try {
-    // The app is light only, at its own (lower) mood amount: contrast.mjs checks the pairs at it.
-    const file = path.join(dir, "palette.json");
-    writeFileSync(file, JSON.stringify({ ...palette, mood: { ...palette.mood, percent: { ...palette.mood.percent, light: MOOD } } }));
-    const args = [path.join(root, "brand/theme/contrast.mjs"), file, ...Object.values(FEELINGS).flatMap((hex) => ["--feeling", hex])];
-    const out = execFileSync(process.execPath, args, { encoding: "utf8" });
-    assert.match(out, /all checks pass/);
-    for (const hex of Object.values(FEELINGS)) assert.match(out, new RegExp(`${hex}\\s+light\\s+${MOOD}\\s.*pass`), hex);
-    // The palette's own 14% would fail with these deep feeling colours: the reason --mood is lower.
-    let failed = false;
-    try {
-      execFileSync(process.execPath, [path.join(root, "brand/theme/contrast.mjs"), path.join(root, "brand/theme/palette.json"), "--feeling", FEELINGS.happy], { encoding: "utf8" });
-    } catch {
-      failed = true;
-    }
-    assert.ok(failed && MOOD < 14);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("theme v5's feelings: every feeling's glow is its mood colour, and every pair passes at 14% (#259)", () => {
+  const keys = palette.feelings.labels ? Object.keys(palette.feelings.labels) : [...new Set(Object.keys(palette.feelings.light).map((k) => k.replace(/^feel-/, "").replace(/-(ink|ring|face|line|glow)$/, "")))];
+  assert.equal(keys.length, 16);
+  for (const key of keys) assert.ok(FEELINGS[key], `${key} sets --feeling`);
+  // The 8 older keys take the nearest v5 feeling's glow; nothing deep is left.
+  for (const old of ["content", "angry", "overwhelmed", "playful"]) assert.ok(FEELINGS[old], old);
+  assert.ok(Object.values(FEELINGS).every((hex) => /^#[0-9a-f]{6}$/.test(hex)), "each a palette glow");
+  assert.equal(MOOD, 14, "the palette's own amount, since every glow passes at it");
+  assert.equal(MOOD, palette.mood.percent.light);
+  const out = execFileSync(process.execPath, [path.join(root, "brand/theme/contrast.mjs"), path.join(root, "brand/theme/palette.json"), ...[...new Set(Object.values(FEELINGS))].flatMap((hex) => ["--feeling", hex])], { encoding: "utf8" });
+  assert.match(out, /all checks pass/);
+  for (const hex of new Set(Object.values(FEELINGS))) for (const mode of ["light", "dark"]) assert.match(out, new RegExp(`${hex}\\s+${mode}\\s+14\\s.*pass`), `${hex} ${mode}`);
+  // The old deep feeling colours are gone from the app.
+  for (const hex of ["#a2316d", "#5f6274", "#ab285c", "#5b5f8b", "#b4144e", "#535f96", "#656265", "#b40069"]) assert.ok(!text("src/styles/daily-style.css").includes(hex), hex);
 });
 
 // Where the old lilac may stay, and why. Everything else in the app, the site and the iPhone code
@@ -64,7 +65,7 @@ test("every pair the palette names passes contrast, with each of the app's eight
 const EXCEPTIONS = [
   { files: /^src\/world\/play\/(games|together\/games)\/.*\.jsx?$/, why: "game art and game data (2j: game art untouched; game chrome, the CSS, is recoloured)" },
   { files: /^src\/world\/play\/(GamePieces\.jsx|palette\.js)$/, why: "game pieces and the paint palette" },
-  { files: /^shared\/duo\/drawing\.js$/, why: "the duo games' paint colours" },
+  { files: /^shared\/duo\/(drawing|colour-club)\.js$/, why: "the duo games' paint colours (colour club's six paints, 7b)" },
   { files: /^src\/world\/(companions\/(characters\/|engine\/.*\.jsx?$)|mascot\/|me\/CharacterScreen\.jsx$)/, why: "character art" },
   { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
@@ -73,6 +74,9 @@ const EXCEPTIONS = [
   { files: /^src\/world\/chat\/theme\/bubbles\.css$/, why: "bubble designs each person picks (kawaii, fairy dust, gothic, jelly…) keep their own look" },
   { files: /^src\/world\/chat\/theme\/backgrounds\.css$/, lines: /night|#6b3f8f|#2a1640/, why: "the night-sky chat background someone picks" },
   { files: /^src\/styles\/daily-style\.css$/, lines: /--feeling: #/, why: "the day's feeling colours (contrast-checked above)" },
+  { files: /^src\/shared\/opening\/(AppSignIn\.css|scenes\.js)$|^src\/world\/chat\/theme\/themes\.css$/, lines: /#f8ebf8/, why: "the launch image's backdrop as 2i drew it (theme v3's gradient foot), which the opening and the chat's own default backdrop match until 2k redraws them" },
+  { files: /^src\/world\/chat\/theme\/themes\.css$/, why: "#259 U2: the chosen chat looks (every theme but the first, and the day's looks inside the chat) keep their own full palettes; the first theme is held to the palette by the test below" },
+  { files: /^src\/world\/chat\/theme\/list\.js$/, lines: /key: "(white|dark)"/, why: "the chosen looks' chips (#259 U2)" },
   { files: /^src\/styles\/palette\.css$/, why: "the palette's own lilac whisper: focus ring, logo outline, switches, the chip pink, the gradient's foot, the lavender tint" },
   { files: /^scripts\/(make-ios-assets|make-placeholder-icons)\.mjs$/, lines: /Night|night|paper\.png|#8a6bbf|#3a2350|#1f1430|#d9c8f5|#2b2350/, why: "the alternate app icons (left as they are, 2i)" },
 ];
@@ -86,7 +90,7 @@ function* walk(dir, extensions) {
 }
 
 // The palette's own values are the new theme, whatever their hue (its gradient's foot is a pink-lilac).
-const PALETTE_VALUES = new Set(["light", "dark"].flatMap((m) => Object.values({ ...palette[m], ...palette.tints[m] })).filter((v) => /^#[0-9a-f]{6}$/i.test(v)).map((v) => v.toLowerCase()));
+const PALETTE_VALUES = new Set(["light", "dark"].flatMap((m) => Object.values(tokensOf(palette, m))).filter((v) => /^#[0-9a-f]{6}$/i.test(v)).map((v) => v.toLowerCase()));
 
 test("no lilac or grape from the source app is left outside the listed exceptions (app, site and iPhone code)", () => {
   const files = [
@@ -193,4 +197,24 @@ test("no custom property is defined as itself (that would blank it for the whole
     for (const m of text(file).matchAll(/(--[a-z0-9-]+)\s*:\s*var\((--[a-z0-9-]+)[,)]/g)) if (m[1] === m[2]) found.push(`${file}: ${m[0]}`);
   }
   assert.deepEqual(found, []);
+});
+
+test("#259 U3 (theme v4): toasts are a neutral raised surface with ink; stamps are ruby; chips aren't deep fills", () => {
+  const block = (file, selector) => {
+    const css = text(file);
+    const at = css.indexOf(selector);
+    assert.ok(at >= 0, `${file} ${selector}`);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  for (const [file, selector] of [["src/world/mail/Mail.css", ".mail-toast {"], ["src/world/play/together/together.css", ".duo-toast {"], ["src/world/play/games/artsy/_kit/kit.css", ".artsy-toast {"]]) {
+    const body = block(file, selector);
+    assert.match(body, /background: var\(--surface-raised\);/, selector);
+    assert.match(body, /color: var\(--text\);/, selector);
+    assert.match(body, /border: 1px solid var\(--border\);/, selector);
+  }
+  assert.match(block("src/world/chat/Chat.css", ".chat__toast {"), /background: var\(--chat-menu\);[\s\S]*color: var\(--chat-menu-ink\);/, "the chat's toast: its look's raised menu colour");
+  assert.match(block("src/world/chat/theme/sheet.css", ".look-toast {"), /background: var\(--sheet-bg\);/);
+  assert.match(block("src/styles/strawpage.css", ":root .birthday-stamps > span {"), /background: var\(--mat-ruby\);[\s\S]*color: var\(--mat-ruby-ink\);/);
+  assert.match(text("src/shrine/ProfilePage.css"), /\.profile-stamps span \{[^}]*background: var\(--mat-ruby\);/);
+  assert.doesNotMatch(block("src/world/play/games/artsy/_kit/kit.css", '.artsy-chip--primary[aria-pressed="true"] {'), /#5f2746/);
 });

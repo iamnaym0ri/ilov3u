@@ -14,7 +14,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "034B49C2F6E61B35B5A96378"
+               BlueprintIdentifier = "A9B0D512F944D5967F55635A"
                BuildableName = "FlowUITests.xctest"
                BlueprintName = "FlowUITests"
                ReferencedContainer = "container:FlowTests.xcodeproj">
@@ -32,7 +32,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "034B49C2F6E61B35B5A96378"
+               BlueprintIdentifier = "A9B0D512F944D5967F55635A"
                BuildableName = "FlowUITests.xctest"
                BlueprintName = "FlowUITests"
                ReferencedContainer = "container:FlowTests.xcodeproj">

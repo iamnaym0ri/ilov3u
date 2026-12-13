@@ -62,7 +62,9 @@ extension CoreHostTests {
         XCTAssertEqual(fromA.allTime.theirs, card.allTime.mine)
 
         // "together since": days together on both phones.
-        let since = StatsCard.day(Date().addingTimeInterval(-100 * 86_400), zone: .current)
+        // 100 calendar days back (not 100 × 86,400 s: across a daylight-saving change, late in the
+        // evening, that lands on the next day).
+        let since = StatsCard.day(Calendar.current.date(byAdding: .day, value: -100, to: Date())!, zone: .current)
         try send(a, "together", ["since": since, "setAt": Int(Date().timeIntervalSince1970)])
         try b.sync()
         XCTAssertEqual(try StatsCard.load(core: x.core)?.daysTogether, 101, "the first day is day 1")

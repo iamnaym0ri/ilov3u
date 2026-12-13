@@ -7,3 +7,9 @@ dist-app/
 .data/
 *.log
 .DS_Store
+
+# App Store Connect API key files (lists/84): they live only in ~/.appstoreconnect/ilov3u.
+# check-leaks fails on any that reaches the repository, a build or an archive.
+*.p8
+AuthKey_*
+issuer.txt

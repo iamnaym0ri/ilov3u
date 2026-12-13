@@ -170,13 +170,62 @@
 //     server/content/pushLines.js's lines, and that phone shows it as a notification.
 // Screenshots default to ~/ilov3u-agent/reports/p6d-shots.
 //
+// ILOV3U_FLOW_GAMES=1 (phase 7a, the games' platform) runs steps 1–4, then:
+//  55 four in a row to the end: the first phone challenges, then each phone drops in turn (seven
+//     pieces) until four of the first phone's stand in column 1; both phones show how it ended, the
+//     server holds the finished match, both got the game's sticker and one play is counted; every
+//     push about it said only "your move";
+//  56 a doodle round: the second phone picks the easy word, draws and sends; the doodle is a sealed
+//     item the match names (no stroke in any table); the first phone guesses it from the letters;
+//  57 hush with both here: the second phone opens it and waits for the first; the first sees the
+//     second here, and the "here" events go over the space's one live channel; both hold ready,
+//     and each lays down its card, lowest first: level 1 cleared.
+// Phase 7b adds (ILOV3U_FLOW_GAMES=7b runs 1–4 and these, without 55–57):
+//  59 a bouquet made in the first phone's bouquet maker and given; the second phone unwraps it
+//     (the match holds only the sealed item's id and when it was opened; a sticker each);
+//  60 a quiz round: one question and two answers written and answered; the server matched tags,
+//     and no question or answer is in any table;
+//  61 us, in pieces with a photo: one of the app's own pictures from the library, a caption, 3×3;
+//     the second phone slides it back (no caption in any table);
+//  62 the secret word to the end: the second phone sets "wisp" for the first, which plants "wish"
+//     (3 in bloom, the bee on the first) and then finds it;
+//  63 a whisper grid match to the end: six whispers, each pair planted and in bloom;
+//  64 every push for a made thing said only "something new ♡" (58: the rest only "your move").
+// Screenshots default to ~/ilov3u-agent/reports/p7b-shots.
+//
 // ILOV3U_FLOW_LOOK=1 (setup 2j, the colours of the v5 logo) runs steps 1–4, then:
 //  65 a message each way in the chat and a note in the second phone's jar, so the screens have
 //     something on them;
 //  66 each screen opened by its link and photographed: home (the shrine) on both phones, the chat,
 //     the jar, play, a game, Me, and a settings screen (notifications; the app's settings live in
 //     Me). No words are read: the pictures are what's checked.
+//  67 the chat's looks sheet by its link (?look=theme, bubbles, background, words): free and plus,
+//     and the new handmade ones brought into view (&at=<key>);
+//  68 home, the chat, the looks sheet, the jar and Us in the dark preview (?scheme=dark);
+//  69 the chat header up close (#270): the header lab's samples (a short and a very long name,
+//     streak 0 and 128, large text, a chosen look) in dark, then in light, then light again.
 // Screenshots default to ~/ilov3u-agent/reports/p2j-shots.
+//
+// ILOV3U_FLOW_CHATRUN=1 (#268, #269, #270: the two-phone chat run) runs steps 1–4, then the chat
+// both ways with neutral sample pictures (drawn here) and a sample video (ios/scripts/
+// make-sample-video.swift) in the first phone's library:
+//  70 the empty chat with its E2E card, light and dark;
+//  71 albums of 1, 2, 3 (with a caption), 4, 5 and 10 from the first phone; 72 the second sees all;
+//  73 the viewer on the 10: its counter, two swipes, a double-tap zoom, then a swipe down;
+//  74 a heart and a reply on the caption; the first phone sees both;
+//  75 the first phone deletes its 1-photo album: it folds away on both;
+//  76 a spoiler album: one tap on the second phone shows all three;
+//  77 a photo to see once, opened once; 78 an album mixed with the video;
+//  79 a GIF each way (the development fixture); 80 a voice note (the Mac's microphone; soft);
+//  81 a signal and its answer in kind; 82 a message edited, another deleted, both seen across;
+//  83 pictures: the chat on both phones light and dark, the GIF box, the album lab's counts and its
+//     viewer, the looks sheet's five tabs light and dark, the header lab, and Us light and dark;
+//  84 each picks a look (a shared theme, their own bubbles): drawn both ways;
+//  85 Us (us-profile v2): the first phone sets sad, 2 of 8 in its own half; the second sees it and
+//     sends the comfort ("send i love you"), which the first sees in the chat (soft);
+//  86 the second sets cosy, 6 of 8; the first sees it; 87 Us on both phones.
+// Soft steps (80, and 85–86: new on two phones) are recorded and the run goes on. Screenshots default to
+// ~/ilov3u-agent/reports/p2k-chat-run.
 //
 // It builds a development web bundle pointed at the throwaway server into the iOS project's
 // public/ folder, and puts the release bundle back afterwards (npx cap copy ios). Development only.
@@ -193,7 +242,10 @@
 //   ILOV3U_FLOW_STORE=1 npm run ios:flow
 //   ILOV3U_FLOW_FINAL=1 npm run ios:flow
 //   ILOV3U_FLOW_6D=1 npm run ios:flow
+//   ILOV3U_FLOW_GAMES=1 npm run ios:flow
 //   ILOV3U_FLOW_LOOK=1 npm run ios:flow
+//   ILOV3U_FLOW_CHATRUN=1 npm run ios:flow
+//   ILOV3U_FLOW_US=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -205,6 +257,7 @@ import { localDay, zonedParts } from "../shared/time.js";
 import { opensAtMidnight } from "../shared/surprise.js";
 import { roundDistance } from "../shared/distance.js";
 import { PUSH_LINES } from "../server/content/pushLines.js";
+import { encodePng } from "./lib/png.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUSH = process.env.ILOV3U_FLOW_PUSH === "1";
@@ -219,10 +272,43 @@ const PROD = process.env.ILOV3U_FLOW_PROD === "1";
 const STORE = process.env.ILOV3U_FLOW_STORE === "1";
 const FINAL = process.env.ILOV3U_FLOW_FINAL === "1";
 const QC6D = process.env.ILOV3U_FLOW_6D === "1";
+// ILOV3U_FLOW_GAMES=7b runs 1–4 and phase 7b's steps only (59–64, and 58 for their turn pushes).
+const GAMES = process.env.ILOV3U_FLOW_GAMES === "1" || process.env.ILOV3U_FLOW_GAMES === "7b";
+const ONLY_7B = process.env.ILOV3U_FLOW_GAMES === "7b";
 const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
+// ILOV3U_FLOW_US=1 is the chat run's Us part alone (steps 1–4, the Us lab's states and Us light
+// and dark, then 85–87), for Us changes without the whole chat run.
+//
+// ILOV3U_FLOW_FIX281=1 (#281: the fixes before build 3; #285: only what they touch) runs steps 1–4 with
+// the server's live stand-in (ILOV3U_FAKE_LIVE=stream: the phones get a live channel, as with Ably), then:
+//  88 the empty chat, light and dark (its lock centred over its title), and no streak at 0;
+//  89 presence on two phones: each header says "active" while the other is in the app; each phone types
+//     without sending while the other's header says "typing…" (the two run side by side), then
+//     "active" again, both ways; the server's own record of who is here and what it said;
+//  90 a message with a heart on it, both phones, light and dark;
+//  92 a signal and its answer, and the signals open: the drawn pictures, light and dark; then the
+//     streak (1: both sent today) and its bubble: opens, closes by itself, on a second tap, elsewhere;
+//  93 the first phone sad; the second sees it and uses both buttons of their half's sheet (the comfort,
+//     which arrives, and "message", which opens the chat); the first's chat sad, happy and grumpy,
+//     light and dark;
+//  94 each tab light and dark (a look only), then the labs: Us's sheets, the header with the streak's
+//     bubble open, the album viewer, and the looks sheet's theme, background and privacy tabs.
+// Screenshots default to ~/ilov3u-agent/reports/p2k-fix281/after.
+const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
+const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1";
+// ILOV3U_FLOW_ONLY=93,94 runs only those of FIX281's step groups (after steps 1–4): a fixed check run
+// again alone (#285).
+const ONLY = (process.env.ILOV3U_FLOW_ONLY || "").split(",").map((part) => part.trim()).filter(Boolean);
+const want = (group) => ONLY.length === 0 || ONLY.includes(group);
+const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
+// lists/66 U8: the app starts in its still mode (src/lib/still.js: Reduce Motion everywhere, CSS
+// animations in 1 ms, a "scene settled" flag), and the tests wait on that flag instead of XCTest's
+// wait for the app to go idle (60 s a tap on an animated page). ILOV3U_FLOW_STILL=0 runs the old way.
+const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
+const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", LOOK ? "p2j-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -242,7 +328,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE || DAYS || FIXES || PROD || QC6D || LOOK ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE || DAYS || FIXES || PROD || LOOK ? { ILOV3U_FAKE_LIVE: "1" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -255,6 +341,7 @@ log(`server on 127.0.0.1:${PORT}`);
 
 let failed = null;
 const results = [];
+const FLOW_STARTED = Date.now();
 try {
   // 2. A development web bundle (the development sign-in shows) pointed at it, in the app's public/.
   const web = path.join(WORK, "web");
@@ -304,7 +391,7 @@ try {
   log(`phones: A ${A}, B ${B}`);
   // Each app started with its console (Capacitor's bridge log and the web view's console) in a file.
   for (const [name, sim] of [["a", A], ["b", B]])
-    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", `--stdout=${path.join(WORK, `app-${name}.log`)}`, `--stderr=${path.join(WORK, `app-${name}.log`)}`, sim, BUNDLE], {
+    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", `--stdout=${path.join(WORK, `app-${name}.log`)}`, `--stderr=${path.join(WORK, `app-${name}.log`)}`, sim, BUNDLE, ...APP_ARGS], {
       env: { ...process.env, SIMCTL_CHILD_NSUnbufferedIO: "YES" },
       stdio: "ignore",
     });
@@ -329,8 +416,9 @@ try {
   // harmless while nothing is asking.
   const matchingFace = (sim) =>
     spawn("sh", ["-c", `while :; do xcrun simctl spawn ${sim} notifyutil -p com.apple.BiometricKit_Sim.pearl.match; sleep 1.5; done`], { stdio: "ignore" });
-  const step = (name, sim, test, extra = {}, { open, faceId = false } = {}) => {
-    const settings = { ...extra, FLOW_OUT: out };
+  const step = (name, sim, test, extra = {}, { open, faceId = false, soft = false } = {}) => {
+    const settings = { ...extra, FLOW_OUT: out, FLOW_STILL: STILL ? "1" : "0" };
+    const startedAt = Date.now();
     const before = fs.existsSync(out) ? fs.readFileSync(out, "utf8").length : 0;
     let output = "";
     let ok = true;
@@ -339,7 +427,7 @@ try {
       log(`${name}: ${test}${open ? ` (opening ${open.replace(/#.*/, "#…")})` : ""}${attempt > 1 ? " (again)" : ""}`);
       if (attempt > 1) {
         // The app brought forward again (no restart), then the step's link opened again.
-        quiet("xcrun", ["simctl", "launch", sim, BUNDLE]);
+        quiet("xcrun", ["simctl", "launch", sim, BUNDLE, ...APP_ARGS]);
         pause(5000);
       }
       if (open) {
@@ -367,18 +455,54 @@ try {
       log(`${name}: not ready (${retried}); trying once more`);
     }
     const file = shot(name, sim);
-    results.push({ name, test, ok, file, ...(retried ? { retried } : {}) });
-    // A moment for both phones to settle before the next step.
-    pause(3000);
+    results.push({ name, test, ok, file, seconds: Math.round((Date.now() - startedAt) / 1000), ...(retried ? { retried } : {}) });
+    // A moment for both phones to settle before the next step (the still app's next step waits on
+    // its "scene settled" flag as well).
+    pause(STILL ? 1000 : 3000);
     if (!ok) {
       fs.writeFileSync(path.join(WORK, `${name}.log`), output);
       const why = output.split("\n").filter((l) => /error:|failed|XCTAssert/.test(l)).slice(0, 6).join("\n");
+      // A soft step (CHATRUN's voice note: the Mac's microphone) is recorded, and the run goes on.
+      if (soft) {
+        results.at(-1).soft = true;
+        results.at(-1).why = why.slice(0, 600);
+        log(`${name}: failed (soft, the run goes on)`);
+        return output;
+      }
       throw new Error(`${name} failed:\n${why}`);
     }
     // What the test reported, printed or written to FLOW_OUT.
     return `${output}\n${fs.existsSync(out) ? fs.readFileSync(out, "utf8").slice(before) : ""}`;
   };
   const found = (output, tag) => output.match(new RegExp(`${tag} (\\S+)`))?.[1] ?? null;
+
+  // The fewest slides that put a dealt puzzle back (breadth first): the places tapped, in order.
+  const solveSlides = (tiles, n) => {
+    const goal = Array.from({ length: n * n }, (_, i) => i).join(",");
+    const seen = new Map([[tiles.join(","), null]]);
+    const queue = [tiles];
+    while (queue.length) {
+      const board = queue.shift();
+      const keyOf = board.join(",");
+      if (keyOf === goal) {
+        const slides = [];
+        for (let at = keyOf; seen.get(at); at = seen.get(at).from) slides.unshift(seen.get(at).tap);
+        return slides;
+      }
+      const gap = board.indexOf(n * n - 1);
+      for (const next of [gap - n, gap + n, gap % n ? gap - 1 : -1, gap % n < n - 1 ? gap + 1 : -1]) {
+        if (next < 0 || next >= n * n) continue;
+        const moved = [...board];
+        [moved[gap], moved[next]] = [moved[next], moved[gap]];
+        const id = moved.join(",");
+        if (!seen.has(id)) {
+          seen.set(id, { from: keyOf, tap: next });
+          queue.push(moved);
+        }
+      }
+    }
+    throw new Error("an unsolvable puzzle");
+  };
 
   // Phase 6c: the sign-in screen's Privacy Policy link, before anyone signs up (checked in 49–51's block).
   const privacyAt = Date.now();
@@ -495,10 +619,271 @@ try {
       // on the Mac (none ran on the Intel iMac: its Simulator has no push connection). The alert
       // then shows its fallback, as on a phone whose extension can't open it, and the app catches up.
       results.push({ name: "09-opened-in-the-extension", ok: true, skipped: true, file, note: "no service extension ran for simctl push on this Mac; the fallback alert showed" });
-      quiet("xcrun", ["simctl", "launch", "--terminate-running-process", B, BUNDLE]);
+      quiet("xcrun", ["simctl", "launch", "--terminate-running-process", B, BUNDLE, ...APP_ARGS]);
       pause(15_000);
     }
     step("09-widget-shows-b", B, "testWidgetShowsSignal", { FLOW_PARTNER: "Robin" });
+  } else if (CHATRUN) {
+    // Neutral sample pictures for the library (no real photos): soft tints in five shapes, a white
+    // frame, and as many white dots as the picture's number, so each can be told apart.
+    const SHAPES = [[600, 800], [800, 600], [700, 700], [300, 1200], [1200, 300]];
+    const TINTS = [[246, 211, 225], [217, 230, 245], [227, 239, 223], [248, 230, 201], [235, 228, 220]];
+    const media = path.join(WORK, "chat-run-media");
+    fs.rmSync(media, { recursive: true, force: true });
+    fs.mkdirSync(media, { recursive: true });
+    const picture = (n) => {
+      const [width, height] = SHAPES[(n - 1) % SHAPES.length];
+      const [r, g, b] = TINTS[(n - 1) % TINTS.length];
+      const data = Buffer.alloc(width * height * 4);
+      const dot = Math.min(width, height) / 14;
+      const dots = Array.from({ length: n }, (_, i) => [width / 2 + (i - (n - 1) / 2) * dot * 2.4, height / 2]);
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+          const o = (y * width + x) * 4;
+          const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
+          const white = (edge >= 14 && edge < 20) || dots.some(([cx, cy]) => (x - cx) ** 2 + (y - cy) ** 2 < dot * dot);
+          data[o] = white ? 255 : r;
+          data[o + 1] = white ? 255 : g;
+          data[o + 2] = white ? 255 : b;
+          data[o + 3] = 255;
+        }
+      const file = path.join(media, `sample-${String(n).padStart(2, "0")}.png`);
+      fs.writeFileSync(file, encodePng({ width, height, data }, { alpha: false }));
+      return file;
+    };
+    const pictures = Array.from({ length: 10 }, (_, i) => picture(i + 1));
+    const video = path.join(media, "sample.mp4");
+    // FIX281 sends no photos or videos (#285: albums aren't run again), so its library stays as it is.
+    if (!FIX281) {
+      run("swift", [path.join(ROOT, "ios", "scripts", "make-sample-video.swift"), video]);
+      // The picker's newest are 1, then 2 … 10; albums take pictures only, 78 the video too (FLOW_VIDEO).
+      quiet("xcrun", ["simctl", "addmedia", A, video]);
+      for (const file of [...pictures].reverse()) quiet("xcrun", ["simctl", "addmedia", A, file]);
+    }
+    const plainShot = (name, sim, open, wait = 8000) => {
+      log(`${name}: (opening ${open})`);
+      quiet("xcrun", ["simctl", "openurl", sim, open]);
+      pause(wait);
+      results.push({ name, ok: true, file: shot(name, sim), note: open });
+    };
+    const chat = "ilov3u://open/world/chat";
+
+    const us = "ilov3u://open/world/me";
+    // The Us mock's states, from the Us lab's sample halves (the real page, sample values), and Us itself.
+    const usShots = (prefix, scheme) => {
+      plainShot(`${prefix}-us-${scheme}-a`, A, `${us}?scheme=${scheme}`);
+      plainShot(`${prefix}-us-${scheme}-b`, B, `${us}?scheme=${scheme}`);
+      for (const state of ["full", "mine", "theirs", "care", "invite", "long", "apart-off", "fresh", "unpaired"])
+        plainShot(`${prefix}-us-lab-${state}-${scheme}-a`, A, `ilov3u://open/world/us-lab?state=${state}&scheme=${scheme}`, state === "mine" ? 8000 : undefined);
+    };
+    if (US_ONLY) {
+      for (const scheme of ["light", "dark"]) usShots("83", scheme);
+      for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, `${us}?scheme=light`]);
+    } else if (FIX281) {
+      // A test on one phone while the next step runs on the other (89: typing on one, "typing…" on
+      // the other): its own out file and logs; `waitFor` polls the file, `done` is its exit code.
+      const alongside = (name, sim, test, extra) => {
+        const file = path.join(WORK, `${name}.out`);
+        fs.writeFileSync(file, "");
+        const settings = { ...extra, FLOW_OUT: file, FLOW_STILL: STILL ? "1" : "0" };
+        log(`${name}: ${test} (alongside the next step)`);
+        const logs = fs.openSync(path.join(WORK, `${name}.log`), "w");
+        const child = spawn(
+          "xcodebuild",
+          ["test-without-building", "-xctestrun", xctestrun, "-destination", `platform=iOS Simulator,id=${sim},arch=x86_64`, "-derivedDataPath", `${testData}-alongside`, `-only-testing:FlowUITests/FlowUITests/${test}`],
+          { cwd: ROOT, stdio: ["ignore", logs, logs], env: { ...process.env, ...Object.fromEntries(Object.entries(settings).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) } },
+        );
+        const done = new Promise((resolve) => child.on("exit", (code) => resolve(code ?? 1)));
+        return {
+          done,
+          said: () => fs.readFileSync(file, "utf8"),
+          waitFor(tag, ms) {
+            for (const until = Date.now() + ms; Date.now() < until; pause(2000)) if (fs.readFileSync(file, "utf8").includes(tag)) return true;
+            return false;
+          },
+        };
+      };
+      const liveRecord = async () => (await fetch(`http://127.0.0.1:${PORT}/__test/live`)).json();
+
+      if (want("88")) {
+        // 88. The empty chat, its lock centred over its title; no streak at 0.
+        plainShot("88-empty-chat-light-a", A, `${chat}?scheme=light`);
+        plainShot("88-empty-chat-dark-b", B, `${chat}?scheme=dark`);
+        quiet("xcrun", ["simctl", "openurl", B, `${chat}?scheme=light`]);
+        pause(4000);
+        step("88-no-streak-a", A, "testStreakTip", { FLOW_DAYS: "0" }, { open: chat });
+      }
+
+      if (want("89")) {
+        // 89. Presence on two phones: "active" both ways; "typing…" while the other types (the two run
+        // side by side), then "active" again; both ways.
+        step("89-active-a", A, "testSeesPresence", { FLOW_STATE: "active" }, { open: chat });
+        step("89-active-b", B, "testSeesPresence", { FLOW_STATE: "active" }, { open: chat });
+        for (const [who, typer, seer, other] of [["a", A, B, "b"], ["b", B, A, "a"]]) {
+          const typing = alongside(`89-typing-${who}`, typer, "testKeepTyping", { FLOW_TEXT: "thinking of you", FLOW_SECONDS: "50" });
+          const started = typing.waitFor("FLOW-TYPING-STARTED", 180_000);
+          log(`89-typing-${who}: ${started ? "typing" : "never started typing"}`);
+          if (started) step(`89-sees-typing-${other}`, seer, "testSeesPresence", { FLOW_STATE: "typing…", FLOW_WAIT: "40" });
+          else results.push({ name: `89-sees-typing-${other}`, test: "testSeesPresence", ok: false, why: `phone ${who.toUpperCase()} never started typing` });
+          const typedExit = await typing.done;
+          results.push({ name: `89-typing-${who}`, test: "testKeepTyping", ok: typedExit === 0, file: shot(`89-typing-${who}`, typer), note: typing.said().trim().replaceAll("\n", "; ") });
+          step(`89-stopped-${other}`, seer, "testSeesPresence", { FLOW_STATE: "active", FLOW_WAIT: "30" });
+        }
+        const record = await liveRecord();
+        const typedEvents = record.published.filter((event) => event.name === "typing");
+        const typers = new Set(typedEvents.filter((event) => !event.data?.stop).map((event) => event.data?.from));
+        results.push({
+          name: "89-live",
+          ok: typers.size === 2 && typedEvents.some((event) => event.data?.stop) && Object.values(record.here).some((ids) => ids.length >= 2),
+          note: `present: ${JSON.stringify(Object.values(record.here).map((ids) => ids.length))}; typing said ${typedEvents.filter((e) => !e.data?.stop).length}× by ${typers.size} people, stopped ${typedEvents.filter((e) => e.data?.stop).length}×`,
+        });
+      }
+
+      if (want("90")) {
+        // 90. A message with a heart on it, seen on both phones, light and dark.
+        const loved = "you made my whole day";
+        step("90-text-a", A, "testChatSend", { FLOW_TEXT: loved });
+        step("90-heart-b", B, "testReactAndReply", { FLOW_TEXT: loved });
+        step("90-sees-heart-a", A, "testSeesReactAndReply");
+        plainShot("90-heart-dark-a", A, `${chat}?scheme=dark`);
+        plainShot("90-heart-dark-b", B, `${chat}?scheme=dark`);
+        for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, `${chat}?scheme=light`]);
+        pause(4000);
+      }
+
+      if (want("92")) {
+        // 92. A signal and its answer, then the signals open: the drawn pictures, light and dark.
+        step("92-signal-a", A, "testSendSignal", { FLOW_SIGNAL: "a big hug" });
+        step("92-signal-answered-b", B, "testAnswerSignal");
+        plainShot("92-signal-dark-b", B, `${chat}?scheme=dark`);
+        quiet("xcrun", ["simctl", "openurl", B, `${chat}?scheme=light`]);
+        step("92-signals-open-a", A, "testOpenSignals");
+        plainShot("92-signals-open-dark-a", A, `${chat}?scheme=dark`);
+        quiet("xcrun", ["simctl", "openurl", A, `${chat}?scheme=light`]);
+        pause(4000);
+
+        // 92s. Both sent something today: the streak is 1; its bubble opens on a tap and closes by itself,
+        // on a second tap and on a tap elsewhere (#277).
+        step("92-streak-a", A, "testStreakTip", { FLOW_DAYS: "1" }, { open: chat });
+      }
+
+      if (want("93")) {
+        // 93. The first phone sad: the second sees it on their half and uses both of its sheet's buttons
+        // (the comfort, then "message", which opens the chat); the comfort arrives. Then its chat in
+        // each tint (sad, happy, grumpy), light and dark.
+        step("93-feel-sad-a", A, "testSetToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2" }, { open: `${us}?scheme=light` });
+        step("93-their-half-b", B, "testSeesToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2", FLOW_COMFORT: "send i love you" }, { open: us });
+        step("93-comfort-a", A, "testChatSees", { FLOW_TEXT: "Sam says I love you" }, { open: chat });
+        for (const feeling of ["sad", "happy", "grumpy"]) {
+          if (feeling !== "sad") step(`93-feel-${feeling}-a`, A, "testSetToday", { FLOW_FEELING: feeling, FLOW_BATTERY: "4" }, { open: `${us}?scheme=light` });
+          plainShot(`93-chat-${feeling}-light-a`, A, `${chat}?scheme=light`);
+          plainShot(`93-chat-${feeling}-dark-a`, A, `${chat}?scheme=dark`);
+        }
+      }
+
+      if (want("94")) {
+        // 94. One look at each tab (the status-bar strip, the tint and the clipping fix reach them all),
+        // light and dark; then the labs: Us's sheets, the header (the streak's bubble open, long names),
+        // the album viewer's ✕, and the looks sheet's tabs.
+        const TABS = [["shrine", "ilov3u://open/world"], ["notes", "ilov3u://open/world/mail"], ["chat", chat], ["play", "ilov3u://open/world/play"], ["us", us]];
+        for (const scheme of ["light", "dark"]) {
+          for (const [tab, url] of TABS) plainShot(`94-tab-${tab}-${scheme}-a`, A, `${url}?scheme=${scheme}`);
+          for (const state of ["mine", "theirs", "care"]) plainShot(`94-us-lab-${state}-${scheme}-a`, A, `ilov3u://open/world/us-lab?state=${state}&scheme=${scheme}`);
+          plainShot(`94-header-${scheme}-a`, A, `ilov3u://open/world/header-lab?scheme=${scheme}`);
+          plainShot(`94-header-tip-${scheme}-a`, A, `ilov3u://open/world/header-lab?tip=1&scheme=${scheme}`);
+          plainShot(`94-viewer-${scheme}-a`, A, `ilov3u://open/world/album-lab?count=10&viewer=10&scheme=${scheme}`, 10000);
+          for (const tab of ["theme", "background", "privacy"]) plainShot(`94-looks-${tab}-${scheme}-a`, A, `${chat}?look=${tab}&scheme=${scheme}`);
+        }
+        for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
+      }
+    } else {
+      // 70. The empty chat, with its E2E card, before anything is said.
+      plainShot("70-empty-chat-a", A, `${chat}?scheme=light`);
+      plainShot("70-empty-chat-dark-b", B, `${chat}?scheme=dark`);
+      quiet("xcrun", ["simctl", "openurl", B, `${chat}?scheme=light`]);
+
+      // 71–72. Albums of 1, 2, 3 (with a caption), 4, 5 and 10; the second phone sees them all.
+      const caption = "the picnic, all three";
+      let total = 0;
+      for (const count of [1, 2, 3, 4, 5, 10]) {
+        total += count;
+        step(`71-album-${count}-a`, A, "testSendAlbum", { FLOW_COUNT: String(count), FLOW_TOTAL: String(total), ...(count === 3 ? { FLOW_TEXT: caption } : {}) }, { open: count === 1 ? chat : undefined });
+      }
+      step("72-albums-seen-b", B, "testSeesAlbum", { FLOW_TOTAL: String(total), FLOW_LOADED: "1", FLOW_TEXT: caption }, { open: chat });
+      // 73. The viewer on the 10: left open at 3 / 10 for its picture, then closed with a swipe down.
+      step("73-viewer-b", B, "testViewer", { FLOW_COUNT: "10" });
+      step("73-viewer-closed-b", B, "testViewerClose");
+      // 74. A heart and a reply on the caption; the first phone sees both.
+      const reply = "best day ♡";
+      step("74-react-reply-b", B, "testReactAndReply", { FLOW_TEXT: caption, FLOW_REPLY: reply });
+      step("74-sees-react-reply-a", A, "testSeesReactAndReply", { FLOW_REPLY: reply });
+      // 75. The first phone deletes its 1-photo album: it folds away on both.
+      total -= 1;
+      step("75-delete-album-a", A, "testUnsend", { FLOW_TILE: "first", FLOW_TOTAL: String(total) });
+      step("75-sees-deleted-b", B, "testSeesChange", { FLOW_TOTAL: String(total) });
+      // 76. A spoiler album of three: hidden on the second phone (its picture), then one tap shows all.
+      total += 3;
+      step("76-spoiler-a", A, "testSendAlbum", { FLOW_COUNT: "3", FLOW_TOTAL: String(total), FLOW_SPOILER: "1" });
+      step("76-spoiler-seen-b", B, "testSeesAlbum", { FLOW_TOTAL: String(total) });
+      step("76-spoiler-revealed-b", B, "testRevealSpoiler");
+      // 77. A photo to see once, opened once.
+      step("77-once-a", A, "testSendOncePhoto");
+      step("77-once-opened-b", B, "testOpenOncePhoto");
+      // 78. An album mixed with the video (the newest video and pictures 1, 2).
+      quiet("xcrun", ["simctl", "addmedia", A, video]);
+      total += 3;
+      step("78-mixed-a", A, "testSendAlbum", { FLOW_COUNT: "3", FLOW_TOTAL: String(total), FLOW_VIDEO: "1" });
+      step("78-mixed-seen-b", B, "testSeesAlbum", { FLOW_TOTAL: String(total) });
+      // 79. A GIF each way (the development fixture).
+      step("79-gif-a", A, "testSendGif", { FLOW_GIF: "cute cat" });
+      step("79-gif-seen-b", B, "testSeesGif", { FLOW_GIF: "cute cat" });
+      step("79-gif-b", B, "testSendGif", { FLOW_GIF: "sleepy" });
+      step("79-gif-seen-a", A, "testSeesGif", { FLOW_GIF: "sleepy" });
+      // 80. A voice note (the Simulator records from the Mac's microphone): soft.
+      const voice = step("80-voice-a", A, "testVoiceNote", { FLOW_SECONDS: "3" }, { soft: true });
+      if (/FLOW-VOICE-SENT yes/.test(voice)) step("80-voice-seen-b", B, "testSeesVoiceNote", {}, { soft: true });
+      // 81. A signal and its answer in kind.
+      step("81-signal-a", A, "testSendSignal", { FLOW_SIGNAL: "a big hug" });
+      step("81-signal-answered-b", B, "testAnswerSignal");
+      // 82. A message edited, another deleted; both seen across.
+      step("82-text-a", A, "testChatSend", { FLOW_TEXT: "see you at 7" });
+      step("82-edit-a", A, "testEditMessage", { FLOW_TEXT: "see you at 7", FLOW_EDIT: "see you at 8" });
+      step("82-edit-seen-b", B, "testSeesChange", { FLOW_TEXT: "see you at 8", FLOW_EDITED: "1" });
+      step("82-oops-a", A, "testChatSend", { FLOW_TEXT: "oops, wrong chat" });
+      step("82-oops-seen-b", B, "testChatSees", { FLOW_TEXT: "oops, wrong chat" });
+      step("82-delete-a", A, "testUnsend", { FLOW_TEXT: "oops, wrong chat" });
+      step("82-delete-seen-b", B, "testSeesChange", { FLOW_GONE: "oops, wrong chat" });
+      // 83. Pictures: both chats light and dark, the GIF box, the album lab and its viewer, the looks
+      // sheet's tabs, the header lab, and Us.
+      for (const scheme of ["light", "dark"]) {
+        plainShot(`83-chat-${scheme}-a`, A, `${chat}?scheme=${scheme}`);
+        plainShot(`83-chat-${scheme}-b`, B, `${chat}?scheme=${scheme}`);
+        step(`83-gif-box-${scheme}-b`, B, "testOpenGifBox", {}, { open: `${chat}?scheme=${scheme}` });
+        plainShot(`83-albums-${scheme}-a`, A, `ilov3u://open/world/album-lab?scheme=${scheme}`);
+        plainShot(`83-albums-10-${scheme}-a`, A, `ilov3u://open/world/album-lab?count=10&scheme=${scheme}`);
+        plainShot(`83-viewer-${scheme}-a`, A, `ilov3u://open/world/album-lab?count=10&viewer=10&scheme=${scheme}`, 10000);
+        for (const tab of ["theme", "background", "bubbles", "words", "privacy"]) plainShot(`83-looks-${tab}-${scheme}-a`, A, `${chat}?look=${tab}&scheme=${scheme}`);
+        plainShot(`83-header-${scheme}-a`, A, `ilov3u://open/world/header-lab?scheme=${scheme}`);
+        usShots("83", scheme);
+      }
+      for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
+      // 84. Each picks a look: a shared theme (cream), their own bubbles (paper notes, pixel retro).
+      step("84-look-a", A, "testPickChatLook", { FLOW_THEME: "cream", FLOW_BUBBLE: "paper notes" }, { open: chat });
+      step("84-look-b", B, "testPickChatLook", { FLOW_THEME: "cream", FLOW_BUBBLE: "pixel retro" }, { open: chat });
+      plainShot("84-look-seen-a", A, chat);
+      plainShot("84-look-seen-b", B, chat);
+    }
+    // 85–87. Us on two phones (us-profile v2): each sets today in their own half; the other sees it on
+    // their half without reopening; a feeling that needs care offers its comfort, which arrives.
+    if (!FIX281) {
+    step("85-us-set-a", A, "testSetToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2" }, { open: us, soft: true });
+    step("85-us-sees-b", B, "testSeesToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2", FLOW_COMFORT: "send i love you" }, { open: us, soft: true });
+    step("85-us-comfort-a", A, "testChatSees", { FLOW_TEXT: "Sam says I love you" }, { open: chat, soft: true });
+    step("86-us-set-b", B, "testSetToday", { FLOW_FEELING: "cosy", FLOW_BATTERY: "6" }, { open: us, soft: true });
+    step("86-us-sees-a", A, "testSeesToday", { FLOW_FEELING: "cosy", FLOW_BATTERY: "6" }, { open: us, soft: true });
+    plainShot("87-us-a", A, us);
+    plainShot("87-us-b", B, us);
+    }
   } else if (LOOK) {
     // 65. A message each way, and a note in the second phone's jar.
     const hello = { FLOW_TEXT: "the new pink suits us" };
@@ -518,12 +903,48 @@ try {
       ["66-game-a", A, "ilov3u://open/world/play?game=charm-grid"],
       ["66-me-a", A, "ilov3u://open/world/me"],
       ["66-settings-a", A, "ilov3u://open/world/me/notifications"],
+      // 67 (lists/68): the chat's looks sheet, its free and plus choices, by its link.
+      ["67-looks-theme-a", A, "ilov3u://open/world/chat?look=theme"],
+      ["67-looks-bubbles-a", A, "ilov3u://open/world/chat?look=bubbles"],
+      ["67-looks-background-a", A, "ilov3u://open/world/chat?look=background"],
+      ["67-looks-words-b", B, "ilov3u://open/world/chat?look=words"],
+      ["67-looks-new-themes-a", A, "ilov3u://open/world/chat?look=theme&at=letter"],
+      ["67-looks-new-themes-2-a", A, "ilov3u://open/world/chat?look=theme&at=denim"],
+      ["67-looks-new-bubbles-a", A, "ilov3u://open/world/chat?look=bubbles&at=crochet"],
+      ["67-looks-new-typing-a", A, "ilov3u://open/world/chat?look=bubbles&at=yarn"],
     ]) {
       log(`${name}: (opening ${open})`);
       quiet("xcrun", ["simctl", "openurl", sim, open]);
       pause(8000);
       results.push({ name, ok: true, file: shot(name, sim), note: open });
     }
+    // 68: the same screens in the dark preview (lib/scheme.js: a link's ?scheme=, kept on the
+    // phone), then back to light.
+    for (const [name, sim, open] of [
+      ["68-dark-home-a", A, "ilov3u://open/world?scheme=dark"],
+      ["68-dark-chat-a", A, "ilov3u://open/world/chat?scheme=dark"],
+      ["68-dark-looks-a", A, "ilov3u://open/world/chat?look=theme&scheme=dark"],
+      ["68-dark-looks-new-a", A, "ilov3u://open/world/chat?look=theme&at=quilt&scheme=dark"],
+      ["68-dark-jar-b", B, "ilov3u://open/world/mail?jar=1&scheme=dark"],
+      ["68-dark-me-b", B, "ilov3u://open/world/me?scheme=dark"],
+    ]) {
+      log(`${name}: (opening ${open})`);
+      quiet("xcrun", ["simctl", "openurl", sim, open]);
+      pause(8000);
+      results.push({ name, ok: true, file: shot(name, sim), note: open });
+    }
+    // 69 (#270): the chat header up close, the lab's samples (src/world/chat/HeaderLab.jsx) at
+    // 375 pt, in dark and then light, to sit beside 66-chat-a and 68-dark-chat-a.
+    for (const [name, sim, open] of [
+      ["69-header-dark-a", A, "ilov3u://open/world/header-lab?scheme=dark"],
+      ["69-header-light-a", A, "ilov3u://open/world/header-lab?scheme=light"],
+    ]) {
+      log(`${name}: (opening ${open})`);
+      quiet("xcrun", ["simctl", "openurl", sim, open]);
+      pause(8000);
+      results.push({ name, ok: true, file: shot(name, sim), note: open });
+    }
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
   } else if (MEDIA) {
     const since = (t) => logSince(t);
     const seen = (lines, pattern) => lines.filter((l) => pattern.test(l)).length;
@@ -537,7 +958,7 @@ try {
       results.push({ name: `${name}-pushed`, ok: Boolean(push), note: push ? pushNote(push) : "no push within 30 s" });
       if (!push) throw new Error(`${name}: no content push`);
       handOver(sim, push, name);
-      quiet("xcrun", ["simctl", "launch", "--terminate-running-process", sim, BUNDLE]);
+      quiet("xcrun", ["simctl", "launch", "--terminate-running-process", sim, BUNDLE, ...APP_ARGS]);
       pause(15_000);
       return push;
     };
@@ -587,6 +1008,234 @@ try {
     const pushes = (await allPushes()).filter((p) => p.payload?.ilov3u);
     const wordy = pushes.filter((p) => /photo|kiss|meeting|station|seeing/i.test(JSON.stringify(p.payload)));
     results.push({ name: "18-no-words-in-pushes", ok: pushes.length > 0 && wordy.length === 0, note: `${pushes.length} pushes, ${wordy.length} with words` });
+  } else if (GAMES) {
+    const tables = async () => (await call("/__test/dump")).tables;
+    const inviter = (await tables()).invites.at(-1)?.inviter_id;
+    if (!inviter) throw new Error("the inviter wasn't found");
+    const seatOf = async (userId) => (await tables()).space_members.find((m) => m.user_id === userId)?.seat ?? null;
+    const seatA = await seatOf(inviter);
+    const seatB = seatA === "a" ? "b" : "a";
+    const match = async (game) => (await tables()).duo_matches.filter((m) => m.game === game).sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))[0] ?? null;
+    const duoLink = (game) => `ilov3u://open/world/play?duo=${game}`;
+    const pushesBefore = (await allPushes()).length;
+
+    if (!ONLY_7B) {
+    // 55. Four in a row to the end: the first phone (Robin) challenges and goes first; seven pieces.
+    {
+      const game = "four-in-a-row";
+      const moves = [
+        [A, "1", "Sam’s thinking|waiting for Sam", { FLOW_START: "challenge" }],
+        [B, "2", "Robin’s thinking|waiting for Robin"],
+        [A, "1", "Sam’s thinking|waiting for Sam"],
+        [B, "2", "Robin’s thinking|waiting for Robin"],
+        [A, "1", "Sam’s thinking|waiting for Sam"],
+        [B, "2", "Robin’s thinking|waiting for Robin"],
+        [A, "1", "you won!"],
+      ];
+      moves.forEach(([sim, column, expect, extra = {}], n) => {
+        step(`55-four-move-${n + 1}-${sim === A ? "a" : "b"}`, sim, "testDuoColumn", { FLOW_COLUMN: column, FLOW_EXPECT: expect, ...extra }, { open: duoLink(game) });
+      });
+      const seen = found(step("55-four-result-b", B, "testDuoOpen", { FLOW_EXPECT: "Robin got this one" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      const row = await match(game);
+      const all = await tables();
+      const stickers = (all.kv.find((r) => r.key === "stickers")?.value ?? []).filter((e) => e.game === game);
+      const progress = all.game_progress.filter((r) => r.game === game).map((r) => r.data?.finished ?? 0);
+      const plays = all.game_stats.filter((r) => r.game === game).reduce((sum, r) => sum + r.plays, 0);
+      results.push({
+        name: "55-four-in-a-row-to-the-end",
+        ok: row?.status === "done" && row?.result?.winner === seatA && Boolean(seen) && stickers.length === 2 && progress.length === 2 && progress.every((n) => n === 1) && plays === 1,
+        note: `the match ${row?.status}, won by the first phone's seat (${row?.result?.winner} = ${seatA}) in version ${row?.version}; the second phone shows “${(seen ?? "nothing").replaceAll("_", " ")}”; ${stickers.length} stickers (${stickers.map((e) => e.id).join(", ")}); finished ${progress.join(", ")}; ${plays} play counted`,
+      });
+    }
+
+    // 56. A doodle round: the second phone draws, the first guesses.
+    {
+      const game = "doodle-post";
+      step("56-doodle-draw-b", B, "testDoodleDraw", { FLOW_START: "let’s play", FLOW_EXPECT: "Robin’s guessing|waiting for Robin’s guess" }, { open: duoLink(game) });
+      const row = await match(game);
+      const word = row?.state?.secret?.word ?? "";
+      const drawing = row?.state?.drawing ?? null;
+      const all = await tables();
+      const item = all.sealed_items.find((i) => i.id === drawing);
+      const text = JSON.stringify(all);
+      results.push({
+        name: "56-doodle-sealed",
+        ok: /^[0-9a-f-]{36}$/.test(drawing ?? "") && Boolean(item) && item.author_user_id !== inviter && !/"strokes"/.test(text),
+        note: `the match names the doodle ${drawing ? drawing.slice(0, 8) + "…" : "nothing"}, a sealed item of the second phone's (${item ? `${item.padded_size ?? "?"} bytes sealed` : "not found"}); no stroke in any table`,
+      });
+      const seen = found(step("56-doodle-guess-a", A, "testDoodleGuess", { FLOW_WORD: word, FLOW_EXPECT: "pick a word to draw" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      const after = await match(game);
+      results.push({
+        name: "56-doodle-round-guessed",
+        ok: Boolean(seen) && after?.state?.round === 2 && after?.state?.last?.guessedBy === seatA,
+        note: `the first phone spelled the ${word.length}-letter word from the tiles; round ${after?.state?.round}, ${after?.state?.points ?? 0} ♡; it shows “${(seen ?? "nothing").replaceAll("_", " ")}”`,
+      });
+    }
+
+    // 57. Hush with both here, over the space's one live channel.
+    {
+      const game = "hush";
+      const liveBefore = (await call("/__test/live")).published.length;
+      step("57-hush-open-b", B, "testDuoOpen", { FLOW_START: "start together", FLOW_EXPECT: "waiting for Robin|hold to begin" }, { open: duoLink(game) });
+      const here = found(step("57-hush-ready-a", A, "testHushReady", { FLOW_EXPECT: "hold to begin" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      step("57-hush-ready-b", B, "testHushReady", { FLOW_EXPECT: "hold to begin|Robin is ready" });
+      const live = (await call("/__test/live")).published.slice(liveBefore);
+      const heres = live.filter((p) => p.name === "here");
+      const channels = new Set(live.map((p) => p.channel));
+      const row = await match(game);
+      results.push({
+        name: "57-hush-both-here",
+        ok: Boolean(here) && row?.state?.phase === "play" && heres.length >= 2 && channels.size === 1,
+        note: `the first phone saw “${(here ?? "nothing").replaceAll("_", " ")}” (the second one here); ${heres.length} "here" events and ${live.length - heres.length} others, all on ${channels.size} channel (${[...channels].join(", ")}); phase ${row?.state?.phase}`,
+      });
+      const hands = row?.state?.private ?? {};
+      const lowFirst = (hands[seatA]?.[0] ?? 101) < (hands[seatB]?.[0] ?? 101) ? [A, B] : [B, A];
+      step(`57-hush-play-${lowFirst[0] === A ? "a" : "b"}`, lowFirst[0], "testHushPlay", { FLOW_EXPECT: "played so far|level|hold" });
+      step(`57-hush-play-${lowFirst[1] === A ? "a" : "b"}`, lowFirst[1], "testHushPlay", { FLOW_EXPECT: "level|hold|played so far" });
+      const after = await match(game);
+      results.push({
+        name: "57-hush-level-cleared",
+        ok: after?.state?.cleared === 1 && after?.state?.level === 2 && after?.state?.hearts === row?.state?.hearts,
+        note: `cards ${hands[seatA]?.[0]} (first phone) and ${hands[seatB]?.[0]} (second), lowest first; level ${after?.state?.level}, ${after?.state?.cleared} cleared, ${after?.state?.hearts} hearts`,
+      });
+    }
+    }
+
+    // Phase 7b: made for each other, and the two redesigns.
+    const seatSim = (seat) => (seat === seatA ? A : B);
+    const sealedBy = async (id) => (await tables()).sealed_items.find((i) => i.id === id) ?? null;
+    const collectedBoth = async (game) => (await tables()).kv.find((r) => r.key === "stickers")?.value?.filter((e) => e.game === game).length ?? 0;
+    const finishedBoth = async (game) => (await tables()).game_progress.filter((r) => r.game === game).map((r) => r.data?.finished ?? 0);
+    // Words a step typed: none may show in any table (counted before, so a word the app already
+    // holds elsewhere, a card's noun say, doesn't count).
+    const plainCount = async (words) => {
+      const text = JSON.stringify(await tables()).toLowerCase();
+      return Object.fromEntries(words.map((w) => [w, text.split(w.toLowerCase()).length - 1]));
+    };
+    const noNewPlain = (before, after) => Object.keys(before).filter((w) => after[w] > before[w]);
+
+    // 59. A bouquet made on the first phone and given; the second phone unwraps it.
+    {
+      const game = "bouquet-gift";
+      step("59-bouquet-give-a", A, "testBouquetGive", { FLOW_EXPECT: "sent ♡" }, { open: "ilov3u://open/world/play?game=bouquet" });
+      const sent = await match(game);
+      const item = await sealedBy(sent?.state?.item);
+      const seen = found(step("59-bouquet-open-b", B, "testDuoOpen", { FLOW_START: "open it", FLOW_EXPECT: "a bouquet, just for you|make one back" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      const row = await match(game);
+      const keys = Object.keys(row?.state ?? {}).sort().join(",");
+      const finished = await finishedBoth(game);
+      results.push({
+        name: "59-bouquet-made-and-opened",
+        ok: row?.status === "done" && Boolean(item) && item.author_user_id === inviter && Boolean(seen) && keys === "item,maker,openedAt,phase,receiver" && finished.length === 2 && finished.every((n) => n === 1) && (await collectedBoth(game)) === 2,
+        note: `the match points to a sealed item of the first phone's (${item ? `${item.padded_size ?? "?"} bytes` : "not found"}); its board holds only ${keys}; ${row?.status}; the second phone shows “${(seen ?? "nothing").replaceAll("_", " ")}”; finished ${finished.join(", ")}`,
+      });
+    }
+
+    // 60. A quiz round: the first phone writes one question and its answer, the second answers.
+    {
+      const game = "quizzes";
+      const words = ["which tea first thing?", "lemon balm", "earl grey"];
+      const before = await plainCount(words);
+      step("60-quiz-write-a", A, "testQuizWrite", { FLOW_QUESTION: words[0], FLOW_CHOICES: `${words[1]}|${words[2]}`, FLOW_PICK: "2", FLOW_EXPECT: "sent ♡" }, { open: duoLink(game) });
+      const seen = found(step("60-quiz-answer-b", B, "testQuizAnswer", { FLOW_ANSWER: words[2], FLOW_EXPECT: "1 of 1 matched" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      const row = await match(game);
+      const leaked = noNewPlain(before, await plainCount(words));
+      results.push({
+        name: "60-quiz-round",
+        ok: row?.status === "done" && row?.result?.score === 1 && JSON.stringify(row?.state?.matches) === "[true]" && Boolean(seen) && leaked.length === 0,
+        note: `${row?.result?.score} of ${row?.result?.total} matched (the server compared tags: ${JSON.stringify(row?.state?.matches)}); the second phone shows “${(seen ?? "nothing").replaceAll("_", " ")}”; ${leaked.length ? `in plain: ${leaked.join(", ")}` : "no question or answer in any table"}`,
+      });
+    }
+
+    // 61. Us, in pieces with a photo: the first phone sends one of the app's own pictures, 3×3; the
+    // second phone opens it and slides it back (the slides worked out here from the dealt tiles).
+    {
+      const game = "us-in-pieces";
+      const caption = "us by the sea";
+      const photo = path.join(WORK, "flow-photo.jpg");
+      quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
+      quiet("xcrun", ["simctl", "addmedia", A, photo]);
+      const before = await plainCount([caption]);
+      step("61-pieces-send-a", A, "testPiecesSend", { FLOW_CAPTION: caption, FLOW_EXPECT: "sent ♡" }, { open: duoLink(game) });
+      const sent = await match(game);
+      const tiles = sent?.state?.tiles ?? [];
+      // The labels follow the board as it moves: work them out tap by tap.
+      const labels = [];
+      const board = [...tiles];
+      for (const at of solveSlides(tiles, 3)) {
+        labels.push(`piece ${board[at] + 1}`);
+        const gap = board.indexOf(8);
+        [board[gap], board[at]] = [board[at], board[gap]];
+      }
+      const seen = found(step("61-pieces-solve-b", B, "testPiecesSolve", { FLOW_PIECES: labels.join("|"), FLOW_EXPECT: "back together in" }, { open: duoLink(game) }), "FLOW-DUO-SEES");
+      const row = await match(game);
+      const item = await sealedBy(sent?.state?.item);
+      const media = (await tables()).media_objects?.length ?? 0;
+      const leaked = noNewPlain(before, await plainCount([caption]));
+      results.push({
+        name: "61-us-in-pieces-with-a-photo",
+        ok: row?.status === "done" && row?.state?.slides === labels.length && Boolean(item) && item.author_user_id === inviter && media > 0 && Boolean(seen) && leaked.length === 0,
+        note: `dealt ${JSON.stringify(tiles)}, back in ${row?.state?.slides} slides; the photo and caption are a sealed item of the first phone's, the photo sealed media (${media} objects); the second phone shows “${(seen ?? "nothing").replaceAll("_", " ")}”; ${leaked.length ? "the caption in plain" : "no caption in any table"}`,
+      });
+    }
+
+    // 62. The secret word to the end: the second phone sets four letters for the first, which finds
+    // them on the second try.
+    {
+      const [word, first, note] = ["wisp", "wish", "for the walk home"];
+      const before = await plainCount([word, first, note]);
+      step("62-secret-word-set-b", B, "testSecretWordSet", { FLOW_WORD: word, FLOW_NOTE: note, FLOW_EXPECT: "today" }, { open: "ilov3u://open/world/play?game=secret-word" });
+      const seen = found(step("62-secret-word-guess-a", A, "testSecretWordGuess", { FLOW_GUESSES: `${first}|${word}`, FLOW_EXPECT: "2 tries|it was" }, { open: "ilov3u://open/world/play?game=secret-word" }), "FLOW-DUO-SEES");
+      const progress = (await tables()).game_progress.find((r) => r.game === "secret-word" && r.user_id === inviter)?.data ?? {};
+      const play = Object.values(progress.plays ?? {}).at(-1) ?? null;
+      const leaked = noNewPlain(before, await plainCount([word, first, note]));
+      results.push({
+        name: "62-secret-word-to-the-end",
+        ok: play?.solved === true && play?.rows?.length === 2 && play.rows[0].blooms === 3 && play.rows[0].seeds === 0 && play.rows[0].bee === 0 && Boolean(seen) && leaked.length === 0,
+        note: `the first phone's plants: ${JSON.stringify(play?.rows)}; it shows “${(seen ?? "nothing").replaceAll("_", " ")}”; ${leaked.length ? `in plain: ${leaked.join(", ")}` : "no letter of it in any table"}`,
+      });
+    }
+
+    // 63. A whisper grid match to the end: six whispers, each for one of the whisperer's pairs, and
+    // the planter plants that pair (the script reads the keys from the server's board).
+    {
+      const game = "whisper-grid";
+      const { whisperProblem } = await import("../shared/duo/whisper-grid.js");
+      step("63-whisper-start-a", A, "testDuoOpen", { FLOW_START: "start together", FLOW_EXPECT: "your pairs still to bloom|Sam whispers first" }, { open: duoLink(game) });
+      const candidates = ["moonlit", "velvet", "harbour", "lantern", "meadow", "sunbeam", "pebble", "drizzle", "hammock", "orchard", "cinnamon", "driftwood", "marmalade", "snowfall"];
+      const whispers = [];
+      for (let turn = 0; turn < 6; turn += 1) {
+        const row = await match(game);
+        const { cards, giver, bloomed } = row.state;
+        const key = row.state.private[giver].key;
+        const pair = ["1", "2", "3"].find((p) => [...key].some((mark, at) => mark === p && !bloomed[at]));
+        const at = [...key].flatMap((mark, i) => (mark === pair ? [i] : []));
+        const word = candidates.find((w) => !whispers.includes(w) && !whisperProblem(w, cards));
+        whispers.push(word);
+        const planter = giver === "a" ? "b" : "a";
+        const last = turn === 5;
+        step(`63-whisper-${turn + 1}-give-${seatSim(giver) === A ? "a" : "b"}`, seatSim(giver), "testWhisperGive", { FLOW_WORD: word, FLOW_EXPECT: "Sam is planting|Robin is planting" }, { open: duoLink(game) });
+        step(`63-whisper-${turn + 1}-plant-${seatSim(planter) === A ? "a" : "b"}`, seatSim(planter), "testWhisperPlant", { FLOW_CARDS: at.map((i) => cards[i]).join("|"), FLOW_EXPECT: last ? "all six pairs" : "your pairs still to bloom|now Sam is thinking|now Robin is thinking" }, { open: duoLink(game) });
+      }
+      const row = await match(game);
+      const text = JSON.stringify(await tables());
+      const leaked = whispers.filter((w) => text.includes(`"${w}"`));
+      const finished = await finishedBoth(game);
+      results.push({
+        name: "63-whisper-grid-to-the-end",
+        ok: row?.status === "done" && row?.result?.won === true && row?.result?.score === 6 && row?.state?.turns?.every((t) => t.bloom) && leaked.length === 0 && finished.every((n) => n === 1),
+        note: `${row?.state?.turns?.length} whispers (sealed ids), every plant bloomed; won with ${row?.result?.score} drops of dew left; ${leaked.length ? `in plain: ${leaked.join(", ")}` : "no whisper in any table"}; finished ${finished.join(", ")}`,
+      });
+    }
+
+    // Every push about a match said only "your move", and a made thing's only "something new ♡".
+    const duoPushes = (await allPushes()).slice(pushesBefore).filter((p) => !p.payload?.ilov3u?.item);
+    const madePushes = duoPushes.filter((p) => p.payload?.aps?.alert?.body === "something new ♡");
+    const turnPushes = duoPushes.filter((p) => !madePushes.includes(p));
+    const wordyOf = (list) => list.filter((p) => /four|doodle|hush|won|Robin|Sam|bouquet|quiz|tea|lemon|pieces|lilac|photo|whisper|secret|wisp/i.test(JSON.stringify(p.payload.aps)));
+    const wordy = [...turnPushes.filter((p) => p.payload?.aps?.alert?.body !== "your move"), ...wordyOf(turnPushes)];
+    results.push({ name: "58-turn-pushes-say-only-your-move", ok: turnPushes.length > 0 && wordy.length === 0, note: `${turnPushes.length} turn pushes, ${wordy.length} saying anything else` });
+    results.push({ name: "64-made-pushes-say-only-something-new", ok: madePushes.length >= 3 && wordyOf(madePushes).length === 0, note: `${madePushes.length} pushes for a made thing (a bouquet, a quiz, a photo puzzle), ${wordyOf(madePushes).length} saying anything else` });
   } else if (QC6D) {
     const seen = (lines, pattern) => lines.filter((l) => pattern.test(l)).length;
     const tables = async () => (await call("/__test/dump")).tables;
@@ -733,7 +1382,7 @@ try {
     // 51. Me → account → Help & contact: the website's /support in Safari.
     {
       const before = Date.now();
-      const output = step("51-help-contact-a", A, "testHelpContact", {}, { open: "ilov3u://open/world/me" });
+      const output = step("51-help-contact-a", A, "testHelpContact", {}, { open: "ilov3u://open/world/me/settings" });
       const lines = logSince(before);
       results.push({
         name: "51-help-contact-opens-support",
@@ -949,8 +1598,8 @@ try {
     await gifEachWay("b", "a", B, A, gifB, 2);
 
     // 39. The little drawer on both phones.
-    step("39-drawer-a", A, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me" });
-    step("39-drawer-b", B, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me" });
+    step("39-drawer-a", A, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me/settings" });
+    step("39-drawer-b", B, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me/settings" });
     {
       const { drawers = [], days = [], kv = [] } = await tables();
       const raw = kv.find((r) => r.key === "stickers")?.value ?? [];
@@ -969,8 +1618,8 @@ try {
     const [la2, lo2] = PLACES.b.map((d) => (d * Math.PI) / 180);
     const km = 2 * 6371.0088 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
     const far = [roundDistance(km).text, roundDistance(km, { miles: true }).text].join("|");
-    step("40-distance-on-a", A, "testDistanceOn", { FLOW_SHOWING: "distance shows once they turn it on too" }, { open: "ilov3u://open/world/me" });
-    step("40-distance-on-b", B, "testDistanceOn", { FLOW_SHOWING: "finding where you both are" }, { open: "ilov3u://open/world/me" });
+    step("40-distance-on-a", A, "testDistanceOn", { FLOW_SHOWING: "distance shows once they turn it on too" }, { open: "ilov3u://open/world/me/meet" });
+    step("40-distance-on-b", B, "testDistanceOn", { FLOW_SHOWING: "finding where you both are" }, { open: "ilov3u://open/world/me/meet" });
     const updatedA = line(step("40-me-updates-a", A, "testMeTabUpdates", { FLOW_SHOWING: far }), "FLOW-ME-UPDATED");
     const updatedB = line(step("40-me-updates-b", B, "testMeTabUpdates", { FLOW_SHOWING: far }), "FLOW-ME-UPDATED");
     results.push({ name: "40-me-tab-updates-without-reopening", ok: Boolean(updatedA && updatedB), note: `“${far.replace("|", "” or “")}” on A (within ${updatedA} of looking) and on B (within ${updatedB}), neither reopened after the other turned it on` });
@@ -988,13 +1637,13 @@ try {
     }
 
     // 41. Two check-ins from the Shortcut; the app shows one and deletes the older.
-    step("41-away-a", A, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me" });
+    step("41-away-a", A, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me/meet" });
     const shortcut = Date.now();
     const said = [1, 2].map((n) => line(step(`41-shortcut-a-${n}`, A, "testShortcutCheckIn"), "FLOW-SHORTCUT"));
     const saves = seen(between(shortcut, Date.now()), / PUT \/api\/items\/[0-9a-f-]{36} 200 /);
     const opened = Date.now();
-    step("41-shows-one-a", A, "testMeTabUpdates", { FLOW_SHOWING: "cloud · feeling it out" }, { open: "ilov3u://open/world/me" });
-    step("41-partner-sees-b", B, "testMeTabUpdates", { FLOW_SHOWING: "feeling it out · cloud" });
+    step("41-shows-one-a", A, "testMeTabUpdates", { FLOW_SHOWING: "social battery" }, { open: "ilov3u://open/world/me" });
+    step("41-partner-sees-b", B, "testMeTabUpdates", { FLOW_SHOWING: "social battery" });
     {
       const deletes = logSince(opened).filter((l) => / DELETE \/api\/items\/[0-9a-f-]{36} 200 /.test(l));
       results.push({
@@ -1036,7 +1685,7 @@ try {
     const WORDS = ['"feeling"', '"energy"', '"mood"', '"presentation"', '"lat"', '"lon"', '"accuracy"', '"km"'];
 
     // 32. The first phone turns distance on: iOS asks, the card waits for the partner.
-    const first = step("32-distance-on-a", A, "testDistanceOn", { FLOW_SHOWING: "distance shows once they turn it on too" }, { open: "ilov3u://open/world/me" });
+    const first = step("32-distance-on-a", A, "testDistanceOn", { FLOW_SHOWING: "distance shows once they turn it on too" }, { open: "ilov3u://open/world/me/meet" });
     const asked = line(first, "FLOW-LOCATION-ASKED");
     results.push({ name: "32-asked-while-using-only", ok: Boolean(asked?.includes("roughly how far apart")), note: asked ? `iOS asked: ${asked.slice(0, 220)}` : "iOS didn't ask" });
     {
@@ -1049,11 +1698,11 @@ try {
     // both on, the first shares too): both see how far apart. The throwaway server gives the phones no
     // live connection, so coming back to the app is what tells it; locations refresh on opening anyway.
     const shared = Date.now();
-    step("33-distance-on-b", B, "testDistanceOn", { FLOW_SHOWING: "finding where you both are" }, { open: "ilov3u://open/world/me" });
+    step("33-distance-on-b", B, "testDistanceOn", { FLOW_SHOWING: "finding where you both are" }, { open: "ilov3u://open/world/me/meet" });
     step("34-away-a", A, "testGoHome", { FLOW_SHOWING: "until we meet" });
-    const onA = line(step("34-distance-sees-a", A, "testDistanceSees", {}, { open: "ilov3u://open/world/me" }), "FLOW-DISTANCE")?.replaceAll("_", " ");
+    const onA = line(step("34-distance-sees-a", A, "testDistanceSees", {}, { open: "ilov3u://open/world/me/meet" }), "FLOW-DISTANCE")?.replaceAll("_", " ");
     step("34-away-b", B, "testGoHome", { FLOW_SHOWING: "until we meet" });
-    const onB = line(step("34-distance-sees-b", B, "testDistanceSees", {}, { open: "ilov3u://open/world/me" }), "FLOW-DISTANCE")?.replaceAll("_", " ");
+    const onB = line(step("34-distance-sees-b", B, "testDistanceSees", {}, { open: "ilov3u://open/world/me/meet" }), "FLOW-DISTANCE")?.replaceAll("_", " ");
     results.push({ name: "34-both-see-about-n", ok: Boolean(onA && onB && onA === onB && expected.includes(onA)), note: `A: ${onA ?? "nothing"}; B: ${onB ?? "nothing"} (great circle ${km.toFixed(1)} km: ${expected.join(" or ")})` });
     {
       const { locations = [], sealed_items: items = [] } = await tables();
@@ -1070,11 +1719,11 @@ try {
     // 35. A check-in each way, each in that person's own day.
     const checked = Date.now();
     step("35-check-in-a", A, "testCheckIn", { FLOW_MOOD: "Rose", FLOW_FEELING: "Happy" }, { open: "ilov3u://open/world?quick=status" });
-    step("35-away-b", B, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me" });
-    step("35-check-in-seen-b", B, "testSeesPartnerCheckIn", { FLOW_SHOWING: "they’re happy · rose" }, { open: "ilov3u://open/world/me" });
+    step("35-away-b", B, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me/meet" });
+    step("35-check-in-seen-b", B, "testSeesPartnerCheckIn", { FLOW_SHOWING: "feeling happy" }, { open: "ilov3u://open/world/me" });
     step("35-check-in-b", B, "testCheckIn", { FLOW_MOOD: "Night", FLOW_FEELING: "Content" }, { open: "ilov3u://open/world?quick=status" });
-    step("35-away-a", A, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me" });
-    step("35-check-in-seen-a", A, "testSeesPartnerCheckIn", { FLOW_SHOWING: "they’re content · night" }, { open: "ilov3u://open/world/me" });
+    step("35-away-a", A, "testGoHome", { FLOW_SHOWING: "until we meet" }, { open: "ilov3u://open/world/me/meet" });
+    step("35-check-in-seen-a", A, "testSeesPartnerCheckIn", { FLOW_SHOWING: "feeling peaceful" }, { open: "ilov3u://open/world/me" });
     {
       const lines = logSince(checked);
       const { moods, person_state: state } = await tables();
@@ -1087,9 +1736,9 @@ try {
 
     // 36. The little drawer, once a day for each.
     const drawn = Date.now();
-    const keepsake = line(step("36-drawer-a", A, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me" }), "FLOW-DRAWER-BEFORE");
-    const again = line(step("36-drawer-again-a", A, "testOpenDrawer", { FLOW_SHOWING: "opened today" }, { open: "ilov3u://open/world/me" }), "FLOW-DRAWER-BEFORE");
-    step("36-drawer-b", B, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me" });
+    const keepsake = line(step("36-drawer-a", A, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me/settings" }), "FLOW-DRAWER-BEFORE");
+    const again = line(step("36-drawer-again-a", A, "testOpenDrawer", { FLOW_SHOWING: "opened today" }, { open: "ilov3u://open/world/me/settings" }), "FLOW-DRAWER-BEFORE");
+    step("36-drawer-b", B, "testOpenDrawer", { FLOW_SHOWING: "it’s in your sticker book" }, { open: "ilov3u://open/world/me/settings" });
     {
       const opens = logSince(drawn).filter((l) => / POST \/api\/me\/drawer 200 /.test(l));
       const { drawers = [] } = await tables();
@@ -1474,7 +2123,9 @@ try {
   }
 }
 
-fs.writeFileSync(path.join(SHOTS, "results.json"), `${JSON.stringify({ at: new Date().toISOString(), phones: { A, B }, results, failed: failed?.message ?? null }, null, 2)}\n`);
+const minutes = Math.round((Date.now() - FLOW_STARTED) / 6000) / 10;
+fs.writeFileSync(path.join(SHOTS, "results.json"), `${JSON.stringify({ at: new Date().toISOString(), phones: { A, B }, still: STILL, minutes, results, failed: failed?.message ?? null }, null, 2)}\n`);
+log(`${minutes} min${STILL ? " (still mode)" : ""}`);
 for (const r of results) log(`${r.skipped ? "SKIP" : r.ok ? "ok  " : "FAIL"} ${r.name}${r.file ? `  ${r.file}` : ""}${r.note ? `  (${r.note})` : ""}${r.retried ? "  (retried once)" : ""}`);
 if (failed) {
   console.error(`[flow] ${failed.message}`);

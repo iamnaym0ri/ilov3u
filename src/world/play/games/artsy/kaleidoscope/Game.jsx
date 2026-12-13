@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { haptic } from "../../../../../lib/native.js";
 import { burst } from "../_kit/confetti.js";
 import { useCalm, useElementSize, usePageVisible, useSavedState, useToast } from "../_kit/hooks.js";
-import { countMade, rewardOnce } from "../_kit/rewards.js";
 import { canvasFile, useArtShare, useOpenGallery } from "../_kit/share.js";
 import { Sheet, Toast } from "../_kit/Sheet.jsx";
 import { BRUSHES, PALETTES, PAPERS, SIZE, SIZES, SIZE_NAMES, SLICE_CHOICES, isBlank, nearestCheckpoint, strokeColour, symmetry, tidyPoints, visibleStrokes } from "./logic.js";
@@ -18,7 +17,7 @@ import "./kaleidoscope.css";
 const START = { strokes: [], undone: [], palette: "dusk", paper: "night", n: 8, mirror: true, brush: "glow", size: 1, colour: 0, turns: false, hinted: false };
 const CHECKPOINT_EVERY = 20;
 
-export default function Kaleidoscope({ onReward }) {
+export default function Kaleidoscope({ onFinish }) {
   // Written in partner A's pauses (each stroke pushes it back), and at once when the app goes to the background.
   const [draft, setDraft] = useSavedState("kaleidoscope", START, 2000);
   const settings = { ...START, ...draft };
@@ -332,11 +331,11 @@ export default function Kaleidoscope({ onReward }) {
         open={sharing}
         onClose={() => setSharing(false)}
         make={() => paintDrawing(visibleStrokes(strokes.current), paper)}
-        onSent={() => rewardOnce(onReward, "kaleidoscope", "first")}
+        onSent={() => onFinish?.({})}
         onKept={() => {
           if (!calm) burst(confettiRef.current, { y: 0.45, power: 1.2 });
-          rewardOnce(onReward, "kaleidoscope", "first");
-          if (countMade("kaleidoscope") >= 5) rewardOnce(onReward, "kaleidoscope", "five");
+          // The server counts what's kept (the first, the fifth earn stickers).
+          onFinish?.({});
         }}
         onFresh={() => {
           fresh({ quiet: true });

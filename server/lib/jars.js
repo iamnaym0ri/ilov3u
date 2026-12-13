@@ -84,6 +84,12 @@ export async function markPulled(db, me, itemId, now = new Date()) {
 }
 
 /** The jar note an item is, if it is one: `{ ownerId }` (the author's partner). */
+/** Whether an item is a jar note (it has its jar_pulls row): push/held.js tells no writer of one. */
+export async function isJarNote(db, itemId) {
+  const [row] = await db.select({ itemId: jarPulls.itemId }).from(jarPulls).where(eq(jarPulls.itemId, itemId));
+  return Boolean(row);
+}
+
 async function jarNoteOf(db, itemId) {
   const [row] = await db
     .select({ author: sealedItems.authorUserId })

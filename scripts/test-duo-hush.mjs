@@ -199,8 +199,6 @@ test("A full game played perfectly wins at level 8", () => {
   }
   assert.deepEqual(done, { won: true, score: 8, hearts: 5 });
   assert.equal(state.phase, "over");
-  assert.match(rules.notify({ state, by: "b", to: "a", names, what: "done", done }).body, /all 8 levels/);
-  assert.equal(rules.notify({ state, by: "b", to: "a", names, what: "done", done: { won: false, score: 1, level: 2 } }).body, "1 level cleared together ♡ again?");
 });
 
 test("Stopping early: with nothing cleared it just goes away; later it scores the levels cleared", () => {
@@ -208,8 +206,6 @@ test("Stopping early: with nothing cleared it just goes away; later it scores th
   assert.deepEqual(rules.end(play(start(), "a", { type: "ready", level: 1 }).state), { ended: "abandoned" });
   assert.deepEqual(rules.end({ ...readyBoth(start()) }), { ended: "abandoned" }, "level 1 under way, nothing cleared: it won't count");
   assert.deepEqual(rules.end({ ...start(), level: 4, cleared: 3 }), { score: 3 });
-  assert.equal(rules.notify({ state: start(), by: "a", to: "b", names, what: "move" }), null);
-  assert.match(rules.notify({ state: start(), by: "a", to: "b", names, what: "start" }).body, /hush/);
 });
 
 test("Through the API: hands stay secret, ready together, plays landing at once keep the true order, a whole game", async () => {

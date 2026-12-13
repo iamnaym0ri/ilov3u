@@ -33,10 +33,18 @@ export function spaceValue(items = [], kind) {
 /** This person's own open item of `kind`, to edit (not a second one). */
 export const ownItem = (items = [], kind) => items.find((item) => item?.mine && item.kind === kind && item.state === "open") ?? null;
 
-/** The body for "together since" (a day, not in the future), or null when it isn't one. */
-export function togetherBody(since, { now = Date.now() } = {}) {
-  if (!DAY.test(String(since ?? "")) || Number.isNaN(Date.parse(`${since}T00:00:00Z`))) return null;
-  return { since, setAt: seconds(now) };
+export const STORY_MAX = 120;
+
+/**
+ * The body for "together since" (a day, not in the future), or null when it isn't one. `story`
+ * (us-profile v2's "our story": one line, up to 120) rides in the same shared, quiet item; with a
+ * story the day may be left out.
+ */
+export function togetherBody(since, { now = Date.now(), story } = {}) {
+  const line = typeof story === "string" ? story.trim().slice(0, STORY_MAX) : "";
+  const day = DAY.test(String(since ?? "")) && !Number.isNaN(Date.parse(`${since}T00:00:00Z`)) ? since : null;
+  if (!day && !line) return null;
+  return { ...(day ? { since: day } : {}), ...(line ? { story: line } : {}), setAt: seconds(now) };
 }
 
 /**

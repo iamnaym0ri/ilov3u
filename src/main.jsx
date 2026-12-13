@@ -21,7 +21,15 @@ import "./styles/in-app.css";
 import PageLoader from "./shared/PageLoader.jsx";
 import { isNativeApp, isAppShell } from "./lib/native.js";
 import { startOpening } from "./shared/opening/index.js";
+import { startScheme } from "./lib/scheme.js";
+import { startStill } from "./lib/still.js";
 import AppEntry from "./shared/opening/AppEntry.jsx";
+
+// The UI tests' still mode (lib/still.js; only when the Debug app was started for them), before
+// anything asks about motion.
+startStill();
+// Light, or the dark preview this phone chose (lib/scheme.js), before the first paint.
+startScheme();
 
 // The private world is its own chunk.
 const World = lazy(() => import("./world/World.jsx"));
@@ -29,6 +37,10 @@ const World = lazy(() => import("./world/World.jsx"));
 const NativeApp = isNativeApp() ? lazy(() => import("./shared/NativeApp.jsx")) : null;
 // Lets the app-only styles (styles/in-app.css) apply before the first paint.
 if (NativeApp) document.documentElement.classList.add("in-app");
+// The app doesn't zoom (Capacitor turns pinching off), but a double-tap still zoomed the page: on a
+// message, where a double-tap is a heart, it left the chat stuck at 1.5× (#273's two-phone run).
+// The website keeps its zoom.
+if (NativeApp) document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no");
 // The app layout (five sections), in the app and in the local ?app=1 preview (lib/native.js).
 if (isAppShell()) document.documentElement.classList.add("app-shell");
 

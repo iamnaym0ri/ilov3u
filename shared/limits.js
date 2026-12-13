@@ -5,12 +5,14 @@
 //   lockedLetters  letters this person sealed that haven't opened yet (a date still ahead)
 //   jarNotes       notes this person has in their partner's jar
 //   papers         the letter papers this person's letters use
+//   openWhen       open-when letters in the space, both of theirs (2l: free 2 per couple; plus: more)
 //   namedSignals   signals this person named (phase 5a, M5: a name, an emoji, a bundled sound); the
 //                  seven defaults don't count. Paid: unlimited, with their own art and sounds (phase 8).
 
 import { ANIMATIONS, BACKGROUNDS, COLOURS, FONTS, FRAMES } from "./shrine.js";
+import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS } from "./letters.js";
 
-export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3 });
+export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: OPEN_WHEN_FREE });
 /** Named signals per person (M5): free 3, paid unlimited. Counted, not gated, while `LIMITS_ON` is off. */
 export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, paid: Infinity });
 
@@ -48,6 +50,8 @@ export function countLimits(items = [], { now = Date.now(), limits = FREE_LIMITS
     jarNotes: mine.filter((item) => item.kind === "jar").length,
     papers: new Set(letters.map((item) => bodyOf(item).paper ?? "plain")).size,
     namedSignals: mine.filter((item) => item.kind === "signal_kind").length,
+    // Per couple: the partner's open-when letters count too (the reader's phone holds them open).
+    openWhen: items.filter((item) => alive(item) && item.kind === "letter" && bodyOf(item).kind === "open_when").length,
   };
   const over = Object.fromEntries(Object.keys(limits).map((key) => [key, (counts[key] ?? 0) > limits[key]]));
   const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
@@ -61,8 +65,11 @@ export function countLimits(items = [], { now = Date.now(), limits = FREE_LIMITS
 //   Shrine, free: names, one hero photo in 3 frames, 12 pins, one song, 3 backgrounds, the bio,
 //                 reactions and notices. Paid: every frame and background, animations, fonts and
 //                 colours, unlimited pins, a playlist, decoration packs.
-//   Chat looks, free: 4 themes and every bubble. Paid: the full theme editor, photo wallpapers,
-//                 fonts and sounds.
+//   Chat looks, free (lists/68, "a few good ones"): 4 themes, 3 bubble designs, 2 typing styles,
+//                 2 backgrounds and the default font and sound. Paid: every other theme, bubble,
+//                 typing style and background (the ported ones and the new handmade ones), the full theme
+//                 editor, photo wallpapers, fonts and sounds. LOOK_LIMITS below is the one config:
+//                 the chat's lists (src/world/chat/theme/list.js) take their `free` marks from it.
 
 export const SHRINE_LIMITS = Object.freeze({ pins: 12, songs: 1, frames: 3, backgrounds: 3 });
 const isFree = (list, key) => Boolean(list.find((item) => item.key === key)?.free);
@@ -90,25 +97,124 @@ export function countShrine(shrine, { on = LIMITS_ON, paid = false } = {}) {
   return { counts, limits: SHRINE_LIMITS, over, blocked };
 }
 
-/** Chat looks: the free themes, and the paid parts of a look. */
-export const LOOK_LIMITS = Object.freeze({ themes: Object.freeze(["lilac", "white", "cream", "dark"]), font: "default", sound: "default" });
+/**
+ * Chat looks: what the free plan has, by key (lists/68; the counts are final once the owner
+ * confirms them). "plain" (no background at all) and "quiet" (no sound) are never paid, and aren't
+ * counted among the free ones.
+ */
+export const LOOK_LIMITS = Object.freeze({
+  themes: Object.freeze(["lilac", "white", "cream", "dark"]),
+  bubbles: Object.freeze(["lilac", "paper", "cloud"]),
+  typing: Object.freeze(["hearts", "dots"]),
+  backgrounds: Object.freeze(["theme", "hearts"]),
+  font: "default",
+  sound: "default",
+});
+/** Whether a chat look's choice is in the free plan: `kind` is "themes", "bubbles", "typing", "backgrounds", "font" or "sound". */
+export function freeLook(kind, key) {
+  if ((kind === "backgrounds" && key === "plain") || (kind === "sound" && key === "none")) return true;
+  const free = LOOK_LIMITS[kind];
+  return Array.isArray(free) ? free.includes(key) : free === key;
+}
 
 /**
- * One person's chat look (`{ theme, bubble, font, sound, background, wallpaper, custom }`) against
- * the free plan: `{ over, blocked }`, `over.theme` for a theme past the free four, `over.editor`
- * for the full theme editor's own colours, `over.wallpaper` for a photo wallpaper, `over.font`,
- * `over.sound`. Bubbles are all free.
+ * One person's chat look (`{ theme, bubble, typing, font, sound, background, wallpaper, custom }`)
+ * against the free plan: `{ over, blocked }`, `over.theme` for a theme past the free four,
+ * `over.editor` for the full theme editor's own colours, `over.bubble` and `over.typing` past the
+ * free three and two, `over.background` for a paid pattern, `over.wallpaper` for a photo wallpaper,
+ * `over.font`, `over.sound`.
  */
 export function countLook(look = {}, { on = LIMITS_ON, paid = false } = {}) {
   const over = paid
-    ? { theme: false, editor: false, wallpaper: false, font: false, sound: false }
+    ? { theme: false, editor: false, bubble: false, typing: false, background: false, wallpaper: false, font: false, sound: false }
     : {
-        theme: Boolean(look.theme) && look.theme !== "custom" && !LOOK_LIMITS.themes.includes(look.theme),
+        theme: Boolean(look.theme) && look.theme !== "custom" && !freeLook("themes", look.theme),
         editor: look.theme === "custom",
+        bubble: Boolean(look.bubble) && !freeLook("bubbles", look.bubble),
+        typing: Boolean(look.typing) && !freeLook("typing", look.typing),
+        background: Boolean(look.background) && look.background !== "photo" && !freeLook("backgrounds", look.background),
         wallpaper: look.background === "photo" && Boolean(look.wallpaper),
-        font: Boolean(look.font) && look.font !== LOOK_LIMITS.font,
-        sound: Boolean(look.sound) && look.sound !== LOOK_LIMITS.sound,
+        font: Boolean(look.font) && !freeLook("font", look.font),
+        sound: Boolean(look.sound) && !freeLook("sound", look.sound),
       };
   const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
   return { over, blocked };
+}
+
+// ---------- Games (phase 7a, MIGRATION-MAP decision M3) ----------
+// Every game is free to play, in full. Paid would add piece and board skins, the extra modes below
+// and history beyond 30 days; like everything here, counted and never gated while `LIMITS_ON` is off.
+//
+//   modes    each two-player game's start option and the free choice: the bigger pond, the 4×4
+//            garden and the race are free; the little pond, the 5×5 garden and the trial are extra
+//   skins    none yet; a skin a game adds later is extra unless it's listed in `freeSkins`
+//   history  finished matches and solo bests older than 30 days
+
+export const GAME_LIMITS = Object.freeze({
+  historyDays: 30,
+  modes: Object.freeze({
+    "paper-boats": Object.freeze({ option: "pond", free: "big" }),
+    "letter-garden": Object.freeze({ option: "size", free: 4 }),
+    "one-in-common": Object.freeze({ option: "mode", free: "race" }),
+    // Phase 7b's made games: the bigger puzzle and the faster shuffles are the extras (counted, open).
+    "us-in-pieces": Object.freeze({ option: "n", free: Object.freeze([3, 4]) }),
+    "teacup-shuffle": Object.freeze({ option: "pace", free: "gentle" }),
+  }),
+  freeSkins: Object.freeze([]),
+});
+const DAY_MS = 86_400_000;
+
+/**
+ * One game against the free plan: `{ counts, over, blocked }`. `options` are a match's start options
+ * (an extra mode is `over.mode`), `skin` the one in use (`over.skin` unless free), `history` the
+ * finished matches' ISO times (`counts.pastHistory` older than 30 days, `over.history` if any).
+ * `blocked` stays empty while the switch is off: every game, mode, skin and match stays open.
+ */
+export function countGame(game, { options = {}, skin = null, history = [] } = {}, { now = Date.now(), on = LIMITS_ON, paid = false } = {}) {
+  const mode = GAME_LIMITS.modes[game];
+  const chosen = mode ? options?.[mode.option] : undefined;
+  const cutoff = now - GAME_LIMITS.historyDays * DAY_MS;
+  const counts = { pastHistory: history.filter((at) => Date.parse(at) < cutoff).length };
+  const over = paid
+    ? { mode: false, skin: false, history: false }
+    : {
+        mode: Boolean(mode) && chosen != null && ![].concat(mode.free).some((free) => String(free) === String(chosen)),
+        skin: Boolean(skin) && !GAME_LIMITS.freeSkins.includes(skin),
+        history: counts.pastHistory > 0,
+      };
+  const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
+  return { counts, over, blocked };
+}
+
+
+// ---------- a letter's paper, seal and handwriting (2l) ----------
+// Free: the two free papers, the ruby heart seal and the first three handwritings. Plus: every paper,
+// seal and handwriting. Everything is offered to everyone and marked "plus"; like the rest, nothing
+// stops a letter while `LIMITS_ON` is off.
+
+const isFreeKey = (list, key) => Boolean(list.find((entry) => entry.key === key)?.free);
+
+/**
+ * A letter draft (`{ kind, paper, seal, font }`) and the space's items against the free plan:
+ * `{ plus, over, blocked }`. `plus` lists the plus choices in it ("paper", "seal", "font"); `over`
+ * adds `openWhen` when a new open-when letter would pass the couple's free two, and `lockedLetters`
+ * when a new dated one would pass three.
+ */
+export function gateLetter(draft = {}, items = [], { on = LIMITS_ON, paid = false, now = Date.now(), isNew = true } = {}) {
+  const plus = [
+    !isFreeKey(PAPERS, draft.paper ?? "cream") && "paper",
+    !isFreeKey(SEALS, draft.seal ?? "heart") && "seal",
+    !isFreeKey(LETTER_FONTS, draft.font ?? "hand") && "font",
+  ].filter(Boolean);
+  const { counts } = countLimits(items, { now, on: false });
+  const adds = isNew ? 1 : 0;
+  const over = paid
+    ? { openWhen: false, lockedLetters: false, choices: false }
+    : {
+        openWhen: draft.kind === "open_when" && counts.openWhen + adds > FREE_LIMITS.openWhen,
+        lockedLetters: Boolean(draft.unlockAt && Date.parse(draft.unlockAt) > now) && counts.lockedLetters + adds > FREE_LIMITS.lockedLetters,
+        choices: plus.length > 0,
+      };
+  const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
+  return { plus: paid ? [] : plus, over, blocked };
 }

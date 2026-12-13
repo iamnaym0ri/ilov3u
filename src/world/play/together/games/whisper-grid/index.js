@@ -9,11 +9,11 @@ function status(duo) {
   const themName = names[other(me)] ?? "they";
   if (duo.done) {
     if (!result || result.ended) return null;
-    if (result.won) return `found them all ♡ ${result.score} ${result.score === 1 ? "petal" : "petals"} left`;
-    return `so close ♡ ${result.found} of ${result.total} blooms`;
+    if (result.won) return `all six pairs ♡ ${result.score} ${result.score === 1 ? "drop" : "drops"} of dew left`;
+    return `so close ♡ ${result.found} of ${result.total} pairs`;
   }
-  if (view.phase === "clue") return view.giver === me ? "one word, one number ♡" : `${themName}’s turn to whisper`;
-  if (view.phase === "guess") return view.giver === me ? `${themName} is guessing` : "your turn to guess ✿";
+  if (view.phase === "clue") return view.giver === me ? "one word for one pair ♡" : `${themName}’s turn to whisper`;
+  if (view.phase === "plant") return view.giver === me ? `${themName} is planting` : "your turn to plant two ♡";
   return null;
 }
 
@@ -23,20 +23,16 @@ export default {
   mode: "turns",
   order: 20,
   title: "whisper grid",
-  blurb: "one-word clues, find the blooms together",
+  blurb: "one word for two cards: grow the pairs together",
   how: [
-    "you each have a secret key: ✿ blooms for your partner to find, ✹ thorns that end the game",
-    "whisper one word and how many of your blooms it fits",
-    "a bloom keeps going; a plain card (a leaf) ends the turn",
-    "each turn uses a petal: find all 13 blooms together before the 10 fall ♡",
+    "a garden of 24 cards; you each hold a secret key: three pairs (♥ ◆ ★) and two weeds",
+    "whisper one word for one of your pairs; your partner plants two cards",
+    "the right two bloom; otherwise they hear how many were halves of your pairs, never which",
+    "each whisper takes a drop of dew, a weed one more: grow all six pairs before the 12 drops are gone ♡",
   ],
   status,
-  result: (duo) => (duo.result?.won && !duo.result.ended ? "all 13 blooms! ♡" : undefined),
-  chip: (stats) => (stats?.best != null ? `best: ${stats.best} ${stats.best === 1 ? "petal" : "petals"} ♡` : stats?.played ? `${stats.played} played ♡` : undefined),
-  // The result waits for the card that ended it to have its moment (Game.jsx calls duo.reveal),
-  // after any playback of their picks: allow for it.
-  holdsReveal: true,
-  revealWithin: 9000,
+  result: (duo) => (duo.result?.won && !duo.result.ended ? "all six pairs! ♡" : undefined),
+  chip: (stats) => (stats?.best != null ? `best: ${stats.best} ${stats.best === 1 ? "drop" : "drops"} left ♡` : stats?.played ? `${stats.played} played ♡` : undefined),
   Icon,
   load: () => import("./Game.jsx"),
   credit: "original noun list; clue check uses the ENABLE2K word list (public domain); game and art original",

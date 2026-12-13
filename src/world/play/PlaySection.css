@@ -234,11 +234,6 @@
   margin: 8px auto 0;
 }
 
-/* ---------- quizzes (until the quizzes card lands) ---------- */
-.play-quizzes-soon .app-card__body p {
-  color: var(--theme-muted);
-}
-
 /* ---------- the game library ---------- */
 .play-library {
   display: grid;

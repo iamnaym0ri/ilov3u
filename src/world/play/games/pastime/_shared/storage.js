@@ -20,13 +20,3 @@ export function save(key, value) {
     // Nothing to do: the game still plays, it just won't remember.
   }
 }
-
-/** A reward fires once per reason on this phone; the hub also keeps them idempotent. */
-export function rewardOnce(onReward, { sticker, game, reason }) {
-  const seen = load("rewards", {});
-  const key = `${game}:${reason}`;
-  if (seen[key]) return false;
-  save("rewards", { ...seen, [key]: Date.now() });
-  onReward?.({ sticker, game, reason });
-  return true;
-}

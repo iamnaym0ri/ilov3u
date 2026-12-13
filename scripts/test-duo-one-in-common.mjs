@@ -303,8 +303,6 @@ test("Time trial: the server's clock decides the time; the lower time wins; thei
   assert.equal(state.runs.a.doneAt, hers.startsAt + 900 * TRIAL_CARDS);
   assert.equal(state.runs.a.time, 900 * TRIAL_CARDS + 2 * PENALTY_MS);
   assert.deepEqual(rules.turn(state), ["b"], "now it's his turn (he hears about it)");
-  const notice = rules.notify({ state, by: "a", to: "b", names, what: "move" });
-  assert.match(notice.body, /finished the run/);
   // Partner B can't see partner A's time yet.
   const his = rules.view(state, "b", { done: false });
   assert.deepEqual(his.them, { started: true, stale: false, finished: true, step: TRIAL_CARDS });
@@ -323,9 +321,6 @@ test("Time trial: the server's clock decides the time; the lower time wins; thei
   });
   const end = rules.view(run.state, "b", { done: true });
   assert.equal(end.them.time, 22_000);
-  const body = rules.notify({ state: run.state, by: "b", to: "a", names, what: "done", done: run.done });
-  assert.match(body.title, /faster/);
-  assert.match(body.body, /22\.0 s/);
 });
 
 test("Time trial: both playing at once, partner A sees partner B's progress but not partner B's time; equal times draw", () => {
@@ -498,14 +493,6 @@ test("Time trial clock: the phone's own time for each tap, kept within the serve
   assert.equal(other.runs.b.time, 12_000 - CLAIM_SLACK_MS, "claiming 10 ms counts as the server's measure minus the slack");
   const slow = play(play(start("trial", 3), "b", { type: "begin" }, T0).state, "b", { type: "taps", taps: fast.map((t) => ({ ...t, at: 99_999 })) }, go2 + 12_000).state;
   assert.equal(slow.runs.b.time, 12_000, "never more than the server saw");
-});
-
-test("Notifications: a race invites, a trial says play whenever; no pushes mid-race", () => {
-  assert.match(rules.notify({ state: start("race"), by: "a", to: "b", names, what: "start" }).body, /race you/);
-  assert.match(rules.notify({ state: start("trial"), by: "b", to: "a", names, what: "start" }).body, /whenever/);
-  assert.equal(rules.notify({ state: racing(), by: "b", to: "a", names, what: "move" }), null);
-  const done = { winner: "b", taken: { a: 6, b: 9 }, mode: "race" };
-  assert.match(rules.notify({ state: racing(), by: "b", to: "a", names, what: "done", done }).body, /Partner B won 9–6/);
 });
 
 // ---------- through the real API ----------

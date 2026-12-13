@@ -175,10 +175,3 @@ export function stepPetals(state, dt) {
   }
   return state;
 }
-
-export function rewardsFor({ caught, bestStreak }) {
-  const earned = [];
-  if (caught >= 60) earned.push({ sticker: "st-petal", reason: "60 petals in one go" });
-  if (bestStreak >= 40) earned.push({ sticker: "st-bow", reason: "a 40-petal streak" });
-  return earned;
-}

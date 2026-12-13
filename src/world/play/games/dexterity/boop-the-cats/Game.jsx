@@ -1,7 +1,5 @@
 import GameShell from "../_kit/GameShell.jsx";
-import { withArt } from "../_kit/stickers.jsx";
 import { createEngine } from "./engine.js";
-import { rewardsFor } from "./logic.js";
 import STICKERS from "./stickers.js";
 
 const HUD = [
@@ -10,9 +8,10 @@ const HUD = [
   { name: "combo" },
 ];
 
-const rewards = (result) => withArt(rewardsFor(result), STICKERS);
+// The round's report for the server, which gives the stickers it earns (phase 7a).
+const report = (result) => ({ score: Math.round(result.score), boops: result.boops, missed: result.missed, woke: result.woke });
 
-export default function Game({ onExit, onReward }) {
+export default function Game({ onExit, onFinish }) {
   return (
     <GameShell
       id="boop-the-cats"
@@ -26,7 +25,8 @@ export default function Game({ onExit, onReward }) {
       }
       hud={HUD}
       createEngine={createEngine}
-      rewardsFor={rewards}
+      report={report}
+      stickers={STICKERS}
       overTitle={(result) => `${result.score} ${result.score === 1 ? "point" : "points"}`}
       overLine={(result) =>
         `${result.boops} ${result.boops === 1 ? "boop" : "boops"}${result.woke ? `, ${result.woke} grumpy napper${result.woke === 1 ? "" : "s"}` : ""}. ${
@@ -34,7 +34,7 @@ export default function Game({ onExit, onReward }) {
         }`
       }
       onExit={onExit}
-      onReward={onReward}
+      onFinish={onFinish}
     />
   );
 }

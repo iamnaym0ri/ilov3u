@@ -187,7 +187,11 @@ function Signals({ onPick, onClose, named = [] }) {
           ))}
           <button type="button" className="signal-tile" data-signal="add" style={{ "--i": SIGNALS.length + own.length, "--sig": "#c9b6e8" }} aria-label="Name a signal of your own" onClick={() => setNaming(true)}>
             <span className="signal-tile__face" aria-hidden="true">
-              <span className="signal-tile__emoji">＋</span>
+              <span className="signal-tile__emoji">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
             </span>
             <span className="signal-tile__word" aria-hidden="true">
               name one

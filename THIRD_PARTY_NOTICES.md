@@ -176,7 +176,6 @@ Each file keeps its notice at the top; full licence texts as noted.
 
 | What | Source | Licence | Where |
 |---|---|---|---|
-| Crane flight's flight model | floppybird by Nebez Briefkani | Apache-2.0 (full text in `floppybird-LICENSE.txt` beside it) | `src/world/play/games/dexterity/crane-flight/logic.js` |
 | Picture stitch's line solver | nonogram-solver by Thomas Rosenau | Apache-2.0 | `src/world/play/games/brain/picture-stitch/lineSolver.js` |
 | Charm drop's falling-block rules | javascript-tetris by Jake Gordon and contributors | MIT | `src/world/play/games/pastime/charm-drop/engine.js` |
 | Charm ladder's sliding rules | 2048 by Gabriele Cirulli | MIT | `src/world/play/games/pastime/charm-merge/engine.js` |

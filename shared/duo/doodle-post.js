@@ -2,15 +2,19 @@
 // stroke by stroke and guesses it from a bank of letters. Right: you both get the word's points and
 // swap. "I give up" ends the run; the score is the run's points (harder words are worth more).
 // The words, the rules and the drawings are this app's own.
+//
+// Phase 7a (ENCRYPTION.md decision 11): a doodle is a sealed `play` item (part "drawing": its
+// strokes, checked on the phone with checkDrawing and LIMITS); the "draw" move names it. The server
+// keeps the word (the app's own, from the list below), the turns, the guesses spelled from the bank's
+// tiles and the points, never a drawing.
 import { illegal, other, randomInt, shuffled } from "./kit.js";
-import { checkDrawing } from "./drawing.js";
+import { sealedPart } from "./sealed.js";
 
 /** The page is square: 1000 × 1000 units. */
 export const SIDE = 1000;
 /** One drawing's most: a full, happy doodle is ~2–8 KB; these only stop something odd. */
 export const LIMITS = { chars: 32_000, strokes: 400, points: 6_000 };
-/** Older doodles in the run keep their drawings while they fit in this much (then just the word). */
-const KEEP_CHARS = 56_000;
+/** The finished doodles a run keeps (each one's sealed drawing by id). */
 const KEEP_ROUNDS = 40;
 const TRIES_KEPT = 24;
 const LONGEST_DRAW_MS = 60 * 60_000;
@@ -94,18 +98,8 @@ function fromBank(guess, bank) {
   return true;
 }
 
-/** Keeps the finished doodles of a run within KEEP_CHARS: the oldest give up their drawings first. */
-function keep(rounds) {
-  const out = rounds.slice(-KEEP_ROUNDS).map((round) => ({ ...round }));
-  let total = out.reduce((sum, round) => sum + (round.drawing ? JSON.stringify(round.drawing).length : 0), 0);
-  for (const round of out) {
-    if (total <= KEEP_CHARS) break;
-    if (!round.drawing) continue;
-    total -= JSON.stringify(round.drawing).length;
-    round.drawing = null;
-  }
-  return out;
-}
+/** Keeps the run's last finished doodles (their drawings are sealed items, named by id). */
+const keep = (rounds) => rounds.slice(-KEEP_ROUNDS).map((round) => ({ ...round }));
 
 const guesserOf = (state) => other(state.drawer);
 const tierOf = (id) => TIERS.find((tier) => tier.id === id) ?? TIERS[0];
@@ -146,7 +140,7 @@ function step(state, { seat, move, rng }) {
   if (type === "draw") {
     if (state.phase === "pick") illegal("pick a word first ♡");
     if (state.phase !== "draw") illegal("this doodle is already posted ♡");
-    const drawing = checkDrawing(move.strokes, { height: SIDE, limits: LIMITS });
+    const drawing = sealedPart(move.item, "your doodle");
     const ms = Number.isFinite(move.ms) ? Math.round(Math.min(LONGEST_DRAW_MS, Math.max(0, move.ms))) : 0;
     const { bank, ...secret } = state.secret;
     // The doodle is posted: now the guesser gets the blanks and the letters.
@@ -226,6 +220,7 @@ export default {
       secret: { choices: deal(rng, []), word: null, used: [] },
     };
   },
+  sealed: (move) => (move?.type === "draw" && move.item ? [move.item] : []),
   turn: (state) => (state.phase === "guess" ? guesserOf(state) : state.phase === "over" ? null : state.drawer),
   // The next run starts with whoever didn't draw last (a give-up hands the pencil over; a run
   // stopped while picking starts with the one who was about to draw). The engine passes it as `first`.
@@ -252,28 +247,4 @@ export default {
   },
   // Stopped from the ⋯ menu: a run with points still counts; an empty one neither counts nor breaks a streak.
   end: (state) => ({ score: state.points, won: state.points > 0 ? true : null, rounds: state.round - 1 }),
-  // The engine sends whatever this returns (undefined: only its own "your turn" when the turn passes
-  // to them). Never the word before the end.
-  notify({ state, by, to, names, what, done }) {
-    const from = names[by] ?? "they";
-    if (what === "start") {
-      return {
-        title: `${from} wants to play doodle post ♡`,
-        body: to === state.drawer ? "you draw first: pick a word ✎" : `${from} draws first, a doodle is on its way ✎`,
-      };
-    }
-    if (what === "done") {
-      if (done?.ended !== "passed") return undefined;
-      const run = state.points ? ` · ${state.points} point${state.points === 1 ? "" : "s"} together` : "";
-      return { title: "doodle post", body: `${from} couldn’t guess it this time, it was “${done.word}” ♡${run}` };
-    }
-    // Picking a word or asking for new ones stays quiet: the posted doodle is the news (one push, not two).
-    if (by === state.drawer && state.phase !== "guess") return null;
-    // Just posted (not a wrong guess, not a new round): the one push that matters.
-    if (state.phase === "guess" && by === state.drawer && to === guesserOf(state) && state.triesCount === 0) {
-      const tier = tierOf(state.tier);
-      return { title: `${from} sent you a doodle ✉︎`, body: `${tier.a} one (${tier.points} ♡), can you guess it?` };
-    }
-    return undefined;
-  },
 };

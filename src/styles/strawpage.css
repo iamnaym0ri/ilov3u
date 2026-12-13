@@ -279,9 +279,10 @@
 :root .birthday-stamps > span {
   font: 10px var(--font-pixel);
   padding: 7px 10px;
-  background: #f7e4ef;
-  border: 1px dashed #c384a4;
-  color: #975f7c;
+  /* #259 U3: a stamp is a real object: the ruby material */
+  background: var(--mat-ruby);
+  border: 1px dashed var(--mat-ruby-line);
+  color: var(--mat-ruby-ink);
   rotate: -3deg;
   box-shadow: 2px 2px 0 var(--surface);
 }

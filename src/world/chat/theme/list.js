@@ -1,22 +1,35 @@
 // The chat's look: whole-chat themes, bubble designs, backgrounds, fonts and sounds, each person's
 // own (their sealed `look` item, src/lib/chatLook.js; phase 5b). Plain data and functions only, so
 // tests can read it (scripts/test-chat-themes.mjs); ./index.js adds the stylesheets. `free` marks
-// what the free plan has (shared/limits.js LOOK_LIMITS counts the rest; nothing is stopped).
+// what the free plan has, taken from the one config (shared/limits.js LOOK_LIMITS, lists/68); the
+// limits module counts the rest, and nothing is stopped while LIMITS_ON is off. `fresh` marks the
+// handmade looks ilov3u added (lists/68): seven themes, six bubbles, three typing styles.
 import { WALLPAPERS, wallpaperUrl } from "../wallpapers.js";
+import { freeLook } from "../../../../shared/limits.js";
+
+/** Each item's `free`, from LOOK_LIMITS. */
+const priced = (kind, list) => Object.freeze(list.map((item) => Object.freeze({ ...item, free: freeLook(kind, item.key) })));
 
 /** Whole-chat themes: [key, name, what it's like, three colours for its chip]. The first one's key stays
  *  "lilac" (people's saved looks name it), though since setup 2j it is the pink v3 palette. */
-export const THEMES = [
-  { key: "lilac", label: "pink", note: "the original", swatch: ["#fdf3f8", "#f4bedf", "#ffffff"], free: true },
-  { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#943569", "#f1f0f4"], free: true },
-  { key: "cream", label: "cream", note: "warm paper", swatch: ["#faf3e6", "#ecd5b5", "#95583a"], free: true },
-  { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#863c65", "#2e2027"], free: true },
+export const THEMES = priced("themes", [
+  { key: "lilac", label: "pink", note: "the original", swatch: ["#fdf3f8", "#f4bedf", "#ffffff"] },
+  { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#6e46a0", "#f1f0f4"] },
+  { key: "cream", label: "cream", note: "warm paper", swatch: ["#faf3e6", "#ecd5b5", "#95583a"] },
+  { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#6a478c", "#27222f"] },
   { key: "love", label: "love", note: "all heart", swatch: ["#fff0f4", "#c42a60", "#ffd9e5"] },
   { key: "sky", label: "cloudy sky", note: "soft blue", swatch: ["#eef4fd", "#376aae", "#ffffff"] },
-];
+  { key: "gingham", label: "picnic gingham", note: "a soft red check", swatch: ["#fff6f6", "#b3283f", "#ffffff"], fresh: true },
+  { key: "letter", label: "letter paper", note: "ruled lines, blue ink", swatch: ["#f9f7f1", "#2f5a8f", "#fffdf8"], fresh: true },
+  { key: "crochet", label: "crochet blanket", note: "rose wool & little dots", swatch: ["#fbf5ec", "#a8456a", "#fffaf3"], fresh: true },
+  { key: "linen", label: "linen & thread", note: "oat weave, terracotta", swatch: ["#f4efe6", "#a24f34", "#fbf8f2"], fresh: true },
+  { key: "pressed", label: "pressed flowers", note: "petals in a book", swatch: ["#faf6f1", "#8c3f5e", "#fffcf8"], fresh: true },
+  { key: "denim", label: "denim & stitches", note: "soft blue, orange thread", swatch: ["#edf1f7", "#2e4a78", "#ffffff"], fresh: true },
+  { key: "quilt", label: "night quilt", note: "stitched stars, for late", swatch: ["#171e2c", "#f1b4c9", "#252d40"], fresh: true },
+]);
 
 /** Bubble designs: each person's own (their messages look this way on both phones). */
-export const BUBBLES = [
+export const BUBBLES = priced("bubbles", [
   { key: "lilac", label: "soft & round" },
   { key: "paper", label: "paper notes" },
   { key: "pixel", label: "pixel retro" },
@@ -26,15 +39,21 @@ export const BUBBLES = [
   { key: "fairy", label: "fairy dust" },
   { key: "gothic", label: "dark & gothic" },
   { key: "lovey", label: "lovey-dovey" },
-  { key: "cloud", label: "fluffy cloud", fresh: true },
-  { key: "stamp", label: "love stamp", fresh: true },
-  { key: "ribbon", label: "ribbon bow", fresh: true },
-  { key: "melody", label: "melody", fresh: true },
-  { key: "jelly", label: "glossy jelly", fresh: true },
-];
+  { key: "cloud", label: "fluffy cloud" },
+  { key: "stamp", label: "love stamp" },
+  { key: "ribbon", label: "ribbon bow" },
+  { key: "melody", label: "melody" },
+  { key: "jelly", label: "glossy jelly" },
+  { key: "stitched", label: "stitched felt", fresh: true },
+  { key: "crochet", label: "crochet trim", fresh: true },
+  { key: "airmail", label: "airmail", fresh: true },
+  { key: "lace", label: "lace doily", fresh: true },
+  { key: "buttons", label: "sewn buttons", fresh: true },
+  { key: "gingham", label: "gingham", fresh: true },
+]);
 
 /** Backgrounds. "theme" follows whichever theme is on. */
-export const BACKGROUNDS = [
+export const BACKGROUNDS = priced("backgrounds", [
   { key: "theme", label: "the theme's own" },
   { key: "plain", label: "plain" },
   { key: "petals", label: "pink petals" },
@@ -43,36 +62,39 @@ export const BACKGROUNDS = [
   { key: "notebook", label: "notebook" },
   { key: "night", label: "night sky" },
   ...Object.entries(WALLPAPERS).map(([key, wallpaper]) => ({ key, label: wallpaper.label, wallpaper: true })),
-];
+]);
 
-export const TYPING = [
+export const TYPING = priced("typing", [
   { key: "hearts", label: "hearts" },
   { key: "pencil", label: "pencil scribble" },
   { key: "dots", label: "classic dots" },
-  { key: "bunny", label: "bunny hop", fresh: true },
-  { key: "paws", label: "kitty paws", fresh: true },
-  { key: "notes", label: "humming", fresh: true },
-  { key: "stars", label: "twinkle stars", fresh: true },
-  { key: "boba", label: "bubble tea", fresh: true },
-];
+  { key: "bunny", label: "bunny hop" },
+  { key: "paws", label: "kitty paws" },
+  { key: "notes", label: "humming" },
+  { key: "stars", label: "twinkle stars" },
+  { key: "boba", label: "bubble tea" },
+  { key: "yarn", label: "ball of yarn", fresh: true },
+  { key: "envelope", label: "a little letter", fresh: true },
+  { key: "stitch", label: "running stitch", fresh: true },
+]);
 
 /** Fonts for the messages (each ships with the app: src/styles/fonts.css, japanese-fonts.css). */
-export const CHAT_FONTS = [
-  { key: "default", label: "classic", free: true },
+export const CHAT_FONTS = priced("font", [
+  { key: "default", label: "classic" },
   { key: "rounded", label: "rounded" },
   { key: "handwritten", label: "handwritten" },
   { key: "pixel", label: "pixel" },
-];
+]);
 
 /** The little sound a message from them makes while the chat is open (drawn by ./sounds.js). */
-export const SOUNDS = [
-  { key: "default", label: "soft pop", free: true },
+export const SOUNDS = priced("sound", [
+  { key: "default", label: "soft pop" },
   { key: "chime", label: "chime" },
   { key: "bubble", label: "bubble" },
   { key: "kiss", label: "kiss" },
   { key: "bell", label: "little bell" },
   { key: "none", label: "quiet" },
-];
+]);
 
 /** A theme of their own colours (the paid theme editor): the chat's paper, their bubbles and the other's. */
 export const CUSTOM_DEFAULTS = { paper: "#fdf3f8", mine: "#fce3ee", theirs: "#ffffff" };

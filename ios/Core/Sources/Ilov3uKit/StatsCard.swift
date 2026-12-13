@@ -42,7 +42,8 @@ public struct StatsCard: Decodable, Equatable {
     /// Days in a row both sent something, ending today or yesterday; and whether today counts yet.
     public var streak: Int
     public var streakToday: Bool
-    /// Games and wins: none until phase 7.
+    /// Games and wins: zero from the core (matches aren't items; the app counts them from the
+    /// finished matches' outcomes, phase 7a). Not shown on the widget.
     public var games: Games
 
     /// This phone's day for `date` in `zone`, as the core counts days.

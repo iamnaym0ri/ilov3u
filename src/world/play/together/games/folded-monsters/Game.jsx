@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { INKS, joinMarks } from "../../../../../../shared/duo/drawing.js";
-import { LIMITS, NAME_MAX, PANEL, PARTS, STRIP } from "../../../../../../shared/duo/folded-monsters.js";
+import { INKS, checkDrawing, joinMarks } from "../../../../../../shared/duo/drawing.js";
+import { LIMITS, NAME_MAX, PANEL, PARTS, STRIP, cleanName, foldStrip } from "../../../../../../shared/duo/folded-monsters.js";
+import { sealPart } from "../../../../../lib/gameSeal.js";
+import { strokesOf as openedStrokes, textOf, useSealedParts } from "../../sealedParts.js";
 import { api } from "../../../../../lib/api.js";
 import { Mark } from "../../DuoStage.jsx";
 import { haptic } from "../../../../../lib/native.js";
 import Sketch, { paintThumb } from "../_draw/Sketch.jsx";
 import Studio from "../_draw/Studio.jsx";
 import { dropDraft } from "../_draw/draft.js";
+import { sealDrawing } from "../_draw/sealed.js";
 import { reducedMotion } from "../_draw/ink.js";
 import "./fold.css";
 
@@ -23,7 +26,32 @@ const FOLD_AT = ((PANEL - STRIP) / PANEL) * 100;
 const UNFOLD_MS = 2600;
 const SETTLED_MS = 3600;
 
-export default function Game({ duo }) {
+// ---------- sealed parts (phase 7a; ENCRYPTION.md decision 11) ----------
+// Each part, the strip past each fold and each name is a sealed `play` item; the board holds their
+// ids (together/sealedParts.js opens them), shown as before.
+
+/** A board (or a finished match's view and result) with its sealed ids opened: strokes and names. */
+function useOpenedView(view, result) {
+  const body = useSealedParts([view?.strip, ...(view?.parts ?? []), view?.myName, ...Object.values(view?.names ?? {}), ...Object.values(result?.names ?? {})]);
+  const strokesOf = (id) => openedStrokes(body(id));
+  const nameOf = (id) => cleanName(textOf(body(id)) ?? "") || "…";
+  const openNames = (given) => (given ? Object.fromEntries(Object.entries(given).map(([seat, id]) => [seat, id ? nameOf(id) : id])) : given);
+  if (!view) return { view, result };
+  return {
+    view: {
+      ...view,
+      strip: view.strip ? (strokesOf(view.strip) ?? []) : view.strip,
+      parts: view.parts ? view.parts.map((id) => strokesOf(id) ?? []) : view.parts,
+      myName: view.myName ? nameOf(view.myName) : view.myName,
+      names: openNames(view.names),
+    },
+    result: result ? { ...result, names: openNames(result.names) } : result,
+  };
+}
+
+export default function Game({ duo: sealed }) {
+  const opened = useOpenedView(sealed.view, sealed.result);
+  const duo = { ...sealed, view: opened.view, result: opened.result };
   const { view, me, match, done } = duo;
   const [book, setBook] = useState(false);
   const said = useAnnouncements(duo);
@@ -121,7 +149,16 @@ function DrawPart({ duo }) {
   const marks = useMemo(() => (strip ? joinMarks(strip, STRIP) : []), [strip]);
   const last = part === PARTS.length - 1;
   const onSend = async (strokes) => {
-    const next = await duo.move({ type: "draw", part, strokes });
+    // Checked here (the server can't see it); the part and the strip past its fold go sealed.
+    try {
+      checkDrawing(strokes, { height: PANEL, limits: LIMITS });
+    } catch {
+      return false;
+    }
+    const item = await sealDrawing("folded-monsters", strokes).catch(() => null);
+    const strip = last ? null : await sealDrawing("folded-monsters", foldStrip(strokes), { part: "strip" }).catch(() => null);
+    if (!item || (!last && !strip)) return false;
+    const next = await duo.move({ type: "draw", part, item, ...(strip ? { strip } : {}) });
     if (next) haptic(last ? "success" : "medium");
     return Boolean(next);
   };
@@ -296,10 +333,12 @@ function Reveal({ duo, onBook }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    const value = name.trim();
+    const value = cleanName(name);
     if (!value || pending) return;
     document.activeElement?.blur?.();
-    const next = await duo.move({ type: "name", name: value });
+    const item = await sealPart("folded-monsters", "name", { text: value }).catch(() => null);
+    if (!item) return;
+    const next = await duo.move({ type: "name", item });
     if (next) {
       haptic("success");
       setEditing(false);
@@ -475,19 +514,9 @@ function Book({ duo, onClose }) {
         <p className="fold__book-note">no monsters yet ♡ your first one goes on this page</p>
       ) : (
         <ul className="fold__book-grid">
-          {monsters.map((match, index) => {
-            const given = match.view.names ?? match.result?.names ?? {};
-            const title = given[me] || given[duo.them] || "no name yet";
-            return (
-              <li key={match.id} style={{ "--i": Math.min(index, 12) }}>
-                <button type="button" className="fold__book-card" onClick={() => setOpen(match.id)}>
-                  <MonsterThumb parts={match.view.parts} />
-                  <strong>{title}</strong>
-                  <span>{match.finishedAt ? day.format(new Date(match.finishedAt)) : ""}</span>
-                </button>
-              </li>
-            );
-          })}
+          {monsters.map((match, index) => (
+            <BookCard key={match.id} match={match} index={index} me={me} them={duo.them} onOpen={() => setOpen(match.id)} />
+          ))}
         </ul>
       )}
       {shown && <BookPage match={shown} me={me} them={duo.them} names={names} onClose={() => setOpen(null)} />}
@@ -495,7 +524,24 @@ function Book({ duo, onClose }) {
   );
 }
 
-function BookPage({ match, me, them, names, onClose }) {
+function BookCard({ match: sealed, index, me, them, onOpen }) {
+  const opened = useOpenedView(sealed.view, sealed.result);
+  const given = opened.view.names ?? opened.result?.names ?? {};
+  const title = given[me] || given[them] || "no name yet";
+  return (
+    <li style={{ "--i": Math.min(index, 12) }}>
+      <button type="button" className="fold__book-card" onClick={onOpen}>
+        <MonsterThumb parts={opened.view.parts} />
+        <strong>{title}</strong>
+        <span>{sealed.finishedAt ? day.format(new Date(sealed.finishedAt)) : ""}</span>
+      </button>
+    </li>
+  );
+}
+
+function BookPage({ match: sealed, me, them, names, onClose }) {
+  const opened = useOpenedView(sealed.view, sealed.result);
+  const match = { ...sealed, view: opened.view, result: opened.result };
   const [playKey, setPlayKey] = useState(0);
   const [play, setPlay] = useState(() => !reducedMotion());
   const given = match.view.names ?? match.result?.names ?? {};

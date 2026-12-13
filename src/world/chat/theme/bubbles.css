@@ -103,13 +103,17 @@
   background-image: linear-gradient(135deg, #ffc8e1, #dcc6ff);
 }
 :is(.chat, .chat-preview) .msg[data-design="kawaii"][data-last] .bubble::after {
-  content: "✦";
+  content: "";
   position: absolute;
   right: -8px;
   top: -9px;
-  font-size: 15px;
+  width: 15px;
+  height: 15px;
   color: #ff8fc3;
-  text-shadow: 0 0 6px #fff;
+  background: currentColor;
+  -webkit-mask: var(--orn-sparkle) center / contain no-repeat;
+  mask: var(--orn-sparkle) center / contain no-repeat;
+  filter: drop-shadow(0 0 3px #fff);
   pointer-events: none;
   animation: bubble-twinkle 2.6s ease-in-out infinite;
 }
@@ -151,7 +155,15 @@
   transform: rotate(12deg);
 }
 :is(.chat, .chat-preview) .msg[data-design="cat"][data-last] .msg__status::before {
-  content: "🐾 ";
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: -1px;
+  background: currentColor;
+  -webkit-mask: var(--orn-paw) center / contain no-repeat;
+  mask: var(--orn-paw) center / contain no-repeat;
 }
 
 /* ---------- flowers: a dotted petal edge and a small bloom in the corner ---------- */
@@ -163,14 +175,17 @@
   outline-offset: 2px;
 }
 :is(.chat, .chat-preview) .msg[data-design="flowers"][data-last] .bubble::after {
-  content: "✿";
+  content: "";
   position: absolute;
   right: -7px;
   bottom: -9px;
-  font-size: 17px;
-  line-height: 1;
+  width: 17px;
+  height: 17px;
   color: #ee8fb4;
-  text-shadow: 1px 1px 0 #ffffffaa;
+  background: currentColor;
+  -webkit-mask: var(--orn-flower) center / contain no-repeat;
+  mask: var(--orn-flower) center / contain no-repeat;
+  filter: drop-shadow(1px 1px 0 #ffffffaa);
   pointer-events: none;
 }
 :is(.chat, .chat-preview) .msg[data-design="flowers"][data-mine][data-last] .bubble::after {
@@ -195,13 +210,16 @@
   background-image: linear-gradient(120deg, #e6d8ff, #ffe2f3 48%, #dcf3ff);
 }
 :is(.chat, .chat-preview) .msg[data-design="fairy"][data-last] .bubble::after {
-  content: "⋆ ˚ ✧";
+  content: "";
   position: absolute;
   right: 8px;
   top: -12px;
-  font-size: 11px;
-  letter-spacing: 2px;
+  width: 34px;
+  height: 12px;
   color: #b796f2;
+  background: currentColor;
+  -webkit-mask: var(--orn-fairy) center / contain no-repeat;
+  mask: var(--orn-fairy) center / contain no-repeat;
   pointer-events: none;
   animation: bubble-drift 4s ease-in-out infinite;
 }
@@ -224,12 +242,16 @@
   border-color: #9c4b74;
 }
 :is(.chat, .chat-preview) .msg[data-design="gothic"][data-last] .bubble::after {
-  content: "❦";
+  content: "";
   position: absolute;
   right: -6px;
   bottom: -10px;
-  font-size: 15px;
+  width: 16px;
+  height: 16px;
   color: #c48aa8;
+  background: currentColor;
+  -webkit-mask: var(--orn-fleuron) center / contain no-repeat;
+  mask: var(--orn-fleuron) center / contain no-repeat;
   pointer-events: none;
 }
 
@@ -245,13 +267,16 @@
   background-image: linear-gradient(135deg, #cc3169, #ad1c53);
 }
 :is(.chat, .chat-preview) .msg[data-design="lovey"][data-last] .bubble::after {
-  content: "♥";
+  content: "";
   position: absolute;
   left: -6px;
   bottom: -7px;
-  font-size: 15px;
-  line-height: 1;
+  width: 15px;
+  height: 15px;
   color: #ffb5cf;
+  background: currentColor;
+  -webkit-mask: var(--orn-heart) center / contain no-repeat;
+  mask: var(--orn-heart) center / contain no-repeat;
   pointer-events: none;
 }
 :is(.chat, .chat-preview) .msg[data-design="lovey"][data-mine][data-last] .bubble::after {
@@ -326,20 +351,17 @@
   box-shadow: 0 0 0 3px var(--chat-mine), 0 2px 6px 2px #2a173a29;
 }
 :is(.chat, .chat-preview) .msg[data-design="stamp"][data-first] .bubble::after {
-  content: "♥";
+  content: "";
   position: absolute;
   top: -11px;
   right: -9px;
-  display: grid;
-  place-items: center;
   width: 26px;
   height: 26px;
+  box-sizing: border-box;
   border: 1.5px solid #c84a7a;
   border-radius: 50%;
-  background: #fffaf3e6;
-  color: #c84a7a;
-  font-size: 12px;
-  line-height: 1;
+  /* the postmark's heart is drawn (#268 fix 6) */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c84a7a' d='M12 21.2s-8.6-5.3-8.6-11.3A4.6 4.6 0 0 1 12 7.2a4.6 4.6 0 0 1 8.6 2.7c0 6-8.6 11.3-8.6 11.3Z'/%3E%3C/svg%3E") center / 12px 12px no-repeat, #fffaf3e6;
   transform: rotate(-14deg);
   pointer-events: none;
 }
@@ -394,13 +416,16 @@
   background-image: linear-gradient(135deg, #0f7e77, #0b6c66);
 }
 :is(.chat, .chat-preview) .msg[data-design="melody"][data-last] .bubble::after {
-  content: "♪ ♫";
+  content: "";
   position: absolute;
   top: -13px;
   right: 6px;
-  font-size: 13px;
-  letter-spacing: 3px;
+  width: 28px;
+  height: 15px;
   color: #ff6fae;
+  background: currentColor;
+  -webkit-mask: var(--orn-notes) center / contain no-repeat;
+  mask: var(--orn-notes) center / contain no-repeat;
   pointer-events: none;
   animation: bubble-drift 3.2s ease-in-out infinite;
 }
@@ -463,4 +488,132 @@
   .msg[data-design] .bubble::after {
     animation: none !important;
   }
+}
+
+/* ---------- The handmade bubbles (lists/68, paid): six new designs, refined, never gaudy ---------- */
+
+/* stitched felt: the theme's colours, a running stitch just inside the edge */
+.msg[data-design="stitched"] {
+  --chat-radius: 18px;
+}
+:is(.chat, .chat-preview) .msg[data-design="stitched"] .bubble {
+  padding: 11px 16px;
+  outline: 1.5px dashed color-mix(in srgb, var(--chat-theirs-ink) 34%, transparent);
+  outline-offset: -5px;
+  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--chat-ink) 22%, transparent);
+}
+:is(.chat, .chat-preview) .msg[data-design="stitched"][data-mine] .bubble {
+  outline-color: color-mix(in srgb, var(--chat-mine-ink) 48%, transparent);
+}
+
+/* crochet trim: soft wool colours and a scalloped trim under each run's last bubble */
+.msg[data-design="crochet"] {
+  --chat-mine: #fbe1e8;
+  --chat-mine-ink: #5a1f36;
+  --chat-theirs: #fffaf2;
+  --chat-theirs-ink: #4a2a21;
+  --chat-radius: 16px;
+  --trim: #e9d4bb;
+}
+.msg[data-design="crochet"][data-mine] {
+  --trim: #f1b2c5;
+}
+:is(.chat, .chat-preview) .msg[data-design="crochet"] .bubble {
+  border: 1.5px solid var(--trim);
+  box-shadow: 0 2px 6px -3px #7a4b3833;
+}
+:is(.chat, .chat-preview) .msg[data-design="crochet"][data-last] .bubble {
+  margin-bottom: 6px;
+}
+:is(.chat, .chat-preview) .msg[data-design="crochet"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -7px;
+  height: 6px;
+  background: radial-gradient(circle at 5px 0, var(--trim) 0 3.4px, #ffffff00 3.9px) 0 0 / 10px 6px repeat-x;
+  pointer-events: none;
+}
+
+/* airmail: letter paper inside a red-and-blue striped airmail edge */
+.msg[data-design="airmail"] {
+  --chat-mine: #eef3fb;
+  --chat-mine-ink: #1f2f4a;
+  --chat-theirs: #fffdf7;
+  --chat-theirs-ink: #1f2f4a;
+  --chat-radius: 8px;
+  --airmail: repeating-linear-gradient(135deg, #d6455a 0 7px, #fffdf7 7px 11px, #3a68ad 11px 18px, #fffdf7 18px 22px);
+}
+:is(.chat, .chat-preview) .msg[data-design="airmail"] .bubble {
+  padding: 8px 13px;
+  border: 3.5px solid #ffffff00;
+  background: linear-gradient(var(--chat-theirs), var(--chat-theirs)) padding-box, var(--airmail) border-box;
+  box-shadow: 0 2px 6px -3px #1f2f4a40;
+}
+:is(.chat, .chat-preview) .msg[data-design="airmail"][data-mine] .bubble {
+  background: linear-gradient(var(--chat-mine), var(--chat-mine)) padding-box, var(--airmail) border-box;
+}
+
+/* lace doily: white and blush, a dotted lace edge around a soft white ring */
+.msg[data-design="lace"] {
+  --chat-mine: #fff1f5;
+  --chat-mine-ink: #5a1f36;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #43262f;
+  --chat-radius: 20px;
+  --lace: #e5d0d7;
+}
+.msg[data-design="lace"][data-mine] {
+  --lace: #f0b4c6;
+}
+:is(.chat, .chat-preview) .msg[data-design="lace"] .bubble {
+  outline: 2.5px dotted var(--lace);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff, 0 3px 9px -3px #8c3f5e33;
+}
+
+/* sewn buttons: the theme's colours, round, and a little button sewn on the corner of each run's
+   first bubble */
+.msg[data-design="buttons"] {
+  --chat-radius: 20px;
+}
+:is(.chat, .chat-preview) .msg[data-design="buttons"] .bubble {
+  box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--chat-ink) 20%, transparent);
+}
+:is(.chat, .chat-preview) .msg[data-design="buttons"][data-first] .bubble {
+  margin-top: 6px;
+}
+:is(.chat, .chat-preview) .msg[data-design="buttons"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  /* on the bubble's corner, never over the words (#268 fix 5) */
+  top: -8px;
+  right: -6px;
+  width: 17px;
+  height: 17px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='8' fill='%23f8c6d4' stroke='%23d47c98' stroke-width='1'/%3E%3Ccircle cx='9' cy='9' r='5.6' fill='none' stroke='%23e79ab2' stroke-width='.8'/%3E%3Cpath d='M6.8 6.8l4.4 4.4M11.2 6.8l-4.4 4.4' stroke='%23ffffff' stroke-width='1.1' stroke-linecap='round'/%3E%3Cg fill='%23b65a78'%3E%3Ccircle cx='6.8' cy='6.8' r='1.05'/%3E%3Ccircle cx='11.2' cy='6.8' r='1.05'/%3E%3Ccircle cx='6.8' cy='11.2' r='1.05'/%3E%3Ccircle cx='11.2' cy='11.2' r='1.05'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-10deg);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="buttons"][data-mine][data-first] .bubble::before {
+  right: auto;
+  left: -6px;
+  transform: rotate(12deg);
+}
+
+/* gingham: a picnic check in blush, with a soft seam */
+.msg[data-design="gingham"] {
+  --chat-mine: #fde8eb;
+  --chat-mine-ink: #561b2a;
+  --chat-theirs: #fffafa;
+  --chat-theirs-ink: #4f1d25;
+  --chat-radius: 14px;
+}
+:is(.chat, .chat-preview) .msg[data-design="gingham"] .bubble {
+  background-image: repeating-linear-gradient(0deg, #f6c4cc38 0 8px, #ffffff00 8px 16px), repeating-linear-gradient(90deg, #f6c4cc38 0 8px, #ffffff00 8px 16px);
+  border: 1.5px solid #efb6c0;
+}
+:is(.chat, .chat-preview) .msg[data-design="gingham"] .bubble--voice {
+  background-image: none;
 }

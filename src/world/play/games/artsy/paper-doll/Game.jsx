@@ -3,7 +3,6 @@ import { useGesture } from "@use-gesture/react";
 import { haptic } from "../../../../../lib/native.js";
 import { burst } from "../_kit/confetti.js";
 import { useCalm, useSavedState, useToast } from "../_kit/hooks.js";
-import { rewardOnce } from "../_kit/rewards.js";
 import { canvasFile, drawSvg, useArtShare, useOpenGallery } from "../_kit/share.js";
 import { newId } from "../_kit/store.js";
 import { Sheet, Toast } from "../_kit/Sheet.jsx";
@@ -14,6 +13,7 @@ import { BACKDROPS, Backdrop, DRAWERS, EYE_COLOURS, EYE_STYLES, HAIR, HAIR_COLOU
 import { DEFAULT_LOOK, addLook, inSet, isWearing, lookName, pushHistory, removeLook, surprise, takeOff, tidyLook, wear, wearSet } from "./logic.js";
 import "../_kit/kit.css";
 import "./paper-doll.css";
+import { useGive } from "../../../together/games/_made/useGive.js";
 
 // The paper doll: a chibi doll, a big wardrobe in drawers, themed sets, her look (hair, eyes, face)
 // and the scene behind her. Tap or drag a piece onto her, drag one off to take it off, undo and redo
@@ -31,7 +31,7 @@ const LOOK_RULES = {
   mouths: MOUTHS.map((each) => each.id),
 };
 
-export default function PaperDoll({ onReward }) {
+export default function PaperDoll({ onFinish }) {
   const [saved, setSaved] = useSavedState("paper-doll", START);
   const look = useMemo(() => tidyLook(saved.look, LOOK_RULES), [saved.look]);
   const backdrop = BACKDROPS.some((each) => each.id === saved.backdrop) ? saved.backdrop : "room";
@@ -104,14 +104,15 @@ export default function PaperDoll({ onReward }) {
     const tried = [...new Set([...(saved.tried ?? []), set.id])];
     setSaved((old) => ({ ...START, ...old, backdrop: set.backdrop, tried }));
     haptic("medium");
-    if (SETS.every((each) => tried.includes(each.id)) && rewardOnce(onReward, "paper-doll", "sets")) showToast("every outfit tried on · what a wardrobe ♡");
   }
   function saveLook() {
     const name = lookName(look, itemById, SETS);
     setSaved((old) => ({ ...START, ...old, looks: addLook(old.looks ?? [], look, backdrop, newId("look")) }));
     haptic("success");
     if (!calm) burst(confettiRef.current, { y: 0.4, power: 0.8 });
-    rewardOnce(onReward, "paper-doll", "first");
+    // A saved look is the report: which themed outfit it is, if it is one (the server counts them all).
+    const set = SETS.find((each) => inSet(look, each));
+    onFinish?.(set ? { set: set.id } : {});
     setKeeping({ look, backdrop, name });
   }
 
@@ -447,6 +448,8 @@ function Lookbook({ open, looks, onClose, onWear, onKeep, onRemove }) {
 function KeepSheet({ keeping, onClose }) {
   // On partner B's phone a keep is only a try: partner A's gallery holds partner A's pieces alone.
   const { partner, toChat, toDoodles } = useArtShare();
+  // Phase 7b: send the look itself (dress them up, in play together): sealed, opened on their phone.
+  const gift = useGive("doll-gift", "outfit", { partner });
   const openGallery = useOpenGallery();
   const svgRef = useRef(null);
   const canvas = useRef(null);
@@ -515,6 +518,14 @@ function KeepSheet({ keeping, onClose }) {
             <button type="button" className="artsy-chip pd-keep__also" disabled={toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a paper doll look: ${keeping.name}` })}>
               {toChat.isSuccess ? sendLabel : `also ${sendLabel} ♡`}
             </button>
+          )}
+          <button type="button" className="artsy-primary pd-keep__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give({ look: keeping.look, backdrop: keeping.backdrop, text: String(keeping.name ?? "").slice(0, 80) })}>
+            {gift.state === "giving" ? "sending…" : gift.state === "given" ? `sent to ${partner} ♡` : `dress ${partner} up in it ♡`}
+          </button>
+          {gift.error && (
+            <p className="artsy-error" role="alert">
+              {gift.error}
+            </p>
           )}
           {error && (
             <p className="artsy-error" role="alert">

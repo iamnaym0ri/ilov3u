@@ -5,6 +5,12 @@
 // natural outward lean the fan gives it (lean(x, y)).
 export const W = 300;
 export const H = 400;
+// lists/66 U7: the picture shows PAD more on each side than bouquet space, so the back papers
+// (turned ±10° about the tie, out to x -17 and 314) aren't clipped at the drawing's edge. Pointer
+// positions map through VIEW_W (Game.jsx toBouquet); a flower's place stays in bouquet space.
+export const PAD = 20;
+export const VIEW_W = W + 2 * PAD;
+export const VIEW = `${-PAD} 0 ${VIEW_W} ${H}`;
 export const TIE = [150, 300];
 export const FAN = { cx: 150, cy: 162, rx: 118, ry: 114, top: 40, bottom: 250 };
 export const MAX_FLOWERS = 40;

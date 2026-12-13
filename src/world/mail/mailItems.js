@@ -4,8 +4,9 @@
 // no React, no core; scripts/test-mail-items.mjs runs it.
 //
 // The item kinds and their JSON (inside the ciphertext; the server sees none of it):
-//   note      { title, text, kind: "note" | "update" | "surprise" }
-//   letter    { title, text, kind: "birthday" | "open_when" | "note", openWhen?, paper? }
+//   note      { title, text, kind: "note" | "update" | "surprise", colour? }
+//   letter    { title, text, kind: "birthday" | "open_when" | "note", openWhen?, whenKey?, paper?,
+//               seal?, font?, signature?, addins? }   (2l: shared/letters.js)
 //   jar       { jar: owner's user id, text, feelings: [...] }
 //   reaction  { parent, reaction: "heart" | one emoji }   one per person per item
 //   opened    { parent }                                   the reader opened (or drew) it
@@ -14,6 +15,7 @@
 // `{ kind: "letter", opensAt }` (owner, 9 Dec): it shows as a sealed envelope with its date, while
 // a scheduled note or a jar note shows nothing until its time.
 import { jarLabel, cleanFeelings } from "../../../shared/jar.js";
+import { cleanAddins, fontOf, noteColourOf, sealOf } from "../../../shared/letters.js";
 
 export const KIND = Object.freeze({ note: "note", letter: "letter", jar: "jar", reaction: "reaction", opened: "opened" });
 const CHILD = new Set([KIND.reaction, KIND.opened]);
@@ -71,7 +73,14 @@ export function letterOf(item, marks = NONE, now = Date.now()) {
     // A held letter from the partner is still sealed here: its title too (only its date shows).
     title: readable ? (body.title ?? "") : "a sealed letter",
     openWhen: readable ? (body.openWhen ?? null) : null,
+    // 2l: the open-when topic (shared/letters.js OPEN_WHEN), the paper, wax seal, handwriting and
+    // add-ins the writer chose. The topic shows on the envelope before it's opened (it's how the
+    // reader knows when to open it); the rest only once it can be read.
+    whenKey: readable && typeof body.whenKey === "string" ? body.whenKey : null,
     paper: body.paper ?? null,
+    seal: readable ? sealOf(body.seal) : "heart",
+    font: readable ? fontOf(body.font) : "hand",
+    addins: readable ? cleanAddins(body.addins) : {},
     unlockAt: iso(item.visibleAt ?? item.teaser?.opensAt ?? null),
     openedAt: reader.openedAt,
     createdAt: iso(item.createdAt),
@@ -93,6 +102,7 @@ export function noteOf(item, marks = NONE) {
     kind: body.kind ?? "note",
     title: body.title ?? "",
     body: body.text ?? "",
+    colour: noteColourOf(body.colour),
     at: iso(item.visibleAt ?? item.createdAt),
     openedAt: reader.openedAt,
     reaction: reader.reaction,

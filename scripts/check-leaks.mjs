@@ -40,13 +40,19 @@
 // the file without it. So the allowlist can let the Apple Developer team id, and the account
 // holder's name on the signing certificate (setup 2b, U1), through in the signature and in each
 // embedded.mobileprovision, and nowhere else in the same binary.
+//
+// Credentials (lists/84), built in and never from the words file: an App Store Connect key file
+// (AuthKey_*, or any .p8: a PKCS#8 private key), an issuer.txt, or the bytes of a PEM private key
+// (its BEGIN line followed by key text, so code that only names the line passes) fail wherever the
+// check looks: tracked files, history, staged files, the build output, --path (an archive, an
+// .ipa's App.app). They are labelled secret-*, and no allowlist entry can let one through.
 
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const DEFAULT_WORDS = "~/ilov3u-agent/identity-words.txt";
 const ALLOWLIST = "scripts/leak-allowlist.json";
@@ -114,6 +120,30 @@ function globToRegex(glob) {
   return new RegExp(`^${out}$`);
 }
 
+/** The credential rules: file names, and a PEM private key's bytes. */
+export const SECRET_NAMES = [
+  ["secret-key-file", /(?:^|\/)(?:AuthKey_[^/]*|[^/]*\.p8)$/i],
+  ["secret-issuer-file", /(?:^|\/)issuer\.txt$/i],
+];
+const PEM_PRIVATE_KEY = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----(?:\r?\n|(?:\\r)?\\n)[A-Za-z0-9+/=]{16}/g;
+const isSecret = (label) => label.startsWith("secret-");
+
+/** A file name's credential hits (line 1, like a name's word hits). */
+export const secretNameHits = (name) => SECRET_NAMES.filter(([, rx]) => rx.test(name)).map(([label]) => ({ line: 1, label }));
+
+/** A PEM private key in a file's bytes (or a commit message), by line. */
+export function secretHits(buf) {
+  const text = typeof buf === "string" ? buf : buf.toString("latin1");
+  const hits = new Map();
+  PEM_PRIVATE_KEY.lastIndex = 0;
+  for (let m; (m = PEM_PRIVATE_KEY.exec(text)); ) {
+    let line = 1;
+    for (let i = text.indexOf("\n"); i !== -1 && i < m.index; i = text.indexOf("\n", i + 1)) line++;
+    hits.set(line, { line, label: "secret-private-key" });
+  }
+  return [...hits.values()];
+}
+
 export function loadAllowlist(root) {
   const file = path.join(root, ALLOWLIST);
   if (!fs.existsSync(file)) return [];
@@ -129,7 +159,14 @@ export function loadAllowlist(root) {
       if (typeof entry?.[key] !== "string" || !entry[key].trim()) throw new Error(`${ALLOWLIST}[${i}] needs a non-empty "${key}"`);
     }
     if (entry.count !== "any" && (!Number.isInteger(entry.count) || entry.count < 1)) throw new Error(`${ALLOWLIST}[${i}] needs a "count" (a whole number, 1 or more, or "any")`);
-    return { ...entry, match: globToRegex(entry.file), used: 0 };
+    if (isSecret(entry.label)) throw new Error(`${ALLOWLIST}[${i}]: a credential (${entry.label}) can't be allowlisted: remove it from the repository and its history`);
+    let names = null;
+    if (entry.names !== undefined) {
+      if (typeof entry.names !== "string" || !entry.names.startsWith("^") || !entry.names.endsWith("$")) throw new Error(`${ALLOWLIST}[${i}] "names" must be a whole-name pattern (^…$)`);
+      names = new RegExp(entry.names);
+    }
+    if (entry.split !== undefined && typeof entry.split !== "boolean") throw new Error(`${ALLOWLIST}[${i}] "split" must be true or false`);
+    return { ...entry, match: globToRegex(entry.file), names, split: entry.split === true, dsym: /\.dSYM\//.test(entry.file), used: 0 };
   });
 }
 
@@ -188,26 +225,98 @@ export function splitCodeSignature(buf) {
   if (!ranges.length) return { body: buf, signatures: [] };
   const body = Buffer.from(buf);
   for (const [start, end] of ranges) for (let i = start; i < end; i++) if (body[i] !== 0x0a) body[i] = 0;
-  return { body, signatures: ranges.map(([start, end]) => buf.subarray(start, end)) };
+  return { body, signatures: ranges.map(([start, end]) => withoutDigests(buf.subarray(start, end))) };
+}
+
+const CSMAGIC_EMBEDDED_SIGNATURE = 0xfade0cc0;
+const CSMAGIC_CODEDIRECTORY = 0xfade0c02;
+
+/**
+ * lists/66 U6: a code signature with its CodeDirectories' hash slots zeroed (a copy; newlines kept).
+ * Those slots are SHA digests of the file's pages and its special parts: no text can be in them,
+ * and three of their random bytes matching a short pattern moved with every build (the core's
+ * simulator slice after a rebuild). Everything else stays scanned: the identifier, the team id, the
+ * entitlements, the requirements and the certificates.
+ */
+export function withoutDigests(sig) {
+  if (!Buffer.isBuffer(sig) || sig.length < 12 || sig.readUInt32BE(0) !== CSMAGIC_EMBEDDED_SIGNATURE) return sig;
+  const out = Buffer.from(sig);
+  const count = sig.readUInt32BE(8);
+  if (count > 64 || 12 + count * 8 > sig.length) return sig;
+  for (let i = 0; i < count; i++) {
+    const at = sig.readUInt32BE(16 + i * 8);
+    if (at + 40 > sig.length || sig.readUInt32BE(at) !== CSMAGIC_CODEDIRECTORY) continue;
+    const length = sig.readUInt32BE(at + 4);
+    const hashOffset = sig.readUInt32BE(at + 16);
+    const special = sig.readUInt32BE(at + 24);
+    const slots = sig.readUInt32BE(at + 28);
+    const hashSize = sig.readUInt8(at + 36);
+    const from = at + hashOffset - special * hashSize;
+    const to = at + hashOffset + slots * hashSize;
+    if (hashSize < 16 || hashSize > 64 || from < at + 40 || to > at + length || to > sig.length) continue;
+    for (let j = from; j < to; j++) if (out[j] !== 0x0a) out[j] = 0;
+  }
+  return out;
 }
 
 /** Every hit in one buffer or string: [{ line, label }]. Binary files are also read without NULs (UTF-16). */
 export function scanBuffer(buf, words) {
-  const variants = [typeof buf === "string" ? buf : buf.toString("latin1")];
-  if (variants[0].includes("\u0000")) variants.push(variants[0].replace(/\u0000/g, ""));
+  return scanWords(buf, words).map(({ line, label }) => ({ line, label }));
+}
+
+const isSymbolChar = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36 || c === 46;
+const NAMES_KEPT = 50;
+
+/**
+ * scanBuffer with what lists/66 U6's name patterns need, per hit: `names`, the runs of symbol
+ * characters ([A-Za-z0-9_$.]) each match sits in, in the text as it is (a mangled symbol, say;
+ * at most NAMES_KEPT), and `split`, whether some match appears only once the zero bytes are taken
+ * out (it spans separate C strings, or it's UTF-16 text). Never printed: they hold the matched text.
+ */
+export function scanWords(buf, words) {
+  const plain = typeof buf === "string" ? buf : buf.toString("latin1");
+  const variants = [plain];
+  // Where the zero bytes are in the plain text, to tell a match of the joined text that's only
+  // there because zero bytes were taken out from one the plain text has too.
+  let zeros = null;
+  if (plain.includes("\u0000")) {
+    variants.push(plain.replace(/\u0000/g, ""));
+    zeros = [];
+    for (let i = plain.indexOf("\u0000"); i !== -1; i = plain.indexOf("\u0000", i + 1)) zeros.push(i);
+  }
   const hits = new Map();
-  for (const text of variants) {
+  variants.forEach((text, variant) => {
     for (const { label, regex } of words) {
       regex.lastIndex = 0;
+      let k = 0; // zero bytes before the current joined position (matches come left to right)
+      const toPlain = (i) => {
+        while (k < zeros.length && zeros[k] <= i + k) k++;
+        return i + k;
+      };
       let m;
       while ((m = regex.exec(text))) {
         let line = 1;
         for (let i = text.indexOf("\n"); i !== -1 && i < m.index; i = text.indexOf("\n", i + 1)) line++;
-        hits.set(`${line}\u0000${label}`, { line, label });
+        const key = `${line}\u0000${label}`;
+        const hit = hits.get(key) ?? { line, label, names: [], split: false };
+        hits.set(key, hit);
+        const end = m.index + Math.max(1, m[0].length);
+        if (variant === 0) {
+          let from = m.index;
+          let to = end;
+          while (from > 0 && isSymbolChar(text.charCodeAt(from - 1))) from--;
+          while (to < text.length && isSymbolChar(text.charCodeAt(to))) to++;
+          const name = text.slice(from, to);
+          if (hit.names.length < NAMES_KEPT && !hit.names.includes(name)) hit.names.push(name);
+        } else {
+          const start = toPlain(m.index);
+          const last = toPlain(end - 1);
+          if (last - start !== end - 1 - m.index) hit.split = true;
+        }
         if (m[0].length === 0) regex.lastIndex++;
       }
     }
-  }
+  });
   return [...hits.values()];
 }
 
@@ -374,22 +483,42 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
   const words = loadWords(env);
   const hashes = loadHashes(root);
   const allow = loadAllowlist(root);
-  const scan = (buf) => [...scanBuffer(buf, words), ...scanHashes(buf, hashes)];
+  const scan = (buf) => [...scanWords(buf, words), ...scanHashes(buf, hashes), ...secretHits(buf)];
   const leaks = [];
+  const warnings = [];
   const counts = { files: 0, names: 0, commits: 0, blobs: 0, dist: 0 };
 
   const report = (where, file, hits) => {
     const perLabel = new Map();
     for (const hit of hits) perLabel.set(hit.label, [...(perLabel.get(hit.label) ?? []), hit]);
     for (const [label, labelHits] of perLabel) {
-      const allowed = file != null && allow.find((a) => a.label === label && a.match.test(file));
-      if (allowed && (allowed.count === "any" || labelHits.length <= allowed.count)) allowed.used += labelHits.length;
-      else for (const { line } of labelHits) leaks.push(`${where}:${line} ${label}${allowed ? " (over the allowlisted count)" : ""}`);
+      const allowed = file != null && !isSecret(label) && allow.find((a) => a.label === label && a.match.test(file));
+      if (allowed && (allowed.names || allowed.split)) {
+        // lists/66 U6: a shape entry lets a hit through only where it sits in names of that shape
+        // (`names`, every one of them), or where it's only there once the zero bytes are out
+        // (`split`: across separate C strings); anything else in the file is a leak. The count is
+        // then a warning (a dSYM's names come and go with each build of the code).
+        const fits = (hit) => {
+          if (hit.split && !allowed.split) return false;
+          if (hit.names?.length) return Boolean(allowed.names) && hit.names.every((name) => allowed.names.test(name));
+          return Boolean(hit.split);
+        };
+        const misfits = labelHits.filter((hit) => !fits(hit));
+        for (const { line } of misfits) leaks.push(`${where}:${line} ${label} (not where the allowlist's shape allows it)`);
+        const fitting = labelHits.length - misfits.length;
+        allowed.used += fitting;
+        if (allowed.count !== "any" && fitting > allowed.count) warnings.push(`${where} ${label}: ${fitting} lines in allowlisted shapes, the allowlist says ${allowed.count} (update its count)`);
+      } else if (allowed && (allowed.count === "any" || labelHits.length <= allowed.count)) allowed.used += labelHits.length;
+      else if (allowed?.dsym) {
+        // lists/66 U6: in a dSYM the count is a warning, not a failure.
+        allowed.used += labelHits.length;
+        warnings.push(`${where} ${label}: ${labelHits.length} lines, the allowlist says ${allowed.count} (update its count)`);
+      } else for (const { line } of labelHits) leaks.push(`${where}:${line} ${label}${allowed ? " (over the allowlisted count)" : ""}`);
     }
   };
   const scanName = (where, file) => {
     counts.names++;
-    report(`${where} (file name)`, file, scan(file));
+    report(`${where} (file name)`, file, [...scan(file), ...secretNameHits(file)]);
   };
   // A built file: its own bytes, and a Mach-O's code signature as `<file>#code-signature`.
   const scanBuilt = (rel, buf) => {
@@ -479,15 +608,26 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
   }
 
   for (const line of leaks) log(`LEAK ${line}`);
+  for (const line of warnings) log(`WARNING ${line}`);
   const allowed = allow.reduce((n, a) => n + a.used, 0);
   log(
     `check-leaks: ${words.length} patterns, ${hashes?.table.size ?? 0} hashed runs; ${counts.files} files, ${counts.names} names, ${counts.commits} commits, ` +
-      `${counts.blobs} history blobs, ${counts.dist} build files; ${leaks.length} leak(s), ${allowed} allowlisted hit(s)`,
+      `${counts.blobs} history blobs, ${counts.dist} build files; ${leaks.length} leak(s), ${allowed} allowlisted hit(s)${warnings.length ? `, ${warnings.length} count warning(s)` : ""}`,
   );
-  return { leaks, allowed, counts };
+  return { leaks, allowed, counts, warnings };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** Run as a command (not imported)? Both sides as real paths, so a symlinked path (macOS's /tmp)
+ * still runs it: comparing URLs skipped the command there and exited 0 without checking anything. */
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   let result;
   try {
     result = run({ argv: process.argv.slice(2) });

@@ -381,3 +381,52 @@
 .decorate-error { margin: 0; color: #a33a5c; font: 14px/1.35 var(--font-ui); }
 .decorate-busy { margin: 12px 0 0; color: var(--shrine-accent); font: 16px/1.3 var(--font-hand); text-align: center; }
 .decorate-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- dark (#268 fix 1) ----------
+   The shrine's chrome follows the app into dark with theme v5's tokens: the default background
+   ("lilac", the shrine's own pink), the plum accent and its soft tint, notes, the board's add button,
+   comments and the decorate sheet's surfaces. A background someone chose (cream, dots, gingham,
+   stars, petals, clouds, sunset) and the frames keep their own palettes, like a chat look. The
+   shrine's redesign (lists/69–75) is next in the queue and keeps these tokens. */
+:root[data-scheme="dark"] .shrine[data-colour="plum"],
+:root[data-scheme="dark"] .shrine:not([data-colour]),
+:root[data-scheme="dark"] .decorate-sheet {
+  --shrine-accent: var(--primary-ink);
+  --shrine-accent-soft: var(--primary-soft);
+}
+:root[data-scheme="dark"] .shrine[data-bg="lilac"]::before {
+  background: linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom));
+}
+:root[data-scheme="dark"] .shrine__note,
+:root[data-scheme="dark"] .decorate-error {
+  color: var(--danger);
+}
+:root[data-scheme="dark"] .shrine-board__add,
+:root[data-scheme="dark"] .decorate-tabs button,
+:root[data-scheme="dark"] .decorate-segments button,
+:root[data-scheme="dark"] .decorate-count,
+:root[data-scheme="dark"] .decorate-row button,
+:root[data-scheme="dark"] .decorate-mine button {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+:root[data-scheme="dark"] .decorate-tabs button[aria-selected="true"],
+:root[data-scheme="dark"] .decorate-segments button[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+:root[data-scheme="dark"] .decorate-choices button,
+:root[data-scheme="dark"] .decorate-results button,
+:root[data-scheme="dark"] .decorate-memories button {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+:root[data-scheme="dark"] .decorate-choices button[aria-checked="true"] {
+  background: var(--surface-raised);
+}
+:root[data-scheme="dark"] .decorate-count[data-over] {
+  background: var(--warning-soft);
+}
+:root[data-scheme="dark"] .decorate-paid {
+  color: var(--mat-gold);
+}

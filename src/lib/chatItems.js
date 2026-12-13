@@ -334,3 +334,11 @@ export function withQuotes(messages) {
     return { ...m, replyTo: { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, ...(signal ? { signal } : {}) } };
   });
 }
+
+/** The photos and videos of a message (an album). */
+export function mediaItems(message) {
+  const media = message?.media;
+  if (!media || (message.kind !== "image" && message.kind !== "video")) return [];
+  if (Array.isArray(media.items)) return media.items;
+  return [{ type: "image", ...media }];
+}

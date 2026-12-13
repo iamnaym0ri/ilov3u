@@ -1,4 +1,7 @@
-// "us, in pieces" (the slide puzzle): the photo list Partner B keeps from the game's own screen.
+// "us, in pieces" (the slide puzzle): phase 7b took the plain photo list (and its captions) off the
+// server. A photo puzzle is now a sealed `play` item and a match (shared/duo/us-in-pieces.js,
+// scripts/test-duo-made.mjs); these routes and the quiz routes answer 404, and the 0007 migration
+// deletes what they kept.
 import { productionBootVars } from "./test-support/production-vars.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -40,48 +43,31 @@ function request(route, { method = "GET", auth, body } = {}) {
 const unlock = (role) => bearer(role);
 const photo = (n) => ref(`photos/${n}.webp`);
 
-test("Slide puzzle photos: both read and change the list, and only with sealed photos", async () => {
-  assert.equal((await request("me/games/pastime/slide-photos")).status, 401, "nothing without a session");
+test("The plain slide-photo list and the plain quizzes are gone: 404, whoever asks", async () => {
   const her = await unlock("partnerA");
-  const partnerB = await unlock("partnerB");
+  for (const [route, method, body] of [
+    ["me/games/pastime/slide-photos", "GET"],
+    ["me/games/pastime/slide-photos", "PUT", { photos: [{ url: photo(1), caption: "us at the lake" }] }],
+    ["me/quizzes", "GET"],
+    ["me/quizzes/summary", "GET"],
+    ["me/quizzes", "POST", { mode: "me", question: "which?", choices: [{ text: "a" }, { text: "b" }] }],
+  ]) {
+    const response = await request(route, { method, auth: her, body });
+    assert.equal(response.status, 404, `${method} ${route}`);
+  }
+});
 
-  const empty = await (await request("me/games/pastime/slide-photos", { auth: her })).json();
-  assert.deepEqual(empty.photos, []);
-
-  // Each phone stored its photos' sealed items first (phase 4c: only the adder's own file items).
-  await ownFiles(db, PEOPLE.partnerA, [photo(9)]);
-  await ownFiles(db, PEOPLE.partnerB, [photo(1), photo(2)]);
-  // Either of them may change the list.
-  const hers = await request("me/games/pastime/slide-photos", { method: "PUT", auth: her, body: { photos: [{ url: photo(9) }] } });
-  assert.equal(hers.status, 200);
-
-  const outside = await request("me/games/pastime/slide-photos", { method: "PUT", auth: partnerB, body: { photos: [{ url: "https://example.com/x.jpg" }] } });
-  assert.equal(outside.status, 400);
-  // A plain upload link (before phase 4b) isn't a sealed item's reference.
-  const wrongFolder = await request("me/games/pastime/slide-photos", {
-    method: "PUT", auth: partnerB, body: { photos: [{ url: `/api/uploads/media?path=${encodeURIComponent("spaces/5eed0000-0000-4000-8000-000000000000/chat/1-abc.webp")}` }] },
-  });
-  assert.equal(wrongFolder.status, 400);
-
-  // Partner A's photo can stay on the list, but partner B can't add one of partner A's other files.
-  await ownFiles(db, PEOPLE.partnerA, [photo(8)]);
-  const notHis = await request("me/games/pastime/slide-photos", { method: "PUT", auth: partnerB, body: { photos: [{ url: photo(9) }, { url: photo(8) }] } });
-  assert.equal(notHis.status, 403);
-  const saved = await request("me/games/pastime/slide-photos", { method: "PUT", auth: partnerB, body: { photos: [{ url: photo(1), caption: "  the beach  " }, { url: photo(2) }] } });
-  assert.equal(saved.status, 200);
-  const { photos } = await saved.json();
-  assert.equal(photos.length, 2);
-  assert.equal(photos[0].caption, "the beach");
-  assert.match(photos[0].id, /^[0-9a-f-]{36}$/);
-  assert.ok(photos[1].addedAt);
-
-  const seen = await (await request("me/games/pastime/slide-photos", { auth: her })).json();
-  assert.deepEqual(seen.photos, photos, "she sees what he saved");
-
-  // Keeping ids and dates when partner B reorders or removes one.
-  const kept = await (await request("me/games/pastime/slide-photos", { method: "PUT", auth: partnerB, body: { photos: [photos[1]] } })).json();
-  assert.deepEqual(kept.photos, [photos[1]]);
-
-  const tooMany = await request("me/games/pastime/slide-photos", { method: "PUT", auth: partnerB, body: { photos: Array.from({ length: 41 }, (_, i) => ({ url: photo(i) })) } });
-  assert.equal(tooMany.status, 400);
+test("Migration 0007 deletes the plain quizzes and the photo list, and the old whisper grid boards", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync(new URL("../server/db/migrations/0007_made_games.sql", import.meta.url), "utf8");
+  // The rows those routes kept, as they were, in a fresh database at 0006: the 0007 statements remove them.
+  const statements = sql.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean);
+  await db.insert(schema.kv).values([{ key: "quiz:item:1", value: { question: "what's my comfort food?" } }, { key: "stickers-test", value: [] }]).onConflictDoNothing();
+  await db.insert(schema.settings).values({ key: "games.pastime.slidePhotos", value: [{ url: photo(1), caption: "us at the lake" }] }).onConflictDoNothing();
+  assert.equal((await db.select().from(schema.kv)).filter((row) => row.key.startsWith("quiz:")).length, 1);
+  for (const statement of statements) await client.exec(statement);
+  const kv = await db.select().from(schema.kv);
+  assert.deepEqual(kv.filter((row) => row.key.startsWith("quiz:")), []);
+  assert.ok(kv.some((row) => row.key === "stickers-test"), "nothing else goes");
+  assert.deepEqual((await db.select().from(schema.settings)).filter((row) => row.key === "games.pastime.slidePhotos"), []);
 });

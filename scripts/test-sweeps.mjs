@@ -129,7 +129,7 @@ test("Each person's day bundle and drawer open go after 7 days; the sticker book
     }
   await client.query("insert into kv (space_id, key, value) values ($1, 'stickers', $2) on conflict (space_id, key) do update set value = excluded.value", [SEEDED_SPACE_ID, JSON.stringify([{ id: "st-bow", day: day(30) }])]);
   const out = await sweeps.sweepSpace(db, now);
-  assert.deepEqual(out, { locations: 0, days: 4, drawers: 4, pushes: 0 });
+  assert.deepEqual(out, { locations: 0, days: 4, drawers: 4, pushes: 0, expired: 0, reminded: 0 });
   const left = async (table) => [...new Set((await client.query(`select day::text as day from ${table}`)).rows.map((row) => row.day))].sort();
   assert.deepEqual(await left("days"), [day(7), day(6), day(0)]);
   assert.deepEqual(await left("drawers"), [day(7), day(6), day(0)]);

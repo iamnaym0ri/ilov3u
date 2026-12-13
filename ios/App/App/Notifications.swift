@@ -83,10 +83,8 @@ enum AppNotificationCategories {
             // Locked notifications: a note, letter, jar note or signal says only "something new ♡",
             // and its card (NotificationContent) asks for Face ID before it shows anything.
             category("LOCKED", [openApp], hidden: "something new ♡"),
-            // A quiz question (or its answer): "Answer ✏️" opens it in the app (server/push/apns.js).
-            category("QUIZ", [UNNotificationAction(identifier: Self.open, title: "Answer ✏️", options: [.foreground],
-                                                   icon: UNNotificationActionIcon(systemImageName: "pencil.and.scribble"))],
-                     hidden: "a quiz question for you ♡"),
+            // (lists/66 U1: no QUIZ category: quizzes are a made game since 7b, and their push is
+            // play's "something new ♡", which opens the match.)
         ]))
     }
 }

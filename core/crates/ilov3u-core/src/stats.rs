@@ -1,7 +1,9 @@
 //! Stats (phase 5c; MIGRATION-MAP §7): counts only, worked out on the phone from the space's items,
 //! never on the server. For each of the two: chat messages, signals (in all and by signal),
 //! letters, notes and jar notes, this week and all time; the days together (from "together since")
-//! and the streak of days both of them sent something; games and wins (none until phase 7).
+//! and the streak of days both of them sent something. Games and wins aren't items: the app counts
+//! them from the finished matches' outcomes (phase 7a, src/world/play/together/gameTotals.js), so
+//! `games` here stays at zero until the widgets show them.
 //!
 //! An item's day is its author's sealed send time (`at`, sealed with each version since 5c; older
 //! items use the time this phone learned them) moved by the phone's offset from UTC, so "this week"

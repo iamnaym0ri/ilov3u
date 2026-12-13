@@ -251,7 +251,7 @@ try {
     await drain(b2);
   });
 
-  await test("A held item is pushed when its time comes, not before", async () => {
+  await test("A held item is pushed when its time comes, not before; its writer hears it went (2l)", async () => {
     clear();
     const visibleAt = new Date(Date.now() + 1500);
     const { id } = await sendItem(a1, { visibleAt });
@@ -262,20 +262,34 @@ try {
     const sweeper = held.startHeldPushes({ intervalMs: 100 });
     try {
       const deadline = Date.now() + 5000;
-      while (production.requests.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+      while (production.requests.length < 3 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
     } finally {
       sweeper.stop();
     }
     await content.settlePushes();
-    assert.equal(production.requests.length, 2);
-    for (const request of production.requests) {
+    const toPartner = production.requests.filter((r) => r.token !== "ok-a1");
+    assert.deepEqual(toPartner.map((r) => r.token).sort(), ["ok-b1", "ok-b2"]);
+    for (const request of toPartner) {
       assert.equal(request.payload.ilov3u.item, id);
       assert.ok(request.at >= visibleAt.getTime(), "not before its time");
       assert.ok(request.at - visibleAt.getTime() < 1500, "on time (one sweep)");
       assert.ok(request.payload.ilov3u.sealed?.ciphertext, "the ciphertext goes with it once it's visible");
+      assert.equal(request.payload.ilov3u.delivered, undefined);
     }
+    // The writer's own phone: "delivered", the ids, the same neutral words, nothing sealed.
+    const toWriter = production.requests.filter((r) => r.token === "ok-a1");
+    assert.equal(toWriter.length, 1);
+    assert.equal(toWriter[0].payload.ilov3u.item, id);
+    assert.equal(toWriter[0].payload.ilov3u.delivered, true);
+    assert.equal(toWriter[0].payload.ilov3u.sealed, undefined);
+    assert.equal(toWriter[0].payload.aps.alert.body, "something new ♡");
+    assert.deepEqual(Object.keys(toWriter[0].payload.ilov3u).sort(), ["delivered", "item", "space", "v", "version"]);
     clear();
     assert.deepEqual(await held.pushDueItems(db), [], "once only");
+    // An item that was never held tells its writer nothing.
+    await sendItem(a1);
+    await content.settlePushes();
+    assert.ok(!production.requests.some((r) => r.token === "ok-a1"), "only held items are told back");
   });
 
   await test("A dated letter in the partner's quiet hours keeps its time and arrives silently (A7); the server moves no time", async () => {
@@ -295,7 +309,7 @@ try {
       await new Promise((r) => setTimeout(r, Math.max(0, visibleAt.getTime() - Date.now() + 50)));
       await held.pushDueItems(db);
       await content.settlePushes();
-      const toB = production.requests.filter((r) => r.payload.ilov3u?.item === id);
+      const toB = production.requests.filter((r) => r.payload.ilov3u?.item === id && r.token !== "ok-a1");
       assert.equal(toB.length, 2, "both of B's devices, at its time");
       for (const request of toB) {
         assert.ok(request.at >= visibleAt.getTime(), "not before");

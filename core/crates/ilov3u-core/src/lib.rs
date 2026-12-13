@@ -2161,10 +2161,13 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
                 } else {
                     None
                 };
-                // Children (reactions, opened marks) never ask for a push; a new jar note joins its
-                // owner's jar on the server (the release time is its visible-at).
-                let kind = item(p, &id)?.and_then(|r| r.kind);
-                let push = version == 1 && !items::is_quiet_kind(kind.as_deref());
+                // Children (reactions, opened marks) never ask for a push, but a letter's opened mark
+                // (2l, items::asks_for_push); a new jar note joins its owner's jar on the server (the
+                // release time is its visible-at).
+                let record = item(p, &id)?;
+                let kind = record.as_ref().and_then(|r| r.kind.clone());
+                let sealed_body = record.as_ref().and_then(|r| r.body.as_deref()).map(|b| json_body(b.as_bytes())).unwrap_or(Value::Null);
+                let push = version == 1 && items::asks_for_push(kind.as_deref(), &sealed_body);
                 push_op(p, Op::SendKey { id: id.clone(), version, inline: ct, push }, false)?;
                 backup(p, mem, &id, version)?;
                 if version == 1 && kind.as_deref() == Some(items::JAR) {
@@ -2434,6 +2437,7 @@ fn check_body(kind: &str, body: &Value) -> Result<()> {
         items::MOOD => items::check_mood(body),
         items::DISTANCE => items::check_distance(body),
         items::STATUS => items::check_status(body),
+        items::PLAY => items::check_play(body),
         items::LOCATION => Err(CoreError::NotAllowed("a location is shared with share_location")),
         _ => Ok(()),
     }
@@ -3062,7 +3066,17 @@ impl Engine {
                     }
                 }
             }
+            // 2l: the writer's own held item went out (a scheduled note, a dated letter's day): the
+            // server tells the writer's devices with `delivered`, and the words say it arrived.
+            let delivered = value.get("delivered") == Some(&Value::Bool(true));
             match &record {
+                Some(r) if delivered && r.mine && r.state == ItemState::Open => {
+                    result.opened = true;
+                    result.kind = r.kind.clone();
+                    result.presentation = notify::present_delivered(r.kind.as_deref(), &r.id, prefs.partner_name.as_deref().unwrap_or(""), prefs.locked_notifications);
+                }
+                // A delivery for anything else (not this writer's, not here): the neutral words.
+                Some(_) | None if delivered => {}
                 Some(r) if r.state == ItemState::Open => {
                     let body = r.body.as_deref().map(|b| json_body(b.as_bytes())).unwrap_or(Value::Null);
                     result.opened = true;
@@ -3426,7 +3440,9 @@ impl Engine {
             if r.mine || items::own_child(p, &me, parent, items::OPENED)?.is_some() {
                 return Ok(None);
             }
-            Ok(Some(send_item(p, items::OPENED, &json!({ "parent": parent }), &None, None, false)?))
+            // A letter's opened mark says so, and asks for a push: its writer hears it was opened (2l).
+            let body = if r.kind.as_deref() == Some(items::LETTER) { json!({ "parent": parent, "of": items::LETTER }) } else { json!({ "parent": parent }) };
+            Ok(Some(send_item(p, items::OPENED, &body, &None, None, false)?))
         })
     }
 

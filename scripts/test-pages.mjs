@@ -119,3 +119,28 @@ test("The app links to them: the terms and privacy at sign-in, Help & contact in
   assert.match(pages, /return `\$\{String\(origin\)\.replace\(\/\\\/\+\$\/, ""\)\}\/\$\{name\}`;/);
   assert.match(pages, /API_ORIGIN \|\|/);
 });
+
+test("#281 A6: GET /api/pages says which pages are published; the app links only to those (the E2E sheet's \"how it works\")", async () => {
+  const { pagesPublished } = await import("../server/pages.js");
+  // In production a page answers 503 until every legal value is set: then it isn't published.
+  assert.deepEqual(pagesPublished({ config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }), { privacy: false, terms: false, support: true });
+  assert.deepEqual(pagesPublished({ config: configured({}, "production") }), { privacy: true, terms: true, support: true });
+  assert.deepEqual(pagesPublished({ config: configured() }), { privacy: true, terms: true, support: true });
+  // The same rule as the page itself.
+  assert.equal(pageResponse("/privacy", { config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }).status, 503);
+  // The route, outside the session check, cached for five minutes.
+  assert.match(read("server/app.js"), /app\.get\("\/pages", \(c\) => \{\s*c\.header\("Cache-Control", "public, max-age=300"\);\s*return c\.json\(\{ published: pagesPublished\(\) \}\);/);
+  // The app: nothing counts as published until the server says so; the sheet's link only then.
+  const site = read("src/lib/sitePages.js");
+  assert.match(site, /queryFn: \(\) => api\("\/pages"\)/);
+  assert.match(site, /privacy: published\.privacy === true/);
+  assert.match(read("src/world/chat/e2e.jsx"), /\{pages\.privacy && \(\s*<a href=\{`\$\{BRAND\.siteUrl\}\/privacy#2`\}/);
+});
+
+test("#276: /privacy#2 lands on section 2, \"What we can't see\" (each numbered section is its number's anchor)", () => {
+  const html = renderPage("privacy", { config: configured() });
+  assert.match(html, /<h2 id="2">2\. What we can(?:'|&#39;|’)t see<\/h2>/);
+  for (const n of [1, 3, 4]) assert.match(html, new RegExp(`<h2 id="${n}">${n}\\. `));
+  // Unnumbered headings get no id.
+  assert.match(html, /<h2>The short version<\/h2>/);
+});

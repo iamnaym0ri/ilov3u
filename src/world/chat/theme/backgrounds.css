@@ -31,7 +31,20 @@
 /* lilac petals: soft blooms drawn in CSS (placeholder until real art), washed in the theme */
 .chat[data-theme][data-background="petals"] > .chat__backdrop,
 .chat-preview[data-background="petals"] .chat__backdrop {
-  background: radial-gradient(circle at 18% 12%, #f2d7e5 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, #f4e2ef 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, #f8e2ed 0 8%, transparent 30%), var(--chat-bg);
+  --petal-1: #f2d7e5;
+  --petal-2: #f4e2ef;
+  --petal-3: #f8e2ed;
+  background: radial-gradient(circle at 18% 12%, var(--petal-1) 0 14%, transparent 38%), radial-gradient(circle at 86% 78%, var(--petal-2) 0 12%, transparent 40%), radial-gradient(circle at 70% 20%, var(--petal-3) 0 8%, transparent 30%), var(--chat-bg);
+}
+/* #281 A12: on a dark ground the pale blooms went grey under the wash; there they're rose, so they
+   still read as pink petals (the default look in dark, and the dark and quilt looks). */
+:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="petals"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="petals"] .chat__backdrop,
+.chat:is([data-theme="dark"], [data-theme="quilt"])[data-background="petals"] > .chat__backdrop,
+.chat-preview:is([data-theme="dark"], [data-theme="quilt"])[data-background="petals"] .chat__backdrop {
+  --petal-1: #e86a9c;
+  --petal-2: #c95587;
+  --petal-3: #f08cb2;
 }
 .chat[data-theme][data-background="petals"] > .chat__backdrop::after,
 .chat-preview[data-background="petals"] .chat__backdrop::after {

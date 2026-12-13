@@ -9,6 +9,15 @@ import { useNames } from "../../../lib/account.js";
 import { coreAvailable } from "../../../lib/core.js";
 import { haptic } from "../../../lib/native.js";
 import { joinDuoLive, sendDuoLive } from "./live.js";
+import { sealKey } from "../../../lib/gameSeal.js";
+
+/**
+ * Sealed parts a game's start carries (phase 7a): meet in the middle's key, which both phones open
+ * to tag their words (the server compares tags; it never reads a word).
+ */
+const START_PARTS = {
+  "meet-in-the-middle": async (options) => ({ ...options, key: (await sealKey("meet-in-the-middle")).id }),
+};
 
 export const duoSummaryKey = ["me", "duo"];
 // How many games are open right now: while one is, the list under it isn't fetched on every move or
@@ -326,7 +335,10 @@ export function useDuo(game, { enabled = true } = {}) {
       setPending(true);
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       try {
-        const next = await api(`/me/duo/games/${game}/start`, { method: "POST", body: options ? { options } : {}, signal: timeout() });
+        // A game whose start carries a sealed part seals it first (meet in the middle's key).
+        const prepare = START_PARTS[game];
+        const sent = prepare ? await prepare(options ?? {}) : options;
+        const next = await api(`/me/duo/games/${game}/start`, { method: "POST", body: sent ? { options: sent } : {}, signal: timeout() });
         lastWrite.current = Date.now();
         queryClient.setQueryData(key, next);
         refreshList();

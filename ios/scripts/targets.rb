@@ -118,8 +118,11 @@ def extension_target(project, name, bundle_id)
     s["CODE_SIGN_STYLE"] = "Automatic"
     s["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT
     s["SWIFT_VERSION"] = "5.0"
-    s["MARKETING_VERSION"] = "1.0"
-    s["CURRENT_PROJECT_VERSION"] = "1"
+    # The app's version and build number (setup 2i): every upload needs a new build number, and an
+    # extension's must equal the app's or App Store Connect refuses the build.
+    app_settings = project.targets.find { |t| t.name == "App" }.build_configurations.find { |c| c.name == config.name }.build_settings
+    s["MARKETING_VERSION"] = app_settings["MARKETING_VERSION"]
+    s["CURRENT_PROJECT_VERSION"] = app_settings["CURRENT_PROJECT_VERSION"]
     s["TARGETED_DEVICE_FAMILY"] = "1"
     s["SKIP_INSTALL"] = "YES"
     s["APPLICATION_EXTENSION_API_ONLY"] = "YES"

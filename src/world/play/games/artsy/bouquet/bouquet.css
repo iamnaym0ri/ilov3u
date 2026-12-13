@@ -284,7 +284,8 @@
 .bq-vase__open svg {
   width: 100%;
   height: auto;
-  aspect-ratio: 3 / 4;
+  /* lists/66 U7: the bouquet's padded picture (logic.js VIEW, 340 × 400). */
+  aspect-ratio: 340 / 400;
 }
 .bq-vase__open span {
   font: 600 11px/1.2 var(--font-ui);

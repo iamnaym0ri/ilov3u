@@ -1,5 +1,5 @@
 /*
-  Shared scrapbook colours (setup 2j): every role here is a token of the v3 palette
+  Shared scrapbook colours (setup 2j; theme v5): every role here is a token of the palette
   (src/styles/palette.css, from brand/theme). The old per-look lilac palettes are gone: every look is
   the palette, and the day's feeling tints it. Each feeling below sets --feeling, which palette.css
   mixes into the backgrounds (by --mood) and the surfaces (by half) in oklch; text, inks and edges
@@ -25,44 +25,59 @@
 }
 /* happy: the pink leans pink, petals drifting down */
 :root[data-feeling="happy"] {
-  --feeling: #a2316d;
+  --feeling: var(--base-feel-happy-glow);
   --charm-color: #b27494; --charm-1: "✿"; --charm-2: "☼"; --charm-3: "✧"; --charm-4: "♡";
 }
 /* content: the pink goes a touch calmer, leaves floating slowly */
 :root[data-feeling="content"] {
-  --feeling: #5f6274;
+  --feeling: var(--base-feel-peaceful-glow);
   --charm-color: #ab7992; --charm-1: "❦"; --charm-2: "✿"; --charm-3: "❧"; --charm-4: "❀";
 }
 /* excited: the pink warms up, confetti stars spinning down */
 :root[data-feeling="excited"] {
-  --feeling: #ab285c;
+  --feeling: var(--base-feel-excited-glow);
   --charm-color: #b37293; --charm-1: "★"; --charm-2: "✦"; --charm-3: "✶"; --charm-4: "✧";
 }
 /* sad: the pink leans blue, gentle rain */
 :root[data-feeling="sad"] {
-  --feeling: #5b5f8b;
+  --feeling: var(--base-feel-sad-glow);
   --charm-color: #ad7692; --charm-1: ""; --charm-2: "♡"; --charm-3: ""; --charm-4: "";
 }
 /* angry: the pink goes rosier, embers rising */
 :root[data-feeling="angry"] {
-  --feeling: #b4144e;
+  --feeling: var(--base-feel-grumpy-glow);
   --charm-color: #b47194; --charm-1: "✦"; --charm-2: "•"; --charm-3: "✹"; --charm-4: "•";
 }
 /* anxious: the pink cools, slow breathing bubbles */
 :root[data-feeling="anxious"] {
-  --feeling: #535f96;
+  --feeling: var(--base-feel-anxious-glow);
   --charm-color: #ae7692; --charm-1: "○"; --charm-2: "◦"; --charm-3: "○"; --charm-4: "°";
 }
 /* overwhelmed: the pink turned down a whisper, a few soft lights */
 :root[data-feeling="overwhelmed"] {
-  --feeling: #656265;
+  --feeling: var(--base-feel-stressed-glow);
   --charm-color: #a87890; --charm-1: "●"; --charm-2: "●"; --charm-3: "●"; --charm-4: "●";
 }
 /* playful: the pink at its pinkest, hearts bouncing about */
 :root[data-feeling="playful"] {
-  --feeling: #b40069;
+  --feeling: var(--base-feel-silly-glow);
   --charm-color: #b56e93; --charm-1: "♡"; --charm-2: "\2665\FE0E"; --charm-3: "✦"; --charm-4: "☆";
 }
+/* Theme v5 (#259): the day's feeling tints the app with its feel-X-glow (brand/theme/palette.json
+   "feelings"), safe as the mood tint at 14%. The 16 feelings of the Us tab; the older keys above
+   take the nearest of them (content: peaceful, angry: grumpy, overwhelmed: stressed, playful: silly). */
+:root[data-feeling="loved"] { --feeling: var(--base-feel-loved-glow); }
+:root[data-feeling="silly"] { --feeling: var(--base-feel-silly-glow); }
+:root[data-feeling="cosy"] { --feeling: var(--base-feel-cosy-glow); }
+:root[data-feeling="peaceful"] { --feeling: var(--base-feel-peaceful-glow); }
+:root[data-feeling="sleepy"] { --feeling: var(--base-feel-sleepy-glow); }
+:root[data-feeling="busy"] { --feeling: var(--base-feel-busy-glow); }
+:root[data-feeling="meh"] { --feeling: var(--base-feel-meh-glow); }
+:root[data-feeling="missing_you"] { --feeling: var(--base-feel-missing_you-glow); }
+:root[data-feeling="lonely"] { --feeling: var(--base-feel-lonely-glow); }
+:root[data-feeling="stressed"] { --feeling: var(--base-feel-stressed-glow); }
+:root[data-feeling="grumpy"] { --feeling: var(--base-feel-grumpy-glow); }
+:root[data-feeling="sick"] { --feeling: var(--base-feel-sick-glow); }
 :root, :root[data-mood] {
   --page: var(--bg); --paper: var(--surface);
   --surface-tint: var(--primary-soft); --surface-blush: var(--rose-soft);

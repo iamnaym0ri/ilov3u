@@ -9,6 +9,13 @@
 # The framework is a build output (git-ignored): run this before building the iOS app. The
 # arm64-sim slice compiles on this Intel Mac but can't run here.
 #
+# Each slice carries its dSYM (setup 2h U3), so Apple's crash reports name the core's functions and
+# lines: the release build keeps line tables (CARGO_PROFILE_RELEASE_DEBUG, for this script only;
+# the shipped binary is stripped of them), dsymutil gathers them before the strip, and the archive
+# takes the dSYM from the xcframework. Every path in it is mapped (/ilov3u/core, /cargo, /rustup);
+# dsymutil runs on a copy outside the home folder (a dSYM's relocation file names the binary's
+# path), and the script stops if this Mac's home folder is anywhere in a dSYM.
+#
 # Usage: sh core/scripts/build-xcframework.sh [--check-bindings]
 #   --check-bindings   fail if the committed Swift bindings differ from freshly generated ones
 #
@@ -37,6 +44,14 @@ export RUSTFLAGS="--remap-path-prefix=$CORE=/ilov3u/core --remap-path-prefix=$CA
 # The C the crates compile (SQLite, through rusqlite and the cc crate) the same way (phase 6b).
 export CFLAGS="-ffile-prefix-map=$CORE=/ilov3u/core -ffile-prefix-map=$CARGO_HOME_DIR=/cargo"
 export IPHONEOS_DEPLOYMENT_TARGET=$MIN_IOS
+# Line tables for the dSYM (U3), left in the object files (unpacked) for dsymutil to gather below.
+export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
+export CARGO_PROFILE_RELEASE_STRIP=none
+export CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=unpacked
+# dsymutil's copy of each binary: outside the home folder (the system's per-user temporary folder).
+DSYM_WORK=$(mktemp -d "${TMPDIR:-/tmp}/ilov3u-core-dsym.XXXXXX")
+case "$DSYM_WORK" in "$HOME"/*) echo "core: $DSYM_WORK is inside the home folder"; exit 1 ;; esac
+trap 'rm -rf "$DSYM_WORK"' EXIT
 
 for target in aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim; do
   echo "core: building ilov3u-ffi for $target"
@@ -60,9 +75,9 @@ lipo -create \
   -output "$STAGE/ios-simulator/libilov3u_ffi.dylib"
 cp "$CORE/target/aarch64-apple-ios/release/libilov3u_ffi.dylib" "$STAGE/ios-arm64/libilov3u_ffi.dylib"
 
-# One Ilov3uCore.framework per slice: the dylib renamed, its install name set, local symbols
-# stripped, the uniffi header as the umbrella header, a module map, an Info.plist and its privacy
-# manifest.
+# One Ilov3uCore.framework per slice: the dylib renamed, its install name set, its dSYM made,
+# local and debug symbols stripped, the uniffi header as the umbrella header, a module map, an
+# Info.plist and its privacy manifest.
 make_framework() {
   slice_dir=$1
   platform=$2
@@ -70,7 +85,17 @@ make_framework() {
   mkdir -p "$fw/Headers" "$fw/Modules"
   mv "$slice_dir/libilov3u_ffi.dylib" "$fw/$NAME"
   install_name_tool -id "@rpath/$NAME.framework/$NAME" "$fw/$NAME" 2> /dev/null
-  strip -x "$fw/$NAME" 2> /dev/null
+  # The dSYM before the strip (U3): same UUIDs as the shipped binary (strip and codesign keep them).
+  work="$DSYM_WORK/$(basename "$slice_dir")"
+  mkdir -p "$work"
+  cp "$fw/$NAME" "$work/$NAME"
+  dsymutil "$work/$NAME" -o "$slice_dir/$NAME.framework.dSYM"
+  [ -f "$slice_dir/$NAME.framework.dSYM/Contents/Resources/DWARF/$NAME" ] || { echo "core: dsymutil made no dSYM for $slice_dir"; exit 1; }
+  if grep -rlF "$HOME" "$slice_dir/$NAME.framework.dSYM" > /dev/null; then
+    echo "core: this Mac's home folder is in $NAME.framework.dSYM ($(grep -rlF "$HOME" "$slice_dir/$NAME.framework.dSYM" | sed "s|$slice_dir/||" | tr '\n' ' '))"
+    exit 1
+  fi
+  strip -S -x "$fw/$NAME" 2> /dev/null
   cp "$STAGE/bindings/$NAME.h" "$fw/Headers/$NAME.h"
   # Its privacy manifest (phase 6b): what the core's own code touches (core/apple/PrivacyInfo.xcprivacy).
   cp "$CORE/apple/PrivacyInfo.xcprivacy" "$fw/PrivacyInfo.xcprivacy"
@@ -108,9 +133,14 @@ make_framework "$STAGE/ios-simulator" iPhoneSimulator
 
 rm -rf "$STAGE/$NAME.xcframework"
 xcodebuild -create-xcframework \
-  -framework "$STAGE/ios-arm64/$NAME.framework" \
-  -framework "$STAGE/ios-simulator/$NAME.framework" \
+  -framework "$STAGE/ios-arm64/$NAME.framework" -debug-symbols "$STAGE/ios-arm64/$NAME.framework.dSYM" \
+  -framework "$STAGE/ios-simulator/$NAME.framework" -debug-symbols "$STAGE/ios-simulator/$NAME.framework.dSYM" \
   -output "$STAGE/$NAME.xcframework" > /dev/null
+# Nothing of this Mac's home folder in the shipped binaries either (the strip took the debug map).
+if grep -rlF "$HOME" "$STAGE/$NAME.xcframework" > /dev/null; then
+  echo "core: this Mac's home folder is in $(grep -rlF "$HOME" "$STAGE/$NAME.xcframework" | sed "s|$STAGE/||" | tr '\n' ' ')"
+  exit 1
+fi
 
 # Hand over to the Swift package.
 mkdir -p "$PKG/Sources/Ilov3uKit"

@@ -8,17 +8,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { haptic } from "../../lib/native.js";
 import { createDust, lineAreas } from "./dust.js";
 
-export const COVER_AFTER_MS = 60_000;
+import { COVER_AFTER_MS, revealedSpoilers, spoilerParts } from "./spoilerRules.js";
 
-/** Spoilers shown on this phone: clientId → when it was last touched. */
-export const revealedSpoilers = new Map();
-
-/** A spoiler's photos (`spoiler` on a photo message), its words (`spoiler` on words) or its caption (`spoilerCaption`). */
-export function spoilerParts(message) {
-  if (!message || message.kind === "deleted" || message.locked) return { media: false, words: false };
-  if (message.kind === "image") return { media: Boolean(message.spoiler) && !message.once, words: Boolean(message.spoilerCaption) && Boolean(message.body) };
-  return { media: false, words: message.kind === "text" && Boolean(message.spoiler) };
-}
+export { COVER_AFTER_MS, revealedSpoilers, spoilerParts };
 
 /**
  * The message's spoiler, kept by its row: `shown`, `reveal()`, `touch(event)` (any touch on the

@@ -7,6 +7,8 @@ import { useNames } from "../../lib/account.js";
 import { namedTap, tapByKey } from "../../../shared/taps.js";
 import { nameOf, useJarSummary } from "../mail/useMail.js";
 import HomeIcon from "./icons.jsx";
+import { duoSummaryKey } from "../play/together/useDuo.js";
+import { MADE_GAMES } from "../../../shared/duo/gift.js";
 
 const plural = (count, one, many) => (count === 1 ? one : many.replace("#", count > 9 ? "9+" : count));
 
@@ -39,7 +41,7 @@ function scrollToPart(id) {
 
 /**
  * What's going on in the app right now, one line each, every line a way in: unread messages, little
- * notes and letters, fresh jar notes, a quiz waiting, and the partner's changes to the shrine
+ * notes and letters, fresh jar notes, something the partner made for you, and their changes to the shrine
  * (`shrine`: their notices this phone hasn't seen). Anything that isn't there yet simply doesn't show.
  */
 export default function GlanceCard({ shrine }) {
@@ -48,13 +50,10 @@ export default function GlanceCard({ shrine }) {
   const chat = useChatSummary().data;
   // Same cache entries as the tab bar and the note jar, so these cost nothing extra.
   const jar = useJarSummary().data;
-  const quizzes = useQuery({
-    queryKey: ["me", "quizzes", "summary"],
-    queryFn: ({ signal }) => api("/me/quizzes/summary", { signal }),
-    retry: false,
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
-  }).data;
+  // Something the partner made and sent (phase 7b: a bouquet, a look, a photo puzzle, a quiz…), not
+  // opened yet: the play-together list's own cache entry, so it costs nothing extra.
+  const duo = useQuery({ queryKey: duoSummaryKey, queryFn: ({ signal }) => api("/me/duo", { signal }), retry: false, staleTime: 30_000, refetchOnWindowFocus: true }).data;
+  const made = MADE_GAMES.filter((game) => duo?.games?.[game]?.live?.yourTurn);
 
   // The partner's name from their sealed profile item ("your partner" until this phone has it).
   const other = names.partner;
@@ -86,13 +85,14 @@ export default function GlanceCard({ shrine }) {
     rows.push({ key: "letters", icon: "letter", fresh: true, to: "/world/mail", title: plural(notes.unreadLetters, "a letter for you", "# letters for you"), detail: "sealed with love, waiting to be opened" });
   if (chat?.unread > 0)
     rows.push({ key: "chat", icon: "chat", to: "/world/chat", title: `${plural(chat.unread, "a new message", "# new messages")} from ${other}`, detail: chatPreview(chat, other) });
-  if (quizzes?.waiting > 0)
+  if (made.length > 0)
     rows.push({
-      key: "quiz",
+      key: "made",
       icon: "quiz",
-      to: "/world/play",
-      title: plural(quizzes.waiting, "a quiz question for you", "# quiz questions for you"),
-      detail: quizzes.from ? `from ${quizzes.from} ♡` : "go on, guess ♡",
+      fresh: true,
+      to: made.length === 1 ? `/world/play?duo=${made[0]}` : "/world/play",
+      title: plural(made.length, `something new from ${other} ♡`, `# new things from ${other} ♡`),
+      detail: "made just for you, waiting to be opened",
     });
 
   // The partner's changes to the shrine since this phone last looked (their notices, phase 5b).

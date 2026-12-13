@@ -36,7 +36,7 @@ await seedSpace({ spaceId: OTHER, users: OTHER_USERS });
 const { default: app } = await import("../server/app.js");
 const { schema } = await import("../server/db/client.js");
 const storageLib = await import("../server/lib/storage.js");
-const { dropMediaRefs } = await import("../server/lib/mediaRefs.js");
+const { dropMediaRefs, requireOwnMedia } = await import("../server/lib/mediaRefs.js");
 const { dropItem } = await import("../server/lib/delivery.js");
 const { resetLimits } = await import("../server/auth/rateLimit.js");
 const { signIn } = await import("./test-support/session.mjs");
@@ -87,11 +87,10 @@ async function plainItem(who) {
 }
 const stored = (id) => disk.stat(storageLib.objectPath(SEEDED_SPACE_ID, id));
 const itemOf = async (id) => (await forSpace(SEEDED_SPACE_ID).select().from(schema.sealedItems).where(eq(schema.sealedItems.id, id)))[0];
-// The slide puzzle's photos name files by reference (routes/gamesPastime.js; the chat's look did
-// until phase 5b made it a sealed item); chat messages are sealed items since phase 5a, and each
-// claims its own files (lib/mediaObjects.js attachObjects).
-const slides = (ref) => ({ photos: [{ url: ref, caption: "" }] });
-const nameIt = (who, ref) => who.call("me/games/pastime/slide-photos", { method: "PUT", body: slides(ref) });
+// Chat messages are sealed items since phase 5a, and each claims its own files (lib/mediaObjects.js
+// attachObjects). The slide puzzle's photo list named files by reference until phase 7b took it off
+// the server (a photo puzzle is a sealed item now): its route is gone.
+const nameIt = (who, ref) => who.call("me/games/pastime/slide-photos", { method: "PUT", body: { photos: [{ url: ref, caption: "" }] } });
 const intact = async (who, thing, label) => {
   assert.equal((await who.call(`items/${thing.id}`)).status, 200, `${label}: still there`);
   assert.equal((await itemOf(thing.id)).deletedAt, null, `${label}: no tombstone`);
@@ -104,12 +103,8 @@ async function probe(owner, taker) {
   const photo = await fileItem(owner);
   // The direct way was always refused.
   assert.equal((await taker.call(`items/${letter.id}`, { method: "DELETE" })).status, 403);
-  // Naming them as one of the slide puzzle's photos: refused.
-  for (const thing of [letter, photo]) {
-    const named = await nameIt(taker, thing.ref);
-    assert.equal(named.status, 403);
-    assert.equal((await named.json()).error, "not_your_file");
-  }
+  // The slide puzzle's photo list (gone in 7b): nothing there to name them in.
+  for (const thing of [letter, photo]) assert.equal((await nameIt(taker, thing.ref)).status, 404);
   // Claiming the owner's stored file for one of the taker's own items (a chat photo, phase 5a): refused.
   const claimed = await taker.call(`items/${randomUUID()}`, { method: "PUT", body: item(1, { media: [photo.object] }) });
   assert.ok([403, 409].includes(claimed.status), `claimed: ${claimed.status}`);
@@ -152,11 +147,14 @@ try {
   await test("A reference must be the writer's own live file item: not deleted, not viewed, not someone else's", async () => {
     const gone = await fileItem(b);
     await answer(await b.call(`items/${gone.id}`, { method: "DELETE" }));
-    assert.equal((await nameIt(b, gone.ref)).status, 403, "a deleted item");
-    assert.equal((await nameIt(b, `media:${randomUUID()}`)).status, 403, "no such item");
-    assert.equal((await nameIt(stranger, (await fileItem(a)).ref)).status, 403, "another space's");
+    // (No route names files by reference since 7b; the check itself stays, for the next one that does.)
+    const check = (space, userId, ref) => requireOwnMedia(forSpace(space), { photos: [{ url: ref }] }, userId).then(() => 200, (error) => error.status);
+    assert.equal(await check(SEEDED_SPACE_ID, SEEDED_USERS.b, gone.ref), 403, "a deleted item");
+    assert.equal(await check(SEEDED_SPACE_ID, SEEDED_USERS.b, `media:${randomUUID()}`), 403, "no such item");
+    assert.equal(await check(OTHER, OTHER_USERS.a, (await fileItem(a)).ref), 403, "another space's");
+    assert.equal(await check(SEEDED_SPACE_ID, SEEDED_USERS.a, (await fileItem(b)).ref), 403, "the partner's");
     const fine = await fileItem(b);
-    assert.equal((await nameIt(b, fine.ref)).status, 200);
+    assert.equal(await check(SEEDED_SPACE_ID, SEEDED_USERS.b, fine.ref), 200);
   });
 } finally {
   rmSync(dir, { recursive: true, force: true });

@@ -4,6 +4,7 @@
 //
 //   node scripts/sign-app-bundle.mjs --purpose fix|content                 after each deploy
 //   node scripts/sign-app-bundle.mjs --purpose fix --dry-run --out r.json  check and sign, publish nothing
+//   node scripts/sign-app-bundle.mjs --purpose fix --built-in <App.xcarchive|built-in-bundle.json>
 //   node scripts/sign-app-bundle.mjs --init-key                            once: make the key pair
 //   node scripts/sign-app-bundle.mjs --public-key                          print the public key and id
 //
@@ -22,7 +23,13 @@
 //     with a clean environment: this Node, the version, and the public inputs in
 //     mobile/app-build-env.json.
 //  4. Signs only if every file's SHA-256, the version, minBuild and appBuild are identical to what
-//     the site serves (ECDSA P-256 / SHA-256 over shared/appBundleSignature.js canonicalBundle).
+//     the site serves (ECDSA P-256 / SHA-256 over shared/appBundleSignature.js canonicalBundle),
+//     and only if the files differ from the last version it signed and from the store app's
+//     built-in bundle (setup 2h U2: one version per export, so a docs-only release builds the same
+//     files under a new version; nothing to update, nothing signed). This Mac's record of both is
+//     ~/.cache/ilov3u-signing/ledger.json: the signer writes `signed` after each publish, and
+//     scripts/ios-archive.mjs writes `builtIn` for each signed archive. On another Mac, or for an
+//     older store build, --built-in <App.xcarchive or its built-in-bundle.json> names it.
 //  5. Stores the signature with PUT /api/app-bundle/signature (no login: only a signature that
 //     verifies with the app's key is kept), then reads it back from the public
 //     GET /api/app-bundle/signature and checks it the way the app will.
@@ -36,7 +43,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRAND } from "../shared/brand.js";
 import { APP_BUNDLE_KEY, keyIdOf, signBundle, toBase64, verifyBundle } from "../shared/appBundleSignature.js";
-import { buildInputs, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, purposeProblem, sandboxProfile, sourceProblem } from "./lib/app-signing.mjs";
+import { buildInputs, builtInRecord, bundleRecord, chooseVersion, cleanBuildEnv, compareManifests, keyPermissionProblems, LEDGER, nothingToUpdateProblem, purposeProblem, readLedger, sandboxProfile, sourceProblem, writeLedger } from "./lib/app-signing.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KEY_DIR = path.join(homedir(), ".ilov3u-signing");
@@ -51,7 +58,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (flags.has(arg)) args[arg.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = true;
-    else if (["--commit", "--site", "--out", "--build-env", "--purpose"].includes(arg) && argv[i + 1]) {
+    else if (["--commit", "--site", "--out", "--build-env", "--purpose", "--built-in"].includes(arg) && argv[i + 1]) {
       args[arg.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[(i += 1)];
     } else throw new Error(`unknown argument ${arg} (see the top of scripts/sign-app-bundle.mjs)`);
   }
@@ -231,6 +238,15 @@ async function main() {
     return 1;
   }
   console.log(`✓ All ${comparison.same} files are identical to this commit's build, with the same version, minBuild and appBuild.`);
+  const ledger = await readLedger();
+  if (args.builtIn) ledger.builtIn = await builtInRecord(path.resolve(args.builtIn));
+  const record = await bundleRecord(path.join(dir, "src/dist"));
+  const nothing = nothingToUpdateProblem({ fingerprint: record.fingerprint, version: live.version, ledger });
+  if (nothing) {
+    console.error(`✗ ${nothing}`);
+    return 1;
+  }
+  console.log(`✓ The files differ from ${ledger.signed ? `${ledger.signed.version} (signed last)` : "anything signed on this Mac"} and from the built-in bundle (${ledger.builtIn.version ?? "?"}).`);
   if (args.checkServed) {
     const bad = await checkServed(live);
     if (bad.length) {
@@ -245,12 +261,12 @@ async function main() {
     console.error(`✗ The key in ${KEY_FILE} (${pub.id}) isn't the one the app trusts (shared/brand.js, BRAND.updates.publicKey).`);
     return 1;
   }
-  const record = await signBundle(live, key, pub.id, { subtle, commit: sha });
-  const self = await verifyBundle(live, record, { subtle });
+  const signature = await signBundle(live, key, pub.id, { subtle, commit: sha });
+  const self = await verifyBundle(live, signature, { subtle });
   if (!self.ok) throw new Error(`the new signature doesn't verify (${self.reason})`);
-  console.log(`✓ Signed ${live.version} with key ${pub.id} (manifest digest ${record.digest.slice(0, 16)}…).`);
+  console.log(`✓ Signed ${live.version} with key ${pub.id} (manifest digest ${signature.digest.slice(0, 16)}…).`);
   if (args.out) {
-    await writeFile(path.resolve(args.out), `${JSON.stringify(record, null, 2)}\n`);
+    await writeFile(path.resolve(args.out), `${JSON.stringify(signature, null, 2)}\n`);
     console.log(`  Wrote the signature to ${path.resolve(args.out)}.`);
   }
   if (args.dryRun) {
@@ -263,7 +279,7 @@ async function main() {
   const stored = await fetchJson(`${args.site}/api/app-bundle/signature`, {
     method: "PUT",
     headers: { "x-ilov3u": "1", "content-type": "application/json" },
-    body: JSON.stringify({ record, bundle }),
+    body: JSON.stringify({ record: signature, bundle }),
   });
   if (!stored.ok) {
     console.error(`✗ The server didn't store the signature (${stored.status} ${stored.body?.error ?? ""}: ${stored.body?.message ?? ""}).`);
@@ -275,6 +291,8 @@ async function main() {
     console.error(`✗ Stored, but the public signature route answers ${served.status} and it doesn't verify (${check.reason}).`);
     return 1;
   }
+  await writeLedger({ ...ledger, signed: { version: live.version, fingerprint: record.fingerprint, commit: sha, at: new Date().toISOString() } });
+  console.log(`  Recorded ${live.version} as the version signed last (${LEDGER}).`);
   console.log(`✓ Published. Phones take ${live.version} on their next update check (opening the app, or every 10 minutes while open).`);
   return 0;
 }

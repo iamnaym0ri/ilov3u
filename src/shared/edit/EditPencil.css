@@ -219,7 +219,7 @@
   padding: 11px 13px;
   border: 1px solid var(--theme-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--theme-ink);
   /* 16px or more: iOS doesn't zoom in on a field it focuses. */
   font: 16px/1.4 var(--font-ui);

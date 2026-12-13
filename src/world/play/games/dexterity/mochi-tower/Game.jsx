@@ -1,7 +1,5 @@
 import GameShell from "../_kit/GameShell.jsx";
-import { withArt } from "../_kit/stickers.jsx";
 import { createEngine } from "./engine.js";
-import { rewardsFor } from "./logic.js";
 import STICKERS from "./stickers.js";
 
 const HUD = [
@@ -10,9 +8,10 @@ const HUD = [
   { name: "combo" },
 ];
 
-const rewards = (result) => withArt(rewardsFor(result), STICKERS);
+// The round's report for the server, which gives the stickers it earns (phase 7a).
+const report = (result) => ({ score: Math.round(result.score), floors: result.floors, combo: result.bestCombo });
 
-export default function Game({ onExit, onReward }) {
+export default function Game({ onExit, onFinish }) {
   return (
     <GameShell
       id="mochi-tower"
@@ -26,14 +25,15 @@ export default function Game({ onExit, onReward }) {
       }
       hud={HUD}
       createEngine={createEngine}
-      rewardsFor={rewards}
+      report={report}
+      stickers={STICKERS}
       overTitle={(result) => `${result.floors} mochi tall`}
       overLine={(result) =>
         result.perfects > 0 ? `${result.perfects} perfect ${result.perfects === 1 ? "landing" : "landings"}. very squishy, very proud ♡` : "a cosy little tower ♡"
       }
       bestLabel={(best) => `tallest ${best}`}
       onExit={onExit}
-      onReward={onReward}
+      onFinish={onFinish}
     />
   );
 }

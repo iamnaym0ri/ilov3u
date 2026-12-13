@@ -76,7 +76,7 @@ function useSpaceValue(kind) {
   });
 }
 
-function TogetherSheet({ open, onClose, since }) {
+function TogetherSheet({ open, onClose, since, story }) {
   const save = useSpaceValue(TOGETHER);
   const [day, setDay] = useState(since ?? "");
   const today = localDay();
@@ -87,11 +87,11 @@ function TogetherSheet({ open, onClose, since }) {
       subtitle="both of your widgets count the days from it"
       onClose={onClose}
       dirty={(day || null) !== (since ?? null)}
-      saveDisabled={!togetherBody(day)}
+      saveDisabled={!togetherBody(day)?.since}
       saving={save.isPending}
       error={save.error?.message ?? null}
-      onSave={() => save.mutateAsync(togetherBody(day))}
-      onDelete={since ? () => save.mutateAsync(clearedBody()) : undefined}
+      onSave={() => save.mutateAsync(togetherBody(day, { story }))}
+      onDelete={since ? () => save.mutateAsync(story ? togetherBody(null, { story }) : clearedBody()) : undefined}
       deleteLabel="Take it off both widgets"
     >
       <EditField label="the day it all started" hint="either of you can set it. sealed on this phone, like everything else.">
@@ -239,7 +239,7 @@ export function WidgetsScreen() {
           <Row onClick={() => setEditing(MEETING)} icon="sparkle" tone="lilac" label="next meeting" detail={until != null ? (until > 0 ? `in ${until} ${until === 1 ? "day" : "days"}` : "today") : "not set"} />
         </Group>
       )}
-      {editing === TOGETHER && <TogetherSheet open onClose={() => setEditing(null)} since={data?.together?.since ?? null} />}
+      {editing === TOGETHER && <TogetherSheet open onClose={() => setEditing(null)} since={data?.together?.since ?? null} story={data?.together?.story} />}
       {editing === MEETING && <MeetingSheet open onClose={() => setEditing(null)} meeting={data?.meeting ?? null} />}
 
       {testing.isSuccess && (

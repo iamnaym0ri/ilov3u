@@ -3,14 +3,14 @@ import { useGesture } from "@use-gesture/react";
 import { haptic } from "../../../../../lib/native.js";
 import { burst } from "../_kit/confetti.js";
 import { useCalm, useElementSize, useSavedState, useToast } from "../_kit/hooks.js";
-import { countMade, rewardOnce } from "../_kit/rewards.js";
 import { canvasFile, loadImage, useArtShare, useOpenGallery } from "../_kit/share.js";
+import { useGive } from "../../../together/games/_made/useGive.js";
 import { newId } from "../_kit/store.js";
 import { Sheet, Toast } from "../_kit/Sheet.jsx";
 import Bouquet from "./Bouquet.jsx";
 import { FLOWERS, flowerById, nameOf, roleOf } from "./flowers.jsx";
 import { CARD_BOX, RIBBONS, Ribbon, WRAPS, WrapBack, WrapFront } from "./wraps.jsx";
-import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, W, addFlower, arrange, bouquetName, duplicate, handleTo, headTransform, moveTo, pinchTo, placeNew, pushHistory, removeItem, shelve, stemPath, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
+import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, arrange, bouquetName, duplicate, handleTo, headTransform, moveTo, pickBouquet, pinchTo, placeNew, pushHistory, removeItem, shelve, stemPath, surprise, tidyCard, toBack, toFront, turnOf, unshelve, updateItem } from "./logic.js";
 import "../_kit/kit.css";
 import "./bouquet.css";
 
@@ -31,7 +31,7 @@ const TABS = [
 const CATALOGUE = { flowers: FLOWERS, wraps: WRAPS, ribbons: RIBBONS };
 const pick = (draft) => ({ items: draft.items, wrap: draft.wrap, ribbon: draft.ribbon, card: draft.card });
 
-export default function BouquetMaker({ onReward }) {
+export default function BouquetMaker({ onFinish }) {
   const [saved, setSaved] = useSavedState("bouquet", START);
   const draft = { ...START, ...saved };
   const bouquet = pick(draft);
@@ -45,8 +45,8 @@ export default function BouquetMaker({ onReward }) {
   const calm = useCalm();
   const stageRef = useRef(null), canvasRef = useRef(null), svgRef = useRef(null), ringRef = useRef(null), confettiRef = useRef(null);
   const stage = useElementSize(stageRef);
-  const width = Math.max(150, Math.floor(Math.min(stage.width - 16, (stage.height - 8) * 0.75)));
-  const height = Math.round((width * H) / W);
+  const width = Math.max(150, Math.floor(Math.min(stage.width - 16, ((stage.height - 8) * VIEW_W) / H)));
+  const height = Math.round((width * H) / VIEW_W);
   const chosen = draft.items.find((item) => item.id === selected) ?? null;
 
   /** Every change goes through here, so undo can step back through it. */
@@ -113,7 +113,7 @@ export default function BouquetMaker({ onReward }) {
   const pinchLive = useRef(null);
   const toBouquet = (x, y) => {
     const rect = svgRef.current.getBoundingClientRect();
-    return [((x - rect.left) / rect.width) * W, ((y - rect.top) / rect.height) * H];
+    return [((x - rect.left) / rect.width) * VIEW_W - PAD, ((y - rect.top) / rect.height) * H];
   };
   /** The flower a pinch is about: the chosen one when the fingers are around it, else the one under them. */
   const pinchTarget = ([x, y]) => {
@@ -153,7 +153,7 @@ export default function BouquetMaker({ onReward }) {
         }
         const current = live.current;
         if (!current || !svgRef.current) return;
-        const per = W / svgRef.current.getBoundingClientRect().width;
+        const per = VIEW_W / svgRef.current.getBoundingClientRect().width;
         const next = current.handle ? handleTo(current.start, toBouquet(...initial), toBouquet(...xy)) : moveTo(current.start, current.start.x + mx * per, current.start.y + my * per);
         current.item = next;
         show(next);
@@ -201,8 +201,8 @@ export default function BouquetMaker({ onReward }) {
     setSaved((old) => ({ ...START, ...old, shelf: result.shelf, editing: result.entry.id }));
     haptic("success");
     if (!calm) burst(confettiRef.current, { y: 0.42, power: 1.1 });
-    rewardOnce(onReward, "bouquet", "first");
-    if (result.added && countMade("bouquet") >= 5) rewardOnce(onReward, "bouquet", "five");
+    // A new bouquet on the shelf is the report (an edited one isn't another); the server counts them.
+    if (result.added) onFinish?.({});
     setTying(true);
     setTimeout(() => {
       setTying(false);
@@ -244,7 +244,7 @@ export default function BouquetMaker({ onReward }) {
       <div className="bq-stage" ref={stageRef}>
         <div className="bq-canvas" ref={canvasRef} data-tying={tying || undefined} style={{ width, height }}>
           <Bouquet bouquet={bouquet} svgRef={svgRef} register={register} className="bq-svg" label={used ? `your bouquet: ${bouquetName(draft.items, nameOf)}` : "an empty wrap, waiting for flowers"} />
-          <svg className="bq-overlay" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <svg className="bq-overlay" viewBox={VIEW} aria-hidden="true">
             {chosen && (
               <g ref={ringRef}>
                 <circle data-ring r="30" fill="none" stroke="#9a6cc8" strokeWidth="1.6" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
@@ -501,6 +501,8 @@ function FinishedSheet({ entry, svgRef, onClose, onAnother }) {
   // On partner B's phone a keep is only a try: partner A's gallery holds partner A's pieces alone.
   const { partner, toChat, toDoodles } = useArtShare();
   const openGallery = useOpenGallery();
+  // Phase 7b: give it as a gift (a bouquet for you, in play together): sealed, opened on their phone.
+  const gift = useGive("bouquet-gift", "bouquet", { partner });
   const [preview, setPreview] = useState(null);
   const canvas = useRef(null);
   useEffect(() => {
@@ -561,6 +563,14 @@ function FinishedSheet({ entry, svgRef, onClose, onAnother }) {
             <button type="button" className="artsy-chip bq-finish__also" disabled={toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a bouquet of ${entry.name}`, caption: entry.card || "" })}>
               {toChat.isSuccess ? sendLabel : `also ${sendLabel} ♡`}
             </button>
+          )}
+          <button type="button" className="artsy-primary bq-finish__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give(pickBouquet(entry))}>
+            {gift.state === "giving" ? "wrapping…" : gift.state === "given" ? `given to ${partner} ♡` : `give it to ${partner} ♡`}
+          </button>
+          {gift.error && (
+            <p className="artsy-error" role="alert">
+              {gift.error}
+            </p>
           )}
           {error && (
             <p className="artsy-error" role="alert">

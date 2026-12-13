@@ -7,13 +7,14 @@ import { APP_ICONS, appIconState, isNativeApp } from "../../lib/native.js";
 import { usePlayful } from "../../shared/play/PlayfulWorld.jsx";
 import { Credits } from "../../shared/WorldPrimitives.jsx";
 import { EditSheet } from "../../shared/edit/EditPencil.jsx";
-import ProfileCard from "./ProfileCard.jsx";
 import { StickerBook } from "../play/Stickers.jsx";
 import { usePlayState } from "../play/playState.js";
 import MeetCard from "./MeetCard.jsx";
 import DrawerCard from "./DrawerCard.jsx";
 import { companionLabel } from "./CharacterScreen.jsx";
-import { Group, Row, SwitchRow, useTabName } from "./parts.jsx";
+import { COMPANIONS_ON } from "../../../shared/companions.js";
+import { Group, Row, Screen, SwitchRow } from "./parts.jsx";
+import UsHome from "./us/UsHome.jsx";
 import { AccountGroup } from "./AccountScreens.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 
@@ -82,7 +83,7 @@ function MySettings() {
     <>
       <Group title="your app">
         <Row to="/world/me/icon" icon="icon" tone="lilac" label="app icon" detail={icon ?? ""} />
-        <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />
+        {COMPANIONS_ON && <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />}
         <Row to="/world/me/notifications" icon="bell" tone="pink" label="notifications" detail={NOTIFY_DETAIL[surprises.state] ?? ""} />
         <SwitchRow
           icon="sparkle"
@@ -122,29 +123,34 @@ function MySettings() {
   );
 }
 
+/** The settings that used to sit under the profile card (us-profile v2 moved them behind one row). */
+export function SettingsHome() {
+  return (
+    <Screen title="settings" subtitle="notifications, privacy, theme, plus">
+      <DrawerCard />
+      <MySettings />
+    </Screen>
+  );
+}
+
+/** Until we meet (the countdown and distance), behind the Us tab's "next hug" ticket. */
+export function MeetScreen() {
+  useLiveOrPoll();
+  return (
+    <Screen title="next hug" subtitle="it counts down on both your phones">
+      <MeetCard />
+    </Screen>
+  );
+}
+
 export default function MeHome() {
-  const name = useTabName();
   const location = useLocation();
   const navigate = useNavigate();
-  // The partner's check-in, the meet card and distance as they change, live or every 4 s.
-  useLiveOrPoll();
 
   useEffect(() => {
     const screen = ANCHORS[location.hash.slice(1)];
     if (screen) navigate(`/world/me/${screen}`, { replace: true });
   }, [location.hash, navigate]);
 
-  return (
-    <div className="app-section app-section--me me-home">
-      <header className="app-section__head">
-        <h1 className="app-section__title">{name}</h1>
-      </header>
-      <div className="app-section__body">
-        <ProfileCard />
-        <MeetCard />
-        <DrawerCard />
-        <MySettings />
-      </div>
-    </div>
-  );
+  return <UsHome />;
 }

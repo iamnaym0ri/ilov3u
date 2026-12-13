@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { tabDepth } from "../../shared/AppFrame.jsx";
+import { api } from "../../lib/api.js";
 import PageLoader from "../../shared/PageLoader.jsx";
 import { GAMES, SHELVES, gameById } from "./games/registry.js";
 import GameSheet from "./games/GameSheet.jsx";
@@ -10,15 +11,12 @@ import { StickerMoment } from "./Stickers.jsx";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
 import DuoStage from "./together/DuoStage.jsx";
 import { duoGameById } from "./together/registry.js";
-import { useMarkPlayed, usePlayState, useReward } from "./playState.js";
+import { useFinishGame, useMarkPlayed, usePlayState, usePopularGames } from "./playState.js";
+import { similarGames } from "../../../shared/games/catalogue.js";
 import "./PlaySection.css";
 
 const MiniSketchbook = lazy(() => import("./MiniSketchbook.jsx"));
 const GalleryScreen = lazy(() => import("./gallery/GalleryScreen.jsx"));
-// The quizzes entry card (src/world/play/quizzes/index.js exports QuizzesEntry); until it
-// lands, a quiet placeholder holds its place.
-const quizModules = import.meta.glob("./quizzes/index.{js,jsx}", { eager: true });
-const QuizzesEntry = Object.values(quizModules)[0]?.QuizzesEntry ?? null;
 
 // Colour-club paints (?paint=) open the sketchbook with them on the brush. Partner A's gallery is a pushed
 // screen of its own: ?gallery=1, and ?doodle=<id> (a note's notification) opens one piece in it
@@ -26,7 +24,7 @@ const QuizzesEntry = Object.values(quizModules)[0]?.QuizzesEntry ?? null;
 const SKETCH_PARAMS = ["paint"];
 
 /**
- * The app's play section: doodle, quizzes
+ * The app's play section: doodle, the games made for each other (quizzes among them)
  * for each other, and the game library's five shelves. Games and the sketchbook open in a
  * full-screen sheet; the URL says which (?game=<id>, ?sketchbook=1), so the tab comes back to it.
  */
@@ -35,7 +33,7 @@ export default function PlaySection() {
   const navigate = useNavigate();
   const state = usePlayState();
   const markPlayed = useMarkPlayed();
-  const reward = useReward();
+  const finish = useFinishGame();
   // Sticker moments wait their turn: a game can give two at once (a first word, found in two
   // tries), and each gets its own few seconds.
   const [moments, setMoments] = useState([]);
@@ -56,8 +54,30 @@ export default function PlaySection() {
 
   const gameId = params.get("game");
   const game = gameById(gameId);
-  // Play together: a two-player game opens the same way (?duo=<id>; a notification adds &match=).
+  // Play together: a two-player game opens the same way (?duo=<id>).
   const duoGame = duoGameById(params.get("duo"));
+  // lists/66 U5: a notification opens ?match=<id> only (the push never names the game); which game
+  // it is comes from the server once the app is open. A match that's gone leaves the hub showing.
+  const matchOnly = !params.get("duo") ? params.get("match") : null;
+  useEffect(() => {
+    if (!matchOnly) return undefined;
+    let gone = false;
+    api(`/me/duo/matches/${encodeURIComponent(matchOnly)}`)
+      .then((answer) => {
+        if (gone) return;
+        setParams((next) => {
+          if (duoGameById(answer?.game)) next.set("duo", answer.game);
+          else next.delete("match");
+          return next;
+        }, { replace: true });
+      })
+      .catch(() => {
+        if (!gone) setParams((next) => (next.delete("match"), next), { replace: true });
+      });
+    return () => {
+      gone = true;
+    };
+  }, [matchOnly, setParams]);
   const sketchbook = params.get("sketchbook") === "1";
   const gallery = !sketchbook && !game && !duoGame && (params.get("gallery") === "1" || params.has("doodle"));
 
@@ -88,28 +108,44 @@ export default function PlaySection() {
     if (duoGame && !state.data?.played?.includes(duoGame.id) && state.isSuccess) markPlayed.mutate(duoGame.id);
   }, [duoGame?.id, state.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useMemo(() => new Set(state.data?.played ?? []), [state.data?.played]);
+  // The game just closed, for "more like …" (this visit only; never sent anywhere).
+  const [lastGame, setLastGame] = useState(null);
+  const openId = game?.id ?? duoGame?.id ?? null;
+  const previousOpen = useRef(null);
+  useEffect(() => {
+    if (!openId && previousOpen.current) setLastGame(previousOpen.current);
+    previousOpen.current = openId;
+  }, [openId]);
 
-  const onReward = useCallback(
-    (value) => {
-      const sticker = value?.sticker;
-      if (!sticker) return;
-      const key = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      // The capsule machine (luck shelf) saves its own prize; the hub just celebrates it.
-      if (value.saved) {
-        setMoment({ key, sticker: typeof sticker === "string" ? { id: sticker } : sticker });
-        state.refetch();
-        return;
-      }
-      reward.mutate(
-        { sticker, game: value.game ?? gameId, reason: value.reason ?? "played" },
-        {
-          onSuccess: (result) => {
-            if (result.saved) setMoment({ key, sticker: result.sticker });
-          },
-        },
-      );
+  // A sticker the server gave: its moment (a game's own sticker brings its art, games/registry.js).
+  const celebrate = useCallback(
+    (card) => {
+      if (!card?.id) return;
+      setMoment({ key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, sticker: card });
     },
-    [gameId, reward, state, setMoment],
+    [setMoment],
+  );
+  // A finished solo game (phase 7a): the report goes to the server, which answers with the stickers
+  // it earned. Games the server referees itself (the capsule machine, the fortune slip, the golden
+  // lantern, the secret word) hand over the cards their own routes gave (`onSticker`).
+  // Answers with the server's answer (a game's own end card can show what the round earned).
+  const finishAsync = finish.mutateAsync;
+  const onFinish = useCallback(
+    (game, result) =>
+      finishAsync({ game, result })
+        .then((answer) => {
+          (answer?.rewards ?? []).forEach(celebrate);
+          return answer;
+        })
+        .catch(() => null),
+    [finishAsync, celebrate],
+  );
+  const onSticker = useCallback(
+    (card) => {
+      celebrate(card);
+      state.refetch();
+    },
+    [celebrate, state],
   );
 
   if (gallery) {
@@ -135,13 +171,13 @@ export default function PlaySection() {
         <TogetherWaiting onOpen={openDuo} />
         <DoodleCard onOpenSketchbook={() => open({ sketchbook: 1 })} />
         <GalleryCard onOpen={() => open({ gallery: 1 })} onOpenArt={(id) => open({ gallery: 1, doodle: id })} onStart={() => open({ sketchbook: 1 })} />
-        {QuizzesEntry ? <QuizzesEntry /> : <QuizzesPlaceholder />}
+        <MoreLike from={lastGame} seen={seen} ready={state.isSuccess} onOpen={openGame} onOpenDuo={openDuo} />
         <TogetherSection onOpen={openDuo} seen={seen} ready={state.isSuccess} />
         <GameLibrary played={state.data?.played} ready={state.isSuccess} onOpen={openGame} />
       </div>
 
       <DuoStage card={duoGame} onClose={close} />
-      <GameStage game={game} onClose={close} onReward={onReward} />
+      <GameStage game={game} onClose={close} onFinish={onFinish} onSticker={onSticker} />
       <GameSheet open={sketchbook} title="lets doodle<3" onClose={close} stageClassName="game-sheet__stage--scroll play-sketch-stage">
         <Suspense fallback={<PageLoader />}>
           <MiniSketchbook />
@@ -153,7 +189,7 @@ export default function PlaySection() {
 }
 
 /** The open game, kept on screen while its sheet slides away. */
-function GameStage({ game, onClose, onReward }) {
+function GameStage({ game, onClose, onFinish, onSticker }) {
   const [shown, setShown] = useState(game);
   useEffect(() => {
     if (game) setShown(game);
@@ -163,25 +199,10 @@ function GameStage({ game, onClose, onReward }) {
     <GameSheet open={Boolean(game)} title={shown?.title ?? ""} onClose={onClose}>
       {Game && (
         <Suspense fallback={<PageLoader />}>
-          <Game key={shown.id} onExit={onClose} onReward={(value) => onReward({ game: shown.id, ...value })} />
+          <Game key={shown.id} onExit={onClose} onFinish={(result) => onFinish(shown.id, result ?? {})} onSticker={onSticker} />
         </Suspense>
       )}
     </GameSheet>
-  );
-}
-
-function QuizzesPlaceholder() {
-  return (
-    <section className="app-card play-quizzes-soon" aria-labelledby="play-quizzes-title">
-      <header className="app-card__head">
-        <h2 className="app-card__title" id="play-quizzes-title">
-          quizzes for each other
-        </h2>
-      </header>
-      <div className="app-card__body">
-        <p>little questions about each other, with scores and streaks. almost ready ♡</p>
-      </div>
-    </section>
   );
 }
 
@@ -225,24 +246,63 @@ function Shelf({ shelf, seen, ready, onOpen }) {
         </span>
       </header>
       <ul className="play-shelf__row app-bleed" ref={row} data-few={shelf.games.length < 3 || undefined}>
-        {shelf.games.map((game) => {
-          const Icon = game.Icon;
-          const isNew = ready && !seen.has(game.id);
-          return (
-            <li key={game.id}>
-              <button type="button" className="play-tile" onClick={() => onOpen(game.id)} aria-label={`${game.title}${isNew ? ", new" : ""}. ${game.blurb ?? ""}`}>
-                <span className="play-tile__art" aria-hidden="true">
-                  {Icon ? <Icon /> : <span className="play-tile__glyph">{shelf.mark}</span>}
-                  {isNew && <span className="play-tile__new">new</span>}
-                </span>
-                <span className="play-tile__text" aria-hidden="true">
-                  <strong>{game.title}</strong>
-                  {game.blurb && <span>{game.blurb}</span>}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {shelf.games.map((game) => (
+          <li key={game.id}>
+            <Tile game={game} mark={shelf.mark} isNew={ready && !seen.has(game.id)} onOpen={() => onOpen(game.id)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Tile({ game, mark, isNew, onOpen }) {
+  const Icon = game.Icon;
+  return (
+    <button type="button" className="play-tile" onClick={onOpen} aria-label={`${game.title}${isNew ? ", new" : ""}. ${game.blurb ?? ""}`}>
+      <span className="play-tile__art" aria-hidden="true">
+        {Icon ? <Icon /> : <span className="play-tile__glyph">{mark}</span>}
+        {isNew && <span className="play-tile__new">new</span>}
+      </span>
+      <span className="play-tile__text" aria-hidden="true">
+        <strong>{game.title}</strong>
+        {game.blurb && <span>{game.blurb}</span>}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * After a game closes: up to four that share its tags (shared/games/catalogue.js), the most played
+ * across the app lately first (/me/games/popular: plays per game, no space, no person).
+ */
+function MoreLike({ from, seen, ready, onOpen, onOpenDuo }) {
+  const popular = usePopularGames({ enabled: Boolean(from) });
+  const source = from ? (gameById(from) ?? duoGameById(from)) : null;
+  if (!source) return null;
+  const picks = similarGames(source.id, popular.data?.plays)
+    .map((id) => {
+      const solo = gameById(id);
+      if (solo) return { game: solo, open: () => onOpen(id) };
+      const duo = duoGameById(id);
+      return duo ? { game: duo, open: () => onOpenDuo(id) } : null;
+    })
+    .filter(Boolean);
+  if (!picks.length) return null;
+  return (
+    <section className="play-shelf play-shelf--similar" aria-labelledby="play-similar-title">
+      <header className="play-shelf__head">
+        <span className="play-shelf__mark" aria-hidden="true">
+          ♡
+        </span>
+        <h3 id="play-similar-title">more like {source.title}</h3>
+      </header>
+      <ul className="play-shelf__row app-bleed" data-few={picks.length < 3 || undefined}>
+        {picks.map(({ game, open }) => (
+          <li key={game.id}>
+            <Tile game={game} mark="♡" isNew={ready && !seen.has(game.id)} onOpen={open} />
+          </li>
+        ))}
       </ul>
     </section>
   );

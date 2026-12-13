@@ -196,7 +196,7 @@ test("Unknown games and bad ids are 404s", async () => {
   await request("me/duo/matches/not-a-uuid/move", { method: "POST", auth: her, body: { version: 0, move: {} } }).then((r) => json(r, 404));
 });
 
-test("Notifications: the starter's first move carries the invite; turn pushes are never lost to the gap", async () => {
+test("Notifications say only 'your move' (phase 7a): the starter's first move tells the other one; turn pushes are never lost to the gap", async () => {
   // Clear the board: end whatever is live.
   const live = (await look(her)).match;
   if (live?.status === "active") await request(`me/duo/matches/${live.id}/end`, { method: "POST", auth: her, body: {} });
@@ -206,22 +206,27 @@ test("Notifications: the starter's first move carries the invite; turn pushes ar
   const started = await duo.startDuo(db, ME.a, GAME, {}, opts(0));
   const first = started.match.first;
   const second = first === "a" ? "b" : "a";
-  if (first === started.match.startedBy) assert.equal(sent.length, 0, "no invite yet: it rides on her first move");
-  else assert.match(sent.at(-1).title, /wants to play/);
+  if (first === started.match.startedBy) assert.equal(sent.length, 0, "nothing yet: her first move tells him");
+  else assert.equal(sent.at(-1).to, second === "a" ? "b" : "a");
   let match = await duo.moveDuo(db, ME[first], started.match.id, { version: 0, move: { col: 0 } }, opts(5));
   assert.equal(sent.at(-1).to, second);
-  if (first === started.match.startedBy) assert.match(sent.at(-1).title, /wants to play/);
   const before = sent.length;
   match = await duo.moveDuo(db, ME[second], match.id, { version: match.version, move: { col: 1 } }, opts(10));
   assert.equal(sent.length, before + 1, "a quick answer still tells the other one");
   assert.equal(sent.at(-1).to, first);
   match = await duo.moveDuo(db, ME[first], match.id, { version: match.version, move: { col: 0 } }, opts(15));
   assert.equal(sent.length, before + 2, "and back again, seconds later");
-  assert.equal(sent.at(-1).navigate, `/world/play?duo=${GAME}&match=${match.id}`);
+  // lists/66 U5: opened by the match's id; nothing in any push names the game.
+  assert.equal(sent.at(-1).navigate, `/world/play?match=${match.id}`);
   assert.equal(sent.at(-1).kind, "duo");
+  for (const push of sent) for (const [field, value] of Object.entries(push)) assert.ok(!JSON.stringify(value ?? "").includes(GAME), `the push's ${field} doesn't name the game`);
+  assert.deepEqual(await duo.duoMatchGame(db, ME.a, match.id), { game: GAME, status: match.status });
+  await assert.rejects(duo.duoMatchGame(db, ME.a, "00000000-0000-4000-8000-000000000000"), (e) => e.status === 404, "a match that isn't here");
+  // Every push about a match is the same two words: no game, no name, no move.
+  for (const push of sent) assert.deepEqual({ title: push.title, body: push.body, threadId: push.threadId }, { title: "ilov3u", body: "your move", threadId: "duo" });
 });
 
-test("Invites: start, cancel, start again sends one 'wants to play', not three", async () => {
+test("Start, give up, start again: no 'your move' for a start right after one given up unplayed", async () => {
   const live = (await look(her)).match;
   if (live?.status === "active") await request(`me/duo/matches/${live.id}/end`, { method: "POST", auth: her, body: {} });
   const sent = [];
@@ -229,13 +234,16 @@ test("Invites: start, cancel, start again sends one 'wants to play', not three",
   const at = (seconds) => ({ send, after: (task) => task(), now: new Date(Date.parse("2030-01-02T09:00:00Z") + seconds * 1000) });
   for (let i = 0; i < 3; i += 1) {
     const started = await duo.startDuo(db, ME.b, GAME, {}, at(i * 20));
-    // Whoever starts first, the opening move (or the start) carries the invite.
+    // Whoever starts first, the opening move (or the start) is what tells her.
     if (started.match.turn === "b") await duo.moveDuo(db, ME.b, started.match.id, { version: 0, move: { col: 2 } }, at(i * 20 + 5));
     await duo.endDuo(db, ME[started.match.turn === "b" ? "a" : "b"], started.match.id, at(i * 20 + 10));
   }
-  const invites = sent.filter((m) => /wants to play/.test(m.title));
-  assert.equal(invites.length, 1);
-  assert.equal(invites[0].appOnly, true, "game pushes go to the app only");
+  // 1st: his opening move (then she resigns: a real game); 2nd: the rematch starts on her move; the
+  // 3rd start, right after he gave up the 2nd before anyone moved, stays quiet.
+  const toHer = sent.filter((m) => m.seat === "a");
+  assert.equal(toHer.length, 2);
+  assert.equal(toHer[0].body, "your move");
+  assert.equal(toHer[0].appOnly, true, "game pushes go to the app only");
 });
 
 test("A quick rematch still tells the one whose move it is", async () => {

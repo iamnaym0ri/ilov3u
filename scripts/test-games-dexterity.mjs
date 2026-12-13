@@ -6,11 +6,14 @@ import { zzfxSamples } from "../src/world/play/games/dexterity/_kit/zzfx.js";
 import * as petals from "../src/world/play/games/dexterity/petal-catch/logic.js";
 import * as boop from "../src/world/play/games/dexterity/boop-the-cats/logic.js";
 import * as tower from "../src/world/play/games/dexterity/mochi-tower/logic.js";
-import * as crane from "../src/world/play/games/dexterity/crane-flight/logic.js";
 import * as songs from "../src/world/play/games/dexterity/rhythm-tap/songs.js";
 import * as chart from "../src/world/play/games/dexterity/rhythm-tap/chart.js";
 import * as rhythm from "../src/world/play/games/dexterity/rhythm-tap/play.js";
 import { RATE, renderSamples } from "../src/world/play/games/dexterity/rhythm-tap/synth.js";
+import { checkResult, countFinished } from "../shared/games/catalogue.js";
+
+/** The stickers a first finished round with `result` earns from the server's catalogue. */
+const earned = (game, result) => countFinished(game, checkResult(game, result), {}).granted.map((reward) => reward.sticker);
 
 const run = (step, state, seconds, dt = 1 / 60, each) => {
   for (let t = 0; t < seconds; t += dt) {
@@ -131,8 +134,9 @@ describe("petal catch", () => {
   });
 
   test("rewards", () => {
-    assert.deepEqual(petals.rewardsFor({ caught: 10, bestStreak: 5 }), []);
-    assert.deepEqual(petals.rewardsFor({ caught: 60, bestStreak: 40 }).map((r) => r.sticker), ["st-petal", "st-bow"]);
+    // Phase 7a: the server gives the stickers, from the round's report (shared/games/catalogue.js).
+    assert.deepEqual(earned("petal-catch", { caught: 10, streak: 5 }), []);
+    assert.deepEqual(earned("petal-catch", { caught: 60, streak: 40 }), ["st-petal", "st-bow"]);
   });
 });
 
@@ -190,7 +194,7 @@ describe("boop the cats", () => {
     assert.equal(s.missed, 0);
     assert.equal(s.woke, 0);
     assert.ok(s.boops >= 40, `boops ${s.boops}`);
-    assert.deepEqual(boop.rewardsFor(s).map((r) => r.sticker), ["st-kitten", "st-paw"]);
+    assert.deepEqual(earned("boop-the-cats", { boops: s.boops, missed: s.missed, woke: s.woke }), ["st-kitten", "st-paw"]);
     const p = boop.pace(45);
     assert.ok(p.stay >= 0.85 && p.gap >= 0.45);
     assert.ok(boop.pace(60, true).stay > p.stay);
@@ -272,71 +276,8 @@ describe("mochi tower", () => {
     for (let i = 0; i < 24; i++) dropAt(s, 0);
     assert.equal(s.floors, 25);
     assert.ok(s.bestCombo >= 5);
-    assert.deepEqual(tower.rewardsFor(s).map((r) => r.sticker), ["st-mochi", "st-star"]);
+    assert.deepEqual(earned("mochi-tower", { floors: s.floors, combo: s.bestCombo }), ["st-mochi", "st-star"]);
     assert.ok(tower.cameraHeight(s) > 0, "the view follows the tower up");
-  });
-});
-
-describe("paper-crane flight", () => {
-  const fly = (s, seconds, pilot) => run(crane.stepFlight, s, seconds, 1 / 60, pilot);
-  // a careful pilot: flap whenever below the next gap's middle and not already rising
-  const careful = (s) => {
-    let next = null;
-    for (const o of s.obstacles) if (o.active && o.x + crane.OBSTACLE_WIDTH / 2 > s.crane.x - crane.CRANE_RADIUS && (!next || o.x < next.x)) next = o;
-    const target = next ? next.gapY + 18 : s.height * 0.45;
-    if (s.crane.y > target && s.crane.vy > -40) crane.flap(s);
-  };
-
-  test("the crane waits, hovering, until the first tap", () => {
-    const s = crane.createFlight({ random: seeded(1) });
-    fly(s, 5);
-    assert.equal(s.started, false);
-    assert.equal(s.lives, crane.LIVES);
-    assert.ok(s.obstacles.every((o) => !o.active));
-    crane.flap(s);
-    assert.equal(s.started, true);
-    assert.ok(s.crane.vy < 0);
-  });
-
-  test("falling into the meadow bounces and costs one heart, with grace afterwards", () => {
-    const s = crane.createFlight({ random: seeded(2) });
-    crane.flap(s);
-    fly(s, 2);
-    assert.equal(s.lives, crane.LIVES - 1);
-    assert.ok(s.crane.vy < 0, "bounced back up");
-    assert.ok(s.hurt > 0);
-    fly(s, 4);
-    assert.ok(s.lives < crane.LIVES - 1, "after the grace period it can bump again");
-    fly(s, 20);
-    assert.equal(s.over, true);
-  });
-
-  test("a careful pilot flies through many gaps; gaps stay reachable and fair", () => {
-    const s = crane.createFlight({ random: seeded(3) });
-    crane.flap(s);
-    let previous = null;
-    let widest = 0;
-    fly(s, 120, (st) => {
-      careful(st);
-      for (const o of st.obstacles) {
-        if (!o.active || o.seen) continue;
-        o.seen = true;
-        if (previous !== null) widest = Math.max(widest, Math.abs(o.gapY - previous));
-        previous = o.gapY;
-        assert.ok(o.gapH >= 170, `gap ${o.gapH}`);
-        assert.ok(o.gapY - o.gapH / 2 >= st.ceiling, "gap below the score");
-        assert.ok(o.gapY + o.gapH / 2 <= st.ground, "gap above the meadow");
-      }
-    });
-    assert.ok(widest <= 191, `jump between gaps ${widest}`);
-    assert.ok(s.gaps >= 40, `gaps ${s.gaps}`);
-    assert.ok(s.bestClean >= 15, `clean ${s.bestClean}`);
-    assert.deepEqual(crane.rewardsFor(s).map((r) => r.sticker), ["st-crane", "st-sprig"]);
-  });
-
-  test("calm mode is slower with wider gaps", () => {
-    assert.ok(crane.tuning(30, true).speed < crane.tuning(30).speed);
-    assert.ok(crane.tuning(30, true).gap > crane.tuning(30).gap);
   });
 });
 
@@ -422,7 +363,17 @@ describe("rhythm tap", () => {
       assert.equal(run.miss, 0);
       assert.equal(run.perfect, notes.length);
     }
-    assert.deepEqual(chart.rewardsFor({ accuracy: 90, fullCombo: true, cleared: ["a", "b", "c"] }).map((r) => r.sticker), ["st-star", "st-penlight", "st-mirror"]);
-    assert.deepEqual(chart.rewardsFor({ accuracy: 60, fullCombo: false, cleared: ["a"] }), []);
+    // All three songs: each cleared at 70% or better (a run under it doesn't count the song).
+    let data = {};
+    const run = (result) => {
+      const outcome = countFinished("rhythm-tap", checkResult("rhythm-tap", result), data);
+      data = outcome.data;
+      return outcome.granted.map((reward) => reward.sticker);
+    };
+    assert.deepEqual(run({ accuracy: 60, fullCombo: false, song: "teal-morning" }), []);
+    assert.deepEqual(run({ accuracy: 75, fullCombo: false, song: "twin-tail-skip" }), []);
+    assert.deepEqual(run({ accuracy: 69, fullCombo: false, song: "starlight-soda" }), [], "under 70% the song isn't cleared");
+    assert.deepEqual(run({ accuracy: 90, fullCombo: true, song: "starlight-soda" }), ["st-star", "st-penlight"]);
+    assert.deepEqual(run({ accuracy: 71, fullCombo: false, song: "teal-morning" }), ["st-mirror"]);
   });
 });

@@ -215,10 +215,3 @@ function stepTumble(state, dt) {
     } else nextPiece(state);
   }
 }
-
-export function rewardsFor({ floors, bestCombo }) {
-  const earned = [];
-  if (floors >= 15) earned.push({ sticker: "st-mochi", reason: "a tower 15 mochi tall" });
-  if (bestCombo >= 5) earned.push({ sticker: "st-star", reason: "5 perfect drops in a row" });
-  return earned;
-}

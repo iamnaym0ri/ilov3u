@@ -21,11 +21,13 @@ const MemoriesPage = lazy(() => import("./chat/MemoriesPage.jsx"));
 // the last one named after whoever is signed in.
 const MailSection = lazy(() => import("./mail/MailSection.jsx"));
 const PlaySection = lazy(() => import("./play/PlaySection.jsx"));
-const QuizzesPage = lazy(() => import("./play/quizzes/QuizzesPage.jsx"));
 const MeSection = lazy(() => import("./me/MeSection.jsx"));
 // Dev-only labs for building characters and games.
 const CompanionLab = import.meta.env.DEV ? lazy(() => import("./companions/Lab.jsx")) : null;
 const GameLab = import.meta.env.DEV ? lazy(() => import("./play/games/GameLab.jsx")) : null;
+const HeaderLab = import.meta.env.DEV ? lazy(() => import("./chat/HeaderLab.jsx")) : null;
+const AlbumLab = import.meta.env.DEV ? lazy(() => import("./chat/AlbumLab.jsx")) : null;
+const UsLab = import.meta.env.DEV ? lazy(() => import("./me/us/UsLab.jsx")) : null;
 
 const lazyPage = (Page) => (
   <Suspense fallback={<PageLoader />}>
@@ -61,10 +63,12 @@ export default function World() {
         <Route path="memories" element={lazyPage(MemoriesPage)} />
         <Route path="mail" element={lazyPage(MailSection)} />
         <Route path="play" element={lazyPage(PlaySection)} />
-        <Route path="play/quizzes/*" element={lazyPage(QuizzesPage)} />
         <Route path="me/*" element={lazyPage(MeSection)} />
         {CompanionLab && <Route path="companion-lab" element={lazyPage(CompanionLab)} />}
         {GameLab && <Route path="game-lab" element={lazyPage(GameLab)} />}
+        {HeaderLab && <Route path="header-lab" element={lazyPage(HeaderLab)} />}
+        {AlbumLab && <Route path="album-lab" element={lazyPage(AlbumLab)} />}
+        {UsLab && <Route path="us-lab" element={lazyPage(UsLab)} />}
         <Route path="*" element={<Home />} />
       </Route>
       </Routes>

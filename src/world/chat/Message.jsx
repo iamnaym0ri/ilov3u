@@ -4,14 +4,15 @@
 // springs back); double-tap it for a red heart, again to take it back (like
 // Instagram). Its time waits just off the right edge for when the chat is slid left (ChatPage.jsx).
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SIGNALS, answerMode, namedTap, tapByKey, tapLine, tapWords } from "../../../shared/taps.js";
+import { SIGNALS, answerMode, tapLine, tapWords } from "../../../shared/taps.js";
 import { haptic } from "../../lib/native.js";
 import { mediaItems } from "../../lib/chat.js";
+import { snippetOf, tapOf } from "./snippet.js";
 import { Album, GifMedia, QuoteThumb, StickerMedia } from "./media.jsx";
 import { SpoilerWords, useSpoiler } from "./spoiler.jsx";
 import { ChatIcon, VoiceNote } from "./parts.jsx";
 import { SongCard } from "./SongCard.jsx";
-import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
+import { SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
 import { timeOf } from "./when.js";
 import { usePeople } from "../../lib/session.js";
 
@@ -26,13 +27,13 @@ const time = timeOf;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 32;
 const SINGLE_TAP_WAIT_MS = 260;
+const DOUBLE_GUARD_MS = 700;
 const BURST_MS = 820;
 const reduceMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The same heart as the hold menu's first reaction (HoldMenu.jsx), drawn bright red wherever it shows.
 export const HEART = "♥";
 export const isHeart = (emoji) => emoji === HEART || emoji === "❤️";
-/** A signal message's signal: one of the seven, or one the two of them named (its words came inside it). */
-export const tapOf = (message) => tapByKey[message.body] ?? (message.signal ? namedTap(message.body, message.signal) : null);
+export { snippetOf, tapOf };
 
 /** The bright red heart: in the reaction under a message, and the one that pops on a double-tap. */
 function Heart({ className, size = 16 }) {
@@ -47,44 +48,6 @@ function Heart({ className, size = 16 }) {
 const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s){1,12}$/u;
 const isBigEmoji = (text) => ONLY_EMOJI.test(text) && [...text.replace(/\s/g, "")].length <= 8 && !/^[\d#*\s]+$/.test(text);
 
-/** A few words for a message, as a quote or a notification would say it. */
-export function snippetOf(message) {
-  if (!message) return "";
-  if (message.locked) return "…";
-  if (message.kind !== "deleted" && message.once) {
-    const items = mediaItems(message);
-    const what = !items.length ? "" : items.length > 1 ? " photos" : items[0]?.type === "video" ? " video" : " photo";
-    return `① view once${what}`;
-  }
-  if (message.kind !== "deleted" && (message.spoiler || message.spoilerCaption)) return "✦ a spoiler";
-  switch (message.kind) {
-    case "deleted":
-      return "original message was deleted";
-    case "text":
-      return message.body;
-    case "image": {
-      const items = message.media?.items ?? [message.media ?? {}];
-      const count = message.media?.count ?? items.length;
-      const videos = items.filter((item) => item?.type === "video").length;
-      const what = count > 1 ? `${count} ${videos === count ? "videos" : "photos"}` : videos ? "a video" : "a photo";
-      return `${videos === count && count ? "🎬" : "📷"} ${message.body ? message.body : what}`;
-    }
-    case "gif":
-      return "a GIF";
-    case "sticker":
-      return "a sticker";
-    case "voice":
-      return "🎙️ a voice note";
-    case "tap": {
-      const tap = tapOf(message);
-      return `${tap?.emoji ?? "♡"} ${tap?.label ?? ""}`;
-    }
-    case "song":
-      return "🎵 a song";
-    default:
-      return "a message";
-  }
-}
 
 /**
  * The message a reply answers, just above it (like Instagram and iMessage): "you
@@ -284,13 +247,13 @@ function Signal({ message, mine, names, onTapBack, onCloseRespond, responding, a
   );
 }
 
-/** Seven of the signal's emoji bursting out of the pressed button (the ♡ as the red heart). */
+/** Seven of the signal's pictures bursting out of the pressed button (drawn; a named one's own emoji). */
 function Splash({ tap }) {
   return (
     <span className="signal__splash" aria-hidden="true">
       {Array.from({ length: 7 }, (_, i) => (
         <span key={i} style={{ "--a": `${i * (360 / 7) - 90}deg`, "--d": `${24 + (i % 3) * 6}px` }}>
-          {tap.key === "thinking" ? <RedHeart size={13} /> : tap.emoji}
+          <SignalGlyph tap={tap} size={13} />
         </span>
       ))}
     </span>
@@ -469,6 +432,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
   const gesture = useRef(null);
   const swallowClick = useRef(false);
   const lastTap = useRef(null);
+  const doubledAt = useRef(-Infinity);
   const waitingTap = useRef(null);
   const replaying = useRef(false);
   const [burst, setBurst] = useState(0);
@@ -502,6 +466,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
 
   /** A second tap close enough to the first: heart it (or take the heart back). */
   function doubleTap() {
+    doubledAt.current = performance.now();
     clearTimeout(waitingTap.current);
     waitingTap.current = null;
     lastTap.current = null;
@@ -631,6 +596,13 @@ export const Message = memo(function Message({ message, me, names, first, last, 
           replaying.current = false;
         }
       }, SINGLE_TAP_WAIT_MS);
+    },
+    // WebKit's own double-tap (it times the two taps itself), for when the pointer pair above
+    // misses it: the same heart, and never twice for one double-tap.
+    onDoubleClick(event) {
+      if (!heartable || event.target.closest("button, a, video[controls], .tile__expand")) return;
+      if (performance.now() - doubledAt.current < DOUBLE_GUARD_MS) return;
+      doubleTap();
     },
     onContextMenu(event) {
       event.preventDefault();

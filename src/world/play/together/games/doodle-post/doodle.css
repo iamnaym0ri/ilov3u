@@ -224,7 +224,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--theme-muted);
-  font: 600 13px/1.2 var(--font-ui);
+  font: 600 13px/1.25 var(--font-ui);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

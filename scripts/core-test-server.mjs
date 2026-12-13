@@ -65,6 +65,8 @@ for (const method of ["log", "info", "warn", "error"]) {
 // as they would a writer's edit). The sweep then releases it and sends its push, as on the day.
 // It answers { item, visibleAt, was } (`was`: the time the writer's phone had set).
 // POST /__test/age-locations { hours } (always, outside /api): stored locations read as that much older.
+// POST /__test/sweep-matches { days } (always, outside /api; phase 7a): the hourly sweep of the games'
+// matches (lib/duo.js sweepMatches: day 3's "your move", day 7's expiry) as if `days` days had passed.
 // GET /__test/ops-key and POST /__test/daily { days } (always, outside /api; phase 6b): this run's ops
 // key, and the daily job's accounts side on a fake clock.
 // GET /__test/moderation-key (always, outside /api; phase 6a): { publicKey, privateKeyFile }, this
@@ -82,8 +84,14 @@ for (const method of ["log", "info", "warn", "error"]) {
 // lives in `tz` (as their phone would say), for a run whose two phones share the Mac's time zone;
 // `quietHours: false` turns their quiet hours off (22:00 to 08:00 by default).
 // ILOV3U_FAKE_LIVE=1 (phase 5a): what the server says on the live channels is kept here instead of
-// going to Ably (GET /__test/live, outside /api: { published: [{ at, channel, name, data }] }); the
+// going to Ably (GET /__test/live, outside /api: { published: [{ at, channel, name, data }], here }); the
 // phones get no live token (503, as without Ably) and check every few seconds instead.
+// ILOV3U_FAKE_LIVE=stream (#281 A5): the same, and the phones do get a live channel: a stand-in for
+// Ably's, served here as server-sent events (GET /__test/live/stream?key=, outside /api). The token
+// route answers as it does with Ably (the channel, the devices' people, and a token that names this
+// device), what the server says reaches every phone on that channel, and a phone with its stream open
+// is present there, as Ably's presence would say. src/lib/testLive.js is the phone's end (development
+// builds only). `here` in GET /__test/live lists who is present on each channel.
 // The held-item sweep runs every second.
 const fakePushes = process.env.ILOV3U_FAKE_APNS === "1";
 let apnsFake = null;
@@ -96,17 +104,92 @@ if (fakePushes) {
   const apns = await import("../server/push/apns.js");
   apns.apnsTransport.origins = { production: apnsFake.origin, development: apnsFake.origin };
 }
-const fakeLive = process.env.ILOV3U_FAKE_LIVE === "1";
+const streamLive = process.env.ILOV3U_FAKE_LIVE === "stream";
+const fakeLive = process.env.ILOV3U_FAKE_LIVE === "1" || streamLive;
 const published = [];
+// The stand-in's state: each token's device and channels, each channel's open streams, and who is
+// present (a device id, counted per open stream).
+const liveKeys = new Map();
+const liveStreams = new Map();
+const livePresent = new Map();
+const sse = (event, data) => new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+const hereOn = (channel) => [...(livePresent.get(channel)?.keys() ?? [])];
+const sayOn = (channel, event, data) => {
+  for (const stream of liveStreams.get(channel) ?? []) {
+    try {
+      stream.enqueue(sse(event, data));
+    } catch {
+      // A stream that closed between its cancel and our loop: its cancel cleans up.
+    }
+  }
+};
 if (fakeLive) {
   const { setRealtimeClient } = await import("../server/lib/realtime.js");
   setRealtimeClient({
     auth: {
-      createTokenRequest: async () => {
-        throw new Error("no live connection in this run");
+      createTokenRequest: async ({ clientId, capability } = {}) => {
+        if (!streamLive) throw new Error("no live connection in this run");
+        const key = randomBytes(18).toString("base64url");
+        liveKeys.set(key, { clientId, channels: Object.keys(capability ?? {}) });
+        return { test: "ilov3u-test-live", key, clientId };
       },
     },
-    channels: { get: (channel) => ({ publish: async (name, data) => void published.push({ at: new Date().toISOString(), channel, name, data }) }) },
+    channels: {
+      get: (channel) => ({
+        publish: async (name, data) => {
+          published.push({ at: new Date().toISOString(), channel, name, data });
+          if (streamLive) sayOn(channel, "message", { name, data, clientId: null });
+        },
+      }),
+    },
+  });
+}
+
+/** GET /__test/live/stream?key=: one phone's stream (server-sent events) on its token's channels. */
+function liveStream(key) {
+  const token = liveKeys.get(key);
+  if (!token) return Response.json({ error: "unknown key" }, { status: 403, headers: { "Access-Control-Allow-Origin": "*" } });
+  let controller = null;
+  let ping = 0;
+  let gone = false;
+  const leave = () => {
+    if (gone) return;
+    gone = true;
+    clearInterval(ping);
+    for (const channel of token.channels) {
+      liveStreams.get(channel)?.delete(controller);
+      const present = livePresent.get(channel);
+      if (present?.has(token.clientId)) {
+        const left = present.get(token.clientId) - 1;
+        if (left > 0) present.set(token.clientId, left);
+        else present.delete(token.clientId);
+        sayOn(channel, "presence", { members: hereOn(channel) });
+      }
+    }
+  };
+  const body = new ReadableStream({
+    start(stream) {
+      controller = stream;
+      for (const channel of token.channels) {
+        if (!liveStreams.has(channel)) liveStreams.set(channel, new Set());
+        liveStreams.get(channel).add(stream);
+        if (!livePresent.has(channel)) livePresent.set(channel, new Map());
+        const present = livePresent.get(channel);
+        present.set(token.clientId, (present.get(token.clientId) ?? 0) + 1);
+        sayOn(channel, "presence", { members: hereOn(channel) });
+      }
+      ping = setInterval(() => {
+        try {
+          stream.enqueue(new TextEncoder().encode(": ping\n\n"));
+        } catch {
+          leave();
+        }
+      }, 15_000);
+    },
+    cancel: leave,
+  });
+  return new Response(body, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "Access-Control-Allow-Origin": "*" },
   });
 }
 const { default: app } = await import("../server/app.js");
@@ -160,6 +243,20 @@ async function withTestRoutes(request, ...rest) {
     // On the database itself, like /__test/due: any space's rows.
     const { rowCount } = await client.query("update locations set updated_at = updated_at - make_interval(secs => $1) where space_id is not null", [hours * 3600]);
     return Response.json({ aged: rowCount });
+  }
+  if (request.method === "POST" && pathname === "/__test/sweep-matches") {
+    const { days } = await request.json().catch(() => ({}));
+    if (!Number.isFinite(days) || days < 0 || days > 400) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { forSpace } = await import("../server/db/space.js");
+    const { sweepMatches } = await import("../server/lib/duo.js");
+    const later = new Date(Date.now() + days * 86_400_000);
+    const total = { expired: 0, reminded: 0 };
+    for (const { id } of await raw.select({ id: schema.spaces.id }).from(schema.spaces)) {
+      const out = await sweepMatches(forSpace(raw, id), later);
+      total.expired += out.expired;
+      total.reminded += out.reminded;
+    }
+    return Response.json(total);
   }
   if (request.method === "GET" && pathname === "/__test/ops-key") return Response.json({ opsKey });
   // POST /__test/daily { days } (always, outside /api; phase 6b): the daily job's accounts side (closed
@@ -247,8 +344,9 @@ async function withTestRoutes(request, ...rest) {
     const { rows } = await client.query(`update users set tz = $1${quiet} where id = (select id from users order by created_at desc limit 1) returning id, quiet_start`, [tz]);
     return rows.length ? Response.json({ user: rows[0].id, tz, quietHours: rows[0].quiet_start !== null }) : Response.json({ error: "not_found" }, { status: 404 });
   }
-  if (fakeLive && pathname === "/__test/live") return Response.json({ published });
-  if (fakeLive && pathname === "/api/realtime/token")
+  if (fakeLive && pathname === "/__test/live") return Response.json({ published, here: Object.fromEntries([...livePresent.keys()].map((channel) => [channel, hereOn(channel)])) });
+  if (streamLive && request.method === "GET" && pathname === "/__test/live/stream") return liveStream(new URL(request.url).searchParams.get("key") ?? "");
+  if (fakeLive && !streamLive && pathname === "/api/realtime/token")
     return Response.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, { status: 503 });
   if (fakePushes && pathname === "/__test/pushes") {
     await settlePushes();

@@ -3,7 +3,6 @@ import MascotMascot from "../../../../mascot/MascotMascot.jsx";
 import BrainGame from "../common/BrainGame.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { lineFor } from "./lines.js";
 import { LEVELS, describeMove, emptyBoard, buddyMove, outcome, winner } from "./logic.js";
 import "./three-in-a-row.css";
@@ -102,7 +101,7 @@ function Board({ board, onPlay, disabled, won, last }) {
   );
 }
 
-export default function ThreeInARow({ onReward }) {
+export default function ThreeInARow({ onFinish }) {
   const [game, setGame] = useState(restore);
   const [thinking, setThinking] = useState(false);
   const visible = usePageVisible();
@@ -114,6 +113,15 @@ export default function ThreeInARow({ onReward }) {
   const score = tally[level] ?? blankTally();
 
   useEffect(() => writeStore(SAVE, { ...game, last: null }), [game]);
+  // A finished round goes to the server (its stickers: a win against thoughtful Buddy, a draw
+  // against focused Buddy), once per round, whoever made the last move.
+  const roundKey = `${level}:${game.games}`;
+  const reported = useRef(result ? roundKey : null);
+  useEffect(() => {
+    if (!result || turn !== null || reported.current === roundKey) return;
+    reported.current = roundKey;
+    onFinish?.({ level, outcome: result === "you" ? "win" : result === "buddy" ? "loss" : "draw" });
+  }, [result, turn, roundKey, level, onFinish]);
 
   function finish(state, next, event) {
     const ended = outcome(next);
@@ -133,9 +141,7 @@ export default function ThreeInARow({ onReward }) {
       setGame({ ...game, board: next, last: i, turn: null, tally: ended.tally, comment: ended.comment, talk: game.talk + 1 });
       if (outcome(next) === "you") {
         feel("win");
-        if (level === "thoughtful") rewardOnce(onReward, { sticker: "st-herbal-tea", game: GAME, reason: "first win against thoughtful buddy" });
       } else feel("good");
-      if (outcome(next) === "draw" && level === "focused") rewardOnce(onReward, { sticker: "st-sprig", game: GAME, reason: "a draw against focused buddy" });
       return;
     }
     feel("place");

@@ -88,8 +88,11 @@ test("Free counts at their limits: 12 pins and one song are free; the 13th pin a
 
 test("Chat looks: 4 themes and every bubble are free; the editor, a photo wallpaper, fonts and sounds are paid", () => {
   assert.deepEqual(LOOK_LIMITS.themes, ["lilac", "white", "cream", "dark"]);
-  assert.deepEqual(countLook({ theme: "dark", bubble: "gothic" }).over, { theme: false, editor: false, wallpaper: false, font: false, sound: false });
-  assert.deepEqual(countLook({ theme: "sky", background: "photo", wallpaper: "media:x", font: "script", sound: "chime" }).over, { theme: true, editor: false, wallpaper: true, font: true, sound: true });
+  // lists/68: three bubbles, two typing styles and two backgrounds are free too; the rest is plus.
+  assert.deepEqual(countLook({ theme: "dark", bubble: "cloud", typing: "dots", background: "hearts" }).over, { theme: false, editor: false, bubble: false, typing: false, background: false, wallpaper: false, font: false, sound: false });
+  assert.deepEqual(countLook({ theme: "dark", bubble: "gothic", typing: "paws", background: "night" }).over, { theme: false, editor: false, bubble: true, typing: true, background: true, wallpaper: false, font: false, sound: false });
+  assert.equal(countLook({ background: "plain" }).over.background, false, "no background is never paid");
+  assert.deepEqual(countLook({ theme: "sky", background: "photo", wallpaper: "media:x", font: "script", sound: "chime" }).over, { theme: true, editor: false, bubble: false, typing: false, background: false, wallpaper: true, font: true, sound: true });
   assert.equal(countLook({ theme: "custom", custom: { accent: "#ff00aa" } }).over.editor, true);
   assert.deepEqual(countLook({ theme: "custom" }).blocked, []);
   assert.deepEqual(countLook({ theme: "custom" }, { on: true }).blocked, ["editor"]);

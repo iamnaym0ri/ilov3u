@@ -7,7 +7,7 @@ import { requireOpsKey } from "./auth/opsKey.js";
 import { clientIp } from "./auth/rateLimit.js";
 import { sessionRoutes } from "./routes/session.js";
 import { meRoutes } from "./routes/me.js";
-import { playRoutes } from "./routes/play.js";
+import { gamesRoutes } from "./routes/games.js";
 import { jobRoutes } from "./routes/jobs.js";
 import { pushRoutes } from "./routes/push.js";
 import { mediaLocalRoutes, mediaRoutes } from "./routes/media.js";
@@ -23,14 +23,13 @@ import { accountRoutes } from "./routes/account.js";
 import { blockRoutes, reportRoutes } from "./routes/safety.js";
 import { secretWordRoutes, secretWordPickRoutes } from "./routes/secretWord.js";
 import { glanceRoutes } from "./routes/meSection.js";
-import { pastimeRoutes } from "./routes/gamesPastime.js";
-import { quizRoutes } from "./routes/quizzes.js";
 import { duoRoutes } from "./routes/duo.js";
 import { gamesLuckRoutes } from "./routes/gamesLuck.js";
 import { appBundleAdminRoutes, appBundleRoutes } from "./routes/appBundle.js";
 import { holdAdminRoutes, reportAdminRoutes, reviewInviteAdminRoutes } from "./routes/admin.js";
 import { realtimeRoutes, spaceRoutes } from "./routes/space.js";
 import { isAccountLevel, itemRoutes, mlsRoutes } from "./routes/delivery.js";
+import { pagesPublished } from "./pages.js";
 
 const app = new Hono().basePath("/api");
 
@@ -67,6 +66,11 @@ app.use("*", async (c, next) => {
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
+// Which of the website's pages are published (server/pages.js): the app links only to those.
+app.get("/pages", (c) => {
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json({ published: pagesPublished() });
+});
 app.route("/auth", authRoutes);
 app.route("/session", sessionRoutes);
 // Signed web-bundle updates: public, behind APP_UPDATES (routes/appBundle.js).
@@ -101,12 +105,11 @@ app.route("/space", spaceLifeRoutes);
 app.use("/me/*", requireMember());
 app.route("/me/games/secret-word", secretWordRoutes);
 app.route("/me/glance", glanceRoutes);
-app.route("/me/quizzes", quizRoutes);
 app.route("/me/duo", duoRoutes);
 app.route("/me/games/luck", gamesLuckRoutes);
 app.route("/me", meRoutes);
-app.route("/me", playRoutes);
-app.route("/me/games/pastime", pastimeRoutes);
+// Progress, finished games, popularity (phase 7a); after the games with routes of their own.
+app.route("/me/games", gamesRoutes);
 
 app.use("/realtime/*", requireMember());
 app.route("/realtime", realtimeRoutes);

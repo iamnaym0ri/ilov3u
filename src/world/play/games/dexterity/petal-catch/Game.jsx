@@ -1,7 +1,5 @@
 import GameShell from "../_kit/GameShell.jsx";
-import { withArt } from "../_kit/stickers.jsx";
 import { createEngine } from "./engine.js";
-import { rewardsFor } from "./logic.js";
 import STICKERS from "./stickers.js";
 
 const HUD = [
@@ -10,9 +8,10 @@ const HUD = [
   { name: "streak" },
 ];
 
-const rewards = (result) => withArt(rewardsFor(result), STICKERS);
+// The round's report for the server, which gives the stickers it earns (phase 7a).
+const report = (result) => ({ score: Math.round(result.score), caught: result.caught, streak: result.bestStreak });
 
-export default function Game({ onExit, onReward }) {
+export default function Game({ onExit, onFinish }) {
   return (
     <GameShell
       id="petal-catch"
@@ -26,14 +25,15 @@ export default function Game({ onExit, onReward }) {
       }
       hud={HUD}
       createEngine={createEngine}
-      rewardsFor={rewards}
+      report={report}
+      stickers={STICKERS}
       overTitle={(result) => `${result.score} ${result.score === 1 ? "petal" : "petals"}`}
       overLine={(result) =>
         result.bestStreak >= 10 ? `your longest streak was ${result.bestStreak}. so steady ♡` : "the meadow says thank you for tidying up ♡"
       }
       bestLabel={(best) => `best ${best}`}
       onExit={onExit}
-      onReward={onReward}
+      onFinish={onFinish}
     />
   );
 }

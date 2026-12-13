@@ -43,12 +43,14 @@ export function appPath(to) {
   return join({ pathname, search, hash });
 }
 
-/** The five tabs, in order. `match` decides which tab a path belongs to (pushed screens included). */
+/** The five tabs, in order (2k: shrine, notes & letters, chat, play, us). `match` decides which tab a
+ *  path belongs to (pushed screens included). Keys and paths stay what links, widgets and
+ *  notifications already use: "home" is the shrine at /world, "me" is Us at /world/me. */
 export const APP_TABS = [
   { key: "home", to: "/world" },
+  { key: "mail", to: "/world/mail", match: /^\/world\/(mail|letters|notes)(\/|$)/ },
   { key: "chat", to: "/world/chat", match: /^\/world\/(chat|memories)(\/|$)/ },
   { key: "play", to: "/world/play", match: /^\/world\/(play|studio|art|game-lab)(\/|$)/ },
-  { key: "mail", to: "/world/mail", match: /^\/world\/(mail|letters|notes)(\/|$)/ },
   { key: "me", to: "/world/me", match: /^\/world\/(me|settings)(\/|$)/ },
 ];
 

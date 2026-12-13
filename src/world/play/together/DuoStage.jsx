@@ -12,6 +12,9 @@ import { localStore } from "../../../lib/deviceUser.js";
 // board, and a strip at the bottom for "here", the nudge and "again ♡". Before the first match: how to
 // play and a start button. The game only draws its board: `<Game duo={duo} />`.
 //
+// Made for each other (phase 7b, `card.made`): before a match, and after one when they tap "make one
+// back ♡", the game's own screen shows its maker (`duo.making`); a start carries what was made.
+//
 // The finish waits for the game: a card with `holdsReveal` calls `duo.reveal(origin?)` once its last
 // move has landed (four in a row: when the winning piece stops bouncing); then the result shows, the
 // winner's phone gets a little burst of hearts or stars and a success tap.
@@ -86,7 +89,11 @@ function DuoRoom({ card, Game, open, menu, onMenu, onReload }) {
   const spoke = useRef(null);
   if (said) spoke.current = duo.match?.id ?? null;
   useEffect(() => setSaid(null), [duo.match?.id]);
-  const room = useMemo(() => ({ ...revealedRoom, say: setSaid }), [revealedRoom]);
+  // A made game's maker: shown before the first match, and again when they make another.
+  const [remaking, setRemaking] = useState(false);
+  useEffect(() => setRemaking(false), [duo.match?.id]);
+  const making = Boolean(card.made) && !duo.loading && !duo.failed && (!duo.match || (remaking && duo.done));
+  const room = useMemo(() => ({ ...revealedRoom, say: setSaid, making, make: card.made ? (on = true) => setRemaking(on) : undefined }), [revealedRoom, making, card.made]);
   const lastGame = useLastGame(room, card);
   let body;
   if (duo.loading) body = <PageLoader />;
@@ -99,6 +106,14 @@ function DuoRoom({ card, Game, open, menu, onMenu, onReload }) {
         </button>
       </div>
     );
+  else if (making)
+    body = (
+      <GameGuard key="maker" game={card.id} matchId="maker" version={0} onRetry={duo.retry} onReload={onReload}>
+        <Suspense fallback={<PageLoader />}>
+          <Game duo={room} card={card} />
+        </Suspense>
+      </GameGuard>
+    );
   else if (!duo.match) body = <Lobby duo={duo} card={card} />;
   else
     body = (
@@ -109,7 +124,7 @@ function DuoRoom({ card, Game, open, menu, onMenu, onReload }) {
         </Suspense>
       </GameGuard>
     );
-  const playing = Boolean(duo.match) && !duo.loading && !duo.failed;
+  const playing = Boolean(duo.match) && !duo.loading && !duo.failed && !making;
   return (
     <div className="duo" data-kind={card.kind} data-me={duo.me ?? undefined} data-waiting={(duo.theirTurn && !duo.done) || undefined}>
       <Players duo={room} card={card} />
@@ -126,7 +141,7 @@ function DuoRoom({ card, Game, open, menu, onMenu, onReload }) {
         )}
       </div>
       {/* A live game may want every pixel mid-race: card.hideStrip(duo) → true. */}
-      {duo.match && !cardSays(card.hideStrip, room) && <Strip duo={room} card={card} />}
+      {duo.match && !making && !cardSays(card.hideStrip, room) && <Strip duo={room} card={card} />}
       <Burst burst={room.burst} />
       {menu && <Menu duo={duo} card={card} onClose={() => onMenu(false)} />}
     </div>
@@ -468,9 +483,15 @@ function Strip({ duo, card }) {
     return (
       <div className="duo-strip" data-tone="done">
         <span className="duo-strip__line duo-strip__line--quiet">{line}</span>
-        <button type="button" className="duo-button" disabled={duo.pending} onClick={() => duo.start(cardSays(card.again, duo))}>
-          again ♡
-        </button>
+        {card.made ? (
+          <button type="button" className="duo-button" disabled={duo.pending} onClick={() => duo.make?.()}>
+            {match.view?.making ? "make another ♡" : "make one back ♡"}
+          </button>
+        ) : (
+          <button type="button" className="duo-button" disabled={duo.pending} onClick={() => duo.start(cardSays(card.again, duo))}>
+            again ♡
+          </button>
+        )}
       </div>
     );
   }
@@ -647,7 +668,7 @@ function Menu({ duo, card, onClose }) {
                 onClose();
               }}
             >
-              {custom ? "yes, end it" : duo.match?.version === 0 ? "yes, cancel it" : versus ? `yes, ${themName} wins this one` : "yes, stop here"}
+              {custom ? (custom.yes ?? "yes, end it") : duo.match?.version === 0 ? "yes, cancel it" : versus ? `yes, ${themName} wins this one` : "yes, stop here"}
             </button>
           </div>
         ) : (
@@ -655,7 +676,7 @@ function Menu({ duo, card, onClose }) {
             <button type="button" className="duo-button" onClick={onClose}>
               {duo.active ? (custom?.stay ?? "keep playing ♡") : "close"}
             </button>
-            {duo.active && (
+            {duo.active && cardSays(card.canEnd, duo) !== false && (
               <button type="button" className="duo-text-button" onClick={() => setConfirming(true)}>
                 {custom?.label ?? (duo.match?.version === 0 ? "cancel this game" : versus ? `let ${themName} have this one` : "stop this game")}
               </button>

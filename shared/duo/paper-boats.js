@@ -180,20 +180,4 @@ export default {
     return { ...rest, mine: fleets?.[seat] ?? null, ...(done ? { fleets } : {}) };
   },
 
-  /** The words on the other phone's notification; null when this move needn't buzz them. */
-  notify({ state, by, to, names, what }) {
-    const who = names?.[by] ?? "they";
-    if (what === "start") return { title: `${who} wants to play paper boats ♡`, body: "fold your boats and set them on the pond" };
-    if (what === "done") return { title: "paper boats", body: `${who} found your last boat ♡ rematch?` };
-    const last = state.last;
-    if (!last || last.by !== by) return null;
-    if (last.what === "ready") {
-      // Still folding theirs: a gentle "your turn to fold". Both ready: only the first thrower hears.
-      if (state.phase === "place") return { title: "paper boats ♡", body: `${who}’s boats are on the water ♡ fold yours?` };
-      return state.first === to ? { title: "paper boats ♡", body: `${who}’s boats are on the water. you throw first ♡` } : null;
-    }
-    if (last.sunk != null) return { title: "paper boats ♡", body: `${who} sank one of your boats! your turn ♡` };
-    if (last.hit) return { title: "paper boats ♡", body: `${who} hit your boat! your turn ♡` };
-    return { title: "paper boats ♡", body: `${who}’s pebble went splash. your turn ♡` };
-  },
 };

@@ -3,7 +3,7 @@ import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
 import PastimeShell, { PastimeSheet, prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
-import { load, rewardOnce, save } from "../_shared/storage.js";
+import { load, save } from "../_shared/storage.js";
 import { CROWN, LADDER, SIZE, isGame, move, newGame } from "./engine.js";
 import { CharmArt, TILE_TONES } from "./art.jsx";
 import "./Game.css";
@@ -34,7 +34,7 @@ const HELP = (
   </>
 );
 
-export default function CharmMerge({ onReward }) {
+export default function CharmMerge({ onFinish }) {
   const initial = useMemo(restore, []);
   const [game, setGame] = useState(initial.game);
   const [undo, setUndo] = useState(initial.undo);
@@ -90,9 +90,10 @@ export default function CharmMerge({ onReward }) {
       haptic("success");
       const rect = stage.current?.getBoundingClientRect();
       if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 3) / window.innerHeight }, 1);
-      rewardOnce(onReward, { sticker: "st-crown", game: GAME, reason: "first crown" });
+      onFinish?.({ score: Math.round(next.score), crowned: true });
       timers.later(() => setSheet("crown"), calm ? 100 : 600);
     } else if (next.over) {
+      onFinish?.({ score: Math.round(next.score), crowned: Boolean(next.crowned) });
       timers.later(() => setSheet("over"), calm ? 100 : 500);
     }
   }

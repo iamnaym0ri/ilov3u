@@ -205,7 +205,6 @@ const KINDS = {
   chat: { category: "CHAT", thread: "chat", sound: "chat.caf" },
   tap: { category: "TAP", thread: "chat", sound: "tap.caf" },
   event: { category: "EVENT", thread: "events", sound: "default" },
-  quiz: { category: "QUIZ", thread: "quizzes", sound: "tap.caf" },
   // Play together: each game is its own thread; a tap opens the game.
   duo: { thread: "games", sound: "tap.caf" },
 };

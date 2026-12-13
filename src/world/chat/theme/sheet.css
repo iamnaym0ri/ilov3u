@@ -4,10 +4,16 @@
    inside .chat in the page, so it takes the theme's --chat-* colours. */
 
 .chat-sheet {
-  --sheet-bg: var(--chat-menu, #fffaff);
-  --sheet-ink: var(--chat-menu-ink, #4d1f39);
-  --sheet-line: var(--chat-line, #e7c5d7);
-  --sheet-accent: var(--chat-accent, #9d4b78);
+  /* #268 fix 1: the sheet's chrome follows the app's light or dark (theme v5's tokens), whatever look
+     the chat wears; the previews inside it keep each look's own palette. */
+  --sheet-bg: var(--surface-raised, #ffffff);
+  --sheet-ink: var(--text, #481531);
+  --sheet-line: var(--border, #e7d6df);
+  --sheet-accent: var(--primary-ink, #943569);
+  --sheet-fill: var(--primary, #f4bedf);
+  --sheet-fill-ink: var(--text-on-primary, #42162e);
+  --look-plus: var(--mat-gold-ink, #673c14);
+  --look-plus-spark: var(--mat-gold, #f7ca75);
   position: fixed;
   inset: auto 0 0;
   width: 100%;
@@ -23,7 +29,7 @@
   overflow: visible;
 }
 .chat-sheet::backdrop {
-  background: #22101980;
+  background: var(--overlay, #2e0f2266);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: chat-sheet-fade 0.28s ease both;
@@ -40,7 +46,7 @@
   height: 100%;
   border-radius: inherit;
   /* the menu colour can be a little see-through: laid on the theme's own background, never on the chat */
-  background: linear-gradient(var(--sheet-bg), var(--sheet-bg)), var(--chat-bg, #fffaff);
+  background: var(--sheet-bg);
   box-shadow: 0 -12px 40px -12px #22101966;
   overflow: hidden;
   animation: chat-sheet-up 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -123,16 +129,41 @@
   padding: 8px 16px 0;
   border-bottom: 1px solid var(--sheet-line);
 }
+/* #268 fix 3: one row that never wraps. Wider than the sheet (375 pt, large text), it scrolls
+   sideways, and the edge with more behind it fades softly (ChatLook.jsx LookTabs sets which). */
 .look-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --fade-start: 0px;
+  --fade-end: 0px;
+  display: flex;
   gap: 2px;
   margin: 10px 0 10px;
   padding: 3px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--sheet-ink) 7%, transparent);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* The first tab snaps to the row's inner edge, so at rest it sits at 0 and nothing fades there (#281 A7). */
+  scroll-padding-inline: 3px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+.look-tabs::-webkit-scrollbar {
+  display: none;
+}
+.look-tabs[data-fade-start] {
+  --fade-start: 22px;
+}
+.look-tabs[data-fade-end] {
+  --fade-end: 22px;
 }
 .look-tabs button {
+  flex: 1 0 auto;
+  padding: 0 var(--tab-pad, 14px);
+  white-space: nowrap;
+  scroll-snap-align: start;
   min-height: 44px;
   border: 0;
   border-radius: 11px;
@@ -219,6 +250,7 @@
 }
 /* Like the real header: the name, then the green dot and "active". */
 .chat-preview__status {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -231,7 +263,16 @@
   border-radius: 50%;
   background: var(--chat-active, #3fae74);
 }
+/* A long name gives way with "…" (#268 fix 8); the status beside it never moves. Room for
+   Parisienne's loops, given back with negative margins (as in the real header). */
 .chat-preview__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: -6px -4px -8px -6px;
+  padding: 6px 4px 8px 6px;
   font: 400 19px/1 "Parisienne", cursive;
 }
 /* Like the chat itself: the newest at the bottom, older ones slipping away at the top. */
@@ -292,23 +333,49 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* #268 fix 5: every tile holds both bubbles whole, ornaments and all, in every design: the two sit
+   centred with a fixed gap, and the roomiest designs (stitched felt, airmail, love stamp) take a
+   smaller padding here, their edge moved in with it, so nothing is cut at the tile's edge. */
 .chat-preview--mini {
-  height: 70px;
-  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  height: 96px;
+  padding: 11px 10px;
   border-radius: 14px;
 }
-.chat-preview--mini .bubble {
+.chat-preview--mini .msg,
+.chat-preview--mini .msg[data-first] {
+  margin-top: 0;
+}
+.chat-sheet .chat-preview--mini .msg .bubble {
   padding: 4px 9px;
   font-size: 11px;
   line-height: 1.3;
 }
-.chat-preview--mini[data-bubble="paper"] .bubble {
+.chat-sheet .chat-preview--mini .msg[data-design="paper"] .bubble {
   font-size: 13px;
   line-height: 16px;
 }
-.chat-preview--mini[data-bubble="pixel"] .bubble {
+.chat-sheet .chat-preview--mini .msg[data-design="pixel"] .bubble {
   margin: 3px 5px;
   font-size: 11px;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="stitched"] .bubble {
+  padding: 8px 12px;
+  outline-offset: -4px;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="airmail"] .bubble {
+  padding: 5px 10px;
+  border-width: 3px;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="stamp"] .bubble {
+  padding: 7px 12px;
+  outline-offset: -4px;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="crochet"][data-last] .bubble {
+  margin-bottom: 5px;
 }
 .chat-preview--thumb {
   aspect-ratio: 4 / 5;
@@ -366,24 +433,6 @@
   border-color: var(--sheet-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--sheet-accent) 30%, transparent);
 }
-.look-card__text {
-  display: grid;
-  gap: 1px;
-  padding: 0 4px 3px;
-}
-.look-card__text strong {
-  font-size: 14px;
-}
-.look-card__text small,
-.look-card__label {
-  font-size: 12px;
-  line-height: 1.25;
-  color: color-mix(in srgb, var(--sheet-ink) 78%, transparent);
-}
-.look-card__label {
-  padding: 0 3px 2px;
-  text-align: center;
-}
 .look-card--typing {
   justify-items: center;
 }
@@ -412,8 +461,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--sheet-accent);
-  color: var(--chat-accent-ink, #fff);
+  background: var(--sheet-fill);
+  color: var(--sheet-fill-ink);
   box-shadow: 0 0 0 2px var(--sheet-bg);
   animation: look-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
@@ -468,7 +517,7 @@
   height: 28px;
   margin-top: -11px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--toggle-knob, #ffffff);
   border: 2px solid var(--sheet-accent);
   box-shadow: 0 2px 6px #22101940;
 }
@@ -493,9 +542,9 @@
   color: color-mix(in srgb, var(--sheet-ink) 70%, transparent);
 }
 .look-pill--strong {
-  border-color: var(--chat-accent, var(--sheet-accent));
-  background: var(--chat-accent, var(--sheet-accent));
-  color: var(--chat-accent-ink, #fff);
+  border-color: var(--sheet-fill);
+  background: var(--sheet-fill);
+  color: var(--sheet-fill-ink);
 }
 .look-pill:disabled {
   opacity: 0.5;
@@ -518,8 +567,9 @@
   margin: 0;
   padding: 12px 16px;
   border-radius: 16px;
-  background: #351a28;
-  color: #fff;
+  background: var(--sheet-bg);
+  border: 1px solid var(--sheet-line);
+  color: var(--sheet-ink);
   font-size: 14px;
   text-align: center;
   animation: chat-sheet-fade 0.2s ease both;
@@ -585,12 +635,12 @@
   width: 27px;
   height: 27px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--toggle-knob, #ffffff);
   box-shadow: 0 2px 5px #22101940;
   transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 .look-switch[aria-checked="true"] .look-switch__track {
-  background: var(--sheet-accent);
+  background: var(--toggle-on, var(--sheet-accent));
 }
 .look-switch[aria-checked="true"] .look-switch__track span {
   transform: translateX(20px);
@@ -623,12 +673,18 @@
   font-size: 14px;
   line-height: 1.5;
 }
+/* The drawn lock before the line (#281 A4: no emoji as icons), sitting on the text's baseline. */
+.look-sealed .lock-settings__lock {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
 .look-safety {
   display: grid;
   gap: 4px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: var(--chat-reply, color-mix(in srgb, var(--sheet-accent) 10%, var(--sheet-bg)));
+  background: color-mix(in srgb, var(--sheet-accent) 10%, var(--sheet-bg));
 }
 .look-safety__code {
   font-size: 22px;
@@ -674,25 +730,62 @@
   white-space: nowrap;
 }
 .look-who[data-who="ours"] .look-who__tag {
-  background: var(--sheet-accent);
-  color: var(--chat-accent-ink, #fff);
+  /* #259 U3: a highlight, so the accent, softly (a tag is neutral otherwise) */
+  background: color-mix(in srgb, var(--sheet-accent) 16%, var(--sheet-bg));
+  color: var(--sheet-ink);
+}
+/* #268 fix 4: a card's caption line: the name (a small dot beside it when the look is new), "plus"
+   right-aligned on the same line, an optional note under. Nothing sits on the preview. */
+.look-cap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 1px;
+  padding: 0 3px 2px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--sheet-ink) 78%, transparent);
+}
+.look-cap[data-strong] {
+  padding: 0 4px 3px;
+}
+.look-cap__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.look-cap__name strong {
+  font-size: 14px;
+  color: var(--sheet-ink);
+}
+.look-cap__note {
+  grid-column: 1 / -1;
+  font-size: 12px;
 }
 .look-new {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  padding: 2px 7px;
-  border-radius: 999px;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 5px;
+  vertical-align: middle;
+  border-radius: 50%;
   background: var(--sheet-accent);
-  color: var(--chat-accent-ink, #fff);
-  font: 700 10px/1.4 var(--font-ui, system-ui), sans-serif;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sheet-accent) 22%, transparent);
   pointer-events: none;
+}
+.look-sound-icon {
+  vertical-align: -2px;
+  margin-right: 2px;
 }
 
 /* Phase 5b: paid choices are tagged (counted, never stopped), the theme editor, fonts and sounds. */
-.look-paid { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: 999px; background: #fbefd2; color: #7a5212; font: 600 10px/1.4 var(--font-ui, system-ui); }
+/* the small gold sparkle and "plus", at the end of the caption line */
+.look-paid { display: inline-flex; align-items: center; gap: 3px; justify-self: end; white-space: nowrap; color: var(--look-plus); font: 700 10px/1.4 var(--font-ui, system-ui); letter-spacing: 0.02em; }
+.look-paid svg { color: var(--look-plus-spark); }
+/* in dark, the gold itself reads on the sheet */
+:root[data-scheme="dark"] .chat-sheet { --look-plus: var(--mat-gold, #e9b860); --look-plus-spark: var(--mat-gold, #e9b860); }
 .look-editor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-.look-editor__colour { display: grid; justify-items: center; gap: 6px; font: 13px/1.2 var(--font-ui, system-ui); color: var(--look-ink, #4d1f39); }
-.look-editor__colour input { width: 52px; height: 52px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px #0002; background: none; }
-.look-card--font .look-card__sample { display: inline-block; margin: 10px auto 4px; padding: 8px 12px; border-radius: 16px; background: #fffaff; color: #4d1f39; }
+.look-editor__colour { display: grid; justify-items: center; gap: 6px; font: 13px/1.2 var(--font-ui, system-ui); color: var(--sheet-ink); }
+.look-editor__colour input { width: 52px; height: 52px; padding: 0; border: 2px solid var(--toggle-knob, #ffffff); border-radius: 50%; box-shadow: 0 1px 4px #0002; background: none; }
+.look-card--font .look-card__sample { display: inline-block; margin: 10px auto 4px; padding: 8px 12px; border-radius: 16px; background: var(--surface-sunken, #fdf3f8); color: var(--sheet-ink); }
 .look-card--sound { min-height: 56px; }

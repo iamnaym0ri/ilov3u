@@ -62,8 +62,8 @@
   {
     "file": "App.app/Assets.car",
     "label": "<personal-5>",
-    "count": 1,
-    "reason": "The compiled asset catalog of the built iPhone app (actool output: the generated icons and splash): three compressed bytes match a short case-insensitive pattern. Not text."
+    "count": 2,
+    "reason": "The compiled asset catalog of the built iPhone app (actool output: the generated icons and splash): runs of three compressed bytes match a short case-insensitive pattern, no letter on either side (two places since the v5 icon, setup 2i). Not text."
   },
   {
     "file": "App.app/Frameworks/Capacitor.framework/Capacitor",
@@ -154,5 +154,58 @@
     "label": "<personal-2>",
     "count": "any",
     "reason": "Setup 2b (U1), the owner's decision: the owner's name in the signing certificate chain codesign embeds in each signed executable (the certificate's common name and organisation). check-leaks scans that blob as <file>#code-signature, so the same name in the rest of the binary still fails."
+  },
+  {
+    "file": "ios/Core/Ilov3uCore.xcframework/*/dSYMs/Ilov3uCore.framework.dSYM/Contents/Resources/Relocations/*/Ilov3uCore.yml",
+    "label": "ip-7",
+    "count": 38,
+    "reason": "The Rust core's dSYM (setup 2h U3: dsymutil before the strip, carried in the xcframework for symbolication): Rust v0-mangled names put a crate's `crypto` (ilov3u_crypto, hpke_rs_rust_crypto, openmls_rust_crypto) right before the mangling's `Nt` tag, which reads as the pattern case-insensitively. Symbol names, not a name. lists/66 U6: allowed only inside Rust v0-mangled names (_R…, with the Mach-O underscore); the count is a warning, so a core rebuild that moves it doesn’t fail.",
+    "names": "^_{1,2}R[0-9A-Za-z_]+$"
+  },
+  {
+    "file": "ios/Core/Ilov3uCore.xcframework/*/dSYMs/Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
+    "label": "ip-7",
+    "count": 2,
+    "reason": "The Rust core's dSYM (setup 2h U3: dsymutil before the strip, carried in the xcframework for symbolication): Rust v0-mangled names put a crate's `crypto` (ilov3u_crypto, hpke_rs_rust_crypto, openmls_rust_crypto) right before the mangling's `Nt` tag, which reads as the pattern case-insensitively. Symbol names, not a name. lists/66 U6: allowed only inside Rust v0-mangled names (_R…, with the Mach-O underscore); the count is a warning, so a core rebuild that moves it doesn’t fail.",
+    "names": "^_{1,2}R[0-9A-Za-z_]+$"
+  },
+  {
+    "file": "Ilov3uCore.framework.dSYM/Contents/Resources/Relocations/*/Ilov3uCore.yml",
+    "label": "ip-7",
+    "count": 38,
+    "reason": "The Rust core's dSYM as an archive carries it in dSYMs/ (scripts/ios-archive.mjs checks each dSYM under its own name): the same Rust v0-mangled names as in the xcframework: a crate's `crypto` right before the mangling's `Nt` tag reads as the pattern case-insensitively. Symbol names, not a name. The device slice only: 38 in the relocations, 1 in the DWARF. lists/66 U6: allowed only inside Rust v0-mangled names (_R…, with the Mach-O underscore); the count is a warning, so a core rebuild that moves it doesn’t fail.",
+    "names": "^_{1,2}R[0-9A-Za-z_]+$"
+  },
+  {
+    "file": "Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
+    "label": "ip-7",
+    "count": 1,
+    "reason": "The Rust core's dSYM as an archive carries it in dSYMs/ (scripts/ios-archive.mjs checks each dSYM under its own name): the same Rust v0-mangled names as in the xcframework: a crate's `crypto` right before the mangling's `Nt` tag reads as the pattern case-insensitively. Symbol names, not a name. The device slice only: 38 in the relocations, 1 in the DWARF. lists/66 U6: allowed only inside Rust v0-mangled names (_R…, with the Mach-O underscore); the count is a warning, so a core rebuild that moves it doesn’t fail.",
+    "names": "^_{1,2}R[0-9A-Za-z_]+$"
+  },
+  {
+    "file": "src/world/me/us/HalfSheet.jsx",
+    "label": "<personal-15>",
+    "count": 2,
+    "reason": "The Us sheet's label for the field where a person sets how they're addressed: the spec's own word (us-profile v2 sections 2 and 11), which the owner chose over \"forms of address\" in #281 B4. Two lines in the source: the field's label and its own-words input's VoiceOver name; nothing personal."
+  },
+  {
+    "file": "dist*/assets/MeSection-*.js",
+    "label": "<personal-15>",
+    "count": 1,
+    "reason": "The built chunk of the Us tab (src/world/me/us/HalfSheet.jsx, the entry above): the same field label, minified onto one line."
+  },
+  {
+    "file": "App.app/public/assets/MeSection-*.js",
+    "label": "<personal-15>",
+    "count": 1,
+    "reason": "The app's copy of the built Us chunk (the entry above)."
+  },
+  {
+    "file": "Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
+    "label": "<personal-5>",
+    "count": 1,
+    "split": true,
+    "reason": "The Rust core's dSYM as the archive carries it (the device slice of the core built 12 Dec, the same bytes as the xcframework's; build 3's archive, #281): in its DWARF binary data two letters, two zero bytes and one letter join into a short case-insensitive pattern only once the zero bytes are taken out, with non-printable bytes on both sides (masked context check). Not text. Allowed only in that split shape (lists/66 U6): a plain match there is still a leak."
   }
 ]

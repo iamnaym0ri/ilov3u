@@ -5,8 +5,8 @@ import GameSheet from "./GameSheet.jsx";
 
 // Dev-only game lab: /world/game-lab?g=<id> opens one game in the very sheet the play hub uses
 // (GameSheet.jsx: full screen above everything, portalled to <body>, safe areas padded, a 44 pt bar
-// with "‹ play" and the title, the game filling .game-sheet__stage). Rewards are logged, and shown
-// at the bottom of the lab list, instead of being saved.
+// with "‹ play" and the title, the game filling .game-sheet__stage). Finished games' reports (and
+// server-given stickers) are logged, and shown at the bottom of the lab list, instead of being sent.
 export default function GameLab() {
   const [params, setParams] = useSearchParams();
   const game = gameById(params.get("g"));
@@ -14,10 +14,11 @@ export default function GameLab() {
   const [rewards, setRewards] = useState([]);
   if (!import.meta.env.DEV) return null;
   const exit = () => setParams({});
-  const reward = (value) => {
-    console.info("reward", value);
-    setRewards((list) => [...list, { ...value, game: value?.game ?? game?.id }]);
+  const finished = (result) => {
+    console.info("finish", game?.id, result);
+    setRewards((list) => [...list, { game: game?.id, result }]);
   };
+  const sticker = (card) => setRewards((list) => [...list, { game: game?.id, sticker: card }]);
   return (
     <>
       <div style={{ padding: 16, display: "grid", gap: 8 }}>
@@ -30,7 +31,7 @@ export default function GameLab() {
       <GameSheet open={Boolean(Game)} title={game?.title ?? ""} onClose={exit}>
         {Game && (
           <Suspense fallback={<p style={{ padding: 16 }}>loading…</p>}>
-            <Game onExit={exit} onReward={reward} />
+            <Game onExit={exit} onFinish={finished} onSticker={sticker} />
           </Suspense>
         )}
       </GameSheet>

@@ -4,7 +4,6 @@ import Hearts from "../common/Hearts.jsx";
 import MascotSays from "../common/MascotSays.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, usePageVisible, useReducedMotion, useShowWhen, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { DETAILS, HEARTS, clue, inspect, newRun, nextShelf } from "./logic.js";
 import "./odd-jar.css";
 
@@ -84,7 +83,7 @@ function restore() {
   return newRun();
 }
 
-export default function OddJar({ onReward }) {
+export default function OddJar({ onFinish }) {
   const [run, setRun] = useState(restore);
   const [best, setBest] = useState(() => readStore(BEST, 0));
   const visible = usePageVisible();
@@ -113,8 +112,7 @@ export default function OddJar({ onReward }) {
         setBest(level);
         writeStore(BEST, level);
       }
-      if (level >= 5) rewardOnce(onReward, { sticker: "st-kitten", game: GAME, reason: "every little mystery solved" });
-      if (level >= 12) rewardOnce(onReward, { sticker: "st-bottle", game: GAME, reason: "twelve shelves sorted" });
+      onFinish?.({ level });
     } else feel("oops");
   };
 

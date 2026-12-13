@@ -4,6 +4,8 @@
 const modules = import.meta.glob("./games/*/index.js", { eager: true });
 
 export const KINDS = [
+  // Phase 7b: one makes something, the other opens or plays it (shared/duo/gift.js).
+  { id: "made", title: "made for each other", blurb: "make something, send it ♡", mark: "❀\uFE0E" },
   // A solid crown in the row's colour ("\uFE0E": a text symbol, never emoji).
   { id: "versus", title: "head to head", blurb: "who’s better? (≖‿≖)", mark: "♛\uFE0E" },
   { id: "fun", title: "just for fun", blurb: "silly, sweet, made together", mark: "✿" },

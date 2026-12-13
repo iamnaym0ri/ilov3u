@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../../../../lib/api.js";
+import { useNavigate } from "react-router";
 import { haptic } from "../../../../../lib/native.js";
-import { shrinkImage, uploadFile } from "../../../../../lib/uploads.js";
 import { celebrate } from "../../../../../shared/effects.js";
-import { EditPencil, EditField, EditSheet } from "../../../../../shared/edit/EditPencil.jsx";
 import PastimeShell, { PastimeSheet, PausedCard, prefersLessMotion, usePause, useSize } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
-import { load, rewardOnce, save } from "../_shared/storage.js";
+import { load, save } from "../_shared/storage.js";
 import { scenePicture, svgUrl } from "../spot-difference/scenes.js";
 import { SIZES, canSlide, gapOf, isPuzzle, isSolved, newPuzzle, slide } from "./engine.js";
 import "./Game.css";
 
 const GAME = "slide-us";
-const PHOTOS_KEY = ["pastime", "slide-photos"];
-const MAX_PHOTOS = 40;
 
-// Our own drawn pictures, so the puzzle is lovely before any photo is added.
+// Our own drawn pictures. A photo of the two of you goes as a puzzle for your partner (phase 7b):
+// "us, in pieces" in play together (shared/duo/us-in-pieces.js), sealed, caption and all.
 const DRAWN = [0, 1, 2, 3].map((i) => {
   const picture = scenePicture(i, 11 + i * 7);
   return { id: picture.id, url: svgUrl(picture.svg), caption: picture.title, drawn: true };
@@ -33,71 +29,7 @@ function restore() {
     seconds: Number.isInteger(saved.seconds) ? saved.seconds : 0,
     solved: saved.solved ?? 0,
     best: saved.best ?? {},
-    seen: Array.isArray(saved.seen) ? saved.seen : [],
   };
-}
-
-/** partner B's photo shelf for the puzzle, edited where partner A plays it. */
-function PhotoEditor({ open, photos, onClose }) {
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(photos);
-  const [uploading, setUploading] = useState(0);
-  const [error, setError] = useState(null);
-  const input = useRef(null);
-  useEffect(() => {
-    if (open) {
-      setDraft(photos);
-      setError(null);
-    }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const saveList = useMutation({
-    mutationFn: (list) => api("/me/games/pastime/slide-photos", { method: "PUT", body: { photos: list } }),
-    onSuccess: (data) => queryClient.setQueryData(PHOTOS_KEY, data),
-  });
-
-  async function add(files) {
-    const picked = [...files].slice(0, MAX_PHOTOS - draft.length);
-    setError(null);
-    setUploading((n) => n + picked.length);
-    for (const file of picked) {
-      try {
-        const small = await shrinkImage(file, 1400);
-        const { url } = await uploadFile(small, { folder: "photos" });
-        setDraft((list) => [...list, { url, caption: "" }]);
-      } catch (err) {
-        setError(err?.message || "That photo didn't upload. Try again?");
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  }
-  const update = (i, change) => setDraft((list) => list.map((photo, k) => (k === i ? { ...photo, ...change } : photo)));
-  const moveUp = (i) => setDraft((list) => (i === 0 ? list : [...list.slice(0, i - 1), list[i], list[i - 1], ...list.slice(i + 1)]));
-
-  return (
-    <EditSheet open={open} title="puzzle photos" subtitle="your partner slides these back together" onClose={onClose}
-      onSave={() => saveList.mutateAsync(draft)} saveDisabled={uploading > 0} dirty={draft !== photos} error={error}>
-      <div className="slide-editor">
-        {draft.length === 0 && <p className="slide-editor__empty">No photos yet: your partner plays with the drawn pictures until you add some.</p>}
-        {draft.map((photo, i) => (
-          <div key={photo.id ?? photo.url} className="slide-editor__row">
-            <img src={photo.url} alt="" />
-            <EditField label={`photo ${i + 1}`} hint="a few words your partner sees when it's done (optional)">
-              <input type="text" value={photo.caption ?? ""} maxLength={80} placeholder="us at the beach" onChange={(event) => update(i, { caption: event.target.value })} />
-            </EditField>
-            <div className="slide-editor__tools">
-              <button type="button" onClick={() => moveUp(i)} disabled={i === 0} aria-label={`Move photo ${i + 1} up`}>↑</button>
-              <button type="button" onClick={() => setDraft((list) => list.filter((_, k) => k !== i))} aria-label={`Remove photo ${i + 1}`}>✕</button>
-            </div>
-          </div>
-        ))}
-        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(event) => { add(event.target.files); event.target.value = ""; }} />
-        <button type="button" className="slide-editor__add" onClick={() => input.current?.click()} disabled={draft.length >= MAX_PHOTOS}>
-          {uploading ? `adding ${uploading} photo${uploading > 1 ? "s" : ""}…` : "+ add photos from your phone"}
-        </button>
-      </div>
-    </EditSheet>
-  );
 }
 
 const HELP = (
@@ -111,13 +43,11 @@ const HELP = (
   </>
 );
 
-export default function SlideUs({ onReward }) {
+export default function SlideUs({ onFinish }) {
   const initial = useMemo(restore, []);
-  const photosQuery = useQuery({ queryKey: PHOTOS_KEY, queryFn: () => api("/me/games/pastime/slide-photos"), staleTime: 30_000 });
-  const photos = photosQuery.data?.photos ?? [];
-  const pictures = useMemo(() => [...photos, ...DRAWN], [photos]);
+  const pictures = DRAWN;
+  const navigate = useNavigate();
   const [state, setState] = useState(initial);
-  const [editing, setEditing] = useState(false);
   const [peek, setPeek] = useState(false);
   const [numbers, setNumbers] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -148,14 +78,11 @@ export default function SlideUs({ onReward }) {
     return () => clearInterval(id);
   }, [paused, helpOpen, puzzle, solvedNow, peek]);
 
-  // New photos from partner B carry a little "new" until partner A has opened them.
-  const unseen = new Set(photos.filter((photo) => !state.seen.includes(photo.id)).map((photo) => photo.id));
-
   function choose(id, size = n) {
     if (id === picture.id && size === n) return;
     play("tap");
     setFinished(false);
-    setState((old) => ({ ...old, pictureId: id, n: size, puzzle: newPuzzle(size), seconds: 0, seen: unseen.has(id) ? [...old.seen, id] : old.seen }));
+    setState((old) => ({ ...old, pictureId: id, n: size, puzzle: newPuzzle(size), seconds: 0 }));
   }
   function remix() {
     setFinished(false);
@@ -187,8 +114,8 @@ export default function SlideUs({ onReward }) {
         if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight }, 0.9);
         setFinished(true);
       }, calm ? 100 : 650);
-      rewardOnce(onReward, { sticker: "st-polaroid", game: GAME, reason: "first picture put back together" });
-      if (n === 5) rewardOnce(onReward, { sticker: "st-bow", game: GAME, reason: "first five by five" });
+      // The server gives the stickers (the first picture, a first five by five) from the report.
+      onFinish?.({ size: n });
     }
   }
 
@@ -204,12 +131,13 @@ export default function SlideUs({ onReward }) {
         <div className="slide-pictures" role="listbox" aria-label="Pictures">
           {pictures.map((each) => (
             <button key={each.id} type="button" role="option" aria-selected={each.id === picture?.id} className="slide-thumb"
-              onClick={() => choose(each.id)} aria-label={each.caption || (each.drawn ? "a drawn picture" : "a photo")}>
+              onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
               <img src={each.url} alt="" draggable="false" />
-              {unseen.has(each.id) && <span className="slide-thumb__new">new</span>}
             </button>
           ))}
-          <EditPencil label="photos" onClick={() => setEditing(true)} className="slide-edit" />
+          <button type="button" className="pastime-button pastime-button--small slide-send" onClick={() => navigate("/world/play?duo=us-in-pieces")}>
+            send a photo puzzle ♡
+          </button>
         </div>
         <div className="slide-bar">
           <div className="slide-sizes" role="radiogroup" aria-label="How many pieces">
@@ -266,7 +194,6 @@ export default function SlideUs({ onReward }) {
           }}>next picture →</button>
         </div>
       </PastimeSheet>
-      <PhotoEditor open={editing} photos={photos} onClose={() => setEditing(false)} />
     </PastimeShell>
   );
 }

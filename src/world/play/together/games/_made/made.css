@@ -1,0 +1,121 @@
+/* Made for each other (phase 7b): the maker, the wrapped gift, "sent ♡". */
+.made-maker,
+.made-wrapped,
+.made-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px 12px 16px;
+  text-align: center;
+}
+.made-maker__head {
+  display: grid;
+  gap: 4px;
+}
+.made-maker__title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--theme-ink);
+}
+.made-maker__hint,
+.made-sent__line,
+.made-wrapped__line {
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: 0.95rem;
+}
+.made-maker__body {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  justify-items: center;
+}
+.made-maker__foot {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.made-maker__error {
+  margin: 0;
+  color: #b04a6e;
+  font-size: 0.92rem;
+}
+.made-wrapped__box {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  animation: made-wiggle 2.8s ease-in-out infinite;
+}
+.made-giftbox {
+  width: 132px;
+  height: 132px;
+}
+@keyframes made-wiggle {
+  0%, 80%, 100% { transform: rotate(0); }
+  85% { transform: rotate(-4deg); }
+  90% { transform: rotate(4deg); }
+  95% { transform: rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .made-wrapped__box { animation: none; }
+}
+.made-field {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--theme-muted);
+}
+.made-field input,
+.made-field textarea {
+  font: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #e9c5d8;
+  background: #fffdf9;
+  color: var(--theme-ink);
+}
+.made-field textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.made-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.made-chip {
+  border: 1.5px solid #e9c5d8;
+  background: #fffdf9;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  color: var(--theme-ink);
+}
+.made-chip[aria-pressed="true"],
+.made-chip[aria-checked="true"] {
+  background: #fae2ef;
+  border-color: #bf6b97;
+}
+.made-card {
+  width: 100%;
+  border-radius: 18px;
+  background: #fffaf3;
+  border: 1.5px solid #f6ddea;
+  padding: 14px;
+  box-shadow: 0 6px 18px rgba(88, 42, 67, 0.08);
+}
+.made-card__note {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  color: var(--theme-ink);
+}

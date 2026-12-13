@@ -3,7 +3,7 @@ import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
 import PastimeShell, { PastimeSheet, prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
-import { load, rewardOnce, save } from "../_shared/storage.js";
+import { load, save } from "../_shared/storage.js";
 import { SIZE, adjacent, findMove, flowersFor, gardenDone, harvest, newGarden, playSwap } from "./engine.js";
 import { HERB_NAMES, HerbIcon, HerbSprite } from "./art.jsx";
 import "./Game.css";
@@ -62,7 +62,7 @@ const HELP = (
   </>
 );
 
-export default function HerbMatch({ onReward }) {
+export default function HerbMatch({ onFinish }) {
   const initial = useMemo(restore, []);
   const [garden, setGarden] = useState(initial.garden);
   const [best, setBest] = useState(initial.best ?? {});
@@ -172,8 +172,7 @@ export default function HerbMatch({ onReward }) {
       haptic("success");
       const rect = board.current?.getBoundingClientRect();
       if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 3) / window.innerHeight }, 0.8);
-      if (next.plan.n === 1) rewardOnce(onReward, { sticker: "st-sprig", game: GAME, reason: "first garden tended" });
-      if (next.plan.n === 10) rewardOnce(onReward, { sticker: "st-herb-basket", game: GAME, reason: "ten gardens tended" });
+      onFinish?.({ garden: next.plan.n });
       timers.later(() => setFinished({ n: next.plan.n, moves: next.moves, par: next.plan.par, flowers }), calm ? 200 : 700);
     } else {
       setGarden(next);

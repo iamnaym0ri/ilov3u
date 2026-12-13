@@ -137,7 +137,11 @@ export function renderMarkdown(markdown, values) {
     } else if (/^#{1,3} /.test(line)) {
       flush();
       const level = line.match(/^#+/)[0].length;
-      html.push(`<h${level}>${inline(line.slice(level + 1).trim(), values)}</h${level}>`);
+      const text = line.slice(level + 1).trim();
+      // A numbered section ("## 2. What we can't see") is its number's anchor (/privacy#2): the app's
+      // E2E sheet links there (#276).
+      const number = level === 2 ? text.match(/^(\d+)\.\s/)?.[1] : null;
+      html.push(`<h${level}${number ? ` id="${number}"` : ""}>${inline(text, values)}</h${level}>`);
       i++;
     } else if (/^---\s*$/.test(line)) {
       flush();
@@ -232,6 +236,15 @@ const HEADERS = {
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "Referrer-Policy": "no-referrer",
 };
+
+/**
+ * Whether each page is published (GET /api/pages): in production, only once every legal value is
+ * set; until then the page answers 503, so the app hides its links to it (#281 A6). Help is always up.
+ */
+export function pagesPublished({ config = env } = {}) {
+  const legal = !(config.isProd && legalIssues(config).length);
+  return { privacy: legal, terms: legal, support: true };
+}
 
 /**
  * Answers GET /privacy, /terms and /support (scripts/serve.mjs); anything else: null. In production

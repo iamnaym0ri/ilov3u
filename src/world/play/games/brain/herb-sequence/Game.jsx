@@ -4,7 +4,6 @@ import Hearts from "../common/Hearts.jsx";
 import MascotSays from "../common/MascotSays.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, usePageVisible, useReducedMotion, useShowWhen, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { GameSymbol, SYMBOL_NAMES } from "../../../GamePieces.jsx";
 import "./herb-sequence.css";
 
@@ -56,7 +55,7 @@ function restore() {
   return newRun();
 }
 
-export default function HerbSequence({ onReward }) {
+export default function HerbSequence({ onFinish }) {
   const [run, setRun] = useState(restore);
   const [best, setBest] = useState(() => readStore(BEST, 0));
   const visible = usePageVisible();
@@ -112,7 +111,7 @@ export default function HerbSequence({ onReward }) {
         setBest(length);
         writeStore(BEST, length);
       }
-      if (level >= 3) rewardOnce(onReward, { sticker: "st-sprig", game: GAME, reason: "three notes copied" });
+      onFinish?.({ level });
       set((r) => ({ note: { ...r.note, entered: next, phase: "copied" } }), "copied");
       return;
     }

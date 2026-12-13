@@ -59,7 +59,7 @@ test("The session names the device's person, an explicit sign-out wipes, and the
   for (const gone of ["../src/lib/chatCache.js", "../src/lib/mediaCache.js", "../src/lib/chatCrypto.js", "../src/lib/chatCrypto/keyring.js"])
     await assert.rejects(readFile(new URL(gone, import.meta.url)), { code: "ENOENT" }, gone);
   // No personal page reaches web storage except through the per-person stores.
-  for (const file of ["src/world/chat/lock/lockState.js", "src/world/play/together/games/_draw/draft.js", "src/world/play/quizzes/Composer.jsx", "src/world/play/together/DuoStage.jsx"]) {
+  for (const file of ["src/world/chat/lock/lockState.js", "src/world/play/together/games/_draw/draft.js", "src/world/play/together/games/quizzes/Game.jsx", "src/world/play/together/DuoStage.jsx"]) {
     const text = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /\blocalStorage\.(getItem|setItem|removeItem)|\bsessionStorage\.(getItem|setItem|removeItem)/, file);
   }

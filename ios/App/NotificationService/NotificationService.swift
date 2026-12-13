@@ -85,6 +85,8 @@ final class NotificationService: UNNotificationServiceExtension {
         switch kind {
         case "chat", "signal": return "/world/chat"
         case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
+        // 2l: "{name} opened your letter" (the opened mark's id isn't a letter's): the section.
+        case "opened": return "/world/mail"
         default: return "/world"
         }
     }

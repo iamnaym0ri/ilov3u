@@ -1,18 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { haptic } from "../../lib/native.js";
-import { usePartnerClock, usePeople } from "../../lib/session.js";
-import { opensAtMidnight } from "../../../shared/surprise.js";
+import { useCoreItems } from "../../lib/coreItems.js";
+import { usePeople } from "../../lib/session.js";
+import { useDailyStyle } from "../../shared/DailyStyle.jsx";
 import MailHome from "./MailHome.jsx";
-import { AllNotesScreen } from "./MailScreens.jsx";
-import { JarEditor, LetterEditor, NoteComposer } from "./MailWrite.jsx";
+import { BoardScreen, LetterboxScreen, TicketsScreen } from "./MailScreens.jsx";
+import { JarEditor } from "./MailWrite.jsx";
+import { LetterRitual, NoteSheet, WriteChooser } from "./Ritual.jsx";
 import { RevealLayer } from "./Reveal.jsx";
 import { JarReveal, LetterReveal, MessageReveal, NoteReveal } from "./Reveals.jsx";
+import { WaxDefs } from "./art.jsx";
 import { useJar } from "./useJar.js";
 import { useCancelNote, useMail } from "./useMail.js";
-import { onItsWay, opensIn } from "./format.js";
+import { onItsWay } from "./format.js";
 import "./Mail.css";
 import "./Reveal.css";
+import "./letters.css";
 
 // The app's "notes & letters" section, the same on both phones: the letters and little notes the
 // partner sent, what's new on top, their whole history, this person's reactions and note jar; and the
@@ -25,10 +29,14 @@ import "./Reveal.css";
 //   /world/mail?item=<id>          a notification's item: its letter or note, or the jar for a jar note
 //   /world/mail?jar=1, #note-jar   the section, with the jar saying hello at the top
 //   /world/mail?jar=pull           a note pulled straight away (for a "pull a note" shortcut)
-//   /world/mail?notes=all          every little note (a pushed screen)
-//   /world/mail?compose=note|letter|jar   a writing sheet, opened on arrival
+//   /world/mail?notes=all, ?board=1  every little note, on the board (a pushed screen)
+//   /world/mail?board=sent         the notes this person sent, on their own board
+//   /world/mail?box=1              the keepsake letterbox
+//   /world/mail?tickets=1          the notes on their way (tickets)
+//   /world/mail?compose=choose|note|ticket|letter|jar   a writing sheet, opened on arrival
+//   /world/mail?compose=letter&when=sad   an open-when letter, its topic chosen
 
-const COMPOSERS = new Set(["note", "letter", "jar"]);
+const COMPOSERS = new Set(["choose", "note", "ticket", "letter", "jar"]);
 const LINK_PARAMS = ["letter", "note", "jar", "item"];
 
 function Toast({ message }) {
@@ -75,7 +83,9 @@ export function InTheApp({ title = "notes & letters" }) {
 export default function MailSection() {
   const mail = useMail();
   const people = usePeople();
-  const clock = usePartnerClock();
+  const items = useCoreItems();
+  const daily = useDailyStyle() ?? {};
+  const feeling = daily.current?.feeling?.key ?? null;
   const jar = useJar();
   const cancel = useCancelNote();
   const navigate = useNavigate();
@@ -93,12 +103,13 @@ export default function MailSection() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const allParam = params.get("notes") === "all";
+  const screen = params.get("notes") === "all" || params.get("board") === "1" ? "board" : params.get("board") === "sent" ? "sent" : params.get("box") ? "box" : params.get("tickets") ? "tickets" : null;
   const compose = COMPOSERS.has(params.get("compose")) ? params.get("compose") : null;
+  const composeWhen = params.get("when");
 
   useEffect(() => {
-    if (!allParam) document.title = "notes & letters ♡";
-  }, [allParam]);
+    if (!screen) document.title = "notes & letters ♡";
+  }, [screen]);
 
   // A notification, a widget or an old link: open what it points at in the middle of the screen,
   // then tidy the address so the section underneath is just the section.
@@ -173,15 +184,21 @@ export default function MailSection() {
     haptic("light");
     setSheet(next);
   };
-  const activeSheet = sheet ?? (compose ? { kind: compose } : null);
+  const activeSheet = sheet ?? (compose ? { kind: compose, ...(compose === "letter" && composeWhen ? { initial: { kind: "open_when", whenKey: composeWhen } } : {}) } : null);
   const closeSheet = () => {
     setSheet(null);
     if (compose) {
       const next = new URLSearchParams(params);
       next.delete("compose");
+      next.delete("when");
       setParams(next, { replace: true });
     }
   };
+  const write = (next) => {
+    if (compose) closeSheet();
+    openSheet(next);
+  };
+  const toScreen = (name) => navigate(name === "board" ? "/world/mail?board=1" : name === "sent" ? "/world/mail?board=sent" : `/world/mail?${name}=1`);
 
   const openLetter = (letter, origin = null) => {
     haptic("light");
@@ -248,37 +265,41 @@ export default function MailSection() {
     </RevealLayer>
   );
 
+  const partner = mail.signature.toLowerCase();
+  const editing = activeSheet?.kind === "letter" && activeSheet.letterId ? mail.written.find((letter) => letter.id === activeSheet.letterId) ?? null : null;
   const sheets = (
     <>
-      <NoteComposer
-        open={activeSheet?.kind === "note"}
+      <WaxDefs />
+      <WriteChooser open={activeSheet?.kind === "choose"} onClose={closeSheet} name={partner} onPick={(kind) => setSheet({ kind })} />
+      <NoteSheet
+        open={activeSheet?.kind === "note" || activeSheet?.kind === "ticket"}
+        mode={activeSheet?.kind === "ticket" ? "ticket" : "note"}
+        existing={activeSheet?.note ?? null}
+        name={partner}
         onClose={closeSheet}
-        onSent={(result, { to, mode }) => {
+        cancelling={cancel.isPending}
+        onCancel={(id) =>
+          cancel.mutate(id, {
+            onSuccess: () => {
+              closeSheet();
+              setToast(`cancelled. it won’t reach ${partner}.`);
+            },
+          })
+        }
+        onSent={(result, { mode } = {}) => {
           haptic("success");
           const at = result?.note?.sendAt;
-          setToast(
-            to === "me"
-              ? "sent to your phone ♡"
-              : mode === "now"
-                ? "sent ♡ it’s on their phone"
-                : `${mode === "surprise" ? "a surprise" : "scheduled"} for ${at ? onItsWay(at) : "later"} ♡`,
-          );
+          setToast(result?.edited ? "changed ♡ it still waits for its time" : mode === "now" ? `stuck on ${partner}’s board ♡` : `${mode === "surprise" ? "a surprise" : "a ticket"} for ${at ? onItsWay(at) : "later"} ♡`);
         }}
       />
-      <LetterEditor
+      <LetterRitual
         open={activeSheet?.kind === "letter"}
-        letterId={activeSheet?.letterId ?? null}
+        existing={editing}
+        initial={activeSheet?.initial ?? null}
+        items={items.data ?? []}
+        name={partner}
         onClose={closeSheet}
-        onSaved={(_saved, { created, unlockAt }) => {
-          haptic("success");
-          setToast(
-            !created
-              ? "saved ♡ your partner sees it next time they open it"
-              : unlockAt
-                ? `sealed ♡ it ${opensIn(opensAtMidnight(unlockAt, clock.tz))}`
-                : "sealed ♡ your partner’s phone gets a little envelope",
-          );
-        }}
+        onSent={() => haptic("success")}
         onDeleted={() => {
           setToast("the letter is gone");
           setReveal(null);
@@ -288,15 +309,29 @@ export default function MailSection() {
     </>
   );
 
-  if (allParam)
-    return (
-      <>
-        <AllNotesScreen notes={mail.notes} signature={mail.signature} onOpen={openNote} />
-        {sheets}
-        {layer}
-        <Toast message={toast} />
-      </>
+  const frame = (children) => (
+    <>
+      {children}
+      {sheets}
+      {layer}
+      <Toast message={toast} />
+    </>
+  );
+
+  if (screen && mail.available && mail.pending) return <RootSkeleton />;
+  if (screen === "board" || screen === "sent")
+    return frame(
+      <BoardScreen
+        key={screen}
+        notes={screen === "sent" ? mail.sent : mail.notes}
+        whose={screen === "sent" ? "mine" : "theirs"}
+        signature={mail.signature}
+        onOpen={screen === "sent" ? (note, origin) => openNote(note, origin, { sent: true }) : openNote}
+        onWrite={() => write({ kind: "note" })}
+      />,
     );
+  if (screen === "box") return frame(<LetterboxScreen letters={mail.letters} written={mail.written} signature={mail.signature} onOpen={openLetter} onWrite={() => write({ kind: "letter" })} />);
+  if (screen === "tickets") return frame(<TicketsScreen upcoming={mail.upcoming} signature={mail.signature} onOpen={(note) => openSheet({ kind: "ticket", note })} onWrite={() => write({ kind: "ticket" })} />);
 
   if (!mail.available) return <InTheApp />;
   if (mail.pending) return <RootSkeleton />;
@@ -319,20 +354,20 @@ export default function MailSection() {
     );
 
   return (
-    <div className="app-section app-section--mail mail">
+    <div className="app-section app-section--mail mail mail2">
       <MailHome
         mail={mail}
         jar={jar.summary}
         fresh={jar.summary.data?.fresh ?? 0}
         newIds={sticky.current}
         greetJar={greetJar}
+        feeling={feeling}
         onOpenLetter={openLetter}
         onOpenNote={openNote}
         onPull={pull}
-        onAllNotes={() => navigate("/world/mail?notes=all")}
-        onWrite={openSheet}
-        onCancelNote={(id) => cancel.mutate(id, { onSuccess: () => setToast("cancelled. it won’t reach your partner.") })}
-        cancelling={cancel.isPending}
+        onWrite={(next) => openSheet(next.kind === "choose" ? { kind: "choose" } : next)}
+        onScreen={toScreen}
+        onTicket={(note) => openSheet({ kind: "ticket", note })}
       />
       {sheets}
       {layer}

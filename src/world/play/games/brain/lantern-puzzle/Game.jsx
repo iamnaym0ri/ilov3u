@@ -3,7 +3,6 @@ import BrainGame from "../common/BrainGame.jsx";
 import MascotSays from "../common/MascotSays.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, useShowWhen, writeStore } from "../common/hooks.js";
-import { rewardOnce } from "../common/rewards.js";
 import { bestTaps, isLit, neighbours, newCorridor, press, starsFor } from "./logic.js";
 import "./lantern-puzzle.css";
 
@@ -61,7 +60,7 @@ function Stars({ count, of = 3, label }) {
   );
 }
 
-export default function LanternCorridor({ onReward }) {
+export default function LanternCorridor({ onFinish }) {
   const [state, setState] = useState(restore);
   const [pop, setPop] = useState({ cells: [], key: 0 });
   const { level, stars, corridor } = state;
@@ -90,8 +89,7 @@ export default function LanternCorridor({ onReward }) {
         stars: { ...s.stars, [s.level]: Math.max(s.stars[s.level] ?? 0, got) },
         corridor: { ...s.corridor, board: next, taps: count, history: [...s.corridor.history, index], nudge: null, event: got === 3 ? "perfect" : "lit", talk: s.corridor.talk + 1 },
       }));
-      if (level >= 3) rewardOnce(onReward, { sticker: "st-star", game: GAME, reason: "three corridors lit" });
-      if (size === 5 && got === 3) rewardOnce(onReward, { sticker: "st-lantern", game: GAME, reason: "a five-by-five corridor at par" });
+      onFinish?.({ level, size, stars: got });
       return;
     }
     feel("place");
