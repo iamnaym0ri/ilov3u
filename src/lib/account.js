@@ -221,7 +221,32 @@ export async function partnerCard({ fresh = false } = {}) {
   const card = { name, picture: typeof latest.body.picture === "string" ? latest.body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}), ...cleanHalf(latest.body) };
   // The notification extension titles what they send with the name they chose (it stays on this phone).
   if (name) await core().setPartnerName(name).catch(() => {});
+  await keepPartnerPhoto(card.picture);
   return card;
+}
+
+let keptPhoto;
+/**
+ * Their picture on their notifications (N1): the app keeps a small copy for the notification
+ * extension, replaced when they change it and deleted when they remove it. Only on a change.
+ */
+async function keepPartnerPhoto(picture) {
+  const next = typeof picture === "string" && picture.startsWith("data:image/") ? picture : null;
+  if (keptPhoto === next) return;
+  // A closed space's profile items stay readable here, but its partner's picture isn't kept again.
+  if (next && !(await core().status().catch(() => null))?.joined) return;
+  keptPhoto = next;
+  await core()
+    .setPartnerPhoto(next)
+    .catch(() => {
+      keptPhoto = undefined;
+    });
+}
+
+/** The partner is gone from this phone (the space closed): their picture's copy goes (N1). */
+export async function forgetPartnerPhoto() {
+  keptPhoto = undefined;
+  if (coreAvailable()) await core().forgetPartner().catch(() => {});
 }
 
 export const partnerCardKey = ["core", "partner-card"];
@@ -282,6 +307,7 @@ export async function smallPicture(file, size = 256) {
 /** Erases what this phone keeps for `user` (see the top of this file). `keys`: the account keys too. */
 export async function wipeThisPhone(user = deviceUser(), { keys = false, coreStore = true } = {}) {
   started = null;
+  keptPhoto = undefined;
   if (coreAvailable() && coreStore) await core().wipe(keys && user ? { accountId: user } : {}).catch(() => {});
   await keepExtensionKey(null).catch(() => {});
   try {
@@ -311,6 +337,8 @@ export async function leaveTheSpace({ block = false } = {}) {
   // The user-named stores go; the core keeps what was opened, read-only. The name and picture stay
   // for the next invite (they were this person's own choice, not the space's).
   const card = readCard();
+  // The partner's picture copy went with the core's leave (CorePlugin.leave); this page forgets it too.
+  keptPhoto = undefined;
   await wipeDeviceUser(user);
   if (card) saveCard(card);
 }

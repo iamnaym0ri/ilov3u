@@ -1,5 +1,6 @@
 import Foundation
 import Ilov3uKit
+import Intents
 import UserNotifications
 import WidgetKit
 
@@ -41,8 +42,10 @@ final class NotificationService: UNNotificationServiceExtension {
             // Off this thread, so serviceExtensionTimeWillExpire can still hand over the neutral words.
             let info = content.userInfo
             DispatchQueue.global(qos: .userInitiated).async { [self] in
-                Self.present(Self.openContentPush(info), in: content)
-                DispatchQueue.main.async { self.deliver(content) }
+                let opened = Self.openContentPush(info)
+                Self.present(opened, in: content)
+                let shown = Self.communicate(opened, content)
+                DispatchQueue.main.async { self.deliver(shown) }
             }
             return
         }
@@ -56,6 +59,8 @@ final class NotificationService: UNNotificationServiceExtension {
         let handled: CoreHost.PushHandled
         var badge: UInt32?
         var thumbnail: URL?
+        /// The partner's name, for their picture's notification (N1). It stays on the phone.
+        var partner: String?
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil.
@@ -70,6 +75,9 @@ final class NotificationService: UNNotificationServiceExtension {
         var opened = Opened(handled: handled)
         guard let outcome = handled.outcome, outcome.opened else { return opened }
         opened.badge = try? host.core.badge(day: RustCore.today())
+        if PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
+            opened.partner = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
         if outcome.picture == "thumb", !outcome.locked, !ChatPreviews.hidden, let itemId = outcome.itemId {
             opened.thumbnail = host.pushThumbnail(itemId: itemId, timeout: max(1, 20 - handled.seconds))
@@ -141,6 +149,22 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         if outcome.kind == "letter" || outcome.kind == "note" { content.relevanceScore = 1.0 }
         if outcome.kind == "feeling_note" { replaceOlderFeelingNotes() }
+    }
+
+    /// A push from the partner, opened and shown in its words, as a Communication Notification
+    /// (N1): their picture large with the small app badge, from the copy the app keeps in the App
+    /// Group (PartnerAvatar.swift), else the app's own letter avatar. The words, category, thread,
+    /// sound and actions stay. Locked notifications, hidden chat previews, the app's own pushes and
+    /// anything that didn't open keep the content as it is ("something new ♡" with the app icon).
+    static func communicate(_ opened: Opened?, _ content: UNMutableNotificationContent) -> UNNotificationContent {
+        guard let opened, let outcome = opened.handled.outcome,
+              PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked,
+                                  hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden),
+              let store = PartnerAvatarStore.shared else { return content }
+        guard let picture = store.picture() ?? PartnerAvatar.letterAvatar(opened.partner) else { return content }
+        store.purgeIfAsked()
+        return PartnerAvatar.communication(content, name: PartnerAvatar.displayName(opened.partner), picture: picture,
+                                           ids: store.ids(), donate: { PartnerAvatar.donate($0) }) ?? content
     }
 
     /// Only the newest feeling note stays (the Us v2 SPEC section 7): the older ones in its thread

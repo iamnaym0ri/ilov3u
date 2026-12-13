@@ -282,6 +282,13 @@ export function createCore(backend, { request = appApi } = {}) {
     helpRestore: async () => status(await call("helpRestore")),
     /** What this person calls their partner, for notification titles (stays on the phone). */
     setPartnerName: (name) => call("setPartnerName", { name: String(name ?? "") }),
+    /**
+     * The partner's picture for their notifications (N1): the card's `data:` address, or null
+     * when they removed it. The app keeps a small copy in the App Group; nothing is sent.
+     */
+    setPartnerPhoto: (picture) => call("setPartnerPhoto", { picture: typeof picture === "string" ? picture : null }),
+    /** The partner is gone from this phone: their picture's copy and what iOS was given go. */
+    forgetPartner: () => call("forgetPartner"),
     /** Locked notifications: "something new ♡" and neutral widgets, whatever arrives. */
     setLockedNotifications: async (locked) => Boolean((await call("setLockedNotifications", { locked: Boolean(locked) })).locked),
     /** What the notification extension showed lately, and how the last push went (no content). */

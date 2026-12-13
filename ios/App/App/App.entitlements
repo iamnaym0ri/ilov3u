@@ -33,6 +33,10 @@
 	<array>
 		<string>analysis</string>
 	</array>
+	<!-- Communication Notifications (N1, the owner's yes on 13 Dec; love.ilov3u.app only): the
+	     partner's pushes show their picture, from a copy kept on this phone (Shared/PartnerAvatar.swift). -->
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.love.ilov3u.app</string>

@@ -24,6 +24,15 @@
 	<string>$(ILOV3U_API_HOSTS)</string>
 	<key>NSExtension</key>
 	<dict>
+		<!-- Communication Notifications (N1): a push from the partner becomes an
+		     INSendMessageIntent with their picture (Shared/PartnerAvatar.swift). -->
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>IntentsSupported</key>
+			<array>
+				<string>INSendMessageIntent</string>
+			</array>
+		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.usernotifications.service</string>
 		<key>NSExtensionPrincipalClass</key>

@@ -2,7 +2,8 @@
 # cards exactly as the content extension does (NotificationContent: NoteCardView, Letter/,
 # FormalLetter/, Jar/ and their fonts, with Shared/Shared.swift, AppSignals.swift and Core.swift),
 # plus Siri's intent (Shared/Intents.swift), the Con widget's model (Widgets/Con/ConWidgetModel.swift)
-# and the Signals widget's named signals (Widgets/Signals/SignalsWidgetNamed.swift),
+# and the Signals widget's named signals (Widgets/Signals/SignalsWidgetNamed.swift), the partner's
+# picture for Communication Notifications (Shared/PartnerAvatar.swift, N1),
 # and a unit-test bundle hosted by it (CardHostTests) that renders each card from store items,
 # checks a locked card shows nothing of its item, sends Siri's signal through the core on the
 # local server (scripts/run-card-ios-tests.mjs starts it), and feeds the Con widget from a core
@@ -31,7 +32,7 @@ tests.add_dependency(host)
 host_group = project.main_group.new_group("Host", "Host")
 host.add_file_references([host_group.new_file("CardHostApp.swift")])
 tests_group = project.main_group.new_group("Tests", "Tests")
-tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift")])
+tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift")])
 
 # The cards, from the app's own folders (paths relative to this project).
 cards = project.main_group.new_group("NotificationContent", "../App/NotificationContent")
@@ -50,7 +51,7 @@ cards = project.main_group.new_group("NotificationContent", "../App/Notification
   end
 end
 shared = project.main_group.new_group("Shared", "../App/Shared")
-%w[Shared.swift AppSignals.swift Core.swift Intents.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
+%w[Shared.swift AppSignals.swift Core.swift Intents.swift PartnerAvatar.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
 con = project.main_group.new_group("Con", "../App/Widgets/Con")
 host.add_file_references([con.new_file("ConWidgetModel.swift")])
 # The Signals widget's named signals (phase 5a): the model only, fed from a core snapshot.

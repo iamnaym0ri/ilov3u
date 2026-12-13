@@ -634,6 +634,24 @@ the new phone goes through the vault instead.
   item's thumb file, at most 1 MB, never a view-once one); a spoiler or a view-once photo shows no
   picture and no words. With the chat lock's hidden previews on, a chat message keeps the neutral
   words.
+- **The partner's picture** (#304, Communication Notifications, the app's App ID only). A push from
+  the partner (chat, feeling notes, comforts and signals, notes, letters, shrine notices) shows their
+  picture large, with the small app badge. The app's own pushes keep the app icon.
+  - **The picture comes from this phone.** The app keeps a small decrypted copy (180 px, made from
+    the picture in the partner's sealed profile item) in the App Group, readable after first unlock
+    and excluded from backup. The server and Apple's push never carry it, or a link to it. No picture
+    set: the app's own letter avatar, drawn on the phone.
+  - **What iOS is given.** The service extension donates an `INSendMessageIntent` and updates the
+    notification from it. The intent holds no message words (`content` is nil); the sender is the
+    name this person sees, the picture, and a random handle; the conversation id is random too. Both
+    ids are made on this phone. None is an Apple ID, email, phone number or server account id.
+  - **When it goes.** The copy is replaced when the partner changes their picture and deleted when
+    they remove it, and on unpairing, blocking (either side: the space closing), signing out and
+    deleting the account. iOS keeps donated interactions, and they hold the picture, so they're
+    deleted in the same places (by the app at once, and by the extension before its next donation).
+    The random ids go with the copy, so a next partner gets new ones.
+  - **When it doesn't show.** With locked notifications on, the chat lock's hidden previews, or an
+    item that couldn't be opened, nothing is wrapped: "something new ♡" stays, with the app icon.
 - **The badge** (phase 5a) is counted on the phone (`badge(day)`: unread chat messages, the
   partner's unopened notes and letters, the jar's new notes today). No push carries a number; the
   service extension sets it after opening an item, and the app whenever it syncs.

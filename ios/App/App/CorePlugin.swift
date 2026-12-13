@@ -25,7 +25,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "linkOffer", "linkOfferId", "linkAccept", "linkSendKeys", "linkFinish",
         "addDevice", "removeDevice", "devices", "safetyCode", "safetyQr", "verifyScan",
         "setUpRecovery", "showRecoveryCode", "restore", "restoreTyped", "signOut", "leave", "reopen", "widgetSnapshot",
-        "hasKeys", "wipe", "sealReport", "startOver", "helpRestore", "setPartnerName", "setLockedNotifications", "notified",
+        "hasKeys", "wipe", "sealReport", "startOver", "helpRestore", "setPartnerName", "setPartnerPhoto", "forgetPartner", "setLockedNotifications", "notified",
         "mediaStage", "mediaAppend", "mediaDiscard", "sendMedia", "mediaForget", "mediaUpload", "mediaUploadDiscard",
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
@@ -190,6 +190,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             deviceId = nil
             CoreHost.eraseStore(config: .app(apiBase: apiBase), accountId: accountId)
             MediaScheme.forgetAll()
+            // The partner's picture copy, its ids and what iOS was given (N1).
+            PartnerAvatarStore.shared?.forget()
             call.resolve()
         }
     }
@@ -641,6 +643,30 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// The partner's picture for their notifications (N1, Shared/PartnerAvatar.swift): `picture`
+    /// is the card's `data:` address (a small JPEG the core opened); null when they removed it. Only
+    /// a small copy is kept, in the App Group, never sent anywhere.
+    @objc func setPartnerPhoto(_ call: CAPPluginCall) {
+        queue.async {
+            guard let store = PartnerAvatarStore.shared else { return call.resolve(["kept": false]) }
+            if let text = call.getString("picture"), let bytes = PartnerAvatar.bytes(ofDataURL: text) {
+                call.resolve(["kept": store.save(bytes)])
+            } else {
+                store.removePicture()
+                call.resolve(["kept": false])
+            }
+        }
+    }
+
+    /// The partner is gone from this phone (the space closed, unpairing, blocking): the copy, its
+    /// ids and the interactions iOS kept go.
+    @objc func forgetPartner(_ call: CAPPluginCall) {
+        queue.async {
+            PartnerAvatarStore.shared?.forget()
+            call.resolve()
+        }
+    }
+
     /// Locked notifications (decision 5): "something new ♡" and neutral widgets, whatever arrives.
     @objc func setLockedNotifications(_ call: CAPPluginCall) {
         run(call) { host in
@@ -664,6 +690,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func signOut(_ call: CAPPluginCall) {
         run(call) { host in
             try host.signOut()
+            PartnerAvatarStore.shared?.forget()
             return [:]
         }
     }
@@ -674,6 +701,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func leave(_ call: CAPPluginCall) {
         run(call) { host in
             try host.leave(block: call.getBool("block") ?? false)
+            PartnerAvatarStore.shared?.forget()
             return CorePlugin.status(try host.core.status())
         }
     }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
 import { birthdayOf } from "../../../shared/birthday.js";
-import { accountKey, finishStartOver, forgetCoreStart, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useSpaceLife } from "../../lib/account.js";
+import { accountKey, finishStartOver, forgetCoreStart, forgetPartnerPhoto, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useSpaceLife } from "../../lib/account.js";
 import { api } from "../../lib/api.js";
 import { appleNameForCard, canSignInNatively, declaredAge, freshProof, isCancelled } from "../../lib/auth.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
@@ -192,9 +192,13 @@ function SpaceReady({ native, spaceId, children }) {
     };
   }, [unfounded, life.data?.pairing?.reply, queryClient]);
 
-  // Closed: the core reads the final message, so it stops sending and keeps what it opened.
+  // Closed: the core reads the final message, so it stops sending and keeps what it opened. The
+  // partner's picture copy for notifications goes (N1), whoever left or blocked.
   useEffect(() => {
-    if (native && space?.status === "closing") defaultCore().sync().catch(() => {});
+    if (native && space?.status === "closing") {
+      defaultCore().sync().catch(() => {});
+      forgetPartnerPhoto();
+    }
   }, [native, space?.status]);
 
   // Founded: this phone is in the group (the joiner takes the welcome now), and its card goes across.

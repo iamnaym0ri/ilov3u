@@ -1,7 +1,7 @@
 // Photos, videos and GIFs inside messages. Every picture is shown through useMediaUrl
 // (src/lib/chatMedia.js: sealed files at the app's own address), and every tile reserves its space from the
 // stored width and height, so nothing jumps while it loads.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mediaSrc, useMediaUrl } from "../../lib/chatMedia.js";
 import { sensitivity } from "../../lib/sensitive.js";
 import { ChatIcon } from "./parts.jsx";
@@ -15,18 +15,26 @@ export const clock = (seconds = 0) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** A finished picture fades in over its reserved space (and over this phone's own preview). */
+/**
+ * A finished picture fades in over its reserved space (and over this phone's own preview). It keeps
+ * which address loaded, not a flag reset after mount: a picture already in WebKit's memory loads
+ * before an effect runs, and that reset left it hidden behind its placeholder. `seen` (the img's
+ * ref) catches one that was complete before React attached `onLoad`.
+ */
 function useLoaded(src) {
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => setLoaded(false), [src]);
-  return [loaded, () => setLoaded(true)];
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const onLoad = useCallback(() => setLoadedSrc(src), [src]);
+  const seen = useCallback((img) => {
+    if (img?.complete && img.naturalWidth > 0) setLoadedSrc(src);
+  }, [src]);
+  return [Boolean(src) && loadedSrc === src, onLoad, seen];
 }
 
-/** Whether the picture failed to open (its space stays, and VoiceOver says so). */
+/** Whether the picture failed to open (its space stays, and VoiceOver says so), by address too. */
 function useFailed(src) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  return [failed, () => setFailed(true)];
+  const [failedSrc, setFailedSrc] = useState(null);
+  const onFailed = useCallback(() => setFailedSrc(src), [src]);
+  return [Boolean(src) && failedSrc === src, onFailed];
 }
 
 function Progress({ value }) {
@@ -53,7 +61,7 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
   const posterEntry = useMemo(() => (isVideo && item.poster ? item.poster : null), [isVideo, item.poster]);
   const poster = useMediaUrl(posterEntry);
   const shown = isVideo ? poster : src;
-  const [loaded, onLoad] = useLoaded(shown);
+  const [loaded, onLoad, seen] = useLoaded(shown);
   const [failed, onFailed] = useFailed(shown);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -125,7 +133,7 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && tap(event)}
     >
       {local && !loaded && <img className="tile__local" src={local} alt="" aria-hidden="true" draggable="false" />}
-      {shown && <img className="tile__img" src={shown} alt="" draggable="false" decoding="async" loading="lazy" onLoad={onLoad} onError={() => (onFailed(), onLoad())} />}
+      {shown && <img ref={seen} className="tile__img" src={shown} alt="" draggable="false" decoding="async" loading="lazy" onLoad={onLoad} onError={() => (onFailed(), onLoad())} />}
       {phase === "revealing" && shown && <img className="tile__sharp" src={shown} alt="" aria-hidden="true" draggable="false" />}
       {isVideo && playing && src && (
         <video
