@@ -11,7 +11,7 @@
   z-index: 150;
 }
 /*
-  The drifting charms (behind the page on the website, above everything in the app), in today's mood's weather (shapes and colours are set with the
+  The drifting charms (behind the page, in the app as on the website), in today's mood's weather (shapes and colours are set with the
   palettes in daily-style.css). Smooth on an iPhone 11:
   - Each charm is one small layer with two animations of different transform properties, which
     WebKit runs on the compositor side by side: `translate` only travels (down, or up for embers and
@@ -72,8 +72,8 @@
 /* Each mood has its own weather. */
 :root[data-feeling="happy"] .ambient-charms { --dur: 18s; --sway: 5s; --charm-peak: 0.6; }
 :root[data-feeling="happy"] .ambient-charms > span { animation-name: charm-fall, charm-sway-wide; }
-:root[data-feeling="content"] .ambient-charms { --dur: 24s; --sway: 8s; --charm-peak: 0.5; }
-:root[data-feeling="content"] .ambient-charms > span { font-size: 22px; }
+:root[data-feeling="peaceful"] .ambient-charms { --dur: 24s; --sway: 8s; --charm-peak: 0.5; }
+:root[data-feeling="peaceful"] .ambient-charms > span { font-size: 22px; }
 :root[data-feeling="excited"] .ambient-charms { --dur: 12s; --sway: 3s; --charm-peak: 0.75; }
 :root[data-feeling="excited"] .ambient-charms > span {
   animation-name: charm-fall, charm-spin;
@@ -89,17 +89,17 @@
   background: currentColor;
   rotate: 10deg;
 }
-:root[data-feeling="angry"] .ambient-charms > span,
+:root[data-feeling="grumpy"] .ambient-charms > span,
 :root[data-feeling="anxious"] .ambient-charms > span {
   top: auto;
   bottom: -40px;
 }
-:root[data-feeling="angry"] .ambient-charms { --dur: 11s; --sway: 1.6s; --charm-peak: 0.75; }
-:root[data-feeling="angry"] .ambient-charms > span { font-size: 20px; animation-name: charm-rise, charm-flicker; }
+:root[data-feeling="grumpy"] .ambient-charms { --dur: 11s; --sway: 1.6s; --charm-peak: 0.75; }
+:root[data-feeling="grumpy"] .ambient-charms > span { font-size: 20px; animation-name: charm-rise, charm-flicker; }
 :root[data-feeling="anxious"] .ambient-charms { --dur: 18s; --sway: 4.5s; --charm-peak: 0.55; }
 :root[data-feeling="anxious"] .ambient-charms > span { font-size: 26px; animation-name: charm-rise, charm-wobble; }
-:root[data-feeling="overwhelmed"] .ambient-charms { --dur: 26s; --sway: 6s; --charm-peak: 0.32; }
-:root[data-feeling="overwhelmed"] .ambient-charms > span {
+:root[data-feeling="stressed"] .ambient-charms { --dur: 26s; --sway: 6s; --charm-peak: 0.32; }
+:root[data-feeling="stressed"] .ambient-charms > span {
   font-size: 34px;
   animation-name: charm-fall, charm-breathe;
   /* Soft lights without a filter: the glyph is only its own blurred shadow, painted once. */
@@ -107,11 +107,11 @@
   text-shadow: 0 0 7px var(--charm-color, #a87890);
 }
 /* Less to take in: only a few soft lights. */
-:root[data-feeling="overwhelmed"] .ambient-charms > span:nth-child(odd) {
+:root[data-feeling="stressed"] .ambient-charms > span:nth-child(odd) {
   display: none;
 }
-:root[data-feeling="playful"] .ambient-charms { --dur: 14s; --sway: 1.3s; --charm-peak: 0.7; }
-:root[data-feeling="playful"] .ambient-charms > span {
+:root[data-feeling="silly"] .ambient-charms { --dur: 14s; --sway: 1.3s; --charm-peak: 0.7; }
+:root[data-feeling="silly"] .ambient-charms > span {
   animation-name: charm-fall, charm-hop;
   animation-direction: normal, normal;
 }
@@ -157,34 +157,13 @@
   50% { transform: translateY(-14px) scale(0.94, 1.06); }
 }
 
-/* In the app the charms fall above everything: over the cards, the header, the tab bar,
-   the characters, sheets and dialogs. PlayfulWorld.jsx puts the layer straight in <body> and in the
-   top layer as a manual popover; here it loses the popover's own look and stays displayed while it
-   steps back on top, so the falls never restart. Never a tap: pointer-events none, as always.
-   Smooth: still seven small layers, each moved by transform and opacity only, and nothing paints
-   above them, so nothing else has to become a layer because of them (behind the page, every card
-   they slid under had to). A little softer on top of text. */
+/* In the app the charms fall behind the page (#299 A2): between the screen's background (#root::before,
+   z-index -2 in #root's own stacking context) and everything on it, so every card, heading and line
+   of text is on top of them, never under one. (They used to fall in the top layer, above the cards,
+   the header, the tab bar and the sheets.) Never a tap: pointer-events none, as always. Smooth: still
+   seven small layers, each moved by transform and opacity only. */
 html.app-shell .ambient-charms {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483646;
-  width: auto;
-  height: auto;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  overflow: hidden;
-  pointer-events: none;
-}
-html.app-shell .ambient-charms[popover] {
-  display: block;
-}
-html.app-shell .ambient-charms::backdrop {
-  display: none;
+  z-index: -1;
 }
 html.app-shell .ambient-charms > span::before {
   opacity: calc(min(var(--charm-peak, 0.34), 0.62) * var(--o, 1));
@@ -200,8 +179,7 @@ html.app-shell.game-sheet-open .ambient-charms > span {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ambient-charms,
-  html.app-shell .ambient-charms[popover] {
+  .ambient-charms {
     display: none;
   }
 }
@@ -412,8 +390,7 @@ html[data-little-motion="off"] *::after {
   transition-duration: 0s !important;
   scroll-behavior: auto !important;
 }
-html[data-little-motion="off"] .ambient-charms,
-html.app-shell[data-little-motion="off"] .ambient-charms[popover] {
+html[data-little-motion="off"] .ambient-charms {
   display: none;
 }
 html[data-little-motion="off"] .birthday-ribbon__track {
@@ -443,7 +420,7 @@ html[data-little-motion="off"] .birthday-ribbon__track {
   :root[data-feeling] .ambient-charms > span {
     font-size: 18px;
   }
-  :root[data-feeling="overwhelmed"] .ambient-charms > span {
+  :root[data-feeling="stressed"] .ambient-charms > span {
     font-size: 26px;
   }
 }

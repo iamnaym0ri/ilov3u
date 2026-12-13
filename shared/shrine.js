@@ -16,8 +16,10 @@
 //                  saved doodle in the gallery without pinning it (the old `artworks`).
 //   song           { url, title?, artist?, cover?, preview?, setAt }   a song on the shrine: the
 //                  newest plays; more than one is the playlist.
-//   shrine_notice  { part, action, ref?, setAt }   "decorated for you": the one shrine kind that
-//                  asks for a push (the core words it); reactions are 4a's children of it.
+//   shrine_notice  { part, action, ref?, type?, setAt }   "decorated for you": the one shrine kind
+//                  that asks for a push (the core words it from `type`, NOTIFICATIONS.md section 1);
+//                  a decorating session of 2 or more changes is one `{ part: "shrine", count }`
+//                  (src/lib/shrine.js). Reactions are 4a's children of it.
 //   comment        { parent, text }   a note left on a pin (the old `artwork_notes`): a child, gone
 //                  with its parent.
 // The names come from each person's `profile` item (phase 4c).
@@ -207,7 +209,7 @@ export function noticeWords(notice, partnerName = "your partner") {
   const who = notice.mine ? "You" : partnerName;
   const what =
     {
-      hero: notice.action === "cleared" ? "took down the hero photo" : "swapped the hero photo",
+      hero: notice.action === "cleared" ? "took down the hero photo" : notice.action === "framed" ? "reframed the hero photo" : "swapped the hero photo",
       pin: notice.action === "removed" ? "took a pin off the board" : "pinned something new",
       song: "changed the song",
       look: "redecorated",

@@ -1,0 +1,2023 @@
+{
+ "from": "bun",
+ "cases": [
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy today (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy, in a quiet way ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy, in a quiet way ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy, in a quiet way ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy today (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy today (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "happy today (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "super happy right now and talkative ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "super happy right now and talkative ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "happy",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "super happy right now and talkative ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved and a little sleepy-soft ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved and a little sleepy-soft ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved and a little sleepy-soft ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling loved ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling so loved, and wants to talk ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling so loved, and wants to talk ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "loved",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling so loved, and wants to talk ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited about something ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited, but running low ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited, but running low ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited, but running low ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited about something ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited about something ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited about something ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited and buzzing ☆ ask about it",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited and buzzing ☆ ask about it",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "excited",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "excited and buzzing ☆ ask about it",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit silly",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "quietly silly today",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "quietly silly today",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "quietly silly today",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit silly",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit silly",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit silly",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "in a silly mood. you have been warned ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "in a silly mood. you have been warned ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "silly",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "in a silly mood. you have been warned ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling cosy",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and tucked in. quiet cuddles only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and tucked in. quiet cuddles only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and tucked in. quiet cuddles only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling cosy",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling cosy",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling cosy",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and up for a chat ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and up for a chat ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "cosy",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "cosy and up for a chat ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful ・゜",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "peaceful and resting",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "peaceful and resting",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "peaceful and resting",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful ・゜",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful ・゜",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful ・゜",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful and chatty",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful and chatty",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "peaceful",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling peaceful and chatty",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "getting sleepy ☾",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "very sleepy. zzz",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "very sleepy. zzz",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "very sleepy. zzz",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "getting sleepy ☾",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "getting sleepy ☾",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "getting sleepy ☾",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sleepy, but still up for a chat",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sleepy, but still up for a chat",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sleepy",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sleepy, but still up for a chat",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy for a bit",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy and running low. short texts only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy and running low. short texts only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy and running low. short texts only",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy for a bit",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy for a bit",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy for a bit",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy, but happy to hear from you",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy, but happy to hear from you",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "busy",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "busy, but happy to hear from you",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit meh",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh and laying low",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh and laying low",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh and laying low",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit meh",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit meh",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit meh",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh, but up for company",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh, but up for company",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "meh",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling meh, but up for company",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you a lot today (｡•́︿•̀｡)",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you a lot today (｡•́︿•̀｡)",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you a lot today (｡•́︿•̀｡)",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you and wants to talk ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you and wants to talk ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "missing_you",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "missing you and wants to talk ♡",
+   "category": "FEEL_MISS_TOO"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a little lonely",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and running low",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and running low",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and running low",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a little lonely",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a little lonely",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a little lonely",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and could use a chat",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and could use a chat",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "lonely",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling lonely and could use a chat",
+   "category": "FEEL_MISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit down",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling down. quiet cuddles only",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling down. quiet cuddles only",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling down. quiet cuddles only",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit down",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit down",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit down",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sad and wants to talk",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sad and wants to talk",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sad and wants to talk",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a bit stressed",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and running on empty",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and running on empty",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and running on empty",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a bit stressed",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a bit stressed",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a bit stressed",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and might want to vent",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and might want to vent",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "stressed",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "stressed and might want to vent",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit anxious",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "anxious and needs some quiet",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "anxious and needs some quiet",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "anxious and needs some quiet",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit anxious",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit anxious",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling a bit anxious",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling anxious and could use a distraction",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling anxious and could use a distraction",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "anxious",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling anxious and could use a distraction",
+   "category": "FEEL_THINKING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a little grumpy",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy. approach with snacks",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy. approach with snacks",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy. approach with snacks",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a little grumpy",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a little grumpy",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "a little grumpy",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy and ready to rant about it",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy and ready to rant about it",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "grumpy",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "grumpy and ready to rant about it",
+   "category": "FEEL_KISS"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": null,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling under the weather",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 0,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sick and resting. go easy",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 1,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sick and resting. go easy",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 2,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "sick and resting. go easy",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 3,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling under the weather",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 4,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling under the weather",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 5,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling under the weather",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 6,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sick, but up for company",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 7,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sick, but up for company",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sick",
+    "battery": 8,
+    "changed": "feeling"
+   },
+   "title": "bun",
+   "text": "feeling sick, but up for company",
+   "category": "FEEL_HUG"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 0,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is at 0%. do not perceive",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 1,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is almost empty. texts, not calls (－_－)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 2,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is running low. quiet cuddles only (˘･_･˘)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 3,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is a little low. soft company only ・゜",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 4,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is half full. hang out, no pressure",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 5,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "feeling social and up for plans (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 6,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "feeling chatty. come say hi ♡",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 7,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "buzzing. let's go do something ✧",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": null,
+    "battery": 8,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "fully charged. talk their ear off ☆",
+   "category": "FEELING"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 0,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is at 0%. do not perceive",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 1,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is almost empty. texts, not calls (－_－)",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 2,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is running low. quiet cuddles only (˘･_･˘)",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 3,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is a little low. soft company only ・゜",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 4,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "battery is half full. hang out, no pressure",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 5,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "feeling social and up for plans (˶ᵔ ᵕ ᵔ˶)",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 6,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "feeling chatty. come say hi ♡",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 7,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "buzzing. let's go do something ✧",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "feeling_note",
+   "body": {
+    "feeling": "sad",
+    "battery": 8,
+    "changed": "battery"
+   },
+   "title": "bun",
+   "text": "fully charged. talk their ear off ☆",
+   "category": "FEEL_LOVE"
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "miss_too"
+   },
+   "title": "bun",
+   "text": "bun misses you too ♡",
+   "category": ""
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "miss"
+   },
+   "title": "bun",
+   "text": "bun misses you ♡",
+   "category": ""
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "love"
+   },
+   "title": "bun",
+   "text": "bun says i love you ♡",
+   "category": ""
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "hug"
+   },
+   "title": "bun",
+   "text": "bun sent you a hug (っ˘ω˘)っ",
+   "category": ""
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "thinking"
+   },
+   "title": "bun",
+   "text": "bun is thinking of you ♡",
+   "category": ""
+  },
+  {
+   "kind": "signal",
+   "body": {
+    "signal": "thinking",
+    "comfort": "kiss"
+   },
+   "title": "bun",
+   "text": "bun sent you a kiss ♡",
+   "category": ""
+  }
+ ]
+}

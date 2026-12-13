@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { coloursIn, isLilac, oklch } from "./lib/colour.mjs";
 import { paletteCss, tokensOf } from "./make-palette-css.mjs";
+import { OLD_FEELING } from "../shared/feelings.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const text = (file) => readFileSync(path.join(root, file), "utf8");
@@ -48,8 +49,13 @@ test("theme v5's feelings: every feeling's glow is its mood colour, and every pa
   const keys = palette.feelings.labels ? Object.keys(palette.feelings.labels) : [...new Set(Object.keys(palette.feelings.light).map((k) => k.replace(/^feel-/, "").replace(/-(ink|ring|face|line|glow)$/, "")))];
   assert.equal(keys.length, 16);
   for (const key of keys) assert.ok(FEELINGS[key], `${key} sets --feeling`);
-  // The 8 older keys take the nearest v5 feeling's glow; nothing deep is left.
-  for (const old of ["content", "angry", "overwhelmed", "playful"]) assert.ok(FEELINGS[old], old);
+  // The 8 older keys take the nearest v5 feeling (shared/feelings.js feelingTint, #289 B1): the
+  // attribute is always one of the 16, so the four renamed ones have no block of their own.
+  for (const old of ["content", "angry", "overwhelmed", "playful"]) {
+    assert.equal(FEELINGS[old], undefined, old);
+    assert.ok(FEELINGS[OLD_FEELING[old]], `${old} -> ${OLD_FEELING[old]}`);
+  }
+  assert.equal(Object.keys(FEELINGS).length, 16);
   assert.ok(Object.values(FEELINGS).every((hex) => /^#[0-9a-f]{6}$/.test(hex)), "each a palette glow");
   assert.equal(MOOD, 14, "the palette's own amount, since every glow passes at it");
   assert.equal(MOOD, palette.mood.percent.light);

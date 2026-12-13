@@ -22,14 +22,19 @@
   --theme-soft: var(--primary-soft);
   --theme-line: #e1bbcf;
   --scene-wash: var(--bg);
+  /* #289 B4: the inks of a paper that stays light in dark (the notebook, the cream boards, the white
+     chips): the light scheme's text, text-muted and primary-ink, fixed, so they never flip. */
+  --paper-ink: #481531;
+  --paper-ink-muted: #674154;
+  --paper-ink-accent: #943569;
 }
 /* happy: the pink leans pink, petals drifting down */
 :root[data-feeling="happy"] {
   --feeling: var(--base-feel-happy-glow);
   --charm-color: #b27494; --charm-1: "✿"; --charm-2: "☼"; --charm-3: "✧"; --charm-4: "♡";
 }
-/* content: the pink goes a touch calmer, leaves floating slowly */
-:root[data-feeling="content"] {
+/* peaceful (the corner's content): the pink goes a touch calmer, leaves floating slowly */
+:root[data-feeling="peaceful"] {
   --feeling: var(--base-feel-peaceful-glow);
   --charm-color: #ab7992; --charm-1: "❦"; --charm-2: "✿"; --charm-3: "❧"; --charm-4: "❀";
 }
@@ -43,8 +48,8 @@
   --feeling: var(--base-feel-sad-glow);
   --charm-color: #ad7692; --charm-1: ""; --charm-2: "♡"; --charm-3: ""; --charm-4: "";
 }
-/* angry: the pink goes rosier, embers rising */
-:root[data-feeling="angry"] {
+/* grumpy (the corner's angry): the pink goes rosier, embers rising */
+:root[data-feeling="grumpy"] {
   --feeling: var(--base-feel-grumpy-glow);
   --charm-color: #b47194; --charm-1: "✦"; --charm-2: "•"; --charm-3: "✹"; --charm-4: "•";
 }
@@ -53,30 +58,28 @@
   --feeling: var(--base-feel-anxious-glow);
   --charm-color: #ae7692; --charm-1: "○"; --charm-2: "◦"; --charm-3: "○"; --charm-4: "°";
 }
-/* overwhelmed: the pink turned down a whisper, a few soft lights */
-:root[data-feeling="overwhelmed"] {
+/* stressed (the corner's overwhelmed): the pink turned down a whisper, a few soft lights */
+:root[data-feeling="stressed"] {
   --feeling: var(--base-feel-stressed-glow);
   --charm-color: #a87890; --charm-1: "●"; --charm-2: "●"; --charm-3: "●"; --charm-4: "●";
 }
-/* playful: the pink at its pinkest, hearts bouncing about */
-:root[data-feeling="playful"] {
+/* silly (the corner's playful): the pink at its pinkest, hearts bouncing about */
+:root[data-feeling="silly"] {
   --feeling: var(--base-feel-silly-glow);
   --charm-color: #b56e93; --charm-1: "♡"; --charm-2: "\2665\FE0E"; --charm-3: "✦"; --charm-4: "☆";
 }
 /* Theme v5 (#259): the day's feeling tints the app with its feel-X-glow (brand/theme/palette.json
-   "feelings"), safe as the mood tint at 14%. The 16 feelings of the Us tab; the older keys above
-   take the nearest of them (content: peaceful, angry: grumpy, overwhelmed: stressed, playful: silly). */
+   "feelings"), safe as the mood tint at 14%. The 16 feelings of the Us tab, one block each (the four
+   above among them): <html data-feeling> is always one of the 16 (shared/feelings.js feelingTint, #289 B1),
+   and the corner's older keys take the nearest one (content: peaceful, angry: grumpy, overwhelmed:
+   stressed, playful: silly). */
 :root[data-feeling="loved"] { --feeling: var(--base-feel-loved-glow); }
-:root[data-feeling="silly"] { --feeling: var(--base-feel-silly-glow); }
 :root[data-feeling="cosy"] { --feeling: var(--base-feel-cosy-glow); }
-:root[data-feeling="peaceful"] { --feeling: var(--base-feel-peaceful-glow); }
 :root[data-feeling="sleepy"] { --feeling: var(--base-feel-sleepy-glow); }
 :root[data-feeling="busy"] { --feeling: var(--base-feel-busy-glow); }
 :root[data-feeling="meh"] { --feeling: var(--base-feel-meh-glow); }
 :root[data-feeling="missing_you"] { --feeling: var(--base-feel-missing_you-glow); }
 :root[data-feeling="lonely"] { --feeling: var(--base-feel-lonely-glow); }
-:root[data-feeling="stressed"] { --feeling: var(--base-feel-stressed-glow); }
-:root[data-feeling="grumpy"] { --feeling: var(--base-feel-grumpy-glow); }
 :root[data-feeling="sick"] { --feeling: var(--base-feel-sick-glow); }
 :root, :root[data-mood] {
   --page: var(--bg); --paper: var(--surface);
@@ -147,4 +150,42 @@
   :root .world-mast { padding-inline: 13px; gap: 7px; }
   :root .public-mast__actions .quiet-button > span { display: none; }
   :root .public-mast__actions .quiet-button { min-width: 44px; }
+}
+
+/* #289 B4: paper stays light in dark, so it keeps the paper's inks. These surfaces paint a light
+   colour of their own (the notebook's cream, a board, a white chip or a widget's mock), while the
+   app's inks turn light in dark: light on light. On each, the inks are the paper's again, for the
+   surface and everything on it. scripts/test-dark-paper.mjs finds every such surface and fails on one
+   that isn't here. */
+:root[data-scheme="dark"] :is(
+  .play-doodle__open, .play-doodle__news, .play-gallery__news, .gallery-news, .gallery-add__pick,
+  .decorate-count, .decorate-row button, .decorate-mine button, .decorate-tabs button, .decorate-segments button, .decorate-choices button,
+  .shrine-board__add, .home-board, .home-board__title, .home-board__hint, .home-pin,
+  .me-drawer__keepsake, .me-profile__monogram, .me-widget--note, .me-widget--jar, .me-widget--signals, .me-widget--con, .me-widget__taps span,
+  .intro-splash, .intro-splash__enter,
+  .made-chip, .made-field input, .made-field textarea,
+  .mail-chip, .mail-seg button[aria-checked="true"], .mail-toggle, .mail-soft-button,
+  .cc-pot__buttons button, .doodle__last, .doodle__choice, .doodle__their-tries > span, .doodle__tile, .doodle__again, .doodle__thumb-gone,
+  .fold__name input, .pieces-pick, .ink-page__hint,
+  .letters .envelope[data-tone="pink"]
+) {
+  --theme-ink: var(--paper-ink);
+  --text: var(--paper-ink);
+  --ink: var(--paper-ink);
+  --theme-muted: var(--paper-ink-muted);
+  --text-muted: var(--paper-ink-muted);
+  --text-soft: var(--paper-ink-muted);
+  --muted-ink: var(--paper-ink-muted);
+  --theme-accent: var(--paper-ink-accent);
+  --primary-ink: var(--paper-ink-accent);
+  color-scheme: light;
+}
+/* And the other way round: a surface that follows the scheme under an ink of its own (dark plum on
+   dark paper). In dark, those take the app's inks. */
+:root[data-scheme="dark"] :is(.native-newbuild, .pcard__social) { color: var(--text); }
+:root[data-scheme="dark"] .doodle-date-filter select { color: var(--text-muted); }
+:root[data-scheme="dark"] :is(.buddy__bubble, .kitten__bubble) { color: var(--primary-ink); }
+/* The gallery's viewer: a dark page in dark, so its soft glow follows the surface, not white. */
+:root[data-scheme="dark"] .gallery-viewer {
+  background: radial-gradient(120% 70% at 50% 10%, var(--surface-raised), transparent 70%), var(--theme-page);
 }

@@ -166,7 +166,11 @@ export function loadAllowlist(root) {
       names = new RegExp(entry.names);
     }
     if (entry.split !== undefined && typeof entry.split !== "boolean") throw new Error(`${ALLOWLIST}[${i}] "split" must be true or false`);
-    return { ...entry, match: globToRegex(entry.file), names, split: entry.split === true, dsym: /\.dSYM\//.test(entry.file), used: 0 };
+    if (entry.section !== undefined) {
+      if (typeof entry.section !== "string" || !/^(__[A-Za-z0-9_]+,)?__[A-Za-z0-9_]+$/.test(entry.section)) throw new Error(`${ALLOWLIST}[${i}] "section" must be a Mach-O section's name (__debug_info, or __DWARF,__debug_info)`);
+      if (!Number.isInteger(entry.count)) throw new Error(`${ALLOWLIST}[${i}] a "section" entry needs a whole-number "count"`);
+    }
+    return { ...entry, match: globToRegex(entry.file), names, split: entry.split === true, section: entry.section ?? null, dsym: /\.dSYM\//.test(entry.file), used: 0 };
   });
 }
 
@@ -214,6 +218,60 @@ export function codeSignatureRanges(buf) {
     if (range) ranges.push(range);
   }
   return ranges;
+}
+
+/**
+ * #299 B2: the sections of a Mach-O file (thin, or each slice of a fat one), where their bytes are in
+ * the file: [{ name: "__SEG,__sect", section: "__sect", from, to }], or [] when it isn't one. A
+ * "section" allowlist entry lets a hit through only inside the section it names.
+ */
+export function machoSections(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 32) return [];
+  const out = [];
+  const thin = (base, end) => {
+    if (base + 28 > end) return false;
+    const magic = buf.readUInt32LE(base);
+    const wide = magic === 0xfeedfacf;
+    if (!wide && magic !== 0xfeedface) return false;
+    const ncmds = buf.readUInt32LE(base + 16);
+    let at = base + (wide ? 32 : 28);
+    for (let i = 0; i < ncmds; i++) {
+      if (at + 8 > end) return false;
+      const cmd = buf.readUInt32LE(at);
+      const size = buf.readUInt32LE(at + 4);
+      if (size < 8 || at + size > end) return false;
+      if (cmd === (wide ? 0x19 : 0x1)) {
+        const head = wide ? 72 : 56;
+        const each = wide ? 80 : 68;
+        const count = buf.readUInt32LE(at + (wide ? 64 : 48));
+        if (head + count * each > size) return false;
+        for (let k = 0; k < count; k++) {
+          const o = at + head + k * each;
+          const section = buf.toString("latin1", o, o + 16).replace(/\0[\s\S]*$/, "");
+          const segment = buf.toString("latin1", o + 16, o + 32).replace(/\0[\s\S]*$/, "");
+          const length = wide ? Number(buf.readBigUInt64LE(o + 40)) : buf.readUInt32LE(o + 36);
+          const offset = buf.readUInt32LE(o + (wide ? 48 : 40));
+          // Zero-fill sections (no bytes in the file) have no offset.
+          if (offset && base + offset + length <= end) out.push({ name: `${segment},${section}`, section, from: base + offset, to: base + offset + length });
+        }
+      }
+      at += size;
+    }
+    return true;
+  };
+  if (thin(0, buf.length)) return out;
+  const fat = buf.readUInt32BE(0);
+  if (fat !== 0xcafebabe && fat !== 0xcafebabf) return [];
+  const count = buf.readUInt32BE(4);
+  const entry = fat === 0xcafebabf ? 32 : 20;
+  if (count < 1 || count > 32 || 8 + count * entry > buf.length) return [];
+  for (let i = 0; i < count; i++) {
+    const at = 8 + i * entry;
+    const offset = fat === 0xcafebabf ? Number(buf.readBigUInt64BE(at + 8)) : buf.readUInt32BE(at + 8);
+    const size = fat === 0xcafebabf ? Number(buf.readBigUInt64BE(at + 16)) : buf.readUInt32BE(at + 12);
+    if (offset + size <= buf.length) thin(offset, offset + size);
+  }
+  return out;
 }
 
 /**
@@ -271,7 +329,8 @@ const NAMES_KEPT = 50;
  * scanBuffer with what lists/66 U6's name patterns need, per hit: `names`, the runs of symbol
  * characters ([A-Za-z0-9_$.]) each match sits in, in the text as it is (a mangled symbol, say;
  * at most NAMES_KEPT), and `split`, whether some match appears only once the zero bytes are taken
- * out (it spans separate C strings, or it's UTF-16 text). Never printed: they hold the matched text.
+ * out (it spans separate C strings, or it's UTF-16 text), and `offsets`, where each match starts in
+ * the bytes as they are (#299 B2, for "section" entries). Never printed: they hold the matched text.
  */
 export function scanWords(buf, words) {
   const plain = typeof buf === "string" ? buf : buf.toString("latin1");
@@ -298,7 +357,7 @@ export function scanWords(buf, words) {
         let line = 1;
         for (let i = text.indexOf("\n"); i !== -1 && i < m.index; i = text.indexOf("\n", i + 1)) line++;
         const key = `${line}\u0000${label}`;
-        const hit = hits.get(key) ?? { line, label, names: [], split: false };
+        const hit = hits.get(key) ?? { line, label, names: [], split: false, offsets: [] };
         hits.set(key, hit);
         const end = m.index + Math.max(1, m[0].length);
         if (variant === 0) {
@@ -308,10 +367,14 @@ export function scanWords(buf, words) {
           while (to < text.length && isSymbolChar(text.charCodeAt(to))) to++;
           const name = text.slice(from, to);
           if (hit.names.length < NAMES_KEPT && !hit.names.includes(name)) hit.names.push(name);
+          if (!hit.offsets.includes(m.index)) hit.offsets.push(m.index);
         } else {
           const start = toPlain(m.index);
           const last = toPlain(end - 1);
-          if (last - start !== end - 1 - m.index) hit.split = true;
+          if (last - start !== end - 1 - m.index) {
+            hit.split = true;
+            if (!hit.offsets.includes(start)) hit.offsets.push(start);
+          }
         }
         if (m[0].length === 0) regex.lastIndex++;
       }
@@ -488,12 +551,32 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
   const warnings = [];
   const counts = { files: 0, names: 0, commits: 0, blobs: 0, dist: 0 };
 
-  const report = (where, file, hits) => {
+  const report = (where, file, hits, buf = null) => {
     const perLabel = new Map();
     for (const hit of hits) perLabel.set(hit.label, [...(perLabel.get(hit.label) ?? []), hit]);
+    let sections = null;
     for (const [label, labelHits] of perLabel) {
       const allowed = file != null && !isSecret(label) && allow.find((a) => a.label === label && a.match.test(file));
-      if (allowed && (allowed.names || allowed.split)) {
+      if (allowed && allowed.section) {
+        // #299 B2: a "section" entry lets a match through only inside the Mach-O section it names
+        // (the bytes as they are), in the entry's shape (plain unless `split`), and its count is a
+        // hard limit on the matches, a dSYM's too: one more, or one anywhere else, is a leak.
+        sections ??= buf ? machoSections(buf) : [];
+        const ranges = sections.filter((s) => s.name === allowed.section || s.section === allowed.section);
+        const inside = (offset) => ranges.some((r) => offset >= r.from && offset < r.to);
+        // A hit of the hashed phrases has no offsets: never fits.
+        const fits = (hit) =>
+          Boolean(hit.split) === allowed.split &&
+          (hit.offsets?.length ?? 0) > 0 &&
+          hit.offsets.every(inside) &&
+          (!allowed.names || (hit.names?.length > 0 && hit.names.every((name) => allowed.names.test(name))));
+        const misfits = labelHits.filter((hit) => !fits(hit));
+        for (const { line } of misfits) leaks.push(`${where}:${line} ${label} (not where the allowlist's shape allows it)`);
+        const fitting = labelHits.filter(fits);
+        const matches = fitting.reduce((n, hit) => n + hit.offsets.length, 0);
+        if (matches > allowed.count) for (const { line } of fitting) leaks.push(`${where}:${line} ${label} (over the allowlisted count: ${matches} in the section, the allowlist says ${allowed.count})`);
+        else allowed.used += fitting.length;
+      } else if (allowed && (allowed.names || allowed.split)) {
         // lists/66 U6: a shape entry lets a hit through only where it sits in names of that shape
         // (`names`, every one of them), or where it's only there once the zero bytes are out
         // (`split`: across separate C strings); anything else in the file is a leak. The count is
@@ -523,7 +606,7 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
   // A built file: its own bytes, and a Mach-O's code signature as `<file>#code-signature`.
   const scanBuilt = (rel, buf) => {
     const { body, signatures } = splitCodeSignature(buf);
-    report(rel, rel, scan(body));
+    report(rel, rel, scan(body), body);
     for (const signature of signatures) report(`${rel}#code-signature`, `${rel}#code-signature`, scan(signature));
   };
 

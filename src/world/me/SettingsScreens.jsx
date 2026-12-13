@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { useSurprises } from "../../lib/surprises.js";
+import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
+import { useNames } from "../../lib/account.js";
 import { APP_ICONS, appIconState, chooseAppIcon, haptic, isNativeApp } from "../../lib/native.js";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
 import { DEFAULT_TZ } from "../../../shared/timeZone.js";
@@ -91,6 +93,11 @@ export function NotificationsScreen() {
   });
   const on = state === "on";
   const save = (patch) => saveSettings.mutate({ ...settings, ...patch });
+  // The partner's phone reads this from this person's sealed status before it sends a feeling note
+  // (the Us v2 SPEC section 7; src/lib/feelingNotes.js).
+  const prefs = usePrefs({ enabled: on });
+  const setPrefs = useSetPrefs();
+  const { partner } = useNames();
 
   return (
     <Screen
@@ -123,6 +130,19 @@ export function NotificationsScreen() {
           {on && (
             <Row onClick={() => test.mutate()} icon="ring" tone="lilac" label={test.isPending ? "sending…" : "send me a test"} />
           )}
+        </Group>
+      )}
+
+      {on && prefs.data && (
+        <Group note={`a little line when ${partner}’s feeling or social battery changes, with one way to answer when they need care.`}>
+          <SwitchRow
+            icon="heart"
+            tone="pink"
+            label={`feeling notes from ${partner}`}
+            checked={prefs.data.feelingNotes}
+            disabled={setPrefs.isPending}
+            onChange={(feelingNotes) => setPrefs.mutate({ feelingNotes })}
+          />
         </Group>
       )}
 

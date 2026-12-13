@@ -495,6 +495,77 @@ test("a dSYM entry's count is a warning; any other file's still fails", (t) => {
   assert.equal(result.warnings.length, 1);
 });
 
+// #299 B2: a thin 64-bit Mach-O with a __DWARF segment of two sections, __debug_info (bytes 300 to
+// 400) and __debug_str (400 to 500), each part of `parts` written at its offset.
+function dwarfFile(parts) {
+  const buf = Buffer.alloc(520, 0x11);
+  buf.writeUInt32LE(0xfeedfacf, 0);
+  buf.writeUInt32LE(1, 16); // ncmds
+  buf.writeUInt32LE(72 + 2 * 80, 20);
+  const seg = 32;
+  buf.writeUInt32LE(0x19, seg);
+  buf.writeUInt32LE(72 + 2 * 80, seg + 4);
+  buf.write("__DWARF", seg + 8, "latin1");
+  buf.fill(0, seg + 8 + 7, seg + 24);
+  buf.writeUInt32LE(2, seg + 64);
+  [["__debug_info", 300], ["__debug_str", 400]].forEach(([name, offset], i) => {
+    const o = seg + 72 + i * 80;
+    buf.fill(0, o, o + 80);
+    buf.write(name, o, "latin1");
+    buf.write("__DWARF", o + 16, "latin1");
+    buf.writeBigUInt64LE(100n, o + 40);
+    buf.writeUInt32LE(offset, o + 48);
+  });
+  for (const [at, text] of parts) buf.write(text, at, "latin1");
+  return buf;
+}
+
+test("#299 B2 a section entry allows matches only inside its Mach-O section, plain, and its count is a hard limit", async (t) => {
+  const { machoSections } = await import("./check-leaks.mjs");
+  const file = "out/x.dSYM/Contents/Resources/DWARF/x";
+  const sections = machoSections(dwarfFile([]));
+  assert.deepEqual(sections.map(({ name, from, to }) => [name, from, to]), [["__DWARF,__debug_info", 300, 400], ["__DWARF,__debug_str", 400, 500]]);
+  assert.deepEqual(machoSections(Buffer.from("not a mach-o file, just some text here")), []);
+
+  const r = repo();
+  t.after(r.cleanup);
+  const entry = { file, label: "<personal-1>", count: 2, section: "__DWARF,__debug_info", reason: "test" };
+  r.write("scripts/leak-allowlist.json", JSON.stringify([entry]));
+  // Two matches inside __debug_info (on two lines and on one line): through.
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [350, "zebracorn"]]));
+  let result = r.check(["--path", "out"]);
+  assert.deepEqual(result.leaks, []);
+  assert.equal(result.allowed, 2);
+  assert.deepEqual(result.warnings, []);
+  r.write(file, dwarfFile([[310, "zebracorn"], [350, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  // A third match in the section: a leak, not a dSYM count warning.
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [350, "zebracorn"], [360, "\n"], [370, "zebracorn"]]));
+  result = r.check(["--path", "out"]);
+  assert.equal(result.leaks.length, 3);
+  assert.ok(result.leaks.every((line) => /over the allowlisted count: 3 in the section, the allowlist says 2/.test(line)));
+  assert.doesNotMatch(result.out, /zebracorn/);
+  // One in any other section, or outside every section: a leak.
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [420, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, [`${file}:2 <personal-1> (not where the allowlist's shape allows it)`]);
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [505, "zebracorn"]]));
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  // Plain shape: a match across separate C strings (zero bytes taken out) is a leak, even inside.
+  r.write(file, dwarfFile([[310, "zebra\0corn"]]));
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  // The bare section name works too; a file that isn't a Mach-O has no sections: a leak.
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: "__debug_info" }]));
+  r.write(file, dwarfFile([[310, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  r.write(file, "zebracorn\n");
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  // A section entry needs a real section name and a whole-number count.
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: "debug info" }]));
+  assert.throws(() => r.check(["--path", "out"]), /Mach-O section/);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, count: "any" }]));
+  assert.throws(() => r.check(["--path", "out"]), /whole-number "count"/);
+});
+
 test("a code signature's digests aren't scanned; its identifier, entitlements and certificates are", async () => {
   const { withoutDigests } = await import("./check-leaks.mjs");
   // A SuperBlob with one CodeDirectory: identifier "app.zebracorn", then 1 special and 2 code

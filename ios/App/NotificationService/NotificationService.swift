@@ -87,6 +87,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
         // 2l: "{name} opened your letter" (the opened mark's id isn't a letter's): the section.
         case "opened": return "/world/mail"
+        // 2k: partner B's feeling note opens Us, where their tag is.
+        case "feeling_note": return "/world/me"
         default: return "/world"
         }
     }
@@ -113,6 +115,8 @@ final class NotificationService: UNNotificationServiceExtension {
             return
         }
         if let title = outcome.title { content.title = title }
+        // A reply: `replying to "…"` with the start of this person's own message (NOTIFICATIONS.md 2.1).
+        if let subtitle = outcome.subtitle { content.subtitle = subtitle }
         content.body = outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
         if let category = outcome.category { content.categoryIdentifier = category }
@@ -136,6 +140,17 @@ final class NotificationService: UNNotificationServiceExtension {
             content.attachments = [attachment]
         }
         if outcome.kind == "letter" || outcome.kind == "note" { content.relevanceScore = 1.0 }
+        if outcome.kind == "feeling_note" { replaceOlderFeelingNotes() }
+    }
+
+    /// Only the newest feeling note stays (the Us v2 SPEC section 7): the older ones in its thread
+    /// are taken off the lock screen and Notification Centre as the new one arrives.
+    static func replaceOlderFeelingNotes() {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let older = delivered.filter { $0.request.content.threadIdentifier == "feelings" }.map(\.request.identifier)
+            if !older.isEmpty { center.removeDeliveredNotifications(withIdentifiers: older) }
+        }
     }
 
     override func serviceExtensionTimeWillExpire() {

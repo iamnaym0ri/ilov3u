@@ -165,8 +165,10 @@ test("#281 A4 every built-in signal is drawn in the line set, never an emoji; a 
 
 test("#281 A3 a day with a feeling tints the default look's header, messages and composer together", () => {
   const tint = read("src/world/chat/theme/tint.css");
-  const block = tint.slice(tint.indexOf(':root:is([data-mood], [data-feeling]) .chat[data-theme="lilac"] {'));
-  assert.ok(block.length > 0, "the tint's rule");
+  // #289 B2: one rule for the chat, the looks preview and the header lab.
+  const at = tint.indexOf(':root:is([data-mood], [data-feeling]) :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"] {');
+  assert.ok(at >= 0, "the tint's rule");
+  const block = tint.slice(at);
   for (const prop of ["--chat-bg", "--chat-backdrop", "--chat-bar"]) assert.match(block, new RegExp(`${prop}: var\\(--bg\\);`), prop);
   // Loaded after themes.css, so it wins over the default look's flat colours.
   const index = read("src/world/chat/theme/index.js");
@@ -179,11 +181,11 @@ test("#281 A3 a day with a feeling tints the default look's header, messages and
   assert.match(read("src/styles/palette.css"), /--tab-bar-bg: color-mix\(in oklch, var\(--base-tab-bar-bg\), var\(--feeling, var\(--base-tab-bar-bg\)\) var\(--mood\)\);/);
   // Under the chat, the tab bar takes bg too: its own tab-bar-bg starts from white, not bg's pink.
   assert.match(tint, /:root:is\(\[data-mood\], \[data-feeling\]\) body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
-  // A2: the strip behind the clock (the app shell's own; the chat hides it under its header) takes
-  // the page's colour on Us and the labs: no band behind the status bar.
+  // A2, then #289 B3: the strip behind the clock (the app shell's own; the chat hides it under its
+  // header) is clear at a page's top on every tab, so the page itself runs behind the clock
+  // (scripts/test-fixes-289.mjs); Us's own layer is fixed behind the whole screen.
   const shell = read("src/styles/app-shell.css");
-  assert.match(shell, /html\.app-shell body:has\(\.us-home\) \.app-topbar-strip \{\s*background: color-mix\(in srgb, var\(--header-bg\) 94%, transparent\);/);
-  assert.match(shell, /html\.app-shell body:has\(\.header-lab, \.album-lab\) \.app-topbar-strip \{\s*background: color-mix\(in srgb, var\(--bg\) 94%, transparent\);/);
+  assert.match(shell, /\n\.app-topbar-strip \{[^}]*background: transparent;/);
   assert.match(read("src/world/me/us/us.css"), /\.us-home::before \{[^}]*position: fixed;[^}]*background: linear-gradient\(var\(--header-bg\), var\(--bg\) 150px\);/);
   assert.match(chat, /body\[data-page="chat"\] \.app-topbar-strip \{\s*display: none;/);
 });

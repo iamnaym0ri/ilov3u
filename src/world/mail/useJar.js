@@ -4,6 +4,7 @@ import { defaultCore } from "../../lib/core.js";
 import { itemsKey, useRefreshItems } from "../../lib/coreItems.js";
 import { haptic } from "../../lib/native.js";
 import { useDailyStyle } from "../../shared/DailyStyle.jsx";
+import { olderFeeling } from "../../../shared/feelings.js";
 import { jarKey, nameOf, useJarSummary } from "./useMail.js";
 import { namesKey, signOf } from "../../lib/account.js";
 import { jarNoteOf, localDay, marksOf, withReaction } from "./mailItems.js";
@@ -27,7 +28,8 @@ export function useJar() {
   const queryClient = useQueryClient();
   const refresh = useRefreshItems();
   const daily = useDailyStyle() ?? {};
-  const feeling = daily.current?.feeling?.key ?? null;
+  // Jar notes are tagged with the corner's 8: a day on one of the 16 takes the older key it replaced.
+  const feeling = olderFeeling(daily.current?.usFeeling ?? daily.current?.feeling?.key);
   const energy = Number.isInteger(daily.current?.energy) ? daily.current.energy : 2;
   const summary = useJarSummary({ feeling, energy });
   const [entry, setEntry] = useState(null);

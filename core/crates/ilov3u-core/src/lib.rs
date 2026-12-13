@@ -21,6 +21,7 @@
 
 pub mod b64;
 mod error;
+mod feelings;
 pub mod items;
 mod location;
 pub mod model;
@@ -226,6 +227,9 @@ pub struct PushResult {
     pub processed: u32,
     /// The notification to show: the item's own once it's open, else the fallback.
     pub presentation: Presentation,
+    /// A reply's subtitle (NOTIFICATIONS.md section 2.1): `replying to "…"` with the start of this
+    /// person's own message it answers, when that one is open here and shows its words.
+    pub subtitle: Option<String>,
     /// The item isn't open yet and a fetch could open it: the host runs [`Engine::push_requests`]
     /// (one inbox fetch, then perhaps the item), then calls `handle_push` again.
     pub needs_fetch: bool,
@@ -326,6 +330,21 @@ fn load<T: DeserializeOwned>(p: &Provider, name: &str) -> Result<Option<T>> {
         Some(v) => Ok(Some(serde_json::from_slice(&v)?)),
         None => Ok(None),
     }
+}
+
+/// What a reply's notification quotes: the start of this person's own message it answers, when
+/// that one is open here, has words and keeps none of them hidden (a spoiler, a photo seen once).
+fn reply_quote(p: &Provider, body: &Value) -> Result<Option<String>> {
+    let Some(parent) = str_field(body, "replyTo") else { return Ok(None) };
+    let Some(quoted) = item(p, &parent)? else { return Ok(None) };
+    if !quoted.mine || quoted.state != ItemState::Open || quoted.view_once || quoted.kind.as_deref() != Some(items::CHAT) {
+        return Ok(None);
+    }
+    let words = quoted.body.as_deref().map(|b| json_body(b.as_bytes())).unwrap_or(Value::Null);
+    if words.get("spoiler") == Some(&Value::Bool(true)) || words.get("spoilerCaption") == Some(&Value::Bool(true)) {
+        return Ok(None);
+    }
+    Ok(str_field(&words, "text").and_then(|t| notify::reply_subtitle(&t)))
 }
 
 fn load_or<T: DeserializeOwned + Default>(p: &Provider, name: &str) -> Result<T> {
@@ -2435,6 +2454,7 @@ fn check_body(kind: &str, body: &Value) -> Result<()> {
         items::SIGNAL if body.get("name").is_some() => items::check_signal_kind(body),
         items::PIN | items::SONG | items::COMMENT | items::SHRINE_NOTICE => items::check_shrine(kind, body),
         items::MOOD => items::check_mood(body),
+        items::FEELING_NOTE => items::check_feeling_note(body),
         items::DISTANCE => items::check_distance(body),
         items::STATUS => items::check_status(body),
         items::PLAY => items::check_play(body),
@@ -3086,7 +3106,16 @@ impl Engine {
                     if !prefs.locked_notifications && !hidden {
                         result.text = str_field(&body, "text");
                     }
-                    result.presentation = notify::present_item(r.kind.as_deref(), &body, r.view_once, prefs.partner_name.as_deref().unwrap_or(""), prefs.locked_notifications);
+                    // The last line shown per type stays here, so the next is never the same.
+                    let mut rotation: notify::Rotation = load_or(p, "rotation")?;
+                    let before = rotation.clone();
+                    result.presentation = notify::present_rotating(r.kind.as_deref(), &body, r.view_once, prefs.partner_name.as_deref().unwrap_or(""), prefs.locked_notifications, &mut rotation);
+                    if rotation != before {
+                        save(p, "rotation", &rotation)?;
+                    }
+                    if r.kind.as_deref() == Some(items::CHAT) && !prefs.locked_notifications && !hidden {
+                        result.subtitle = reply_quote(p, &body)?;
+                    }
                 }
                 Some(r) if r.state == ItemState::Waiting => {
                     result.held = r.visible_at.is_some_and(|at| at > now());

@@ -63,7 +63,7 @@ export function LockSettings({ prefs, set, name, faceId }) {
                 </button>
               ))}
             </div>
-            <Switch on={lock.previews} onChange={(previews) => change({ previews })} label="show words in notifications" detail={lock.previews ? "notifications show what was said" : "notifications just say “a new message ♡”"} />
+            <Switch on={lock.previews} onChange={(previews) => change({ previews })} label="show words in notifications" detail={lock.previews ? "notifications show what was said" : "notifications just say “something new ♡”"} />
           </>
         )}
       </section>

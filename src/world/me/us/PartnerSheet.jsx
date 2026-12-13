@@ -7,7 +7,7 @@ import { itemsKey } from "../../../lib/coreItems.js";
 import { haptic } from "../../../lib/native.js";
 import { usePartnerClock } from "../../../lib/session.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
-import { comfortFor } from "../../../../shared/feelings.js";
+import { comfortFor, comfortSignal } from "../../../../shared/feelings.js";
 import { SOON_DAYS, birthdayInfo } from "../../../../shared/birthday.js";
 import { phoneDay } from "../../../lib/days.js";
 import { TodayTag, UsObject, todaySays } from "./Feeling.jsx";
@@ -68,7 +68,7 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
   const send = async () => {
     setFailed(false);
     try {
-      await defaultCore().send("signal", { signal: comfort?.signal ?? "thinking", ...(comfort ? { comfort: today.feeling } : {}) });
+      await defaultCore().send("signal", comfortSignal(comfort));
       haptic("success");
       setSent(true);
       onSent?.();

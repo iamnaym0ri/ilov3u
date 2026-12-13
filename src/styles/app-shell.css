@@ -134,25 +134,29 @@ html.app-shell .app-topbar .app-topbar__back {
   margin: 0 0 0 -4px;
   max-width: 100%;
 }
-/* While a section is still at its top, only a strip of paper sits behind the status bar. */
+/* #289 B3: the page itself runs behind the clock on every tab. While a page is at its top the strip
+   behind the status bar is clear: no colour of its own, no blur, so the page's background (#root's
+   fixed layer, Us's own) shows there unbroken. Once something scrolls under the clock
+   (data-scrolled, AppTopBar), it frosts in the page's own top colour (header-bg, where #root's
+   gradient starts) to hide it. (The chat hides the strip: its header is there.) */
 .app-topbar-strip {
   position: fixed;
   z-index: 109;
   inset: 0 0 auto;
   height: var(--app-safe-top);
-  background: color-mix(in srgb, var(--theme-paper) 90%, transparent);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 160ms ease;
+}
+.app-topbar-strip[data-scrolled] {
+  background: color-mix(in srgb, var(--header-bg) 92%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  pointer-events: none;
 }
-/* #281 A2: where a page's own background runs up behind the clock (Us: its header-bg fading into bg,
-   us-profile v2 §2; the labs: bg), the strip takes that colour, so there's no band under the status
-   bar; it still hides whatever scrolls under the clock. (The chat hides the strip: its header is there.) */
-html.app-shell body:has(.us-home) .app-topbar-strip {
-  background: color-mix(in srgb, var(--header-bg) 94%, transparent);
-}
-html.app-shell body:has(.header-lab, .album-lab) .app-topbar-strip {
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
+@media (prefers-reduced-motion: reduce) {
+  .app-topbar-strip {
+    transition: none;
+  }
 }
 /* in-app.css draws its own strip for the native app; the top bar's replaces it in the app layout. */
 html.app-shell.in-app body::before {

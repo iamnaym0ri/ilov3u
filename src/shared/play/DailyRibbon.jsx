@@ -1,6 +1,7 @@
 import { usePlayful } from "./PlayfulContext.js";
 import { useDailyStyle } from "../DailyStyle.jsx";
 import { dailyRibbon } from "./dailyRibbon.js";
+import { olderFeeling } from "../../../shared/feelings.js";
 import "./DailyRibbon.css";
 
 // Text faces with independently waving arms; the whole emoticon bops to today's dance.
@@ -18,7 +19,8 @@ function LittleDancer({ dancer, index, side = false }) {
 export default function DailyRibbon() {
   const { day, ribbonSlot } = usePlayful();
   const style = useDailyStyle();
-  const feeling = style.day === day ? style.current?.feeling?.key : null;
+  // The ribbon's lines are keyed by the corner's 8: a day on one of the 16 takes the older key it replaced.
+  const feeling = style.day === day ? olderFeeling(style.current?.usFeeling ?? style.current?.feeling?.key) : null;
   const parade = dailyRibbon(day, { slot: ribbonSlot, feeling });
   return <div className="birthday-ribbon daily-ribbon" data-motion-region data-day={parade.day} data-slot={parade.slot} data-feeling={parade.feeling ?? "any"} data-dance={parade.dance} data-birthday={parade.birthday} role="region" aria-label="Today's little parade" tabIndex={0}>
     <div className="birthday-ribbon__track" key={`${parade.day}:${parade.slot}:${parade.feeling}`}>

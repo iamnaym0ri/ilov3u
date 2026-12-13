@@ -14,7 +14,8 @@ import WidgetKit
 /// - The jar's push and the evening reminder get "Pull one ✨": the core draws a note from this
 ///   person's jar right here (Jar/), the same draw as in the app.
 /// - A signal: the signal and "reply with", the other six, answered right here
-///   (SignalReplyCard); its "Kiss back 😘" and "Send one back ❤️" go on to the app's own delegate.
+///   (SignalReplyCard); its buttons (the answer in kind and one more, NOTIFICATIONS.md section 2.4)
+///   go on to the app's own delegate.
 /// - Locked notifications: "something new ♡" and nothing else until Face ID (LockedCard).
 /// Target membership: NotificationContent (NoteCardView, Letter/, Jar/ and their fonts, via
 /// ios/scripts/targets.rb), plus ../Shared/Shared.swift and Core.swift.

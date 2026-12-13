@@ -149,6 +149,14 @@ enum RustCore {
         try host.sendFromExtension(kind: "signal", json: json)
     }
 
+    /// A comfort for the partner's feeling, from a feeling note's button (the Us v2 SPEC section 7):
+    /// the free "thinking of you" heart, carrying which comfort it is, so it arrives in its own words
+    /// ("{name} says i love you ♡"). Throws when it didn't go.
+    static func sendComfort(_ comfort: String, host: CoreHost) throws {
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: ["signal": "thinking", "comfort": comfort]), as: UTF8.self)
+        try host.sendFromExtension(kind: "signal", json: json)
+    }
+
     /// A signal the two of them named (a `signal_kind` item's id), from the widget: its words travel
     /// inside the item (name, emoji, sound), read from the store, so the partner's phone words it
     /// even before it has the catalogue item. Throws when there's no such signal or it didn't go.
@@ -165,6 +173,13 @@ enum RustCore {
 
     /// A notification's Reply, through the core in the app's background: a text message
     /// (items.rs check_chat), answering the message the notification was for.
+    /// A reaction on one of the partner's items from a notification ("♡ love it": `heart`), sealed
+    /// and sent from here like a reply.
+    static func react(_ itemId: String, reaction: String, host: CoreHost) throws {
+        guard let id = try host.core.react(parent: itemId, reaction: reaction) else { return }
+        guard try host.sendQueued(itemId: id).contains("/mls/messages") else { throw CoreHostError.stalled }
+    }
+
     static func reply(_ text: String, replyTo: String?, host: CoreHost) throws {
         var body: [String: Any] = ["type": "text", "text": text]
         if let replyTo { body["replyTo"] = replyTo }

@@ -86,6 +86,11 @@ pub const SPACE_VALUES: [&str; 2] = [TOGETHER, MEETING];
 /// (colour key), "feeling"?, "energy" 0-4, "note"?, "setAt" }`, one per person per day (an edit
 /// changes it); the newest is how they are. No push (the source app never sent one).
 pub const MOOD: &str = "mood";
+/// A feeling note (2k, the Us v2 SPEC section 7): told to the partner once this person's feeling or
+/// social battery changed and stayed so for 60 s: `{ "feeling": one of the 16 or null, "battery":
+/// 0-8 or null, "changed": "feeling" | "battery", "setAt" }`. It asks for a push, worded on the
+/// partner's phone (notify.rs, feelings.rs), and is never the widgets' news.
+pub const FEELING_NOTE: &str = "feeling_note";
 /// A person's status (phase 5c, was `person_state`): `{ "address"?, "identityCheckin"?,
 /// "sharing"?, "motion"?, "cornerSmall"?, "companion"?, "hints"?, "setAt" }`, one per person,
 /// edited forward. No push.
@@ -143,7 +148,7 @@ pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -325,8 +330,16 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
         }
         SHRINE_NOTICE => {
             let part = body.get("part").and_then(Value::as_str).unwrap_or("");
-            if !["hero", "pin", "song", "look", "bio"].contains(&part) {
+            if !["hero", "pin", "song", "look", "bio", "shrine"].contains(&part) {
                 return Err(CoreError::Format("a notice names the part that changed".into()));
+            }
+            // 2k: the change's type (its NOTIFICATIONS.md line), or a batch's count (2 or more).
+            if body.get("type").is_some_and(|t| !t.as_str().is_some_and(crate::notify::is_shrine_type)) {
+                return Err(CoreError::Format("a notice's type is one of the shrine's changes".into()));
+            }
+            let count = body.get("count");
+            if count.is_some_and(|n| !n.as_u64().is_some_and(|n| (2..=999).contains(&n))) || (part == "shrine") != count.is_some() {
+                return Err(CoreError::Format("a batch of changes says how many, 2 or more".into()));
             }
         }
         _ => {}
@@ -806,6 +819,32 @@ mod tests {
 
 /// A check-in's shape (phase 5c): its own day, a colour key, energy 0-4, an optional feeling and a
 /// short note.
+/// A feeling note's shape: what changed, and that part set (a feeling of the 16, a battery of 0-8);
+/// the other part may be unset (null or missing). A note says no more than that.
+pub fn check_feeling_note(body: &Value) -> Result<()> {
+    let feeling_ok = |v: Option<&Value>| match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(k)) => crate::feelings::FEELINGS.iter().any(|f| f.key == k),
+        _ => false,
+    };
+    let battery_ok = |v: Option<&Value>| match v {
+        None | Some(Value::Null) => true,
+        Some(n) => n.as_u64().is_some_and(|n| n <= 8),
+    };
+    let changed = body.get("changed").and_then(Value::as_str).unwrap_or("");
+    let set = |field: &str| body.get(field).is_some_and(|v| !v.is_null());
+    let only_known = body.as_object().is_some_and(|o| o.keys().all(|k| ["feeling", "battery", "changed", "setAt"].contains(&k.as_str())));
+    let shape = match changed {
+        "feeling" => set("feeling"),
+        "battery" => set("battery"),
+        _ => false,
+    };
+    if !shape || !only_known || !feeling_ok(body.get("feeling")) || !battery_ok(body.get("battery")) || body.get("setAt").is_some_and(|t| !t.is_number()) {
+        return Err(CoreError::Format("a feeling note says what changed: a feeling of the sixteen, or a battery of 0 to 8".into()));
+    }
+    Ok(())
+}
+
 pub fn check_mood(body: &Value) -> Result<()> {
     let bad = |what: &str| Err(CoreError::Format(format!("a check-in's {what}")));
     let day = body.get("day").and_then(Value::as_str).unwrap_or("");

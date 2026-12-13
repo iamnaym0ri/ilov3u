@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { Capacitor } from "@capacitor/core";
-import { appPath, tabOf, tabRoot } from "../lib/appLinks.js";
+import { appPath, previousEntry, tabOf, tabRoot } from "../lib/appLinks.js";
 
 // The iPhone app's frame behaviour, shared by the shell
 // (WorldShell), the tab bar (AppTabBar) and any pushed screen (useAppBack).
@@ -15,6 +15,7 @@ import { appPath, tabOf, tabRoot } from "../lib/appLinks.js";
 const scrolls = new Map(); // history entry key → scrollY when partner A left it
 const tabs = new Map(); // tab → { path, key } of the last place partner A was in it
 let stack = []; // history keys of the screens pushed inside the current tab (root first)
+const pathByKey = new Map(); // history key → the pathname it showed (for a back link's name, #299 A3)
 let currentKey = null;
 let currentTab = null;
 let pendingRestore = null; // { key, y } set by the tab bar for the switch it starts
@@ -41,6 +42,18 @@ export function setPendingRestore(y) {
  * tab (so the iPhone's edge swipe and the button agree), otherwise replaces this screen with
  * `fallback` (the tab's first screen by default), e.g. when a notification opened it directly.
  */
+/**
+ * Where a pushed screen's back button goes: the screen before it in this tab (the one `useAppBack`
+ * returns to), or `fallback` when it opened on its own. Read while rendering, before the frame's
+ * layout effect files this entry, so a fresh push already knows the screen it came from (#299 A3).
+ */
+export function useBackPath(fallback) {
+  const location = useLocation();
+  const type = useNavigationType();
+  const previous = previousEntry(stack, location.key, type, tabOf(location.pathname) === currentTab);
+  return (previous && pathByKey.get(previous)) || fallback;
+}
+
 export function useAppBack(fallback) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -123,6 +136,7 @@ export function useAppNavigation() {
       const at = stack.indexOf(location.key);
       stack = at >= 0 ? stack.slice(0, at + 1) : [location.key];
     }
+    pathByKey.set(location.key, location.pathname);
     currentKey = location.key;
     currentTab = tab;
     tabs.set(tab, { path: pathOf(location), key: location.key });
@@ -183,7 +197,7 @@ export function useKeyboardClass() {
  */
 export function AppTopBar() {
   const location = useLocation();
-  const [state, setState] = useState({ shown: false, title: "", mark: false, back: "" });
+  const [state, setState] = useState({ shown: false, title: "", mark: false, back: "", scrolled: false });
   const latest = useRef(state);
 
   useEffect(() => {
@@ -204,9 +218,11 @@ export function AppTopBar() {
       const title = heading ? (heading.dataset.short || heading.textContent || "").trim() : "";
       const backButton = screen?.querySelector(".app-screen__back");
       const back = backButton ? (backButton.textContent || "back").trim() : "";
-      const next = { shown, title, mark, back };
+      // The strip behind the clock stays clear until something scrolls under it (#289 B3).
+      const scrolled = window.scrollY > 0;
+      const next = { shown, title, mark, back, scrolled };
       const prev = latest.current;
-      if (prev.shown !== next.shown || prev.title !== next.title || prev.mark !== next.mark || prev.back !== next.back) {
+      if (prev.shown !== next.shown || prev.title !== next.title || prev.mark !== next.mark || prev.back !== next.back || prev.scrolled !== next.scrolled) {
         latest.current = next;
         setState(next);
       }
@@ -237,7 +253,7 @@ export function AppTopBar() {
 
   return (
     <>
-      <div className="app-topbar-strip" aria-hidden="true" />
+      <div className="app-topbar-strip" data-scrolled={state.scrolled || undefined} aria-hidden="true" />
       <div className="app-topbar" data-shown={state.shown} aria-hidden={!state.shown}>
         {state.back && (
           <button type="button" className="app-screen__back app-topbar__back" onClick={goBack} tabIndex={state.shown ? 0 : -1}>

@@ -41,6 +41,12 @@ html.app-shell .home-glance .app-list {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A signal in the chat line: its drawn picture, sat on the text's line (#289). */
+.home-glance__signal {
+  display: inline-block;
+  vertical-align: -3px;
+  line-height: 0;
+}
 .home-glance__badge {
   flex: none;
   padding: 4px 10px;

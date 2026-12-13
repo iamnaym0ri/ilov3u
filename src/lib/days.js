@@ -15,6 +15,8 @@ import { applyDistanceRegion, onRegionChange, regionState } from "./region.js";
 import { localDay } from "../../shared/time.js";
 import { phoneZone } from "../../shared/timeZone.js";
 import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/me/widgetValues.js";
+import { feelingNotes, todayState } from "./feelingNotes.js";
+import { readCard } from "./account.js";
 
 /** This phone's own day and zone: a check-in belongs to its author's day. */
 export const phoneDay = (now = new Date()) => localDay(now, phoneZone());
@@ -99,7 +101,10 @@ export function useSetToday() {
       const items = await tidy(await read(CHECKIN_KINDS, { sync: false }));
       const day = phoneDay();
       const today = moodOfDay(items, day, "mine");
-      await saveOwn(MOOD, todayBody(choice, { day, zone: phoneZone(), previous: today?.body ?? null }), today);
+      const body = todayBody(choice, { day, zone: phoneZone(), previous: today?.body ?? null });
+      await saveOwn(MOOD, body, today);
+      // The partner hears of it once it settles (the Us v2 SPEC section 7, src/lib/feelingNotes.js).
+      tellPartner().changed(todayState(today?.body), todayState(body));
       return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
     },
     onMutate: async (choice) => {
@@ -120,12 +125,22 @@ export function useSetToday() {
       return { before };
     },
     onError: (_error, _choice, context) => queryClient.setQueryData(key, context?.before),
-    onSuccess: (data) => {
+    onSuccess: (data, choice) => {
       queryClient.setQueryData(key, data);
       refreshWidgets().catch(() => {});
+      // An open-when letter for this feeling says hello (world/mail/OpenWhenNudge.jsx), as from the corner.
+      if (choice?.feeling && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ilov3u:feeling", { detail: { feeling: choice.feeling } }));
     },
   });
 }
+
+/** The feeling notes' settle window, through the core; it reads both switches when it sends. */
+const tellPartner = () =>
+  feelingNotes({
+    core: defaultCore,
+    readCard,
+    partnerStatus: async () => latestStatus(await read([STATUS], { sync: false }), "theirs")?.body ?? null,
+  });
 
 /** Forms of address for one colour (Settings): a status change. */
 export function useSetAddress() {

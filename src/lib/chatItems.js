@@ -23,6 +23,7 @@
 //   read        { through, at }: each person's one read receipt, edited forward
 //   memory      { parent }: kept in our memories; a child, so it goes with its parent
 import { TAPS, tapByKey } from "../../shared/taps.js";
+import { COMFORT } from "../../shared/feelings.js";
 import { isGifSlug, isGifSource } from "./gifUrls.js";
 import { builtinSticker } from "../../shared/stickers.js";
 import { parseSongUrl } from "../../shared/songLinks.js";
@@ -146,13 +147,18 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
   if (item.state === "viewed") return { ...base, kind: "image", body: "", media: null, openedAt: iso(item.updatedAt) };
   if (item.state !== "open") return { ...base, kind: "text", body: "", media: null, locked: true };
   if (item.kind === "signal") {
-    const named = catalogue.get(body.signal);
-    const known = tapByKey[body.signal];
+    // A comfort (the Us v2 SPEC section 7) is the free heart carrying its key; it reads as the signal
+    // it stands for ("Sam says I love you"), as its notification does.
+    const comfort = body.signal === "thinking" && typeof body.comfort === "string" && Object.hasOwn(COMFORT, body.comfort) ? body.comfort : null;
+    const shown = comfort ? COMFORT[comfort].signal : body.signal;
+    const named = catalogue.get(shown);
+    const known = tapByKey[shown];
     return {
       ...base,
       kind: "tap",
-      body: known ? known.key : str(body.signal, 80),
+      body: known ? known.key : str(shown, 80),
       media: null,
+      ...(comfort ? { comfort } : {}),
       ...(known ? {} : { signal: { name: str(body.name ?? named?.name, 40), emoji: str(body.emoji ?? named?.emoji, 16), sound: SIGNAL_SOUNDS.includes(body.sound) ? body.sound : "thinking" } }),
       // What it answers: the key of the signal it answers (sent back, or responding with another).
       ...(typeof body.answers === "string" && body.answers ? { answers: str(body.answers, 80) } : {}),

@@ -10,6 +10,7 @@ import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { localDay } from "../mail/mailItems.js";
 import { Group, MeIcon, Note, Row, Screen } from "./parts.jsx";
 import { WIDGET_KINDS, MEETING, TOGETHER, clearedBody, daysTogether, daysUntil, localInput, meetingBody, ownItem, togetherBody, tomorrowEvening } from "./widgetValues.js";
+import { SignalIcon } from "../chat/signals.jsx";
 
 // The Home Screen widgets, the same for both of us: what my phone's widgets show right now (the
 // core's widget snapshot on this phone, the same one the widgets read; phase 4b, no plain route),
@@ -189,7 +190,7 @@ function SignalsPreview({ taps = TAPS }) {
       <div className="me-widget__taps">
         {taps.slice(0, 4).map((tap) => (
           <span key={tap.key}>
-            <b aria-hidden="true">{tap.emoji}</b>
+            <SignalIcon signal={tap.key} size={22} className="me-widget__signal" />
             {tap.label}
           </span>
         ))}
@@ -252,9 +253,7 @@ export function WidgetsScreen() {
                 icon={null}
                 label={
                   <>
-                    <span className="me-emoji" aria-hidden="true">
-                      {tap.emoji}
-                    </span>{" "}
+                    <SignalIcon signal={tap.key} size={18} className="me-signal" />{" "}
                     {tap.label}
                   </>
                 }

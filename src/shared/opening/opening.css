@@ -43,7 +43,7 @@
   height: 100%;
   overflow: visible;
 }
-/* The falling charms wait under the opening (they live in the top layer). */
+/* The falling charms wait under the opening. */
 html.opening-active .ambient-charms {
   visibility: hidden;
 }

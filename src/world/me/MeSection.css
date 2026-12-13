@@ -37,7 +37,7 @@ html.app-shell .me-row .app-row__detail {
 }
 html.app-shell .me-row--danger { color: #a53a62; }
 html.app-shell .me-row--danger .me-row__label { color: #a53a62; font-weight: 600; }
-.me-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.me-signal { display: inline-block; vertical-align: -4px; }
 
 /* A row that holds a switch: the whole row is its label. */
 html.app-shell .me-row--switch { padding: 0; }
@@ -502,7 +502,8 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   color: var(--theme-muted);
   text-align: center;
 }
-.me-widget__taps b { font: 20px/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+/* The widget mock's signals: their drawn pictures, as in the chat (#289). */
+.me-widget__signal { display: block; }
 .me-widget--con {
   border: 0;
   background:

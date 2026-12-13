@@ -2356,13 +2356,20 @@ public struct PushOutcome: Equatable, Hashable {
     public var category: String?
     public var thread: String?
     public var picture: String?
+    /**
+     * A reply's `replying to "…"` (NOTIFICATIONS.md section 2.1).
+     */
+    public var subtitle: String?
     public var needsFetch: Bool
     public var held: Bool
     public var locked: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(itemId: String?, kind: String?, text: String?, opened: Bool, processed: UInt32, title: String?, body: String, sound: String?, category: String?, thread: String?, picture: String?, needsFetch: Bool, held: Bool, locked: Bool) {
+    public init(itemId: String?, kind: String?, text: String?, opened: Bool, processed: UInt32, title: String?, body: String, sound: String?, category: String?, thread: String?, picture: String?, 
+        /**
+         * A reply's `replying to "…"` (NOTIFICATIONS.md section 2.1).
+         */subtitle: String?, needsFetch: Bool, held: Bool, locked: Bool) {
         self.itemId = itemId
         self.kind = kind
         self.text = text
@@ -2374,6 +2381,7 @@ public struct PushOutcome: Equatable, Hashable {
         self.category = category
         self.thread = thread
         self.picture = picture
+        self.subtitle = subtitle
         self.needsFetch = needsFetch
         self.held = held
         self.locked = locked
@@ -2406,6 +2414,7 @@ public struct FfiConverterTypePushOutcome: FfiConverterRustBuffer {
                 category: FfiConverterOptionString.read(from: &buf), 
                 thread: FfiConverterOptionString.read(from: &buf), 
                 picture: FfiConverterOptionString.read(from: &buf), 
+                subtitle: FfiConverterOptionString.read(from: &buf), 
                 needsFetch: FfiConverterBool.read(from: &buf), 
                 held: FfiConverterBool.read(from: &buf), 
                 locked: FfiConverterBool.read(from: &buf)
@@ -2424,6 +2433,7 @@ public struct FfiConverterTypePushOutcome: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.category, into: &buf)
         FfiConverterOptionString.write(value.thread, into: &buf)
         FfiConverterOptionString.write(value.picture, into: &buf)
+        FfiConverterOptionString.write(value.subtitle, into: &buf)
         FfiConverterBool.write(value.needsFetch, into: &buf)
         FfiConverterBool.write(value.held, into: &buf)
         FfiConverterBool.write(value.locked, into: &buf)

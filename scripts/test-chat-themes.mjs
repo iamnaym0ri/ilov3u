@@ -28,9 +28,10 @@ const bubblesCss = rules(read("bubbles.css"));
 const { THEMES, BUBBLES } = await import("../src/world/chat/theme/list.js");
 
 const themeVars = {};
-// #259 U2: a day's look (rose, iris, night, cloud) re-balances the first theme inside the chat; each
-// is checked as its own theme ("lilac@rose"), over the first theme's other values.
-const MOOD_LOOKS = ["rose", "iris", "night", "cloud"];
+// #259 U2: a day's look (iris, night, cloud) re-balances the first theme inside the chat; each is
+// checked as its own theme ("lilac@iris"), over the first theme's other values. #289 B2: on a day
+// without a feeling only, and rose has none (it's the palette: every Us check-in carries it).
+const MOOD_LOOKS = ["iris", "night", "cloud"];
 for (const { selector, decls } of themesCss) {
   const match = /\.chat\[data-theme="(\w+)"\]/.exec(selector);
   // #268 fix 1: the default look's dark values (":root[data-scheme=dark]") are a look of their own too.
@@ -279,7 +280,8 @@ test("#259 U2: chosen looks keep their own palettes; only the first theme is the
   assert.deepEqual(THEMES.find((t) => t.key === "white").swatch, ["#ffffff", "#6e46a0", "#f1f0f4"]);
   // The day's looks each have their own accent and paper inside the chat, white bubbles for theirs.
   const accents = new Set(MOOD_LOOKS.map((mood) => themeVars[`lilac@${mood}`]["--chat-accent"]));
-  assert.equal(accents.size, 4);
+  assert.equal(accents.size, 3);
+  assert.doesNotMatch(read("themes.css"), /data-mood="rose"/, "rose is the palette itself (#289 B2)");
   for (const mood of MOOD_LOOKS) {
     assert.notEqual(themeVars[`lilac@${mood}`]["--chat-bg"], themeVars.lilac["--chat-bg"], mood);
     assert.equal(themeVars[`lilac@${mood}`]["--chat-theirs"], "#ffffff", mood);
@@ -296,5 +298,7 @@ test("The default look (#268 fixes 1, 2; #270): a flat bg, the header on that sa
   const dark = themeVars["lilac@dark"];
   for (const name of ["--chat-bg", "--chat-ink", "--chat-mine", "--chat-theirs", "--chat-field", "--chat-menu"]) assert.notEqual(dark[name], themeVars.lilac[name], `${name} changes in dark`);
   const css = read("themes.css");
-  assert.ok(css.lastIndexOf(':root[data-scheme="dark"] .chat[data-theme="lilac"]') > css.lastIndexOf(':root[data-mood="cloud"] .chat[data-theme="lilac"]'), "dark comes after the day's looks, so it wins in dark");
+  assert.ok(css.lastIndexOf(':root[data-scheme="dark"] .chat[data-theme="lilac"]') > css.lastIndexOf(':root[data-mood="cloud"]'), "dark comes after the day's looks");
+  // and the day's looks never match in dark (#289 B2: their :not() made them one step more specific).
+  for (const mood of MOOD_LOOKS) assert.ok(css.includes(`:root[data-mood="${mood}"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"]`), mood);
 });

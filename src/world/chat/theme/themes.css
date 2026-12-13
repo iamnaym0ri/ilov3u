@@ -10,8 +10,8 @@
    --chat-send/--chat-send-ink (optional) colour the send button; without them it takes the accent.
    The first theme (key "lilac", shown as "pink") is the app's palette (setup 2j, theme v5). Every
    other theme is a chosen look and keeps its own full palette (#259 U2: white and dark are back on
-   theirs). The day's looks (rose, iris, night, cloud) re-balance the first theme inside the chat
-   only, in their own colours, below. */
+   theirs). The day's looks (iris, night, cloud) re-balance the first theme inside the chat only, in
+   their own colours, below, on a day without a feeling (#289 B2). */
 
 .chat[data-theme],
 :is(.chat-preview, .chat-themed)[data-theme] {
@@ -213,33 +213,13 @@
 
 /* The day's looks inside the chat (#259 U2): a chosen look keeps its own palette, and re-balances
    the first theme (and only it) while the chat is open. Crisp (theme v4): flat paper under a short
-   header fade, their bubbles white on a hairline, mine in the look's accent. */
-:root[data-mood="rose"] .chat[data-theme="lilac"],
-:root[data-mood="rose"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #f5eaf1;
-  --chat-ink: #5c3f56;
-  --chat-meta: #795e74;
-  --chat-line: #dbc2d4;
-  --chat-accent: #855a78;
-  --chat-accent-ink: #ffffff;
-  --chat-mine: #855a78;
-  --chat-mine-ink: #ffffff;
-  --chat-theirs: #ffffff;
-  --chat-theirs-ink: #5c3f56;
-  --chat-bar: #fff9fbe6;
-  --chat-bar-ink: #5c3f56;
-  --chat-field: #ffffff;
-  --chat-field-ink: #5c3f56;
-  --chat-menu: #fff9fbf2;
-  --chat-menu-ink: #5c3f56;
-  --chat-reply: #a07897;
-  --chat-glow: #ebd6e4;
-  --chat-send: #855a78;
-  --chat-send-ink: #ffffff;
-  --chat-backdrop: linear-gradient(180deg, #f3e7ef 0px, #f5eaf1 220px);
-}
-:root[data-mood="iris"] .chat[data-theme="lilac"],
-:root[data-mood="iris"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
+   header fade, their bubbles white on a hairline, mine in the look's accent.
+   #289 B2: only while the day has no feeling. A feeling tints the first theme from its own glow
+   (tint.css), in the chat and in the looks preview alike. Rose has no block: it's the colour every
+   check-in from the Us tab carries (shared/checkin.js todayBody), and its plum bubbles were the "old
+   mood mapping" the preview showed; rose is the palette itself. */
+:root[data-mood="iris"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
+:root[data-mood="iris"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
   --chat-bg: #f1eaf7;
   --chat-ink: #54405f;
   --chat-meta: #725f7f;
@@ -262,8 +242,8 @@
   --chat-send-ink: #ffffff;
   --chat-backdrop: linear-gradient(180deg, #efe8f5 0px, #f1eaf7 220px);
 }
-:root[data-mood="night"] .chat[data-theme="lilac"],
-:root[data-mood="night"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
+:root[data-mood="night"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
+:root[data-mood="night"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
   --chat-bg: #efebf5;
   --chat-ink: #4e425f;
   --chat-meta: #6e607d;
@@ -286,8 +266,8 @@
   --chat-send-ink: #ffffff;
   --chat-backdrop: linear-gradient(180deg, #ebe9f4 0px, #efebf5 220px);
 }
-:root[data-mood="cloud"] .chat[data-theme="lilac"],
-:root[data-mood="cloud"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
+:root[data-mood="cloud"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
+:root[data-mood="cloud"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
   --chat-bg: #f1eff4;
   --chat-ink: #574d5c;
   --chat-meta: #6e6371;
@@ -508,7 +488,7 @@
 
 /* #268 fix 1: in dark, the default look follows the app (theme v5's dark values). Chosen looks keep
    their own palettes in either scheme. Last in the file, so in dark it wins over the day's
-   re-balance (rose, iris, night, cloud) at the same specificity. */
+   re-balance (iris, night, cloud), which never matches in dark anyway (#289 B2). */
 :root[data-scheme="dark"] .chat[data-theme="lilac"],
 :root[data-scheme="dark"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
   --chat-bg: #201019;

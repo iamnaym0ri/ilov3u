@@ -90,6 +90,13 @@
     "reason": "The built iPhone app's copy of dist/licences.txt: the same third-party copyright line as above."
   },
   {
+    "file": "ios/Core/Ilov3uCore.xcframework/*/dSYMs/Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
+    "label": "<personal-5>",
+    "count": 2,
+    "section": "__DWARF,__debug_info",
+    "reason": "The Rust core’s dSYM in the xcframework (the device slice of the core rebuilt 13 Dec for PushOutcome.subtitle, #292): two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern, with non-symbol bytes on both sides and the same record layout around each (masked context check). Not text. Listed before the xcframework entry. Since #299 B2 it names its section: a third match, or one outside __debug_info, is a leak, not a count warning."
+  },
+  {
     "file": "ios/Core/Ilov3uCore.xcframework/**/Ilov3uCore",
     "label": "<personal-5>",
     "count": 1,
@@ -204,8 +211,8 @@
   {
     "file": "Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
     "label": "<personal-5>",
-    "count": 1,
-    "split": true,
-    "reason": "The Rust core's dSYM as the archive carries it (the device slice of the core built 12 Dec, the same bytes as the xcframework's; build 3's archive, #281): in its DWARF binary data two letters, two zero bytes and one letter join into a short case-insensitive pattern only once the zero bytes are taken out, with non-printable bytes on both sides (masked context check). Not text. Allowed only in that split shape (lists/66 U6): a plain match there is still a leak."
+    "count": 2,
+    "section": "__DWARF,__debug_info",
+    "reason": "The archive's copy of the Rust core's dSYM (build 4 on, the core rebuilt 13 Dec for PushOutcome.subtitle, #292; the same bytes as the xcframework's device slice above): the same two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern. Not text. The coordinator's yes (#299 B2): that file, plain shape, count 2; a third match, or one in any other section, fails the archive (a section entry's count is a hard limit, dSYM or not). It replaces build 3's split entry (one match across two C strings in the old core's __debug_info), whose bytes went with that core."
   }
 ]

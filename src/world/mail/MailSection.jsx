@@ -85,7 +85,8 @@ export default function MailSection() {
   const people = usePeople();
   const items = useCoreItems();
   const daily = useDailyStyle() ?? {};
-  const feeling = daily.current?.feeling?.key ?? null;
+  // The day's feeling as one of the 16 (an older corner key mapped): open-when topics list both.
+  const feeling = daily.current?.usFeeling ?? daily.current?.feeling?.key ?? null;
   const jar = useJar();
   const cancel = useCancelNote();
   const navigate = useNavigate();

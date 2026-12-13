@@ -272,6 +272,8 @@ pub struct PushOutcome {
     pub category: Option<String>,
     pub thread: Option<String>,
     pub picture: Option<String>,
+    /// A reply's `replying to "…"` (NOTIFICATIONS.md section 2.1).
+    pub subtitle: Option<String>,
     pub needs_fetch: bool,
     pub held: bool,
     pub locked: bool,
@@ -479,6 +481,7 @@ impl Core {
             category: n.category,
             thread: n.thread,
             picture: n.picture,
+            subtitle: r.subtitle,
             needs_fetch: r.needs_fetch,
             held: r.held,
             locked: r.locked,

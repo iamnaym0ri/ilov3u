@@ -1,16 +1,22 @@
 /* The daily-feeling tint in the chat (#281 A3; brand/theme README, "The daily-feeling tint"). On the
-   default look, once the day has a mood or a feeling, the surfaces that run edge to edge take the
-   page's own tinted tokens together, so the header, the messages, the composer and the tab bar meet
-   with no hard edge: all on bg (the default look is one flat bg under a hairline, #268 fix 2), the
-   14% mix of the feeling's glow (src/styles/palette.css). The tab bar's own tab-bar-bg starts from
-   white, not bg's pink, so under the chat it takes bg too (a blue or grey feeling left an edge). A
-   day's look (rose, iris, night, cloud, themes.css) keeps its own inks, accent and bubbles; a chosen
-   look keeps everything.
+   default look, once the day has a mood or a feeling, the surfaces take the page's own tinted tokens
+   together, so the header, the messages, the composer and the tab bar meet with no hard edge: all on
+   bg (the default look is one flat bg under a hairline, #268 fix 2), the 14% mix of the feeling's
+   glow (src/styles/palette.css). The bubbles and the field take the palette's bubble-mine,
+   bubble-theirs and input-bg, the same mix (theirs and the field at half): mine stays pale, in the
+   feeling's colour (#289 B2). The looks preview (.chat-preview) and the header lab (.chat-themed)
+   take exactly what the chat takes, so a preview never disagrees with the chat. The tab bar's own
+   tab-bar-bg starts from white, not bg's pink, so under the chat it takes bg too (a blue or grey
+   feeling left an edge). A day's look without a feeling (iris, night, cloud, themes.css) keeps its
+   own inks, accent and bubbles; a chosen look keeps everything.
    Kept out of themes.css, whose blocks are plain hex for scripts/test-chat-themes.mjs. */
-:root:is([data-mood], [data-feeling]) .chat[data-theme="lilac"] {
+:root:is([data-mood], [data-feeling]) :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"] {
   --chat-bg: var(--bg);
   --chat-backdrop: var(--bg);
   --chat-bar: var(--bg);
+  --chat-mine: var(--bubble-mine);
+  --chat-theirs: var(--bubble-theirs);
+  --chat-field: var(--input-bg);
 }
 :root:is([data-mood], [data-feeling]) body:has(.chat[data-theme="lilac"]) .app-tabs {
   --tab-bar-bg: var(--bg);

@@ -9,6 +9,7 @@ import { nameOf, useJarSummary } from "../mail/useMail.js";
 import HomeIcon from "./icons.jsx";
 import { duoSummaryKey } from "../play/together/useDuo.js";
 import { MADE_GAMES } from "../../../shared/duo/gift.js";
+import { SignalGlyph } from "../chat/signals.jsx";
 
 const plural = (count, one, many) => (count === 1 ? one : many.replace("#", count > 9 ? "9+" : count));
 
@@ -16,18 +17,29 @@ function chatPreview(chat, partner) {
   const last = chat?.last;
   if (!last) return null;
   const who = last.sender === chat.me ? "you" : last.sender === chat.partner ? partner : "";
+  // A signal shows its drawn picture, as in the chat (#289): never an emoji as an icon.
+  if (!last.once && !last.spoiler && !last.spoilerCaption && last.kind === "tap") {
+    const tap = tapByKey[last.body] ?? namedTap(last.body, last.signal ?? {});
+    return (
+      <>
+        {who}:{" "}
+        <span className="home-glance__signal">
+          <SignalGlyph tap={tap} size={15} />
+        </span>{" "}
+        {tap.label}
+      </>
+    );
+  }
   // A spoiler or a view-once never shows here.
   const what = last.once
-    ? "① view once"
+    ? "a view-once"
     : last.spoiler || last.spoilerCaption
-      ? "✦ a spoiler"
+      ? "a spoiler"
       : last.kind === "text"
-      ? last.body
-      : last.kind === "tap"
-        ? `${(tapByKey[last.body] ?? namedTap(last.body, last.signal ?? {})).emoji} ${(tapByKey[last.body] ?? namedTap(last.body, last.signal ?? {})).label}`
+        ? last.body
         : last.kind === "deleted"
           ? "message unsent"
-          : ({ image: "📷 a photo", gif: "a GIF", sticker: "a sticker", voice: "🎙️ a voice note", song: "🎵 a song" }[last.kind] ?? "a message");
+          : ({ image: "a photo", gif: "a GIF", sticker: "a sticker", voice: "a voice note", song: "a song" }[last.kind] ?? "a message");
   return `${who}: ${what}`;
 }
 

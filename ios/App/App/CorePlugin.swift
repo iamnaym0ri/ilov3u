@@ -633,7 +633,10 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// The partner's name for notification titles (what this person calls them; stays on the phone).
     @objc func setPartnerName(_ call: CAPPluginCall) {
         run(call) { host in
-            try host.core.setPartnerName(name: call.getString("name") ?? "")
+            let name = call.getString("name") ?? ""
+            try host.core.setPartnerName(name: name)
+            // The reply field's "write back to {name}…" is fixed per registration (NOTIFICATIONS.md 2.3).
+            DispatchQueue.main.async { AppNotificationCategories.register(partner: name) }
             return [:]
         }
     }

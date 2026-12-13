@@ -268,12 +268,15 @@ export function resolvePrefs(status = {}) {
     sharing: resolveSharing(prefs.sharing),
     sharingChosen: Boolean(prefs.sharing),
     hints: prefs.hints ?? {},
+    // The receiver's switch (the Us v2 SPEC section 7, "feeling notes from {name}"): on unless set off.
+    // The partner's phone reads it from this status before it sends a note.
+    feelingNotes: prefs.feelingNotes !== false,
     sharingLabels: SHARING_LABELS,
     readOnly: false,
   };
 }
 
-const PATCH_KEYS = new Set(["motion", "cornerSmall", "identityCheckin", "companion", "sharing", "hints"]);
+const PATCH_KEYS = new Set(["motion", "cornerSmall", "identityCheckin", "companion", "sharing", "hints", "feelingNotes"]);
 
 /** A status body with a settings patch applied (the old PATCH /me/prefs), or a CheckinError. */
 export function patchStatus(status, patch, { now = Date.now() } = {}) {

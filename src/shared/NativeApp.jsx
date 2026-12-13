@@ -132,17 +132,21 @@ export default function NativeApp() {
   // app begins on the front page, which sends a signed-in person to /world; wait for that, or it
   // would win over the link's page.
   const onFrontPage = location.pathname === "/";
+  const here = location.pathname;
   useEffect(() => {
     if (!open || !pending || onFrontPage) return;
     const next = pending;
     setPending(null);
+    // A link to the screen already open takes its place rather than stacking a second copy, so its
+    // back button still goes (and says it goes) where it did (#299 A3).
+    const go = (to) => navigate(to, { replace: String(to).split(/[?#]/)[0] === here });
     // Old website paths land on the right tab (lib/appLinks.js).
     if (next.to) {
-      navigate(next.to === "/world/pair" ? next.to : appPath(next.to));
+      go(next.to === "/world/pair" ? next.to : appPath(next.to));
       return;
     }
-    if (next.action === "chat") navigate("/world/chat");
-    else if (next.action === "pull-note") navigate(appPath("/world/mail?jar=pull"));
+    if (next.action === "chat") go("/world/chat");
+    else if (next.action === "pull-note") go(appPath("/world/mail?jar=pull"));
     else if (next.action === "heart") {
       // A signal item through the core, sealed on the phone like the widgets' and Siri's (phase 4b):
       // the server never learns which one it was.
@@ -153,9 +157,9 @@ export default function NativeApp() {
           queryClient.invalidateQueries({ queryKey: itemsKey });
         })
         .catch(() => haptic("warning"));
-      navigate("/world/chat");
+      go("/world/chat");
     }
-  }, [open, pending, onFrontPage, navigate, queryClient]);
+  }, [open, pending, onFrontPage, here, navigate, queryClient]);
 
   return (
     <>

@@ -258,6 +258,7 @@ import { opensAtMidnight } from "../shared/surprise.js";
 import { roundDistance } from "../shared/distance.js";
 import { PUSH_LINES } from "../server/content/pushLines.js";
 import { encodePng } from "./lib/png.mjs";
+import { noteBody, noteLine } from "../shared/feelings.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUSH = process.env.ILOV3U_FLOW_PUSH === "1";
@@ -294,11 +295,20 @@ const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
 //  94 each tab light and dark (a look only), then the labs: Us's sheets, the header with the streak's
 //     bubble open, the album viewer, and the looks sheet's theme, background and privacy tabs.
 // Screenshots default to ~/ilov3u-agent/reports/p2k-fix281/after.
+//
+// ILOV3U_FLOW_FIX289=1 (#289 B and D, build 4) is FIX281's 90, 93 and 94 (a message of the first
+// phone's own in the chat, its chat in each tint, every tab and the labs), then:
+//  95 a feeling note: the first phone turns lonely with a full battery; 60 s later it sends one sealed
+//     note, and the second phone's push for it carries no words. No service extension runs for simctl
+//     push on this iMac, so the second phone is then handed the push as its extension words it
+//     (shared/feelings.js, the same words the core's golden cases check): its banner, light and dark;
+//     then the widgets screen's mock (drawn signals) and the notifications settings, light and dark.
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
-const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1";
+const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
+const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
 // ILOV3U_FLOW_ONLY=93,94 runs only those of FIX281's step groups (after steps 1–4): a fixed check run
 // again alone (#285).
-const ONLY = (process.env.ILOV3U_FLOW_ONLY || "").split(",").map((part) => part.trim()).filter(Boolean);
+const ONLY = (process.env.ILOV3U_FLOW_ONLY || (FIX289 ? "90,93,94,95" : "")).split(",").map((part) => part.trim()).filter(Boolean);
 const want = (group) => ONLY.length === 0 || ONLY.includes(group);
 const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
 // lists/66 U8: the app starts in its still mode (src/lib/still.js: Reduce Motion everywhere, CSS
@@ -308,7 +318,7 @@ const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -742,8 +752,9 @@ try {
       if (want("90")) {
         // 90. A message with a heart on it, seen on both phones, light and dark.
         const loved = "you made my whole day";
-        step("90-text-a", A, "testChatSend", { FLOW_TEXT: loved });
-        step("90-heart-b", B, "testReactAndReply", { FLOW_TEXT: loved });
+        // Each phone opens the chat first (FIX289 runs 90 straight after 04, on the space screen).
+        step("90-text-a", A, "testChatSend", { FLOW_TEXT: loved }, { open: chat });
+        step("90-heart-b", B, "testReactAndReply", { FLOW_TEXT: loved }, { open: chat });
         step("90-sees-heart-a", A, "testSeesReactAndReply");
         plainShot("90-heart-dark-a", A, `${chat}?scheme=dark`);
         plainShot("90-heart-dark-b", B, `${chat}?scheme=dark`);
@@ -793,6 +804,53 @@ try {
           plainShot(`94-header-tip-${scheme}-a`, A, `ilov3u://open/world/header-lab?tip=1&scheme=${scheme}`);
           plainShot(`94-viewer-${scheme}-a`, A, `ilov3u://open/world/album-lab?count=10&viewer=10&scheme=${scheme}`, 10000);
           for (const tab of ["theme", "background", "privacy"]) plainShot(`94-looks-${tab}-${scheme}-a`, A, `${chat}?look=${tab}&scheme=${scheme}`);
+        }
+        for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
+      }
+
+      if (want("95")) {
+        // 95. A feeling note (#289 D; the Us v2 SPEC section 7): set, settled, pushed without words.
+        const before = Date.now();
+        step("95-feel-lonely-a", A, "testSetToday", { FLOW_FEELING: "lonely", FLOW_BATTERY: "6" }, { open: `${us}?scheme=light` });
+        let note = null;
+        for (const deadline = Date.now() + 120_000; !note && Date.now() < deadline; pause(2000)) {
+          note = (await allPushes()).find((p) => p.at >= before && p.payload?.ilov3u?.item && p.payload.aps?.alert) ?? null;
+        }
+        const text = note ? JSON.stringify(note.payload) : "";
+        results.push({
+          name: "95-feeling-note-pushed",
+          ok: Boolean(note) && note.at - before >= 55_000 && !/lonely|battery|feeling|missing|Robin/i.test(text) && note.payload.aps.alert.body === "something new ♡",
+          note: note ? `${Math.round((note.at - before) / 1000)} s after the step began (60 s settle); ${pushNote(note)}` : "no push within 120 s",
+        });
+        // Only the one: nothing more while the feeling stays.
+        pause(15_000);
+        const more = (await allPushes()).filter((p) => p.at >= before && p.payload?.ilov3u?.item && p.payload.aps?.alert).length;
+        results.push({ name: "95-one-note", ok: more === 1, note: `${more} alerting push(es) to the second phone since the change` });
+        // The banner as the second phone's extension words it: title the name, the line without its lead.
+        const worded = {
+          aps: { alert: { title: "Robin", body: noteBody(noteLine("lonely", 6, "Robin"), "Robin") }, sound: "chat.caf", category: "FEEL_MISS", "thread-id": "feelings" },
+          ilov3u: { kind: "feeling_note" },
+        };
+        // The app shows no banner while it's open, so it's closed first: the banner lands on the home screen.
+        for (const scheme of ["light", "dark"]) {
+          quiet("xcrun", ["simctl", "ui", B, "appearance", scheme]);
+          try {
+            quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+          } catch {
+            // Not running.
+          }
+          pause(3000);
+          const file = path.join(WORK, `95-worded-${scheme}.json`);
+          fs.writeFileSync(file, JSON.stringify(worded));
+          quiet("xcrun", ["simctl", "push", B, BUNDLE, file]);
+          pause(1500);
+          results.push({ name: `95-feeling-banner-${scheme}-b`, ok: true, file: shot(`95-feeling-banner-${scheme}-b`, B), note: `${worded.aps.alert.title}: ${worded.aps.alert.body} (FEEL_MISS: "send miss you")` });
+          pause(6000);
+        }
+        quiet("xcrun", ["simctl", "ui", B, "appearance", "light"]);
+        for (const scheme of ["light", "dark"]) {
+          plainShot(`95-widgets-${scheme}-a`, A, `ilov3u://open/world/me/widgets?scheme=${scheme}`);
+          plainShot(`95-notifications-${scheme}-b`, B, `ilov3u://open/world/me/notifications?scheme=${scheme}`);
         }
         for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
       }

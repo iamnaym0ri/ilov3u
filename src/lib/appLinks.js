@@ -60,3 +60,17 @@ export function tabOf(pathname) {
 }
 
 export const tabRoot = (key) => APP_TABS.find((tab) => tab.key === key)?.to ?? "/world";
+
+/**
+ * The history entry a pushed screen goes back to (the one before it in its tab's stack), read while
+ * the screen renders: a fresh push or replace isn't in the stack yet, so it is predicted the way the
+ * frame's layout effect will file it (shared/AppFrame.jsx, #299 A3). Null when the screen opened on its own.
+ */
+export function previousEntry(stack, key, type, sameTab) {
+  const at = stack.indexOf(key);
+  if (at > 0) return stack[at - 1];
+  if (at === 0 || !sameTab) return null;
+  if (type === "PUSH") return stack[stack.length - 1] ?? null;
+  if (type === "REPLACE") return stack[stack.length - 2] ?? null;
+  return null;
+}

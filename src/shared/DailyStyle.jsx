@@ -8,6 +8,7 @@ import { Icon } from "./WorldPrimitives.jsx";
 import { isAppShell } from "../lib/native.js";
 import "./DailyStyle.css";
 import { DEFAULT_TZ } from "../../shared/timeZone.js";
+import { feelingTint } from "../../shared/feelings.js";
 const Checkin = lazy(() => import("../world/today/MoodCheckin.jsx"));
 const TITLE = "How are you today?";
 const DailyStyleContext = createContext({ current: null, copy: null, open: () => {} });
@@ -348,7 +349,8 @@ export function DailyStyleProvider({ children }) {
   const open = useCallback(() => setEditing(true), []);
   const close = useCallback(() => { setEditing(false); setPreview(null); }, []);
   const moodKey = (editing && preview?.mood) || current?.key || null;
-  const feelingKey = editing && preview ? preview.feeling : current?.feeling?.key ?? null;
+  // The colours follow the Us tab's 16 feelings (an older corner key takes its nearest one, #289 B1).
+  const feelingKey = feelingTint(editing && preview ? preview.feeling : current?.usFeeling);
   const energy = current ? String(current.energy) : null;
   useEffect(() => {
     const root = document.documentElement;

@@ -659,7 +659,7 @@ fn pushes_to(server: &Server, device: &str, from: usize) -> Vec<Value> {
 
 #[test]
 fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
-    let Some(Space { server, mut a1, a2, b1 }) = pair_and_link() else { return };
+    let Some(Space { server, mut a1, a2, mut b1 }) = pair_and_link() else { return };
     let mut nse = b1.extension();
     nse.set_partner_name("Sam").unwrap();
     let words = "meet me by the lighthouse at nine";
@@ -711,6 +711,20 @@ fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
     assert_eq!(r.presentation.category.as_deref(), Some("TAP_HUG"));
     let snapshot: Value = serde_json::from_str(&nse.widget_snapshot().unwrap()).unwrap();
     assert_eq!(snapshot["fromPartner"]["signal"], "hug");
+
+    // A reply to one of b1's own messages: its subtitle quotes the start of it (NOTIFICATIONS.md
+    // section 2.1), read from b1's own store; a photo's words and category are its own.
+    let mine = b1.send("chat", json!({ "type": "text", "text": "see you at the station at six, ok?" }));
+    let before = pushes(&server).len();
+    a1.send("chat", json!({ "type": "text", "text": "yes", "replyTo": mine }));
+    let push = pushes_to(&server, &b1.device, before).pop().expect("a push for the reply");
+    let (r, _) = b1.on_push(&mut nse, &push["payload"]);
+    assert_eq!(r.presentation.body, "yes");
+    assert_eq!(r.subtitle.as_deref(), Some("replying to \"see you at the station at six,…\""));
+    let before = pushes(&server).len();
+    a1.send("chat", json!({ "type": "text", "text": "and a new thought" }));
+    let push = pushes_to(&server, &b1.device, before).pop().unwrap();
+    assert_eq!(b1.on_push(&mut nse, &push["payload"]).0.subtitle, None, "not a reply");
 
     // A long note: too big to ride inline, so the push has the key but not the item: one fetch.
     let before = pushes(&server).len();

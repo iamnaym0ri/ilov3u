@@ -1,5 +1,8 @@
-import { Link } from "react-router";
-import { useAppBack } from "../../shared/AppFrame.jsx";
+import { Link, useLocation } from "react-router";
+import { useAppBack, useBackPath } from "../../shared/AppFrame.jsx";
+import { parentPath, screenName } from "./screens.js";
+
+export { parentPath, screenName } from "./screens.js";
 
 // The building blocks of partner A's tab: rows in the frame's inset grouped lists (.app-list / .app-row,
 // src/styles/app-shell.css), little hand-drawn icons in tinted tiles, a lilac switch, and the
@@ -146,15 +149,13 @@ export function Group({ title, note, children, id }) {
   );
 }
 
-/** The tab's own name (the same on both phones). */
-export function useTabName() {
-  return "me";
-}
-
-/** A screen pushed inside partner A's tab: the frame's back button (with the tab's name) and large title. */
+/** A screen pushed inside the us tab: the frame's back button, named after the screen it goes back to
+    (#299 A3: widgets and notifications said "me", the tab's old name), and the large title. */
 export function Screen({ title, short, subtitle, children, className = "", actions }) {
-  const back = useAppBack("/world/me");
-  const tab = useTabName();
+  const location = useLocation();
+  const parent = parentPath(location.pathname);
+  const back = useAppBack(parent);
+  const tab = screenName(useBackPath(parent));
   return (
     <div className={`app-screen me-screen ${className}`.trim()}>
       <header className="app-section__head">

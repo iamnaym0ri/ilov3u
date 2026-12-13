@@ -9,6 +9,7 @@
 // care offers one comfort signal, the same free heart signal as "send a <3" (shared/taps.js).
 
 import { localDay } from "./time.js";
+import { feelingByKey as olderByKey } from "./moods.js";
 import { DEFAULT_TZ } from "./timeZone.js";
 
 export const FEELING_GROUPS = Object.freeze(["bright", "neutral", "care"]);
@@ -39,6 +40,27 @@ export const usFeelingByKey = Object.freeze(Object.fromEntries(US_FEELINGS.map((
  */
 export const OLD_FEELING = Object.freeze({ content: "peaceful", angry: "grumpy", overwhelmed: "stressed", playful: "silly" });
 export const usFeeling = (key) => usFeelingByKey[OLD_FEELING[key] ?? key] ?? null;
+/**
+ * The key the app's colours take from a day's feeling (<html data-feeling>, daily-style.css): one of
+ * the 16, so each tints from its own feel-X-glow (#289 B1); an older key takes its nearest one. Before,
+ * the tint read the corner's 8 older feelings only, so 12 of the 16 (grumpy among them) tinted nothing.
+ */
+export const feelingTint = (key) => usFeeling(key)?.key ?? null;
+
+const OLDER_KEY = Object.freeze(Object.fromEntries(Object.entries(OLD_FEELING).map(([older, now]) => [now, older])));
+/**
+ * The corner's older key for a day's feeling (one of shared/moods.js's 8), for what's still tagged
+ * with them: jar notes and the play ribbon's lines. An older key stays itself; one of the 16 takes
+ * the older key it replaced (grumpy is angry, stressed is overwhelmed…) or its own when the 8 have it
+ * (sad, happy…); the rest (sleepy, sick…) have none, so nothing is filtered by them.
+ */
+export function olderFeeling(key) {
+  if (key == null) return null;
+  if (Object.hasOwn(olderByKey, key)) return key;
+  const now = usFeeling(key)?.key;
+  const older = OLDER_KEY[now] ?? now;
+  return Object.hasOwn(olderByKey, older ?? "") ? older : null;
+}
 
 /** The 9 levels, 0 to 8 cells: the word under the photo, the picker's title and line, the band. */
 export const BATTERY = Object.freeze([
@@ -136,7 +158,12 @@ export function noteBody(line, name) {
 
 // ---------- the comfort signal ----------
 
-/** Each comfort: the signal it sends (shared/taps.js), the button, and what arrives on the other phone. */
+/**
+ * Each comfort: the signal it stands for (shared/taps.js), the button, and what arrives on the other
+ * phone. Whichever it is, it's sent as the free "thinking of you" heart carrying its key, `{ signal:
+ * "thinking", comfort }` (the SPEC section 7: free and unlimited, like "send a <3"); the receiving phone
+ * words it from `arrives` (core notify.rs).
+ */
 export const COMFORT = Object.freeze({
   miss_too: { signal: "miss", button: "send miss you too", arrives: "{name} misses you too ♡" },
   miss: { signal: "miss", button: "send miss you", arrives: "{name} misses you ♡" },
@@ -145,8 +172,26 @@ export const COMFORT = Object.freeze({
   thinking: { signal: "thinking", button: "thinking of you", arrives: "{name} is thinking of you ♡" },
   kiss: { signal: "kiss", button: "send a kiss", arrives: "{name} sent you a kiss ♡" },
 });
-/** A feeling's comfort, or null for the bright and neutral ones. */
-export const comfortFor = (feeling) => COMFORT[usFeeling(feeling)?.comfort] ?? null;
+/** A feeling's comfort (`{ key, signal, button, arrives }`), or null for the bright and neutral ones. */
+export const comfortFor = (feeling) => {
+  const key = usFeeling(feeling)?.comfort;
+  return key && COMFORT[key] ? { key, ...COMFORT[key] } : null;
+};
+/** The signal a comfort is sent as: the free heart with the comfort's key, or the plain "send a <3". */
+export const comfortSignal = (comfort) => ({ signal: "thinking", ...(comfort?.key ? { comfort: comfort.key } : {}) });
+
+/**
+ * The feeling notes' words as one table, for the core, which words a `feeling_note` item and a
+ * comfort signal in the notification extension (scripts/feeling-words-rs.mjs writes
+ * core/crates/ilov3u-core/src/feelings.rs from it; scripts/test-feeling-notes.mjs fails on drift).
+ */
+export function feelingWordsTable() {
+  return {
+    feelings: US_FEELINGS.map(({ key, comfort }) => ({ key, comfort: comfort ?? null, lines: LINES[key] })),
+    battery: BATTERY.map(({ level, band }) => ({ level, band, line: BATTERY_LINES[level] })),
+    comfort: Object.entries(COMFORT).map(([key, value]) => ({ key, button: value.button, arrives: value.arrives })),
+  };
+}
 
 /**
  * Today's feeling and battery from a check-in's `current` (shared/checkin.js `describeCheckin`), or

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNames } from "../lib/account.js";
-import { useShrine, useShrineActions } from "../lib/shrine.js";
+import { flushShrineNotices, useShrine, useShrineActions } from "../lib/shrine.js";
 import { canShareImage, shareAsImage } from "../lib/shareImage.js";
 import { Star } from "../shared/WorldPrimitives.jsx";
 import { Bow, MotionToggle } from "../shared/play/PlayfulWorld.jsx";
@@ -39,6 +39,10 @@ export default function ProfilePage() {
   const [since] = useState(seenAt);
   useEffect(() => {
     document.title = "our shrine ♡";
+    // Leaving the shrine ends the decorating session: the partner hears of it now.
+    return () => {
+      flushShrineNotices();
+    };
   }, []);
   useEffect(() => {
     if (!shrine.notices.length) return undefined;
