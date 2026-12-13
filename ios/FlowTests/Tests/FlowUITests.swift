@@ -62,6 +62,24 @@ final class FlowUITests: XCTestCase {
         waitFor("Pair with your partner", timeout: 30)
     }
 
+    /// #344 D: the sign-up carried on from its first step, where the step's own pages sheet was left
+    /// open (FLOW_SHOWING, in the sheet): the sheet closed ("Done"), then the year, the recovery code,
+    /// the name and the pairing screen, as testSignUp.
+    func testSignUpFromAge() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        ready(showing: settings["FLOW_SHOWING"] ?? "The year you were born")
+        closeOverlays()
+        type("The year you were born", "1990")
+        tap("Continue")
+        tap("Keep my recovery code myself", timeout: 60)
+        let alert = app.alerts["Your recovery code"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "the recovery code is shown natively")
+        alert.buttons["Done"].tap()
+        type("Your name", name)
+        tap("Continue")
+        waitFor("Pair with your partner", timeout: 30)
+    }
+
     /// Phase 6c: the sign-in screen links the Terms of Use and the Privacy Policy; the Privacy Policy
     /// opens in Safari (the website's /privacy), and the app comes back to the front afterwards.
     func testSignUpPrivacyLink() throws {
@@ -1132,6 +1150,12 @@ final class FlowUITests: XCTestCase {
         ready(showing: "Message")
         // A toggle (aria-pressed), not a plain button.
         tapToggle("GIFs")
+        // lists/100 A8: the first time, the notice before anything is asked of Klipy.
+        let ok = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "ok, show me GIFs")).firstMatch
+        if ok.waitForExistence(timeout: 10) {
+            report("FLOW-GIF-NOTICE shown")
+            ok.tap()
+        }
         let pick = app.webViews.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         XCTAssertTrue(pick.waitForExistence(timeout: 60), "“\(title)” in the picker; showing: \(onScreen())")
         // Phase 6c: KLIPY's attribution, as its terms ask: its name in the search box, the line
@@ -1784,6 +1808,98 @@ final class FlowUITests: XCTestCase {
             XCTAssertFalse(item.exists, "“\(gone)” folded away")
         }
         report("FLOW-SEES-CHANGE yes")
+    }
+
+    // MARK: lists/100 D (lists/110): the promises, on two phones
+
+    /// The partner's message (FLOW_TEXT) reported from its own hold menu: "report" opens the report
+    /// screen with it already picked ("1 picked"), then a reason and send.
+    func testReportFromMessage() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "Message")
+        let target = element(startingWith: text, timeout: 120)
+        reveal(target)
+        Thread.sleep(forTimeInterval: 1.5)
+        target.press(forDuration: 0.8)
+        tap("report", timeout: 20)
+        waitFor("Harassment", timeout: 60)
+        waitForContaining("1 picked", timeout: 30)
+        let checked = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND value == %@", String(text.prefix(20)), "1")).firstMatch
+        report("FLOW-REPORT-PICKED \(checked.waitForExistence(timeout: 10) ? "yes" : "count-only")")
+        Thread.sleep(forTimeInterval: 1)
+        snap("picker")
+        if settings["FLOW_SEND"] == "0" { return }
+        tapControl("Harassment")
+        tap("send the report", timeout: 30)
+        element(startingWith: "Sent. Only the person", timeout: 180)
+        report("FLOW-REPORTED-FROM-MESSAGE yes")
+    }
+
+    /// "a message from ilov3u" (lists/100 A4): the sheet with the operator's words (FLOW_TEXT), once;
+    /// "ok" closes it (FLOW_OK=0 leaves it open for the light and dark pictures).
+    func testAccountNotice() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "a message from ilov3u", timeout: 120)
+        waitForContaining(String(text.prefix(30)), timeout: 30)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("notice")
+        report("FLOW-NOTICE-SHOWN yes")
+        if settings["FLOW_OK"] == "0" { return }
+        tapExactly("ok")
+        let sheet = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "a message from ilov3u")).firstMatch
+        let deadline = Date().addingTimeInterval(30)
+        while sheet.exists && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+        XCTAssertFalse(sheet.exists, "the notice closed")
+        report("FLOW-NOTICE-SEEN yes")
+    }
+
+    /// A delivered notification (its line, FLOW_TEXT) no longer in Notification Center: the app took
+    /// it away when the item went (CorePlugin.forgetGone). The app back in front after.
+    func testNotificationGone() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1.5)
+        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.005))
+        top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7)))
+        Thread.sleep(forTimeInterval: 3)
+        let line = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        let gone = !line.exists
+        if let shot = settings["FLOW_SHOT"] {
+            FileManager.default.createFile(atPath: shot, contents: XCUIScreen.main.screenshot().pngRepresentation)
+        }
+        report("FLOW-NOTIFICATION-GONE \(gone ? "yes" : "no")")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app back in front")
+        XCTAssertTrue(gone, "“\(text)” still in Notification Center; \(springboardTree())")
+    }
+
+    /// Your data → "save what’s on this phone": the phone makes the zip (with its photos) and offers
+    /// it in the share sheet, which stays open for the script to read the zip; FLOW_CLOSE=1 closes it.
+    func testExportZip() throws {
+        if settings["FLOW_CLOSE"] == "1" {
+            // iOS 26's share sheet has no Close button: a tap above it (or a swipe down) puts it away.
+            let sheet = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label == %@", "ActivityListView", "Save to Files")).firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 20), "the share sheet; \(String(app.debugDescription.prefix(3000)))")
+            let close = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Close", "Cancel")).firstMatch
+            if close.waitForExistence(timeout: 2) {
+                close.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+            }
+            let deadline = Date().addingTimeInterval(10)
+            while sheet.exists && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+            if sheet.exists { sheet.swipeDown(velocity: .fast) }
+            ready(showing: "save what’s on this phone")
+            report("FLOW-EXPORT-CLOSED yes")
+            return
+        }
+        ready(showing: "save what’s on this phone", timeout: 60)
+        tapControl("save what’s on this phone")
+        let sheet = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label == %@ OR label == %@", "ActivityListView", "Save to Files", "Copy")).firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 120), "the share sheet with the zip; \(String(app.debugDescription.prefix(3000)))")
+        Thread.sleep(forTimeInterval: 1.5)
+        report("FLOW-EXPORT-SHEET yes")
     }
 
     /// A spoiler album on the other phone: its first tile tapped once shows every picture in it.

@@ -31,6 +31,8 @@ administrators can read; keep the disk encrypted (BitLocker).
 | `ops.mjs` | Calls the server's ops routes (`/api/admin/*`) with the ops key from `ILOV3U_OPS_KEY` in the terminal (never an argument, never printed). `ILOV3U_API` points it elsewhere (default `https://ilov3u.love/api`). |
 | `close.mjs` | Closes a report once it's dealt with (phase 6d): `node close.mjs <report id>`. The server records when; 2 years later the daily job deletes the report and its files, unless a legal hold names it. |
 | `hold.mjs` | Legal holds (phase 6b): `--report <id> --reason ncmec`, `--space <id>`, `--account <id>`, `--list`, `--release <hold id>`. |
+| `remove.mjs` | Removes reported items (lists/100): `node remove.mjs <report id> <item id>…`, only ids the report named; a `minor_safety` report's only after a hold. Each goes as its author's delete would, and both phones drop it. |
+| `act.mjs` | Warn, send one person a message (`info`), suspend, lift, close a space or an account, or one notice to everyone (lists/100, #344): `node act.mjs warn <account id> --text "<words>" --report <id> --read <folder>`. A suspension keeps the person's phones as they are; `--erase` empties them: read [Suspending](#suspending) first. With a live legal hold, a suspension needs your own `--text`. **A notice's words are readable by the server** (stored as plain text, unlike anything a couple writes): the tool says so and asks before sending (type `yes`, or `--yes`), refuses quotation marks, and refuses any text that shares 4 words or 16 letters in a row (6 characters in Chinese, Japanese or Korean) with the report it answers (`--read`, opened with the private key). The phone gets a push with no words; the app shows the notice. |
 | `review-invite.mjs` | App Review's invite (phase 6b): `node review-invite.mjs '<invite link>'` keeps an ordinary invite open 14 days, still single use. The link's secret stays on the laptop. |
 
 ```sh
@@ -95,3 +97,40 @@ came). `fetch.mjs` falls back to the hold's copy for an item the space no longer
 and `read.mjs` says "(from the legal hold's copy)". `--list` shows every hold, `--release <hold id>`
 ends one. The moderator database role can read holds but never place or change one. It reads only the sealed
 items a report names (phase 6d), and the holds' copies.
+
+## Suspending
+
+`node act.mjs suspend <account id> [--text "<words>"]` pauses an account after a report. A
+suspension can be lifted, so by default it costs the person nothing they keep (#352):
+
+- **Nothing is revoked.** Their devices stay, but nothing works while it lasts: the app, the widgets,
+  Siri and the lock screen buttons show nothing of the couple's, no push reaches them, and a live
+  connection ends at once. The phone shows your words (or the default, which says "after a report")
+  and asks again each time the app opens. With a live legal hold on the report, the person or their
+  space, the server refuses the default: write your own.
+- **The phone keeps what it holds.** After `node act.mjs unsuspend <account id>` the same phone opens
+  as the same device, with its history, and what the partner sent meanwhile arrives.
+- **The space goes on** for the partner. Nothing on the server is deleted.
+
+**`--erase`** is for an intimate picture shared without consent: `node act.mjs suspend <account id>
+--erase`, also on an account that's already suspended. The tool says what the person loses and
+asks for `yes`. Every device is signed out, and each phone erases what it kept when it next connects
+(`src/lib/session.js`): the opened messages, photos and files, and its place in the space's
+encrypted group. The account's keys stay in that phone's Keychain, and so does a recovery code kept
+in iCloud Keychain. It's refused for a minor's-safety report (given, or still open about the person):
+erasing could destroy evidence.
+
+**After an erase and `unsuspend`,** the person signs in again. To see their history again they need
+one of:
+
+1. their **recovery code** (the one in iCloud Keychain, or typed in): the history comes back from the
+   key backup;
+2. **another of their own phones** still in the space, to link this one;
+3. **their partner's help:** they start over with new keys, the partner checks the new safety code,
+   and the partner's phone brings the space back.
+
+With none of these, they see only what's new from then on. Their partner keeps the history.
+
+`node act.mjs close-account <account id>` closes it for good: the person's own deletion, and the
+same Apple account can't start a new one (a scrambled form of its Apple code is kept). Never use it
+for someone who asked to delete their own account: they do that in the app.

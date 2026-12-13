@@ -112,6 +112,10 @@
   border-bottom: 1px dashed var(--theme-line);
 }
 .edit-sheet__titles { min-width: 0; text-align: center; }
+/* #354: a question only its own buttons answer (EditSheet `fixed`): the title has the whole row. */
+.edit-sheet__head--fixed { grid-template-columns: minmax(0, 1fr); padding-inline: 20px; }
+/* Its question is read whole: it wraps (two balanced lines on a phone) instead of trailing off. */
+.edit-sheet__head--fixed .edit-sheet__titles h2 { white-space: normal; text-wrap: balance; line-height: 1.25; }
 .edit-sheet__titles h2 {
   margin: 0;
   font: 700 21px/1.1 var(--font-hand, cursive);

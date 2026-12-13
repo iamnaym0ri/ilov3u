@@ -26,10 +26,10 @@ import { glanceRoutes } from "./routes/meSection.js";
 import { duoRoutes } from "./routes/duo.js";
 import { gamesLuckRoutes } from "./routes/gamesLuck.js";
 import { appBundleAdminRoutes, appBundleRoutes } from "./routes/appBundle.js";
-import { holdAdminRoutes, reportAdminRoutes, reviewInviteAdminRoutes } from "./routes/admin.js";
+import { accountAdminRoutes, holdAdminRoutes, noticeAdminRoutes, reportAdminRoutes, reviewInviteAdminRoutes, spaceAdminRoutes } from "./routes/admin.js";
 import { realtimeRoutes, spaceRoutes } from "./routes/space.js";
 import { isAccountLevel, itemRoutes, mlsRoutes } from "./routes/delivery.js";
-import { pagesPublished } from "./pages.js";
+import { pageText, pagesPublished } from "./pages.js";
 
 const app = new Hono().basePath("/api");
 
@@ -70,6 +70,16 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.get("/pages", (c) => {
   c.header("Cache-Control", "public, max-age=300");
   return c.json({ published: pagesPublished() });
+});
+// A page's text for the app (lists/100 B): readable before sign-in. Unpublished (a LEGAL_* value
+// unset in production): 503, as the website's page answers; the app keeps its last copy.
+app.get("/pages/:name{privacy|terms|support}/text", (c) => {
+  const name = c.req.param("name");
+  const published = pagesPublished();
+  if (!Object.hasOwn(published, name)) return c.json({ error: "not_found", message: "Nothing lives at this address." }, 404);
+  if (!published[name]) return c.json({ error: "unpublished", message: "This page isn’t published yet." }, 503);
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json(pageText(name));
 });
 app.route("/auth", authRoutes);
 app.route("/session", sessionRoutes);
@@ -148,6 +158,11 @@ app.route("/admin/holds", holdAdminRoutes);
 app.route("/admin/review-invites", reviewInviteAdminRoutes);
 // A report's file links and closing it (phase 6d, QC6 F7/F8; scripts/moderation/fetch.mjs, close.mjs).
 app.route("/admin/reports", reportAdminRoutes);
+// Moderation's actions (lists/100 A3-A5; lib/moderation.js; scripts/moderation/remove.mjs, act.mjs):
+// removing reported items, warning, suspending, closing a space or an account, notices to everyone.
+app.route("/admin/accounts", accountAdminRoutes);
+app.route("/admin/spaces", spaceAdminRoutes);
+app.route("/admin/notices", noticeAdminRoutes);
 // The first deploy's check of TRUST_PROXY_HOPS (docs/deploy.md): the address the server takes as the
 // caller's, and how many X-Forwarded-For entries arrived. The caller compares it with their own.
 app.get("/admin/client-address", (c) =>

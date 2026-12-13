@@ -14,6 +14,7 @@ import { env } from "../env.js";
 import { BRAND } from "../../shared/brand.js";
 import { storeChallenge, useChallenge } from "./challenges.js";
 import { AuthError } from "./tokens.js";
+import { agreedTerms } from "../lib/account.js";
 
 const { userIdentities } = schema;
 const ALGORITHMS = [-7, -257]; // ES256 (what Apple's passkeys use), RS256
@@ -87,7 +88,7 @@ export async function verifyRegistration(db, response, { userId = null } = {}) {
   if (taken) throw new AuthError(409, "passkey_exists");
   const owner = userId ?? used.subject;
   const newAccount = !userId;
-  if (newAccount) await db.insert(schema.users).values({ id: owner });
+  if (newAccount) await db.insert(schema.users).values({ id: owner, ...agreedTerms() });
   await db.insert(userIdentities).values({
     userId: owner,
     method: "passkey",

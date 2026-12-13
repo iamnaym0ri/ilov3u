@@ -751,6 +751,7 @@ export default function ChatPage() {
                 error?.code === "cancelled" ? null : say(error?.code === "denied" ? "turn on Photos for ilov3u.love in Settings to save ♡" : "that couldn’t be saved just now"),
             );
           }}
+          onReport={() => navigate(`/world/me/report?item=${encodeURIComponent(held.message.id)}`)}
           onHide={() => {
             const message = held.message;
             haptic("light");

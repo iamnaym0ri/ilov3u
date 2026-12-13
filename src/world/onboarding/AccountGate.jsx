@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
 import { birthdayOf } from "../../../shared/birthday.js";
-import { accountKey, finishStartOver, forgetCoreStart, forgetPartnerPhoto, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useSpaceLife } from "../../lib/account.js";
+import { accountKey, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
 import { api } from "../../lib/api.js";
 import { appleNameForCard, canSignInNatively, declaredAge, freshProof, isCancelled } from "../../lib/auth.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
@@ -12,16 +13,33 @@ import { haptic } from "../../lib/native.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../shared/plainLetters.js";
 import PairHome from "./PairHome.jsx";
 import SafetyCode from "./SafetyCode.jsx";
+import { isGateSettings } from "./gateScreens.js";
+import AccountNotice from "../legal/AccountNotice.jsx";
+import TermsSheet from "../legal/TermsSheet.jsx";
+import StepLinks from "./StepLinks.jsx";
+import SomeoneElsesPhone from "./SomeoneElsesPhone.jsx";
 import "./Onboarding.css";
+
+// #344 B1: settings without a space, its own chunk (it draws Us → Settings' account screens).
+const GateSettings = lazy(() => import("./GateSettings.jsx"));
+
+/**
+ * #344 B1: the steps before pairing (the age, the keys, the recovery code, the name) carry
+ * "privacy, terms & help" and "sign out" under what they ask (StepLinks.jsx).
+ */
+const StepLinksOn = createContext(false);
+const step = (node) => <StepLinksOn.Provider value>{node}</StepLinksOn.Provider>;
 
 /** One onboarding screen: the sign-in's lilac, a title, a line, and what's asked. */
 export function Screen({ title, line, children, busy = false, label }) {
+  const links = useContext(StepLinksOn);
   return (
     <div className="app-signin onboard" data-ready="true" aria-busy={busy || undefined} aria-label={label}>
       <div className="app-signin__card onboard__card">
         <h1 className="app-signin__title">{title}</h1>
         {line && <p className="app-signin__line">{line}</p>}
         {children}
+        {links && !busy && <StepLinks />}
       </div>
     </div>
   );
@@ -62,6 +80,7 @@ const SAFETY_SEEN = "safety-seen";
  */
 export default function AccountGate({ session, children }) {
   const queryClient = useQueryClient();
+  const location = useLocation();
   const account = useAccount();
   const me = session.me;
   const native = coreAvailable();
@@ -71,8 +90,13 @@ export default function AccountGate({ session, children }) {
   const ageOk = Boolean(account.data?.ageConfirmed);
   const hasKeys = account.data?.hasKeys;
 
+  // #354: a store this phone keeps for someone else is asked about first, before the age step or
+  // the core: nothing of it goes unless "erase it and carry on" (SomeoneElsesPhone.jsx).
+  const kept = useKeptForSomeoneElse(me?.id, { enabled: native });
+  const keptAnswered = !native || kept.data === false;
+
   useEffect(() => {
-    if (!ageOk || !me?.id) return undefined;
+    if (!ageOk || !me?.id || !keptAnswered) return undefined;
     let live = true;
     setCore(null);
     startCore({ userId: me.id, hasKeys: Boolean(hasKeys) })
@@ -82,7 +106,7 @@ export default function AccountGate({ session, children }) {
       live = false;
     };
     // `hasKeys` is read once per start: it turns true as soon as the keys are made.
-  }, [ageOk, me?.id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ageOk, me?.id, attempt, keptAnswered]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshAccount = () => queryClient.invalidateQueries({ queryKey: accountKey });
 
@@ -105,7 +129,23 @@ export default function AccountGate({ session, children }) {
 
   if (account.isPending) return <Waiting line="Opening…" />;
   if (account.isError) return <Problem error={account.error} retry={() => account.refetch()} />;
-  if (!ageOk) return <AgeStep onDone={refreshAccount} />;
+  if (native && kept.isPending) return <Waiting line="Opening…" />;
+  // The start's own refusal asks the same, if the store's owner wasn't known before it.
+  if (kept.data === true || core?.state === "someone_else")
+    return (
+      <>
+        <Waiting line="Opening…" />
+        <SomeoneElsesPhone
+          onErased={() => {
+            queryClient.setQueryData(keptKeyFor(me.id), false);
+            forgetCoreStart();
+            setCore(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </>
+    );
+  if (!ageOk) return step(<AgeStep onDone={refreshAccount} />);
   if (!core) return <Waiting line="Getting your keys ready…" />;
   if (core.state === "error")
     return (
@@ -118,7 +158,7 @@ export default function AccountGate({ session, children }) {
       />
     );
   if (core.state === "needs_restore")
-    return (
+    return step(
       <RestoreStep
         userId={me.id}
         signIn={account.data?.signIn}
@@ -130,18 +170,29 @@ export default function AccountGate({ session, children }) {
       />
     );
   if (native && coreStatus.data?.startOverReauth)
-    return <StartOverAgain signIn={account.data?.signIn} onDone={() => coreStatus.refetch()} />;
-  if (native && !account.data.hasRecovery) return <RecoveryStep onDone={refreshAccount} />;
-  if (native && !card) return <NameStep onDone={setCard} suggested={appleNameForCard()} canSkip />;
+    return step(<StartOverAgain signIn={account.data?.signIn} onDone={() => coreStatus.refetch()} />);
+  if (native && !account.data.hasRecovery) return step(<RecoveryStep onDone={refreshAccount} />);
+  if (native && !card) return step(<NameStep onDone={setCard} suggested={appleNameForCard()} canSkip />);
   if (!session.space)
     return (
-      <PairHome
-        card={card}
-        onPaired={async () => {
-          queryClient.setQueryData(sessionKey, sessionOnly(await api("/session")));
-          queryClient.invalidateQueries({ queryKey: spaceLifeKey });
-        }}
-      />
+      <>
+        {isGateSettings(location.pathname) ? (
+          <Suspense fallback={<Waiting line="Opening…" />}>
+            <GateSettings />
+          </Suspense>
+        ) : (
+          <PairHome
+            card={card}
+            onPaired={async () => {
+              queryClient.setQueryData(sessionKey, sessionOnly(await api("/session")));
+              queryClient.invalidateQueries({ queryKey: spaceLifeKey });
+            }}
+          />
+        )}
+        {/* #344 B1: "a message from ilov3u" and the terms' one ask reach people without a space too. */}
+        <AccountNotice where="settings" />
+        <TermsSheet />
+      </>
     );
   return (
     <SpaceReady native={native} spaceId={session.space.id}>

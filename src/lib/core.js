@@ -327,6 +327,11 @@ export function createCore(backend, { request = appApi } = {}) {
     /** Forgets this phone's opened copies of an item's files (a view-once photo once seen). */
     mediaForget: (id) => call("mediaForget", { id }),
     /**
+     * lists/100 A7: everything this phone has opened as one zip, with its photos, videos and voice
+     * notes, made natively and offered in the share sheet. Resolves `{ completed, files, missing }`.
+     */
+    exportOpened: () => call("exportOpened"),
+    /**
      * A report (ACCOUNTS.md §6): the chosen items' keys and content are sealed on the phone to the
      * moderation key (`publicKey`, base64url); resolves with the sealed bytes (base64) for POST /reports.
      */

@@ -9,14 +9,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { refreshWidgets } from "./native.js";
 import { location } from "./location.js";
-import { CHECKIN_KINDS, MOOD, STATUS, addressBody, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods, todayBody } from "../../shared/checkin.js";
+import { CHECKIN_KINDS, MOOD, STATUS, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods, todayBody } from "../../shared/checkin.js";
 import { DISTANCE, distanceBody, offForRegion } from "../../shared/distance.js";
 import { applyDistanceRegion, onRegionChange, regionState } from "./region.js";
 import { localDay } from "../../shared/time.js";
 import { phoneZone } from "../../shared/timeZone.js";
 import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/me/widgetValues.js";
 import { feelingNotes, todayState } from "./feelingNotes.js";
-import { readCard } from "./account.js";
+import { readCard, useCoreIsTheirs } from "./account.js";
 
 /** This phone's own day and zone: a check-in belongs to its author's day. */
 export const phoneDay = (now = new Date()) => localDay(now, phoneZone());
@@ -51,9 +51,11 @@ const tidy = (items) => tidyMoods(items, removeMood);
 
 /** `whose` ("mine" | "theirs") check-in as the corner shows it (the old GET /me/mood answer). */
 export function useCheckin(whose = "mine", { enabled = true } = {}) {
+  // #354: read outside the gate too (shared/DailyStyle.jsx): not on someone else's kept store.
+  const theirs = useCoreIsTheirs();
   return useQuery({
     queryKey: [...checkinKey, whose],
-    enabled: enabled && coreAvailable(),
+    enabled: enabled && coreAvailable() && theirs,
     meta: { persist: false },
     queryFn: async () => {
       const items = await read(CHECKIN_KINDS);
@@ -142,26 +144,15 @@ const tellPartner = () =>
     partnerStatus: async () => latestStatus(await read([STATUS], { sync: false }), "theirs")?.body ?? null,
   });
 
-/** Forms of address for one colour (Settings): a status change. */
-export function useSetAddress() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ mood, address }) => {
-      const status = latestStatus(await read(CHECKIN_KINDS, { sync: false }), "mine");
-      await saveOwn(STATUS, addressBody(status?.body ?? null, mood, address), status);
-      return { ok: true, mood, address };
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: checkinKey }),
-  });
-}
-
 // ---------- settings (the old person_state prefs) ----------
 
 /** This person's settings from their own `status` item (the old GET /me/prefs answer). */
 export function usePrefs({ enabled = true } = {}) {
+  // #354: read outside the gate too (DailyStyle, PlayfulWorld): not on someone else's kept store.
+  const theirs = useCoreIsTheirs();
   return useQuery({
     queryKey: prefsKey,
-    enabled: enabled && coreAvailable(),
+    enabled: enabled && coreAvailable() && theirs,
     meta: { persist: false },
     queryFn: async () => resolvePrefs(latestStatus(await read([STATUS]), "mine")?.body ?? {}),
     staleTime: 60_000,

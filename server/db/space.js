@@ -22,8 +22,9 @@ const isTable = (value) => is(value, PgTable);
 // Tables whose rows belong to one space. `space_members` (who is in which space) and `reports`
 // (which outlive a space) carry a space id but aren’t a space’s data, nor `invites` (the space an
 // accepted invite made), nor a legal hold and its copies (phase 6b, lib/holds.js: moderation's, and
-// they outlive the space).
-const NOT_SPACE_DATA = new Set(["space_members", "reports", "invites", "legal_holds", "held_items"]);
+// they outlive the space), nor moderation's log of what it did (lists/100, lib/moderation.js: it
+// outlives the space too, and holds ids only).
+const NOT_SPACE_DATA = new Set(["space_members", "reports", "invites", "legal_holds", "held_items", "moderation_actions"]);
 export const SPACE_TABLES = new Set(
   Object.values(schema)
     .filter((table) => isTable(table) && "spaceId" in getTableColumns(table) && !NOT_SPACE_DATA.has(getTableName(table)))

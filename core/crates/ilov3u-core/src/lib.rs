@@ -65,6 +65,10 @@ pub type Result<T> = std::result::Result<T, CoreError>;
 pub const INVITE_LINK_BASE: &str = "https://ilov3u.love/pair#";
 /// Ciphertexts up to this size ride inline in the key message (and so in the push).
 pub const INLINE_MAX: usize = 3072;
+/// lists/100 A1 (the legal audit's gap 8): no item's plaintext is shorter than this, so a small
+/// item's size (which feeling, which battery level, which signal or comfort, where) says nothing:
+/// Padmé then rounds every one of them to the same 544 bytes. Longer items keep Padmé's rounding.
+pub const PLAIN_FLOOR: usize = 512;
 /// The most items one fetch asks for, and the most key backups one request stores (phase 5b): a
 /// week offline (2,000 items) catches up in a few dozen requests, well inside the server's 300 a
 /// minute per device.
@@ -901,7 +905,40 @@ fn finish_restore(p: &Provider, partner_key: &Bytes) -> Result<()> {
     note(p, false, "you restored your partner's space on their new phone".into())
 }
 
+/// lists/100 A2 (the legal audit's gap 2): an item that just went (deleted by its author, by the
+/// partner, by the server, seen once, or hidden here) and the stored files it named, for the app:
+/// it removes their opened copies (MediaScheme) and the item's delivered notifications. Kept in the
+/// store until the app takes them, since an extension may drop an item while the app isn't running.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct GoneItem {
+    pub id: String,
+    pub objects: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+struct Gone {
+    items: Vec<GoneItem>,
+}
+
+/// The most gone items kept for the app (the oldest go first: their copies are long out by then).
+const GONE_MAX: usize = 2_000;
+
+fn note_gone(p: &Provider, record: &ItemRecord) -> Result<()> {
+    // Never opened here: no copy and no notification of it (a catch-up's old deletions skip this).
+    if record.body.is_none() && record.media.is_none() {
+        return Ok(());
+    }
+    let media = record.media.as_deref().and_then(|m| serde_json::from_str::<Value>(m).ok());
+    let mut gone: Gone = load_or(p, "gone")?;
+    gone.items.retain(|g| g.id != record.id);
+    gone.items.push(GoneItem { id: record.id.clone(), objects: items::media_objects(&media) });
+    let over = gone.items.len().saturating_sub(GONE_MAX);
+    gone.items.drain(..over);
+    save(p, "gone", &gone)
+}
+
 fn tombstone(p: &Provider, record: &mut ItemRecord, state: ItemState) -> Result<()> {
+    note_gone(p, record)?;
     record.key = None;
     record.body = None;
     record.media = None;
@@ -2413,10 +2450,25 @@ fn seal_new_version(
         author_account: me.account_id.clone(),
         author_device: me.device_id.clone().ok_or(CoreError::NotReady("this device isn't certified"))?,
     };
-    // `at`: the item's send time on the author's clock (phase 5c), the same in every version, so
-    // the stats count it on the day it was sent wherever and whenever it's opened.
-    let plain = Zeroizing::new(serde_json::to_vec(&json!({ "kind": kind, "body": body, "media": media, "at": at }))?);
+    let plain = item_plaintext(kind, body, media, at)?;
     Ok((key, seal_item(&key, &ctx, &plain)?))
+}
+
+/// An item version's plaintext: `{ kind, body, media, at }`. `at` is the item's send time on the
+/// author's clock (phase 5c), the same in every version, so the stats count it on the day it was
+/// sent wherever and whenever it's opened. Under PLAIN_FLOOR it also carries `pad`, a run of
+/// zeros up to the floor (or just past it), which nothing reads: open_record takes only the named
+/// fields, as it has since build 1, so older builds open these items unchanged.
+fn item_plaintext(kind: &str, body: &Value, media: &Option<Value>, at: i64) -> Result<Zeroizing<Vec<u8>>> {
+    let mut value = json!({ "kind": kind, "body": body, "media": media, "at": at });
+    let plain = Zeroizing::new(serde_json::to_vec(&value)?);
+    if plain.len() >= PLAIN_FLOOR {
+        return Ok(plain);
+    }
+    // `,"pad":""` is 9 bytes; the zeros make up the rest. 504 to 511 bytes end at 513 to 520,
+    // which Padmé rounds to 544 all the same.
+    value["pad"] = Value::String("0".repeat(PLAIN_FLOOR.saturating_sub(plain.len() + 9)));
+    Ok(Zeroizing::new(serde_json::to_vec(&value)?))
 }
 
 fn queue_put(p: &Provider, id: &str, version: u32, ct: &[u8], cm: &[u8; 32], visible_at: Option<i64>, view_once: bool, media: &Option<Value>) -> Result<()> {
@@ -3343,6 +3395,18 @@ impl Engine {
         })
     }
 
+    /// lists/100 A2: the items gone since the app last asked, with their files (see [`GoneItem`]);
+    /// taking them empties the list.
+    pub fn take_gone(&mut self) -> Result<Vec<GoneItem>> {
+        tx(&self.provider, |p| {
+            let gone: Gone = load_or(p, "gone")?;
+            if !gone.items.is_empty() {
+                save(p, "gone", &Gone::default())?;
+            }
+            Ok(gone.items)
+        })
+    }
+
     /// `{ mine, theirs, km, mineAt, theirsAt }` (crate::location::distance): km once both have
     /// distance on and each has a location from the last 24 hours.
     pub fn distance(&self) -> Result<String> {
@@ -4023,5 +4087,120 @@ mod index_tests {
         .unwrap();
         drop(p);
         let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// lists/100 A1 (gap 8): small items are all one size on the server.
+#[cfg(test)]
+mod floor_tests {
+    use super::*;
+    use crate::feelings::{COMFORTS, FEELINGS};
+    use ilov3u_crypto::pad::padded_len;
+
+    /// The size the server stores for a body of this kind (paddedSize: the padded plaintext).
+    fn stored(kind: &str, body: &Value) -> usize {
+        padded_len(item_plaintext(kind, body, &None, 1_765_000_000_000).unwrap().len())
+    }
+
+    /// Time zones of every length the phones send, the audit's included (zones are up to 32 long).
+    const ZONES: &[&str] = &["UTC", "Asia/Tokyo", "Europe/Paris", "Asia/Dubai", "Africa/Nairobi", "Europe/Amsterdam", "America/Denver", "Pacific/Auckland", "America/Sao_Paulo", "Australia/Melbourne", "America/Argentina/Buenos_Aires", "America/Argentina/ComodRivadavia"];
+
+    #[test]
+    fn every_feeling_battery_and_zone_is_one_size() {
+        let moods = ["rose", "iris", "night", "cloud"];
+        let mut sizes = HashSet::new();
+        let mut count = 0;
+        for zone in ZONES {
+            for mood in moods {
+                for feeling in FEELINGS.iter().map(|f| Value::from(f.key)).chain([Value::Null]) {
+                    for battery in (0..=8).map(Value::from).chain([Value::Null]) {
+                        // The day's check-in (shared/checkin.js todayBody), the largest energy and setAt.
+                        let body = json!({ "day": "2026-12-13", "zone": zone, "mood": mood, "energy": 4, "feeling": feeling, "battery": battery, "setAt": 1_765_000_000 });
+                        items::check_mood(&body).unwrap();
+                        sizes.insert(stored(items::MOOD, &body));
+                        count += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(count, ZONES.len() * 4 * 17 * 10);
+        assert_eq!(sizes.into_iter().collect::<Vec<_>>(), vec![544], "every check-in is stored at 544 bytes");
+    }
+
+    #[test]
+    fn every_feeling_note_signal_comfort_and_reaction_is_the_same_size() {
+        let mut bodies: Vec<(&str, Value)> = Vec::new();
+        for f in FEELINGS {
+            bodies.push((items::FEELING_NOTE, json!({ "feeling": f.key, "battery": 8, "changed": "feeling", "setAt": 1_765_000_000 })));
+        }
+        for b in 0..=8 {
+            bodies.push((items::FEELING_NOTE, json!({ "feeling": "missing_you", "battery": b, "changed": "battery", "setAt": 1_765_000_000 })));
+        }
+        // From a widget or a notification (Core.swift sendSignal), and from the chat (src/lib/chatItems.js
+        // itemOfMessage: its clientId, and the item it answers).
+        let id = "0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70";
+        for s in crate::signals::SIGNALS {
+            bodies.push((items::SIGNAL, json!({ "signal": s.key })));
+            bodies.push((items::SIGNAL, json!({ "signal": s.key, "clientId": id })));
+            for t in crate::signals::SIGNALS {
+                bodies.push((items::SIGNAL, json!({ "signal": s.key, "answers": t.key })));
+                bodies.push((items::SIGNAL, json!({ "signal": s.key, "answers": t.key, "answering": id, "clientId": id })));
+            }
+        }
+        for c in COMFORTS {
+            bodies.push((items::SIGNAL, json!({ "signal": "thinking", "comfort": c.key })));
+        }
+        // A heart or one emoji on an item (the reaction's parent is an item id).
+        for reaction in ["heart", "🥹", "♥"] {
+            bodies.push((items::REACTION, json!({ "parent": "0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70", "reaction": reaction })));
+        }
+        bodies.push((items::DISTANCE, json!({ "on": true, "setAt": 1_765_000_000_000_i64 })));
+        bodies.push((items::DISTANCE, json!({ "on": false, "setAt": 1_765_000_000_000_i64 })));
+        let sizes: HashSet<usize> = bodies.iter().map(|(kind, body)| stored(kind, body)).collect();
+        assert_eq!(sizes.into_iter().collect::<Vec<_>>(), vec![544], "{} small items, one size", bodies.len());
+    }
+
+    #[test]
+    fn a_location_is_one_size_anywhere() {
+        let places = [(0.0, 0.0), (1.3, 103.8), (-33.87, 151.21), (40.71, -74.01), (34.05, -118.24), (-54.8019, -68.303), (89.9999, -179.9999), (51.5, -0.12)];
+        let sizes: HashSet<usize> = places
+            .iter()
+            .map(|(lat, lon)| stored(items::LOCATION, &location::clean_body(&json!({ "lat": lat, "lon": lon }), 1_765_000_000_000).unwrap()))
+            .collect();
+        assert_eq!(sizes.into_iter().collect::<Vec<_>>(), vec![544]);
+    }
+
+    #[test]
+    fn the_filler_reaches_the_floor_and_old_readers_ignore_it() {
+        for len in 0..600 {
+            let body = json!({ "text": "x".repeat(len) });
+            let plain = item_plaintext(items::CHAT, &body, &None, 1_765_000_000_000).unwrap();
+            let base = serde_json::to_vec(&json!({ "kind": items::CHAT, "body": body, "media": None::<Value>, "at": 1_765_000_000_000_i64 })).unwrap().len();
+            if base >= PLAIN_FLOOR {
+                assert_eq!(plain.len(), base, "a long item is left as it was");
+            } else {
+                assert!((PLAIN_FLOOR..=PLAIN_FLOOR + 8).contains(&plain.len()), "{base} -> {}", plain.len());
+                assert_eq!(padded_len(plain.len()), 544);
+            }
+            // What open_record reads (the named fields) is what was sealed; `pad` is left alone.
+            let value: Value = serde_json::from_slice(&plain).unwrap();
+            assert_eq!(str_field(&value, "kind").as_deref(), Some(items::CHAT));
+            assert_eq!(value.get("body"), Some(&body));
+            assert!(value.get("media").is_some_and(Value::is_null));
+            assert_eq!(value.get("at").and_then(Value::as_i64), Some(1_765_000_000_000));
+        }
+    }
+
+    #[test]
+    fn a_sealed_small_item_opens_through_the_crypto_with_its_fields() {
+        let key = [7u8; 32];
+        let ctx = ItemContext { space_id: "s".into(), item_id: "i".into(), version: 1, author_account: "a".into(), author_device: "d".into() };
+        let body = json!({ "signal": "hug" });
+        let plain = item_plaintext(items::SIGNAL, &body, &None, 5).unwrap();
+        let sealed = seal_item(&key, &ctx, &plain).unwrap();
+        assert_eq!(sealed.ciphertext.len(), 544 + 16, "the padded plaintext and the tag");
+        let opened = open_item(&key, &ctx, &sealed.ciphertext, &sealed.commitment).unwrap();
+        let value: Value = serde_json::from_slice(&opened).unwrap();
+        assert_eq!(value.get("body"), Some(&body));
     }
 }

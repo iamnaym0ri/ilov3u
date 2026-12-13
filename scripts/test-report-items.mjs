@@ -39,5 +39,19 @@ test("The report screen lists what's sent: the reporter first, then who, why, th
   // One deliberate tap: the send row does nothing until a reason is picked, and nothing sends by itself.
   assert.match(report, /onClick=\{busy \|\| !reason \|\| !coreAvailable\(\) \? undefined : send\}/);
   assert.equal((report.match(/(?<!function )\bsend\(\)/g) ?? []).length, 0, "send() is only ever the row's tap");
-  assert.match(report, /useState\(\(\) => new Set\(\)\)/, "nothing pre-picked");
+  // lists/100 A6: nothing pre-picked, unless the report came from a message's own menu (?item=).
+  assert.match(report, /const from = params\.get\("item"\);\s*const \[picked, setPicked\] = useState\(\(\) => new Set\(from \? \[from\] : \[\]\)\);/);
+  const menu = await readFile(new URL("../src/world/chat/HoldMenu.jsx", import.meta.url), "utf8");
+  assert.match(menu, /\{!mine && onReport && !message\.pending && message\.kind !== "deleted" && \(/, "only the partner's messages");
+  const chat = await readFile(new URL("../src/world/chat/ChatPage.jsx", import.meta.url), "utf8");
+  assert.match(chat, /onReport=\{\(\) => navigate\(`\/world\/me\/report\?item=\$\{encodeURIComponent\(held\.message\.id\)\}`\)\}/);
+});
+
+test("The report's picks wear the theme's colour, not the system blue, and their dates are short (lists/100 D run)", async () => {
+  const css = await readFile(new URL("../src/world/me/MeSection.css", import.meta.url), "utf8");
+  const rule = css.match(/\.me-row__switch-label > input\[type="checkbox"\],\s*\.me-row__switch-label > input\[type="radio"\] \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /accent-color: var\(--lead\);/);
+  const screens = await readFile(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
+  assert.match(screens, /toLocaleString\(undefined, \{ day: "numeric", month: "short", hour: "numeric", minute: "2-digit" \}\)/);
+  assert.doesNotMatch(screens, /createdAt \* 1000\)\.toLocaleString\(\)/);
 });

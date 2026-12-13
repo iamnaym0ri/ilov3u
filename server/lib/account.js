@@ -1,30 +1,87 @@
 // A person's account (ACCOUNTS.md sections 1, 5, 7 and 8): finding it by Apple's `sub`, its
 // settings (time zone and quiet hours), the age question, deletion and the export.
 
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { membershipOf } from "../db/members.js";
-import { revokeAllDevices } from "../auth/tokens.js";
-import { appleRevokeConfigured, revokeWithCode } from "../auth/apple.js";
+import { AuthError, revokeAllDevices } from "../auth/tokens.js";
+import { appleRevokeConfigured, revokeWithCode, subHash } from "../auth/apple.js";
+import { env } from "../env.js";
 import { leaveSpace } from "./spaceLife.js";
 import { forgetUploadsOf } from "./mediaObjects.js";
 import { heldUserIds } from "./holds.js";
+import { signupClosedError } from "../auth/signupGate.js";
+import { pagesPublished, termsVersion } from "../pages.js";
 
-const { users, userIdentities } = schema;
+const { closedAppleAccounts, users, userIdentities } = schema;
 
 export const ADULT_AGE = 18;
 
+/**
+ * What a new account records about the terms (lists/100 A6, the legal audit's gap 6): which
+ * version it agreed to by signing up (server/pages.js termsVersion) and when. The sign-in screen's
+ * line says that continuing agrees to them (LEGAL-IN-APP.md section 4), but only once the pages are
+ * published: before that it says this is a test version and names no terms (lists/110 fix 2), so
+ * nothing is recorded and the account counts as not having agreed yet (lists/109 rule 2).
+ */
+export const agreedTerms = (now = new Date()) => (pagesPublished().terms ? { termsVersion: termsVersion(), termsAcceptedAt: now } : {});
+
+/**
+ * The date part of a terms version ("<effective date> <fingerprint>", server/pages.js termsVersion).
+ * Only a new date asks again (lists/111 fix 1): the fingerprint changes with a typo or a new phone
+ * number too, which shouldn't interrupt every couple. Both stay stored.
+ */
+export const termsDateOf = (version) => (typeof version === "string" ? version.replace(/ [0-9a-f]{16}$/, "").trim() : "");
+
+/**
+ * The terms an account still has to agree to (lists/109 rule 2, lists/111 fix 1): accounts with no
+ * version (the testers', from before it was stored, and any made while the pages were unpublished)
+ * are asked once the pages are published, with a sheet in the app, and so is an account whose
+ * version carries an older effective date. Until then: nothing, and nothing blocked.
+ * Returns `{ version }` or null.
+ */
+export function termsToAgree(user) {
+  if (!pagesPublished().terms) return null;
+  const now = termsVersion();
+  if (user.termsVersion && termsDateOf(user.termsVersion) === termsDateOf(now)) return null;
+  return { version: now };
+}
+
+/**
+ * The person agreed to the terms in the app's sheet (POST /api/account/terms): the version they
+ * read and the time, stored once per effective date. `version` must be the one published now (a
+ * text that changed while the sheet was open is asked again). Returns { ok } or { error }.
+ */
+export async function agreeToTerms(db, userId, version, now = new Date()) {
+  if (!pagesPublished().terms) return { error: "unpublished" };
+  if (version !== termsVersion()) return { error: "stale_version" };
+  const [user] = await db.select({ termsVersion: users.termsVersion }).from(users).where(eq(users.id, userId));
+  if (!user) return { error: "no_account" };
+  // Already agreed to the text of this date: the first agreement stands.
+  if (!termsToAgree(user)) return { ok: true };
+  await db.update(users).set({ termsVersion: version, termsAcceptedAt: now, updatedAt: now }).where(eq(users.id, userId));
+  return { ok: true };
+}
+
 // ---------- Apple ----------
 
-/** The account an Apple `sub` signs in to, made on first sign-in. */
-export async function findOrCreateAppleUser(db, sub) {
+/**
+ * The account an Apple `sub` signs in to, made on first sign-in. An existing account is found in
+ * whatever state it's in (#344 B2, findings 2 and 6): the sign-in (routes/auth.js signedIn) decides,
+ * so a suspended person reads the suspension's words, not "this account was closed". An Apple account
+ * whose ilov3u account moderation closed can't make a new one (#344 B3): refused with our words.
+ */
+export async function findOrCreateAppleUser(db, sub, { mayCreate = true } = {}) {
   const existing = await userForAppleSub(db, sub);
   if (existing) {
     await db.update(userIdentities).set({ lastUsedAt: new Date() }).where(eq(userIdentities.appleSub, sub));
     return { userId: existing, newAccount: false };
   }
+  if (await closedByUs(db, sub)) throw closedByUsError();
+  // The sign-up gate (auth/signupGate.js): refused before anything is written.
+  if (!mayCreate) throw signupClosedError();
   return db.transaction(async (tx) => {
-    const [user] = await tx.insert(users).values({}).returning({ id: users.id });
+    const [user] = await tx.insert(users).values(agreedTerms()).returning({ id: users.id });
     const made = await tx.insert(userIdentities).values({ userId: user.id, method: "apple", appleSub: sub, lastUsedAt: new Date() }).onConflictDoNothing().returning({ id: userIdentities.id });
     // Two first sign-ins at once: the other one won; use its account.
     if (!made.length) throw Object.assign(new Error("retry"), { retry: true });
@@ -35,14 +92,51 @@ export async function findOrCreateAppleUser(db, sub) {
   });
 }
 
-/** The live account an Apple `sub` belongs to, or null. */
+/**
+ * The account an Apple `sub` belongs to, whatever its state (active, suspended or still being
+ * deleted), or null. Its identity goes at the deletion's "identities" step, so a deleted account
+ * isn't found.
+ */
 export async function userForAppleSub(db, sub) {
   const [row] = await db
     .select({ userId: userIdentities.userId })
     .from(userIdentities)
     .innerJoin(users, eq(users.id, userIdentities.userId))
-    .where(and(eq(userIdentities.appleSub, sub), eq(users.status, "active")));
+    .where(eq(userIdentities.appleSub, sub));
   return row?.userId ?? null;
+}
+
+// ---------- Accounts moderation closed (#344 B3) ----------
+
+/**
+ * What someone reads when their Apple account tries to start again after we closed theirs: our
+ * words and how to appeal. The address is in the help page and, once set, written in here too.
+ */
+export const CLOSED_BY_US_WORDS =
+  "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one. if you think we got it wrong, write to us and we’ll look again: the address is on our help page.";
+
+export function closedByUsWords(config = env) {
+  const email = config.legal?.contactEmail?.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return CLOSED_BY_US_WORDS;
+  return CLOSED_BY_US_WORDS.replace("the address is on our help page.", `${email}.`);
+}
+
+export const closedByUsError = () => new AuthError(403, "account_closed_by_us", { message: closedByUsWords() });
+
+/** Whether moderation closed an account this Apple `sub` signed in with. */
+export async function closedByUs(db, sub) {
+  const [row] = await db.select({ at: closedAppleAccounts.closedAt }).from(closedAppleAccounts).where(eq(closedAppleAccounts.subHash, subHash(sub)));
+  return Boolean(row);
+}
+
+/**
+ * Remembers a closed account's Apple sign-ins (lib/moderation.js closeAccount), before its
+ * identities go. Only for accounts moderation closes, never for a person's own deletion.
+ */
+export async function rememberClosedByUs(db, userId, now = new Date()) {
+  const hashes = (await appleSubsOf(db, userId)).map(subHash);
+  if (hashes.length) await db.insert(closedAppleAccounts).values(hashes.map((h) => ({ subHash: h, closedAt: now }))).onConflictDoNothing();
+  return hashes.length;
 }
 
 /** A person's Apple `sub`s (usually one). */
@@ -85,6 +179,10 @@ export async function accountView(db, userId) {
     lockedNotifications: Boolean(user.lockedNotifications),
     appLock: Boolean(user.appLock),
     signIn: { apple: identities.some((i) => i.method === "apple"), passkeys: identities.filter((i) => i.method === "passkey").length },
+    // The terms this account agreed to, and when (lists/100 A6): null when it hasn't yet.
+    terms: user.termsVersion ? { version: user.termsVersion, acceptedAt: user.termsAcceptedAt?.toISOString() ?? null } : null,
+    // The version to ask about (lists/109 rule 2), once the pages are published; null otherwise.
+    termsToAgree: termsToAgree(user),
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -179,8 +277,9 @@ const step = async (db, userId, name, task) => {
 export async function deleteAccount(db, userId, { appleCode = null, appleRevoked = null, reason = "requested", now = new Date() } = {}) {
   const [user] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId));
   if (!user) return { done: true };
-  // Read before the account stops counting as active.
-  const member = await membershipOf(db, userId);
+  // Read before the account stops counting as active. A suspended account's space closes too (a
+  // moderation close, or Apple's "account deleted" for a suspended person: finding 6).
+  const member = await membershipOf(db, userId, { suspendedToo: true });
   await db.insert(schema.deletionRequests).values({ userId, runAfter: now, steps: { reason } }).onConflictDoNothing();
   await db.update(users).set({ status: "deleting", updatedAt: now }).where(eq(users.id, userId));
 
@@ -246,6 +345,57 @@ async function finishDeletion(db, userId, now = new Date()) {
 
 const stepsOf = async (db, userId) => (await db.select({ steps: schema.deletionRequests.steps }).from(schema.deletionRequests).where(eq(schema.deletionRequests.userId, userId)))[0]?.steps;
 
+/** How long a removed device's row stays, and the note that an account was deleted (lists/100 A9). */
+export const REMOVED_DEVICE_KEEP_DAYS = 90;
+export const DELETION_NOTE_KEEP_DAYS = 365;
+
+/**
+ * The daily job (lists/100 A9, the legal audit's gap 13, the coordinator's call): a device signed
+ * out or removed 90 days ago goes (with what cascades from it: its ended sessions, extension keys,
+ * key packages, inbox and location, all long unused), and a finished deletion's note a year after
+ * it finished. Blocks stay.
+ *
+ * A removed device's row goes only once it can't be in a group any more (lists/110 fix 1): the
+ * server saw the commit that took it out (`away_at`, lib/delivery.js acceptCommit), or it never had
+ * a certificate, or its person is in no space with a group that it could have joined before it was
+ * removed. The next commit that names it needs its row (acceptCommit checks a removed device is a
+ * signed-out one of someone in the space): without it the couple's phones could never take it out.
+ * One still in a group keeps its row, with what says which phone it was erased (its push addresses
+ * went when it was signed out; its name, app and system versions and last error go now), and is
+ * looked at again the next day. Returns `{ devices, kept, deletionNotes }` (counts).
+ */
+export async function pruneRecords(db, now = new Date()) {
+  const daysAgo = (n) => new Date(now.getTime() - n * 86_400_000);
+  const { devices, spaceMembers, spaces } = schema;
+  const due = await db
+    .select({ id: devices.id, userId: devices.userId, revokedAt: devices.revokedAt, outAt: devices.awayAt, certified: devices.mlsCertificate, label: devices.label })
+    .from(devices)
+    .where(and(isNotNull(devices.revokedAt), lt(devices.revokedAt, daysAgo(REMOVED_DEVICE_KEEP_DAYS))));
+  const people = [...new Set(due.map((d) => d.userId))];
+  const memberships = people.length
+    ? await db
+        .select({ userId: spaceMembers.userId, joinedAt: spaceMembers.joinedAt })
+        .from(spaceMembers)
+        .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
+        .where(and(inArray(spaceMembers.userId, people), isNull(spaceMembers.leftAt), isNotNull(spaces.mlsGroupId)))
+    : [];
+  const mayBeInGroup = (d) => Boolean(d.certified) && !d.outAt && memberships.some((m) => m.userId === d.userId && m.joinedAt <= d.revokedAt);
+  const goes = due.filter((d) => !mayBeInGroup(d)).map((d) => d.id);
+  const stays = due.filter(mayBeInGroup).map((d) => d.id);
+  const gone = goes.length ? await db.delete(devices).where(and(inArray(devices.id, goes), isNotNull(devices.revokedAt))).returning({ id: devices.id }) : [];
+  if (stays.length) {
+    await db
+      .update(devices)
+      .set({ label: "", appVersion: null, osVersion: null, lastError: null, pushToken: null, widgetPushToken: null, pushEnv: null, widgetPushEnv: null })
+      .where(and(inArray(devices.id, stays), isNotNull(devices.revokedAt)));
+  }
+  const notes = await db
+    .delete(schema.deletionRequests)
+    .where(and(isNotNull(schema.deletionRequests.doneAt), lt(schema.deletionRequests.doneAt, daysAgo(DELETION_NOTE_KEEP_DAYS))))
+    .returning({ userId: schema.deletionRequests.userId });
+  return { devices: gone.length, kept: stays.length, deletionNotes: notes.length };
+}
+
 /** The daily job: deletions whose last step is due (their closed space is gone). */
 export async function finishDueDeletions(db, now = new Date()) {
   const due = await db
@@ -283,7 +433,7 @@ export async function exportAccount(db, userId) {
   ]);
   return {
     exportedAt: new Date().toISOString(),
-    account: { id: user.id, status: user.status, tz: user.tz, quietHours: user.quietStart ? { start: user.quietStart, end: user.quietEnd } : null, accountKey: user.accountKey, ageConfirmedAt: iso(user.ageConfirmedAt), createdAt: iso(user.createdAt) },
+    account: { id: user.id, status: user.status, tz: user.tz, quietHours: user.quietStart ? { start: user.quietStart, end: user.quietEnd } : null, accountKey: user.accountKey, ageConfirmedAt: iso(user.ageConfirmedAt), termsVersion: user.termsVersion ?? null, termsAcceptedAt: iso(user.termsAcceptedAt), createdAt: iso(user.createdAt) },
     signIn: identities.map((i) => ({ method: i.method, ...(i.method === "passkey" ? { credentialId: i.credentialId } : {}), createdAt: iso(i.createdAt), lastUsedAt: iso(i.lastUsedAt) })),
     devices: devices.map((d) => ({ id: d.id, platform: d.platform, label: d.label, appVersion: d.appVersion, osVersion: d.osVersion, createdAt: iso(d.createdAt), lastSeenAt: iso(d.lastSeenAt), revokedAt: iso(d.revokedAt), push: Boolean(d.pushToken) })),
     spaces: memberships.map((m) => ({ spaceId: m.spaceId, seat: m.seat, joinedAt: iso(m.joinedAt), leftAt: iso(m.leftAt) })),

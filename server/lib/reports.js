@@ -24,6 +24,8 @@ const SEALED_MIN = 1 + 32 + 12 + 16;
 export const SEALED_MAX = 12 * 1024 * 1024;
 /** The most files one report names, and the most report uploads one person may start in a day. */
 export const REPORT_FILES_MAX = 20;
+/** The most items one report can name (routes/safety.js; the app's src/lib/reportItems.js REPORT_ITEMS_MAX). */
+export const REPORT_ITEMS_MAX = 50;
 export const REPORT_UPLOADS_PER_DAY = 60;
 /** A report upload no report names within this long is swept. */
 export const REPORT_UPLOAD_HOURS = 24;

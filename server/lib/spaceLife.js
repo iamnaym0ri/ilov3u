@@ -108,7 +108,7 @@ export async function leaveSpace(db, me, { block: alsoBlock = false, now = new D
   const deleteAfter = new Date(now.getTime() + GRACE_DAYS * 86_400_000);
   const closed = await db
     .update(spaces)
-    .set({ status: "closing", closedAt: now, deleteAfter, closedBy: me.userId, reopenRequestedAt: null })
+    .set({ status: "closing", closedAt: now, deleteAfter, closedBy: me.userId, closedReason: "left", reopenRequestedAt: null })
     .where(and(eq(spaces.id, me.spaceId), eq(spaces.status, "active")))
     .returning({ id: spaces.id });
   if (!closed.length) fail(409, "not_in_space");
@@ -116,6 +116,24 @@ export async function leaveSpace(db, me, { block: alsoBlock = false, now = new D
   if (alsoBlock && me.partnerId) await block(db, me.userId, me.partnerId);
   await publish(me.spaceId, "space", { status: "closing", deleteAfter: deleteAfter.toISOString() }).catch(() => {});
   return { status: "closing", deleteAfter: deleteAfter.toISOString(), blocked: Boolean(alsoBlock && me.partnerId) };
+}
+
+/**
+ * Moderation closes a space (lists/100 A4, the legal audit's gap 3; lib/moderation.js): as if both
+ * had left, so its 7 read-only days start for both, and with nobody as the one who left, nobody can
+ * ask to reopen it. Returns `{ status, deleteAfter }`, or null when it wasn't active.
+ */
+export async function closeSpaceForModeration(db, spaceId, now = new Date()) {
+  const deleteAfter = new Date(now.getTime() + GRACE_DAYS * 86_400_000);
+  const closed = await db
+    .update(spaces)
+    .set({ status: "closing", closedAt: now, deleteAfter, closedBy: null, closedReason: "moderation", reopenRequestedAt: null })
+    .where(and(eq(spaces.id, spaceId), eq(spaces.status, "active")))
+    .returning({ id: spaces.id });
+  if (!closed.length) return null;
+  await db.update(spaceMembers).set({ leftAt: now }).where(and(eq(spaceMembers.spaceId, spaceId), isNull(spaceMembers.leftAt)));
+  await publish(spaceId, "space", { status: "closing", deleteAfter: deleteAfter.toISOString(), closedByUs: true }).catch(() => {});
+  return { status: "closing", deleteAfter: deleteAfter.toISOString() };
 }
 
 async function closingSpace(db, me, now) {
@@ -145,7 +163,7 @@ export async function acceptReopen(db, me, now = new Date()) {
   await db.transaction(async (tx) => {
     await tx
       .update(spaces)
-      .set({ status: "active", closedAt: null, deleteAfter: null, closedBy: null, reopenRequestedAt: null, mlsGroupId: null, epoch: 0, groupInfo: null })
+      .set({ status: "active", closedAt: null, deleteAfter: null, closedBy: null, closedReason: null, reopenRequestedAt: null, mlsGroupId: null, epoch: 0, groupInfo: null })
       .where(eq(spaces.id, space.id));
     await tx.update(spaceMembers).set({ leftAt: null }).where(eq(spaceMembers.spaceId, space.id));
     // The old group is gone on every device: a fresh one starts at epoch 0.
@@ -212,6 +230,8 @@ export async function spaceView(db, me, now = new Date()) {
           closedAt: space.closedAt?.toISOString() ?? null,
           deleteAfter: space.deleteAfter?.toISOString() ?? null,
           leftByMe: space.closedBy === me.userId,
+          // ilov3u closed it after a report (lib/moderation.js closeSpace): neither of them left.
+          closedByUs: space.closedReason === "moderation",
           reopenRequested: Boolean(space.reopenRequestedAt),
           canReopen: space.closedBy === me.userId && space.deleteAfter > now,
         }

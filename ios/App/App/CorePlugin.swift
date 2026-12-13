@@ -1,4 +1,5 @@
 import Capacitor
+import UserNotifications
 import Foundation
 import Ilov3uKit
 import SensitiveContentAnalysis
@@ -29,7 +30,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "mediaStage", "mediaAppend", "mediaDiscard", "sendMedia", "mediaForget", "mediaUpload", "mediaUploadDiscard",
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
-        "mediaSensitivity",
+        "mediaSensitivity", "exportOpened",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -37,6 +38,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         CorePlugin.current = self
+        // lists/111 fix 3: a saved copy whose share sheet never closed (the app was closed first).
+        exportQueue.async { CorePlugin.forgetExports() }
     }
 
     private let queue = DispatchQueue(label: "love.ilov3u.core", qos: .userInitiated)
@@ -58,10 +61,26 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
                 // Written only when it changes: uploads read it off this queue (phase 5a).
                 if host.token != token { host.token = token }
                 call.resolve(try work(host))
+                CorePlugin.forgetGone(host)
             } catch {
                 let (code, message) = CorePlugin.describe(error)
                 call.reject(message, code)
             }
+        }
+    }
+
+    /// lists/100 A2 (the legal audit's gap 2): what the core let go of (deleted by either of them or
+    /// by the server, seen once, hidden here) goes from this phone too, after every call: the opened
+    /// copies of its files (MediaScheme) and its delivered notifications (a photo's has a thumbnail).
+    /// The extension may drop an item while the app sleeps; the core keeps the list until this runs.
+    static func forgetGone(_ host: CoreHost) {
+        guard let gone = try? host.core.takeGone(), !gone.isEmpty else { return }
+        for item in gone { item.objects.forEach(MediaScheme.forget) }
+        let ids = Set(gone.map(\.id))
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let shown = delivered.filter { ($0.request.content.userInfo["itemId"] as? String).map(ids.contains) ?? false }.map(\.request.identifier)
+            if !shown.isEmpty { center.removeDeliveredNotifications(withIdentifiers: shown) }
         }
     }
 
@@ -190,6 +209,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             deviceId = nil
             CoreHost.eraseStore(config: .app(apiBase: apiBase), accountId: accountId)
             MediaScheme.forgetAll()
+            CorePlugin.forgetExports()
             // The partner's picture copy, its ids and what iOS was given (N1).
             PartnerAvatarStore.shared?.forget()
             call.resolve()
@@ -691,6 +711,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         run(call) { host in
             try host.signOut()
             PartnerAvatarStore.shared?.forget()
+            CorePlugin.forgetExports()
             return [:]
         }
     }
@@ -813,6 +834,123 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     // Uploads (phase 5a) run on their own queue, never the core's: a long video going up no longer
     // holds back the chat, the cards or a sync. Only the item's send itself takes the core's queue.
     private let uploadQueue = DispatchQueue(label: "love.ilov3u.media.upload", qos: .userInitiated, attributes: .concurrent)
+
+    // MARK: lists/100 A7: what's on this phone, with its photos, videos and voice notes
+
+    private let exportQueue = DispatchQueue(label: "love.ilov3u.export", qos: .userInitiated)
+
+    /// "save what's on this phone" (ACCOUNTS.md section 7; the legal audit's gap 7): one JSON file
+    /// per item this phone has opened, as before, and now every photo, video and voice note in
+    /// them, read through MediaScheme (downloaded if it isn't here yet, so it works through the 7
+    /// days after a break-up while the server still has them). View-once items stay out. The zip
+    /// is made here, not in the page's memory, then offered in the share sheet; its folder goes
+    /// when the sheet closes. Resolves { completed, files, missing }.
+    @objc func exportOpened(_ call: CAPPluginCall) {
+        exportQueue.async { [self] in
+            let fm = FileManager.default
+            let root = fm.temporaryDirectory.appendingPathComponent("\(CorePlugin.exportPrefix)\(UUID().uuidString)", isDirectory: true)
+            let folder = root.appendingPathComponent("ilov3u-on-this-phone", isDirectory: true)
+            do {
+                // The item list on the core's queue; the files after it (MediaScheme takes that queue itself).
+                let items: [CoreItem] = try queue.sync {
+                    if host == nil { host = try CoreHost(config: .app(apiBase: apiBase)) }
+                    guard let host else { throw CoreHostError.notSignedIn }
+                    return try host.core.items().filter { $0.state == "open" || $0.state == "viewed" }
+                }
+                let protected: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
+                try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: protected)
+                for sub in ["items", "media"] { try fm.createDirectory(at: folder.appendingPathComponent(sub), withIntermediateDirectories: true, attributes: protected) }
+                var copied = 0, missing = 0
+                for item in items {
+                    let files = CoreHost.mediaFiles(item.media)
+                    let record: [String: Any] = [
+                        "id": item.id, "kind": item.kind ?? NSNull(), "mine": item.mine,
+                        "createdAt": ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(item.createdAt))),
+                        "body": item.body.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } ?? NSNull(),
+                        // Each file's place in the zip, never its key.
+                        "files": files.filter { $0.role == "full" }.map { ["part": $0.part, "mime": $0.mime, "path": CorePlugin.exportName(item: item, file: $0)] },
+                    ]
+                    let json = try JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted, .sortedKeys])
+                    try json.write(to: folder.appendingPathComponent("items/\(item.kind ?? "item")-\(item.id).json"), options: .completeFileProtection)
+                    guard item.state == "open", !item.viewOnce else { continue }
+                    for file in files where file.role == "full" {
+                        do {
+                            let url = URL(string: "\(MediaScheme.scheme)://item/\(item.id.lowercased())/full/\(file.part)")
+                            let (_, path, temporary) = try MediaScheme.open(url)
+                            defer { if temporary { try? fm.removeItem(at: path) } }
+                            try fm.copyItem(at: path, to: folder.appendingPathComponent(CorePlugin.exportName(item: item, file: file)))
+                            copied += 1
+                        } catch {
+                            missing += 1
+                        }
+                    }
+                }
+                let readme = "What this phone had opened in ilov3u: one file per item in items/, and its photos, videos and voice notes in media/.\n"
+                    + (missing > 0 ? "\(missing) file(s) couldn't be fetched (gone from the server, or no connection).\n" : "")
+                try Data(readme.utf8).write(to: folder.appendingPathComponent("README.txt"), options: .completeFileProtection)
+                let zip = try CorePlugin.zip(folder, to: root.appendingPathComponent("ilov3u-on-this-phone.zip"))
+                // The finished zip is as protected as the folder it came from (lists/111 fix 3).
+                try fm.setAttributes(protected, ofItemAtPath: zip.path)
+                DispatchQueue.main.async { [self] in
+                    let sheet = UIActivityViewController(activityItems: [zip], applicationActivities: nil)
+                    sheet.completionWithItemsHandler = { _, completed, _, _ in
+                        try? fm.removeItem(at: root)
+                        call.resolve(["completed": completed, "files": copied, "missing": missing])
+                    }
+                    if let view = bridge?.viewController?.view {
+                        sheet.popoverPresentationController?.sourceView = view
+                        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 40, width: 1, height: 1)
+                    }
+                    bridge?.viewController?.present(sheet, animated: true)
+                }
+            } catch {
+                try? fm.removeItem(at: root)
+                let (code, message) = CorePlugin.describe(error)
+                call.reject(message, code)
+            }
+        }
+    }
+
+    /// Where a saved copy is made, one folder each: `export-<uuid>` in the app's temporary folder.
+    static let exportPrefix = "export-"
+
+    /// Deletes every saved-copy folder (lists/111 fix 3): at launch, at sign-out and in a wipe, so a
+    /// copy whose share sheet never closed (the app was closed halfway) doesn't stay behind.
+    static func forgetExports(in directory: URL = FileManager.default.temporaryDirectory) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: directory.path) else { return }
+        for name in names where name.hasPrefix(exportPrefix) {
+            try? fm.removeItem(at: directory.appendingPathComponent(name, isDirectory: true))
+        }
+    }
+
+    /// media/<kind>-<item id>-<part>.<ext>, from the file's type.
+    static func exportName(item: CoreItem, file: MediaFile) -> String {
+        let ext: String
+        switch file.mime {
+        case "image/jpeg": ext = "jpg"
+        case "image/png": ext = "png"
+        case "image/heic": ext = "heic"
+        case "image/gif": ext = "gif"
+        case "image/webp": ext = "webp"
+        case "video/mp4": ext = "mp4"
+        case "video/quicktime": ext = "mov"
+        case "audio/mp4", "audio/x-m4a", "audio/aac": ext = "m4a"
+        default: ext = "bin"
+        }
+        return "media/\(item.kind ?? "item")-\(item.id)-\(file.part).\(ext)"
+    }
+
+    /// A folder as one zip, by the system's own archiver (NSFileCoordinator's "for uploading" copy).
+    static func zip(_ folder: URL, to destination: URL) throws -> URL {
+        var made: Result<URL, Error> = .failure(CocoaError(.fileWriteUnknown))
+        var failure: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &failure) { zipped in
+            made = Result { try FileManager.default.moveItem(at: zipped, to: destination); return destination }
+        }
+        if let failure { throw failure }
+        return try made.get()
+    }
     private let uploadsQueue = DispatchQueue(label: "love.ilov3u.media.uploads")
     /// Finished uploads waiting for the item that names them: upload id → its files' entries (with
     /// their references: never handed to the page).

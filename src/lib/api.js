@@ -78,11 +78,41 @@ export const appToken = () => tokens?.accessToken ?? null;
 export const sessionDevice = () => tokens?.deviceId ?? null;
 
 // Why the last session ended without the person signing out: "revoked" (signed out from another
-// device, the account deleted, or a refresh token used twice), "expired", or null. The sign-in
+// device, the account deleted, or a refresh token used twice), "suspended" (moderation paused the
+// account and erased its phones: act.mjs suspend --erase), "expired", or null. The sign-in
 // screen words it calmly (src/shared/opening/AppSignIn.jsx).
 let ended = null;
 /** Why the session ended on its own, or null. */
 export const sessionEndReason = () => ended;
+// Whose session that was (its user id), for erasing what the phone kept for them.
+let endedFor = null;
+/** The person whose session ended on its own, or null. */
+export const sessionEndedFor = () => endedFor;
+
+// #352: moderation paused the account (a suspension without --erase). Nothing ends: the phone keeps
+// its tokens and everything it holds, shows our words (AppSignIn.jsx) and nothing of the couple's
+// (lib/native.js hides the widgets and the rest), and every request first asks again whether it's
+// lifted, at most every PAUSED_ASK_MS. Once it is, the refresh goes through and the phone carries
+// on as the same device. `tokens.paused` keeps it across launches; the words come with each answer.
+let paused = null;
+let pausedAskedAt = 0;
+export const PAUSED_ASK_MS = 15_000;
+/** While the account is paused: { message, notices } (empty until the server has answered). */
+export const sessionPaused = () => paused ?? (tokens?.paused ? { message: null, notices: [] } : null);
+const pausedListeners = new Set();
+/** Called with { message, notices } each time the server says the account is still paused. */
+export function onSessionPaused(listener) {
+  pausedListeners.add(listener);
+  return () => pausedListeners.delete(listener);
+}
+function pauseSession(data) {
+  paused = { message: typeof data?.message === "string" ? data.message : null, notices: Array.isArray(data?.notices) ? data.notices : [] };
+  if (tokens && !tokens.paused) {
+    tokens = { ...tokens, paused: true };
+    persist(tokens);
+  }
+  for (const listener of pausedListeners) listener(paused);
+}
 
 // Keychain writes, one after another, so a quick refresh and sign-out can't land out of order.
 let writing = Promise.resolve();
@@ -101,6 +131,8 @@ function persist(value) {
 
 /** Keeps a sign-in's or refresh's answer ({ accessToken, refreshToken, deviceId, userId }); null forgets it. */
 export function setSessionTokens(value, { reason = null } = {}) {
+  const before = tokens;
+  paused = null;
   tokens = value?.accessToken
     ? {
         accessToken: value.accessToken,
@@ -111,6 +143,7 @@ export function setSessionTokens(value, { reason = null } = {}) {
       }
     : null;
   ended = tokens ? null : reason;
+  endedFor = tokens ? null : (before?.userId ?? endedFor);
   persist(tokens);
   for (const listener of listeners) listener(tokens, ended);
   return writing;
@@ -141,6 +174,9 @@ export async function refresh() {
   await restoreSession();
   const refreshToken = tokens?.refreshToken;
   if (!refreshToken) return false;
+  // A paused account is asked about again only every PAUSED_ASK_MS (a fresh launch asks at once).
+  if (!refreshing && tokens?.paused && paused && Date.now() - pausedAskedAt < PAUSED_ASK_MS) return false;
+  if (tokens?.paused) pausedAskedAt = Date.now();
   refreshing ??= fetch(apiUrl("/auth/refresh"), {
     method: "POST",
     credentials: "omit",
@@ -151,7 +187,16 @@ export async function refresh() {
       const data = await response.json().catch(() => null);
       // A refused refresh (expired, reused, or the device signed out) ends this device's session.
       if (response.ok) setSessionTokens(data);
-      else if (response.status === 401 || response.status === 403) setSessionTokens(null, { reason: data?.expired ? "expired" : "revoked" });
+      // #352: paused, not ended: the token and everything this phone holds stay.
+      else if (response.status === 403 && data?.error === "account_suspended") pauseSession(data);
+      else if (response.status === 401 || response.status === 403) {
+        // #344 B4 (finding 8): an erase (suspend --erase): the sign-in screen says so itself.
+        const reason = data?.expired ? "expired" : data?.revoked && data?.suspended ? "suspended" : "revoked";
+        setSessionTokens(null, { reason });
+        // The erase doesn't wait for a screen to notice (main.jsx hands it to lib/session.js): a
+        // paused phone shows nothing of the session, and a fresh launch may not have it yet (#352).
+        if (reason !== "expired" && typeof window !== "undefined") window.dispatchEvent(new Event("ilov3u:session-ended"));
+      }
       return response.ok;
     })
     .catch(() => false)
@@ -163,6 +208,8 @@ export async function refresh() {
 
 export async function api(path, { method = "GET", body, signal } = {}, retried = false) {
   await restoreSession();
+  // #352: while paused, a request first asks whether it's lifted; it goes only once it is.
+  if (tokens?.paused && !path.startsWith("/auth/") && !(await refresh())) throw new ApiError(401, { error: "signed_out", paused: Boolean(sessionPaused()) });
   const response = await fetch(apiUrl(path), {
     method,
     signal,

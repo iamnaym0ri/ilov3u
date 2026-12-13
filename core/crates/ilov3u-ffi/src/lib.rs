@@ -206,6 +206,13 @@ impl From<ilov3u_core::ReportItem> for ReportItem {
     }
 }
 
+/// lists/100 A2: an item that went, and the stored files it named (their opened copies go too).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CoreGone {
+    pub id: String,
+    pub objects: Vec<String>,
+}
+
 /// An item as the app shows it.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct CoreItem {
@@ -704,6 +711,12 @@ impl Core {
     /// Distance turned off: this person's locations go, here and on the server.
     pub fn forget_locations(&self) -> Result<(), CoreError> {
         Ok(self.engine().forget_locations()?)
+    }
+
+    /// lists/100 A2: the items gone since the last call (deleted, seen once, hidden) and their
+    /// files, for the app to remove its opened copies and their delivered notifications.
+    pub fn take_gone(&self) -> Result<Vec<CoreGone>, CoreError> {
+        Ok(self.engine().take_gone()?.into_iter().map(|g| CoreGone { id: g.id, objects: g.objects }).collect())
     }
 
     /// `{ mine, theirs, km, mineAt, theirsAt }`: km once both have distance on.

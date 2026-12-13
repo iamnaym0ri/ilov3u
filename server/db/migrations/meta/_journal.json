@@ -57,6 +57,13 @@
       "when": 1797039000000,
       "tag": "0007_made_games",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797176891075,
+      "tag": "0008_lists100_promises",
+      "breakpoints": true
     }
   ]
 }

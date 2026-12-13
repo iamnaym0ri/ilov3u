@@ -11,6 +11,8 @@ import { gifMedia, searchGifs, talksToProduction } from "../../lib/gifs.js";
 import { BRAND } from "../../../shared/brand.js";
 import { ChatIcon } from "./parts.jsx";
 import { IDEAS, SEARCH_DELAY_MS, columns, nearEnd, uniqueGifs } from "./gifBox.js";
+import LegalSheet from "../legal/LegalSheet.jsx";
+import { usePagesPublished } from "../../lib/sitePages.js";
 
 /** What this phone says about where GIFs come from, word for word (FlowUITests and test-gifs.mjs read it). */
 export const KLIPY_NOTICE = "GIFs come from KLIPY, which sees your device’s network address";
@@ -18,9 +20,71 @@ export const KLIPY_PLACEHOLDER = "Search KLIPY";
 
 const production = () => talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl);
 
+/**
+ * lists/100 A8 (the legal audit's gap 14; LEGAL-IN-APP.md section 5): the first time, before the
+ * picker asks KLIPY for anything, it says who sees what and waits for "ok". Word for word.
+ */
+export const KLIPY_FIRST = "GIFs come from Klipy. Klipy sees your search words and your phone’s internet address, but not who you are in ilov3u. When you send one, your partner’s phone loads it from Klipy too.";
+const FIRST_KEY = "ilov3u.gifs.told";
+export const toldAboutGifs = (storage = globalThis.localStorage) => {
+  try {
+    return storage?.getItem(FIRST_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const rememberTold = (storage = globalThis.localStorage) => {
+  try {
+    storage?.setItem(FIRST_KEY, "1");
+  } catch {
+    // Not kept: the notice shows again next time, which is the safe side.
+  }
+};
+
+/** The notice itself: "ok, show me GIFs" lets the picker load; "not now" closes it. */
+function FirstNotice({ onOk, onClose }) {
+  const [policy, setPolicy] = useState(false);
+  const pages = usePagesPublished();
+  return (
+    <div className="sheet sheet--gif" role="dialog" aria-label="GIFs">
+      <div className="gif-first">
+        <p className="gif-first__words">{KLIPY_FIRST}</p>
+        {pages.privacy && (
+          <button type="button" className="gif-first__policy" onClick={() => setPolicy(true)}>
+            read the privacy policy
+          </button>
+        )}
+        <div className="gif-first__actions">
+          <button type="button" className="gif-first__no" onClick={onClose}>
+            not now
+          </button>
+          <button type="button" className="gif-first__ok" onClick={onOk}>
+            ok, show me GIFs
+          </button>
+        </div>
+      </div>
+      <LegalSheet name={policy ? "privacy" : null} section={5} onClose={() => setPolicy(false)} />
+    </div>
+  );
+}
+
+export default function GifPicker(props) {
+  const [told, setTold] = useState(toldAboutGifs);
+  if (!told)
+    return (
+      <FirstNotice
+        onOk={() => {
+          rememberTold();
+          setTold(true);
+        }}
+        onClose={props.onClose}
+      />
+    );
+  return <Picker {...props} />;
+}
 
 
-export default function GifPicker({ onPick, onClose }) {
+function Picker({ onPick, onClose }) {
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const scroller = useRef(null);

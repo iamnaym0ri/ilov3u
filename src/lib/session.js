@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, sessionEndReason, setSessionTokens } from "./api.js";
+import { accessExpiring, api, refresh, sessionEndReason, sessionEndedFor, sessionPaused, setSessionTokens } from "./api.js";
 import { clearPersistedCache } from "./persist.js";
 import { forgetThisPhone, isNativeApp } from "./native.js";
 import { deviceUser, setDeviceUser } from "./deviceUser.js";
 import { devSignIn } from "./auth.js";
-import { signOutHere, wipeThisPhone } from "./account.js";
+import { forgetCoreStart, signOutHere, storeKeptForSomeoneElse, wipeThisPhone } from "./account.js";
 import { NOBODY, makePeople } from "../../shared/people.js";
 import { zoneOf } from "../../shared/time.js";
 import { DEFAULT_HOURS } from "../../shared/surprise.js";
@@ -81,22 +81,64 @@ export function usePartnerClock() {
 
 /**
  * Forgets the session and shows the sign-in again. A session ended elsewhere (this device signed
- * out from another, the account deleted, or a token used twice: `sessionEndReason()` "revoked")
- * also erases what this phone kept; one that simply ran out keeps it for the next sign-in.
+ * out from another, the account deleted, or a token used twice: `sessionEndReason()` "revoked"; or
+ * the account suspended with --erase: "suspended") also erases what this phone kept; one that
+ * simply ran out keeps it for the next sign-in. A paused account (#352: suspended, without --erase)
+ * keeps its tokens and everything the phone holds: only the screens and their cached copy go, and
+ * the sign-in screen shows our words until it's lifted.
  */
-export async function forgetSession(queryClient) {
-  const user = deviceUser();
+export function forgetSession(queryClient) {
+  // The refresh's own answer and a refused request can both ask at once: one forgetting for both.
+  forgetting ??= forgetNow(queryClient).finally(() => {
+    forgetting = null;
+  });
+  return forgetting;
+}
+let forgetting = null;
+
+async function forgetNow(queryClient) {
+  const user = deviceUser() ?? sessionEndedFor();
   const reason = sessionEndReason();
+  const paused = Boolean(sessionPaused());
   window.dispatchEvent(new Event("ilov3u:locked"));
   await queryClient.cancelQueries();
   // Keep the session query so mounted providers receive the locked state.
   // Removing it first leaves their observers attached to the old record.
   queryClient.setQueryData(sessionKey, sessionOnly());
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
-  // The session's tokens and the copy kept on the device go too.
-  await setSessionTokens(null, { reason });
+  // The copy kept for the screens goes; then the session's tokens, unless it's only paused.
   await clearPersistedCache();
-  if (reason === "revoked") await wipeThisPhone(user);
+  if (paused) return;
+  await setSessionTokens(null, { reason });
+  // A suspension with --erase ends the session the same way (act.mjs and the moderation guide say
+  // so): the store goes; the account keys stay in this phone's Keychain. #354: only a store that's
+  // this person's own: one kept for someone else (a new sign-in on their phone, still asked about)
+  // stays until that's answered.
+  if (reason === "revoked" || reason === "suspended") await wipeThisPhone(user, { coreStore: !(await storeKeptForSomeoneElse(user)) });
+}
+
+/**
+ * #354 "go back" (AccountGate's SomeoneElsesPhone): this sign-in found someone else's ilov3u on the
+ * phone and the person backs out. The new session ends on the server and its device row goes with
+ * it (POST /auth/signout { undo: true }: nothing was made with it yet), then here, and the sign-in
+ * shows again. Nothing this phone keeps is touched: the store stays for whoever it belongs to.
+ * Throws when the server couldn't be reached (the sheet stays and says so).
+ */
+export async function goBackFromSignIn(queryClient) {
+  // Nothing of this session asks the server again meanwhile.
+  await queryClient.cancelQueries();
+  if (accessExpiring()) await refresh();
+  try {
+    await api("/auth/signout", { method: "POST", body: { undo: true } });
+  } catch (error) {
+    // Already ended on the server (a 401): nothing is left there to undo.
+    if (error?.status !== 401) throw error;
+  }
+  forgetCoreStart();
+  queryClient.setQueryData(sessionKey, sessionOnly());
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
+  await clearPersistedCache();
+  await setSessionTokens(null);
 }
 
 /** A request the server turned away because the session ended (and its refresh was refused). */

@@ -167,7 +167,9 @@ export function loadAllowlist(root) {
     }
     if (entry.split !== undefined && typeof entry.split !== "boolean") throw new Error(`${ALLOWLIST}[${i}] "split" must be true or false`);
     if (entry.section !== undefined) {
-      if (typeof entry.section !== "string" || !/^(__[A-Za-z0-9_]+,)?__[A-Za-z0-9_]+$/.test(entry.section)) throw new Error(`${ALLOWLIST}[${i}] "section" must be a Mach-O section's name (__debug_info, or __DWARF,__debug_info)`);
+      // lists/100: one section's name, or a list of them (the count covers them all).
+      const names = Array.isArray(entry.section) ? entry.section : [entry.section];
+      if (!names.length || names.some((name) => typeof name !== "string" || !/^(__[A-Za-z0-9_]+,)?__[A-Za-z0-9_]+$/.test(name))) throw new Error(`${ALLOWLIST}[${i}] "section" must be a Mach-O section's name (__debug_info, or __DWARF,__debug_info), or a list of them`);
       if (!Number.isInteger(entry.count)) throw new Error(`${ALLOWLIST}[${i}] a "section" entry needs a whole-number "count"`);
     }
     return { ...entry, match: globToRegex(entry.file), names, split: entry.split === true, section: entry.section ?? null, dsym: /\.dSYM\//.test(entry.file), used: 0 };
@@ -562,7 +564,8 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
         // (the bytes as they are), in the entry's shape (plain unless `split`), and its count is a
         // hard limit on the matches, a dSYM's too: one more, or one anywhere else, is a leak.
         sections ??= buf ? machoSections(buf) : [];
-        const ranges = sections.filter((s) => s.name === allowed.section || s.section === allowed.section);
+        const named = [].concat(allowed.section);
+        const ranges = sections.filter((s) => named.includes(s.name) || named.includes(s.section));
         const inside = (offset) => ranges.some((r) => offset >= r.from && offset < r.to);
         // A hit of the hashed phrases has no offsets: never fits.
         const fits = (hit) =>

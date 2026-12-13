@@ -5,7 +5,9 @@ import { accountOf } from "../auth/session.js";
 import { AuthError } from "../auth/tokens.js";
 import { authenticationOptions } from "../auth/passkeys.js";
 import { freshSignIn, freshSignInBody, grantStartOver } from "../auth/reauth.js";
-import { accountView, appleSubsOf, confirmAge, deleteAccount, exportAccount, updateAccount } from "../lib/account.js";
+import { accountView, agreeToTerms, appleSubsOf, confirmAge, deleteAccount, exportAccount, updateAccount } from "../lib/account.js";
+import { noticeSeen, unseenNotices } from "../lib/moderation.js";
+import { uuidParam } from "../lib/ids.js";
 
 // Your account (ACCOUNTS.md sections 5, 7 and 8), behind requireAccount({ adult: false }) (app.js):
 // the age question comes before anything else, and deleting or exporting never waits for it.
@@ -24,7 +26,29 @@ export const accountRoutes = new Hono();
 
 const bad = (c) => c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
 
-accountRoutes.get("/", async (c) => c.json(await accountView(await getDb(), accountOf(c).userId)));
+accountRoutes.get("/", async (c) => {
+  const db = await getDb();
+  const { userId } = accountOf(c);
+  // "a message from ilov3u" (lists/100 A4, gap 9): the notices not seen yet, oldest first.
+  return c.json({ ...(await accountView(db, userId)), notices: await unseenNotices(db, userId) });
+});
+
+/** A notice was shown: it isn't sent again (lists/100 A4). */
+accountRoutes.post(`/notices/${uuidParam("id")}/seen`, async (c) => {
+  const seen = await noticeSeen(await getDb(), accountOf(c).userId, c.req.param("id"));
+  return seen ? c.json({ seen: true }) : c.json({ error: "not_found" }, 404);
+});
+
+/** The person agreed to the terms in the app's sheet (lists/109 rule 2): stored once, with the time. */
+accountRoutes.post("/terms", async (c) => {
+  const body = z.object({ version: z.string().min(1).max(80) }).strict().safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return bad(c);
+  const db = await getDb();
+  const result = await agreeToTerms(db, accountOf(c).userId, body.data.version);
+  if (result.error === "unpublished") return c.json({ error: "unpublished", message: "This page isn’t published yet." }, 409);
+  if (result.error) return c.json({ error: "stale_version", message: "The terms changed a moment ago. Have a look at the new ones." }, 409);
+  return c.json(await accountView(db, accountOf(c).userId));
+});
 
 const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const patchBody = z

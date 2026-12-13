@@ -15,12 +15,12 @@ struct AppShortcuts: AppShortcutsProvider {
             shortTitle: "Send a ♡",
             systemImageName: "heart.fill"
         )
-        // The daily check-in (phase 5c): a mood item through the core.
+        // The daily check-in (phase 5c): a mood item through the core. No colour to say any more
+        // (lists/110 fix 3: today's colour is gone).
         AppShortcut(
             intent: CheckInIntent(),
             phrases: [
                 "Check in with \(.applicationName)",
-                "Check in on \(.applicationName) as \(\.$colour)",
             ],
             shortTitle: "Check in",
             systemImageName: "sun.and.horizon"

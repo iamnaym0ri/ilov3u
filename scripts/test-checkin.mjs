@@ -178,16 +178,17 @@ test("Personal wording follows permitted address forms, including mixed and any/
   }
 });
 
-test("Siri and Shortcuts check in through the core with the same colours and feelings (no plain route)", () => {
+test("Siri and Shortcuts check in through the core with the same feelings, and no colour (no plain route)", () => {
   const kit = readFileSync(new URL("../ios/Core/Sources/Ilov3uKit/CheckIn.swift", import.meta.url), "utf8");
   const intent = readFileSync(new URL("../ios/App/App/CheckInIntent.swift", import.meta.url), "utf8");
   const list = (name) => JSON.parse(kit.match(new RegExp(`static let ${name} = (\\[[^\\]]*\\])`))[1]);
   assert.deepEqual(list("moods"), MOODS.map((m) => m.key));
   assert.deepEqual(list("feelings"), FEELINGS.map((f) => f.key));
   const cases = (enumName) => intent.match(new RegExp(`enum ${enumName}[^{]*\\{\\s*case ([^\\n]+)`))[1].split(",").map((c) => c.trim().split(" ")[0]);
-  assert.deepEqual(cases("CheckInColour"), MOODS.map((m) => m.key));
   assert.deepEqual(cases("CheckInFeeling"), FEELINGS.map((f) => f.key));
-  for (const mood of MOODS) assert.match(intent, new RegExp(`\\.${mood.key}: "${mood.label} `), `${mood.key}'s words`);
+  // Today's colour is gone (lists/110 fix 3): no colour to choose; the item carries the first key.
+  assert.doesNotMatch(intent, /CheckInColour|@Parameter\(title: "Colour"|today’s colour/);
+  assert.match(intent, /CheckIn\.save\(host: host, mood: CheckIn\.moods\[0\], energy: battery\.rawValue/);
   assert.match(intent, /CheckIn\.save\(host: host/, "sealed by the core");
   const code = (intent + kit).split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n");
   assert.doesNotMatch(code, /\/widget\/status|\/me\/mood|URLSession/, "no plain route");
@@ -245,4 +246,22 @@ test("The app tidies a day's superseded Shortcut moods: one mood item a day stay
   assert.match(days, /tidyMoods\(items, removeMood\)/);
   assert.match(days, /whose === "mine" \? await tidy\(items\)/, "on reading this person's check-in");
   assert.match(days, /const items = await tidy\(await read\(CHECKIN_KINDS/, "and before saving one");
+});
+
+test("lists/110 fix 3: the jar reads the Us battery in its five steps; today's colour tints nothing", async () => {
+  const { batteryOf, energyOf } = await import("../shared/feelings.js");
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((battery) => energyOf(batteryOf({ battery })));
+  assert.deepEqual(steps, [0, 1, 1, 2, 2, 3, 3, 4, 4], "0, 1-2, 3-4, 5-6, 7-8");
+  assert.equal(batteryOf({ battery: null }), null, "none set: the jar takes the middle step");
+  const jar = readFileSync(new URL("../src/world/mail/useJar.js", import.meta.url), "utf8");
+  assert.match(jar, /const energy = jarEnergy\(daily\.current\);/);
+  assert.match(jar, /const cells = batteryOf\(current\);\s*return cells == null \? 2 : energyOf\(cells\);/);
+  assert.doesNotMatch(jar, /daily\.current\?\.energy/, "never the old 0-4 energy");
+  // No colour is picked or applied anywhere in the app.
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  for (const path of ["src/shared/DailyStyle.jsx", "src/lib/world.js", "src/world/chat/theme/themes.css", "src/world/chat/theme/tint.css", "src/styles/daily-style.css"]) {
+    assert.doesNotMatch(read(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""), /data-mood|dataset\.mood|useMoodTheme/, path);
+  }
+  assert.doesNotMatch(read("src/world/today/MoodCheckin.jsx"), /data\.choices\.map|mood-option|mood-address/, "no colour picker");
+  assert.doesNotMatch(read("src/world/settings/SettingsPage.jsx"), /useSetAddress|How the site talks about you/, "no form of address per colour");
 });

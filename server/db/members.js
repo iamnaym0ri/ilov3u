@@ -6,6 +6,12 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import * as schema from "./schema.js";
 
 /**
+ * A row whose person (`userIdColumn`) is active (#352 item 5): a suspended account hears nothing,
+ * no app, widget or web push, until it's lifted. Every push's targets carry it.
+ */
+export const personIsActive = (userIdColumn) => sql`exists (select 1 from ${schema.users} where ${schema.users.id} = ${userIdColumn} and ${schema.users.status} = 'active')`;
+
+/**
  * Someone's space as their session sees it: the active one, or else the space they most recently
  * left while it is still in its 7 days (`readOnly`). Null with neither, or for an inactive account.
  * { userId, spaceId, seat, tz, partnerId, partnerSeat, partnerTz, spaceStatus, readOnly }
@@ -33,7 +39,7 @@ export async function currentSpaceOf(db, userId, now = new Date()) {
 }
 
 /** Someone's active membership: their space, seat and partner, plus their own settings. */
-export async function membershipOf(db, userId) {
+export async function membershipOf(db, userId, { suspendedToo = false } = {}) {
   if (!userId) return null;
   const [mine] = await db
     .select({ spaceId: schema.spaceMembers.spaceId, seat: schema.spaceMembers.seat, tz: schema.users.tz, status: schema.users.status, spaceStatus: schema.spaces.status })
@@ -42,7 +48,9 @@ export async function membershipOf(db, userId) {
     .innerJoin(schema.spaces, eq(schema.spaces.id, schema.spaceMembers.spaceId))
     .where(and(eq(schema.spaceMembers.userId, userId), isNull(schema.spaceMembers.leftAt)))
     .limit(1);
-  if (!mine || mine.status !== "active" || mine.spaceStatus !== "active") return null;
+  // A suspended account counts only for its own deletion (lib/account.js deleteAccount).
+  const live = mine && (mine.status === "active" || (suspendedToo && mine.status === "suspended"));
+  if (!live || mine.spaceStatus !== "active") return null;
   const members = await db
     .select({ userId: schema.spaceMembers.userId, seat: schema.spaceMembers.seat, tz: schema.users.tz })
     .from(schema.spaceMembers)

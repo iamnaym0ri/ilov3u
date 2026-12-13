@@ -211,85 +211,8 @@
   font-family: "DotGothic16", var(--font-pixel, monospace), monospace;
 }
 
-/* The day's looks inside the chat (#259 U2): a chosen look keeps its own palette, and re-balances
-   the first theme (and only it) while the chat is open. Crisp (theme v4): flat paper under a short
-   header fade, their bubbles white on a hairline, mine in the look's accent.
-   #289 B2: only while the day has no feeling. A feeling tints the first theme from its own glow
-   (tint.css), in the chat and in the looks preview alike. Rose has no block: it's the colour every
-   check-in from the Us tab carries (shared/checkin.js todayBody), and its plum bubbles were the "old
-   mood mapping" the preview showed; rose is the palette itself. */
-:root[data-mood="iris"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
-:root[data-mood="iris"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #f1eaf7;
-  --chat-ink: #54405f;
-  --chat-meta: #725f7f;
-  --chat-line: #d3bfe1;
-  --chat-accent: #7c598d;
-  --chat-accent-ink: #ffffff;
-  --chat-mine: #7c598d;
-  --chat-mine-ink: #ffffff;
-  --chat-theirs: #ffffff;
-  --chat-theirs-ink: #54405f;
-  --chat-bar: #fef9ffe6;
-  --chat-bar-ink: #54405f;
-  --chat-field: #ffffff;
-  --chat-field-ink: #54405f;
-  --chat-menu: #fef9fff2;
-  --chat-menu-ink: #54405f;
-  --chat-reply: #a075a0;
-  --chat-glow: #e3d5ed;
-  --chat-send: #7c598d;
-  --chat-send-ink: #ffffff;
-  --chat-backdrop: linear-gradient(180deg, #efe8f5 0px, #f1eaf7 220px);
-}
-:root[data-mood="night"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
-:root[data-mood="night"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #efebf5;
-  --chat-ink: #4e425f;
-  --chat-meta: #6e607d;
-  --chat-line: #ccc3da;
-  --chat-accent: #706483;
-  --chat-accent-ink: #ffffff;
-  --chat-mine: #706483;
-  --chat-mine-ink: #ffffff;
-  --chat-theirs: #ffffff;
-  --chat-theirs-ink: #4e425f;
-  --chat-bar: #fcf8ffe6;
-  --chat-bar-ink: #4e425f;
-  --chat-field: #ffffff;
-  --chat-field-ink: #4e425f;
-  --chat-menu: #fcf8fff2;
-  --chat-menu-ink: #4e425f;
-  --chat-reply: #8f7e9d;
-  --chat-glow: #e0d9ea;
-  --chat-send: #706483;
-  --chat-send-ink: #ffffff;
-  --chat-backdrop: linear-gradient(180deg, #ebe9f4 0px, #efebf5 220px);
-}
-:root[data-mood="cloud"]:not([data-feeling], [data-scheme="dark"]) .chat[data-theme="lilac"],
-:root[data-mood="cloud"]:not([data-feeling], [data-scheme="dark"]) :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #f1eff4;
-  --chat-ink: #574d5c;
-  --chat-meta: #6e6371;
-  --chat-line: #dcc9d9;
-  --chat-accent: #7a6b86;
-  --chat-accent-ink: #ffffff;
-  --chat-mine: #7a6b86;
-  --chat-mine-ink: #ffffff;
-  --chat-theirs: #ffffff;
-  --chat-theirs-ink: #574d5c;
-  --chat-bar: #fefafce6;
-  --chat-bar-ink: #574d5c;
-  --chat-field: #ffffff;
-  --chat-field-ink: #574d5c;
-  --chat-menu: #fefafcf2;
-  --chat-menu-ink: #574d5c;
-  --chat-reply: #987d92;
-  --chat-glow: #e7dfe7;
-  --chat-send: #7a6b86;
-  --chat-send-ink: #ffffff;
-  --chat-backdrop: linear-gradient(180deg, #f1edf3 0px, #f1eff4 220px);
-}
+/* The day's colours inside the chat (#259 U2, iris, night and cloud) went with today's colour
+   (lists/110 fix 3): a feeling tints the first theme from its own glow (tint.css). */
 
 /* ---------- The handmade looks (lists/68, paid): seven new themes in the cute-and-clean language.
    Each is a chosen look with its own full palette (like the source app's looks), drawn in soft crisp colour with

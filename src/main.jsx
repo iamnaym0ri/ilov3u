@@ -49,6 +49,10 @@ if (isAppShell()) document.documentElement.classList.add("app-shell");
 function onSessionEnded(error) {
   if (isSessionEnded(error) && queryClient.getQueryData(sessionKey)?.me) forgetSession(queryClient);
 }
+// A session ended elsewhere (signed out, revoked, suspend --erase) is told this way too (lib/api.js
+// refresh), so what the phone kept goes even when no screen holds the session (#352: a paused
+// phone, a fresh launch).
+window.addEventListener("ilov3u:session-ended", () => forgetSession(queryClient));
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onSessionEnded }),

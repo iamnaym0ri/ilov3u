@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { api } from "../../lib/api.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { dropInviteLink, heldInviteLink, holdInviteLink, inviteLinkOf, onInviteLink, takeLinkFromAddress, timeLeft } from "../../lib/pairLink.js";
@@ -17,6 +18,21 @@ const messageOf = (error) => (error?.status ? error.message : error?.code === "c
  * link, its QR code, the share sheet, a 24-hour countdown, cancel), or open one (a link from
  * Messages or the camera, a pasted link, or a scanned code), see who sent it, then Join.
  */
+/**
+ * #344 B1 (finding 1): the quiet way to settings without a space (GateSettings.jsx): you, devices,
+ * your data, delete account, people you've blocked, privacy, terms & help, and sign out.
+ */
+function SettingsLink() {
+  const navigate = useNavigate();
+  return (
+    <nav className="onboard__links" aria-label="your account">
+      <button type="button" className="onboard__quiet" onClick={() => navigate("/world/me/settings")}>
+        settings
+      </button>
+    </nav>
+  );
+}
+
 export default function PairHome({ card, onPaired }) {
   const [held, setHeld] = useState(() => heldInviteLink());
   const [mode, setMode] = useState(() => (madeHere ? "invite" : null));
@@ -30,7 +46,9 @@ export default function PairHome({ card, onPaired }) {
 
   if (!coreAvailable())
     return (
-      <Screen title="Pair with your partner" line="Pairing happens in the ilov3u app on your iPhone. Your keys are made there and never leave your phones." />
+      <Screen title="Pair with your partner" line="Pairing happens in the ilov3u app on your iPhone. Your keys are made there and never leave your phones.">
+        <SettingsLink />
+      </Screen>
     );
   if (held || mode === "join") return <Join link={held} onBack={() => (dropInviteLink(), setMode(null))} onPaired={onPaired} />;
   if (mode === "invite") return <Invite card={card} onBack={() => setMode(null)} onPaired={onPaired} />;
@@ -44,6 +62,7 @@ export default function PairHome({ card, onPaired }) {
           I have an invite
         </button>
       </div>
+      <SettingsLink />
     </Screen>
   );
 }

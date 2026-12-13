@@ -22,7 +22,7 @@ export const TOKEN_TTL_MS = 15 * 60 * 1000;
 
 let rest = null;
 let injected = null;
-/** Tests only: a stand-in for Ably's REST client ({ auth.createTokenRequest, channels.get().publish }). */
+/** Tests only: a stand-in for Ably's REST client ({ auth.createTokenRequest, auth.revokeTokens, channels.get().publish }). */
 export function setRealtimeClient(fake) {
   injected = fake;
 }
@@ -51,6 +51,24 @@ export async function publish(spaceId, name, data) {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Ends these devices' live connections now (#352 item 5: a suspension doesn't wait for a token's 15
+ * minutes): Ably revokes every token it issued to their client ids (the device ids), and their
+ * connections drop within seconds. The key must have Ably's "revocable tokens" turned on, before
+ * the tokens were issued; without it, or on any error, they lapse as before and the phone, refused
+ * at its next refresh, closes its own connection. Never throws. Resolves what Ably answered for each.
+ */
+export async function endLive(deviceIds) {
+  if (!ablyConfigured() || !deviceIds.length) return { ended: 0, skipped: ablyConfigured() ? "no_devices" : "ably_not_configured" };
+  try {
+    const answer = await client().auth.revokeTokens(deviceIds.map((id) => ({ type: "clientId", value: id })));
+    const results = answer?.results ?? [];
+    return { ended: results.filter((r) => !r.error).length, failed: results.filter((r) => r.error).length };
+  } catch (error) {
+    return { ended: 0, error: String(error?.code ?? error?.message ?? "error").slice(0, 80) };
   }
 }
 

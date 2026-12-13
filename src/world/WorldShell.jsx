@@ -8,6 +8,8 @@ import { SketchbookProvider } from "./studio/SketchbookState.jsx";
 import { DailyStyleButton } from "../shared/DailyStyle.jsx";
 import CompanionHost from "./companions/CompanionHost.jsx";
 import OpenWhenNudge from "./mail/OpenWhenNudge.jsx";
+import AccountNotice from "./legal/AccountNotice.jsx";
+import TermsSheet from "./legal/TermsSheet.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
@@ -195,6 +197,10 @@ function AppShell() {
         </main>
         <CompanionHost />
         <OpenWhenNudge />
+        {/* lists/100 A4: "a message from ilov3u", once (a warning, a change to the pages, a breach). */}
+        <AccountNotice />
+        {/* lists/109 rule 2: the terms, asked once they're published, of an account that has none. */}
+        <TermsSheet />
         <AppTopBar />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />

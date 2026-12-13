@@ -4,24 +4,14 @@ import WidgetKit
 import Ilov3uKit
 #endif
 
-// The daily check-in from Siri and Shortcuts (phase 5c): a colour, a battery and a feeling, sealed by
+// The daily check-in from Siri and Shortcuts (phase 5c): a battery and a feeling, sealed by
 // the core as a `mood` item in this person's own day (Ilov3uKit CheckIn), with the phone's extension
 // key, like a widget's signal. App target only. The old Shortcut (GET /widget, PUT /widget/status
 // with plain words) is gone; there's no plain route.
 //
 // The words for each choice are shared/moods.js's (scripts/test-checkin.mjs checks the keys match).
-
-enum CheckInColour: String, AppEnum {
-    case rose, iris, night, cloud
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Today’s colour"
-    static var caseDisplayRepresentations: [CheckInColour: DisplayRepresentation] = [
-        .rose: "Rose (˘‿˘) warm and bright",
-        .iris: "Iris (~‿~) a bit of everything",
-        .night: "Night (¬‿¬) cool and quiet",
-        .cloud: "Cloud (^_^) no theme today",
-    ]
-}
+// Today's colour is gone (lists/110 fix 3): nothing asks for one, and the item carries the first key,
+// as the Us tab's check-in does (shared/checkin.js todayBody), for older phones.
 
 enum CheckInBattery: Int, AppEnum {
     case low = 0, quiet, couldChat, good, chatty
@@ -55,10 +45,7 @@ enum CheckInFeeling: String, AppEnum {
 
 struct CheckInIntent: AppIntent {
     static var title: LocalizedStringResource = "Check in"
-    static var description = IntentDescription("Sets today’s colour, social battery and mood on ilov3u without opening the app.")
-
-    @Parameter(title: "Colour", default: .cloud)
-    var colour: CheckInColour
+    static var description = IntentDescription("Sets today’s social battery and mood on ilov3u without opening the app.")
 
     @Parameter(title: "Social battery", default: .couldChat)
     var battery: CheckInBattery
@@ -79,7 +66,7 @@ struct CheckInIntent: AppIntent {
             return .result(dialog: "Open ilov3u once, then this works from anywhere ♡")
         }
         do {
-            try CheckIn.save(host: host, mood: colour.rawValue, energy: battery.rawValue, feeling: feeling?.rawValue)
+            try CheckIn.save(host: host, mood: CheckIn.moods[0], energy: battery.rawValue, feeling: feeling?.rawValue)
             WidgetCenter.shared.reloadAllTimelines()
             return .result(dialog: "Checked in ♡")
         } catch {

@@ -5,11 +5,13 @@ import { getDb, schema } from "../db/client.js";
 import { env } from "../env.js";
 import { appleNonce, readNotification, verifyIdentityToken } from "../auth/apple.js";
 import { authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration } from "../auth/passkeys.js";
-import { AuthError, deviceForSignIn, refreshSession, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
+import { AuthError, deviceForSignIn, forgetUnusedDevice, refreshSession, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
 import { readAuth } from "../auth/session.js";
 import { clientIpHash, limited, tooMany } from "../auth/rateLimit.js";
-import { findOrCreateAppleUser, userForAppleSub } from "../lib/account.js";
+import { agreedTerms, findOrCreateAppleUser, userForAppleSub } from "../lib/account.js";
+import { mayMakeAccount, signupClosedError } from "../auth/signupGate.js";
 import { deleteAccount } from "../lib/account.js";
+import { suspendedNotices, suspensionWords } from "../lib/moderation.js";
 import { SEEDED_USERS } from "../db/seed.js";
 
 // Signing in (ACCOUNTS.md sections 1 and 2). Every sign-in lands on a device and opens its session
@@ -22,7 +24,7 @@ import { SEEDED_USERS } from "../db/seed.js";
 //   POST /auth/passkey/register/options|verify    make a passkey (sign-up, or add to a session)
 //   POST /auth/passkey/login/options|verify       sign in with one
 //   POST /auth/refresh                            { refreshToken }: rotate
-//   POST /auth/signout                            this device
+//   POST /auth/signout                            this device ({ undo }: a sign-in backed out of, #354)
 //   POST /auth/dev/sign-in                        development and tests only (404 in production)
 export const authRoutes = new Hono();
 
@@ -60,6 +62,9 @@ const bad = (c) => c.json({ error: "bad_request", message: "That didn’t look r
 /** Opens a session for `userId` on a new device and answers the sign-in. */
 async function signedIn(c, db, userId, device, { newAccount }) {
   const [user] = await db.select({ ageConfirmedAt: schema.users.ageConfirmedAt, status: schema.users.status }).from(schema.users).where(eq(schema.users.id, userId));
+  // Suspended by moderation (lists/100 A4, lib/moderation.js): the words it left, until it's lifted,
+  // and any breach notice since (#344 B4, finding 7: their records are in it too).
+  if (user?.status === "suspended") throw new AuthError(403, "account_suspended", { message: await suspensionWords(db, userId), notices: await suspendedNotices(db, userId) });
   if (!user || user.status !== "active") throw new AuthError(403, "account_closed");
   const deviceId = await deviceForSignIn(db, userId, device);
   const session = await startSession(db, userId, deviceId);
@@ -75,8 +80,9 @@ authRoutes.post("/apple", async (c) => {
   if (!input) return bad(c);
   try {
     const db = await getDb();
-    const { sub } = await verifyIdentityToken(db, input.identityToken);
-    const { userId, newAccount } = await findOrCreateAppleUser(db, sub);
+    const { sub, aud } = await verifyIdentityToken(db, input.identityToken);
+    // While the legal pages are unpublished, only the app's own Apple sign-in makes an account.
+    const { userId, newAccount } = await findOrCreateAppleUser(db, sub, { mayCreate: mayMakeAccount("apple", { aud }) });
     return await signedIn(c, db, userId, input.device, { newAccount });
   } catch (error) {
     return fail(c, error);
@@ -106,6 +112,9 @@ authRoutes.post("/passkey/register/options", async (c) => {
   // Signed in: the passkey is added to this account. Not signed in: it starts a new one.
   const auth = await readAuth(c);
   if (auth?.extension) return c.json({ error: "signed_out" }, 401);
+  // The sign-up gate: no new account by passkey while the legal pages are unpublished. Refused here,
+  // so the phone never makes a passkey for it and no challenge is stored.
+  if (!auth?.userId && !mayMakeAccount("passkey")) return fail(c, signupClosedError());
   return c.json(await registrationOptions(await getDb(), { userId: auth?.userId ?? null }));
 });
 
@@ -115,6 +124,7 @@ authRoutes.post("/passkey/register/verify", async (c) => {
   try {
     const auth = await readAuth(c);
     if (auth?.extension) return c.json({ error: "signed_out" }, 401);
+    if (!auth?.userId && !mayMakeAccount("passkey")) return fail(c, signupClosedError());
     const db = await getDb();
     const { userId, newAccount } = await verifyRegistration(db, input.response, { userId: auth?.userId ?? null });
     // Adding a passkey keeps the session; a sign-up opens one.
@@ -144,19 +154,29 @@ authRoutes.post("/passkey/login/verify", async (c) => {
 authRoutes.post("/refresh", async (c) => {
   const input = await body(c, z.object({ refreshToken: z.string().max(100) }).strict());
   if (!input) return bad(c);
+  const db = await getDb();
   try {
-    return c.json(await refreshSession(await getDb(), input.refreshToken));
+    return c.json(await refreshSession(db, input.refreshToken));
   } catch (error) {
+    // #352: a suspended account's phone waits, its token untouched; it shows these words meanwhile.
+    if (error instanceof AuthError && error.code === "account_suspended" && error.userId)
+      error.extra = { ...error.extra, message: await suspensionWords(db, error.userId), notices: await suspendedNotices(db, error.userId) };
     return fail(c, error);
   }
 });
 
 // Signing this device out: its session, extension key and push token end. Its MLS leaf goes by the
 // Remove another of the person's devices commits (the app asks the core first).
+// `{ undo: true }` (#354 "go back"): a sign-in backed out of before anything was made with it (the
+// phone keeps someone else's ilov3u): the device row goes too (tokens.js forgetUnusedDevice), so
+// their devices don't gain one; a device already in use is signed out as above.
 authRoutes.post("/signout", async (c) => {
   const auth = await readAuth(c);
   if (!auth || auth.extension) return c.json({ error: "signed_out" }, 401);
-  await revokeDevices(await getDb(), [auth.deviceId]);
+  const db = await getDb();
+  const undo = (await c.req.json().catch(() => null))?.undo === true;
+  if (undo && (await forgetUnusedDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, forgotten: true });
+  await revokeDevices(db, [auth.deviceId]);
   return c.json({ ok: true });
 });
 
@@ -175,10 +195,10 @@ authRoutes.post("/dev/sign-in", async (c) => {
     const userId = input.seat ? SEEDED_USERS[input.seat] : input.userId;
     let newAccount = false;
     if (userId) {
-      const made = await db.insert(schema.users).values({ id: userId, ageConfirmedAt: input.adult ? new Date() : null }).onConflictDoNothing().returning({ id: schema.users.id });
+      const made = await db.insert(schema.users).values({ id: userId, ageConfirmedAt: input.adult ? new Date() : null, ...agreedTerms() }).onConflictDoNothing().returning({ id: schema.users.id });
       newAccount = made.length > 0;
     }
-    const id = userId ?? (await db.insert(schema.users).values({ ageConfirmedAt: input.adult ? new Date() : null }).returning({ id: schema.users.id }))[0].id;
+    const id = userId ?? (await db.insert(schema.users).values({ ageConfirmedAt: input.adult ? new Date() : null, ...agreedTerms() }).returning({ id: schema.users.id }))[0].id;
     return await signedIn(c, db, id, input.device, { newAccount: newAccount || !userId });
   } catch (error) {
     return fail(c, error);

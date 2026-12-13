@@ -52,6 +52,15 @@ html.app-shell .me-row--switch { padding: 0; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* A plain tick or choice in such a row (the report's picks): the theme's colour, not the system blue. */
+.me-row__switch-label > input[type="checkbox"],
+.me-row__switch-label > input[type="radio"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0 0 0 auto;
+  accent-color: var(--lead);
+}
 .me-switch {
   flex: none;
   position: relative;

@@ -81,7 +81,7 @@
 :root[data-feeling="missing_you"] { --feeling: var(--base-feel-missing_you-glow); }
 :root[data-feeling="lonely"] { --feeling: var(--base-feel-lonely-glow); }
 :root[data-feeling="sick"] { --feeling: var(--base-feel-sick-glow); }
-:root, :root[data-mood] {
+:root {
   --page: var(--bg); --paper: var(--surface);
   --surface-tint: var(--primary-soft); --surface-blush: var(--rose-soft);
   --ink: var(--text); --text-soft: var(--text-muted); --muted-ink: var(--text-muted);

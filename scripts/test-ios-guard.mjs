@@ -233,7 +233,8 @@ test("The privacy manifests: the app's and the Rust core's, as App Store Connect
   assert.equal(app.NSPrivacyTracking, false);
   assert.deepEqual(app.NSPrivacyTrackingDomains ?? [], []);
   const collected = Object.fromEntries(app.NSPrivacyCollectedDataTypes.map((t) => [t.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", ""), t]));
-  assert.deepEqual(Object.keys(collected).sort(), ["DeviceID", "OtherDataTypes", "OtherDiagnosticData", "ProductInteraction", "SearchHistory", "UserID"]);
+  // lists/100 A8 (the legal audit's gap 11): games' moves and scores are kept on the server, so Gameplay Content.
+  assert.deepEqual(Object.keys(collected).sort(), ["DeviceID", "GameplayContent", "OtherDataTypes", "OtherDiagnosticData", "ProductInteraction", "SearchHistory", "UserID"]);
   for (const [name, entry] of Object.entries(collected)) {
     assert.equal(entry.NSPrivacyCollectedDataTypeTracking, false, name);
     assert.deepEqual(entry.NSPrivacyCollectedDataTypePurposes, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"], name);

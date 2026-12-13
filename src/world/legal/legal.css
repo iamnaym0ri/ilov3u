@@ -1,0 +1,133 @@
+/* The privacy policy, terms and help inside the app (lists/100 B, LegalSheet.jsx): the reader's text
+   size (Dynamic Type through -apple-system-body), the house's tokens in light and dark, words that
+   can be selected and copied. */
+.legal {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 24px;
+  font: -apple-system-body;
+  font-family: var(--font-ui);
+  line-height: 1.5;
+  color: var(--text);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.legal--empty { justify-items: center; padding: 32px 8px; text-align: center; color: var(--text-muted); }
+.legal__date { margin: 0; color: var(--text-muted); font-size: 0.86em; }
+.legal__h2 { margin: 18px 0 2px; font: inherit; font-weight: 800; font-size: 1.15em; line-height: 1.3; color: var(--text); scroll-margin-top: 12px; }
+.legal__h3 { margin: 10px 0 0; font: inherit; font-weight: 800; color: var(--text); scroll-margin-top: 12px; }
+.legal__h2:focus, .legal__h3:focus { outline: none; }
+.legal__p { margin: 0; }
+.legal__line { display: block; }
+.legal__list { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.legal__rule { width: 100%; height: 1px; margin: 8px 0; border: 0; background: var(--border); }
+.legal strong { font-weight: 800; }
+.legal__short {
+  display: grid;
+  gap: 8px;
+  padding: 4px 16px 16px;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+}
+.legal__toc ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.legal__toc button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--primary-ink);
+  font: inherit;
+  text-align: left;
+}
+.legal__retry {
+  min-height: 40px;
+  padding: 6px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--primary-ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+/* #344 B7 (finding 11): the address and number, a tap to write or call, with a small "copy" pill. */
+.legal__contact { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.legal__contact-link { color: var(--primary-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.legal__copy {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--primary-ink);
+  font: inherit;
+  font-size: 0.82em;
+  font-weight: 700;
+}
+
+/* "a message from ilov3u" (lists/100 A4, AccountNotice.jsx): one soft card, a small line envelope
+   with a heart, the words in the reader's text size, "ok". */
+.notice {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 4px 0 24px;
+  padding: 22px 20px 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+  font: -apple-system-body;
+  font-family: var(--font-ui);
+  line-height: 1.5;
+  color: var(--text);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.notice__art { width: 64px; height: 48px; color: var(--primary); }
+.notice__kind { margin: 0; font-weight: 800; font-size: 0.9em; color: var(--primary-ink); }
+.notice__text { margin: 0; white-space: pre-line; }
+.notice__date, .notice__leave { margin: 0; font-size: 0.86em; color: var(--text-muted); }
+.notice__read { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.notice__read button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-sunken);
+  color: var(--primary-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9em;
+}
+.notice__ok {
+  min-width: 120px;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: inherit;
+  font-weight: 800;
+}
+
+/* The terms, asked once they're published (lists/109 rule 2, TermsSheet.jsx): the notice's card,
+   with "agree" and a quiet "not now" under it. */
+.notice__later {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+/* #354: someone else's ilov3u on this phone (SomeoneElsesPhone.jsx): "go back" is the main one,
+   "erase it and carry on" the quiet one, in the danger colour. */
+.notice__later--danger { color: var(--danger); }
+.notice__error { margin: 0; font-size: 0.86em; color: var(--danger); }

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { env } from "../env.js";
 import { apnsConfigured, sendNative } from "./apns.js";
-import { membersOf } from "../db/members.js";
+import { membersOf, personIsActive } from "../db/members.js";
 import { inQuietHours, quietSettings } from "../lib/quietHours.js";
 
 let configured = false;
@@ -74,13 +74,13 @@ async function usersWithTheApp(db, userIds) {
   const rows = await db
     .select({ userId: schema.devices.userId })
     .from(schema.devices)
-    .where(and(inArray(schema.devices.userId, userIds), isNotNull(schema.devices.pushToken), isNull(schema.devices.revokedAt)));
+    .where(and(inArray(schema.devices.userId, userIds), isNotNull(schema.devices.pushToken), isNull(schema.devices.revokedAt), personIsActive(schema.devices.userId)));
   return new Set(rows.map((row) => row.userId));
 }
 
 async function sendWebPush(db, message, { userIds, ttlSeconds = 6 * 60 * 60 } = {}) {
   configure();
-  const subs = await db.select().from(schema.pushSubscriptions).where(inArray(schema.pushSubscriptions.userId, userIds));
+  const subs = await db.select().from(schema.pushSubscriptions).where(and(inArray(schema.pushSubscriptions.userId, userIds), personIsActive(schema.pushSubscriptions.userId)));
   const targets = webTargets(subs, await usersWithTheApp(db, userIds));
   const quiet = await quietSettings(db, userIds);
   const results = [];

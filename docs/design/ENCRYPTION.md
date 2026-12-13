@@ -1251,6 +1251,14 @@ length-prefixed, so no two inputs share bytes.
 `L ≥ 2`: `E = floor(log2 L)`, `S = floor(log2 E) + 1`, round `L` up to a multiple of
 `2^(E − S)`. Unpadding refuses every form but the canonical one.
 
+**The size floor (lists/100 gap 8).** Before padding, an item's plaintext shorter than 512 bytes
+gains a `pad` field of zeros up to 512 (`PLAIN_FLOOR`, ilov3u-core `item_plaintext`), so every small
+item pads to 544 bytes, whatever its kind. Longer ones keep Padmé's steps: 32 bytes from 513 to
+1023 (544, 576, …), 64 up to 2047, 128 up to 4095, and so on. The size tells only the text's
+length band, never its kind: chat messages, notes, captions and long-named signals share those
+steps, and every fixed-size kind is under the floor. Items sealed before the floor (builds 1 to 6)
+keep their sizes.
+
 **Items** (§3). Info strings `ilov3u/item/v1 key|nonce|commitment`; salt = the item id's UTF-8.
 - `enc_key = HKDF(id, item_key, "ilov3u/item/v1 key")` (32), `nonce` (12), `commitment` (32) likewise.
 - `ad = "ilov3u/item/v1" || id(space) || id(item) || u32 version || id(author account) ||

@@ -260,7 +260,11 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   // "mochi's wish: …" with the tick on the designer's.
   const wish = [{ id: "w1", text: "a picnic", mine: true, ticked: false }];
   const ownWish = html(shrine.AboutBoard, { pins: [], wishes: wish, name: "you", designer: false, own: true, actions, onAdd: () => {} });
-  assert.match(ownWish, /role="checkbox" aria-checked="false" aria-readonly="true" aria-label="a picnic"/);
+  // seq 327, point 4: one line for VoiceOver, the wish and its state, and no control to change it.
+  assert.match(ownWish, /role="text" aria-label="a picnic, not ticked yet"/);
+  assert.doesNotMatch(ownWish, /role="checkbox"|aria-pressed|<button[^>]*>\s*<span class="shrine-pin__box"/);
+  const tickedWish = html(shrine.AboutBoard, { pins: [], wishes: [{ ...wish[0], ticked: true }], name: "you", designer: false, own: true, actions, onAdd: () => {} });
+  assert.match(tickedWish, /role="text" aria-label="a picnic, ticked"/);
   assert.doesNotMatch(ownWish, /Tick it off/, "nothing to tick on one's own shrine");
   const theirWish = html(shrine.AboutBoard, { pins: [], wishes: [{ ...wish[0], mine: false }], name: "mochi", designer: true, own: false, actions, onAdd: () => {} });
   assert.match(theirWish, /aria-label="mochi’s wish: a picnic. Tick it off"/);

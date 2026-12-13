@@ -4,7 +4,7 @@ import { defaultCore } from "../../lib/core.js";
 import { itemsKey, useRefreshItems } from "../../lib/coreItems.js";
 import { haptic } from "../../lib/native.js";
 import { useDailyStyle } from "../../shared/DailyStyle.jsx";
-import { olderFeeling } from "../../../shared/feelings.js";
+import { batteryOf, energyOf, olderFeeling } from "../../../shared/feelings.js";
 import { jarKey, nameOf, useJarSummary } from "./useMail.js";
 import { namesKey, signOf } from "../../lib/account.js";
 import { jarNoteOf, localDay, marksOf, withReaction } from "./mailItems.js";
@@ -15,6 +15,12 @@ import { jarNoteOf, localDay, marksOf, withReaction } from "./mailItems.js";
 // very note (`prefer`). A note's first draw sends its opened mark (the writer sees it was read)
 // and tells the server (for the jar's evening reminder only). Only the jar's owner pulls from it:
 // the partner who fills it sees the notes they wrote (MailWrite.jsx), never a peek into the jar.
+
+/** The jar's 0-4 energy from the day's Us battery; 2 when there's none. */
+export function jarEnergy(current) {
+  const cells = batteryOf(current);
+  return cells == null ? 2 : energyOf(cells);
+}
 
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -30,7 +36,9 @@ export function useJar() {
   const daily = useDailyStyle() ?? {};
   // Jar notes are tagged with the corner's 8: a day on one of the 16 takes the older key it replaced.
   const feeling = olderFeeling(daily.current?.usFeeling ?? daily.current?.feeling?.key);
-  const energy = Number.isInteger(daily.current?.energy) ? daily.current.energy : 2;
+  // Its notes carry the old 0-4 energy: the Us tab's battery (0-8) in its five steps (lists/110
+  // fix 3; feelings.js energyOf: 0, 1-2, 3-4, 5-6, 7-8), the middle one when no battery is set.
+  const energy = jarEnergy(daily.current);
   const summary = useJarSummary({ feeling, energy });
   const [entry, setEntry] = useState(null);
   const alive = useRef(true);

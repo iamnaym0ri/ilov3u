@@ -348,18 +348,17 @@ export function DailyStyleProvider({ children }) {
   const small = prefs.data?.cornerSmall ?? false;
   const open = useCallback(() => setEditing(true), []);
   const close = useCallback(() => { setEditing(false); setPreview(null); }, []);
-  const moodKey = (editing && preview?.mood) || current?.key || null;
   // The colours follow the Us tab's 16 feelings (an older corner key takes its nearest one, #289 B1).
   const feelingKey = feelingTint(editing && preview ? preview.feeling : current?.usFeeling);
   const energy = current ? String(current.energy) : null;
   useEffect(() => {
     const root = document.documentElement;
     const apply = (name, value) => { if (value) root.dataset[name] = value; else delete root.dataset[name]; };
-    apply("mood", moodKey);
+    // Today's colour is gone (lists/110 fix 3): only the feeling tints the app.
     apply("feeling", feelingKey);
     apply("energy", energy);
-    return () => { delete root.dataset.mood; delete root.dataset.energy; delete root.dataset.feeling; };
-  }, [moodKey, feelingKey, energy]);
+    return () => { delete root.dataset.energy; delete root.dataset.feeling; };
+  }, [feelingKey, energy]);
   useEffect(() => { if (!allowed || !inWorld) close(); }, [allowed, inWorld, close]);
   // /world?quick=status opens straight to the check-in: used by Home Screen shortcuts and widgets.
   useEffect(() => {

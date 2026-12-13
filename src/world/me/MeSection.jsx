@@ -5,7 +5,7 @@ import CharacterScreen from "./CharacterScreen.jsx";
 import { IconScreen, NotificationsScreen } from "./SettingsScreens.jsx";
 import { WidgetsScreen } from "./WidgetsScreen.jsx";
 import StatsScreen from "./StatsScreen.jsx";
-import { DataScreen, DeleteScreen, DevicesScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
+import { BlockedScreen, DataScreen, DeleteScreen, DevicesScreen, LegalScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
 import "./MeSection.css";
 
@@ -54,6 +54,8 @@ export default function MeSection() {
       <Route path="recovery" element={<RecoveryScreen />} />
       <Route path="report" element={<ReportScreen />} />
       <Route path="data" element={<DataScreen />} />
+      <Route path="legal" element={<LegalScreen />} />
+      <Route path="blocked" element={<BlockedScreen />} />
       <Route path="delete" element={<DeleteScreen />} />
       <Route path="*" element={<Navigate replace to="/world/me" />} />
     </Routes>

@@ -181,12 +181,20 @@ enum RustCore {
     }
 
     /// lists/101 "light one back 🕯" from a candle's notification: a cream candle in the partner's
-    /// shrine and its notice, the two items src/lib/shrine.js lightCandle sends. Throws when it didn't go.
-    static func lightCandle(host: CoreHost) throws {
+    /// shrine and its notice, the two items src/lib/shrine.js lightCandle sends.
+    /// (seq 327, point 2): the candle is lit once its item is stored: the core's outbox sends it, and its
+    /// notice, with the normal retry (now if the network answers, else when the app next runs). Only
+    /// a candle that couldn't even be stored throws ("your candle didn't light"), so a failed send
+    /// never invites a second tap and a second candle. Returns the two ids.
+    @discardableResult
+    static func lightCandle(host: CoreHost) throws -> (pin: String, notice: String?) {
         let at = Int64(Date().timeIntervalSince1970 * 1000)
         func json(_ body: [String: Any]) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self) }
-        let pin = try host.sendFromExtension(kind: "pin", json: try json(["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at]))
-        try host.sendFromExtension(kind: "shrine_notice", json: try json(["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at]))
+        let pin = try host.core.send(kind: "pin", json: try json(["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at]), media: nil, visibleAt: nil, viewOnce: false)
+        _ = try? host.sendQueued(itemId: pin)
+        let notice = try? host.core.send(kind: "shrine_notice", json: try json(["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at]), media: nil, visibleAt: nil, viewOnce: false)
+        if let notice { _ = try? host.sendQueued(itemId: notice) }
+        return (pin, notice)
     }
 
     /// lists/101: a candle's and an offering's notice get these categories, with their buttons

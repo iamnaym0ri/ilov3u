@@ -559,6 +559,18 @@ test("#299 B2 a section entry allows matches only inside its Mach-O section, pla
   assert.deepEqual(r.check(["--path", "out"]).leaks, []);
   r.write(file, "zebracorn\n");
   assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  // lists/100: a list of sections: matches in any of them count together, and the count still holds.
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: ["__DWARF,__debug_info", "__DWARF,__debug_str"] }]));
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [420, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [350, "zebracorn"], [360, "\n"], [420, "zebracorn"]]));
+  assert.equal(r.check(["--path", "out"]).leaks.length, 3, "three in the two sections: over the count of 2");
+  r.write(file, dwarfFile([[310, "zebracorn"], [330, "\n"], [505, "zebracorn"]]));
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1, "outside both: a leak");
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: ["__debug_info", "debug str"] }]));
+  assert.throws(() => r.check(["--path", "out"]), /Mach-O section/);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: [] }]));
+  assert.throws(() => r.check(["--path", "out"]), /Mach-O section/);
   // A section entry needs a real section name and a whole-number count.
   r.write("scripts/leak-allowlist.json", JSON.stringify([{ ...entry, section: "debug info" }]));
   assert.throws(() => r.check(["--path", "out"]), /Mach-O section/);

@@ -92,9 +92,12 @@
   {
     "file": "ios/Core/Ilov3uCore.xcframework/*/dSYMs/Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
     "label": "<personal-5>",
-    "count": 2,
-    "section": "__DWARF,__debug_info",
-    "reason": "The Rust core’s dSYM in the xcframework (the device slice of the core rebuilt 13 Dec for PushOutcome.subtitle, #292): two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern, with non-symbol bytes on both sides and the same record layout around each (masked context check). Not text. Listed before the xcframework entry. Since #299 B2 it names its section: a third match, or one outside __debug_info, is a leak, not a count warning."
+    "count": 3,
+    "section": [
+      "__DWARF,__debug_info",
+      "__DWARF,__apple_names"
+    ],
+    "reason": "The Rust core’s dSYM in the xcframework (the device slice of the core rebuilt 13 Dec for PushOutcome.subtitle, #292): two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern, with non-symbol bytes on both sides and the same record layout around each (masked context check). Not text. Listed before the xcframework entry. Since #299 B2 it names its section: a third match, or one outside __debug_info, is a leak, not a count warning. lists/100 (core rebuilt for the size floor and the gone list): one match moved into __apple_names, whose entries are 32-bit offsets: three low bytes of one offset, its high byte zero, spell the pattern (masked context checked: an array of offsets on both sides). Not text. The entry names both sections; 3 is the most seen across them (2 in __debug_info before, 1 + 1 now)."
   },
   {
     "file": "ios/Core/Ilov3uCore.xcframework/**/Ilov3uCore",
@@ -107,6 +110,12 @@
     "label": "<personal-5>",
     "count": 1,
     "reason": "The built iPhone app's copy of the compiled Rust core: the same kind of machine-code bytes as above. Not text."
+  },
+  {
+    "file": "server/content/pages/privacy.md",
+    "label": "<personal-15>",
+    "count": 1,
+    "reason": "The owner's privacy policy (ilov3u-legal-v3, lists/100 B), section 3's list of what a profile holds: the common word for how someone is addressed, which this pattern also matches (as in Capacitor's and Cordova's dSYMs below). The owner's text, byte for byte (test-pages checks its sha256). Not a name."
   },
   {
     "file": "Capacitor.framework.dSYM/Contents/Resources/DWARF/Capacitor",

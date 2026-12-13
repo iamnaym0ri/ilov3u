@@ -30,7 +30,7 @@ const at = (name) => timestamp(name, { withTimezone: true });
 /** One row per person. No name or email (ACCOUNTS.md decisions 1 and 2). */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
-  status: text("status").notNull().default("active"), // active | deleting | deleted
+  status: text("status").notNull().default("active"), // active | suspended | deleting | deleted
   // The phone's IANA time zone; it sets "your day". Null means shared/timeZone.js DEFAULT_TZ.
   tz: text("tz"),
   // Quiet hours in local time, "HH:MM"; both null means off.
@@ -43,6 +43,12 @@ export const users = pgTable("users", {
   lockedNotifications: boolean("locked_notifications").notNull().default(false),
   // Face ID when the app opens (phase 2d's open call). Off by default.
   appLock: boolean("app_lock").notNull().default(false),
+  // The terms this person agreed to (lists/100 A6, the legal audit's gap 6): the version of
+  // server/content/pages/terms.md when the account was made (server/pages.js termsVersion: its
+  // date, then the text's fingerprint), and when. Set once, at sign-up; null for accounts made
+  // before lists/100.
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: at("terms_accepted_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -92,7 +98,9 @@ export const devices = pgTable(
     revokedAt: at("revoked_at"),
     // Phase 6c (ENCRYPTION.md §12.4): when a member's commit took it out of the space's group for
     // being away (no new leaf for 30 days). Still signed in: it rejoins as itself when it opens, and
-    // its next accepted commit clears this.
+    // its next accepted commit clears this. On a signed-out device (lists/110 fix 1): when the
+    // commit that removed it was accepted, so its row may go after its 90 days (lib/account.js
+    // pruneRecords).
     awayAt: at("away_at"),
   },
   (t) => [index("devices_user").on(t.userId), uniqueIndex("devices_push_token").on(t.pushToken)],
@@ -165,6 +173,10 @@ export const spaces = pgTable("spaces", {
   closedAt: at("closed_at"),
   deleteAfter: at("delete_after"),
   closedBy: uuid("closed_by").references(() => users.id, { onDelete: "set null" }),
+  // Why it closed: "left" (one of them left, lib/spaceLife.js) or "moderation" (ilov3u closed it
+  // after a report, lib/moderation.js; nobody can reopen it). Null while active, and for spaces
+  // closed before lists/100.
+  closedReason: text("closed_reason"),
   // Whoever left asked to reopen it (within the 7 days); the partner accepts or declines.
   reopenRequestedAt: at("reopen_requested_at"),
   mlsGroupId: text("mls_group_id").unique(),
@@ -260,6 +272,17 @@ export const blocks = pgTable(
 );
 
 /**
+ * Accounts moderation closed (#344 B3, the legal re-check's finding 3): the keyed hash of each Apple
+ * `sub` they signed in with (auth/apple.js subHash, as blocks keep), so the same Apple account
+ * can't make a new one. No user id, nothing else: kept for as long as ilov3u runs (the privacy
+ * policy's section 11). Never for an account its person deleted.
+ */
+export const closedAppleAccounts = pgTable("closed_apple_accounts", {
+  subHash: text("sub_hash").primaryKey(),
+  closedAt: at("closed_at").notNull().defaultNow(),
+});
+
+/**
  * Reports, sealed to the moderation public key (lib/reports.js, scripts/moderation/). They outlive
  * the people and the space they name, so no foreign keys.
  */
@@ -353,6 +376,48 @@ export const heldItems = pgTable(
     heldAt: at("held_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.holdId, t.spaceId, t.id] })],
+);
+
+/**
+ * What moderation did (lists/100 A3-A5, the legal audit's gaps 1, 3 and 9; lib/moderation.js),
+ * each with its time and the report it answers: remove | warn | suspend | unsuspend | close_space |
+ * close_account | notice_update | notice_breach | notice_info. Like reports, it outlives the
+ * people and the space it names, so no foreign keys; kept 2 years (longer while a hold names the
+ * report).
+ */
+export const moderationActions = pgTable(
+  "moderation_actions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    action: text("action").notNull(),
+    reportId: uuid("report_id"),
+    userId: uuid("user_id"),
+    spaceId: uuid("space_id"),
+    // The items removed (remove only).
+    itemIds: jsonb("item_ids").notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [index("moderation_actions_report").on(t.reportId), index("moderation_actions_created").on(t.createdAt)],
+);
+
+/**
+ * "a message from ilov3u" (lists/100 A4 and gap 9; lib/moderation.js): one notice for one person,
+ * shown once in the app: a warning, a suspension (read at sign-in), a change to the policy or the
+ * terms, a breach. Goes with the account; a seen one goes after a year.
+ */
+export const accountNotices = pgTable(
+  "account_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // warning | suspension | update | breach | info
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+    seenAt: at("seen_at"),
+  },
+  (t) => [index("account_notices_user").on(t.userId, t.seenAt)],
 );
 
 /** Account deletion (ACCOUNTS.md section 7): one row per person, each step stamped as it's done. */

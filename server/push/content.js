@@ -17,6 +17,7 @@
 
 import { and, asc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { schema } from "../db/client.js";
+import { personIsActive } from "../db/members.js";
 import { limited } from "../auth/rateLimit.js";
 import { errorLabel } from "../lib/logSafe.js";
 import { inQuietHours, quietSettings } from "../lib/quietHours.js";
@@ -75,7 +76,7 @@ async function partnerDevices(db, authorUserId) {
   return db
     .select()
     .from(devices)
-    .where(and(inArray(devices.userId, people.map((p) => p.userId)), isNull(devices.revokedAt), isNotNull(devices.pushToken), isNotNull(devices.mlsCertificate)));
+    .where(and(inArray(devices.userId, people.map((p) => p.userId)), isNull(devices.revokedAt), isNotNull(devices.pushToken), isNotNull(devices.mlsCertificate), personIsActive(devices.userId)));
 }
 
 /** A device's waiting inbox entries, oldest first (at most MAX_MESSAGES + 1, to tell "too many"). */
@@ -136,7 +137,7 @@ export async function pushDelivered(db, { itemId, now = new Date() }) {
   const targets = await db
     .select()
     .from(devices)
-    .where(and(eq(devices.userId, item.authorUserId), isNull(devices.revokedAt), isNotNull(devices.pushToken), isNotNull(devices.mlsCertificate)));
+    .where(and(eq(devices.userId, item.authorUserId), isNull(devices.revokedAt), isNotNull(devices.pushToken), isNotNull(devices.mlsCertificate), personIsActive(devices.userId)));
   if (!targets.length) return { sent: 0, failed: 0, targets: 0 };
   const quiet = await quietSettings(db, [item.authorUserId]);
   const capped = [];
@@ -157,6 +158,46 @@ export async function pushDelivered(db, { itemId, now = new Date() }) {
 // Pushes go out after the answer: a slow gateway never holds up the sender. The tests (and a clean
 // shutdown) wait for them with settlePushes().
 const inFlight = new Set();
+
+/**
+ * "a message from ilov3u" is waiting (lists/109 rule 3). The notice's own words are readable by the
+ * server (account_notices.text), so they never ride in a push: the alert is the same neutral words
+ * every push shows, and the app reads the notice when it opens (GET /api/account `notices`). No
+ * `mutable-content`: there is nothing for the extension to open. Tapping it opens the app.
+ */
+export function noticeNotification({ quiet = false, now = Date.now() } = {}) {
+  const note = new ApnsNotification({ expiry: Math.floor(now / 1000) + TTL_SECONDS });
+  note.aps.alert = { body: FALLBACK_WORDS };
+  note.aps.sound = "default";
+  if (quiet) hush(note);
+  note.payload = { navigate: "/world", kind: "notice" };
+  return note;
+}
+
+/** The wordless push to these people's live app installs, each in their own quiet hours. */
+export async function pushNotice(db, userIds, { now = new Date() } = {}) {
+  if (!apnsConfigured()) return { sent: 0, failed: 0, targets: 0, skipped: "apns_not_configured" };
+  const everyone = [...new Set(userIds)].filter(Boolean);
+  const total = { sent: 0, failed: 0, targets: 0 };
+  // A notice to everyone (lists/111 fix 2): a few thousand people per query, so no statement nears
+  // Postgres's parameter limit.
+  for (let start = 0; start < everyone.length; start += NOTICE_PUSH_BATCH) {
+    const people = everyone.slice(start, start + NOTICE_PUSH_BATCH);
+    const targets = await db
+      .select()
+      .from(devices)
+      .where(and(inArray(devices.userId, people), isNull(devices.revokedAt), isNotNull(devices.pushToken), personIsActive(devices.userId)));
+    if (!targets.length) continue;
+    const quiet = await quietSettings(db, [...new Set(targets.map((d) => d.userId))]);
+    const notes = new Map(people.map((who) => [who, noticeNotification({ quiet: inQuietHours(quiet[who], now), now: now.getTime() })]));
+    const { sent, failed } = await deliverToDevices(db, targets, (device) => notes.get(device.userId) ?? null);
+    total.sent += sent;
+    total.failed += failed;
+    total.targets += targets.length;
+  }
+  return total;
+}
+export const NOTICE_PUSH_BATCH = 5000;
 
 /** Runs a push without holding up the request that caused it. */
 export function later(promise) {

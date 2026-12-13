@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "../db/client.js";
 import { currentSpaceOf } from "../db/members.js";
 import { accountOf } from "../auth/session.js";
-import { REASONS, REPORT_FILES_MAX, ReportError, createReportUpload, fileReport, moderationKey } from "../lib/reports.js";
+import { REASONS, REPORT_FILES_MAX, REPORT_ITEMS_MAX, ReportError, createReportUpload, fileReport, moderationKey } from "../lib/reports.js";
 import { limited, tooMany } from "../auth/rateLimit.js";
 import { block, blockedBy, sharedASpace, unblock } from "../lib/spaceLife.js";
 import { uuidParam } from "../lib/ids.js";
@@ -30,7 +30,7 @@ const reportBody = z
   .object({
     reportedId: z.string().uuid(),
     reason: z.enum(REASONS),
-    itemIds: z.array(z.string().uuid()).max(50).default([]),
+    itemIds: z.array(z.string().uuid()).max(REPORT_ITEMS_MAX).default([]),
     files: z.array(z.string().regex(/^[A-Za-z0-9_-]{22}$/)).max(REPORT_FILES_MAX).default([]),
     sealed: z.string().min(1).max(17 * 1024 * 1024).regex(/^[A-Za-z0-9+/]*={0,2}$/),
   })

@@ -12,7 +12,7 @@ import { phoneZone } from "../../../shared/timeZone.js";
 const time = (iso) =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: phoneZone(), hour12: true }).toLowerCase();
 
-export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji, onClose, onReact, onReply, onEdit, onCopy, onSavePhotos, onSave, onDelete, onHide }) {
+export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji, onClose, onReact, onReply, onEdit, onCopy, onSavePhotos, onSave, onDelete, onHide, onReport }) {
   const { message, element } = held;
   const mine = message.sender === me;
   // Reactions are for the other person's messages only.
@@ -144,6 +144,12 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
           {!mine && onHide && !message.pending && message.kind !== "deleted" && (
             <button type="button" onClick={() => close(onHide)}>
               hide for me <ChatIcon name="close" size={20} />
+            </button>
+          )}
+          {/* lists/100 A6 (the legal audit's gap 4): report this one, already picked on the report screen. */}
+          {!mine && onReport && !message.pending && message.kind !== "deleted" && (
+            <button type="button" onClick={() => close(onReport)}>
+              report <ChatIcon name="flag" size={20} />
             </button>
           )}
           {mine &&

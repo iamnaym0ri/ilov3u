@@ -24,7 +24,7 @@ const IMPORT = /^\s*import\s[^"']*?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["'
 
 test("Every moderation file imports only Node's built-ins and its own folder", async () => {
   const files = (await readdir(FOLDER)).filter((name) => name.endsWith(".mjs"));
-  assert.deepEqual(files.sort(), ["close.mjs", "fetch.mjs", "hold.mjs", "items.mjs", "keygen.mjs", "media.mjs", "ops.mjs", "pg.mjs", "read.mjs", "report-seal.mjs", "review-invite.mjs"]);
+  assert.deepEqual(files.sort(), ["act.mjs", "close.mjs", "fetch.mjs", "hold.mjs", "items.mjs", "keygen.mjs", "media.mjs", "ops.mjs", "pg.mjs", "read.mjs", "remove.mjs", "report-seal.mjs", "review-invite.mjs"]);
   const builtins = new Set(builtinModules);
   for (const name of files) {
     const text = await readFile(path.join(FOLDER, name), "utf8");

@@ -2,6 +2,7 @@ import http2 from "node:http2";
 import { createPrivateKey, sign as signWith } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { schema } from "../db/client.js";
+import { personIsActive } from "../db/members.js";
 import { env } from "../env.js";
 import { tapByKey, tapSound } from "../../shared/taps.js";
 
@@ -297,7 +298,7 @@ export async function deliverToDevices(db, devices, notificationFor) {
 export async function sendNative(db, message, { userIds = [], ttlSeconds } = {}) {
   if (!apnsConfigured()) return { sent: 0, failed: 0, targets: 0, skipped: "apns_not_configured" };
   if (!userIds.length) return { sent: 0, failed: 0, targets: 0 };
-  const filters = [isNotNull(schema.devices.pushToken), isNull(schema.devices.revokedAt), inArray(schema.devices.userId, userIds)];
+  const filters = [isNotNull(schema.devices.pushToken), isNull(schema.devices.revokedAt), inArray(schema.devices.userId, userIds), personIsActive(schema.devices.userId)];
   const devices = await db.select().from(schema.devices).where(and(...filters));
   if (!devices.length) return { sent: 0, failed: 0, targets: 0 };
   // The icon's badge is the phone's own count (phase 5a: its notification extension sets it).

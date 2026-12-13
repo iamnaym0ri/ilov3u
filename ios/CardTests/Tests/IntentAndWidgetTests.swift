@@ -77,11 +77,15 @@ final class IntentAndWidgetTests: XCTestCase {
         return host
     }
 
+    /// b's keys from the last `paired` (a test that opens b's store with another host needs them).
+    private var pairedKeys: Keys?
+
     /// Two phones in one space; b's extension host on b's store, as a widget or Siri runs.
     private func paired(_ server: Server) throws -> (a: CoreHost, bExtension: CoreHost) {
         let alice = try signIn(server)
         let bo = try signIn(server)
         let bKeys = Keys()
+        pairedKeys = bKeys
         let a = try host(server, alice, keys: Keys())
         let b = try host(server, bo, keys: bKeys)
         try a.start(accountId: alice.userId, deviceId: alice.deviceId)
@@ -101,6 +105,29 @@ final class IntentAndWidgetTests: XCTestCase {
     }
 
     // MARK: Siri
+
+    // MARK: "light one back" (seq 327, point 2)
+
+    func testLightOneBackIsLitOnceStoredAndItsNoticeFollowsWithTheNormalRetry() throws {
+        let server = try server()
+        let (a, bExtension) = try paired(server)
+        // The lock screen's action with no network: nothing throws, so the phone never says "your
+        // candle didn't light" and never invites a second tap.
+        let offline = try CoreHost(config: CoreHostConfig(apiBase: URL(string: "http://127.0.0.1:9/api")!, storeDirectory: bExtension.storeDirectory,
+                                                          keychainService: "love.ilov3u.core.cardtest", keyStore: try XCTUnwrap(pairedKeys), mayCreateStore: false))
+        offline.token = bExtension.token
+        let lit = try RustCore.lightCandle(host: offline)
+        let notice = try XCTUnwrap(lit.notice, "the notice is stored and queued too")
+        XCTAssertTrue(try offline.core.items().contains { $0.id == lit.pin && $0.kind == "pin" && $0.mine }, "the candle is lit on this phone")
+        try a.sync()
+        XCTAssertFalse(try a.core.items().contains { $0.id == lit.pin }, "nothing reached the partner yet")
+        // The app's next run sends both from the outbox: one candle and one notice, never two.
+        try bExtension.drive()
+        try a.sync()
+        let got = try a.core.items().filter { !$0.mine }
+        XCTAssertEqual(got.filter { $0.kind == "pin" }.map(\.id), [lit.pin])
+        XCTAssertEqual(got.filter { $0.kind == "shrine_notice" }.map(\.id), [notice])
+    }
 
     func testSirisTapSendsThroughTheCoreSealedOnThePhone() async throws {
         let server = try server()

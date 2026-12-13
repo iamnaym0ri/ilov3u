@@ -1,18 +1,22 @@
 # ilov3u Privacy Policy (DRAFT)
 
-> **Draft status.** Draft for ilov3u.love/privacy, written 10 Dec 2026 from the design docs and the
-> owner's decisions. The operator is an individual developer in the US, and data is stored in the
-> US. Lines starting with "Draft note" are for the owner and builder. Delete them before
-> publishing. Placeholders: `<Owner legal name>`, `<postal address>`, `<app contact email>`,
-> `<effective date>`.
+> **Draft status.** Rewritten 13 Dec 2026, then checked again the same day against the app's code at
+> 8052e14 (see `LEGAL-AUDIT.md`). Lines starting with "Draft note" are for the owner and builder and
+> never reach readers. Placeholders: `<Owner legal name>`, `<postal address>`, `<app contact email>`,
+> `<effective date>`, `<backup retention period>`.
 >
-> Draft note, where ilov3u is offered: at launch, **not** in the EU/EEA or the UK (owner decision,
-> until representatives exist), nor in the other countries in `countries.md`. The parts that name
-> the EEA, the UK or Switzerland (sections 8, 10 and 12) are kept on purpose. They're true for
-> anyone travelling, other laws (Brazil's LGPD, for one) ask for the same things, and they're ready
-> for when the EU and UK are added. The UK age-check paragraph in section 14 is for later only.
+> Draft note: a few sentences still promise something the app doesn't do yet. They're kept on purpose
+> and listed at the top of `LEGAL-AUDIT.md`, "Sentences that still wait". Don't publish before those
+> are fixed.
+>
+> Draft note for editing: the app starts a new line after any paragraph line that ends with a comma.
+> So never end one that way.
+>
+> Draft note, where ilov3u is offered: at launch, **not** in the EU/EEA or the UK, nor in the other
+> countries in `countries.md`. The parts that name the EEA, the UK or Switzerland are kept on
+> purpose. They're true for someone travelling, and ready for when those places are added.
 
-**Effective date:** `<effective date>`
+**Last updated, and in effect from:** `<effective date>`
 
 ---
 
@@ -20,370 +24,440 @@
 
 ilov3u is a private space for two people. We built it so that **we can't read what you share**.
 
-- Everything you and your partner create is locked ("sealed") on your phone before it leaves it.
-  Only your phones and your partner's phones hold the keys. That covers your messages, photos,
-  videos, notes, letters, jar notes, your shrine, moods, songs, stats and your location.
-- Our servers hold only locked boxes, plus the small amount of plain information they need to run
-  the app: your account, who you're paired with, your devices, and when things are sent.
-- We don't show ads. We don't track you across other apps or websites. We don't use analytics
-  tools. We don't sell or share your information for advertising.
-- You can delete anything you sent, leave a space, export your data and delete your account, all
-  inside the app.
-- ilov3u is for adults: you must be 18 or older.
-
-The rest of this policy explains the details.
+- **Sealed on your phone.** Your messages, photos, videos, voice notes, notes, letters, feelings,
+  shrine and location are locked before they leave your phone. Only your phones and your partner's
+  phones hold the keys.
+- **What we do see.** Our server needs some plain information to work: your account, who you're
+  paired with, your devices, when things are sent, and the moves and scores of your games. Section 3
+  lists it.
+- **Reports are the exception.** If one of you reports something, that person's phone sends us the
+  things they chose, and we read those.
+- **No ads, no selling, no tracking.** We don't sell your information or follow you across other
+  apps and websites. We don't use it to train AI.
+- **GIFs and songs come from other companies.** Your phone asks them directly, so they see your
+  phone's internet address (section 5).
+- **You're in control.** You can delete what you sent, leave, save a copy of your data and delete
+  your account, all inside the app.
+- **Adults only.** You must be 18 or older.
 
 ---
 
 ## 1. Who we are
 
 ilov3u is made and run by `<Owner legal name>`, an independent developer based in the United
-States, `<postal address>` ("ilov3u", "we", "us"). We are the "controller" of the personal
-information described here, which means we decide how it's used.
+States, `<postal address>` ("ilov3u", "we", "us"). We decide how the personal information described
+here is used. Some laws call this being the "controller".
 
-Questions, requests or complaints: use the help section in the app, or write to
-**`<app contact email>`** (also listed on ilov3u.love).
+Questions, requests or complaints: use Us → Settings → privacy, terms & help in the app, or write to
+`<app contact email>`.
 
 > Draft note, for later: when the EU/EEA and the UK are added, GDPR Article 27 and UK GDPR
-> Article 27 call for named representatives there. Add their details here then. Not needed while
-> ilov3u isn't offered in those places.
+> Article 27 call for named representatives there. Add their details here then.
 
 ---
 
-## 2. What we can't see
+## 2. What we can't read
 
-When you create something in ilov3u, your phone locks it with its own key before sending it. The
-keys travel only between your devices and your partner's devices, inside an end-to-end encrypted
-group (we use the open MLS standard). Our servers, our hosting providers and Apple's notification
-service only ever pass along and store the locked version.
+When you make something in ilov3u, your phone locks it with its own key before sending it. The keys
+travel only between your devices and your partner's devices, inside an end-to-end encrypted group
+(we use MLS, an open standard). Our server, the companies that host it and Apple's notification
+service only pass along and store the locked version.
 
-**Locked on your phone, unreadable to us:**
+**Locked on your phone, and unreadable to us:**
 
-- chat messages, signals, reactions and read receipts;
+- chat messages, signals, reactions, replies and read receipts;
+- photos, videos, voice notes, stickers and GIF choices;
 - notes, letters and jar notes;
-- photos, videos and voice notes (your phone also removes hidden location data from photos before
-  locking them);
-- your shrine (your couple's page);
-- chat looks, songs you share, moods, your status and check-ins;
-- your name, picture and birthday (kept inside your locked profile);
-- your stats (counted on your phone only);
-- your approximate location, if you turn on distance (see section 5);
-- your notification preferences.
-
-We also can't tell what *kind* of thing you sent. To our server, a love letter and a chat message
-both look like "an item" of a rough size.
+- today's feeling, your social battery, and the comfort you send back;
+- your shrine: its photo, name, words, pins, song, candles and offerings;
+- your name, picture, pronouns, birthday and the rest of your profile;
+- how your chat looks, including a background photo of your own;
+- what you write, draw or photograph for a game: your clues, secret words, quiz questions, drawings
+  and pictures;
+- the dates you count down to, and your streak and other counts;
+- your approximate location, if you turn on distance.
 
 **What this means for you:**
 
-- We can't read, scan, search or hand over the contents of your space, even if we're asked to.
-- If you lose your phone *and* your recovery key, we can't restore your history for you. Your
-  partner's phone may be able to (see section 6).
-- The exception is **reports**: if you report something, your phone sends us the content you chose,
-  so that we can act on it (section 7).
+- We can't read, scan or search your space, and we can't hand over its contents, even if we're
+  asked to.
+- If you lose your phones *and* your recovery code, we can't restore your history. Your partner's
+  phone may be able to (section 4).
+- The one exception is a **report** (section 7).
 
-**Honest limits.** Encryption protects your things on the way and on our servers. It can't stop
-your partner from taking a screenshot, and anyone holding your unlocked phone can see what's on it.
-You can add a Face ID lock to the app; Face ID stays on your phone and we never receive it.
-
----
-
-## 3. What our servers can see
-
-To run the app, our servers keep some information in plain form. Here's all of it.
-
-| What | Why we need it |
-|---|---|
-| **Your account:** an account ID, and how you sign in: Apple's identifier for your account with our app (if you use Sign in with Apple), or your passkey's public key. **We don't keep your email address**, your name or your phone number | To create your account and sign you in |
-| **The date your age was confirmed.** We use the age range Apple can share, or ask your birth year, but store neither | To show we checked that you're 18 or older |
-| **Your pairing:** who you're paired with, when the pairing started, and if and when it ended | To connect your space and close it when you leave |
-| **Your devices** (up to 5): push notification tokens, app and iOS versions, the most recent IP address and "last seen" time for each device, and when it joined or left | To deliver notifications, keep the app working on your devices, let you remove a lost phone, and protect accounts |
-| **Activity timing:** when each item is sent, by which account and device, and its padded size (padded so the exact size stays hidden); edits and deletes; schedules for items set to open later | To deliver things in order, release scheduled letters and jar notes on time, and apply storage limits |
-| **A "view once" flag** on photos and videos | To delete them after they're opened, or after 14 days unopened |
-| **The day you opened the daily surprise drawer** (the day only) | So the drawer knows you've opened today's. Kept for 7 days |
-| **Daily surprises** written by us, the same for everyone | We create these; they contain nothing about you |
-| **Your time zone and quiet hours** | So "your day" and quiet notifications work |
-| **Reports and blocks** (see section 7) | To keep people safe |
-| **Rate-limit counters** | To stop spam and abuse |
-| **Locked material we can't open:** your encrypted items and files, your encrypted key backup, your encrypted vault, and the public keys your devices use | So your space works across your devices, and so you can recover your history with your recovery key |
-
-**Server logs.** Our server keeps short technical logs (for example, which request was made and
-when) to keep ilov3u running and fix problems. They're deleted after 14 days.
-
-> Draft note: time zone and quiet hours come from ACCOUNTS.md (stored in the `users` table). The
-> latest facts list didn't mention them. Builder to confirm.
-
-**Live updates.** When you're in the app, a live connection (run by Ably) tells your phone that
-something new has arrived, and shows your partner when you're typing. It carries only IDs and
-timing, never content.
-
-> Draft note: ACCOUNTS.md section 11 routes typing through `POST /space/typing`. Builder to
-> confirm typing events aren't stored.
+**The limits.** Encryption protects your things on the way and on our server. It can't stop your
+partner from taking a screenshot, and anyone holding your unlocked phone can see what's on it. You
+can add a Face ID lock to the app. Face ID stays on your phone, and we never receive it.
 
 ---
 
-## 4. Your recovery key and backups
+## 3. What our server can see
 
-Your **recovery key** lets a new phone get your whole history back. By default your phone saves it
-in your iCloud Keychain, which Apple protects with end-to-end encryption. You can choose to keep it
-yourself instead.
+Our server keeps some information in plain form, because it can't run the app without it.
 
-Your phone keeps an **encrypted backup** of the keys to your items on our server, locked with that
-recovery key. We can't open it. Without your recovery key, the backup is unreadable to everyone,
-us included.
+**Your account**
+- An account number, when it was made, and whether it's active, suspended or being deleted.
+- How you sign in: the code Apple gives us for you, which is made for our apps and says nothing else
+  about you, or your passkey's public key. We don't keep your email address, your name or your phone
+  number.
+- The date your age was confirmed. We don't keep your birth year or the age range Apple shared.
+- Which version of our terms you agreed to, and when.
+- Messages from us that you see in the app, such as a warning or news of a change, and when you saw
+  them. We write these ourselves, so our server can read them. They never quote what you shared.
+- Your time zone and quiet hours, so that "today" and quiet notifications work. Your partner's phone
+  gets your time zone too, so it can show when it's night where you are.
+- A few settings: locked notifications, the Face ID lock, and how many daily surprises your space
+  gets and between which hours.
 
-Things that are never backed up: view-once photos and videos, and locations.
+**Your pairing**
+- Who you're paired with and when it started. If it ended: when, and whether one of you left or we
+  closed it after a report.
+- Pairing invites, until they expire.
+- Anyone you've blocked.
+
+**Your devices** (up to 5)
+- The address Apple gives us for sending notifications to each device.
+- The app and iOS versions, the device's name in your list, when it was added, last used and removed,
+  and whether notifications are reaching it.
+
+**When things happen**
+- When each locked item is sent, changed, deleted or set to open, by which account and device, whether
+  it should notify your partner, whether it comes with a photo or another file, and roughly how big it
+  is. Small things, such as a feeling, a heart or a short message, are all stored at one and the same
+  size. Bigger ones are rounded up, so the exact size stays hidden.
+- Whether a photo or video is marked "view once", and when it was opened.
+- Which items are jar notes, and when each one is first pulled, but not what they say.
+- The last 7 days of daily surprises: which days you opened yours, and when we sent you one.
+
+**Your games**
+- In many games for two, our server is the referee. It sees the whole game: the moves, the score, who
+  won and when. That includes things hidden from your partner, such as where your boats are.
+- It also sees words that come from ilov3u's own lists, the guesses you spell from letter tiles, how
+  long a secret word is and how many tries it took, and whether your answers matched.
+- How far you've got in each game: your best scores, the charms and fortunes you've drawn, and your
+  stickers, with the day and the game each came from.
+- It never sees what you write, draw or photograph for a game yourself (section 2).
+- How many times each game is played each week by everyone, with nothing that says who played.
+
+**Safety**
+- Reports (section 7).
+- A short log of what we did after a report: the action, when, which report it answered, the account or
+  space it was about, and the numbers of any items we removed. It never holds what anyone wrote.
+- Counters that stop spam and abuse. For tries at opening an invite, we keep a scrambled form of the
+  internet (IP) address for about a day.
+
+**Things we hold but can't open**
+- Your locked items and files, the locked backup of your keys, and the public keys your devices use.
+
+**Server logs.** Our own logs note only that something failed or that a daily job ran, with no names, no
+IP addresses and nothing you share. Our hosting company logs each request: its time, its address on our
+server, and the IP address it came from. Section 11 says how long those last.
+
+**Live updates.** While the app is open, a live connection tells your phone that something new has
+arrived. It also shows your partner when you're in the app, when you're typing, and which game you have
+open. While you play, it carries quick signals, such as where your finger is pointing or how far you've
+turned a dial. None of this is stored, and it never carries what you write.
+
+---
+
+## 4. Your recovery code and backups
+
+Your **recovery code** lets a new phone get your whole history back. You choose where it's kept: in
+your iCloud Keychain, which Apple protects with end-to-end encryption, or with you.
+
+Your phone also keeps a **locked backup** of your keys on our server. Only your recovery code opens
+it. Without that code nobody can read the backup, and that includes us.
+
+Two things are never in the backup: view-once photos and videos, and locations.
+
+**If you lose the code and all your devices,** you can still start over. Your phone makes new keys, you
+and your partner check your safety code again, and your partner's phone can send your history back. If
+you have no partner in the space to do that, the history is gone, because we never had your keys.
 
 ---
 
 ## 5. Features that work a bit differently
 
-### Distance between you
-- **Off by default.** Each of you decides for yourself whether to turn it on. You'll only see a
-  distance when **both** of you have it on.
-- **Approximate only.** We ask iOS for your approximate location, not your exact location, and
-  only **while you're using the app**, never in the background.
-- **Locked.** Your phone seals the location before sending it. We can't read it.
-- **Short-lived.** Our server keeps only the latest locked location for each of your devices and
-  deletes it within about 25 hours. It's never backed up.
-- **Shown as a distance**, like "about 120 km". There's no map.
-- **Turning it off** deletes your locations everywhere.
-
-> Draft note: builder to confirm whether a phone sends its location while only one partner has
-> opted in, and adjust the first bullet if needed.
+### Feelings
+- Your feeling and social battery are locked like your messages. We don't know what you feel, and we
+  can't work it out from what we see.
+- When you change them, your partner gets a notification about a minute later. Its words are made on
+  your partner's phone.
+- You decide whether changes are announced, with the "tell your partner when it changes" switch. Your
+  partner can turn off feeling notes too, in their notification settings.
 
 ### Notifications
-- The notification we send through Apple says only **"something new ♡"**. Your phone opens the
-  locked message itself and shows you what it is.
-- If you'd rather not see any details, turn on **locked notifications** in the app. Your phone
-  will then show only "something new ♡" until you open the app, and widgets show neutral states.
-  You can also hide previews in iOS Settings.
-- Apple's push service sees that a notification was sent to your device, when, and how big it was.
+- What we send through Apple about your partner says only **"something new ♡"**, along with the locked
+  item. Your phone opens it and writes the real words itself. A game's notification says only "your
+  move" or "something new ♡".
+- **Little surprises** are up to 3 short lines a day that we write ourselves, the same for everyone.
+  They're on when you start. Change how many you get, or turn them off, in
+  Us → Settings → notifications.
+- Your phone can show your partner's picture next to a notification. It uses a small copy kept on
+  your phone. The picture never travels with the notification, and the copy is deleted when you
+  unpair, block, sign out or delete your account.
+- To show that picture, your phone tells iOS that a message came from your partner. It gives iOS their
+  name and picture, and none of the words.
+- **Some notifications have buttons.** With one tap you can send a heart, a comfort, a candle or a
+  thank-you back, even while your phone is locked. So can anyone else holding it. Writing a reply needs
+  Face ID or your passcode. Whatever you send is locked on your phone first, as always.
+- Turn on **locked notifications** to see only "something new ♡" until you open the app. Those have no
+  quick answers, and iOS isn't given the name or picture for them.
+- Apple can see that a notification was sent to your phone, when, and how big it was.
+
+### Games
+- In many games for two our server checks each move, so it can see the whole game (section 3).
+- Anything you write, draw or add a photo to inside a game is locked like a message.
 
 ### GIFs
-GIFs come from **Klipy**, a GIF library, and work a little differently from everything else in
-ilov3u:
-- When you search for a GIF, **your phone asks Klipy directly**. Klipy receives your search words
-  and your phone's IP address, and sees which GIFs load. **Our server never sees your search.**
-- When you send a GIF, the locked message to your partner holds **a link to the GIF** (its Klipy
-  address, size and title), locked like everything else. Your partner's phone then loads that GIF
-  **from Klipy**, so Klipy sees your partner's phone's IP
-  address and which GIF it loaded.
-- We don't send Klipy your account, your name, or any ID from ilov3u, and Klipy's ads are switched
-  off in ilov3u.
-- Klipy handles this information under its own privacy policy (klipy.com/support/privacy-policy).
-- If you'd rather not, simply don't use GIFs. Everything else stays between your phones.
-
-> Draft note: this is the default "direct mode", which follows Klipy's integration rules (no
-> proxying, no stored copies). Klipy's privacy policy says it may use search terms for ad targeting.
-> The application asks Klipy to confirm it won't for ilov3u's traffic (`klipy-application.md`). If
-> Klipy approves the private mode in writing (server search proxy plus a sealed copy), rewrite this
-> section: Klipy then gets search words from our server, not your phone, and your partner's phone
-> never contacts Klipy.
+GIFs come from a company called **Klipy**, and they work differently from everything else here.
+- The first time you open the GIF picker, the app tells you this and waits. Nothing is asked of Klipy
+  until you say it's okay.
+- After that, whenever you open the picker, **your phone asks Klipy directly** for popular GIFs, and
+  again when you search. Klipy receives your search words and your phone's IP address, and sees which
+  GIFs load. Our server never sees your search.
+- When you send a GIF, your partner gets a locked message saying which one it is. Their phone then
+  loads it from Klipy, so Klipy sees their IP address and which GIF it was. The same happens on your
+  phone when your partner sends you one, even if you never open the picker yourself.
+- We don't send Klipy your account, your name or any ID from ilov3u.
+- If you'd rather Klipy saw nothing, don't open the GIF picker, and ask your partner not to send GIFs.
+  Everything else stays as it is.
 
 ### Songs
-- When you share an Apple Music, Spotify or YouTube link, **your phone** looks up the song's
-  details from Apple, Spotify or YouTube. Those services see your phone's IP address and the link
-  being looked up. **Our server never learns the song.** The song card itself is sent locked.
-- 30-second previews stream from Apple.
-- If you use Apple Music search or full playback inside ilov3u, that uses your Apple Music account
-  through Apple's MusicKit, and Apple's privacy policy applies.
+- When you share an Apple Music, Spotify, YouTube or SoundCloud link, **your phone** looks up the title
+  and cover from that service, and your partner's phone loads them too. The service sees the link and
+  the phone's IP address. Our server never learns the song, and the song card is sent locked.
+- Short previews stream from Apple.
+- If you search or play full songs with Apple Music inside ilov3u, that uses your own Apple Music
+  account, under Apple's privacy policy.
 
-### Your shrine
-Your shrine is part of your locked space. Nobody outside your space can see it.
+### Distance
+- **Off by default.** Each of you decides. Nothing about where you are leaves your phone until
+  **both** of you have turned it on.
+- **Approximate.** We ask iOS for your approximate location, never your exact one, and only while
+  you're using the app. Your phone then rounds it to the nearest kilometre or so before locking it.
+- **Locked.** We can't read it. Our server keeps only the latest locked location for each device and
+  deletes it within about 25 hours.
+- **A number, not a map,** like "about 120 km".
+- **Turning it off** deletes your location from our server and stops sharing it.
+- Distance isn't available in South Korea.
 
-### Photos, videos and voice notes
-Before a photo is locked, your phone removes hidden details such as the location where it was
-taken. Voice notes are locked like photos. Photos marked "view once" are deleted from your
-partner's phone and our server once viewed, and expire after 14 days if unopened.
+### Photos and videos
+- Before a photo is locked, your phone removes hidden details such as where it was taken.
+- "View once" photos and videos are deleted from your partner's phone and our server after they're
+  opened. If nobody opens them, they're deleted after 14 days.
+- If you've turned on Sensitive Content Warnings in iOS, ilov3u asks iOS to check what you receive
+  and blurs anything that may contain nudity. The check happens on your phone, and the result isn't
+  sent to us or to Apple.
 
-**Blurring.** If you've turned on Sensitive Content Warnings in iOS, ilov3u asks iOS to check
-photos and videos you receive and blurs any that may contain nudity, with the choice to view them.
-This check happens entirely on your phone; nothing is sent to us or to Apple.
-
-### Coming later
-We plan to add **games**, **subscriptions** and, with our website, a way to **publish a shrine
-item publicly** if you choose to. Before any of these launches we'll update this policy to explain
-exactly what changes. For example:
-- some board games may need our server to see the moves so it can referee turns;
-- subscriptions will involve Apple and a payments partner;
-- a published shrine item would be a plain public copy that anyone with the link can see, until
-  you unpublish it.
-
-> Draft note: E11 (games: server sees board-game moves; typed words and drawings stay locked;
-> anonymous play counts), phase 8 (RevenueCat), phase 11 (public shrine publishing with the
-> website, ENCRYPTION.md decision 10). Update this section, the third-party table and the privacy
-> label when they ship.
+### Daily surprises
+We write these and send everyone the same ones. They contain nothing about you.
 
 ---
 
 ## 6. Deleting, leaving and getting your data
 
 **Deleting something you sent.** You can delete anything you sent, at any time. It's removed from
-both of your phones and from our server. We can't undo a screenshot, and the app reminds you of
-that.
+our server straight away. It goes from both phones the next time each one connects, with any opened
+copy of it and its notification. Until the space is deleted, our server keeps an empty marker that says
+something was sent and deleted, and when. A screenshot or a copy someone saved stays where it is.
 
-**Leaving a space (a break-up).**
-- You can leave from Me → Account → Space. The space closes for both of you straight away, and nothing new can
-  be sent.
-- For **7 days** the space stays read-only, so each of you can save anything not yet on your phone.
-  Within those 7 days, the person who left can ask to reopen it, if the other person agrees.
-- After 7 days, **our server deletes the space**: all items, photos and videos, both people's
-  backups for that space, and the pairing.
-- Each of you keeps what's already on your own phone until you delete it.
-- You can also **block** the other person, which stops invites, pairing and notifications between
-  you.
+**Leaving (a break-up).**
+- You can leave from Us → Settings → space. The space closes for both of you straight away, and
+  nothing new can be sent.
+- For **7 days** it stays readable, so each of you can save what isn't on your phone yet. In that
+  time the person who left can ask to reopen it, if the other person agrees.
+- After 7 days our server deletes the space: every item, photo and video, both people's key backups
+  for it, your games, and the pairing.
+- Each of you keeps what's already on your own phone until you delete it or sign out there.
+- When you leave, you can also **block** the other person, so neither of you can invite or pair with
+  the other again. If they left first, you can still block them from the same screen. You can lift a
+  block later under Us → Settings → space.
+- If we close a space after a report, the same 7 days apply, but it can't be reopened.
 
-**Deleting your account.** Go to Me → Account → Delete account. After you confirm:
+**Signing out** deletes ilov3u's copy of your space from that phone. A device you remove from your list
+loses its copy the next time it connects. While the space is on our server, your recovery code or your
+partner's phone can bring your copy back.
+
+**Deleting your account.** Go to Us → Settings → delete account, and sign in once more to confirm. Then:
 - if you're paired, your space closes as described above;
-- we immediately delete your sign-in methods and passkeys, devices, push tokens, sessions, your
-  encrypted vault, your encrypted backups and your device keys;
-- we revoke our Sign in with Apple link to your Apple ID;
-- your account record is deleted last.
+- we sign out all your devices and delete your sign-in methods, notification addresses, keys and key
+  backups straight away;
+- if you use Sign in with Apple, we cancel the link between ilov3u and your Apple account;
+- your account record goes last, with your device list, your settings and our messages to you. That's
+  when your space has been deleted, or straight away if you aren't in one.
 
-If you stop using Sign in with Apple for ilov3u in your Apple ID settings, we sign you out; if
-Apple tells us your Apple account was deleted, we start deleting your ilov3u account.
+If you stop using Sign in with Apple for ilov3u in your Apple settings, we sign you out. If Apple
+tells us your Apple account was deleted, we start deleting your ilov3u account.
 
-**Getting a copy of your data.**
-- **From your phone:** a zip file of everything your phone has opened (messages, letters,
-  photos and more), made on your phone, any time.
-- **From our server:** a file (JSON) with the records we keep about your account, under
-  Me → Account → Your data.
+**What we keep after that.** Reports, our log of what we did about them, and a space under a legal hold
+(section 7). Blocks, in a form that no longer holds your account (section 11). And, for a year, a short
+note that the account was deleted: its number, the dates, which steps were done, and whether you asked
+for it, you were under 18, or we closed it after a report.
 
-**Backups at our hosting providers.** Our database host keeps backups for a short time under its
-standard settings. They contain only locked content and account records, and they expire on their
-own after `<backup retention period>`.
+**If we suspend your account,** you can't open the app on any of your devices until it's lifted. What
+ilov3u kept on your phone stays there and opens again afterwards, unless we erase it to protect someone.
+You can still write to us for a copy of the records we hold, or to have the account deleted.
 
-> Draft note: the host's default backup period is UNCONFIRMED (Supabase's depends on the plan);
-> fill it in once checked. No own `pg_dump` at launch.
+**Getting a copy of your data,** under Us → Settings → your data.
+- **From your phone:** a file with everything your phone has opened, made on your phone, at any time.
+  Photos, videos and voice notes are in it too, except view-once ones. Your phone fetches any that
+  aren't there yet, and the file says so if some couldn't be.
+- **From our server:** a file with your account, the version of our terms you agreed to, sign-in methods,
+  devices, pairings, invites, blocks and the reports you've made. If you'd like anything else we hold
+  about you, such as your game scores, write to us.
+
+**Host backups.** The company that hosts our database keeps backups for `<backup retention period>`.
+Something you've deleted can stay in those backups until they expire. They hold only what's in
+section 3, and your content in them is locked.
 
 ---
 
 ## 7. Reports, safety and the law
 
-**Reporting.** If your partner sends you something abusive or illegal, you can report it, with or
-without leaving the space. You pick the messages, photos or letters, choose a reason and can add a
-note. **Your phone then sends us the opened content you picked**, locked so that only our
-moderation tool can read it. That tool runs on a computer we control, not on our servers.
+**Reporting.** If your partner sends you something abusive or illegal, you can report it, whether or
+not you leave. You pick the messages, photos or letters, choose a reason and can add a note. Your
+phone then sends us **the opened version of what you picked**, locked so that only our moderation
+tool can open it. That tool runs on a computer we control, not on our server.
 
-**What we do with reports.** A member of our team reads the report, checks that the content
-matches what was actually sent, and decides what to do: warn the account, close the space, or
-suspend the account. We aim to act within 24 hours.
+Our server itself can see who made the report, who it's about, the reason, when it was sent and which
+items were picked. It can't open the items or your note.
+
+**What we do with reports.** The person who runs ilov3u reads the report, checks that the content
+matches what was really sent, and decides what to do: warn the account, remove the item, close the
+space or suspend the account. We aim to act within 24 hours. A short alert reaches us through a
+notification service. It gives the reason and how many reports are waiting, and nothing about who.
+Each thing we do goes into a short log (section 3).
+
+**Intimate images shared without consent.** Anyone shown in an intimate picture or video that was
+shared on ilov3u without their consent can ask us to remove it, with or without an account. Our
+Terms explain how. Once a request is complete, we remove the picture as soon as we can, and within
+48 hours.
 
 **Child safety.** We have zero tolerance for child sexual abuse material and the exploitation of
-minors. If a report contains it, we will report it to the US National Center for Missing &
-Exploited Children (NCMEC), or to the authority required where you live, as the law requires, and
-we'll keep the report as the law requires.
+minors. If a report contains it, we report it to the US National Center for Missing & Exploited
+Children (NCMEC), or to the authority the law requires, and we keep what the law tells us to keep.
 
-**Requests from authorities.** We can only give out the plain information in section 3, plus the
-contents of any report you or your partner sent us. We can't open anything else, because we don't
-have the keys. We'll only disclose information when the law requires it.
+**Requests from authorities.** We can only give out the plain information in section 3 and the
+contents of reports we've received. We can't open anything else, because we don't have the keys. We
+disclose information only when the law requires it, or when the law allows it and we believe
+someone's life or safety is in danger.
 
-**How long we keep reports and blocks.** We keep blocks for as long as either account exists. We
-keep reports for 2 years after we close the case, or longer when the law requires.
+**Legal holds.** If a report involves child sexual abuse material, or a threat to someone's life or
+safety, we pause the usual deletion of that space. We then keep the reported items, the report and
+the related account and device records for at least 1 year.
 
-**When the law requires us to keep evidence.** If a report involves child sexual abuse material,
-or a threat to someone's life or safety, we place a legal hold on the reported space. That pauses
-the usual deletion after 7 days, and we keep the reported items, the report, and the related
-account and device records for at least 1 year (in the US, after we report it to NCMEC).
-
-> Draft note: the coordinator set these defaults (the owner can change them). UK NCA report
-> reference numbers are kept 5 years (moderation-process.md).
+**How long we keep them.** Reports are kept for 2 years after we close the case, or longer if the
+law requires. Our log of what we did is kept for at least 2 years, and never for less time than the
+report it belongs to.
 
 ---
 
-## 8. Why we use your information (legal bases)
+## 8. Why we use your information
 
-Some privacy laws (for example in Brazil, Switzerland, the European Economic Area and the UK) ask us
-to tell you the legal basis for each use.
+- **To give you ilov3u:** your account, pairing, delivering and storing your locked items, games,
+  notifications, recovery, copies of your data and deletion. (Legal basis: our contract with you.)
+- **To keep it working and safe:** server logs, limits on spam and abuse, reports and blocks, and the
+  weekly count of which games are played. (Legal basis: our legitimate interest in running a safe,
+  working service.)
+- **To check you're an adult.** (Legal basis: our legitimate interest, or a legal duty, depending on
+  where you live.)
+- **To follow the law:** reporting child sexual abuse material, answering lawful requests and keeping
+  records we must keep. (Legal basis: a legal duty.)
+- **For things you choose to turn on,** such as distance. (Legal basis: your consent. You withdraw it
+  by turning the feature off.)
 
-| Use | Legal basis |
-|---|---|
-| Creating your account, pairing, delivering and storing your locked items, notifications, recovery, exports and deletion | **Contract:** we need it to provide ilov3u to you |
-| Short server logs | **Legitimate interests:** keeping ilov3u running and fixing problems |
-| Security, preventing spam and abuse, rate limits, handling reports and blocks | **Legitimate interests:** keeping ilov3u and its users safe |
-| Confirming you're 18+ | **Legitimate interests** and **legal obligation**, depending on where you live |
-| Reporting child sexual abuse material, answering lawful requests, keeping records the law requires | **Legal obligation** |
-| Optional features such as distance | **Your choice (consent)**, which you can withdraw any time by turning the feature off |
-
-We don't use your information for advertising, profiling or automated decisions that affect you.
+We don't use your information for advertising, for building a profile of you, or for automated
+decisions about you. We don't use it, sell it or share it to train AI models.
 
 ---
 
 ## 9. Who helps us run ilov3u
 
-We use these service providers. They only get what's listed, and only to run ilov3u for us.
+These companies handle information for us, or receive it from your phone when you use a feature.
 
-| Provider | What it does | What it gets |
-|---|---|---|
-| **Railway** | Runs our server and our website, ilov3u.love | Everything in section 3 passes through it, plus website visitors' IP addresses and requests; locked items stay locked |
-| **Supabase** | Our database and file storage | Section 3 records; locked items and files (ciphertext only) |
-| **Ably** | Live updates in the app | Device IDs and timing only |
-| **Apple** | Push notifications, Sign in with Apple, iCloud Keychain, MusicKit, song lookups and previews | Push tokens and timing; your Apple sign-in; your recovery key (encrypted by Apple); music requests from your phone |
-| **Klipy** | GIF search and GIFs | Your search words and IP address, from your phone; the IP address of your partner's phone when it loads a GIF you sent (section 5) |
-| **Spotify, YouTube (Google)** | Song details for links you share | The link and your phone's IP address, from your phone |
+- **Railway** runs our server and our website. Everything in section 3 passes through it, and it sees
+  the IP address of each request. Locked items stay locked.
+- **Supabase** is our database and file storage. It holds the records in section 3 and your locked
+  items and files. Your phone sends and fetches locked photos, videos and voice notes straight from its
+  storage, so it sees your phone's IP address then.
+- **Ably** runs the live connection while the app is open. It sees your phone's IP address, the
+  numbers for your space, account and device, when you're in the app or typing, which game you're
+  playing and whose turn it is, and the quick signals in section 3. It never gets what you write.
+- **Apple** delivers notifications, signs you in, tells us whether you're an adult if you let it, keeps
+  your recovery code in your iCloud Keychain if you choose that (Apple can't open it), and provides song
+  details, previews and Apple Music.
+- **Klipy** provides GIFs. It sees your search words, the GIFs that load and the IP address of your
+  phone or your partner's phone (section 5).
+- **Spotify, YouTube (Google) and SoundCloud** provide details for the song links you share. They see
+  the link and the IP address of your phone or your partner's phone.
+- **ntfy** tells us that a new report has arrived. It gets the reason and how many are waiting, and no
+  information about you.
 
-> Draft note, phase 8: add **RevenueCat** (subscriptions: our account ID, purchase and
-> subscription status from Apple).
->
-> Draft note: link each provider's privacy policy on the website version. Vendor data processing
-> agreements (DPAs) to be signed or accepted for Railway, Supabase and Ably before launch. Vercel
-> isn't used at launch; add it back if the website moves there.
+**Same protection.** We only share information with companies that must protect it at least as well as
+this policy promises and as Apple's App Store rules require.
 
-We don't sell your personal information, and we don't share it for cross-context behavioural
-advertising. We don't let any of these providers use your information for their own advertising.
+We don't sell your personal information, and we don't share it for advertising across other sites
+and apps.
 
-> Draft note: keep the last sentence only once Klipy confirms in writing that it won't use ilov3u's
-> GIF searches for advertising (`klipy-application.md`, request 2). Until then, replace it with:
-> "Klipy's own privacy policy allows it to use search words for advertising. We've switched Klipy's
-> ads off in ilov3u and asked Klipy not to.
+We don't let any of these providers use your information for their own advertising.
 
-We may share information if ilov3u is sold or merged, but your locked content stays locked; the new
-owner would be bound by this policy.
+> Draft note: the sentence just above must stay whole and on one line. While
+> `KLIPY_CONFIRMED_NO_ADS` is false in `server/pages.js`, the server swaps it for "Klipy's own privacy
+> policy allows it to use search words for advertising. We've switched Klipy's ads off in ilov3u and
+> asked Klipy not to." Flip it only once Klipy confirms in writing (`klipy-application.md`, request 2).
+
+If ilov3u is ever sold or merged, the new owner gets the information in section 3 and is bound by
+this policy. Your content stays locked to them too.
 
 ---
 
 ## 10. Where your information is stored
 
-We're based in the **United States**, and our servers and database are in the United States. If
-you use ilov3u from another country, including the EEA, the UK or Switzerland, the information in
-section 3 is sent to and stored in the United States, where data protection law may differ from
-yours. Some providers (Apple, Klipy, Ably, Spotify, YouTube) may also process information in other
-countries.
+We're in the **United States**, and so are our server and database. If you use ilov3u from another
+country, the information in section 3 is sent to and stored in the United States, where the law may
+protect it differently from the law where you live. Apple, Klipy, Ably, Spotify, YouTube and SoundCloud
+may also handle information in other countries.
 
-Where the law asks for safeguards for these transfers, we rely on our providers' data processing
-terms, including the European Commission's Standard Contractual Clauses (and the UK addendum) or
-their certification under the EU-US Data Privacy Framework where they have one. You can ask us
-for details at `<app contact email>`.
-
-> Draft note: which transfer tool covers each vendor is UNCONFIRMED until each provider's data
-> processing terms are checked (Railway, Supabase, Ably). Choose US regions for Railway and
-> Supabase.
+Where the law asks for safeguards for these transfers, we rely on our providers' data protection
+terms, including standard contract clauses approved for this. Write to `<app contact email>` for
+details.
 
 ---
 
 ## 11. How long we keep things
 
-| Information | How long |
-|---|---|
-| Account, sign-in method, age-confirmation date | Until you delete your account |
-| Pairing | Until the space is deleted (7 days after it closes) |
-| Devices, push tokens, versions | Until you remove the device or delete your account |
-| IP address and "last seen" | Only the most recent, per device; each new one replaces the last |
-| Server logs | 14 days |
-| Locked items and files | Until you delete them, the space is deleted, or you delete your account |
-| Unopened "view once" photos and videos | 14 days |
-| Undelivered locked messages to a device | Deleted once the device receives them, or after 30 days |
-| Locked locations | About 25 hours (only the latest per device), never backed up |
-| Daily drawer "opened" day | 7 days |
-| Encrypted key backups and vault | Until the space is deleted or you delete your account |
-| Pairing invites | Work once and expire after 24 hours; expired invites are deleted after 30 days |
-| Reports | 2 years after the case closes; at least 1 year under a legal hold if reported to NCMEC |
-| Blocks | While either account exists |
-| Hosting backups | The host's standard period, `<backup retention period>` |
-
-> Draft note: retention defaults are the coordinator's calls; the owner can change them. The host's
-> backup period is UNCONFIRMED. Hosting providers' own request logs may hold IPs for their own
-> retention periods (UNCONFIRMED per vendor).
+- **Your account, sign-in method, settings, age-confirmation date and the terms you agreed to:** until
+  you delete your account.
+- **Messages from us in the app:** a year after you've seen them, or until you delete your account if
+  that's sooner.
+- **Your pairing:** until the space is deleted, 7 days after it closes.
+- **Your devices and their details:** until you delete your account. One you've removed or signed out goes
+  after 90 days. If your space hasn't finished taking it out of the encryption by then, we erase its
+  name and notification address, and the rest goes as soon as that's done.
+- **Locked items and files:** until you delete them, or the space is deleted.
+- **View-once photos and videos nobody opened:** 14 days.
+- **Locked messages waiting for a phone:** until that phone collects them, or 30 days.
+- **Locked locations:** about 25 hours, and only the latest for each device.
+- **Daily surprises:** 7 days.
+- **Games, scores and stickers:** until the space is deleted.
+- **Your locked key backup:** until the space is deleted or you delete your account.
+- **Invites:** they work once and last 24 hours. We delete unused ones about a day after that, and used
+  ones after 30 days.
+- **Tries at opening an invite,** with the scrambled IP address: about a day.
+- **Reports:** 2 years after the case closes, or longer if the law requires.
+- **Our log of what we did about reports:** at least 2 years, and never less than the report it belongs
+  to.
+- **Blocks:** until you lift them. Otherwise for as long as ilov3u runs, so that a blocked person can't
+  come back with a new account. Once an account is deleted, its side of the block is only a scrambled
+  code.
+- **Accounts we closed for breaking the rules:** a scrambled form of the Apple code, for as long as
+  ilov3u runs, so that the same Apple account can't start again.
+- **The note that an account was deleted:** a year after the deletion is finished.
+- **Logs kept by the companies that host our server, database and files,** including IP addresses: up to
+  90 days. How far back we can look ourselves depends on our plans with them, and is never longer than
+  that.
+- **Our database company's backups:** `<backup retention period>`.
 
 ---
 
@@ -391,115 +465,98 @@ for details at `<app contact email>`.
 
 Wherever you live, you can:
 - **see and get a copy** of your information (section 6);
-- **correct** it (most of it lives in your locked space, where you can edit it yourself);
+- **correct** it. Most of it is in your own space, where you can edit it yourself;
 - **delete** it (section 6);
-- **object** to how we use it, or ask us to **restrict** it;
-- **withdraw consent** for optional features by turning them off.
+- **object** to how we use it, or ask us to **limit** it;
+- **change your mind** about optional features by turning them off.
 
-**Other countries.** Depending on where you live (for example Brazil, Switzerland, the EEA or the UK),
-you may also have the right to data portability and to complain to your data protection authority.
-We'd appreciate the chance to help first.
+**How to ask.** Use Us → Settings → your data for a copy, or write to `<app contact email>`. We don't
+keep your name or email address, so we may ask you to confirm from inside the app that the
+account is yours. We answer within one month. If a request is difficult we may need up to 45 days, and
+we'll tell you if so.
 
-**United States.** Depending on your state, you may have rights to know, access, correct, delete
-and opt out. We don't sell or share personal information, don't use it for targeted advertising,
-and don't process sensitive information we can read. We won't treat you differently for using your
-rights. If we turn down a request, you can appeal by replying to our answer.
+**If we say no,** you can appeal by replying to our answer. We'll look again and write back within
+45 days. If you're still unhappy, you can complain to your state's attorney general, or to the data
+protection authority where you live.
 
-**How to ask.** Use Me → Account → Your data or Help & contact in the app, or write to
-`<app contact email>` (also listed on ilov3u.love). We don't keep your email address or name, so we may
-ask you to confirm the request from inside the app, signed in to your account, so that we know it's
-really you. We'll answer within one month (45 days in US states
-that allow it).
+**In the United States.** Depending on your state, you may have the right to know, access, correct, delete
+and move your information, and to opt out of its sale or of targeted advertising. We do neither. You can
+ask through someone you've authorised. We'll never treat you differently for using your rights.
 
-**Do Not Track and Global Privacy Control.** We don't track you across sites or apps, so there's
-nothing to opt out of; we treat these signals as a valid opt-out anyway.
+**Health information (Washington, Nevada and Connecticut).** A feeling such as "sick" or "anxious"
+could say something about your health.
+- It comes only from you, when you choose to set it. We use it only to show it to your partner.
+- It's locked on your phone. We hold a locked copy we can't read, and we never sell it or share it
+  with anyone except the partner you chose and the companies that store the locked copy.
+- We'd only ever read it if one of you sent it to us in a report.
+- You can clear it, delete it or ask us about it in the ways described above.
+
+**Do Not Track and Global Privacy Control.** We don't track you across sites or apps, so these
+signals change nothing here. We treat them as a valid opt-out anyway.
 
 ---
 
 ## 13. Security
 
-- End-to-end encryption with the MLS standard, plus a separate key for every item and file.
-- Encrypted connections (TLS) to every server.
-- Keys stay in your phone's Keychain. Your account and device keys never leave your devices, except
-  inside your encrypted vault.
-- App updates for the screens inside the app are signed, so a hacked server can't change them.
-- Short-lived links for files, and sessions you can see and revoke for each device.
+- End-to-end encryption with the MLS standard, and a separate key for every item and file.
+- Encrypted connections to our server.
+- Your keys stay in your phone's Keychain. Your account key leaves your phone only inside your
+  locked backup.
+- If we send a small update to the app's screens, your phone installs it only if it carries our
+  signature. A hacked server can't change the app.
+- Links to your locked files work only for a few minutes, and you can see and remove each of your
+  devices.
 
-No system is perfect. If we learn of a breach that affects you, we'll tell you and the authorities
-as the law requires.
+No system is perfect. If we learn of a breach that affects your information, we'll tell you in the
+app, and tell the authorities as the law requires.
 
 ---
 
 ## 14. Children
 
-ilov3u is only for people aged **18 or older**. At sign-up we check your age using the age range
-your iPhone can share through Apple, or by asking your birth year when that isn't available. We
-keep only the date your age was confirmed, not your age range or birth year, and don't sign anyone
-up who is under 18. If we learn that someone
-under 18 has an account, we'll close it. If you think a child is using ilov3u, tell us at
-`<app contact email>`.
+ilov3u is only for people aged **18 or older**. When you sign up we check your age with the age
+range your iPhone can share through Apple, or by asking your birth year when that isn't available.
+We keep only the date your age was confirmed. If you're under 18 you can't go any further, and the new
+account is deleted on the spot. Only the short note in section 6 stays, for a year.
 
-**In the UK**, the law asks for a stronger check. If Apple hasn't confirmed you're an adult, you take
-a quick selfie age check with our provider, `<age-check provider>`, when you sign up. It estimates
-your age from the image and tells us only whether you passed. We never see or keep the selfie.
+If we learn that someone under 18 has an account, we close it and delete its information. If you
+think a child is using ilov3u, write to `<app contact email>`.
 
-> Draft note, for later: **remove this UK paragraph at launch** (the UK isn't offered). When the UK
-> is added, fill in the provider, what it keeps and for how long, and add it to section 9
-> (`uk-osa-pack.md` section 6).
+> Draft note, for later: when the UK is added, its stronger age check needs its own paragraph here
+> and a provider in section 9 (`uk-osa-pack.md` section 6).
 
 ---
 
 ## 15. Our website
 
-ilov3u.love is served by the same Railway server as the app, which receives visitors' IP addresses
-and requests to serve the pages. The website doesn't use advertising or tracking cookies.
+ilov3u.love runs on the same server as the app, so our hosting company logs each visitor's IP
+address and the pages they ask for. The website has no advertising, no analytics and no tracking
+cookies.
 
-> Draft note: builder to confirm the website has no analytics and no cookies beyond what's strictly
-> necessary. Pairing links
-> (`ilov3u.love/pair#...`) keep the secret after the `#`, which browsers never send to the server.
+When you open a pairing link, the secret part comes after a "#" in the address. Browsers don't send
+that part to our server.
 
 ---
 
 ## 16. Changes
 
-If we change this policy, we'll update the date at the top. If a change matters (for example, we
-start collecting something new), we'll tell you in the app before it takes effect.
+When we change this policy we change the date at the top. If a change matters, for example because
+we'd start collecting something new, we tell you in the app before it takes effect, and we ask for
+your agreement when the law or Apple's rules require it.
 
 ---
 
 ## 17. Contact
 
-`<Owner legal name>`
-`<postal address>`
-`<app contact email>`
+- **In the app:** Us → Settings → privacy, terms & help
+- **Email:** `<app contact email>`
+- **Post:** `<Owner legal name>`, `<postal address>`
 
-**Grievance officer (India) and data protection officer (Singapore):** `<Owner legal name>`,
-`<app contact email>`. We acknowledge complaints promptly and aim to resolve them within 15 days.
-
-> Draft note: the India and Singapore lines come from `countries.md` section 5 (published contact
-> details are required there from day one). The 15 days follows India's IT Rules 2021, rule 3(2),
-> which as we understand it also asks for an acknowledgement within 24 hours (**UNCONFIRMED** against
-> the text). Add the EU and UK representatives here when those places are added.
+**Grievance officer (India) and data protection officer (Singapore):** `<Owner legal name>`, at
+`<app contact email>`. We acknowledge a complaint within 24 hours and resolve it within 7 days.
 
 ---
 
 ## Sources checked for this draft (remove before publishing)
 
-- Design docs: `design/ENCRYPTION.md` (sections 2–9), `design/ACCOUNTS.md` (sections 1–9),
-  `design/DECISIONS.md`, `design/MIGRATION-MAP.md` (sections 5 and 7), and the owner's latest facts.
-- GDPR Article 13 (information to provide): https://eur-lex.europa.eu/eli/reg/2016/679/oj
-- GDPR Article 27 (EU representative): same link.
-- Apple's App Store Review Guidelines 5.1.1 (privacy policy, account deletion):
-  https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage
-- CCPA applies only to a "business" over its thresholds. The revenue threshold is $26,625,000 for
-  2025–2026 and $28,488,750 from 1 Jan 2027 (https://www.cppa.ca.gov/regulations/cpi_adjustment.html),
-  so it very likely doesn't apply at launch. The US section is written to the CCPA standard anyway.
-- California's CalOPPA requires a posted privacy policy and a statement on how we respond to
-  browser "Do Not Track" signals (Bus. & Prof. Code 22575(b)(5)):
-  https://california.public.law/codes/business_and_professions_code_section_22575
-- EU-US Data Privacy Framework: still valid. The General Court dismissed the Latombe challenge
-  (T-553/23) on 3 Sep 2025, and the appeal C-703/25 P is pending (**UNCONFIRMED** after Nov 2026):
-  https://curia.europa.eu/site/upload/docs/application/pdf/2025-09/cp250106en.pdf
-- UK GDPR Article 27 (UK representative):
-  https://www.legislation.gov.uk/eur/2016/679/article/27
-- See `moderation-process.md` for the NCMEC, UK and EU sources.
+See `LEGAL-AUDIT.md`, which lists the evidence for each claim and the laws and Apple rules checked.

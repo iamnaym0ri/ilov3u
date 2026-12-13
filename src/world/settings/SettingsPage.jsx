@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { useLock } from "../../lib/session.js";
-import { useCheckin, useSetAddress } from "../../lib/days.js";
 import { useSurprises } from "../../lib/surprises.js";
 import MascotMascot from "../mascot/MascotMascot.jsx";
 import "./SettingsPage.css";
@@ -216,43 +215,6 @@ export function Surprises() {
   );
 }
 
-export function Address() {
-  // Forms of address live in this person's sealed `status` item since phase 5c (lib/days.js).
-  const checkin = useCheckin("mine");
-  const save = useSetAddress();
-  const data = checkin.data;
-  const address = { data: data?.identity ? { moods: data.choices.map((m) => ({ key: m.key, label: m.label, current: m.address?.label })), options: data.addressOptions } : null };
-  if (!address.data) return null;
-  return (
-    <section className="settings-card" aria-labelledby="address-title">
-      <h2 id="address-title">How the site talks about you</h2>
-      <p className="settings-card__hint">
-        Your saved address preferences. Only you see these.
-      </p>
-      <div className="settings-grid settings-grid--two">
-        {address.data.moods.map((mood) => (
-          <label key={mood.key}>
-            <span>{mood.label}</span>
-            <select
-              className="field"
-              value={mood.current}
-              onChange={(e) =>
-                save.mutate({ mood: mood.key, address: e.target.value })
-              }
-            >
-              {address.data.options.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 const lines = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 export default function SettingsPage() {
@@ -268,7 +230,6 @@ export default function SettingsPage() {
       <h1 className="settings__title">Settings</h1>
       <AppIconPicker />
       <Surprises />
-      <Address />
       <section className="settings-card">
         <h2>This device</h2>
         <p className="settings-card__hint">

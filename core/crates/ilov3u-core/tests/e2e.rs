@@ -733,7 +733,11 @@ fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
     let push = pushes_to(&server, &b1.device, before).pop().expect("a push for the note");
     assert!(push["payload"]["ilov3u"].get("sealed").is_none());
     let (r, made) = b1.on_push(&mut nse, &push["payload"]);
-    assert_eq!(made, vec![format!("GET /items/{note}")]);
+    // lists/100 A1: small items are 544 bytes now, so the waiting messages outgrow the 4 KB push
+    // sooner and an earlier push read the inbox; its acknowledgement rides along with this fetch.
+    let (acks, fetches): (Vec<_>, Vec<_>) = made.iter().partition(|m| *m == "POST /mls/inbox/ack");
+    assert_eq!(fetches, vec![&format!("GET /items/{note}")], "{made:?}");
+    assert!(acks.len() <= 1, "{made:?}");
     assert!(r.opened, "{r:?}");
     assert_eq!(r.presentation.picture.as_deref(), Some("envelope"));
     assert_eq!(r.presentation.title.as_deref(), Some("for later"));
@@ -1924,6 +1928,17 @@ fn chat_goes_both_ways_with_files_replies_spoilers_reactions_edits_and_deletes()
     assert_eq!(b1.get(&format!("/items/{heart}")).0, 410, "B's phone deleted its reaction on the server");
     for file in &got {
         assert!(open_file(&server, &b1, &dir.0, file).is_none(), "the files went with the message");
+    }
+    // lists/100 A2: both phones hand the photo's files to the app, which removes its opened copies
+    // and the message's notification; the reaction is listed with it. Taking them empties the list.
+    let objects: Vec<String> = got.iter().map(|f| f["object"].as_str().unwrap().to_owned()).collect();
+    assert_eq!(objects.len(), 2, "the photo and its thumbnail");
+    for phone in [&mut a1, &mut b1] {
+        let gone = phone.engine.take_gone().unwrap();
+        let listed = gone.iter().find(|g| g.id == photo).unwrap_or_else(|| panic!("{}: {gone:?}", phone.name));
+        assert_eq!(listed.objects, objects, "{}", phone.name);
+        assert!(gone.iter().any(|g| g.id == heart && g.objects.is_empty()), "{}: {gone:?}", phone.name);
+        assert!(phone.engine.take_gone().unwrap().is_empty(), "{}", phone.name);
     }
     // B deletes the reply A kept: A's memory of it goes too.
     b1.engine.delete(&reply).unwrap();

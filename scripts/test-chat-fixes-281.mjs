@@ -166,7 +166,7 @@ test("#281 A4 every built-in signal is drawn in the line set, never an emoji; a 
 test("#281 A3 a day with a feeling tints the default look's header, messages and composer together", () => {
   const tint = read("src/world/chat/theme/tint.css");
   // #289 B2: one rule for the chat, the looks preview and the header lab.
-  const at = tint.indexOf(':root:is([data-mood], [data-feeling]) :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"] {');
+  const at = tint.indexOf(':root[data-feeling] :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"] {');
   assert.ok(at >= 0, "the tint's rule");
   const block = tint.slice(at);
   for (const prop of ["--chat-bg", "--chat-backdrop", "--chat-bar"]) assert.match(block, new RegExp(`${prop}: var\\(--bg\\);`), prop);
@@ -180,7 +180,7 @@ test("#281 A3 a day with a feeling tints the default look's header, messages and
   assert.match(ruleOf(".composer"), /background: var\(--chat-bar\);/);
   assert.match(read("src/styles/palette.css"), /--tab-bar-bg: color-mix\(in oklch, var\(--base-tab-bar-bg\), var\(--feeling, var\(--base-tab-bar-bg\)\) var\(--mood\)\);/);
   // Under the chat, the tab bar takes bg too: its own tab-bar-bg starts from white, not bg's pink.
-  assert.match(tint, /:root:is\(\[data-mood\], \[data-feeling\]\) body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
+  assert.match(tint, /:root\[data-feeling\] body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
   // A2, then #289 B3: the strip behind the clock (the app shell's own; the chat hides it under its
   // header) is clear at a page's top on every tab, so the page itself runs behind the clock
   // (scripts/test-fixes-289.mjs); Us's own layer is fixed behind the whole screen.

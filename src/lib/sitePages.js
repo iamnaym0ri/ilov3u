@@ -1,20 +1,10 @@
-// The website's pages the app links to (phase 6c; served by server/pages.js on ilov3u.love): the
-// Privacy Policy and Terms of Use at sign-up, and Help & contact under Me → account. In the app they
-// open in Safari (Capacitor hands a new window's link to iOS); on the web, in a new tab.
+// Which of the website's pages are published (phase 6c; server/pages.js on ilov3u.love). Since
+// lists/100 B the app never opens the website for them: the privacy policy, the terms and help are
+// read in the app (src/world/legal/LegalSheet.jsx), from the same text. Only where a link is
+// optional (the encryption sheet, the GIF notice, Settings) does a page that isn't published yet
+// have no link at all (#276).
 import { useQuery } from "@tanstack/react-query";
-import { API_ORIGIN, api } from "./api.js";
-
-export const SITE_PAGES = Object.freeze({
-  privacy: "Privacy Policy",
-  terms: "Terms of Use",
-  support: "Help & contact",
-});
-
-/** A page's address: the site the app talks to (ilov3u.love in the App Store build), else this one. */
-export function pageUrl(name, origin = API_ORIGIN || (typeof location !== "undefined" ? location.origin : "")) {
-  if (!SITE_PAGES[name]) throw new Error(`no page called ${name}`);
-  return `${String(origin).replace(/\/+$/, "")}/${name}`;
-}
+import { api } from "./api.js";
 
 /**
  * Which pages are published (GET /api/pages, server/pages.js pagesPublished): in production a page

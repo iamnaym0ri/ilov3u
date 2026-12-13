@@ -115,7 +115,7 @@ test("the empty chat shows the promise card (NOTIFICATIONS.md §4): the words, i
     "just you two in here ♡",
     "what you write, snap and record here opens only on your phones and {name}'s",
     "not us, not our servers, not anyone in between. we can't read it",
-    "the keys live on your phones. your backup opens only with your recovery key",
+    "the keys live on your phones. your backup opens only with your recovery code",
     "how it works",
   ])
     assert.ok(e2e.includes(JSON.stringify(words)), words);

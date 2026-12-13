@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.js";
 
@@ -29,12 +28,4 @@ export function useOpenDrawer() {
   });
 }
 
-/** Keeps <html data-mood> in sync with today's check-in, and clears it when leaving the world. */
-export function useMoodTheme(moodKey) {
-  useEffect(() => {
-    const root = document.documentElement;
-    if (moodKey) root.dataset.mood = moodKey;
-    else delete root.dataset.mood;
-  }, [moodKey]);
-  useEffect(() => () => delete document.documentElement.dataset.mood, []);
-}
+

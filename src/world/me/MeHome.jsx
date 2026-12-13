@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useLock } from "../../lib/session.js";
 import { usePrefs } from "../../lib/prefs.js";
 import { useSurprises } from "../../lib/surprises.js";
-import { APP_ICONS, appIconState, isNativeApp } from "../../lib/native.js";
+import { APP_ICONS, appIconState } from "../../lib/native.js";
 import { usePlayful } from "../../shared/play/PlayfulWorld.jsx";
 import { Credits } from "../../shared/WorldPrimitives.jsx";
-import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { StickerBook } from "../play/Stickers.jsx";
 import { usePlayState } from "../play/playState.js";
 import MeetCard from "./MeetCard.jsx";
@@ -15,7 +13,8 @@ import { companionLabel } from "./CharacterScreen.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
 import { Group, Row, Screen, SwitchRow } from "./parts.jsx";
 import UsHome from "./us/UsHome.jsx";
-import { AccountGroup } from "./AccountScreens.jsx";
+import { AccountGroup, PageRows } from "./AccountScreens.jsx";
+import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 
 /* global __APP_BUNDLE_VERSION__ */
@@ -44,26 +43,6 @@ function useIconName() {
 }
 
 const NOTIFY_DETAIL = { on: "on", off: "off", denied: "off", checking: "", unavailable: "" };
-
-function LockSheet({ open, onClose }) {
-  const lock = useLock();
-  const navigate = useNavigate();
-  return (
-    <EditSheet
-      open={open}
-      title="sign out?"
-      onClose={onClose}
-      saveLabel="Sign out"
-      onSave={() => lock.mutateAsync().then(() => navigate("/"))}
-    >
-      <p className="me-sheet-text">
-        {isNativeApp()
-          ? "you’ll be signed out on this phone until you sign in again."
-          : "you’ll be signed out on this device until you sign in again."}
-      </p>
-    </EditSheet>
-  );
-}
 
 /** This person's settings, grouped like the iPhone's own, in lilac. The same for both of them. */
 function MySettings() {
@@ -116,7 +95,7 @@ function MySettings() {
         <span>made with love ♡ · {VERSION}</span>
       </footer>
 
-      <LockSheet open={sheet === "lock"} onClose={() => setSheet(null)} />
+      <SignOutSheet open={sheet === "lock"} onClose={() => setSheet(null)} />
       <StickerBook open={sheet === "stickers"} onClose={() => setSheet(null)} state={play.data} />
       {credits && <Credits onClose={() => setCredits(false)} />}
     </>
@@ -139,6 +118,8 @@ export function MeetScreen() {
   return (
     <Screen title="next hug" subtitle="it counts down on both your phones">
       <MeetCard />
+      {/* lists/100 B (LEGAL-IN-APP.md section 3): distance, explained in the policy's section 5. */}
+      <PageRows links={[{ name: "privacy", section: 5, label: "how distance works" }]} />
     </Screen>
   );
 }

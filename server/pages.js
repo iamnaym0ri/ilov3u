@@ -12,6 +12,7 @@
 //   one answers 503 for these pages; development shows which one is unset.
 // - Plain HTML, no script, no cookie, no outside resource; every value is escaped.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { env } from "./env.js";
 import { LEGAL_VARIABLES, legalIssues } from "./configuration.js";
@@ -20,7 +21,20 @@ const PAGES = {
   privacy: { file: "privacy.md", title: "Privacy Policy" },
   terms: { file: "terms.md", title: "Terms of Use" },
   support: { file: "support.md", title: "Help & contact" },
+  // #344 B6 (finding 5; LEGAL-IN-APP.md 7.4, word for word): Washington's My Health My Data Act
+  // wants its own page and link. In every page's footer, not the top row; the app doesn't show it.
+  "health-data": { file: "health-data.md", title: "Consumer health data", footer: true },
 };
+
+/**
+ * Every page's footer (#344 B6, finding 5; LEGAL-IN-APP.md section 3): "Remove an intimate picture"
+ * opens the terms' section 7 (the TAKE IT DOWN Act's notice, for people without an account too),
+ * and "Consumer health data" its own page.
+ */
+export const FOOTER_LINKS = Object.freeze([
+  { href: "/terms#7", label: "Remove an intimate picture" },
+  { href: "/health-data", label: "Consumer health data", page: "health-data" },
+]);
 
 /** Each placeholder and the configuration value that fills it (configuration.js `legal`). */
 export const PLACEHOLDERS = Object.freeze({
@@ -197,24 +211,72 @@ a{color:var(--link)}hr{border:0;border-top:1px solid var(--line);margin:2rem 0}c
 table{width:100%;border-collapse:collapse;font-size:.95rem;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:.5rem .4rem}
 blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid var(--line);color:var(--soft)}
 nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;font-size:.95rem;margin-bottom:1rem}nav a[aria-current]{color:var(--soft);text-decoration:none}nav .brand img{display:block;height:28px;width:auto}
-footer{margin-top:3rem;color:var(--soft);font-size:.9rem}
+footer{margin-top:3rem;color:var(--soft);font-size:.9rem}footer nav{margin-bottom:.5rem}footer p{margin:0}
 `;
+
+/** A page's published markdown (support is ours, as it is; the policy and terms by rule). */
+const pageMarkdown = (name) => (name === "support" || name === "health-data" ? source(name) : publishedMarkdown(source(name)));
+
+/**
+ * A page as the app reads it (lists/100 B; LEGAL-IN-APP.md section 2; GET /api/pages/:name/text):
+ * `{ name, title, version, text }`. The text is the published markdown with its values written in as
+ * plain words, never HTML. `version` is the text's own fingerprint; the website's page carries the
+ * same one (<meta name="ilov3u-page-version">), so the App Store check (scripts/check-store-ready.mjs)
+ * can tell that the app and the site show the same text.
+ */
+export function pageText(name, { config = env } = {}) {
+  const page = PAGES[name];
+  if (!page || !Object.hasOwn(PAGES, name)) return null;
+  const values = legalValues(config);
+  let text = pageMarkdown(name);
+  for (const [placeholder, key] of Object.entries(PLACEHOLDERS)) text = text.split(`\`${placeholder}\``).join(values[key]).split(placeholder).join(values[key]);
+  return { name, title: page.title, version: createHash("sha256").update(text).digest("hex").slice(0, 16), text, contact: contactOf(config) };
+}
+
+/**
+ * The address and number the app makes tappable, with "copy" (#344 B7, finding 11; LEGAL-IN-APP.md
+ * section 5): only once set and well formed, so the app never guesses at the words.
+ */
+function contactOf(config) {
+  const email = typeof config.legal?.contactEmail === "string" ? config.legal.contactEmail.trim() : "";
+  const phone = typeof config.legal?.contactPhone === "string" ? config.legal.contactPhone.trim() : "";
+  return {
+    ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? { email } : {}),
+    ...(/^\+?[\d ()-]{6,}$/.test(phone) ? { phone } : {}),
+  };
+}
+
+/**
+ * The terms' version, stored with each new account (lists/100 A6; LEGAL-IN-APP.md section 4): the
+ * date at the top of the terms (LEGAL_EFFECTIVE_DATE), then the text's own fingerprint, so a
+ * typo fixed under the same date still tells the two texts apart. "unpublished" stands for the
+ * date while it isn't set (development, and TestFlight testers before the owner's seven values).
+ */
+export function termsVersion({ config = env } = {}) {
+  // (Only stored once the pages are published: lib/account.js agreedTerms.)
+  const date = config.legal?.effectiveDate;
+  const dated = typeof date === "string" && date && !legalIssues(config).length ? date.trim() : "unpublished";
+  return `${dated} ${pageText("terms", { config }).version}`;
+}
 
 /** A page's whole HTML. */
 export function renderPage(name, { config = env } = {}) {
   const page = PAGES[name];
   if (!page) return null;
   const values = legalValues(config);
-  const markdown = name === "support" ? source(name) : publishedMarkdown(source(name));
+  const markdown = pageMarkdown(name);
   const links = Object.entries(PAGES)
+    .filter(([, p]) => !p.footer)
     .map(([key, p]) => `<a href="/${key}"${key === name ? ' aria-current="page"' : ""}>${escape(p.title)}</a>`)
     .join("");
+  const footer = FOOTER_LINKS.map((l) => `<a href="${l.href}"${l.page === name ? ' aria-current="page"' : ""}>${escape(l.label)}</a>`).join("");
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ilov3u · ${escape(page.title)}</title>
+<meta name="ilov3u-page-version" content="${pageText(name, { config }).version}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${STYLE}</style>
@@ -223,7 +285,7 @@ export function renderPage(name, { config = env } = {}) {
 <main>
 <nav aria-label="ilov3u pages"><a href="/" class="brand"><img src="/wordmark.svg" alt="ilov3u" height="28"></a>${links}</nav>
 ${renderMarkdown(markdown, values)}
-<footer>ilov3u.love</footer>
+<footer><nav aria-label="more from ilov3u">${footer}</nav><p>ilov3u.love</p></footer>
 </main>
 </body>
 </html>
@@ -238,12 +300,15 @@ const HEADERS = {
 };
 
 /**
- * Whether each page is published (GET /api/pages): in production, only once every legal value is
- * set; until then the page answers 503, so the app hides its links to it (#281 A6). Help is always up.
+ * Whether each page is published (GET /api/pages, and what GET /privacy, /terms and /support serve):
+ * in production, only once every legal value is set; until then each page answers 503, so the app
+ * hides its links to it (#281 A6). Help too (the coordinator, 13 Dec): its contact lines come from the
+ * same values. The one answer both use, so the app is never told a page is up that isn't.
  */
 export function pagesPublished({ config = env } = {}) {
+  // Every page waits for the same seven values (#344 B6: the health page names the address too).
   const legal = !(config.isProd && legalIssues(config).length);
-  return { privacy: legal, terms: legal, support: true };
+  return Object.fromEntries(Object.keys(PAGES).map((name) => [name, legal]));
 }
 
 /**
@@ -253,7 +318,7 @@ export function pagesPublished({ config = env } = {}) {
 export function pageResponse(pathname, { config = env } = {}) {
   const name = pathname.replace(/\/+$/, "").replace(/^\//, "");
   if (!Object.hasOwn(PAGES, name)) return null;
-  if (config.isProd && legalIssues(config).length) {
+  if (!pagesPublished({ config })[name]) {
     return new Response("<!doctype html><meta charset=utf-8><title>ilov3u</title><p>This page isn’t published yet.</p>\n", {
       status: 503,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...HEADERS },

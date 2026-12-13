@@ -4,7 +4,7 @@
 // isPluginAvailable first, so an older app build without a plugin simply skips that feature.
 import { setScheme } from "./scheme.js";
 import { Capacitor } from "@capacitor/core";
-import { API_ORIGIN, api, sessionDevice } from "./api.js";
+import { API_ORIGIN, api, onSessionPaused, sessionDevice } from "./api.js";
 import { keepExtensionKey } from "./auth.js";
 import { BRAND } from "../../shared/brand.js";
 import { holdInviteLink } from "./pairLink.js";
@@ -70,6 +70,25 @@ export async function forgetThisPhoneLocally() {
   const { NativeBiometric } = await biometric();
   await NativeBiometric.deleteCredentials({ server: SERVER }).catch(() => {});
 }
+
+/**
+ * #352: while moderation has paused the account, nothing of the couple's shows outside the app:
+ * the widgets, Siri, the lock screen's and Control Center's buttons and the notification buttons
+ * lose this phone's extension key (each finds nothing and says it isn't set up), the delivered
+ * notifications go, and the badge clears. The device itself stays enrolled (ilov3u:app-device), so
+ * once it's lifted the same device asks for a new key (ensureWidgetKey) and all of it comes back.
+ */
+export async function hideWhilePaused() {
+  if (!isNativeApp()) return;
+  write(EXTENSION_KEY_FOR, null);
+  await saveWidgetKey(null).catch(() => {});
+  const { PushNotifications } = await pushModule();
+  await PushNotifications.removeAllDeliveredNotifications().catch(() => {});
+  await setBadge(0).catch(() => {});
+}
+onSessionPaused(() => {
+  hideWhilePaused().catch(() => {});
+});
 
 /** Signing out on this phone (the session itself ends in lib/account.js signOutHere). */
 export async function forgetThisPhone() {

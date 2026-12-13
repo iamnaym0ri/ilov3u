@@ -89,6 +89,20 @@ export async function revokeDevices(db, ids, now = new Date()) {
   return revoked.length;
 }
 
+/**
+ * #354 "go back": a sign-in that found someone else's ilov3u on the phone, backed out of. Its device
+ * goes altogether, row and all (its sessions, extension key and key packages by the cascade), so the
+ * person's account isn't left with a phone they never used: only their own live device, and only
+ * while nothing was made with it (no MLS key or certificate yet). Whether it went.
+ */
+export async function forgetUnusedDevice(db, userId, deviceId) {
+  const gone = await db
+    .delete(devices)
+    .where(and(eq(devices.id, deviceId), eq(devices.userId, userId), isNull(devices.revokedAt), isNull(devices.mlsCertificate), isNull(devices.mlsSignatureKey)))
+    .returning({ id: devices.id });
+  return gone.length > 0;
+}
+
 /** Every live device of a person, or all but one (`except`): "sign out other devices". */
 export async function revokeAllDevices(db, userId, { except = null } = {}) {
   const rows = await db
@@ -122,7 +136,25 @@ export async function startSession(db, userId, deviceId, now = new Date()) {
  * (theft); an expired or unknown one is just refused. The refusal says which (`reuse`, `revoked`
  * or `expired`): a phone that was signed out on purpose, or whose token was reused, erases what it
  * keeps; one that simply ran out keeps it for the next sign-in (src/lib/api.js).
+ *
+ * A suspended account (#352) is answered 403 `account_suspended` with `suspended: true`, and its
+ * token is left exactly as it was, neither rotated nor used up: the phone keeps it and what it
+ * holds, and asks again whenever the app opens, until the suspension is lifted. The route adds our
+ * words (routes/auth.js). A revoked device (a suspension with --erase, a sign-out) and a closed
+ * account still answer `revoked`, as before.
  */
+// A session ended for this device: `suspended` too when moderation paused the account (#344 B4,
+// finding 8: a suspension with --erase), so the phone says so in its own words rather than "signed
+// out from another of your devices".
+const ended = (row) => ({ revoked: true, ...(row.userStatus === "suspended" ? { suspended: true } : {}) });
+
+/** The answer to a suspended account's refresh (#352); `userId` stays on the error, for the route. */
+function suspendedError(userId) {
+  const error = new AuthError(403, "account_suspended", { suspended: true });
+  Object.defineProperty(error, "userId", { value: userId, enumerable: false });
+  return error;
+}
+
 export async function refreshSession(db, refreshToken, now = new Date()) {
   if (!isToken(refreshToken, "r1")) throw new AuthError(401, "signed_out");
   const [row] = await db
@@ -135,9 +167,12 @@ export async function refreshSession(db, refreshToken, now = new Date()) {
   if (row.rotatedAt || row.revokedAt) {
     // Reuse: whoever holds the newer token and whoever holds this one can't both be the phone.
     if (!row.deviceRevokedAt && row.rotatedAt) await revokeDevices(db, [row.deviceId], now);
-    throw new AuthError(401, "signed_out", row.rotatedAt ? { reuse: true } : { revoked: true });
+    throw new AuthError(401, "signed_out", row.rotatedAt ? { reuse: true } : ended(row));
   }
-  if (row.deviceRevokedAt || row.userStatus !== "active") throw new AuthError(401, "signed_out", { revoked: true });
+  if (row.deviceRevokedAt) throw new AuthError(401, "signed_out", ended(row));
+  // Before the expiry: a phone kept waiting past its 60 days still shows our words, not a sign-in.
+  if (row.userStatus === "suspended") throw suspendedError(row.userId);
+  if (row.userStatus !== "active") throw new AuthError(401, "signed_out", ended(row));
   if (row.refreshExpiresAt <= now) throw new AuthError(401, "signed_out", { expired: true });
   // Only one rotation wins a race: the row is stamped only while still unrotated.
   const stamped = await db

@@ -147,7 +147,10 @@ function Row({ text, done, onTick, label }) {
       {inner}
     </button>
   ) : (
-    <span role="checkbox" aria-checked={Boolean(done)} aria-readonly="true" aria-label={label ?? text}>
+    // (seq 327, point 4): on one's own shrine a wish is read, not changed: VoiceOver says the wish and whether
+    // it's ticked as one line, and offers nothing to do (no checkbox, so no "double-tap to toggle").
+    // role="text" is WebKit's: it reads its words as one element.
+    <span role="text" aria-label={`${label ?? text}, ${done ? "ticked" : "not ticked yet"}`}>
       {inner}
     </span>
   );

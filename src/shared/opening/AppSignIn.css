@@ -248,9 +248,24 @@
   color: #7a4d64;
   font: 12px/1.45 var(--font-ui, system-ui);
 }
-.app-signin__legal a {
+/* lists/100 B: the agreement line sits with the buttons, in readable ink at body size. */
+.app-signin__legal {
+  margin: 0 0 4px;
+  color: var(--text, #4a2a3c);
+  font: 15px/1.45 var(--font-ui, system-ui);
+  text-align: center;
+}
+.app-signin__legal-keep {
+  white-space: nowrap;
+}
+.app-signin__legal-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
-  font-weight: 600;
+  font: inherit;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -258,4 +273,43 @@
 .app-signin__passkey:disabled,
 .app-signin__choice:disabled {
   opacity: 0.6;
+}
+
+/* #344 B4 (finding 7): a breach notice for a suspended account, under the pause's words: a soft
+   rounded card in the launch lilac's own ink. */
+.app-signin__notice {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, #ffffff 72%, transparent);
+  box-shadow: 0 6px 18px -10px rgba(97, 40, 72, 0.35);
+  text-align: left;
+}
+.app-signin__notice-title {
+  margin: 0 0 4px;
+  color: #612848;
+  font: 600 13px/1.3 var(--font-ui, system-ui);
+}
+.app-signin__notice-text {
+  margin: 0;
+  color: var(--text, #4a2a3c);
+  font: 14px/1.45 var(--font-ui, system-ui);
+}
+
+/* #344 B6: the website's home page footer (browsers only): the pages, "Remove an intimate picture"
+   and "Consumer health data", quiet and centred under the card. */
+.app-signin__site {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  width: min(100%, 360px);
+  margin: 24px auto 0;
+  font: 13px/1.5 var(--font-ui, system-ui);
+}
+.app-signin__site a {
+  color: #612848;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

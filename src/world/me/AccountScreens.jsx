@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, API_ORIGIN } from "../../lib/api.js";
@@ -9,12 +9,13 @@ import { accountKey, acceptReopen, askToReopen, declineReopen, deleteAccount, de
 import { confirmItsYou, freshProof, isCancelled } from "../../lib/auth.js";
 import { rememberAppLock } from "../../shared/AppLock.jsx";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
-import { reportItemLabel, reportSummary } from "../../lib/reportItems.js";
+import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { share, toolsAvailable } from "../../lib/tools.js";
 import { makeZip, toBase64 } from "../../lib/zip.js";
-import { pageUrl } from "../../lib/sitePages.js";
+import LegalSheet from "../legal/LegalSheet.jsx";
+import { usePagesPublished } from "../../lib/sitePages.js";
 import { deviceHint } from "./deviceWords.js";
 import { haptic } from "../../lib/native.js";
 import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
@@ -41,8 +42,8 @@ export function AccountGroup() {
       <Row to="/world/me/report" icon="speech" tone="peach" label="report something" />
       <Row to="/world/me/data" icon="bookmark" tone="mint" label="your data" />
       <Row to="/world/me/delete" icon="lock" tone="plum" label="delete account" danger />
-      {/* The website's help page (phase 6c): contact, then how to report, block, leave, delete and export. */}
-      <Row href={pageUrl("support")} external icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />
+      {/* lists/100 B: the privacy policy, the terms and help, read inside the app (LegalSheet). */}
+      <Row to="/world/me/legal" icon="letter" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
     </Group>
   );
 }
@@ -57,7 +58,7 @@ export function ClosingBanner() {
   return (
     <div className="space-closing" role="status">
       <p>
-        {space.leftByMe ? "You left this space." : "Your partner left this space."} It’s read-only now, and the server deletes it {days <= 1 ? "within a day" : `in ${days} days`}. What you’ve opened stays on this phone.
+        {space.closedByUs ? "ilov3u closed this space after a report." : space.leftByMe ? "You left this space." : "Your partner left this space."} It’s read-only now, and the server deletes it {days <= 1 ? "within a day" : `in ${days} days`}. What you’ve opened stays on this phone.
       </p>
       <Link to="/world/me/space">{space.leftByMe && space.canReopen ? "Undo" : "Details"}</Link>
     </div>
@@ -424,6 +425,7 @@ export function SpaceScreen() {
     }
   };
 
+  const blocks = useBlocks();
   if (life.isPending) return <Screen title="space" />;
   if (!space)
     return (
@@ -440,12 +442,23 @@ export function SpaceScreen() {
       {closing ? (
         <Group
           title="closed"
-          note={`${space.leftByMe ? "You left" : "Your partner left"} on ${when(space.closedAt)}. It’s read-only, and the server deletes it on ${when(space.deleteAfter)}. What you’ve opened stays on this phone until you delete it (Your data).`}
+          note={`${space.closedByUs ? "ilov3u closed it after a report" : space.leftByMe ? "You left" : "Your partner left"} on ${when(space.closedAt)}. It’s read-only, and the server deletes it on ${when(space.deleteAfter)}. What you’ve opened stays on this phone until you delete it (Your data).`}
         >
           {space.leftByMe && space.canReopen && !space.reopenRequested && (
             <Row onClick={() => act("ask", askToReopen, "Asked. Your partner can accept it until the space is deleted.")} icon="heart" tone="pink" label={busy === "ask" ? "asking…" : "ask to reopen the space"} />
           )}
           {space.leftByMe && space.reopenRequested && <Row icon="heart" tone="pink" label="you asked to reopen it" hint="waiting for your partner" />}
+          {/* lists/100 A8 (the legal audit's gap 10): whoever was left can block too, without leaving. */}
+          {space.partner?.id && !blocks.data?.some((b) => b.userId === space.partner.id) && (
+            <Row
+              onClick={() => act("block", () => api("/blocks", { method: "POST", body: { userId: space.partner.id } }).then(() => blocks.refetch()), `${card?.name ?? "They"} can’t invite you or pair with you again.`)}
+              icon="lock"
+              tone="plum"
+              label={busy === "block" ? "blocking…" : `block ${card?.name ?? "your partner"}`}
+              hint="they can’t invite you or pair with you again"
+              danger
+            />
+          )}
           {!space.leftByMe && space.reopenRequested && (
             <>
               <Row onClick={() => act("accept", acceptReopen, "The space is open again.")} icon="heart" tone="pink" label={busy === "accept" ? "reopening…" : "accept: reopen the space"} hint="your partner asked to undo leaving" />
@@ -461,6 +474,7 @@ export function SpaceScreen() {
       )}
       <Group>
         <Row to="/world/me/report" icon="speech" tone="peach" label="report something" />
+        <Row to="/world/me/blocked" icon="eye" tone="sky" label="people you’ve blocked" detail={blocks.data?.length ? String(blocks.data.length) : ""} />
         {!closing && <Row onClick={() => setLeaving(true)} icon="lock" tone="plum" label="leave the space" danger />}
       </Group>
       <Note>{note?.state === spaceStateOf(space) ? note.text : null}</Note>
@@ -491,6 +505,69 @@ export function SpaceScreen() {
           Report something first
         </button>
       </EditSheet>
+    </Screen>
+  );
+}
+
+// ---------- Blocks (lists/100 A8; the legal audit's gap 10) ----------
+
+const blocksKey = ["me", "blocks"];
+
+/** The people this person has blocked: [{ userId, createdAt }]. */
+export function useBlocks() {
+  return useQuery({ queryKey: blocksKey, queryFn: async () => (await api("/blocks")).blocked ?? [], staleTime: 60_000, meta: { persist: false } });
+}
+
+/**
+ * Everyone this person has blocked, each with "unblock". The server knows them only by account, so
+ * a name shows only for the partner this phone still knows.
+ */
+export function BlockedScreen() {
+  const blocks = useBlocks();
+  const life = useSpaceLife();
+  const partnerId = life.data?.space?.partner?.id ?? null;
+  const queryClient = useQueryClient();
+  const [card, setCard] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [note, setNote] = useState(null);
+  useEffect(() => {
+    let live = true;
+    partnerCard().then((found) => live && setCard(found)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const unblock = async (userId) => {
+    setBusy(userId);
+    setNote(null);
+    try {
+      await api(`/blocks/${userId}`, { method: "DELETE" });
+      haptic("success");
+      await queryClient.invalidateQueries({ queryKey: blocksKey });
+      setNote("Unblocked. They can invite you again.");
+    } catch (error) {
+      setNote(messageOf(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const list = blocks.data ?? [];
+  return (
+    <Screen title="people you’ve blocked">
+      <Group note={list.length ? "Someone you’ve blocked can’t invite you, pair with you or reach you. Unblocking doesn’t bring back a space." : blocks.isPending ? "" : "You haven’t blocked anyone."}>
+        {list.map((b) => (
+          <Row
+            key={b.userId}
+            onClick={() => unblock(b.userId)}
+            icon="lock"
+            tone="plum"
+            label={partnerId === b.userId && card?.name ? card.name : "someone you blocked"}
+            hint={`since ${when(b.createdAt)}`}
+            detail={busy === b.userId ? "unblocking…" : "unblock"}
+          />
+        ))}
+      </Group>
+      <Note>{note}</Note>
     </Screen>
   );
 }
@@ -549,6 +626,23 @@ const REASONS = [
 ];
 
 
+/** A ref for an element that calls `onSeen` each time it scrolls into view (while `on`). */
+function useInView(onSeen, on) {
+  const latest = useRef(onSeen);
+  latest.current = onSeen;
+  const observer = useRef(null);
+  return useCallback(
+    (node) => {
+      observer.current?.disconnect();
+      observer.current = null;
+      if (!node || !on || typeof IntersectionObserver === "undefined") return;
+      observer.current = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { rootMargin: "200px" });
+      observer.current.observe(node);
+    },
+    [on],
+  );
+}
+
 export function ReportScreen() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -558,7 +652,10 @@ export function ReportScreen() {
   // Sealed only to the key the app pins (QC6 F5); the server's answer must name the same one.
   const key = { isPending: served.isPending, data: served.data && reportKey(served.data, { production: talksToProduction(API_ORIGIN || (typeof location !== "undefined" ? location.origin : ""), BRAND.siteUrl), override: moderationOverride(import.meta.env) }) };
   const items = useQuery({ queryKey: ["core", "report-items"], enabled: coreAvailable(), meta: { persist: false }, queryFn: () => defaultCore().items() });
-  const [picked, setPicked] = useState(() => new Set());
+  // lists/100 A6: opened from a message's own menu, with that message picked (?item=<id>).
+  const from = params.get("item");
+  const [picked, setPicked] = useState(() => new Set(from ? [from] : []));
+  const [shown, setShown] = useState(REPORT_PAGE);
   const [reason, setReason] = useState(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -566,7 +663,14 @@ export function ReportScreen() {
   const [sent, setSent] = useState(false);
   const partnerId = life.data?.space?.partner?.id ?? session.data?.partner?.id ?? null;
   const names = useNames();
-  const theirs = (items.data ?? []).filter((item) => !item.mine && item.state === "open" && item.kind !== "notify-prefs").sort((a, b) => b.createdAt - a.createdAt).slice(0, 100);
+  const reportable = useMemo(() => reportableItems(items.data ?? [], { keep: from }), [items.data, from]);
+  // The first page, more as the end comes into view; the picked message stays listed wherever it falls.
+  const theirs = useMemo(() => {
+    const page = reportable.slice(0, shown);
+    const extra = reportable.filter((item) => picked.has(item.id) && !page.includes(item));
+    return [...extra, ...page];
+  }, [reportable, shown, picked]);
+  const more = useInView(() => setShown((n) => n + REPORT_PAGE), shown < reportable.length);
   const then = params.get("then");
 
   async function send() {
@@ -632,7 +736,7 @@ export function ReportScreen() {
           </li>
         ))}
       </Group>
-      <Group title="which messages, photos or letters" note={`${picked.size} picked, up to 50. They go with their keys, so they can be checked against what the server holds; photos and videos go too, sealed again on this phone for the report.`}>
+      <Group title="which messages, photos or letters" note={`${picked.size} picked, up to ${REPORT_ITEMS_MAX}. They go with their keys, so they can be checked against what the server holds; photos and videos go too (up to ${REPORT_FILES_MAX} files), sealed again on this phone for the report.`}>
         {!coreAvailable() && <Row label="Picking items needs the iPhone app." />}
         {theirs.length === 0 && coreAvailable() && <Row label="Nothing from your partner on this phone." />}
         {theirs.map((item) => (
@@ -640,12 +744,12 @@ export function ReportScreen() {
             <label className="me-row__switch-label">
               <span className="app-row__text">
                 <span className="me-row__label">{reportItemLabel(item)}</span>
-                <small>{new Date(item.createdAt * 1000).toLocaleString()}</small>
+                <small>{new Date(item.createdAt * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small>
               </span>
               <input
                 type="checkbox"
                 checked={picked.has(item.id)}
-                disabled={!picked.has(item.id) && picked.size >= 50}
+                disabled={!picked.has(item.id) && picked.size >= REPORT_ITEMS_MAX}
                 onChange={(event) =>
                   setPicked((now) => {
                     const next = new Set(now);
@@ -658,6 +762,13 @@ export function ReportScreen() {
             </label>
           </li>
         ))}
+        {shown < reportable.length && (
+          <li ref={more} className="app-row me-row">
+            <button type="button" className="me-row__more" onClick={() => setShown((n) => n + REPORT_PAGE)}>
+              show older
+            </button>
+          </li>
+        )}
       </Group>
       <Group title="anything to add">
         <li className="app-row me-row">
@@ -673,6 +784,49 @@ export function ReportScreen() {
         <Row onClick={busy || !reason || !coreAvailable() ? undefined : send} icon="speech" tone="peach" label={busy ? "sending…" : "send the report"} hint={!reason ? "pick what happened first" : ""} />
       </Group>
       <Note tone="error">{note}</Note>
+      <PageRows links={[{ name: "terms", section: 7, label: "what happens after a report" }, { name: "support", label: "help & contact" }]} />
+    </Screen>
+  );
+}
+
+// ---------- Privacy, terms & help (lists/100 B) ----------
+
+/**
+ * Rows that open a page in the app at a section (LEGAL-IN-APP.md section 3): the report screen
+ * (terms 7, help), the delete screen (privacy 6), next hug (privacy 5). `links`: [{ name, section,
+ * label }]. A policy or terms not published yet has no row (#276); help always has one.
+ */
+export function PageRows({ links, note }) {
+  const [open, setOpen] = useState(null);
+  const pages = usePagesPublished();
+  const shown = links.filter((l) => l.name === "support" || pages[l.name]);
+  if (!shown.length) return null;
+  return (
+    <>
+      <Group note={note}>
+        {shown.map((l) => (
+          <Row key={`${l.name}-${l.section ?? ""}`} onClick={() => setOpen(l)} icon={l.name === "support" ? "letter" : "bookmark"} tone="lilac" label={l.label} />
+        ))}
+      </Group>
+      <LegalSheet name={open?.name ?? null} section={open?.section ?? null} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
+/** The three pages, each read in the app (LegalSheet), never on the website. */
+export function LegalScreen() {
+  const [page, setPage] = useState(null);
+  // #276: a page that isn't published yet (the owner's details unset) has no row; help always has one.
+  const pages = usePagesPublished();
+  const legal = pages.privacy && pages.terms;
+  return (
+    <Screen title="privacy, terms & help">
+      <Group note={legal ? "The same text as on ilov3u.love, kept on this phone so it opens without a connection." : "The privacy policy and terms appear here once they’re published."}>
+        {pages.privacy && <Row onClick={() => setPage("privacy")} icon="lock" tone="plum" label="Privacy Policy" hint="what we can and can’t see" />}
+        {pages.terms && <Row onClick={() => setPage("terms")} icon="bookmark" tone="mint" label="Terms of Use" />}
+        <Row onClick={() => setPage("support")} icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />
+      </Group>
+      <LegalSheet name={page} onClose={() => setPage(null)} />
     </Screen>
   );
 }
@@ -683,8 +837,19 @@ export function ReportScreen() {
 export async function openedZip() {
   const items = (await defaultCore().items()).filter((item) => item.state === "open" || item.state === "viewed");
   const files = items.map((item) => ({ name: `items/${item.kind ?? "item"}-${item.id}.json`, data: JSON.stringify({ id: item.id, kind: item.kind, mine: item.mine, createdAt: new Date(item.createdAt * 1000).toISOString(), body: item.body, media: item.media }, null, 2) }));
-  files.unshift({ name: "README.txt", data: "What this phone had opened in ilov3u, one file per item.\nPhotos and videos come in a later version of the app.\n" });
+  // The iPhone app adds the photos, videos and voice notes (CorePlugin.exportOpened); this one is the web's.
+  files.unshift({ name: "README.txt", data: "What this phone had opened in ilov3u, one file per item.\n" });
   return makeZip(files);
+}
+
+/** lists/100 A7: the iPhone app makes the zip natively, with the files; elsewhere, the items only. */
+async function saveWhatsHere() {
+  if (toolsAvailable()) {
+    const { missing = 0 } = (await defaultCore().exportOpened()) ?? {};
+    if (missing > 0) throw new Error(`${missing} file${missing === 1 ? "" : "s"} couldn’t be fetched. The rest are in the zip.`);
+    return;
+  }
+  await saveFile({ name: "ilov3u-on-this-phone.zip", base64: toBase64(await openedZip()) });
 }
 
 function saveFile({ name, base64, text }) {
@@ -719,9 +884,9 @@ export function DataScreen() {
       <Group title="from our server" note="Your account’s own records as JSON: sign-ins, devices, settings. Your space’s content isn’t in it: our server can’t read it.">
         <Row onClick={() => run("export", async () => saveFile({ name: "ilov3u-account.json", text: JSON.stringify(await api("/account/export"), null, 2) }))} icon="bookmark" tone="mint" label={busy === "export" ? "preparing…" : "download your account data"} />
       </Group>
-      <Group title="on this phone" note="A zip of everything this phone has opened, made right here.">
+      <Group title="on this phone" note="A zip of everything this phone has opened, with its photos, videos and voice notes, made right here.">
         <Row
-          onClick={coreAvailable() ? () => run("zip", async () => saveFile({ name: "ilov3u-on-this-phone.zip", base64: toBase64(await openedZip()) })) : undefined}
+          onClick={coreAvailable() ? () => run("zip", saveWhatsHere) : undefined}
           icon="photo"
           tone="peach"
           label={busy === "zip" ? "making the zip…" : "save what’s on this phone"}
@@ -778,7 +943,7 @@ export function DeleteScreen() {
   return (
     <Screen title="delete account">
       <Group
-        note="If you’re in a space, it closes for both of you. Your sign-ins, devices, keys and backups are deleted at once, and your account last. What your partner already opened stays on their phone. This can’t be undone."
+        note="If you’re in a space, it closes for both of you. Your sign-ins, devices, keys and backups are deleted at once; the last of it goes when the space does, in 7 days, and your account with it. What your partner already opened stays on their phone. Reports and blocks stay. This can’t be undone."
       >
         {methods.length === 0 && <Row label={account.isPending ? "Loading…" : "Sign in again first."} />}
         {methods.map((method) => (
@@ -797,8 +962,9 @@ export function DeleteScreen() {
           navigate("/", { replace: true });
         }}
       >
-        <p className="me-sheet-text">Your account and everything ilov3u keeps for it is deleted, on our server and on this phone. You can make a new account later, but nothing comes back.</p>
+        <p className="me-sheet-text">Your account and everything ilov3u keeps for it is deleted, on our server and on this phone. If you’re in a space, the last of it goes when the space does, in 7 days. Reports and blocks stay. You can make a new account later, but nothing comes back.</p>
       </EditSheet>
+      <PageRows links={[{ name: "privacy", section: 6, label: "what deleting removes, and what stays" }]} />
     </Screen>
   );
 }

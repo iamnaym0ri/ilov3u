@@ -18,7 +18,7 @@
 // Every function takes `db`, a db.forSpace handle (server/db/space.js), and `me`, the signed-in
 // person (auth/session.js), plus `deviceId` where a device acts.
 
-import { and, asc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { env } from "../env.js";
 import { attachObjects, releaseItemObjects, removeObjects } from "./mediaObjects.js";
@@ -337,6 +337,9 @@ export async function acceptCommit(db, me, deviceId, { epoch, commit, groupInfo,
     await deliver(tx, welcomeFor, "welcome", welcome);
     await revokeDevices(tx, removed);
     if (away.length) await tx.update(devices).set({ awayAt: new Date() }).where(inArray(devices.id, away));
+    // The removed ones are out of the group for good now: the daily job may delete their rows
+    // after their 90 days (lib/account.js pruneRecords, lists/110 fix 1).
+    if (removed.length) await tx.update(devices).set({ awayAt: new Date() }).where(and(inArray(devices.id, removed), isNotNull(devices.revokedAt)));
     // A device whose commit is accepted is in the group again (a rejoin included).
     await tx.update(devices).set({ awayAt: null }).where(and(eq(devices.id, deviceId), sql`${devices.awayAt} IS NOT NULL`));
     return { epoch: moved[0].epoch };
@@ -525,10 +528,34 @@ export async function deleteItem(db, me, id) {
   return result;
 }
 
+/**
+ * Moderation removes reported items (lists/100 A3, the legal audit's gap 1; lib/moderation.js):
+ * each the way its author's own delete goes (a tombstone, its backups and files), without the
+ * author check, in one seq transaction. Both phones drop it at their next sync, with its key, its
+ * body, its opened copies and its notification. Returns `{ removed, already, missing }` (ids).
+ */
+export async function removeItems(db, ids, now = new Date()) {
+  const { removed, already, missing, files } = await seqTransaction(db, async (tx) => {
+    const out = { removed: [], already: [], missing: [], files: [] };
+    for (const id of ids) {
+      const row = await itemRow(tx, id);
+      if (!row) out.missing.push(id);
+      else if (row.deletedAt) out.already.push(id);
+      else {
+        await tombstoneItem(tx, id, now);
+        out.files.push(...(await releaseItemObjects(tx, id)));
+        out.removed.push(id);
+      }
+    }
+    return out;
+  });
+  await removeObjects(db, files);
+  return { removed, already, missing };
+}
+
 /** `tx` holds the seq lock (taken again here, in case a caller didn't). */
-async function tombstoneItem(tx, id) {
+async function tombstoneItem(tx, id, deletedAt = new Date()) {
   await lockSeq(tx);
-  const deletedAt = new Date();
   await tx
     .update(sealedItems)
     .set({ ciphertext: null, commitment: null, paddedSize: null, visibleAt: null, deletedAt, updatedAt: deletedAt, seq: nextSeq })

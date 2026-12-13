@@ -7,6 +7,7 @@
 // partner's widgets. Apple budgets these like reloads, so a device gets at most WIDGET_PUSH_CAP.
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { schema } from "../db/client.js";
+import { personIsActive } from "../db/members.js";
 import { env } from "../env.js";
 import { limited } from "../auth/rateLimit.js";
 import { ApnsNotification, postToApns } from "./apns.js";
@@ -27,7 +28,7 @@ export async function pushWidgets(db, userIds, { now = new Date() } = {}) {
   const targets = await db
     .select({ id: schema.devices.id, token: schema.devices.widgetPushToken, environment: schema.devices.widgetPushEnv })
     .from(schema.devices)
-    .where(and(inArray(schema.devices.userId, userIds), isNull(schema.devices.revokedAt), isNotNull(schema.devices.widgetPushToken)));
+    .where(and(inArray(schema.devices.userId, userIds), isNull(schema.devices.revokedAt), isNotNull(schema.devices.widgetPushToken), personIsActive(schema.devices.userId)));
   let sent = 0;
   for (const device of targets) {
     if (limited(`widget-push:${device.id}`, WIDGET_PUSH_CAP.limit, WIDGET_PUSH_CAP.ms, now.getTime())) continue;

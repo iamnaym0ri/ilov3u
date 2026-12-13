@@ -5,6 +5,7 @@ import { useMediaUrl } from "../../lib/chatMedia.js";
 export function ChatIcon({ name, size = 22, stroke = 1.8 }) {
   const paths = {
     send: <path d="M4.5 12 20 4.5 14.5 20l-2.8-6.6L4.5 12Z" />,
+    flag: <path d="M6.5 20.5V4.5M6.5 5.5h10l-2.2 3.75 2.2 3.75h-10" />,
     up: <path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5" />,
     check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
     image: (

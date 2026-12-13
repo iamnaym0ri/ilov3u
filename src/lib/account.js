@@ -16,6 +16,7 @@ import { accessExpiring, api, apiUrl, appToken, onSessionTokens, refresh, sessio
 import { coreAvailable, defaultCore } from "./core.js";
 import { deviceUser, localStore, wipeDeviceUser } from "./deviceUser.js";
 import { keepExtensionKey } from "./auth.js";
+import { keptForSomeoneElse } from "./keptStore.js";
 import { cleanBirthday } from "../../shared/birthday.js";
 
 export const accountKey = ["account"];
@@ -76,6 +77,10 @@ export function startCore({ userId, hasKeys }) {
       return { state: "ready", status, created: !hadKeys && !hasKeys };
     } catch (error) {
       if (error?.code === "needs_restore") return { state: "needs_restore", status: null, created: false };
+      // #352 item 6, #354: the store is someone else's, kept after their session ran out or while
+      // their account is paused. Nothing of it goes unasked: the gate asks (lib/keptStore.js), and
+      // only "erase it and carry on" erases it (eraseSomeoneElsesStore) before this starts again.
+      if (isOtherPersonsStore(error)) return { state: "someone_else", status: null, created: false };
       throw error;
     }
   })();
@@ -84,6 +89,61 @@ export function startCore({ userId, hasKeys }) {
     if (started?.promise === promise) started = null;
   });
   return promise;
+}
+
+/** The core's refusal to open a store kept for another account (core lib.rs unlock). */
+export const isOtherPersonsStore = (error) => error?.code === "not_allowed" && /belongs to another account/.test(String(error?.message ?? ""));
+
+/**
+ * #354: whether this phone's store is kept for another account than `userId`'s (lib/keptStore.js).
+ * False without the core, without a store, or when it's theirs.
+ */
+export async function storeKeptForSomeoneElse(userId) {
+  if (!coreAvailable()) return false;
+  return keptForSomeoneElse(await core().status().catch(() => null), userId);
+}
+
+/** #354: the question's key, one per sign-in (the gate and DailyStyle share its answer). */
+export const keptKeyFor = (userId) => ["core", "kept-for-someone-else", userId ?? null];
+
+/**
+ * #354: whether this phone's store is kept for someone else than `userId`, asked once per sign-in.
+ * The gate asks about it; nothing reads or syncs the core for this person before it's answered
+ * false (useCoreIsTheirs), so another person's kept store never hears their token.
+ */
+export const useKeptForSomeoneElse = (userId, { enabled = true } = {}) =>
+  useQuery({ queryKey: keptKeyFor(userId), enabled: enabled && Boolean(userId), meta: { persist: false }, staleTime: Infinity, queryFn: () => storeKeptForSomeoneElse(userId) });
+
+/**
+ * #354: whether the core may be read now (each read syncs first) for whoever is signed in: nobody
+ * is, or this phone's store is known to be theirs. The reads that run outside the gate (the app's
+ * own settings and the check-in, lib/days.js usePrefs and useCheckin) wait on it.
+ */
+export function useCoreIsTheirs() {
+  // The session as lib/session.js keeps it (its key, ["session"]), watched without fetching.
+  const user = useQuery({ queryKey: ["session"], enabled: false, select: (data) => data?.me?.id ?? null }).data ?? null;
+  const kept = useKeptForSomeoneElse(user);
+  return !user || kept.data === false;
+}
+
+/**
+ * "erase it and carry on" (#354, only after asking): what this phone kept for whoever was here
+ * before goes (their store, extension key and own storage), as their own erase would; their account
+ * keys stay in the Keychain. The next start is this person's.
+ */
+export async function eraseSomeoneElsesStore() {
+  started = null;
+  keptPhoto = undefined;
+  // Whose it was: the store says (the new sign-in has replaced the tokens that did).
+  const other = (await core().status().catch(() => null))?.accountId ?? null;
+  await core().wipe({}).catch(() => {});
+  await keepExtensionKey(null).catch(() => {});
+  try {
+    localStorage.removeItem("ilov3u:extension-key-for");
+  } catch {
+    // Storage refused: nothing was kept there either.
+  }
+  if (other) await wipeDeviceUser(other).catch(() => {});
 }
 
 /** After a restore, the next start uses the keys it brought back. */

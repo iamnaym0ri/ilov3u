@@ -897,6 +897,12 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func sync() throws 
     
     /**
+     * lists/100 A2: the items gone since the last call (deleted, seen once, hidden) and their
+     * files, for the app to remove its opened copies and their delivered notifications.
+     */
+    func takeGone() throws  -> [CoreGone]
+    
+    /**
      * Hands the engine the account's keys (read from the app's Keychain).
      */
     func unlock(accountId: String, keys: AccountKeys) throws 
@@ -1646,6 +1652,19 @@ open func sync()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) 
 }
     
     /**
+     * lists/100 A2: the items gone since the last call (deleted, seen once, hidden) and their
+     * files, for the app to remove its opened copies and their delivered notifications.
+     */
+open func takeGone()throws  -> [CoreGone]  {
+    return try  FfiConverterSequenceTypeCoreGone.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_take_gone(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Hands the engine the account's keys (read from the app's Keychain).
      */
 open func unlock(accountId: String, keys: AccountKeys)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -1865,6 +1884,63 @@ public func FfiConverterTypeCoreDevice_lift(_ buf: RustBuffer) throws -> CoreDev
 #endif
 @Sendable public func FfiConverterTypeCoreDevice_lower(_ value: CoreDevice) -> RustBuffer {
     return FfiConverterTypeCoreDevice.lower(value)
+}
+
+
+/**
+ * lists/100 A2: an item that went, and the stored files it named (their opened copies go too).
+ */
+public struct CoreGone: Equatable, Hashable {
+    public var id: String
+    public var objects: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, objects: [String]) {
+        self.id = id
+        self.objects = objects
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreGone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreGone: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreGone {
+        return
+            try CoreGone(
+                id: FfiConverterString.read(from: &buf), 
+                objects: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreGone, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterSequenceString.write(value.objects, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreGone_lift(_ buf: RustBuffer) throws -> CoreGone {
+    return try FfiConverterTypeCoreGone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCoreGone_lower(_ value: CoreGone) -> RustBuffer {
+    return FfiConverterTypeCoreGone.lower(value)
 }
 
 
@@ -3062,6 +3138,31 @@ fileprivate struct FfiConverterSequenceTypeCoreDevice: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCoreGone: FfiConverterRustBuffer {
+    typealias SwiftType = [CoreGone]
+
+    public static func write(_ value: [CoreGone], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCoreGone.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreGone] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CoreGone]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCoreGone.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeCoreItem: FfiConverterRustBuffer {
     typealias SwiftType = [CoreItem]
 
@@ -3549,6 +3650,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_sync() != 30487) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_take_gone() != 1354) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_unlock() != 23044) {

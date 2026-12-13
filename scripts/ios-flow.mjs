@@ -230,8 +230,11 @@
 //   ILOV3U_FLOW_LOOK=1 npm run ios:flow
 //   ILOV3U_FLOW_CHATRUN=1 npm run ios:flow
 //   ILOV3U_FLOW_US=1 npm run ios:flow
+//   ILOV3U_FLOW_GATE=1 npm run ios:flow
+//   ILOV3U_FLOW_PAUSE=1 npm run ios:flow
+//   ILOV3U_FLOW_KEPT=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -303,10 +306,45 @@ const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
 // ILOV3U_FLOW_SHRINE_LOOK=1 (with SHRINE2; build 6's five small fixes): steps 1–4, the design (41)
 // and only the top and the board, light and dark (no gestures, thanks or editor), to its own folder.
 const SHRINE_LOOK = process.env.ILOV3U_FLOW_SHRINE_LOOK === "1";
+// ILOV3U_FLOW_PROMISES=1 (lists/100 D, lists/110 section 3): the sign-in line in both states (the
+// pages unpublished, then published) before anyone signs up, steps 1–4 as bun and mochi, then:
+//  10–11 a photo deleted by its sender: gone from the chat, from both phones' opened files
+//        (Library/Caches/Media) and its delivered notification from the other phone;
+//  12–13 a reported photo removed by the operator (remove.mjs): gone on both phones, written down;
+//  14    a warning (act.mjs): "a message from ilov3u" on the other phone, its push wordless;
+//  15    a report from a message's own menu, the message already picked, then sent;
+//  16    "your data": the phone's zip holds a photo;
+//  17    the privacy policy and the terms, read in the app.
+// Light and dark pictures of each, to ~/ilov3u-agent/reports/p2n-promises.
+const PROMISES = process.env.ILOV3U_FLOW_PROMISES === "1";
+// ILOV3U_FLOW_GATE=1 (#344 D, B1: settings without a space), on the first phone alone, the pages
+// published: a new person's first step and its quiet links (20), the step's pages sheet (21), the
+// sign-up carried on to the pairing screen and its "settings" link (22–23), the settings (24),
+// privacy, terms & help (25), the Privacy Policy read in the app (26), then delete account (27–28):
+// back at the sign-in, no account left on the server. Light and dark, to
+// ~/ilov3u-agent/reports/p2n-gate. No pairing; the second phone stays idle.
+// ILOV3U_FLOW_PAUSE=1 (#352: a suspension doesn't erase the phone) runs steps 1–4 as bun and mochi,
+// then: a message both see (30); the second person suspended with act.mjs, nothing revoked: the
+// phone shows our words after a launch, its device, session and store as they were, and its live
+// connection ended (31); the first writes meanwhile, and no push goes to the paused phone (32);
+// lifted: the same phone opens as the same device with its history, and the message sent meanwhile
+// arrives (33); then suspend --erase: the phone is signed out in the pause's own words and its store
+// and opened files are gone (34). Light and dark, to ~/ilov3u-agent/reports/p2n-pause.
+// ILOV3U_FLOW_352=1 runs GATE, then PAUSE, in one build (to ~/ilov3u-agent/reports/p2n-352).
+// ILOV3U_FLOW_KEPT=1 (#354: someone else's ilov3u on this phone is asked about first), on the first
+// phone alone: bun signs up (40); bun's session runs out, and after a launch the sign-in shows with
+// bun's store kept (41); a new person signs in and is asked, light and dark (42); "go back": the
+// sign-in again, no device row left on the new person's account, bun's store as it was (43);
+// another new person signs in, is asked again and erases it: the age step, bun's store gone (44).
+// To ~/ilov3u-agent/reports/p2n-kept. The second phone stays idle.
+const KEPT = process.env.ILOV3U_FLOW_KEPT === "1";
+const RUN352 = process.env.ILOV3U_FLOW_352 === "1";
+const GATE = process.env.ILOV3U_FLOW_GATE === "1" || RUN352;
+const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -314,6 +352,10 @@ const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
 // again alone (#285).
 const ONLY = (process.env.ILOV3U_FLOW_ONLY || (FIX289 ? "90,93,94,95" : "")).split(",").map((part) => part.trim()).filter(Boolean);
 const want = (group) => ONLY.length === 0 || ONLY.includes(group);
+// ILOV3U_FLOW_PROMISES=1 ILOV3U_FLOW_ONLY=00: only the sign-in line's shots (both states), then the
+// run ends as if done (no sign-up, no pairing). With ILOV3U_FLOW_SHOTS, the full run's shots stay.
+// GATE ends the same way after its own steps.
+class SignInOnly extends Error {}
 const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
 // lists/66 U8: the app starts in its still mode (src/lib/still.js: Reduce Motion everywhere, CSS
 // animations in 1 ms, a "scene settled" flag), and the tests wait on that flag instead of XCTest's
@@ -322,7 +364,7 @@ const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", KEPT ? "p2n-kept" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -335,6 +377,9 @@ const log = (line) => console.log(`[flow] ${line}`);
 fs.mkdirSync(SHOTS, { recursive: true });
 fs.mkdirSync(WORK, { recursive: true });
 
+// lists/110: made-up details (example.invalid), so the two pages read as published ones do.
+const PROMISE_LEGAL = { LEGAL_OWNER_NAME: "Sample Owner", LEGAL_POSTAL_ADDRESS: "1 Sample Lane, Sampletown", LEGAL_CONTACT_EMAIL: "hello@example.invalid", LEGAL_CONTACT_PHONE: "+1 555 0100", LEGAL_US_STATE: "Sample State", LEGAL_EFFECTIVE_DATE: "1 March 2027", LEGAL_BACKUP_RETENTION: "7 days" };
+
 // 1. The throwaway server.
 const serverLog = path.join(WORK, "server.log");
 fs.rmSync(serverLog, { force: true });
@@ -342,7 +387,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -521,6 +566,116 @@ try {
   // Phase 6c: the sign-in screen's Privacy Policy link, before anyone signs up (checked in 49–51's block).
   const privacyAt = Date.now();
   const privacyOut = FINAL ? step("00-privacy-link-a", A, "testSignUpPrivacyLink") : "";
+  const pages = async (published) =>
+    (await fetch(`http://127.0.0.1:${PORT}/__test/pages`, { method: "POST", headers: { "content-type": "application/json", connection: "close" }, body: JSON.stringify({ published }) })).json();
+  const relaunch = (sim, name) => {
+    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", `--stdout=${path.join(WORK, `app-${name}.log`)}`, `--stderr=${path.join(WORK, `app-${name}.log`)}`, sim, BUNDLE, ...APP_ARGS], { env: { ...process.env, SIMCTL_CHILD_NSUnbufferedIO: "YES" }, stdio: "ignore" });
+    pause(8000);
+  };
+  const darkShot = (name, sim) => {
+    quiet("xcrun", ["simctl", "ui", sim, "appearance", "dark"]);
+    pause(3000);
+    results.push({ name, ok: true, file: shot(name, sim) });
+    quiet("xcrun", ["simctl", "ui", sim, "appearance", "light"]);
+    pause(2000);
+  };
+  // #344 D: settings without a space, on the first phone alone (see GATE above).
+  if (GATE) {
+    await pages(null);
+    relaunch(A, "a");
+    step("20-step-links-light-a", A, "testSees", { FLOW_SHOWING: "new person (development)", FLOW_TAP: "new person (development)", FLOW_THEN: "privacy, terms & help" });
+    darkShot("20-step-links-dark-a", A);
+    step("21-step-pages-light-a", A, "testSees", { FLOW_SHOWING: "privacy, terms & help", FLOW_TAP: "privacy, terms & help", FLOW_THEN: "Privacy Policy" });
+    darkShot("21-step-pages-dark-a", A);
+    step("22-sign-up-a", A, "testSignUpFromAge", { FLOW_NAME: NAME_A, FLOW_SHOWING: "Privacy Policy" });
+    step("23-pairing-settings-link-light-a", A, "testSees", { FLOW_SHOWING: "settings" });
+    darkShot("23-pairing-settings-link-dark-a", A);
+    step("24-settings-light-a", A, "testSees", { FLOW_SHOWING: "settings", FLOW_TAP: "settings", FLOW_THEN: "people you’ve blocked" });
+    darkShot("24-settings-dark-a", A);
+    step("25-legal-light-a", A, "testSees", { FLOW_SHOWING: "privacy, terms & help", FLOW_TAP: "privacy, terms & help", FLOW_THEN: "Help & contact" });
+    darkShot("25-legal-dark-a", A);
+    step("26-policy-light-a", A, "testSees", { FLOW_SHOWING: "Privacy Policy", FLOW_TAP: "Privacy Policy", FLOW_THEN: "The short version" });
+    darkShot("26-policy-dark-a", A);
+    step("27-delete-light-a", A, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "Confirm (development)" }, { open: "ilov3u://open/world/me/settings" });
+    darkShot("27-delete-dark-a", A);
+    step("28-deleted-light-a", A, "testDeleteAccount");
+    darkShot("28-deleted-dark-a", A);
+    const { tables } = await (await fetch(`http://127.0.0.1:${PORT}/__test/dump`, { headers: { connection: "close" } })).json();
+    const left = tables.users.length;
+    results.push({ name: "28-no-account-left", ok: left === 0, note: `${left} accounts on the server after the delete` });
+    if (left !== 0) throw new Error(`28-no-account-left failed: ${left} accounts on the server`);
+    // GATE alone ends here; with PAUSE, the first phone signs up again for the couple's run.
+    if (!PAUSE) throw new SignInOnly();
+  }
+  // #354: someone else's ilov3u on this phone, on the first phone alone (see KEPT above).
+  if (KEPT) {
+    const test = async (route, body) =>
+      (await fetch(`http://127.0.0.1:${PORT}${route}`, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", connection: "close" }, body: body ? JSON.stringify(body) : undefined })).json();
+    const people = async () => {
+      const { tables } = await test("/__test/dump");
+      return { users: [...tables.users].sort((x, y) => Date.parse(x.created_at) - Date.parse(y.created_at)).map((u) => u.id), devices: tables.devices };
+    };
+    // The core's store, by table: `total` every row (items, group state, named values), `group`
+    // its items and group state (bun's keys and key packages; none in a new, unstarted store).
+    const store = (sim) => {
+      const file = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "group.love.ilov3u.app"]).trim(), "Core", "core.sqlite");
+      const count = (table) => {
+        if (!fs.existsSync(file)) return 0;
+        const ran = spawnSync("sqlite3", [file, `select count(*) from ${table}`], { encoding: "utf8" });
+        return ran.status === 0 ? Number(ran.stdout.trim()) : /no such table/.test(ran.stderr ?? "") ? 0 : NaN;
+      };
+      const [items, mls, meta] = ["items", "mls", "meta"].map(count);
+      return { total: items + mls + meta, group: items + mls };
+    };
+    const storeRows = (sim) => store(sim).total;
+    const ASKED = "this phone still keeps someone else";
+    relaunch(A, "a");
+    step("40-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
+    const [bun] = (await people()).users;
+    const rows = storeRows(A);
+    // 41. bun's session runs out: the phone keeps bun's store for bun's next sign-in.
+    const { ranOut } = await test("/__test/session-runs-out", { userId: bun });
+    relaunch(A, "a");
+    step("41-ran-out-a", A, "testSees", { FLOW_SHOWING: "new person (development)" });
+    const bunsGroup = store(A).group;
+    results.push({ name: "41-store-kept", ok: ranOut >= 1 && bunsGroup > 0 && storeRows(A) === rows, note: `${ranOut} session(s) ran out; the store: ${storeRows(A)} rows, ${bunsGroup} of them keys and group state (after the sign-up ${rows})` });
+    // 42. Someone else signs in: asked before anything goes.
+    step("42-asked-light-a", A, "testSees", { FLOW_SHOWING: "new person (development)", FLOW_TAP: "new person (development)", FLOW_THEN: ASKED });
+    darkShot("42-asked-dark-a", A);
+    // 43. "go back": the sign-in again; no device row on their account; bun's store as it was.
+    step("43-went-back-a", A, "testSees", { FLOW_SHOWING: ASKED, FLOW_TAP: "go back", FLOW_THEN: "new person (development)" });
+    {
+      const { users, devices } = await people();
+      const theirs = devices.filter((d) => d.user_id === users[1]).length;
+      results.push({ name: "43-no-device-row", ok: users.length === 2 && theirs === 0, note: `${users.length} accounts; ${theirs} device row(s) on the one that went back` });
+      results.push({ name: "43-store-kept", ok: storeRows(A) === rows, note: `the store: ${storeRows(A)} rows (bun's: ${rows})` });
+    }
+    // 44. Another new person: asked again, and "erase it and carry on": the age step, the store gone.
+    step("44-asked-again-a", A, "testSees", { FLOW_SHOWING: "new person (development)", FLOW_TAP: "new person (development)", FLOW_THEN: ASKED });
+    step("44-erased-light-a", A, "testSees", { FLOW_SHOWING: ASKED, FLOW_TAP: "erase it and carry on", FLOW_THEN: "How old are you?" });
+    darkShot("44-erased-dark-a", A);
+    {
+      // The app may open a new, empty store for the new person at once: bun's keys and group state
+      // are what must be gone.
+      const left = store(A);
+      const { users, devices } = await people();
+      const theirs = devices.filter((d) => d.user_id === users[2] && !d.revoked_at).length;
+      results.push({ name: "44-store-erased", ok: left.group === 0 && left.total < rows && theirs === 1, note: `the store: ${left.total} rows, ${left.group} keys and group state (bun's: ${rows}, ${bunsGroup}); ${theirs} live device(s) on the one that carried on` });
+    }
+    throw new SignInOnly();
+  }
+  // lists/110 fix 2: the sign-in line while the pages are unpublished, then once they are.
+  if (PROMISES) {
+    await pages(false);
+    relaunch(A, "a");
+    step("00-signin-test-line-light-a", A, "testSees", { FLOW_SHOWING: "this is a test version of ilov3u" });
+    darkShot("00-signin-test-line-dark-a", A);
+    await pages(null);
+    relaunch(A, "a");
+    step("00-signin-real-line-light-a", A, "testSees", { FLOW_SHOWING: "By continuing, you agree to the" });
+    darkShot("00-signin-real-line-dark-a", A);
+    if (ONLY.includes("00")) throw new SignInOnly();
+  }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });
   const link = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
@@ -637,6 +792,272 @@ try {
       pause(15_000);
     }
     step("09-widget-shows-b", B, "testWidgetShowsSignal", { FLOW_PARTNER: "Robin" });
+  } else if (PAUSE) {
+    // #352: a suspension waits; --erase empties the phone.
+    const chat = "ilov3u://open/world/chat";
+    const tables = async () => (await call("/__test/dump")).tables;
+    const byTime = (rows) => [...rows].sort((x, y) => Date.parse(x.created_at) - Date.parse(y.created_at));
+    const [userA, userB] = byTime((await tables()).users).map((u) => u.id);
+    const opsKey = (await call("/__test/ops-key")).opsKey;
+    const tool = (file, args) => {
+      const ran = spawnSync(process.execPath, [path.join(ROOT, "scripts", "moderation", file), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ILOV3U_OPS_KEY: opsKey, ILOV3U_API: `${api}/api` } });
+      return { ok: ran.status === 0, out: `${ran.stdout ?? ""}${ran.stderr ?? ""}${ran.error ? ran.error.message : ""}` };
+    };
+    const liveDevicesOf = async (userId) => (await tables()).devices.filter((d) => d.user_id === userId && !d.revoked_at).map((d) => d.id).sort();
+    const sessionsOf = async (deviceIds) => (await tables()).sessions.filter((s) => deviceIds.includes(s.device_id) && !s.revoked_at && !s.rotated_at).length;
+    // The core's store (the App Group's Core folder) and the opened files (Library/Caches/Media).
+    const coreFiles = (sim) => {
+      const dir = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "group.love.ilov3u.app"]).trim(), "Core");
+      return fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
+    };
+    // What the store holds (its items and its group state), 0 when there's none: the app may open a
+    // new, empty store as soon as it starts again after an erase.
+    const storeRows = (sim) => {
+      const file = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "group.love.ilov3u.app"]).trim(), "Core", "core.sqlite");
+      if (!fs.existsSync(file)) return 0;
+      const count = (table) => {
+        const ran = spawnSync("sqlite3", [file, `select count(*) from ${table}`], { encoding: "utf8" });
+        return ran.status === 0 ? Number(ran.stdout.trim()) : /no such table/.test(ran.stderr ?? "") ? 0 : NaN;
+      };
+      return count("items") + count("mls");
+    };
+    const openedFiles = (sim) => {
+      const dir = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "data"]).trim(), "Library", "Caches", "Media");
+      return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+    };
+    // 30. A message before the pause, on both phones.
+    const before = "see you at the lake";
+    step("30-before-a", A, "testChatSend", { FLOW_TEXT: before }, { open: chat });
+    step("30-before-b", B, "testChatSees", { FLOW_TEXT: before }, { open: chat });
+    const deviceB = await liveDevicesOf(userB);
+    const storeB = coreFiles(B);
+    const rowsB = storeRows(B);
+    // 31. Suspended without --erase: nothing revoked; the phone asks when it opens and shows our words.
+    const pausedAt = Date.now();
+    const paused = tool("act.mjs", ["suspend", userB]);
+    results.push({ name: "31-act-says-nothing-lost", ok: paused.ok && /revokes nothing/.test(paused.out) && /"kept": 1/.test(paused.out), note: paused.out.replace(/\s+/g, " ").slice(0, 240) });
+    if (!paused.ok) throw new Error(`act.mjs suspend: ${paused.out.trim()}`);
+    relaunch(B, "b");
+    step("31-paused-light-b", B, "testSees", { FLOW_SHOWING: "your account is paused", FLOW_TAP: "check again", FLOW_THEN: "a message from ilov3u" });
+    darkShot("31-paused-dark-b", B);
+    {
+      const kept = await liveDevicesOf(userB);
+      const sessions = await sessionsOf(kept);
+      const store = coreFiles(B);
+      const { revoked = [] } = await call("/__test/live");
+      results.push({ name: "31-nothing-revoked", ok: JSON.stringify(kept) === JSON.stringify(deviceB) && sessions >= 1, note: `devices ${kept.join(",")} (before ${deviceB.join(",")}), ${sessions} live session(s)` });
+      const rows = storeRows(B);
+      results.push({ name: "31-store-kept", ok: store.length > 0 && storeB.every((f) => store.includes(f)) && rows >= rowsB && rowsB > 0, note: `Core: ${store.join(", ")}; ${rows} rows (before ${rowsB})` });
+      results.push({ name: "31-live-ended", ok: deviceB.every((id) => revoked.some((r) => r.clientId === id)), note: `revoked: ${revoked.map((r) => r.clientId).join(", ") || "none"}` });
+    }
+    // 32. The partner writes meanwhile; nothing is pushed to the paused phone.
+    const meanwhile = "thinking of you, see you soon";
+    step("32-meanwhile-a", A, "testChatSend", { FLOW_TEXT: meanwhile }, { open: chat });
+    pause(4000);
+    {
+      const toB = (await allPushes()).filter((p) => p.at >= pausedAt && deviceB.includes(p.deviceId));
+      results.push({ name: "32-no-push-while-paused", ok: toB.length === 0, note: `${toB.length} push(es) to the paused phone` });
+    }
+    // 33. Lifted: the same phone opens as the same device, with its history, and the new message.
+    const lifted = tool("act.mjs", ["unsuspend", userB]);
+    if (!lifted.ok) throw new Error(`act.mjs unsuspend: ${lifted.out.trim()}`);
+    relaunch(B, "b");
+    step("33-meanwhile-b", B, "testChatSees", { FLOW_TEXT: meanwhile }, { open: chat });
+    step("33-history-light-b", B, "testChatSees", { FLOW_TEXT: before }, { open: chat });
+    darkShot("33-history-dark-b", B);
+    {
+      const now = await liveDevicesOf(userB);
+      results.push({ name: "33-same-device", ok: JSON.stringify(now) === JSON.stringify(deviceB), note: `devices after the lift ${now.join(",")} (before ${deviceB.join(",")})` });
+    }
+    // 34. --erase: every device signed out; the phone erases what it kept, in the pause's own words.
+    const erased = tool("act.mjs", ["suspend", userB, "--erase", "--yes"]);
+    results.push({ name: "34-act-says-what-it-costs", ok: erased.ok && /erases what it kept/.test(erased.out) && /"erased": true/.test(erased.out), note: erased.out.replace(/\s+/g, " ").slice(0, 240) });
+    if (!erased.ok) throw new Error(`act.mjs suspend --erase: ${erased.out.trim()}`);
+    relaunch(B, "b");
+    step("34-erased-light-b", B, "testSees", { FLOW_SHOWING: "ilov3u paused this account after a report" });
+    darkShot("34-erased-dark-b", B);
+    {
+      let rows = storeRows(B);
+      for (const deadline = Date.now() + 30_000; rows !== 0 && Date.now() < deadline; pause(2000)) rows = storeRows(B);
+      const files = openedFiles(B);
+      const left = await liveDevicesOf(userB);
+      results.push({ name: "34-phone-empty", ok: rows === 0 && files.length === 0 && left.length === 0, note: `Core: ${coreFiles(B).join(", ") || "gone"} with ${rows} rows (before the erase: items and group state); opened files: ${files.length}; live devices: ${left.length}` });
+    }
+  } else if (PROMISES) {
+    const chat = "ilov3u://open/world/chat";
+    const withScheme = (link, scheme) => `${link}${link.includes("?") ? "&" : "?"}scheme=${scheme}`;
+    const picture = (label, sim, link, wait = 9000) => {
+      log(`${label}: (opening ${link})`);
+      quiet("xcrun", ["simctl", "openurl", sim, link]);
+      pause(wait);
+      results.push({ name: label, ok: true, file: shot(label, sim), note: link });
+    };
+    const tables = async () => (await call("/__test/dump")).tables;
+    const byTime = (rows) => [...rows].sort((x, y) => Date.parse(x.created_at) - Date.parse(y.created_at));
+    const [userA, userB] = byTime((await tables()).users).map((u) => u.id);
+    // The newest item by `userId` (with stored files when `media`), and its files' ids.
+    const newestBy = async (userId, { media = false } = {}) => {
+      const t = await tables();
+      const withFiles = new Set(t.media_objects.filter((o) => o.item_id).map((o) => o.item_id));
+      const item = byTime(t.sealed_items.filter((i) => i.author_user_id === userId && !i.deleted_at && (!media || withFiles.has(i.id)))).at(-1);
+      return item ? { id: item.id, objects: t.media_objects.filter((o) => o.item_id === item.id).map((o) => o.id) } : null;
+    };
+    // Each phone's opened files (MediaScheme: Library/Caches/Media/<object id>).
+    const opened = (sim) => {
+      const dir = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "data"]).trim(), "Library", "Caches", "Media");
+      return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+    };
+    const filesOf = (objects) => ({ a: opened(A).filter((f) => objects.includes(f)).length, b: opened(B).filter((f) => objects.includes(f)).length });
+    const waitGone = (objects, ms = 30_000) => {
+      let left = filesOf(objects);
+      for (const deadline = Date.now() + ms; (left.a || left.b) && Date.now() < deadline; pause(2000)) left = filesOf(objects);
+      return left;
+    };
+    const demo = (name) => {
+      const file = path.join(WORK, `promise-${name}`);
+      fs.copyFileSync(path.join(os.homedir(), "ilov3u-agent", "in", "310-demo", name), file);
+      quiet("xcrun", ["simctl", "addmedia", B, file]);
+    };
+    const opsKey = (await call("/__test/ops-key")).opsKey;
+    // A moderation tool as the owner runs it (the ops key in its environment), both its outputs kept.
+    const tool = (file, args) => {
+      const ran = spawnSync(process.execPath, [path.join(ROOT, "scripts", "moderation", file), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ILOV3U_OPS_KEY: opsKey, ILOV3U_API: `${api}/api` } });
+      return { ok: ran.status === 0, out: `${ran.stdout ?? ""}${ran.stderr ?? ""}${ran.error ? ran.error.message : ""}` };
+    };
+    // What a push shows and says besides its sealed parts: the alert, and the app's own keys.
+    const shown = (p) => JSON.stringify({ aps: p.payload?.aps, kind: p.payload?.kind, navigate: p.payload?.navigate });
+    const began = Date.now();
+
+    // 10–11. A photo, deleted by its sender: gone from the chat, both phones' files and the notification.
+    demo("mochi.png");
+    step("10-photo-sent-b", B, "testSendPhoto", {}, { open: chat });
+    step("10-photo-seen-a", A, "testSeesPhoto", {}, { open: chat });
+    const first = await newestBy(userB, { media: true });
+    if (!first) throw new Error("10: no photo item on the server");
+    // The sender's chat shows its own photo from the picked file until the app opens again; once
+    // reopened, it opens the stored copy like any other (so both phones hold one).
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    step("10-photo-reopened-b", B, "testSeesPhoto", {}, { open: chat });
+    pause(4000);
+    const before = filesOf(first.objects);
+    results.push({ name: "10-opened-on-both", ok: before.a > 0 && before.b > 0, note: `${first.objects.length} stored file(s); opened copies: A ${before.a}, B ${before.b}` });
+    // Its notification on the first phone, as the extension would have left it (simctl runs no extension here).
+    // The app closed first: while it's open, nothing is shown or listed (Notifications.swift willPresent).
+    {
+      quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+      const file = path.join(WORK, "promise-notification.json");
+      fs.writeFileSync(file, JSON.stringify({ aps: { alert: { title: NAME_B, body: "a photo for you ♡" } }, itemId: first.id }));
+      quiet("xcrun", ["simctl", "push", A, BUNDLE, file]);
+      pause(2500);
+    }
+    step("10-notified-a", A, "testSeesNotification", { FLOW_TEXT: "a photo for you" });
+    step("11-delete-b", B, "testUnsend", { FLOW_TILE: "last", FLOW_TOTAL: "0" }, { open: chat });
+    step("11-gone-a", A, "testSeesChange", { FLOW_TOTAL: "0" }, { open: chat });
+    {
+      const left = waitGone(first.objects);
+      results.push({ name: "11-files-gone-on-both", ok: before.a > 0 && before.b > 0 && !left.a && !left.b, note: `opened copies left: A ${left.a}, B ${left.b} (of ${before.a} and ${before.b})` });
+      const row = (await tables()).sealed_items.find((i) => i.id === first.id);
+      results.push({ name: "11-tombstone", ok: Boolean(row?.deleted_at) && !row?.ciphertext, note: row ? `deleted_at ${row.deleted_at ? "set" : "missing"}, ciphertext ${row.ciphertext ? "kept" : "gone"}` : "row gone" });
+    }
+    step("11-notification-gone-a", A, "testNotificationGone", { FLOW_TEXT: "a photo for you" });
+
+    // 12–13. A reported photo, removed by the operator (remove.mjs, the ops key): gone on both phones.
+    demo("bun.png");
+    step("12-photo-sent-b", B, "testSendPhoto", {}, { open: chat });
+    step("12-photo-seen-a", A, "testSeesPhoto", {}, { open: chat });
+    const second = await newestBy(userB, { media: true });
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    step("12-photo-reopened-b", B, "testSeesPhoto", {}, { open: chat });
+    pause(4000);
+    const before2 = filesOf(second.objects);
+    step("12-report-a", A, "testReportPhoto", {}, { open: "ilov3u://open/world/me/report" });
+    const reported = byTime((await tables()).reports).at(-1);
+    const named = Array.isArray(reported?.item_ids) ? reported.item_ids : JSON.parse(reported?.item_ids ?? "[]");
+    results.push({ name: "12-report-names-it", ok: named.includes(second.id), note: `report ${reported?.id ?? "none"}: ${named.length} item(s)` });
+    const removed = tool("remove.mjs", [reported.id, second.id]);
+    results.push({ name: "12-operator-removes", ok: removed.ok && /"removed"/.test(removed.out), note: removed.out.replace(/\s+/g, " ").slice(0, 200) });
+    if (!removed.ok) throw new Error(`remove.mjs: ${removed.out.trim()}`);
+    step("13-removed-a", A, "testSeesChange", { FLOW_TOTAL: "0" }, { open: chat });
+    step("13-removed-b", B, "testSeesChange", { FLOW_TOTAL: "0" }, { open: chat });
+    {
+      const left = waitGone(second.objects);
+      results.push({ name: "13-files-gone-on-both", ok: before2.a > 0 && before2.b > 0 && !left.a && !left.b, note: `opened copies left: A ${left.a}, B ${left.b} (of ${before2.a} and ${before2.b})` });
+      const logged = (await tables()).moderation_actions.filter((r) => r.report_id === reported.id);
+      results.push({ name: "13-written-down", ok: logged.some((r) => r.action === "remove"), note: logged.map((r) => `${r.action} at ${r.created_at}`).join(", ") || "nothing" });
+    }
+
+    // 14. A warning: "a message from ilov3u" on the second phone; its push has no words.
+    const warning = "after a report, please keep your messages kind. our rules are in the terms.";
+    const warned = Date.now();
+    const sent = tool("act.mjs", ["warn", userB, "--text", warning, "--yes"]);
+    results.push({ name: "14-act-says-readable", ok: sent.ok && /readable by the ilov3u server/.test(sent.out), note: sent.ok ? "warned; the tool said the words are readable by the server" : sent.out.slice(0, 200) });
+    if (!sent.ok) throw new Error(`act.mjs: ${sent.out.trim()}`);
+    pause(3000);
+    {
+      const pushes = (await allPushes()).filter((p) => p.at >= warned && p.payload?.kind === "notice");
+      const wordy = pushes.filter((p) => p.payload.aps?.alert?.body !== "something new ♡" || p.payload.aps?.alert?.title || shown(p).includes("messages kind"));
+      results.push({ name: "14-push-wordless", ok: pushes.length > 0 && wordy.length === 0, note: `${pushes.length} notice push(es), ${wordy.length} with words: ${pushes[0] ? JSON.stringify(pushes[0].payload) : "none"}` });
+      // The push as Apple would bring it, to the second phone with the app open (the fake APNs only
+      // records it): it shows nothing there, and the page fetches the account at once.
+      if (pushes[0]) handOver(B, pushes[0], "14-notice-push-b");
+    }
+    step("14-notice-light-b", B, "testAccountNotice", { FLOW_TEXT: warning, FLOW_OK: "0" }, { open: withScheme("ilov3u://open/world", "light") });
+    picture("14-notice-dark-b", B, withScheme("ilov3u://open/world", "dark"));
+    step("14-notice-ok-b", B, "testAccountNotice", { FLOW_TEXT: warning }, { open: withScheme("ilov3u://open/world", "light") });
+    {
+      const notice = (await tables()).account_notices.find((n) => n.text === warning);
+      results.push({ name: "14-notice-seen-once", ok: Boolean(notice?.seen_at), note: notice ? `seen_at ${notice.seen_at ? "set" : "missing"}` : "no notice row" });
+    }
+
+    // 15. A report from the message's own menu: the message already picked, then sent.
+    const message = "saving you the last bite tonight";
+    step("15-text-b", B, "testChatSend", { FLOW_TEXT: message }, { open: chat });
+    step("15-sees-a", A, "testChatSees", { FLOW_TEXT: message }, { open: chat });
+    const said = await newestBy(userB);
+    step("15-report-picker-light-a", A, "testReportFromMessage", { FLOW_TEXT: message, FLOW_SEND: "0" }, { open: withScheme(chat, "light") });
+    picture("15-report-picker-dark-a", A, withScheme(`ilov3u://open/world/me/report?item=${said.id}`, "dark"));
+    step("15-report-sent-a", A, "testReportFromMessage", { FLOW_TEXT: message }, { open: withScheme(chat, "light") });
+    {
+      const last = byTime((await tables()).reports).at(-1);
+      const ids = Array.isArray(last?.item_ids) ? last.item_ids : JSON.parse(last?.item_ids ?? "[]");
+      results.push({ name: "15-report-holds-the-message", ok: last?.id !== reported.id && ids.includes(said.id), note: `report ${last?.id}: ${ids.length} item(s), the message ${ids.includes(said.id) ? "in it" : "missing"}` });
+    }
+
+    // 16. "your data": the phone's own zip holds a photo.
+    demo("mochi.png");
+    step("16-photo-sent-b", B, "testSendPhoto", {}, { open: chat });
+    step("16-photo-seen-a", A, "testSeesPhoto", {}, { open: chat });
+    step("16-export-a", A, "testExportZip", {}, { open: withScheme("ilov3u://open/world/me/data", "light") });
+    {
+      const tmp = path.join(quiet("xcrun", ["simctl", "get_app_container", A, BUNDLE, "data"]).trim(), "tmp");
+      const folder = fs.readdirSync(tmp).filter((f) => f.startsWith("export-")).map((f) => path.join(tmp, f)).find((f) => fs.existsSync(path.join(f, "ilov3u-on-this-phone.zip")));
+      const listing = folder ? quiet("unzip", ["-l", path.join(folder, "ilov3u-on-this-phone.zip")]) : "";
+      const media = listing.split("\n").filter((l) => /(^|\s|\/)media\/[^/\s]+$/.test(l.trim()));
+      results.push({ name: "16-zip-has-a-photo", ok: media.length > 0, note: folder ? `${media.length} photo file(s) in media/, ${listing.split("\n").filter((l) => /items\/\S+\.json$/.test(l)).length} item file(s)` : "no zip in the app's tmp folder" });
+    }
+    step("16-export-closed-a", A, "testExportZip", { FLOW_CLOSE: "1" });
+
+    // 17. The privacy policy and the terms, read in the app, light and dark.
+    for (const scheme of ["light", "dark"]) {
+      step(`17-privacy-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Privacy Policy", FLOW_TAP: "Privacy Policy", FLOW_THEN: "The short version" }, { open: withScheme("ilov3u://open/world/me/legal", scheme) });
+      step(`17-privacy-closed-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_CLOSE: "1" });
+      step(`17-terms-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Terms of Use", FLOW_TAP: "Terms of Use", FLOW_THEN: "The short version" }, { open: withScheme("ilov3u://open/world/me/legal", scheme) });
+      step(`17-terms-closed-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_CLOSE: "1" });
+    }
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
+
+    // Light and dark of the rest: the chat as it is now, and the report screen.
+    for (const scheme of ["light", "dark"]) picture(`18-chat-${scheme}-a`, A, withScheme(chat, scheme));
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world?scheme=light"]);
+
+    // No push since the run began carries a word of what was sent or said.
+    {
+      // Alerts only (a widgets push has none); the sealed parts are ciphertext.
+      const pushes = (await allPushes()).filter((p) => p.at >= began && p.payload?.aps?.alert);
+      const words = [message, warning, NAME_A, NAME_B, "photo"];
+      const wordy = pushes.filter((p) => p.payload.aps.alert.body !== "something new ♡" || p.payload.aps.alert.title || words.some((w) => shown(p).includes(w)));
+      results.push({ name: "18-no-words-in-pushes", ok: pushes.length > 0 && wordy.length === 0, note: `${pushes.length} pushes, ${wordy.length} with words` });
+    }
   } else if (CHATRUN) {
     // Neutral sample pictures for the library (no real photos): soft tints in five shapes, a white
     // frame, and as many white dots as the picture's number, so each can be told apart.
@@ -2191,7 +2612,7 @@ try {
     step("07-closed-on-a", A, "testSeesClosed", {}, { open: "ilov3u://open/world/me/space" });
   }
 } catch (error) {
-  failed = error;
+  failed = error instanceof SignInOnly ? null : error;
 } finally {
   server.stdin.end();
   server.kill("SIGTERM");

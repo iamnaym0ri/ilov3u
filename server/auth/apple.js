@@ -110,12 +110,16 @@ export async function verifyAppleJwt(jwt, { audiences = env.appleClientIds } = {
   return claims;
 }
 
-/** Checks an identity token from the app, nonce included (used up). Returns Apple's `sub`. */
+/**
+ * Checks an identity token from the app, nonce included (used up). Returns Apple's `sub` and the
+ * token's audience (`aud`: the sign-up gate, auth/signupGate.js, makes a new account only for the
+ * app's own bundle id while the legal pages are unpublished).
+ */
 export async function verifyIdentityToken(db, identityToken) {
   const claims = await verifyAppleJwt(identityToken);
   if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) throw new AuthError(401, "bad_token");
   if (!(await useChallenge(db, "apple", String(claims.nonce ?? "")))) throw new AuthError(401, "bad_nonce");
-  return { sub: claims.sub };
+  return { sub: claims.sub, aud: claims.aud };
 }
 
 /**

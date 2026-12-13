@@ -2002,6 +2002,38 @@
   color: var(--chat-meta);
   text-align: center;
 }
+/* lists/100 A8: the first time, the notice before anything is asked of Klipy. */
+.gif-first {
+  display: grid;
+  gap: 14px;
+  padding: 22px 20px 26px;
+  color: var(--chat-ink);
+  text-align: center;
+}
+.gif-first__words { margin: 0; font-size: 16px; line-height: 1.45; }
+.gif-first__policy {
+  justify-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--chat-accent);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.gif-first__actions { display: flex; gap: 10px; justify-content: center; }
+.gif-first__actions button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.gif-first__no { border: 1px solid var(--chat-line); background: none; color: var(--chat-ink); }
+.gif-first__ok { border: 0; background: var(--chat-accent); color: var(--chat-accent-ink); }
+
 /* Where GIFs come from (phase 6c): KLIPY, and what it sees. */
 .gif-notice {
   margin: 0 16px 6px;

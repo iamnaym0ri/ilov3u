@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { getDb } from "../db/client.js";
-import { readAuth, readSession, sessionBody } from "../auth/session.js";
+import { bearerToken, readAuth, readSession, sessionBody } from "../auth/session.js";
 import { forSpace } from "../db/space.js";
 import { notificationSettings } from "../push/planner.js";
 import { quietSettings } from "../lib/quietHours.js";
@@ -13,6 +13,10 @@ export const sessionRoutes = new Hono();
 sessionRoutes.get("/", async (c) => {
   c.header("Cache-Control", "private, no-store");
   const auth = await readAuth(c);
+  // A token that no longer works (run out, signed out, or its account paused: #352) is a 401, as on
+  // every other route, so the app refreshes it and learns which (src/lib/api.js). No token at all is
+  // simply nobody.
+  if (!auth && bearerToken(c)) return c.json({ error: "signed_out", message: "Sign in again to open this." }, 401);
   if (!auth || auth.extension) return c.json(sessionBody(null));
   const db = await getDb();
   const session = await readSession(c);

@@ -228,6 +228,10 @@ export function EditSheet({
   // "us": the Us tab's own bar (#281 A9, us-profile v2 B1): the title in the UI font, no dashed
   // line under it, and a hairline only once the body scrolls (B2).
   variant = null,
+  // A sheet only for reading (lists/100 B: the legal pages): "Done" alone, no "Cancel" beside it.
+  doneOnly = false,
+  // #354: a question only its own buttons answer: no "Cancel" or "Done", no swipe, no tap outside.
+  fixed = false,
 }) {
   const titleId = useId();
   const sheet = useRef(null);
@@ -265,14 +269,14 @@ export function EditSheet({
 
   // A swipe or a tap outside: if there are unsaved changes, ask first.
   const requestClose = useCallback(() => {
-    if (busy) return false;
+    if (busy || fixed) return false;
     if (dirty) {
       setAsking("discard");
       return false;
     }
     close();
     return true;
-  }, [busy, dirty, close]);
+  }, [busy, dirty, fixed, close]);
 
   const dragDismiss = useCallback(() => {
     if (busy || dirty) {
@@ -289,7 +293,7 @@ export function EditSheet({
   }, [busy, dirty, close]);
 
   useVisibleViewport(sheet, mounted);
-  useDragToDismiss({ sheet, panel, body, enabled: mounted && !leaving, onDismiss: dragDismiss });
+  useDragToDismiss({ sheet, panel, body, enabled: mounted && !leaving && !fixed, onDismiss: dragDismiss });
 
   // The latest handlers, for listeners that live as long as the sheet.
   const latest = useRef({});
@@ -383,15 +387,19 @@ export function EditSheet({
       <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="edit-sheet__grab-zone">
           <div className="edit-sheet__grabber" aria-hidden="true" />
-          <header className="edit-sheet__head">
-            <button type="button" className="edit-sheet__cancel" onClick={() => (dirty && !busy ? setAsking("discard") : close())} disabled={busy}>
-              Cancel
-            </button>
+          <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}`}>
+            {fixed ? null : doneOnly ? (
+              <span className="edit-sheet__cancel" aria-hidden="true" />
+            ) : (
+              <button type="button" className="edit-sheet__cancel" onClick={() => (dirty && !busy ? setAsking("discard") : close())} disabled={busy}>
+                Cancel
+              </button>
+            )}
             <div className="edit-sheet__titles">
               <h2 id={titleId}>{title}</h2>
               {subtitle && <p>{subtitle}</p>}
             </div>
-            {onSave ? (
+            {fixed ? null : onSave ? (
               <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled}>
                 {busy ? <span className="edit-sheet__saving">Saving…</span> : saveLabel}
               </button>

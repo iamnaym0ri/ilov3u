@@ -4,8 +4,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { BRAND } from "../../../shared/brand.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
+import LegalSheet from "../legal/LegalSheet.jsx";
 import { usePagesPublished } from "../../lib/sitePages.js";
 import Sheet from "./theme/Sheet.jsx";
 import "./e2e.css";
@@ -16,11 +16,12 @@ export const E2E_COPY = {
   lead: "everything you send in this chat is locked on your phone before it leaves. only your phones and {name}'s have the keys to open it.",
   line2: "not us, not our servers, not Apple's push service, not anyone in between. they only ever carry locked boxes.",
   seeHeading: "what we can still see",
-  seeBody: "that you two are paired, which devices you use, and when something is sent and roughly how big it is. never what it says or shows.",
+  // lists/100 (the legal audit's small fixes): the moves in games and the phone's internet address too.
+  seeBody: "that you two are paired, which devices you use, when something is sent and roughly how big it is, the moves in your games, and your phone's internet address. never what it says or shows.",
   knowHeading: "good to know",
   bullets: [
     "GIFs come from Klipy: it sees your GIF search and which GIF loads, never your account.",
-    "song links are looked up from Apple, Spotify or YouTube, straight from your phone.",
+    "song links are looked up from Apple, Spotify, YouTube or SoundCloud, straight from your phone.",
     "screenshots can't be locked. and if you ever report something, you choose what to share with us.",
   ],
   check: "check it's really {name}",
@@ -39,7 +40,8 @@ export const PROMISE_COPY = {
   bullets: [
     "what you write, snap and record here opens only on your phones and {name}'s",
     "not us, not our servers, not anyone in between. we can't read it",
-    "the keys live on your phones. your backup opens only with your recovery key",
+    // lists/100: "recovery code", the name used everywhere else (the legal audit's small fixes).
+    "the keys live on your phones. your backup opens only with your recovery code",
   ],
   how: "how it works",
 };
@@ -80,7 +82,8 @@ export default function E2ESheet({ name, onClose }) {
     queryFn: () => defaultCore().status(),
   });
   const verified = Boolean(status.data?.verified);
-  // "how it works" opens the privacy policy's section 2 (§3.2): only once the site publishes it.
+  // "how it works" opens the privacy policy at section 2 (§3.2), read in the app (lists/100 B).
+  const [policy, setPolicy] = useState(false);
   const pages = usePagesPublished();
   return (
     <Sheet title={E2E_COPY.title} onClose={onClose} className="e2e-sheet">
@@ -105,16 +108,18 @@ export default function E2ESheet({ name, onClose }) {
           </Link>
         </div>
         <div className="e2e-sheet__links">
+          {/* #276: never a page that isn't published yet; then the policy opens here, at section 2. */}
           {pages.privacy && (
-            <a href={`${BRAND.siteUrl}/privacy#2`} target="_blank" rel="noopener noreferrer">
+            <button type="button" onClick={() => setPolicy(true)}>
               {E2E_COPY.how}
-            </a>
+            </button>
           )}
           <button type="button" onClick={onClose}>
             {E2E_COPY.done}
           </button>
         </div>
       </div>
+      <LegalSheet name={policy ? "privacy" : null} section={2} onClose={() => setPolicy(false)} />
     </Sheet>
   );
 }

@@ -76,6 +76,7 @@ for (const method of ["log", "info", "warn", "error"]) {
 // short links, answered as linkCalls) over this run's database and file store, as
 // `node fetch.mjs <id> --out <out>` does over Postgres and Supabase: out/report.json and out/files/.
 // POST /__test/age-device { deviceId, days } (phase 6d): the device's app reads as last seen that long ago.
+// POST /__test/session-runs-out { userId } (#354): that person's sessions read as run out.
 // POST /__test/drop-inbox { deviceId, kind } and /__test/age-inbox { deviceId, days } (phase 6a): a
 // device's lost commit, and its inbox aged past the 30-day drop, for the self-heal tests.
 // POST /__test/expire-once { days } (always, outside /api): unopened view-once items expire as if
@@ -91,7 +92,8 @@ for (const method of ["log", "info", "warn", "error"]) {
 // route answers as it does with Ably (the channel, the devices' people, and a token that names this
 // device), what the server says reaches every phone on that channel, and a phone with its stream open
 // is present there, as Ably's presence would say. src/lib/testLive.js is the phone's end (development
-// builds only). `here` in GET /__test/live lists who is present on each channel.
+// builds only). `here` in GET /__test/live lists who is present on each channel, and `revoked` the
+// devices whose tokens were revoked (#352: a suspension ends their live connection at once).
 // The held-item sweep runs every second.
 const fakePushes = process.env.ILOV3U_FAKE_APNS === "1";
 let apnsFake = null;
@@ -112,6 +114,10 @@ const published = [];
 const liveKeys = new Map();
 const liveStreams = new Map();
 const livePresent = new Map();
+// #352: Ably's token revocation (realtime.js endLive): the client ids revoked, and each one's open
+// streams end at once, as Ably drops their connections.
+const liveRevoked = [];
+const liveEnders = new Map();
 const sse = (event, data) => new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 const hereOn = (channel) => [...(livePresent.get(channel)?.keys() ?? [])];
 const sayOn = (channel, event, data) => {
@@ -132,6 +138,16 @@ if (fakeLive) {
         const key = randomBytes(18).toString("base64url");
         liveKeys.set(key, { clientId, channels: Object.keys(capability ?? {}) });
         return { test: "ilov3u-test-live", key, clientId };
+      },
+      revokeTokens: async (targets) => {
+        const results = [];
+        for (const { type, value } of targets) {
+          liveRevoked.push({ at: new Date().toISOString(), [type]: value });
+          for (const [key, token] of liveKeys) if (type === "clientId" && token.clientId === value) liveKeys.delete(key);
+          for (const end of liveEnders.get(value) ?? []) end();
+          results.push({ target: `${type}:${value}`, appliesAt: Date.now(), issuedBefore: Date.now() });
+        }
+        return { successCount: results.length, failureCount: 0, results };
       },
     },
     channels: {
@@ -156,6 +172,7 @@ function liveStream(key) {
     if (gone) return;
     gone = true;
     clearInterval(ping);
+    liveEnders.get(token.clientId)?.delete(end);
     for (const channel of token.channels) {
       liveStreams.get(channel)?.delete(controller);
       const present = livePresent.get(channel);
@@ -167,6 +184,17 @@ function liveStream(key) {
       }
     }
   };
+  // Revoked (liveRevoked): the stream closes, and its phone is no longer present.
+  const end = () => {
+    try {
+      controller?.close();
+    } catch {
+      // Closed already.
+    }
+    leave();
+  };
+  if (!liveEnders.has(token.clientId)) liveEnders.set(token.clientId, new Set());
+  liveEnders.get(token.clientId).add(end);
   const body = new ReadableStream({
     start(stream) {
       controller = stream;
@@ -202,8 +230,26 @@ const { makeDue } = await import("./test-support/due.mjs");
 const { pageResponse } = await import("../server/pages.js");
 startHeldPushes({ intervalMs: 1000 });
 
+// POST /__test/pages { published: false | null } (always, outside /api; lists/110 fix 2): while it
+// says false, GET /api/pages answers that no page is published and each page's text answers 503,
+// as a production server with a LEGAL_* value unset does (server/pages.js pagesPublished); null goes
+// back to the real answer. A development server always publishes them, so this is the only way to
+// show the app's test-version sign-in line here. Nothing else changes.
+let pagesOff = false;
+
 async function withTestRoutes(request, ...rest) {
   const { pathname } = new URL(request.url);
+  if (request.method === "POST" && pathname === "/__test/pages") {
+    const body = await request.json().catch(() => ({}));
+    pagesOff = body?.published === false;
+    return Response.json({ ok: true, pagesOff });
+  }
+  if (pagesOff && request.method === "GET" && pathname === "/api/pages") {
+    return Response.json({ published: { privacy: false, terms: false, support: false } });
+  }
+  if (pagesOff && request.method === "GET" && /^\/api\/pages\/(privacy|terms|support)\/text$/.test(pathname)) {
+    return Response.json({ error: "unpublished", message: "This page isn’t published yet." }, { status: 503 });
+  }
   // POST /__test/reset-limits (outside /api): the in-memory rate limits start again, for a test
   // run that signs in more than ten new phones a minute from one address.
   if (request.method === "POST" && pathname === "/__test/reset-limits") {
@@ -312,6 +358,15 @@ async function withTestRoutes(request, ...rest) {
     const { rowCount } = await client.query("update devices set last_seen_at = now() - make_interval(secs => $2) where id = $1", [deviceId, days * 86_400]);
     return Response.json({ aged: rowCount });
   }
+  // POST /__test/session-runs-out { userId } (always, outside /api; #354): that person's sessions
+  // read as run out (access and refresh tokens past their time), as after 60 days away: the phone's
+  // next refresh is refused as "expired" and it keeps its store for their next sign-in.
+  if (request.method === "POST" && pathname === "/__test/session-runs-out") {
+    const { userId } = await request.json().catch(() => ({}));
+    if (typeof userId !== "string" || !/^[0-9a-f-]{36}$/.test(userId)) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { rowCount } = await client.query("update sessions set access_expires_at = now() - interval '1 minute', refresh_expires_at = now() - interval '1 minute' where user_id = $1 and revoked_at is null", [userId]);
+    return Response.json({ ranOut: rowCount });
+  }
   // POST /__test/planned-push (always, outside /api; phase 6d): the daily job's planning for every
   // open space (each person's today and tomorrow, in their own zone), then a fake clock moved to the
   // first planned push's time, and the push timer's send (push/planner.js sendDuePlannedPushes) run
@@ -344,7 +399,7 @@ async function withTestRoutes(request, ...rest) {
     const { rows } = await client.query(`update users set tz = $1${quiet} where id = (select id from users order by created_at desc limit 1) returning id, quiet_start`, [tz]);
     return rows.length ? Response.json({ user: rows[0].id, tz, quietHours: rows[0].quiet_start !== null }) : Response.json({ error: "not_found" }, { status: 404 });
   }
-  if (fakeLive && pathname === "/__test/live") return Response.json({ published, here: Object.fromEntries([...livePresent.keys()].map((channel) => [channel, hereOn(channel)])) });
+  if (fakeLive && pathname === "/__test/live") return Response.json({ published, revoked: liveRevoked, here: Object.fromEntries([...livePresent.keys()].map((channel) => [channel, hereOn(channel)])) });
   if (streamLive && request.method === "GET" && pathname === "/__test/live/stream") return liveStream(new URL(request.url).searchParams.get("key") ?? "");
   if (fakeLive && !streamLive && pathname === "/api/realtime/token")
     return Response.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, { status: 503 });

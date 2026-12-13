@@ -106,7 +106,7 @@ test("B1 every feeling tints the chat in light and in dark, each its own way, an
 
 test("B2 the chat, the looks preview and the header lab take the same tinted tokens", () => {
   const tint = noComments(read("src/world/chat/theme/tint.css"));
-  const rule = /:root:is\(\[data-mood\], \[data-feeling\]\) :is\(\.chat, \.chat-preview, \.chat-themed\)\[data-theme="lilac"\] \{([^}]*)\}/.exec(tint);
+  const rule = /:root\[data-feeling\] :is\(\.chat, \.chat-preview, \.chat-themed\)\[data-theme="lilac"\] \{([^}]*)\}/.exec(tint);
   assert.ok(rule, "one rule for all three");
   const want = { "--chat-bg": "var(--bg)", "--chat-backdrop": "var(--bg)", "--chat-bar": "var(--bg)", "--chat-mine": "var(--bubble-mine)", "--chat-theirs": "var(--bubble-theirs)", "--chat-field": "var(--input-bg)" };
   for (const [name, value] of Object.entries(want)) assert.match(rule[1], new RegExp(`${name}: ${value.replace(/[()]/g, "\\$&")};`), name);
@@ -114,12 +114,8 @@ test("B2 the chat, the looks preview and the header lab take the same tinted tok
   assert.match(palette, /--bubble-mine: color-mix\(in oklch, var\(--base-bubble-mine\), var\(--feeling, var\(--base-bubble-mine\)\) var\(--mood\)\);/);
   // The header lab's frames are .chat-themed; the looks sheet's preview is .chat-preview.
   assert.match(read("src/world/chat/HeaderLab.jsx"), /className="chat-themed header-lab__chat" data-theme=\{theme\}/);
-  // No rose block: rose is the colour every Us check-in carries, and its plum bubbles were the
-  // "old mood mapping". The other day's looks apply only without a feeling, and never in dark.
-  assert.doesNotMatch(themes, /data-mood="rose"/);
-  for (const mood of ["iris", "night", "cloud"]) {
-    assert.match(themes, new RegExp(`:root\\[data-mood="${mood}"\\]:not\\(\\[data-feeling\\], \\[data-scheme="dark"\\]\\) \\.chat\\[data-theme="lilac"\\],\\n:root\\[data-mood="${mood}"\\]:not\\(\\[data-feeling\\], \\[data-scheme="dark"\\]\\) :is\\(\\.chat-preview, \\.chat-themed\\)\\[data-theme="lilac"\\] \\{`), mood);
-  }
+  // Today's colour is gone (lists/110 fix 3): no day's look (rose, iris, night, cloud) reads it.
+  assert.doesNotMatch(themes, /data-mood/);
 });
 
 test("B3 the strip behind the clock is clear at the top of every page and frosts in the page's colour once scrolled", () => {
@@ -153,7 +149,7 @@ const tokens = { light: {}, dark: {} };
 for (const file of ["src/styles/palette.css", "src/styles/tokens.css", "src/styles/daily-style.css", "src/styles/world-design.css", "src/styles/app-shell.css"]) {
   for (const { selector, body } of rules(read(file))) {
     const vars = Object.fromEntries(Object.entries(declsOf(body)).filter(([name]) => name.startsWith("--")));
-    if (/^(:root|html|html\.app-shell|:root, :root\[data-mood\])$/.test(selector)) Object.assign(tokens.light, vars);
+    if (/^(:root|html|html\.app-shell)$/.test(selector)) Object.assign(tokens.light, vars);
     else if (selector === ':root[data-scheme="dark"]') Object.assign(tokens.dark, vars);
   }
 }

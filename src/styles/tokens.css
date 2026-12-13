@@ -97,5 +97,5 @@
   --dur-3: 420ms;
 }
 
-/* The check-in's looks (data-mood) no longer re-balance the colours: every look is the v3 palette,
-   and the day's feeling tints it (daily-style.css, palette.css). */
+/* Today's colour (the old data-mood) is gone (lists/110 fix 3): the v3 palette, and the day's
+   feeling tints it (daily-style.css, palette.css). */

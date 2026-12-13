@@ -2,6 +2,28 @@
 // The core hands an item's sealed files over as `files` (CorePlugin.item); a photo or video says so
 // even when its message has no words (phase 6a: it showed as its kind, "chat").
 
+/**
+ * lists/100 A6 (the legal audit's gap 4): what a person would report, and only that: messages (with
+ * their photos, videos and voice notes), notes, letters, jar notes, shrine pins, songs and comments.
+ * Reactions, read marks, moods and game pieces never crowd them out of the list.
+ */
+export const REPORTABLE_KINDS = Object.freeze(["chat", "note", "letter", "jar", "pin", "song", "comment", "shrine_bio", "shrine_hero"]);
+/** How many the report screen shows at first, and how many more each time the end comes into view. */
+export const REPORT_PAGE = 30;
+/** The most items a report names (routes/safety.js) and the most files it carries (lib/reports.js). */
+export const REPORT_ITEMS_MAX = 50;
+export const REPORT_FILES_MAX = 20;
+
+/**
+ * The partner's items a report can pick, newest first: open, theirs, of a reportable kind. `keep`:
+ * an id that must be there (the message the report was opened from), wherever it falls.
+ */
+export function reportableItems(items = [], { keep = null } = {}) {
+  return items
+    .filter((item) => !item.mine && item.state === "open" && REPORTABLE_KINDS.includes(item.kind))
+    .sort((a, b) => b.createdAt - a.createdAt || (b.id === keep) - (a.id === keep));
+}
+
 /** The line the report screen shows for an item: its words, "a photo or video", or its kind. */
 export function reportItemLabel(item) {
   const body = item?.body ?? {};

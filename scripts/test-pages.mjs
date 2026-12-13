@@ -28,9 +28,12 @@ const VALUES = {
 const configured = (extra = {}, mode = "development") => ({ ...readEnv({ ILOV3U_ENV: mode, NODE_ENV: mode, ...VALUES, ...extra }), isProd: mode === "production" });
 const PAGES = ["privacy", "terms", "support"];
 
-test("The owner's two documents are kept byte for byte", () => {
-  assert.equal(sha256("server/content/pages/privacy.md"), "c4dac6b49f199d666e7235f354f6c37951e0566907d5a3b8ef941a1d34ce6622");
-  assert.equal(sha256("server/content/pages/terms.md"), "8bff56b94b2d9b4a314ad1ea97aab0107c82b057a5841d4908c8502d6b30001c");
+test("The owner's three documents are kept byte for byte", () => {
+  // #344 A: the final texts (ilov3u-legal-v4.zip: privacy-policy.md as privacy.md, terms.md, and
+  // support.md, now the one true help text).
+  assert.equal(sha256("server/content/pages/privacy.md"), "cbe95c4767178ed0491365b4e795ae1fa53b1466c4e7aea76f8babb29b67595e");
+  assert.equal(sha256("server/content/pages/terms.md"), "856b16dc2619fb099f06faa6a9f8afea44fa0d078b314df06b797dccfb4e19ad");
+  assert.equal(sha256("server/content/pages/support.md"), "d03d85b692950b68474a2ade667273c1e3ae0bfa70756268f177561bfb0244e6");
 });
 
 test("Each page fills every placeholder from the configuration, with none left and no draft material", () => {
@@ -53,11 +56,13 @@ test("Each page fills every placeholder from the configuration, with none left a
   assert.match(privacy, /<h1>ilov3u Privacy Policy<\/h1>/);
   const terms = renderPage("terms", { config });
   for (const v of ["Rowan Example", "Delaware", "+1 555 0100", "1 January 2027"]) assert.ok(terms.includes(v), v);
-  // The UK age-check paragraph is the only block dropped for it.
+  // The UK age-check paragraph went with the 13 Dec texts (not offered in the UK at launch); the rule
+  // that drops it stays, so it never comes back by accident.
   const owner = read("server/content/pages/privacy.md");
-  const dropped = owner.split(/\n{2,}/).filter((block) => block.includes("<age-check provider>"));
-  assert.ok(dropped.length >= 1);
-  assert.equal(publishedMarkdown(owner).includes("<age-check provider>"), false);
+  assert.equal(owner.includes("<age-check provider>"), false);
+  assert.equal(publishedMarkdown("Before.\n\nThe UK check uses <age-check provider>.\n\nAfter.\n").includes("<age-check provider>"), false);
+  // The one sentence the server swaps until Klipy confirms is in the owner's text, whole.
+  assert.ok(owner.includes("We don't let any of these providers use your information for their own advertising."));
 });
 
 test("Help & contact: contact first, then report, block, leave, delete, a copy of your data, and questions", () => {
@@ -110,36 +115,76 @@ test("GET /privacy, /terms and /support: 200 with strict headers; 503 in product
   assert.match(read("scripts/core-test-server.mjs"), /request\.method === "GET" \? pageResponse\(pathname\) : null/);
 });
 
-test("The app links to them: the terms and privacy at sign-in, Help & contact in Me → account", async () => {
+test("lists/100 B: the app reads them in the app, never on the website: the terms and privacy at sign-in, all three in Us → Settings", async () => {
   const signIn = read("src/shared/opening/AppSignIn.jsx");
-  assert.match(signIn, /<a href=\{pageUrl\("terms"\)\} target="_blank" rel="noopener noreferrer">\s*Terms of Use\s*<\/a>/);
-  assert.match(signIn, /<a href=\{pageUrl\("privacy"\)\} target="_blank" rel="noopener noreferrer">\s*Privacy Policy\s*<\/a>/);
-  assert.match(signIn, /\{!full && <LegalLinks \/>\}/);
-  const pages = read("src/lib/sitePages.js");
-  assert.match(pages, /return `\$\{String\(origin\)\.replace\(\/\\\/\+\$\/, ""\)\}\/\$\{name\}`;/);
-  assert.match(pages, /API_ORIGIN \|\|/);
+  // The line by the buttons, in LEGAL-IN-APP.md section 4's words; each page opens in the app's sheet.
+  assert.match(signIn, /By continuing, you agree to the\{" "\}\s*\{\/\*[^*]*\*\/\}\s*<span className="app-signin__legal-keep">\s*<button type="button" className="app-signin__legal-link" onClick=\{\(\) => setPage\("terms"\)\}>\s*Terms\s*<\/button>\s*,\s*<\/span>\{" "\}\s*which have no tolerance for abuse/);
+  // The two-phone run's sheet showed a line starting with "," (a button is one box): kept together.
+  assert.match(read("src/shared/opening/AppSignIn.css"), /\.app-signin__legal-keep \{\s*white-space: nowrap;\s*\}/);
+  assert.match(signIn, /onClick=\{\(\) => setPage\("privacy"\)\}>\s*Privacy Policy\s*<\/button>\{" "\}\s*says what we can and can’t see\./);
+  assert.match(signIn, /<LegalSheet name=\{page\} onClose=\{\(\) => setPage\(null\)\} \/>/);
+  // lists/110 fix 2: until both are published, no terms nobody can read: the test-version line, no links.
+  assert.match(signIn, /export const TEST_VERSION_LINE = "this is a test version of ilov3u\. the terms and privacy policy arrive before launch ♡";/);
+  assert.match(signIn, /const pages = usePagesPublished\(\);\s*if \(!pages\.terms \|\| !pages\.privacy\) return <p className="app-signin__legal app-signin__legal--test">\{TEST_VERSION_LINE\}<\/p>;/);
+  // lists/109 rule 2: an account with no terms version is asked once they're published (the server
+  // says which version; "agree" stores it), with "not now" until the next launch.
+  const terms = read("src/world/legal/TermsSheet.jsx");
+  assert.match(read("src/world/WorldShell.jsx"), /<AccountNotice \/>\s*\{\/\*[^*]*\*\/\}\s*<TermsSheet \/>/);
+  assert.match(terms, /account\?\.termsToAgree\?\.version/);
+  assert.match(terms, /!account\?\.terms && pages\?\.terms && pages\?\.privacy/);
+  assert.match(terms, /api\("\/account\/terms", \{ method: "POST", body: \{ version \} \}\)/);
+  assert.match(terms, /if \(!version \|\| later === version \|\| firstNotice\(account\.data\)\) return null;/, "a notice goes first; not now waits for the next launch");
+  assert.match(terms, />\s*agree\s*</);
+  assert.match(terms, />\s*not now\s*</);
+  // No link anywhere in the app opens one of the pages on the website.
+  for (const file of ["src/shared/opening/AppSignIn.jsx", "src/world/me/AccountScreens.jsx", "src/world/chat/e2e.jsx", "src/world/chat/GifPicker.jsx", "src/lib/sitePages.js", "src/world/onboarding/StepLinks.jsx", "src/world/onboarding/GateSettings.jsx", "src/world/onboarding/PairHome.jsx", "src/world/legal/LegalSheet.jsx"]) {
+    assert.doesNotMatch(read(file), /href=\{[^}]*(pageUrl|siteUrl)|\/(privacy|terms|support|health-data)#?\d*["`]/, file);
+  }
+  // #344 B6: the website's home page links to them (a browser only): drawn by AppSignIn only when it
+  // can't sign in natively, and nothing at all in the app shell.
+  assert.match(signIn, /\{!native && !dev && <SiteFooter \/>\}/);
+  const footer = read("src/shared/opening/SiteFooter.jsx");
+  assert.match(footer, /if \(isNativeApp\(\) \|\| !pages\.privacy \|\| !pages\.terms\) return null;/);
+  assert.match(footer, /\{ href: "\/terms#7", label: "Remove an intimate picture" \}/);
+  assert.match(footer, /\{ href: "\/health-data", label: "Consumer health data" \}/);
+  // The sheet asks the server for text (GET /api/pages/:name/text) and keeps the last copy.
+  const sheet = read("src/world/legal/LegalSheet.jsx");
+  assert.match(sheet, /queryFn: \(\) => api\(`\/pages\/\$\{name\}\/text`\)/);
+  assert.match(sheet, /keepPage\(name, query\.data\)/);
+  assert.doesNotMatch(sheet, /dangerouslySetInnerHTML/, "text, never HTML");
 });
 
 test("#281 A6: GET /api/pages says which pages are published; the app links only to those (the E2E sheet's \"how it works\")", async () => {
   const { pagesPublished } = await import("../server/pages.js");
   // In production a page answers 503 until every legal value is set: then it isn't published.
-  assert.deepEqual(pagesPublished({ config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }), { privacy: false, terms: false, support: true });
-  assert.deepEqual(pagesPublished({ config: configured({}, "production") }), { privacy: true, terms: true, support: true });
-  assert.deepEqual(pagesPublished({ config: configured() }), { privacy: true, terms: true, support: true });
+  // Help too (the coordinator, 13 Dec): its contact lines come from the same values.
+  assert.deepEqual(pagesPublished({ config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }), { privacy: false, terms: false, support: false, "health-data": false });
+  assert.deepEqual(pagesPublished({ config: configured({}, "production") }), { privacy: true, terms: true, support: true, "health-data": true });
+  assert.deepEqual(pagesPublished({ config: configured() }), { privacy: true, terms: true, support: true, "health-data": true });
   // The same rule as the page itself.
-  assert.equal(pageResponse("/privacy", { config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }).status, 503);
+  for (const page of ["/privacy", "/terms", "/support", "/health-data"]) {
+    assert.equal(pageResponse(page, { config: configured({ LEGAL_CONTACT_PHONE: "" }, "production") }).status, 503, page);
+    assert.equal(pageResponse(page, { config: configured({}, "production") }).status, 200, page);
+  }
+  // One answer for both: the page itself asks pagesPublished.
+  assert.match(read("server/pages.js"), /if \(!pagesPublished\(\{ config \}\)\[name\]\) \{/);
   // The route, outside the session check, cached for five minutes.
   assert.match(read("server/app.js"), /app\.get\("\/pages", \(c\) => \{\s*c\.header\("Cache-Control", "public, max-age=300"\);\s*return c\.json\(\{ published: pagesPublished\(\) \}\);/);
   // The app: nothing counts as published until the server says so; the sheet's link only then.
   const site = read("src/lib/sitePages.js");
   assert.match(site, /queryFn: \(\) => api\("\/pages"\)/);
   assert.match(site, /privacy: published\.privacy === true/);
-  assert.match(read("src/world/chat/e2e.jsx"), /\{pages\.privacy && \(\s*<a href=\{`\$\{BRAND\.siteUrl\}\/privacy#2`\}/);
+  // The encryption sheet's "how it works" and the GIF notice's link, only for a published policy;
+  // each opens the policy in the app at its section (2 and 5), never the website.
+  assert.match(read("src/world/chat/e2e.jsx"), /\{pages\.privacy && \(\s*<button type="button" onClick=\{\(\) => setPolicy\(true\)\}>/);
+  assert.match(read("src/world/chat/e2e.jsx"), /<LegalSheet name=\{policy \? "privacy" : null\} section=\{2\}/);
+  assert.match(read("src/world/chat/GifPicker.jsx"), /\{pages\.privacy && \(\s*<button type="button" className="gif-first__policy"/);
+  assert.match(read("src/world/chat/GifPicker.jsx"), /<LegalSheet name=\{policy \? "privacy" : null\} section=\{5\}/);
 });
 
-test("#276: /privacy#2 lands on section 2, \"What we can't see\" (each numbered section is its number's anchor)", () => {
+test("#276: /privacy#2 lands on section 2, \"What we can't read\" (each numbered section is its number's anchor)", () => {
   const html = renderPage("privacy", { config: configured() });
-  assert.match(html, /<h2 id="2">2\. What we can(?:'|&#39;|’)t see<\/h2>/);
+  assert.match(html, /<h2 id="2">2\. What we can(?:'|&#39;|’)t read<\/h2>/);
   for (const n of [1, 3, 4]) assert.match(html, new RegExp(`<h2 id="${n}">${n}\\. `));
   // Unnumbered headings get no id.
   assert.match(html, /<h2>The short version<\/h2>/);

@@ -9,7 +9,8 @@ import { env } from "../env.js";
 import { addDays, localDay } from "../lib/time.js";
 import { prepareDay } from "../engine/daily.js";
 import { deleteClosedSpaces } from "../lib/spaceLife.js";
-import { finishDueDeletions } from "../lib/account.js";
+import { finishDueDeletions, pruneRecords } from "../lib/account.js";
+import { pruneModeration } from "../lib/moderation.js";
 import { retryRemovals, sweepUnclaimed } from "../lib/mediaObjects.js";
 import { purgeClosedReports, sweepReportUploads } from "../lib/reports.js";
 import { purgeEndedHolds } from "../lib/holds.js";
@@ -160,7 +161,11 @@ export async function runAccountsDaily(db, now = new Date()) {
   const holdsPurged = await purgeEndedHolds(db, now).catch(() => 0);
   // Reports closed 2 years ago, with their files, unless a hold names them (QC6 F8).
   const reportsPurged = await purgeClosedReports(db, now).catch(() => 0);
-  return { spacesDeleted, deletionsFinished, pruned, uploadsSwept, removalsRetried, reportUploadsSwept, holdsPurged, reportsPurged };
+  // Removed devices after 90 days, deletion notes after a year (lists/100 A9); moderation's log
+  // after 2 years and seen notices after one (lib/moderation.js).
+  const records = await pruneRecords(db, now).catch(() => ({ devices: 0, kept: 0, deletionNotes: 0 }));
+  const moderation = await pruneModeration(db, now).catch(() => ({ actions: 0, notices: 0 }));
+  return { spacesDeleted, deletionsFinished, pruned, uploadsSwept, removalsRetried, reportUploadsSwept, holdsPurged, reportsPurged, records, moderation };
 }
 
 jobRoutes.get("/backstop", runDaily);

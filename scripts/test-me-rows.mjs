@@ -53,12 +53,12 @@ test("The four leftover rows and their screens are gone", () => {
   assert.doesNotMatch(read("src/world/settings/SettingsPage.jsx"), /export function Sharing|view=public/);
 });
 
-test("Rows that leave the app open the website's own pages: Help & contact is one", () => {
-  for (const file of ME_FILES) {
-    for (const [, href] of read(file).matchAll(/<Row\b[^>]*?\bhref=\{([^}]+)\}/gs)) assert.match(href, /^pageUrl\("(support|privacy|terms)"\)$/, `${file}: ${href}`);
-  }
+test("lists/100 B: no row opens the website; privacy, terms & help are read in the app", () => {
+  for (const file of ME_FILES) assert.doesNotMatch(read(file), /<Row\b[^>]*?\b(href=|external\b)/s, file);
   const account = read("src/world/me/AccountScreens.jsx");
-  assert.match(account, /<Row href=\{pageUrl\("support"\)\} external icon="letter" tone="lilac" label="Help & contact"/);
+  assert.match(account, /<Row to="\/world\/me\/legal" icon="letter" tone="lilac" label="privacy, terms & help"/);
+  assert.match(account, /<Row onClick=\{\(\) => setPage\("support"\)\} icon="letter" tone="lilac" label="Help & contact"/);
+  assert.match(account, /<LegalSheet name=\{page\} onClose=\{\(\) => setPage\(null\)\} \/>/);
 });
 
 test("The device list says a device was removed after 30 days away (phase 6c), and when one was last used", async () => {
