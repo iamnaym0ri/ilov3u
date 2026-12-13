@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createHttpClient } from "@ably/pubsub-server";
 
 // Live delivery through Ably (free tier). Only tiny events pass through Ably, never words or item
@@ -43,13 +44,38 @@ export async function realtimeToken(me, devices = []) {
   return { channel: spaceChannel(me.spaceId), clientId, people: Object.fromEntries(devices.map((d) => [d.id, d.userId])), tokenRequest };
 }
 
+/**
+ * What may go to the log of an Ably failure (#366): its code only. Ably's numeric code (40160,
+ * 80000…), or a network error's own name (ECONNREFUSED); never its message text, which may hold a
+ * key's name, a client id or a channel.
+ */
+export function failureCode(error) {
+  const code = error?.code ?? error?.statusCode;
+  if (Number.isInteger(code)) return String(code);
+  if (typeof code === "string" && /^[A-Z][A-Z0-9_]{1,39}$/.test(code)) return code;
+  return "unknown";
+}
+
+const LOG_EVERY_MS = 60_000;
+const lastLogged = new Map();
+/** `[live] <what> failed <code>`, at most once a minute for each code (#366): a broken key shows the same day. */
+export function logFailure(what, error, { now = Date.now(), log = console.warn } = {}) {
+  const code = failureCode(error);
+  if (now - (lastLogged.get(code) ?? -Infinity) < LOG_EVERY_MS) return false;
+  lastLogged.set(code, now);
+  if (lastLogged.size > 200) lastLogged.clear();
+  log(`[live] ${what} failed ${code}`);
+  return true;
+}
+
 /** Says `name` on the space's channel. Never throws: a missed live event is caught up by the next fetch. */
 export async function publish(spaceId, name, data) {
   if (!ablyConfigured() || !spaceId) return false;
   try {
     await client().channels.get(spaceChannel(spaceId)).publish(name, data);
     return true;
-  } catch {
+  } catch (error) {
+    logFailure("publish", error);
     return false;
   }
 }
@@ -66,10 +92,49 @@ export async function endLive(deviceIds) {
   try {
     const answer = await client().auth.revokeTokens(deviceIds.map((id) => ({ type: "clientId", value: id })));
     const results = answer?.results ?? [];
+    const refused = results.find((r) => r?.error);
+    if (refused) logFailure("revoke", refused.error);
     return { ended: results.filter((r) => !r.error).length, failed: results.filter((r) => r.error).length };
   } catch (error) {
-    return { ended: 0, error: String(error?.code ?? error?.message ?? "error").slice(0, 80) };
+    logFailure("revoke", error);
+    return { ended: 0, error: failureCode(error) };
   }
+}
+
+/** The live check's own channel (#366): no phone's token can listen there (only "space:<id>"). */
+export const LIVE_CHECK_CHANNEL = "check:live";
+
+/**
+ * The daily job's check of the server's own Ably key (#366): it revokes the tokens of a client id
+ * that belongs to nobody (a fresh uuid; this fails when the key's "revocable tokens" is off), then
+ * says one empty message on a channel of its own, never a space's. One line goes to the log:
+ * `[live-check] publish ok, revoke ok`, or the failed part's Ably code. Never the key, its name,
+ * an id or Ably's words. Never throws.
+ */
+export async function checkLive({ log = console.log } = {}) {
+  if (!ablyConfigured()) {
+    log("[live-check] not configured");
+    return { configured: false };
+  }
+  const part = async (run) => {
+    try {
+      const refused = await run();
+      return refused ? failureCode(refused) : "ok";
+    } catch (error) {
+      return failureCode(error);
+    }
+  };
+  const revoke = await part(async () => {
+    const answer = await client().auth.revokeTokens([{ type: "clientId", value: randomUUID() }]);
+    return (answer?.results ?? []).find((r) => r?.error)?.error ?? null;
+  });
+  const published = await part(async () => {
+    await client().channels.get(LIVE_CHECK_CHANNEL).publish("check", null);
+    return null;
+  });
+  const said = (name, result) => (result === "ok" ? `${name} ok` : `${name} failed ${result}`);
+  log(`[live-check] ${said("publish", published)}, ${said("revoke", revoke)}`);
+  return { configured: true, publish: published, revoke };
 }
 
 /**

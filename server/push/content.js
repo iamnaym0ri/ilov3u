@@ -175,29 +175,35 @@ export function noticeNotification({ quiet = false, now = Date.now() } = {}) {
 }
 
 /** The wordless push to these people's live app installs, each in their own quiet hours. */
-export async function pushNotice(db, userIds, { now = new Date() } = {}) {
-  if (!apnsConfigured()) return { sent: 0, failed: 0, targets: 0, skipped: "apns_not_configured" };
+export async function pushNotice(db, userIds, { now = new Date(), batch = NOTICE_PUSH_BATCH } = {}) {
+  if (!apnsConfigured()) return { sent: 0, failed: 0, targets: 0, groupsFailed: 0, skipped: "apns_not_configured" };
   const everyone = [...new Set(userIds)].filter(Boolean);
-  const total = { sent: 0, failed: 0, targets: 0 };
-  // A notice to everyone (lists/111 fix 2): a few thousand people per query, so no statement nears
-  // Postgres's parameter limit.
-  for (let start = 0; start < everyone.length; start += NOTICE_PUSH_BATCH) {
-    const people = everyone.slice(start, start + NOTICE_PUSH_BATCH);
-    const targets = await db
-      .select()
-      .from(devices)
-      .where(and(inArray(devices.userId, people), isNull(devices.revokedAt), isNotNull(devices.pushToken), personIsActive(devices.userId)));
-    if (!targets.length) continue;
-    const quiet = await quietSettings(db, [...new Set(targets.map((d) => d.userId))]);
-    const notes = new Map(people.map((who) => [who, noticeNotification({ quiet: inQuietHours(quiet[who], now), now: now.getTime() })]));
-    const { sent, failed } = await deliverToDevices(db, targets, (device) => notes.get(device.userId) ?? null);
-    total.sent += sent;
-    total.failed += failed;
-    total.targets += targets.length;
+  const total = { sent: 0, failed: 0, targets: 0, groupsFailed: 0 };
+  // A notice to everyone (lists/111 fix 2, lists/113 fix 6): 1,000 people per group, so no statement
+  // nears Postgres's parameter limit; a group that fails (the database or Apple's gateway refusing
+  // for a moment) is counted and logged, and the groups after it still go.
+  for (let start = 0; start < everyone.length; start += batch) {
+    const people = everyone.slice(start, start + batch);
+    try {
+      const targets = await db
+        .select()
+        .from(devices)
+        .where(and(inArray(devices.userId, people), isNull(devices.revokedAt), isNotNull(devices.pushToken), personIsActive(devices.userId)));
+      if (!targets.length) continue;
+      const quiet = await quietSettings(db, [...new Set(targets.map((d) => d.userId))]);
+      const notes = new Map(people.map((who) => [who, noticeNotification({ quiet: inQuietHours(quiet[who], now), now: now.getTime() })]));
+      const { sent, failed } = await deliverToDevices(db, targets, (device) => notes.get(device.userId) ?? null);
+      total.sent += sent;
+      total.failed += failed;
+      total.targets += targets.length;
+    } catch (error) {
+      total.groupsFailed += 1;
+      console.error("[notice-push] a group failed; the rest go on:", errorLabel(error));
+    }
   }
   return total;
 }
-export const NOTICE_PUSH_BATCH = 5000;
+export const NOTICE_PUSH_BATCH = 1000;
 
 /** Runs a push without holding up the request that caused it. */
 export function later(promise) {

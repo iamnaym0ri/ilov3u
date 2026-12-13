@@ -9,7 +9,7 @@
 // birth-year step; `newAccount` tells the core to make keys rather than restore them.
 import { Capacitor } from "@capacitor/core";
 import { appleNameOf, askDeclaredAge } from "./age.js";
-import { ApiError, api, appAuthPlugin, setSessionTokens } from "./api.js";
+import { ApiError, api, appAuthPlugin, previousSession, setSessionTokens } from "./api.js";
 
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : "dev";
@@ -24,10 +24,15 @@ export const isCancelled = (error) => error?.code === "cancelled";
 /** Whether this build can sign in with Apple and passkeys (the iPhone app). */
 export const canSignInNatively = () => native();
 
-/** What the server is told about this device. `replace`: at the 5-device cap, the one this replaces. */
+/**
+ * What the server is told about this device. `replace`: at the 5-device cap, the one this replaces.
+ * `previous` (#359 2b): the session this phone set aside (it ran out, or someone else signed in over
+ * it): the same person's sign-in carries on as that device (server/auth/tokens.js deviceForSignIn).
+ */
 export function deviceInfo({ replace } = {}) {
   const ios = Capacitor.isNativePlatform();
-  return { platform: ios ? "ios" : "web", label: ios ? "iPhone" : "Browser", appVersion: VERSION.slice(0, 40), ...(replace ? { replace } : {}) };
+  const previous = previousSession();
+  return { platform: ios ? "ios" : "web", label: ios ? "iPhone" : "Browser", appVersion: VERSION.slice(0, 40), ...(replace ? { replace } : {}), ...(previous ? { previous } : {}) };
 }
 
 const signedIn = async (data) => {

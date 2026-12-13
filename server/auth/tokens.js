@@ -11,7 +11,7 @@
 // (auth/session.js lists what it reaches).
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, count, eq, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { schema } from "../db/client.js";
 
 const { devices, extensionKeys, sessions } = schema;
@@ -54,8 +54,22 @@ export const liveDevices = (db, userId) =>
  * The device a sign-in lands on. A new install gets a new row; at the cap (5 live devices) the
  * sign-in is refused with the list, unless it names one of them to `replace` (the person has just
  * proved who they are, so they may sign a lost phone out from here).
+ *
+ * #359 2b: a phone whose session ran out (or was set aside for someone else's sign-in) sends that
+ * session's refresh token back as `previous`. When it's this person's, on their own live device,
+ * neither rotated nor revoked, the sign-in carries on as that device: a new session, no new row, so
+ * the store's certificate, its inbox and the push token still match the session. Never for another
+ * person, a revoked device or a rotated token: those get a new row, as before.
  */
-export async function deviceForSignIn(db, userId, { platform = "ios", label: given, appVersion = null, osVersion = null, replace = null } = {}) {
+export async function deviceForSignIn(db, userId, { platform = "ios", label: given, appVersion = null, osVersion = null, replace = null, previous = null } = {}) {
+  const same = await previousDevice(db, userId, previous);
+  if (same) {
+    await db
+      .update(devices)
+      .set({ label: label(platform, given), ...(appVersion ? { appVersion: appVersion.slice(0, 40) } : {}), ...(osVersion ? { osVersion: osVersion.slice(0, 40) } : {}) })
+      .where(eq(devices.id, same));
+    return same;
+  }
   const live = await liveDevices(db, userId);
   if (live.length >= DEVICES_PER_PERSON) {
     if (!replace || !live.some((d) => d.id === replace)) {
@@ -68,6 +82,17 @@ export async function deviceForSignIn(db, userId, { platform = "ios", label: giv
     .values({ userId, platform: platform === "web" ? "web" : "ios", label: label(platform, given), appVersion: appVersion?.slice(0, 40) ?? null, osVersion: osVersion?.slice(0, 40) ?? null })
     .returning({ id: devices.id });
   return row.id;
+}
+
+/** #359 2b: the device of `previous` (a refresh token) when the sign-in may carry on as it, or null. */
+async function previousDevice(db, userId, previous) {
+  if (!isToken(previous, "r1")) return null;
+  const [row] = await db
+    .select({ deviceId: sessions.deviceId })
+    .from(sessions)
+    .innerJoin(devices, eq(devices.id, sessions.deviceId))
+    .where(and(eq(sessions.refreshHash, sha256(previous)), eq(sessions.userId, userId), eq(devices.userId, userId), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt)));
+  return row?.deviceId ?? null;
 }
 
 /**
@@ -135,7 +160,10 @@ export async function startSession(db, userId, deviceId, now = new Date()) {
  * Trades a refresh token for new tokens. A rotated or revoked one coming back revokes the device
  * (theft); an expired or unknown one is just refused. The refusal says which (`reuse`, `revoked`
  * or `expired`): a phone that was signed out on purpose, or whose token was reused, erases what it
- * keeps; one that simply ran out keeps it for the next sign-in (src/lib/api.js).
+ * keeps; one that simply ran out keeps it for the next sign-in (src/lib/api.js). An unknown token
+ * is a device whose rows are gone (deleted with the account, or revoked more than 60 days ago): it
+ * erases too. A live device's current session is never pruned (pruneSessions), and after a restore
+ * from a backup (`fromBackup`) unknown and reused tokens read as run out.
  *
  * A suspended account (#352) is answered 403 `account_suspended` with `suspended: true`, and its
  * token is left exactly as it was, neither rotated nor used up: the phone keeps it and what it
@@ -155,7 +183,13 @@ function suspendedError(userId) {
   return error;
 }
 
-export async function refreshSession(db, refreshToken, now = new Date()) {
+// #359 2a: after a restore from a backup (the server setting RESTORED_FROM_BACKUP, off by default;
+// docs/LAUNCH-CHECKLIST.md), the database doesn't know the phones' newer tokens: an unknown token,
+// and a reused one, are answered as run out, and nothing is revoked, so no phone erases what it
+// holds. The person signs in again, and the phone keeps its store for them.
+const ranOut = () => new AuthError(401, "signed_out", { expired: true });
+
+export async function refreshSession(db, refreshToken, now = new Date(), { fromBackup = false } = {}) {
   if (!isToken(refreshToken, "r1")) throw new AuthError(401, "signed_out");
   const [row] = await db
     .select({ id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, refreshExpiresAt: sessions.refreshExpiresAt, rotatedAt: sessions.rotatedAt, revokedAt: sessions.revokedAt, deviceRevokedAt: devices.revokedAt, userStatus: schema.users.status })
@@ -163,7 +197,8 @@ export async function refreshSession(db, refreshToken, now = new Date()) {
     .innerJoin(devices, eq(devices.id, sessions.deviceId))
     .innerJoin(schema.users, eq(schema.users.id, sessions.userId))
     .where(eq(sessions.refreshHash, sha256(refreshToken)));
-  if (!row) throw new AuthError(401, "signed_out");
+  if (!row) throw fromBackup ? ranOut() : new AuthError(401, "signed_out");
+  if (fromBackup && row.rotatedAt) throw ranOut();
   if (row.rotatedAt || row.revokedAt) {
     // Reuse: whoever holds the newer token and whoever holds this one can't both be the phone.
     if (!row.deviceRevokedAt && row.rotatedAt) await revokeDevices(db, [row.deviceId], now);
@@ -181,6 +216,7 @@ export async function refreshSession(db, refreshToken, now = new Date()) {
     .where(and(eq(sessions.id, row.id), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)))
     .returning({ id: sessions.id });
   if (!stamped.length) {
+    if (fromBackup) throw ranOut();
     await revokeDevices(db, [row.deviceId], now);
     throw new AuthError(401, "signed_out", { reuse: true });
   }
@@ -205,9 +241,20 @@ export async function verifyAccess(db, accessToken, now = new Date()) {
 /**
  * Session rows past their refresh expiry (the daily job). Rotated rows stay until then, so a stolen
  * refresh token still trips the reuse check for as long as it could have worked.
+ *
+ * #359 2a: except a live device's current session (neither rotated nor revoked): it stays after it
+ * runs out, so a phone away longer than 60 days still hears "expired" and keeps what it holds for the
+ * next sign-in (which carries on as the same device: deviceForSignIn `previous`). Without its row the
+ * refresh found nothing, the answer had no `expired`, and the phone read it as signed out from
+ * elsewhere and erased itself. A device has one current session at a time (startSession); a revoked
+ * device's are revoked with it (revokeDevices), so they go after their 60 days as before.
  */
 export async function pruneSessions(db, now = new Date()) {
-  const gone = await db.delete(sessions).where(lt(sessions.refreshExpiresAt, now)).returning({ id: sessions.id });
+  const revokedDevices = db.select({ id: devices.id }).from(devices).where(isNotNull(devices.revokedAt));
+  const gone = await db
+    .delete(sessions)
+    .where(and(lt(sessions.refreshExpiresAt, now), or(isNotNull(sessions.rotatedAt), isNotNull(sessions.revokedAt), inArray(sessions.deviceId, revokedDevices))))
+    .returning({ id: sessions.id });
   return gone.length;
 }
 

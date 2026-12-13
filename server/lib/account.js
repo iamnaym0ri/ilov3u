@@ -110,15 +110,18 @@ export async function userForAppleSub(db, sub) {
 
 /**
  * What someone reads when their Apple account tries to start again after we closed theirs: our
- * words and how to appeal. The address is in the help page and, once set, written in here too.
+ * words and how to appeal. The address is on the help & contact page and, once set, written in here
+ * too. While that page is unpublished and there's no address, the words leave it out (#359, as the
+ * suspension's do: lib/moderation.js).
  */
 export const CLOSED_BY_US_WORDS =
-  "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one. if you think we got it wrong, write to us and we’ll look again: the address is on our help page.";
+  "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one. if you think we got it wrong, write to us and we’ll look again: the address is on the help & contact page.";
+export const CLOSED_BY_US_UNPUBLISHED = "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one.";
 
-export function closedByUsWords(config = env) {
+export function closedByUsWords(config = env, { published = pagesPublished({ config }).support } = {}) {
   const email = config.legal?.contactEmail?.trim();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return CLOSED_BY_US_WORDS;
-  return CLOSED_BY_US_WORDS.replace("the address is on our help page.", `${email}.`);
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return CLOSED_BY_US_WORDS.replace("the address is on the help & contact page.", `${email}.`);
+  return published ? CLOSED_BY_US_WORDS : CLOSED_BY_US_UNPUBLISHED;
 }
 
 export const closedByUsError = () => new AuthError(403, "account_closed_by_us", { message: closedByUsWords() });

@@ -48,3 +48,18 @@ open with no new build. Check it once on the website: making an account with a p
   currently warns about it (90725).
 - The archive and upload scripts' own checks pass (`scripts/ios-archive.mjs`, `scripts/ios-upload.mjs`):
   leaks 0, symbols included, the moderation key pinned.
+
+## Restoring the database from a backup (any time, release or not)
+
+A backup doesn't know the sessions made after it. Without this step, every phone that refreshed since
+the backup hears "signed out" and erases what it holds (#359 2a). So, **first, before the server goes
+back online:**
+
+1. **Set `RESTORED_FROM_BACKUP=1`** on the server's Railway service (the owner, in Railway's
+   settings for ilov3u's own project). With it on, a refresh token the database doesn't know, or one
+   it thinks was already used, is answered as run out (`expired: true`) and nothing is revoked
+   (`server/auth/tokens.js` `refreshSession`). Each person signs in again, and their phone keeps its
+   store for them. The server says so in its log at every start while it's on.
+2. Then restore the database and bring the server back. Check the log line from step 1 is there.
+3. **Leave it on for at least 60 days** (the longest a session the backup doesn't know can live in a
+   phone), then unset it. While it's on, a refresh token used twice no longer signs its device out.

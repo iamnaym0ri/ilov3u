@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accessExpiring, api, refresh, sessionEndReason, sessionEndedFor, sessionPaused, setSessionTokens } from "./api.js";
+import { accessExpiring, api, putBackKeptSession, refresh, sessionEndReason, sessionEndedFor, sessionPaused, sessionTokens, setSessionTokens } from "./api.js";
 import { clearPersistedCache } from "./persist.js";
 import { forgetThisPhone, isNativeApp } from "./native.js";
 import { deviceUser, setDeviceUser } from "./deviceUser.js";
@@ -121,7 +121,9 @@ async function forgetNow(queryClient) {
  * #354 "go back" (AccountGate's SomeoneElsesPhone): this sign-in found someone else's ilov3u on the
  * phone and the person backs out. The new session ends on the server and its device row goes with
  * it (POST /auth/signout { undo: true }: nothing was made with it yet), then here, and the sign-in
- * shows again. Nothing this phone keeps is touched: the store stays for whoever it belongs to.
+ * shows again. Nothing this phone keeps is touched: the store stays for whoever it belongs to, and
+ * so does their session (#359 2b, lib/api.js putBackKeptSession): a paused one is the phone's again,
+ * one that ran out is sent back with their next sign-in, so they carry on as the same device.
  * Throws when the server couldn't be reached (the sheet stays and says so).
  */
 export async function goBackFromSignIn(queryClient) {
@@ -138,11 +140,18 @@ export async function goBackFromSignIn(queryClient) {
   queryClient.setQueryData(sessionKey, sessionOnly());
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
   await clearPersistedCache();
-  await setSessionTokens(null);
+  await putBackKeptSession();
 }
 
 /** A request the server turned away because the session ended (and its refresh was refused). */
 export const isSessionEnded = (error) => error?.status === 401 && error.code === "signed_out";
+
+/**
+ * #359 2a: whether that refusal really ended this phone's session: its refresh was refused too (the
+ * session is gone, lib/api.js) or the account is paused. A refresh that couldn't reach us, or met
+ * an answer that wasn't ours, ended nothing: the request just failed, and the session stays.
+ */
+export const sessionReallyEnded = (error) => isSessionEnded(error) && (!sessionTokens() || Boolean(sessionPaused()));
 
 /** After any sign-in: the session's people into the query cache (the screens follow). */
 export async function adoptSignIn(queryClient) {

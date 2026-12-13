@@ -20,7 +20,7 @@ export function PagesSheet({ open, onClose }) {
   const shown = [
     ...(pages.privacy ? [{ name: "privacy", hint: "what we can and can’t see" }] : []),
     ...(pages.terms ? [{ name: "terms", hint: "the rules, and what we do about a report" }] : []),
-    { name: "support", hint: "contact us, and how things work" },
+    ...(pages.support ? [{ name: "support", hint: "contact us, and how things work" }] : []),
   ];
   return (
     <EditSheet open={open} title={page ? LEGAL_PAGES[page] : "privacy, terms & help"} variant="us" onClose={close} doneOnly>
@@ -41,7 +41,7 @@ export function PagesSheet({ open, onClose }) {
               </button>
             </li>
           ))}
-          {!(pages.privacy && pages.terms) && <li className="step-pages__note">the privacy policy and terms appear here once they’re published.</li>}
+          {!(pages.privacy && pages.terms && pages.support) && <li className="step-pages__note">the privacy policy, terms and help appear here once they’re published.</li>}
         </ul>
       )}
     </EditSheet>

@@ -125,6 +125,8 @@ struct Phone {
     engine: Engine,
     port: u16,
     token: String,
+    // The session's refresh token (#359 2b: a sign-in after it ran out sends it back).
+    refresh: String,
     account: String,
     device: String,
     store_key: [u8; 32],
@@ -160,7 +162,24 @@ impl Phone {
         let answer: Value = serde_json::from_slice(&answer).unwrap();
         assert!(status == 200 || status == 201, "{name}: sign-in answered {status}: {answer}");
         let s = |key: &str| answer[key].as_str().unwrap().to_owned();
-        Phone { name, engine, port: server.port, token: s("accessToken"), account: s("userId"), device: s("deviceId"), store_key, _dir: dir }
+        Phone { name, engine, port: server.port, token: s("accessToken"), refresh: s("refreshToken"), account: s("userId"), device: s("deviceId"), store_key, _dir: dir }
+    }
+
+    /// The same person signing in again on this phone (its store and keys as they are), as the app
+    /// does: the new session's token and device are the ones its requests carry from now on.
+    /// `previous`: the refresh token of the session that ran out, sent back with the sign-in.
+    fn sign_in_again(&mut self, server: &Server, previous: Option<&str>) -> Value {
+        let mut device = json!({ "platform": "ios", "label": self.name });
+        if let Some(previous) = previous {
+            device["previous"] = json!(previous);
+        }
+        let body = json!({ "userId": self.account, "device": device });
+        let (status, answer) = http(server.port, "POST", "/auth/dev/sign-in", Some(&body.to_string()), "", None);
+        let answer: Value = serde_json::from_slice(&answer).unwrap();
+        assert_eq!(status, 200, "{}: sign-in again answered {status}: {answer}", self.name);
+        let s = |key: &str| answer[key].as_str().unwrap().to_owned();
+        (self.token, self.refresh, self.device) = (s("accessToken"), s("refreshToken"), s("deviceId"));
+        answer
     }
 
     /// Signs up: a new account key, this device certified and registered.
@@ -364,6 +383,66 @@ fn pair_and_link() -> Option<Space> {
 }
 
 // ---------- Scenarios ----------
+
+/// #359 2b: the same person signing in again after their session ran out (60 days away) carries on
+/// as the same device. Before, the server made a second device for the sign-in while the store
+/// stayed certified as the first: the new one has no certificate, so content pushes skipped it (and
+/// the phone's notification token had moved to it), and its inbox wasn't the first one's.
+#[test]
+fn signing_in_again_after_the_session_ran_out_carries_on_as_the_same_device() {
+    let Some(server) = start_server() else { return };
+    let mut bun = Phone::sign_up(&server, "bun");
+    let mut mochi = Phone::sign_up(&server, "mochi");
+    pair(&mut bun, &mut mochi);
+    bun.drive();
+    mochi.sync();
+    assert_eq!((bun.epoch(), mochi.epoch()), (Some(1), Some(1)), "mochi: {:?}", mochi.warnings());
+    let hello = mochi.send("chat", json!({ "type": "text", "text": "hello bun" }));
+    bun.sync();
+    assert_eq!(bun.text(&hello).as_deref(), Some("hello bun"));
+    // bun's phone and its notification token (a token moves with the phone: routes/devices.js).
+    let apns = "ab".repeat(32);
+    let first = bun.device.clone();
+    let put_push = |phone: &Phone| phone.call("PUT", &format!("/devices/{}/push", phone.device), Some(json!({ "token": apns })));
+    assert_eq!(put_push(&bun).0, 200);
+
+    // 60 days away: the refresh is refused as run out, and the phone keeps its store.
+    let ran_out = json!({ "userId": bun.account }).to_string();
+    assert_eq!(http_at(server.port, "POST", "/__test/session-runs-out", Some(&ran_out), "", None).0, 200);
+    let (status, answer) = http(server.port, "POST", "/auth/refresh", Some(&json!({ "refreshToken": bun.refresh }).to_string()), "", None);
+    let answer: Value = serde_json::from_slice(&answer).unwrap();
+    assert_eq!((status, answer["expired"].as_bool()), (401, Some(true)), "{answer}");
+
+    // bun signs in again, the phone sending back the session that ran out; then, as the app does
+    // after any sign-in, its notification token goes to the session's device.
+    let previous = bun.refresh.clone();
+    bun.sign_in_again(&server, Some(&previous));
+    assert_eq!(put_push(&bun).0, 200);
+
+    // mochi writes meanwhile: the push reaches bun's phone, and the message is bun's to open.
+    let before = pushes(&server).len();
+    let back = mochi.send("chat", json!({ "type": "text", "text": "are you back?" }));
+    let to_bun: Vec<Value> = pushes(&server).into_iter().skip(before).filter(|p| p["token"] == apns.as_str()).collect();
+    assert_eq!(to_bun.len(), 1, "one push to bun's phone: {to_bun:?}");
+    assert_eq!(to_bun[0]["payload"]["ilov3u"]["item"], back.as_str());
+    bun.sync();
+    assert_eq!(bun.text(&back).as_deref(), Some("are you back?"), "bun: {:?}", bun.warnings());
+    // bun's answer opens at mochi's.
+    let answer = bun.send("chat", json!({ "type": "text", "text": "yes, I'm back" }));
+    mochi.sync();
+    assert_eq!(mochi.text(&answer).as_deref(), Some("yes, I'm back"), "mochi: {:?}", mochi.warnings());
+
+    // The same device: no second one on bun's account.
+    assert_eq!(bun.device, first);
+    let (_, devices) = bun.get("/devices");
+    let live: Vec<&Value> = devices["devices"].as_array().unwrap().iter().collect();
+    assert_eq!(live.len(), 1, "{devices}");
+    assert_eq!(live[0]["id"], first.as_str());
+    assert_eq!((live[0]["certified"].as_bool(), live[0]["push"].as_bool()), (Some(true), Some(true)));
+    // The refresh token of the session that ran out is used up: it can't open another.
+    let (status, _) = http(server.port, "POST", "/auth/refresh", Some(&json!({ "refreshToken": previous }).to_string()), "", None);
+    assert_eq!(status, 401);
+}
 
 #[test]
 fn pair_then_send_edit_delete_and_view_once() {

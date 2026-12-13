@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { BRAND } from "../../shared/brand.js";
 import { toPage, toServer } from "./media.js";
 import { setAppRequest } from "./core.js";
+import { afterGoBack, keptAfterEnd, keptAfterSignIn, previousOf, readStored, refusalOf, storedShape } from "./keptSession.js";
 // Every call to the site's own API goes through here: JSON in, JSON out, and the header the server
 // requires on writes.
 //
@@ -46,9 +47,15 @@ export const appAuthPlugin = () => keychain;
 
 const usable = (value) => (value?.accessToken && typeof value.accessToken === "string" ? value : null);
 let tokens = null;
+// #359: a session set aside (lib/keptSession.js): one that ran out, kept for its person's next
+// sign-in (it carries on as the same device), or a paused one someone else signed in over (#354's
+// question decides). Kept in the same Keychain item as the session.
+let kept = null;
 if (!keychain) {
   try {
-    tokens = usable(JSON.parse(sessionStorage.getItem(TOKENS) ?? "null"));
+    const stored = readStored(JSON.parse(sessionStorage.getItem(TOKENS) ?? "null"));
+    tokens = usable(stored.tokens);
+    kept = stored.kept;
   } catch {
     tokens = null;
   }
@@ -62,7 +69,9 @@ export function restoreSession() {
     ? keychain
         .sessionRead()
         .then(({ session }) => {
-          if (!tokens) tokens = usable(session);
+          const stored = readStored(session);
+          if (!tokens) tokens = usable(stored.tokens);
+          if (!kept) kept = stored.kept;
         })
         .catch(() => {})
     : Promise.resolve();
@@ -109,14 +118,16 @@ function pauseSession(data) {
   paused = { message: typeof data?.message === "string" ? data.message : null, notices: Array.isArray(data?.notices) ? data.notices : [] };
   if (tokens && !tokens.paused) {
     tokens = { ...tokens, paused: true };
-    persist(tokens);
+    persist();
   }
   for (const listener of pausedListeners) listener(paused);
 }
 
-// Keychain writes, one after another, so a quick refresh and sign-out can't land out of order.
+// Keychain writes, one after another, so a quick refresh and sign-out can't land out of order. What's
+// written is the session and what's set aside with it (keptSession.js storedShape).
 let writing = Promise.resolve();
-function persist(value) {
+function persist() {
+  const value = storedShape(tokens, kept);
   if (keychain) {
     writing = writing.then(() => (value ? keychain.sessionWrite({ session: value }) : keychain.sessionClear())).catch(() => {});
     return;
@@ -144,8 +155,36 @@ export function setSessionTokens(value, { reason = null } = {}) {
     : null;
   ended = tokens ? null : reason;
   endedFor = tokens ? null : (before?.userId ?? endedFor);
-  persist(tokens);
+  kept = tokens ? keptAfterSignIn(kept, before, tokens) : keptAfterEnd(kept, before, reason);
+  persist();
   for (const listener of listeners) listener(tokens, ended);
+  return writing;
+}
+
+/** #359 2b: the refresh token of the session set aside, sent back with a sign-in (lib/auth.js). */
+export const previousSession = () => previousOf(kept);
+
+/**
+ * #354 "go back" (lib/session.js goBackFromSignIn): the new sign-in's session is forgotten and what
+ * was set aside comes back: a paused session is the phone's again; one that ran out stays set aside
+ * for its person's next sign-in.
+ */
+export function putBackKeptSession() {
+  const back = afterGoBack(kept);
+  paused = null;
+  tokens = usable(back.tokens);
+  kept = back.kept;
+  ended = null;
+  persist();
+  for (const listener of listeners) listener(tokens, ended);
+  return writing;
+}
+
+/** "erase it and carry on" (#354): what was set aside for whoever was here before goes with their store. */
+export function forgetKeptSession() {
+  if (!kept) return writing;
+  kept = null;
+  persist();
   return writing;
 }
 const listeners = new Set();
@@ -186,12 +225,15 @@ export async function refresh() {
     .then(async (response) => {
       const data = await response.json().catch(() => null);
       // A refused refresh (expired, reused, or the device signed out) ends this device's session.
+      // #359 2a: only our own answer (keptSession.js refusalOf); a 401 or 403 from anything in
+      // between is no connection: nothing ends and nothing is erased.
+      const refusal = response.ok ? null : refusalOf(response.status, data);
       if (response.ok) setSessionTokens(data);
       // #352: paused, not ended: the token and everything this phone holds stay.
-      else if (response.status === 403 && data?.error === "account_suspended") pauseSession(data);
-      else if (response.status === 401 || response.status === 403) {
+      else if (refusal === "paused") pauseSession(data);
+      else if (refusal) {
         // #344 B4 (finding 8): an erase (suspend --erase): the sign-in screen says so itself.
-        const reason = data?.expired ? "expired" : data?.revoked && data?.suspended ? "suspended" : "revoked";
+        const reason = refusal;
         setSessionTokens(null, { reason });
         // The erase doesn't wait for a screen to notice (main.jsx hands it to lib/session.js): a
         // paused phone shows nothing of the session, and a fresh launch may not have it yet (#352).
@@ -206,17 +248,25 @@ export async function refresh() {
   return refreshing;
 }
 
+// The site's pages are anyone's to read (server/app.js: GET /pages and /pages/<name>/text). They go
+// without the session and never wait for a pause (#359, the lists/113 run: a paused phone's sign-in
+// said "test version" though the pages were published, and couldn't open the help page its words name).
+const PUBLIC_PATH = /^\/pages(\/(privacy|terms|support)\/text)?$/;
+/** Whether `path` is one of the site's public pages, read without a session. */
+export const isPublicPath = (path) => PUBLIC_PATH.test(path);
+
 export async function api(path, { method = "GET", body, signal } = {}, retried = false) {
   await restoreSession();
+  const open = method === "GET" && isPublicPath(path);
   // #352: while paused, a request first asks whether it's lifted; it goes only once it is.
-  if (tokens?.paused && !path.startsWith("/auth/") && !(await refresh())) throw new ApiError(401, { error: "signed_out", paused: Boolean(sessionPaused()) });
+  if (!open && tokens?.paused && !path.startsWith("/auth/") && !(await refresh())) throw new ApiError(401, { error: "signed_out", paused: Boolean(sessionPaused()) });
   const response = await fetch(apiUrl(path), {
     method,
     signal,
     credentials: "omit",
     headers: {
       Accept: "application/json",
-      ...authHeaders(),
+      ...(open ? {} : authHeaders()),
       ...(method !== "GET" ? { "Content-Type": "application/json", "x-ilov3u": "1" } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(toServer(body)),
@@ -224,7 +274,7 @@ export async function api(path, { method = "GET", body, signal } = {}, retried =
 
   const data = toPage(await response.json().catch(() => null));
   // The access token ran out: one refresh, then the same request again.
-  if (response.status === 401 && !retried && tokens?.refreshToken && !path.startsWith("/auth/")) {
+  if (!open && response.status === 401 && !retried && tokens?.refreshToken && !path.startsWith("/auth/")) {
     if (await refresh()) return api(path, { method, body, signal }, true);
   }
   if (!response.ok) throw new ApiError(response.status, data);

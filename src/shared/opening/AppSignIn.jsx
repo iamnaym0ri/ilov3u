@@ -30,8 +30,11 @@ export function unlockErrorMessage(error, method = null) {
   return "We couldn't sign you in right now. Please try again in a moment.";
 }
 
-/** The server's words for a closed Apple account, if its answer had none (server/lib/account.js). */
-export const CLOSED_BY_US = "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one. if you think we got it wrong, write to us: the address is in help & contact.";
+/**
+ * The server's words for a closed Apple account, if its answer had none (server/lib/account.js):
+ * without them this can't know whether the help page is published, so it doesn't name it (#359).
+ */
+export const CLOSED_BY_US = "this apple account’s ilov3u account was closed for breaking our terms, so it can’t start a new one.";
 
 /**
  * #352: moderation paused the account (no erase). Nothing ended: the phone keeps what it holds and
@@ -93,6 +96,11 @@ export default function AppSignIn({ onUnlocked, title, line }) {
   const [error, setError] = useState(null);
   const [apple, setApple] = useState(null);
   const [full, setFull] = useState(null);
+  // #359 (lists/113): a paused phone shows the sign-in only after "use another account".
+  const [another, setAnother] = useState(false);
+  // #359: our words on a paused phone name the help & contact page once it's published; it opens here.
+  const [help, setHelp] = useState(false);
+  const pages = usePagesPublished();
   // #344 B4 (finding 7): a breach notice reaches a suspended account here, under the pause's words.
   const [notices, setNotices] = useState([]);
   // #352: paused, our words with it (each answer brings them again).
@@ -178,13 +186,28 @@ export default function AppSignIn({ onUnlocked, title, line }) {
           </div>
         ) : (
           <div className="app-signin__form">
+            {/* #359 (lists/113): on a paused phone "check again" is the main button; signing in as
+                someone else waits behind "use another account". */}
             {paused && (
-              <button type="button" className="app-signin__link" onClick={checkAgain} disabled={Boolean(busy)}>
+              <button type="button" className="app-signin__go app-signin__check" onClick={checkAgain} disabled={Boolean(busy)}>
                 {busy === "check" ? "checking…" : "check again"}
               </button>
             )}
-            <LegalLinks />
-            {native && (
+            {paused && !another && (
+              <button type="button" className="app-signin__link" onClick={() => setAnother(true)} disabled={Boolean(busy)}>
+                use another account
+              </button>
+            )}
+            {paused && pages.support && (
+              <>
+                <button type="button" className="app-signin__link" onClick={() => setHelp(true)}>
+                  help &amp; contact
+                </button>
+                <LegalSheet name={help ? "support" : null} onClose={() => setHelp(false)} />
+              </>
+            )}
+            {(!paused || another) && <LegalLinks />}
+            {native && (!paused || another) && (
               <>
                 <button type="button" className="app-signin__apple" onClick={() => run("apple", signInWithApple)} disabled={Boolean(busy)} aria-label="Sign in with Apple">
                   {apple ? <img src={apple} alt="" width="300" height="52" /> : <span>Sign in with Apple</span>}
@@ -199,7 +222,7 @@ export default function AppSignIn({ onUnlocked, title, line }) {
               </>
             )}
             {!native && !dev && <p className="app-signin__line">Open ilov3u on your iPhone to sign in.</p>}
-            {dev && (
+            {dev && (!paused || another) && (
               <div className="app-signin__dev" aria-label="Development sign-in">
                 <button type="button" className="app-signin__go" onClick={() => run("dev-a", (extra) => devSignIn({ seat: "a", ...extra }))} disabled={Boolean(busy)}>
                   {busy === "dev-a" ? "opening…" : "seat a (development)"}

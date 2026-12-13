@@ -233,6 +233,7 @@
 //   ILOV3U_FLOW_GATE=1 npm run ios:flow
 //   ILOV3U_FLOW_PAUSE=1 npm run ios:flow
 //   ILOV3U_FLOW_KEPT=1 npm run ios:flow
+//   ILOV3U_FLOW_113=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -331,6 +332,12 @@ const PROMISES = process.env.ILOV3U_FLOW_PROMISES === "1";
 // arrives (33); then suspend --erase: the phone is signed out in the pause's own words and its store
 // and opened files are gone (34). Light and dark, to ~/ilov3u-agent/reports/p2n-pause.
 // ILOV3U_FLOW_352=1 runs GATE, then PAUSE, in one build (to ~/ilov3u-agent/reports/p2n-352).
+// ILOV3U_FLOW_113=1 (lists/113, #359 part 3) runs PAUSE's 1–4, 30 and 31, then: the paused phone's
+// help & contact, which its words name, and "use another account": the sign-in under it with the
+// real terms line, and the page pushed up under the clock (35, light: the sign-in has no dark look);
+// the Privacy Policy's short version, its end and a list in section 2 (36–38); the Terms' numbered
+// list in section 5 (39); the report's choices with one picked (40). 36–40 light and dark (opened
+// with ?scheme=), to ~/ilov3u-agent/reports/p2o-113. It stops there (no 32–34).
 // ILOV3U_FLOW_KEPT=1 (#354: someone else's ilov3u on this phone is asked about first), on the first
 // phone alone: bun signs up (40); bun's session runs out, and after a launch the sign-in shows with
 // bun's store kept (41); a new person signs in and is asked, light and dark (42); "go back": the
@@ -340,7 +347,8 @@ const PROMISES = process.env.ILOV3U_FLOW_PROMISES === "1";
 const KEPT = process.env.ILOV3U_FLOW_KEPT === "1";
 const RUN352 = process.env.ILOV3U_FLOW_352 === "1";
 const GATE = process.env.ILOV3U_FLOW_GATE === "1" || RUN352;
-const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352;
+const RUN113 = process.env.ILOV3U_FLOW_113 === "1";
+const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
@@ -364,7 +372,7 @@ const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", KEPT ? "p2n-kept" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -849,6 +857,32 @@ try {
       const rows = storeRows(B);
       results.push({ name: "31-store-kept", ok: store.length > 0 && storeB.every((f) => store.includes(f)) && rows >= rowsB && rowsB > 0, note: `Core: ${store.join(", ")}; ${rows} rows (before ${rowsB})` });
       results.push({ name: "31-live-ended", ok: deviceB.every((id) => revoked.some((r) => r.clientId === id)), note: `revoked: ${revoked.map((r) => r.clientId).join(", ") || "none"}` });
+    }
+    if (RUN113) {
+      // The app is light unless a link says ?scheme= (src/lib/scheme.js), so each screen is opened in
+      // both; the sign-in has no dark look (31 and 35 are light only).
+      const withScheme = (link, scheme) => `${link}${link.includes("?") ? "&" : "?"}scheme=${scheme}`;
+      // 35. Our words name help & contact, and it opens from there; "use another account" shows the
+      // sign-in under "check again", the real terms line with it, pushed up under the clock.
+      step("35-help-light-b", B, "testSees", { FLOW_SHOWING: "help & contact", FLOW_TAP: "help & contact", FLOW_THEN: "Your account is suspended" });
+      relaunch(B, "b");
+      step("35-another-light-b", B, "testSees", { FLOW_SHOWING: "use another account", FLOW_TAP: "use another account", FLOW_THEN: "By continuing", FLOW_SWIPE: "1" });
+      // 36–39. The pages' lists with their dots (and numbers), and no rule closing the short version;
+      // 40. the report's choices: one picked, the others empty rings.
+      const legal = "ilov3u://open/world/me/legal";
+      for (const scheme of ["light", "dark"]) {
+        relaunch(A, "a");
+        step(`36-privacy-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Privacy Policy", FLOW_TAP: "Privacy Policy", FLOW_THEN: "The short version" }, { open: withScheme(legal, scheme) });
+        step(`37-short-end-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_SWIPE: "1" });
+        step(`38-privacy-list-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_TAP: "2. What we can", FLOW_THEN: "Locked on your phone" });
+        relaunch(A, "a");
+        step(`39-terms-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Terms of Use", FLOW_TAP: "Terms of Use", FLOW_THEN: "The short version" }, { open: withScheme(legal, scheme) });
+        step(`39-terms-numbered-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_TAP: "5. No tolerance", FLOW_THEN: "share, request or create" });
+        relaunch(A, "a");
+        step(`40-report-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Harassment", FLOW_TAP: "Threats" }, { open: withScheme("ilov3u://open/world/me/report", scheme) });
+      }
+      quiet("xcrun", ["simctl", "openurl", A, withScheme("ilov3u://open/world/chat", "light")]);
+      throw new SignInOnly();
     }
     // 32. The partner writes meanwhile; nothing is pushed to the paused phone.
     const meanwhile = "thinking of you, see you soon";

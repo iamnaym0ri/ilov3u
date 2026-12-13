@@ -671,7 +671,8 @@ final class FlowUITests: XCTestCase {
     }
 
     /// A screen as a link opened it: FLOW_SHOWING on it; then FLOW_TAP tapped (optional), FLOW_THEN
-    /// on screen after (optional, anywhere in a label), and FLOW_CLOSE=1 closes what it opened.
+    /// on screen after (optional, anywhere in a label), FLOW_SWIPE that many swipes up (optional), and
+    /// FLOW_CLOSE=1 closes what it opened.
     func testSees() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
         ready(showing: showing, timeout: 90)
@@ -682,6 +683,15 @@ final class FlowUITests: XCTestCase {
             if let then = settings["FLOW_THEN"] { waitForContaining(then, timeout: 30) }
             Thread.sleep(forTimeInterval: 2.5)
             snap("tapped")
+        }
+        // FLOW_SWIPE: that many swipes up afterwards (the page scrolled on).
+        if let swipes = settings["FLOW_SWIPE"].flatMap({ Int($0) }), swipes > 0 {
+            for _ in 0..<swipes {
+                app.webViews.firstMatch.swipeUp()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            Thread.sleep(forTimeInterval: 1.5)
+            snap("swiped")
         }
         if settings["FLOW_CLOSE"] == "1" { closeOverlays() }
     }

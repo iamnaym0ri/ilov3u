@@ -18,6 +18,12 @@ html.in-app body::before {
   pointer-events: none;
 }
 
+/* #359 (lists/113 fix 1): the sign-in (and a paused phone's words) is pink right to the top edge, and
+   a tall one scrolls under the clock: no paper strip over it. */
+html.in-app body:has(.app-signin:not(.app-signin--blank))::before {
+  display: none;
+}
+
 html.in-app .world-mast {
   top: env(safe-area-inset-top);
 }

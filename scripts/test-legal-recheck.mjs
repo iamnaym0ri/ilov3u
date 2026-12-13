@@ -40,8 +40,8 @@ const { env } = await import("../server/env.js");
 const { APPLE_ISSUER, setAppleIo, subHash } = await import("../server/auth/apple.js");
 const { resetLimits } = await import("../server/auth/rateLimit.js");
 const { BRAND } = await import("../shared/brand.js");
-const { CLOSED_BY_US_WORDS, closedByUsWords } = await import("../server/lib/account.js");
-const { SUSPENDED_WORDS, everyoneNoticeInsert, noticeEveryone } = await import("../server/lib/moderation.js");
+const { CLOSED_BY_US_UNPUBLISHED, CLOSED_BY_US_WORDS, closedByUsWords } = await import("../server/lib/account.js");
+const { SUSPENDED_WORDS, SUSPENDED_WORDS_UNPUBLISHED, everyoneNoticeInsert, noticeEveryone, suspendedWords } = await import("../server/lib/moderation.js");
 const { FOOTER_LINKS, pageResponse, pageText, renderPage } = await import("../server/pages.js");
 const { readEnv } = await import("../server/configuration.js");
 const { blocks, withContacts, spans } = await import("../src/lib/legalText.js");
@@ -156,7 +156,9 @@ test("B4 (finding 8): a suspended phone is told so itself; its refresh says susp
   const other = await answer(await call("auth/refresh", { method: "POST", body: { refreshToken: q.refreshToken } }), 401);
   assert.equal(other.suspended, undefined);
   // The app maps an erase to its own words (lib/api.js), and erases what the phone kept (fix 4).
-  assert.match(read("src/lib/api.js"), /const reason = data\?\.expired \? "expired" : data\?\.revoked && data\?\.suspended \? "suspended" : "revoked";/);
+  // #359 2a: the decision is lib/keptSession.js refusalOf now, only for our own answer.
+  assert.match(read("src/lib/keptSession.js"), /return data\.expired \? "expired" : data\.revoked && data\.suspended \? "suspended" : "revoked";/);
+  assert.match(read("src/lib/api.js"), /const reason = refusal;\s*setSessionTokens\(null, \{ reason \}\);/);
   assert.match(read("src/lib/session.js"), /if \(reason === "revoked" \|\| reason === "suspended"\) await wipeThisPhone\(user, \{ coreStore: !\(await storeKeptForSomeoneElse\(user\)\) \}\);/);
   const signIn = read("src/shared/opening/AppSignIn.jsx");
   assert.match(signIn, /suspended: \{\s*title: "your account is paused",\s*line: "ilov3u paused this account after a report, so this phone was signed out and what it kept here was removed\. sign in to read our message\.",/);
@@ -181,6 +183,12 @@ test("B3 (finding 3): an account moderation closes can't come straight back; one
   env.legal = { ...(saved ?? {}), contactEmail: "hello@example.invalid" };
   assert.match(closedByUsWords(), /write to us and we’ll look again: hello@example\.invalid\.$/);
   env.legal = saved;
+  // #359: without an address, the help & contact page is named only once it's published, in the app's name for it.
+  assert.match(closedByUsWords(env, { published: true }), /the address is on the help & contact page\.$/);
+  assert.equal(closedByUsWords({ ...env, legal: {} }, { published: false }), CLOSED_BY_US_UNPUBLISHED);
+  assert.doesNotMatch(CLOSED_BY_US_UNPUBLISHED, /help|contact|page/);
+  const fallback = read("src/shared/opening/AppSignIn.jsx").match(/export const CLOSED_BY_US = "([^"]+)";/)[1];
+  assert.doesNotMatch(fallback, /help|page/, "the app's own fallback can't know, so it names no page");
   // A person's own deletion never blocks: the same Apple account starts again.
   const { deleteAccount } = await import("../server/lib/account.js");
   await deleteAccount(raw, a.userId, { reason: "requested" });
@@ -352,4 +360,21 @@ test("lists/111 fix 4: act.mjs's help and the moderation guide say what suspendi
   assert.match(guide, /## Suspending/);
   assert.match(guide, /each phone erases what it kept when it next connects/);
   assert.match(guide, /With none of these, they see only what's new from then on\. Their partner keeps the history\./);
+});
+
+test("#359 (lists/113): the suspension words name help & contact only once it's published; the help rows wait for it too", () => {
+  assert.equal(suspendedWords({ published: true }), SUSPENDED_WORDS);
+  assert.match(SUSPENDED_WORDS, /the address is on the help & contact page\.$/);
+  assert.equal(suspendedWords({ published: false }), SUSPENDED_WORDS_UNPUBLISHED);
+  assert.doesNotMatch(SUSPENDED_WORDS_UNPUBLISHED, /page|support|help|address/);
+  assert.ok(SUSPENDED_WORDS.startsWith(SUSPENDED_WORDS_UNPUBLISHED), "the same words, the page added");
+  // Read when shown, so a suspension from before the page was published names it afterwards.
+  const moderation = read("server/lib/moderation.js");
+  assert.match(moderation, /return !row\?\.text \|\| DEFAULT_SUSPENDED\.has\(row\.text\) \? suspendedWords\(\) : row\.text;/);
+  assert.doesNotMatch(moderation.replace(/const SUSPENDED_WORDS_BUILD7 = .*$/m, ""), /the support page/);
+  // The app's help rows: none while help is unpublished (PageRows, the legal screen, the steps' list).
+  const screens = read("src/world/me/AccountScreens.jsx");
+  assert.match(screens, /const shown = links\.filter\(\(l\) => pages\[l\.name\]\);/);
+  assert.match(screens, /\{pages\.support && <Row onClick=\{\(\) => setPage\("support"\)\}/);
+  assert.match(read("src/world/onboarding/StepLinks.jsx"), /\.\.\.\(pages\.support \? \[\{ name: "support", hint: "contact us, and how things work" \}\] : \[\]\),/);
 });

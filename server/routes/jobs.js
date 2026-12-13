@@ -18,6 +18,7 @@ import { pruneSessions } from "../auth/tokens.js";
 import { pruneChallenges } from "../auth/challenges.js";
 import { pruneInvites } from "../lib/invites.js";
 import { pruneLinks } from "../lib/linkChannels.js";
+import { checkLive } from "../lib/realtime.js";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   claimPush,
@@ -139,6 +140,8 @@ async function runDaily(c) {
     spaces.push(result);
   }
   const accounts = await runAccountsDaily(await getDb()).catch((error) => ({ error: error.name }));
+  // The server's own Ably key, revoke and publish (#366): one line in the log; it never fails the job.
+  await checkLive().catch(() => console.log("[live-check] failed unknown"));
   // Counts only: a space's id or content never goes to the log.
   console.log("[jobs] daily", caller.via, JSON.stringify({ spaces: spaces.length, failed: spaces.flatMap((r) => r.sources?.filter((s) => !s.ok) ?? []).length, accounts }));
   return c.json({ ok: true, via: caller.via, result: { spaces: spaces.length, accounts } });

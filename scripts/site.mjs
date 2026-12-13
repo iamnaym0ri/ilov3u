@@ -6,7 +6,7 @@
 //   - the page and /app-bundle/latest.json are never cached (a phone must see a new release), while
 //     /assets/* carry a content hash in their names and are cached for a year;
 //   - nothing is served from outside the folder, and an unknown path gets the page (/pair and the
-//     app's other routes).
+//     app's other routes), unless it looks like a file that isn't ours (#366): 404 in plain text.
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -65,7 +65,22 @@ async function file(root, relative) {
   return { body: await readFile(full), relative: `/${path.relative(root, full).split(path.sep).join("/")}` };
 }
 
-/** A fetch handler for the site's GETs: the file, or the page for an app route. */
+/**
+ * An address that looks like a file (#366): a segment starting with a dot (/.env, /.git/config,
+ * /admin/.env) or a last segment with an extension (/wp-login.php, /backup.zip). Scanners try these;
+ * when none is one of our files, a 404 sends them away where the page's 200 invited more. The app's
+ * own routes (/pair, /world/…; an invite's secret is after the #, never sent here) have neither, and
+ * the pages (/privacy, /terms, /support: server/pages.js) are answered before the site. /.well-known/
+ * stays as it was: the app's links and passkeys read it.
+ */
+export function looksLikeAFile(pathname) {
+  if (pathname === "/.well-known" || pathname.startsWith("/.well-known/")) return false;
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.some((segment) => segment.startsWith(".")) || /\.[A-Za-z0-9]{1,10}$/.test(segments.at(-1) ?? "");
+}
+const NOT_FOUND_HEADERS = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+
+/** A fetch handler for the site's GETs: the file, or the page for an app route (404 for a file that isn't ours). */
 export function siteHandler(root) {
   const folder = path.resolve(root);
   return async (request) => {
@@ -75,7 +90,9 @@ export function siteHandler(root) {
     } catch {
       return new Response("Bad path", { status: 400 });
     }
-    const found = (await file(folder, pathname)) ?? (await file(folder, "/index.html"));
+    const own = await file(folder, pathname);
+    if (!own && looksLikeAFile(pathname)) return new Response(request.method === "HEAD" ? null : "Not found\n", { status: 404, headers: NOT_FOUND_HEADERS });
+    const found = own ?? (await file(folder, "/index.html"));
     if (!found) return new Response("Build the app first: npm run build", { status: 503 });
     return new Response(request.method === "HEAD" ? null : found.body, { status: 200, headers: siteHeaders(found.relative) });
   };

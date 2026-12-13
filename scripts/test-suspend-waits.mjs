@@ -175,6 +175,42 @@ test("#352: a suspension revokes nothing; everything is refused meanwhile, and t
   await answer(await call("account", { auth: a.auth }));
 });
 
+test("lists/113 fix 6: a notice goes in groups of 1,000, and one group that fails doesn't stop the rest", async () => {
+  const { NOTICE_PUSH_BATCH } = await import("../server/push/content.js");
+  assert.equal(NOTICE_PUSH_BATCH, 1000);
+  const { a, b } = await couple();
+  await withPushTokens(a.deviceId);
+  await withPushTokens(b.deviceId);
+  // The first group's query fails (as a dropped connection would); the second still goes.
+  let failedOnce = false;
+  const flaky = new Proxy(raw, {
+    get(target, key) {
+      if (key === "select" && !failedOnce) {
+        failedOnce = true;
+        return () => {
+          throw new Error("connection reset");
+        };
+      }
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  gateway.requests.length = 0;
+  const said = [];
+  const error = console.error;
+  console.error = (...line) => said.push(line.join(" "));
+  try {
+    const total = await pushNotice(flaky, [a.userId, b.userId], { batch: 1 });
+    assert.equal(total.groupsFailed, 1);
+    assert.equal(total.targets, 1, "the second group went");
+    assert.equal(total.sent, 1);
+  } finally {
+    console.error = error;
+  }
+  assert.equal(gateway.requests.length, 1);
+  assert.ok(said.some((line) => /\[notice-push\] a group failed; the rest go on/.test(line)), said.join("\n"));
+});
+
 test("#352: no push of any kind reaches a suspended person: app, widget, notice; it all comes back after", async () => {
   const { a, b } = await couple();
   await withPushTokens(b.deviceId);
@@ -306,13 +342,19 @@ test("#352: act.mjs: a suspension says nothing is lost; --erase says what is, in
 test("#352: the phone keeps its token and store while paused, hides the couple's things, and asks again", () => {
   const api = read("src/lib/api.js");
   // Paused, not ended: the token stays (tokens.paused, kept across launches).
-  assert.match(api, /else if \(response\.status === 403 && data\?\.error === "account_suspended"\) pauseSession\(data\);/);
-  assert.match(api, /tokens = \{ \.\.\.tokens, paused: true \};\s*persist\(tokens\);/);
+  // #359 2a: lib/keptSession.js refusalOf says "paused" for our own 403 account_suspended.
+  assert.match(read("src/lib/keptSession.js"), /if \(status === 403 && data\?\.error === "account_suspended"\) return "paused";/);
+  assert.match(api, /else if \(refusal === "paused"\) pauseSession\(data\);/);
+  assert.match(api, /tokens = \{ \.\.\.tokens, paused: true \};\s*persist\(\);/);
   // Every request first asks whether it's lifted, at most every PAUSED_ASK_MS; a launch asks at once.
-  assert.match(api, /if \(tokens\?\.paused && !path\.startsWith\("\/auth\/"\) && !\(await refresh\(\)\)\) throw new ApiError\(401/);
+  assert.match(api, /if \(!open && tokens\?\.paused && !path\.startsWith\("\/auth\/"\) && !\(await refresh\(\)\)\) throw new ApiError\(401/);
+  // #359 (the lists/113 run): only the site's public pages skip it (test-app-accounts.mjs runs it).
+  assert.match(api, /const open = method === "GET" && isPublicPath\(path\);/);
   assert.match(api, /export const PAUSED_ASK_MS = 15_000;/);
   // An erase: revoked with suspended; the phone erases even with nothing on screen.
-  assert.match(api, /const reason = data\?\.expired \? "expired" : data\?\.revoked && data\?\.suspended \? "suspended" : "revoked";/);
+  // #359 2a: the reason is lib/keptSession.js refusalOf's (our own answer only).
+  assert.match(read("src/lib/keptSession.js"), /return data\.expired \? "expired" : data\.revoked && data\.suspended \? "suspended" : "revoked";/);
+  assert.match(api, /const reason = refusal;/);
   assert.match(api, /if \(reason !== "expired" && typeof window !== "undefined"\) window\.dispatchEvent\(new Event\("ilov3u:session-ended"\)\);/);
   assert.match(read("src/lib/session.js"), /forgetting \?\?= forgetNow\(queryClient\)\.finally/);
   assert.match(read("src/main.jsx"), /window\.addEventListener\("ilov3u:session-ended", \(\) => forgetSession\(queryClient\)\);/);

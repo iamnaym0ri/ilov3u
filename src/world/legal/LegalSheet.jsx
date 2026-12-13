@@ -78,7 +78,8 @@ function Block({ block }) {
     case "ol": {
       const List = block.type;
       return (
-        <List className="legal__list">
+        // role="list": WebKit drops a styled list's role, and VoiceOver should still say "list, 3 items".
+        <List className="legal__list" role="list">
           {block.items.map((item, i) => (
             <li key={i}>
               <Spans spans={item} />

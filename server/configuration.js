@@ -109,6 +109,13 @@ export function readEnv(vars = process.env) {
         .filter(([, v]) => v),
     ),
 
+    // #359 2a: the database was restored from a backup (docs/LAUNCH-CHECKLIST.md, the first step of
+    // any restore, set before the server goes back online). It doesn't know the phones' newer
+    // tokens, so an unknown or reused refresh token is answered as run out and nothing is revoked
+    // (auth/tokens.js refreshSession): no phone erases itself, each person signs in again. Off by
+    // default; "1" turns it on.
+    restoredFromBackup: optional("RESTORED_FROM_BACKUP") === "1",
+
     // Realtime (lib/realtime.js): Ably's API key, which mints per-device tokens.
     ablyApiKey: optional("ABLY_API_KEY"),
 

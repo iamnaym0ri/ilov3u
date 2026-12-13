@@ -13,7 +13,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import "./test-support/test-env.mjs";
-import { API_POLICY, HSTS, PERMISSIONS, SITE_POLICY, siteHandler } from "./site.mjs";
+import { API_POLICY, HSTS, PERMISSIONS, SITE_POLICY, looksLikeAFile, siteHandler } from "./site.mjs";
 import { serveApp } from "./serve-app.mjs";
 
 const run = promisify(execFile);
@@ -58,6 +58,69 @@ test("The site: the association file as JSON, the page and the update manifest n
     assert.equal(await (await get("/app-bundle/latest.json", "HEAD")).text(), "");
     // Before a build: says so.
     assert.equal((await siteHandler(path.join(dir, "nothing"))(new Request("https://ilov3u.love/"))).status, 503);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("#366: an address that looks like a file and isn't ours answers 404 in plain text; the app's addresses, invites, pages and /.well-known/ as before", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ilov3u-scan-"));
+  try {
+    const dist = path.join(dir, "dist");
+    await mkdir(path.join(dist, ".well-known"), { recursive: true });
+    await mkdir(path.join(dist, "app-bundle"), { recursive: true });
+    await mkdir(path.join(dist, "assets"), { recursive: true });
+    await writeFile(path.join(dist, "index.html"), "<!doctype html><title>ilov3u</title>");
+    await writeFile(path.join(dist, ".well-known", "apple-app-site-association"), '{"applinks":{}}');
+    await writeFile(path.join(dist, "app-bundle", "latest.json"), '{"version":"1"}');
+    await writeFile(path.join(dist, "assets", "index-abc123.js"), "export {}");
+    await writeFile(path.join(dist, "favicon.ico"), "ico");
+    await writeFile(path.join(dist, "licences.txt"), "licences");
+    const app = serveApp({ root: dist, production: true });
+    const get = (p, init) => app.request(`https://ilov3u.love${p}`, init);
+    // What scanners tried on ilov3u.love (the coordinator's 19, by kind), and the like.
+    const scans = ["/.env", "/.env.production", "/.git/config", "/.git/HEAD", "/.aws/credentials", "/.DS_Store", "/.htaccess", "/.vscode/sftp.json", "/admin/.env", "/api.env", "/wp-login.php", "/wp-admin/install.php", "/config.php", "/phpinfo.php", "/backup.zip", "/db.sql", "/server-status.json", "/%2Eenv", "/%2egit/config", "/robots.txt", "/sitemap.xml", "/privacy.html", "/assets/index-old999.js"];
+    for (const p of scans) {
+      const response = await get(p);
+      assert.equal(response.status, 404, p);
+      assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8", p);
+      assert.equal(response.headers.get("cache-control"), "no-store", p);
+      assert.equal(await response.text(), "Not found\n", p);
+      assert.equal(response.headers.get("content-security-policy"), SITE_POLICY, `${p}: the security headers too`);
+    }
+    const head = await get("/.env", { method: "HEAD" });
+    assert.equal(head.status, 404);
+    assert.equal(await head.text(), "");
+    // The app's own addresses and an invite link (its secret is after the #, never sent): the page.
+    for (const p of ["/", "/pair", "/pair/", "/pair#abcdefghijklmnop-0123456789", "/world", "/world/chat", "/world/me", "/world/me/legal", "/world/me/report", "/world/pair", "/index.html"]) {
+      const response = await get(p);
+      assert.equal(response.status, 200, p);
+      assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8", p);
+      assert.match(await response.text(), /<title>ilov3u/, p);
+    }
+    // Our files, as before.
+    for (const [p, body] of [["/favicon.ico", "ico"], ["/licences.txt", "licences"], ["/app-bundle/latest.json", '{"version":"1"}'], ["/assets/index-abc123.js", "export {}"], ["/.well-known/apple-app-site-association", '{"applinks":{}}']]) {
+      const response = await get(p);
+      assert.equal(response.status, 200, p);
+      assert.equal(await response.text(), body, p);
+    }
+    // /.well-known/ stays as it was: an unknown one there still gets the page, never a 404.
+    for (const p of ["/.well-known/webauthn", "/.well-known/assetlinks.json"]) assert.equal((await get(p)).status, 200, p);
+    // The pages: their own answer (unpublished here: 503), never the scanners' 404; the API as before.
+    for (const p of ["/privacy", "/terms", "/support", "/privacy/"]) {
+      const response = await get(p);
+      assert.notEqual(response.status, 404, p);
+      assert.match(response.headers.get("content-type"), /^text\/html/, p);
+    }
+    assert.deepEqual(await (await get("/api/health")).json(), { ok: true });
+    assert.equal((await get("/api/nothing.php")).headers.get("content-type")?.startsWith("application/json"), true, "the API answers its own 404s");
+    // The rule alone.
+    assert.equal(looksLikeAFile("/pair"), false);
+    assert.equal(looksLikeAFile("/world/me/legal"), false);
+    assert.equal(looksLikeAFile("/.well-known/apple-app-site-association"), false);
+    assert.equal(looksLikeAFile("/a.b/c"), false, "a dot inside a folder's name isn't an extension");
+    assert.equal(looksLikeAFile("/x/.y/z"), true);
+    assert.equal(looksLikeAFile("/notes.txt"), true);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

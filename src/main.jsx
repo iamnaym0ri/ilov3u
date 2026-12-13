@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { PERSIST_MAX_AGE, persistOptions } from "./lib/persist.js";
-import { forgetSession, isSessionEnded, sessionKey } from "./lib/session.js";
+import { forgetSession, sessionKey, sessionReallyEnded } from "./lib/session.js";
 import { MotionConfig } from "motion/react";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
@@ -47,7 +47,7 @@ if (isAppShell()) document.documentElement.classList.add("app-shell");
 // When a session ends mid-visit (its refresh refused too), go back to the sign-in instead of
 // showing broken pages.
 function onSessionEnded(error) {
-  if (isSessionEnded(error) && queryClient.getQueryData(sessionKey)?.me) forgetSession(queryClient);
+  if (sessionReallyEnded(error) && queryClient.getQueryData(sessionKey)?.me) forgetSession(queryClient);
 }
 // A session ended elsewhere (signed out, revoked, suspend --erase) is told this way too (lib/api.js
 // refresh), so what the phone kept goes even when no screen holds the session (#352: a paused

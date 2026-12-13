@@ -12,7 +12,7 @@
 // - deleting the account: everything, the account keys too.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { accessExpiring, api, apiUrl, appToken, onSessionTokens, refresh, sessionDevice, setSessionTokens } from "./api.js";
+import { accessExpiring, api, apiUrl, appToken, forgetKeptSession, onSessionTokens, refresh, sessionDevice, setSessionTokens } from "./api.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { deviceUser, localStore, wipeDeviceUser } from "./deviceUser.js";
 import { keepExtensionKey } from "./auth.js";
@@ -137,6 +137,8 @@ export async function eraseSomeoneElsesStore() {
   // Whose it was: the store says (the new sign-in has replaced the tokens that did).
   const other = (await core().status().catch(() => null))?.accountId ?? null;
   await core().wipe({}).catch(() => {});
+  // #359 2b: their session set aside on this phone goes with their store.
+  await forgetKeptSession();
   await keepExtensionKey(null).catch(() => {});
   try {
     localStorage.removeItem("ilov3u:extension-key-for");

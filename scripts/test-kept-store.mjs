@@ -173,7 +173,9 @@ test("go back keeps the store; a refused session never erases a store that isn't
   assert.match(back, /await queryClient\.cancelQueries\(\);/);
   assert.match(back, /await api\("\/auth\/signout", \{ method: "POST", body: \{ undo: true \} \}\);/);
   assert.match(back, /queryClient\.setQueryData\(sessionKey, sessionOnly\(\)\);/);
-  assert.match(back, /await setSessionTokens\(null\);/);
+  // #359 2b: the new session goes, and the one set aside comes back (lib/api.js putBackKeptSession;
+  // scripts/test-returning.mjs tests what that is).
+  assert.match(back, /await putBackKeptSession\(\);/);
   assert.doesNotMatch(codeOf(back), /wipe/, "nothing this phone keeps is touched");
   // A refusal while the question is up (the new person's session revoked elsewhere, say) leaves
   // the other person's store alone.

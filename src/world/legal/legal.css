@@ -19,7 +19,10 @@
 .legal__h2:focus, .legal__h3:focus { outline: none; }
 .legal__p { margin: 0; }
 .legal__line { display: block; }
-.legal__list { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+/* lists/113 fix 2: each item has its marker, a small dot (a number in a numbered list) in the theme's colour. */
+.legal__list { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; list-style: disc outside; }
+ol.legal__list { list-style-type: decimal; }
+.legal__list > li::marker { color: var(--primary-ink); font-size: 0.9em; }
 .legal__rule { width: 100%; height: 1px; margin: 8px 0; border: 0; background: var(--border); }
 .legal strong { font-weight: 800; }
 .legal__short {

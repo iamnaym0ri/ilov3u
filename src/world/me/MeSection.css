@@ -61,6 +61,24 @@ html.app-shell .me-row--switch { padding: 0; }
   margin: 0 0 0 auto;
   accent-color: var(--lead);
 }
+/* #359 (lists/113 fix 4): a choice is drawn, not the system's: an empty ring until it's picked (the
+   system's filled a dark-mode one solid, as if chosen), then the theme's colour with a dot. */
+.me-row__switch-label > input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: transparent;
+}
+.me-row__switch-label > input[type="radio"]:checked {
+  border-color: var(--lead);
+  background: radial-gradient(circle, var(--lead) 0 5px, transparent 5.5px);
+}
+.me-row__switch-label > input[type="radio"]:focus-visible {
+  outline: 2px solid var(--lead);
+  outline-offset: 2px;
+}
 .me-switch {
   flex: none;
   position: relative;

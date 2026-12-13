@@ -23,6 +23,9 @@ if (env.mode === "production") {
   if (warnings.length) console.warn(`Production configuration warnings (npm run check:production refuses a deploy until they're fixed):\n${warnings.map((w) => `- ${w}`).join("\n")}`);
 }
 
+// #359 2a: said at every start while it's on, so it isn't left on by mistake.
+if (env.restoredFromBackup) console.warn("RESTORED_FROM_BACKUP is on: unknown and reused sessions are answered as run out, and nothing is revoked (docs/LAUNCH-CHECKLIST.md, restoring from a backup).");
+
 export function requireEnv(key) {
   const value = env[key];
   if (!value) throw new Error(`Missing configuration: ${key}`);

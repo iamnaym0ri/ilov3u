@@ -794,12 +794,12 @@ export function ReportScreen() {
 /**
  * Rows that open a page in the app at a section (LEGAL-IN-APP.md section 3): the report screen
  * (terms 7, help), the delete screen (privacy 6), next hug (privacy 5). `links`: [{ name, section,
- * label }]. A policy or terms not published yet has no row (#276); help always has one.
+ * label }]. A page not published yet has no row (#276; help too since #359, lists/113).
  */
 export function PageRows({ links, note }) {
   const [open, setOpen] = useState(null);
   const pages = usePagesPublished();
-  const shown = links.filter((l) => l.name === "support" || pages[l.name]);
+  const shown = links.filter((l) => pages[l.name]);
   if (!shown.length) return null;
   return (
     <>
@@ -816,15 +816,15 @@ export function PageRows({ links, note }) {
 /** The three pages, each read in the app (LegalSheet), never on the website. */
 export function LegalScreen() {
   const [page, setPage] = useState(null);
-  // #276: a page that isn't published yet (the owner's details unset) has no row; help always has one.
+  // #276: a page that isn't published yet (the owner's details unset) has no row; help too (#359).
   const pages = usePagesPublished();
-  const legal = pages.privacy && pages.terms;
+  const legal = pages.privacy && pages.terms && pages.support;
   return (
     <Screen title="privacy, terms & help">
-      <Group note={legal ? "The same text as on ilov3u.love, kept on this phone so it opens without a connection." : "The privacy policy and terms appear here once they’re published."}>
+      <Group note={legal ? "The same text as on ilov3u.love, kept on this phone so it opens without a connection." : "The privacy policy, terms and help appear here once they’re published."}>
         {pages.privacy && <Row onClick={() => setPage("privacy")} icon="lock" tone="plum" label="Privacy Policy" hint="what we can and can’t see" />}
         {pages.terms && <Row onClick={() => setPage("terms")} icon="bookmark" tone="mint" label="Terms of Use" />}
-        <Row onClick={() => setPage("support")} icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />
+        {pages.support && <Row onClick={() => setPage("support")} icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />}
       </Group>
       <LegalSheet name={page} onClose={() => setPage(null)} />
     </Screen>

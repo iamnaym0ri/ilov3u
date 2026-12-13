@@ -162,6 +162,8 @@ export function legalPage(markdown) {
   if (shortAt >= 0) {
     const end = body.findIndex((b, i) => i > shortAt && b.type === "h2");
     short = body.slice(shortAt + 1, end < 0 ? body.length : end);
+    // lists/113 fix 3: the text's own `---` before the contents isn't part of the card.
+    while (short.length && short[short.length - 1].type === "hr") short = short.slice(0, -1);
     rest = [...body.slice(0, shortAt), ...(end < 0 ? [] : body.slice(end))];
   }
   const sections = rest.filter((b) => b.type === "h2").map((b) => ({ id: b.id, text: b.text, number: sectionOf(b.text) }));

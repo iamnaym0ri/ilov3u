@@ -108,7 +108,8 @@ async function loadApi() {
     .replace('"@capacitor/core"', JSON.stringify(import.meta.resolve("@capacitor/core")))
     .replace('"../../shared/brand.js"', JSON.stringify(new URL("../shared/brand.js", import.meta.url).href))
     .replace('"./media.js"', JSON.stringify(new URL("../src/lib/media.js", import.meta.url).href))
-    .replace('"./core.js"', JSON.stringify(new URL("../src/lib/core.js", import.meta.url).href));
+    .replace('"./core.js"', JSON.stringify(new URL("../src/lib/core.js", import.meta.url).href))
+    .replace('"./keptSession.js"', JSON.stringify(new URL("../src/lib/keptSession.js", import.meta.url).href));
   return import(`data:text/javascript;base64,${Buffer.from(`${source}\n// ${Math.random()}`).toString("base64")}`);
 }
 
@@ -184,6 +185,34 @@ test("the session: a request that fails again after a refresh isn't retried fore
   // Signing out on purpose has no reason to explain.
   await api.setSessionTokens(null);
   assert.equal(api.sessionEndReason(), null);
+});
+
+test("#359 (the lists/113 run): while paused, the site's pages are read at once and without the session; everything else still asks first", async () => {
+  const api = await loadApi();
+  await api.setSessionTokens({ accessToken: "a", refreshToken: "r", deviceId: "d", userId: "u" });
+  const calls = fakeServer(async (call) => {
+    if (call.path === "/auth/refresh") return [403, { error: "account_suspended", suspended: true, message: "paused words" }];
+    if (call.path === "/pages") return [200, { published: { privacy: true, terms: true, support: true } }];
+    if (call.path === "/pages/support/text") return [200, { name: "support", text: "# Help & contact" }];
+    // A suspended account's access is refused; the refresh then says why.
+    return [401, { error: "signed_out" }];
+  });
+  // The first request finds the pause (the refresh answers it) and doesn't go.
+  await assert.rejects(api.api("/space"), (error) => error.status === 401);
+  assert.ok(api.sessionPaused(), "paused");
+  assert.equal(api.sessionTokens()?.refreshToken, "r", "the token stays");
+  calls.length = 0;
+  // Which pages are published, and the help page the pause's words name: straight to the server.
+  assert.deepEqual(await api.api("/pages"), { published: { privacy: true, terms: true, support: true } });
+  assert.equal((await api.api("/pages/support/text")).name, "support");
+  assert.deepEqual(calls.map((c) => [c.path, c.auth]), [["/pages", null], ["/pages/support/text", null]], "no refresh first, and no session on them");
+  // Anything else still waits for the pause to lift (and asks the server no more than every few minutes).
+  calls.length = 0;
+  await assert.rejects(api.api("/me"), (error) => error.status === 401 && error.body?.paused === true);
+  assert.deepEqual(calls.map((c) => c.path).filter((p) => p !== "/auth/refresh"), [], "never sent while paused");
+  // Only those two addresses are public.
+  for (const path of ["/pages", "/pages/privacy/text", "/pages/terms/text", "/pages/support/text"]) assert.equal(api.isPublicPath(path), true, path);
+  for (const path of ["/pages/other/text", "/pagesx", "/pages/support/text/x", "/me", "/space/pages", "/auth/refresh"]) assert.equal(api.isPublicPath(path), false, path);
 });
 
 test("release builds leave the development sign-in out, and the app never keeps an invite's secret", () => {

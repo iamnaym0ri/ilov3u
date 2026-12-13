@@ -651,6 +651,13 @@ remove it there before step 7.4.
   - then `node close.mjs <id>` closes it (phase 6d). A closed report and its files are deleted 2
     years after closing, unless a legal hold names it.
 - The next morning, the cron service's log shows `[cron] daily job: 200`.
+- The same morning, the web service's log shows one `[live-check]` line (#366): the daily job
+  revokes the tokens of a client id that belongs to nobody, then says one empty message on
+  `check:live`, a channel no phone can listen to. `[live-check] publish ok, revoke ok` means the
+  key works and its "revocable tokens" is on. Otherwise the failed part carries Ably's code
+  (`revoke failed <code>`), never the key, its name, an id or Ably's words. `publish` and
+  `endLive` log `[live] publish failed <code>` or `[live] revoke failed <code>` too, at most once a
+  minute for each code. The check never fails the job.
 
 ### 10. KLIPY (GIFs)
 
@@ -868,7 +875,8 @@ Only now, with everything before it done:
 | The hourly sweep | the server, in process | at boot, then hourly | locations past 24 hours; day bundles, drawers and sent planned pushes past 7 days (`server/lib/sweeps.js`) |
 | The daily job | the cron service → `POST /api/jobs/daily` | 04:00 UTC | each person's day and planned pushes, for today and tomorrow in their own zone (phase 6c: so every zone has its next local day planned before it starts); inboxes past 30 days; closed spaces past their 7 days (not while a legal hold keeps them); finished deletions (not for a held account); old sessions, challenges, invites and links; unclaimed uploads (media and report files) after a day; legal holds' copies after their year (phase 6b); closed reports and their files 2 years after closing, unless a hold names them (phase 6d) |
 
-The daily job also runs the hourly sweep's work and the held pushes, so a missed hour is caught.
+The daily job also runs the hourly sweep's work and the held pushes, so a missed hour is caught,
+and then checks the server's own Ably key (`[live-check]`, step 9 above).
 
 ## The health route
 

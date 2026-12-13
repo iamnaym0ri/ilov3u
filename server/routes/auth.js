@@ -24,6 +24,7 @@ import { SEEDED_USERS } from "../db/seed.js";
 //   POST /auth/passkey/register/options|verify    make a passkey (sign-up, or add to a session)
 //   POST /auth/passkey/login/options|verify       sign in with one
 //   POST /auth/refresh                            { refreshToken }: rotate
+//   (every sign-in's `device` may carry `previous`: the phone's session that ran out, #359 2b)
 //   POST /auth/signout                            this device ({ undo }: a sign-in backed out of, #354)
 //   POST /auth/dev/sign-in                        development and tests only (404 in production)
 export const authRoutes = new Hono();
@@ -37,6 +38,9 @@ const deviceInput = z
     osVersion: z.string().max(40).optional(),
     // At the 5-device cap: the device this sign-in replaces (one of the person's own).
     replace: z.string().uuid().optional(),
+    // #359 2b: the refresh token of this phone's session that ran out (or was set aside): the same
+    // person carries on as that device (auth/tokens.js deviceForSignIn).
+    previous: z.string().max(100).optional(),
   })
   .strict()
   .default({});
@@ -156,7 +160,7 @@ authRoutes.post("/refresh", async (c) => {
   if (!input) return bad(c);
   const db = await getDb();
   try {
-    return c.json(await refreshSession(db, input.refreshToken));
+    return c.json(await refreshSession(db, input.refreshToken, new Date(), { fromBackup: env.restoredFromBackup }));
   } catch (error) {
     // #352: a suspended account's phone waits, its token untouched; it shows these words meanwhile.
     if (error instanceof AuthError && error.code === "account_suspended" && error.userId)

@@ -29,6 +29,7 @@ import { removeItems } from "./delivery.js";
 import { later, pushNotice } from "../push/content.js";
 import { endLive, publish } from "./realtime.js";
 import { closeSpaceForModeration } from "./spaceLife.js";
+import { pagesPublished } from "../pages.js";
 
 const { accountNotices, legalHolds, moderationActions, reports, users } = schema;
 
@@ -38,8 +39,19 @@ export const NOTICE_KINDS = Object.freeze(["warning", "suspension", "update", "b
 /** How long the action log is kept (a closed report's 2 years), and a seen notice. */
 export const ACTION_KEEP_DAYS = 730;
 export const SEEN_NOTICE_KEEP_DAYS = 365;
-/** What a suspended person reads when they try to sign in, unless the operator wrote their own. */
-export const SUSPENDED_WORDS = "your account is paused after a report, while we look into it. you can’t use ilov3u until then. if you think this is a mistake, write to us: the address is on the support page.";
+/**
+ * What a suspended person reads when they try to sign in, unless the operator wrote their own. #359
+ * (lists/113): the help page is named only once it's published, as the app names it ("help &
+ * contact"); until then the words leave it out (SUSPENDED_WORDS_UNPUBLISHED). Chosen when they're
+ * read (suspensionWords), so a suspension from before the page was published names it afterwards.
+ */
+export const SUSPENDED_WORDS = "your account is paused after a report, while we look into it. you can’t use ilov3u until then. if you think this is a mistake, write to us: the address is on the help & contact page.";
+export const SUSPENDED_WORDS_UNPUBLISHED = "your account is paused after a report, while we look into it. you can’t use ilov3u until then.";
+// Build 7's default, kept in suspensions made then: read as the default.
+const SUSPENDED_WORDS_BUILD7 = "your account is paused after a report, while we look into it. you can’t use ilov3u until then. if you think this is a mistake, write to us: the address is on the support page.";
+const DEFAULT_SUSPENDED = new Set([SUSPENDED_WORDS, SUSPENDED_WORDS_UNPUBLISHED, SUSPENDED_WORDS_BUILD7]);
+/** The default words, as the help page stands now (server/pages.js pagesPublished). */
+export const suspendedWords = ({ published = pagesPublished().support } = {}) => (published ? SUSPENDED_WORDS : SUSPENDED_WORDS_UNPUBLISHED);
 
 export class ModerationError extends Error {
   constructor(status, code, extra = {}) {
@@ -203,7 +215,7 @@ export async function suspendUser(db, userId, { reportId = null, text = "", eras
   const revoked = erase ? await revokeAllDevices(db, userId) : [];
   const ended = await endLive(live);
   // An erase on an account already suspended keeps its words, unless the operator wrote new ones.
-  const notice = !again || own ? await leaveNotice(db, userId, "suspension", own || SUSPENDED_WORDS, now) : null;
+  const notice = !again || own ? await leaveNotice(db, userId, "suspension", own || suspendedWords(), now) : null;
   const action = await logAction(db, { action: again ? "erase" : erase ? "suspend_erase" : "suspend", reportId, userId, now });
   return { userId, action, notice, erased: erase, devices: revoked.length, kept: erase ? 0 : live.length, live: ended, at: now.toISOString() };
 }
@@ -336,7 +348,7 @@ export async function suspensionWords(db, userId) {
     .where(and(eq(accountNotices.userId, userId), eq(accountNotices.kind, "suspension")))
     .orderBy(desc(accountNotices.createdAt))
     .limit(1);
-  return row?.text ?? SUSPENDED_WORDS;
+  return !row?.text || DEFAULT_SUSPENDED.has(row.text) ? suspendedWords() : row.text;
 }
 
 /**
