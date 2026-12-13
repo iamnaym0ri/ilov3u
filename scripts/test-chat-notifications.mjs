@@ -28,7 +28,7 @@ test("every chat category the core gives is registered with its hidden-preview l
   for (const [id, line] of Object.entries(HIDDEN)) assert.ok(swift.includes(`("${id}", "${line}")`), id);
   assert.match(swift, /category\(kind\.id, \[reply, loveIt\] \+ \(plus \? \[sayLove\] : \[\]\), hidden: kind\.hidden, showTitle: true\)/);
   assert.match(swift, /options: showTitle \? \[\.hiddenPreviewsShowTitle\] : \[\]/);
-  assert.match(swift, /category\("SHRINE", \[\], hidden: "did something in your shrine ✧"\)/);
+  assert.match(swift, /category\("SHRINE", \[\], hidden: "did something in your shrine ✧", showTitle: true\)/);
 });
 
 test("the reply reads as NOTIFICATIONS.md 2.3 and is registered again when the name changes", () => {

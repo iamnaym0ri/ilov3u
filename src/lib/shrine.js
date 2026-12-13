@@ -9,13 +9,18 @@
 // (`meta.persist: false`).
 //
 // Each person keeps one hero, one look and one bio item of their own and edits it forward (a new
-// `setAt` makes it the newest); a partner "swaps" the hero by setting theirs. A replaced photo of
-// one's own goes with its media item.
+// `setAt` makes it the newest). A replaced photo of one's own goes with its media item.
+//
+// lists/72: each person has a shrine made for them by their partner. What this phone makes is the
+// partner's shrine ("theirs"); the partner's items make this person's own ("mine"), a gift they visit,
+// light candles back on and say thank you in. `useShrine` folds both. The gestures (a candle, an
+// offering) notify at once, on their own; edits wait for the session's one notice.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
-import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, SHRINE_KINDS, SHRINE_LOOK, SONG, cleanPin, foldShrine } from "../../shared/shrine.js";
+import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanPin, foldShrine } from "../../shared/shrine.js";
+import { plainLetters } from "../../shared/plainLetters.js";
 import { countShrine } from "../../shared/limits.js";
 
 export const shrineKey = ["core", "shrine"];
@@ -38,8 +43,13 @@ export function useShrine({ enabled = true } = {}) {
     refetchInterval: 60_000,
   });
   const shrine = useMemo(() => foldShrine(query.data ?? []), [query.data]);
-  const counts = useMemo(() => countShrine(shrine), [shrine]);
-  return { ...query, shrine, counts, items: query.data ?? [], available };
+  // lists/72: the partner's shrine (this phone designs it) and this person's own (the partner's gift).
+  // A minute's clock is enough for a candle's 24 hours.
+  const minute = Math.floor(Date.now() / 60_000);
+  const theirs = useMemo(() => foldShrine(query.data ?? [], { whose: "theirs" }), [query.data, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mine = useMemo(() => foldShrine(query.data ?? [], { whose: "mine" }), [query.data, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useMemo(() => countShrine(theirs), [theirs]);
+  return { ...query, shrine, theirs, mine, counts, items: query.data ?? [], available };
 }
 
 const now = () => Date.now();
@@ -120,10 +130,11 @@ export function flushShrineNotices() {
 const mineOf = (items, kind) => items.filter((item) => item.kind === kind && item.mine && item.state === "open");
 
 /**
- * A pin's line: a photo is a polaroid. The board's own kinds (reasons, favourites…) come with the
- * shrine's next step; until then the other pins keep the plain "something new on the pinboard".
+ * A pin's line (NOTIFICATIONS.md 1.2): its `about` (reasons, favourites, amazing, says, cheer,
+ * wishlist), a photo's is a polaroid. A wish of the person's own, the ledge's gestures and the older
+ * generic pins have none (the ledge notifies on its own; the rest keep "something new on the pinboard").
  */
-const pinType = (body) => (body?.type === "photo" ? "polaroid" : null);
+const pinType = (body) => (body?.type === "photo" ? "polaroid" : body?.about && body.about !== WISH ? body.about : null);
 
 /** The shrine's changes. Each resolves once the item is sent; the shrine reads again after. */
 export function useShrineActions({ core = defaultCore() } = {}) {
@@ -143,10 +154,12 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     const own = mineOf(items(), kind).sort((a, b) => (b.body?.setAt ?? 0) - (a.body?.setAt ?? 0));
     const next = { ...body, setAt: now() };
     if (own[0]) {
+      // What it was, read before the edit (a cache that updates in place would otherwise say "the same").
+      const before = { ...(own[0].body ?? {}) };
       await core.edit(own[0].id, next);
       // Two of mine (two phones each made one): the older goes.
       for (const extra of own.slice(1)) await core.delete(extra.id).catch(() => {});
-      return { id: own[0].id, before: own[0].body ?? {} };
+      return { id: own[0].id, before };
     }
     return { id: await core.send(kind, next), before: {} };
   }
@@ -177,30 +190,40 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       await refresh();
     },
     async setLook(look) {
-      const current = foldShrine(items()).look;
+      const current = foldShrine(items(), { whose: "theirs" }).look;
       const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, ...look };
+      // The name as the designer writes it: plain letters only (lists/71: fancy letters are fonts).
+      if ("name" in look) next.name = plainLetters(look.name ?? "").trim().slice(0, 40) || null;
+      else if (current.name) next.name = current.name;
+      if (!next.name) delete next.name;
       const { id } = await setOwn(SHRINE_LOOK, next);
       // The backdrop (its animation with it), and the names' font and colour: each its own line.
       const scenery = next.background !== current.background || next.animation !== current.animation;
-      const name = next.font !== current.font || next.colour !== current.colour;
+      const name = next.font !== current.font || next.colour !== current.colour || (next.name ?? null) !== (current.name ?? null);
       if (scenery) notice("look", "changed", id, "background");
       if (name) notice("look", "changed", id, "name");
       await refresh();
     },
-    async setBio(lines) {
+    /** The caption under the portrait: its lines (one shows at a time), and a place and date. */
+    async setBio(lines, { place, date } = {}) {
       const clean = (Array.isArray(lines) ? lines : String(lines ?? "").split("\n"))
-        .map((line) => String(line).trim().slice(0, BIO_LINE_MAX))
+        .map((line) => plainLetters(String(line)).trim().slice(0, BIO_LINE_MAX))
         .filter(Boolean)
         .slice(0, BIO_LINES_MAX);
-      const { id } = await setOwn(BIO, { lines: clean });
+      const body = { lines: clean };
+      const where = plainLetters(place ?? "").trim().slice(0, 60);
+      if (where) body.place = where;
+      if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) body.date = date;
+      const { id } = await setOwn(BIO, body);
       notice("bio", "changed", id, "caption");
       await refresh();
     },
     /** A pin: `{ type, text?, file?, url?, ref?, colour?, style?, sticker? }`. Counted past 12, never refused. */
     async addPin({ file, size, ...pin }) {
       const photo = file ? await sendFile(file, { body: {}, ...(size ?? {}) }) : pin.photo;
-      const body = { ...cleanPin({ ...pin, photo }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
-      for (const key of Object.keys(body)) if (body[key] === null) delete body[key];
+      const words = { text: plainLetters(pin.text ?? ""), items: (pin.items ?? []).map((line) => plainLetters(String(line))) };
+      const body = { ...cleanPin({ ...pin, ...words, photo }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
+      for (const key of Object.keys(body)) if (body[key] === null || (Array.isArray(body[key]) && !body[key].length)) delete body[key];
       const id = await core.send(PIN, body);
       if (body.board !== false) notice("pin", "added", id, pinType(body));
       await refresh();
@@ -249,6 +272,54 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     },
     async uncomment(id) {
       await core.delete(id);
+      await refresh();
+    },
+    /**
+     * lists/72: light a candle in the partner's shrine. It flickers for 24 hours; the partner hears
+     * at once ("{name} lit a candle for you", worded by their phone; the server sees a push).
+     */
+    async lightCandle({ candle = "cream" } = {}) {
+      const id = await core.send(PIN, { type: "note", ledge: "candle", candle, board: false, setAt: now() });
+      await core.send(NOTICE, { part: "pin", action: "lit", ref: id, type: "candle", setAt: now() });
+      await refresh();
+      return id;
+    },
+    /** Leave an offering on the partner's ledge (a folded note carries a few words). At once, too. */
+    async leaveOffering({ offering = "flower", text = "" } = {}) {
+      const body = { type: "note", ledge: "offering", offering, board: false, setAt: now() };
+      const words = plainLetters(text).trim().slice(0, 140);
+      if (offering === "note" && words) body.text = words;
+      const id = await core.send(PIN, body);
+      await core.send(NOTICE, { part: "pin", action: "left", ref: id, type: "offering", setAt: now() });
+      await refresh();
+      return id;
+    },
+    /** On one's own shrine: a heart back on a candle (thank you) or an offering (accepted). */
+    async thank(id, on = true) {
+      await core.react(id, on ? "heart" : null);
+      await refresh();
+    },
+    /** On one's own shrine: a wish of one's own on the wishlist (no notice: it's theirs to tick). */
+    async addWish(text) {
+      const words = plainLetters(String(text ?? "")).trim().slice(0, 140);
+      if (!words) return null;
+      const id = await core.send(PIN, { type: "note", about: WISH, text: words, board: false, setAt: now() });
+      await refresh();
+      return id;
+    },
+    /** In the partner's shrine: tick (or untick) one of their wishes, a ✓ of the designer's on it. */
+    async tickWish(id, on = true) {
+      await core.react(id, on ? TICK : null);
+      await refresh();
+    },
+    /** A line of one of the designer's own lists ticked or not (the cheer-up list, the wishlist). */
+    async tickLine(id, index, on = true) {
+      const pin = items().find((item) => item.id === id && item.mine);
+      if (!pin) throw new Error("Only who pinned it can tick it.");
+      const done = new Set(pin.body?.done ?? []);
+      if (on) done.add(index);
+      else done.delete(index);
+      await core.edit(id, { ...pin.body, done: [...done].sort((a, b) => a - b), setAt: now() });
       await refresh();
     },
     refresh,

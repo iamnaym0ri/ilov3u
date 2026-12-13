@@ -180,6 +180,36 @@ enum RustCore {
         guard try host.sendQueued(itemId: id).contains("/mls/messages") else { throw CoreHostError.stalled }
     }
 
+    /// lists/101 "light one back 🕯" from a candle's notification: a cream candle in the partner's
+    /// shrine and its notice, the two items src/lib/shrine.js lightCandle sends. Throws when it didn't go.
+    static func lightCandle(host: CoreHost) throws {
+        let at = Int64(Date().timeIntervalSince1970 * 1000)
+        func json(_ body: [String: Any]) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self) }
+        let pin = try host.sendFromExtension(kind: "pin", json: try json(["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at]))
+        try host.sendFromExtension(kind: "shrine_notice", json: try json(["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at]))
+    }
+
+    /// lists/101: a candle's and an offering's notice get these categories, with their buttons
+    /// (Notifications.swift); the rest of the shrine stays SHRINE.
+    static let ledgeCategories: [String: String] = ["candle": "SHRINE_CANDLE", "offering": "SHRINE_OFFERING"]
+
+    /// build 6: a candle's or an offering's buttons only on a notice this phone opened and shows in its
+    /// words. With locked notifications, or a push that couldn't be opened, it keeps the neutral words
+    /// and no buttons: "light one back" or "say thank you" would give away what it is.
+    static func ledgeCategory(noticeType: String?, opened: Bool, locked: Bool) -> String? {
+        guard opened, !locked, let noticeType else { return nil }
+        return ledgeCategories[noticeType]
+    }
+
+    /// A shrine notice's `type` and `ref` (the candle or offering it's about), read from the store.
+    static func shrineNotice(_ id: String, host: CoreHost) -> (type: String, ref: String)? {
+        guard let item = try? host.core.openItem(id: id), item.kind == "shrine_notice",
+              let data = item.body?.data(using: .utf8),
+              let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let type = body["type"] as? String, let ref = body["ref"] as? String, !ref.isEmpty else { return nil }
+        return (type, ref)
+    }
+
     static func reply(_ text: String, replyTo: String?, host: CoreHost) throws {
         var body: [String: Any] = ["type": "text", "text": text]
         if let replyTo { body["replyTo"] = replyTo }

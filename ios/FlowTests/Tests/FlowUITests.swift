@@ -23,7 +23,7 @@ import XCTest
 /// (what a letter, jar note or message says), FLOW_SWITCH (a switch's label), FLOW_SHOWING (words a
 /// screen shows), FLOW_SIGNAL (a named signal), FLOW_BADGE (the icon's count), FLOW_FRAME,
 /// FLOW_BACKGROUND, FLOW_PIN and FLOW_REACT (the shrine's), FLOW_THEME and FLOW_BUBBLE (a chat look),
-/// FLOW_SONG (a song link), FLOW_MOOD and FLOW_FEELING (a check-in's), FLOW_GIF (a GIF's title),
+/// FLOW_MOOD and FLOW_FEELING (a check-in's), FLOW_GIF (a GIF's title),
 /// (phase 6c: the KLIPY picker's attribution, the Privacy Policy link at sign-in and Help & contact),
 /// (phase 6d: a sticker from outside the app shown as an empty box, a planned push's line),
 /// (phase 7a: four in a row to the end, a doodle round, hush with both here: FLOW_START, FLOW_EXPECT,
@@ -520,7 +520,8 @@ final class FlowUITests: XCTestCase {
 
     /// Whatever is open over the section closed (a sheet's "close", a reveal's "Close").
     private func closeOverlays() {
-        for label in ["Close", "close"] {
+        // "Done": the house sheet (EditSheet), the shrine's editor since lists/101.
+        for label in ["Close", "close", "Done"] {
             let button = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
             if button.exists && button.isHittable {
                 button.tap()
@@ -922,71 +923,102 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(matches(value), "the badge says “\(value)”, wanted \(want)")
     }
 
-    // MARK: phase 5b: the shrine, decorated for each other; each person's chat look; a song
+    // MARK: lists/69, 71, 72, 74, 75: each person's shrine, made by their partner
 
-    /// The shrine (the app's home), decorated: the hero photo (the library's newest) in FLOW_FRAME,
-    /// the look's background FLOW_BACKGROUND, the bio FLOW_TEXT and a note FLOW_PIN on the board.
-    /// Each change is a sealed item and a notice for the partner; the page says so ("You …").
-    func testDecorateShrine() throws {
-        let bio = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
-        let frame = try XCTUnwrap(settings["FLOW_FRAME"], "FLOW_FRAME")
-        let background = try XCTUnwrap(settings["FLOW_BACKGROUND"], "FLOW_BACKGROUND")
-        let note = try XCTUnwrap(settings["FLOW_PIN"], "FLOW_PIN")
-        ready(showing: "OUR LITTLE SHRINE")
-        // The hero photo, in its frame.
-        tap("Add a hero photo")
-        try pickPhoto(opening: "choose our photo")
-        tapControl(frame, exactly: true)
-        tap("put it up ♡")
-        waitFor("You swapped the hero photo", timeout: 120)
-        // The look.
-        tap("decorate ♡")
-        tapControl("look", exactly: true)
-        tapControl(background, exactly: true)
-        tap("redecorate ♡")
-        waitFor("You redecorated", timeout: 60)
-        // The bio.
-        tap("write a few lines")
-        typeArea("The bio", bio)
-        tap("save the bio ♡")
-        waitFor("You rewrote the bio", timeout: 60)
-        waitFor(bio, timeout: 30)
-        // A note on the board.
-        tap("Pin something")
-        typeArea("The pin", note)
-        tap("pin it ♡")
-        waitFor("You pinned something new", timeout: 60)
-        waitFor(note, timeout: 30)
-        report("FLOW-SHRINE-DECORATED yes")
-    }
-
-    /// On the other phone's shrine: what FLOW_PARTNER set (the photo, the bio FLOW_TEXT, the note
-    /// FLOW_PIN) and their notices; a FLOW_REACT reaction on the bio's notice.
-    func testShrineSees() throws {
-        let bio = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
-        let note = try XCTUnwrap(settings["FLOW_PIN"], "FLOW_PIN")
+    /// The partner's shrine (the tab opens on it), made on this phone: the portrait (the library's
+    /// newest photo) in FLOW_FRAME (optional), the name FLOW_NAME, the caption FLOW_TEXT at FLOW_PLACE,
+    /// and pins about them (FLOW_REASONS, FLOW_FAVOURITES, FLOW_AMAZING, FLOW_CHEER: lines split by "|").
+    func testDesignShrine() throws {
         let partner = try XCTUnwrap(settings["FLOW_PARTNER"], "FLOW_PARTNER")
-        let reaction = try XCTUnwrap(settings["FLOW_REACT"], "FLOW_REACT")
-        ready(showing: "OUR LITTLE SHRINE")
-        waitFor("\(partner) rewrote the bio", timeout: 120)
-        waitFor(bio, timeout: 60)
-        waitFor(note, timeout: 60)
-        waitFor("\(partner) swapped the hero photo", timeout: 30)
-        // The hero photo, opened on this phone (its alt text: "<me> & <partner> together").
-        let photo = app.webViews.images.matching(NSPredicate(format: "label ENDSWITH %@", "\(partner) together")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 120), "the hero photo; showing: \(onScreen())")
-        report("FLOW-SHRINE-SEEN yes")
-        tapToggle("React \(reaction) to \(partner) rewrote the bio")
-        Thread.sleep(forTimeInterval: 3)
-        report("FLOW-SHRINE-REACTED yes")
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        let caption = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        let place = try XCTUnwrap(settings["FLOW_PLACE"], "FLOW_PLACE")
+        ready(showing: "light a candle")
+        // The portrait.
+        tap("Decorate \(partner)’s shrine")
+        try pickPhoto(opening: "choose a photo of \(partner)")
+        if let frame = settings["FLOW_FRAME"] { tapControl(frame, exactly: true) }
+        snap("editor-photo")
+        tap("put it up")
+        let portrait = app.webViews.images.matching(NSPredicate(format: "label == %@", partner)).firstMatch
+        XCTAssertTrue(portrait.waitForExistence(timeout: 120), "the portrait; showing: \(onScreen())")
+        // The name in the frame.
+        tap("Decorate \(partner)’s shrine")
+        tapControl("name", exactly: true)
+        type("what you call \(partner)", name)
+        putKeyboardAway(near: "what you call")
+        snap("editor-name")
+        tap("save the name")
+        waitFor(name, timeout: 60)
+        // The caption and its place.
+        tap("Decorate \(partner)’s shrine")
+        tapControl("caption", exactly: true)
+        typeArea("a line under \(name)’s portrait", caption)
+        type("where", place)
+        putKeyboardAway(near: "where")
+        tap("save the caption")
+        waitFor(caption, timeout: 60)
+        // The pins about them.
+        for (kind, key) in [("reasons i love you", "FLOW_REASONS"), ("favourites", "FLOW_FAVOURITES"), ("amazing at", "FLOW_AMAZING"), ("how to cheer them up", "FLOW_CHEER")] {
+            guard let lines = settings[key] else { continue }
+            tap("Pin something about \(name)")
+            tapControl(kind)
+            typeArea(kind, lines.replacingOccurrences(of: "|", with: "\n"))
+            putKeyboardAway(near: kind)
+            tap("pin it")
+            waitFor("about \(name)", timeout: 60)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        report("FLOW-SHRINE-DESIGNED yes")
     }
 
-    /// Back on the decorating phone: the partner's FLOW_REACT on its notice.
-    func testShrineSeesReaction() throws {
-        let reaction = try XCTUnwrap(settings["FLOW_REACT"], "FLOW_REACT")
-        ready(showing: "OUR LITTLE SHRINE")
-        waitFor("their \(reaction)", timeout: 120)
-        report("FLOW-SHRINE-REACTION yes")
+    /// In the partner's shrine: a candle lit, and an offering (FLOW_OFFERING, "a flower") left.
+    func testShrineGestures() throws {
+        let offering = settings["FLOW_OFFERING"] ?? "a flower"
+        ready(showing: "light a candle")
+        tap("light a candle")
+        waitFor("1 lit today", timeout: 60)
+        tap("leave something")
+        tapControl(offering)
+        let left = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType == %d", offering, XCUIElement.ElementType.image.rawValue)).firstMatch
+        XCTAssertTrue(left.waitForExistence(timeout: 60), "“\(offering)” on the ledge; showing: \(onScreen())")
+        report("FLOW-SHRINE-GESTURES yes")
+    }
+
+    /// One's own shrine, made on the other phone (opened at `?whose=mine`): the name FLOW_NAME, the
+    /// caption FLOW_TEXT, the portrait (opened on this phone); the candle thanked and the offering
+    /// (FLOW_OFFERING) accepted with a heart; then a wish of one's own, FLOW_WISH.
+    func testOwnShrineSees() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        let caption = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        let wish = try XCTUnwrap(settings["FLOW_WISH"], "FLOW_WISH")
+        let offering = settings["FLOW_OFFERING"] ?? "a flower"
+        ready(showing: "light one back", timeout: 180)
+        waitFor(name, timeout: 120)
+        waitFor(caption, timeout: 120)
+        let portrait = app.webViews.images.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        XCTAssertTrue(portrait.waitForExistence(timeout: 120), "the portrait, opened here; showing: \(onScreen())")
+        snap("own")
+        tap("a lit candle. Say thank you", timeout: 120)
+        waitFor("a lit candle, thanked", timeout: 60)
+        tap("\(offering). Accept it", timeout: 60)
+        waitFor("\(offering), accepted", timeout: 60)
+        tap("add a wish")
+        type("Your wish", wish)
+        tapExactly("add")
+        waitFor(wish, timeout: 60)
+        report("FLOW-OWN-SHRINE-SEEN yes")
+    }
+
+    /// Back on the designer's phone: the candle thanked, and the partner's wish FLOW_WISH, ticked off.
+    func testShrineSeesThanks() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        let wish = try XCTUnwrap(settings["FLOW_WISH"], "FLOW_WISH")
+        ready(showing: "light a candle")
+        waitFor("a lit candle, thanked", timeout: 120)
+        tapToggle("\(name)’s wish: \(wish)", timeout: 120)
+        waitForContaining("\(wish). Untick", timeout: 60)
+        report("FLOW-SHRINE-THANKS-SEEN yes")
     }
 
     /// In the chat: this person's own look, FLOW_THEME and FLOW_BUBBLE, picked in the look sheet
@@ -1006,40 +1038,6 @@ final class FlowUITests: XCTestCase {
         tapExactly("Close")
         Thread.sleep(forTimeInterval: 2)
         report("FLOW-LOOK-PICKED yes")
-    }
-
-    /// The shrine's song: FLOW_SONG (an Apple Music link) pasted in the music tab, looked up on the
-    /// phone (title, cover, preview); the shrine then offers to play it.
-    func testAddSongLink() throws {
-        let link = try XCTUnwrap(settings["FLOW_SONG"], "FLOW_SONG")
-        ready(showing: "OUR LITTLE SHRINE")
-        tap("add a song for the two of you")
-        let field = app.webViews.textFields.matching(NSPredicate(format: "label BEGINSWITH %@ OR placeholderValue BEGINSWITH %@", "paste a song link", "Apple Music, Spotify")).firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "the song link field; showing: \(onScreen())")
-        field.tap()
-        field.typeText(link)
-        tapExactly("add")
-        waitFor("You changed the song", timeout: 90)
-        let play = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play ")).firstMatch
-        XCTAssertTrue(play.waitForExistence(timeout: 60), "the song, ready to play; showing: \(onScreen())")
-        report("FLOW-SONG-ADDED \(play.label.replacingOccurrences(of: " ", with: "_"))")
-    }
-
-    /// On the other phone's shrine: the song plays its 30-second preview (the button says "Pause …").
-    func testPlaySong() throws {
-        ready(showing: "OUR LITTLE SHRINE")
-        let play = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play ")).firstMatch
-        XCTAssertTrue(play.waitForExistence(timeout: 120), "the song; showing: \(onScreen())")
-        reveal(play)
-        play.tap()
-        let pause = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pause ")).firstMatch
-        // "Pause …" only once the audio says it's playing (the preview: this phone has no Apple
-        // Music subscription; the words "Playing a preview" are inside the button, under its label).
-        XCTAssertTrue(pause.waitForExistence(timeout: 60), "the song playing; showing: \(onScreen())")
-        report("FLOW-SONG-PLAYING preview")
-        Thread.sleep(forTimeInterval: 4)
-        XCTAssertTrue(pause.exists, "still playing after a few seconds")
-        pause.tap()
     }
 
     // MARK: phase 5c: a check-in in each person's own day, distance once both say yes, the drawer

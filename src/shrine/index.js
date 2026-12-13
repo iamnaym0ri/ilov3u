@@ -12,4 +12,10 @@ export { default as WorldWelcome } from "./WorldWelcome.jsx";
 export { default as Decorate } from "./Decorate.jsx";
 export { default as InterestIcon, INTEREST_LABELS } from "./InterestIcon.jsx";
 export { IntroSplash, PinBoard, ProfileBio, ProfileLinks, ProfileLoves, TodayCard, ViewCount, useIntroSong } from "./PublicStatus.jsx";
-export { HeroFrame, Notices, Reactions, ShrineAnimation, ShrineBoard, ShrineMusic } from "./ShrineParts.jsx";
+// lists/69, 71, 72, 74, 75: the centre stage (each person's shrine, made by their partner) and its editor.
+export { Caption, EditButton, FrameSample, Portrait, PortraitFrame, ShrineName, WhoseSwitch, nameSize, placeLine } from "./stage/Stage.jsx";
+export { Ledge, ledgeRow, season } from "./stage/Ledge.jsx";
+export { AboutBoard, boardOrder } from "./stage/AboutBoard.jsx";
+export { SongCard as StageSong, providerOf } from "./stage/SongCard.jsx";
+export { EqBars } from "./stage/art.jsx";
+export { PIN_KINDS, TABS as EDITOR_TABS, DecoratePanel } from "./Decorate.jsx";

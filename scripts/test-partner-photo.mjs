@@ -20,6 +20,13 @@ test("the capability is on the app's App ID only", async () => {
   assert.doesNotMatch(await read("ios/App/NotificationService/NotificationService.swift"), /timeSensitive/);
 });
 
+test("the partner's own pushes are the ones with their picture (the jar and surprises keep the icon)", async () => {
+  const avatar = await read("ios/App/Shared/PartnerAvatar.swift");
+  const kinds = JSON.parse(avatar.match(/static let partnerKinds: Set<String> = (\[[^\]]*\])/)[1]);
+  assert.deepEqual(kinds.sort(), ["chat", "feeling_note", "letter", "meeting", "note", "opened", "shrine_notice", "signal"]);
+  assert.ok(!kinds.includes("jar"));
+});
+
 test("the extension and the app declare INSendMessageIntent", async () => {
   const nse = await read("ios/App/NotificationService/NotificationService-Info.plist");
   assert.match(nse, /<key>NSExtensionAttributes<\/key>\s*<dict>\s*<key>IntentsSupported<\/key>\s*<array>\s*<string>INSendMessageIntent<\/string>/);

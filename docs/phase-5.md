@@ -150,7 +150,7 @@ the hero by setting their own. A doodle kept from the studio is a `pin` with `ty
 
 ### What changed
 
-- **The shrine** (`src/shrine/ProfilePage.jsx`, `Decorate.jsx`, `ShrineParts.jsx`, `shrine.css`;
+- **The shrine** (`src/shrine/ProfilePage.jsx`, `Decorate.jsx`, `shrine.css`; the 5b parts file `ShrineParts.jsx` and its flow mode were removed in lists/101;
   `src/lib/shrine.js`, `shared/shrine.js`): names up top, the hero photo in one of 8 frames (a
   "swap it back" when the partner's is up), the song, the bio, "lately on the shrine" (each notice
   in words, with quick reactions), what's new in the rest of the app, and the pinboard (photos,

@@ -37,6 +37,11 @@ enum AppNotificationCategories {
 
     /// "♡ love it" on a chat message: a heart on it (NOTIFICATIONS.md section 2.4).
     static let loveIt = "LOVE_IT"
+    /// lists/101: a candle or an offering in this person's shrine. "light one back 🕯" lights one in
+    /// the partner's; "say thank you ♡" is the ledge's heart on it (a thank-you, an offering accepted).
+    static let lightBack = "SHRINE_LIGHT_BACK"
+    static let thank = "SHRINE_THANK"
+    /// The extension gives a candle's and an offering's notice their own categories (RustCore.ledgeCategories).
     /// Answering a signal with another one: SEND_<key>, answering the one that came.
     static let sendPrefix = "SEND_"
     /// The same signal straight back: BACK_<key>.
@@ -117,6 +122,11 @@ enum AppNotificationCategories {
                                           icon: UNNotificationActionIcon(systemImageName: "heart"))
         let sayLove = UNNotificationAction(identifier: Self.sendPrefix + "love", title: "i love you", options: [],
                                            icon: UNNotificationActionIcon(systemImageName: "heart.fill"))
+        // From the lock screen, like a signal's answer: no unlocking (no .foreground, no .authenticationRequired).
+        let lightBack = UNNotificationAction(identifier: Self.lightBack, title: "light one back 🕯", options: [],
+                                             icon: UNNotificationActionIcon(systemImageName: "flame"))
+        let thank = UNNotificationAction(identifier: Self.thank, title: "say thank you ♡", options: [],
+                                         icon: UNNotificationActionIcon(systemImageName: "heart"))
 
         // `showTitle`: with previews hidden the title (the name) still shows beside the kind's line;
         // it says nothing the app icon doesn't, since the partner is the only sender (section 2.2).
@@ -151,8 +161,11 @@ enum AppNotificationCategories {
 
         UNUserNotificationCenter.current().setNotificationCategories(Set(chats + signals + feelings + [
             category("FEELING", [], hidden: "a little update from your person ♡"),
-            // The shrine (section 1): its titles aren't the name, so only the line shows when hidden.
-            category("SHRINE", [], hidden: "did something in your shrine ✧"),
+            // The shrine (section 1, 2.2): the extension makes the name its title (the line's own title
+            // its subtitle), so with previews hidden the name shows beside the line.
+            category("SHRINE", [], hidden: "did something in your shrine ✧", showTitle: true),
+            category("SHRINE_CANDLE", [lightBack, thank], hidden: "did something in your shrine ✧", showTitle: true),
+            category("SHRINE_OFFERING", [thank, lightBack], hidden: "did something in your shrine ✧", showTitle: true),
             category("LETTER", [openLetter, openApp], hidden: "a letter for you ✉︎"),
             category("NOTE", [openHere, openApp], hidden: "a little note for you ✉︎"),
             category("JAR", [pull, openApp], hidden: "new notes in your jar ♡"),
@@ -293,6 +306,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             guard let itemId = info["itemId"] as? String else { return completionHandler() }
             runInBackground(completionHandler, failure: "your ♡ didn’t send. open the chat to try again?") {
                 try RustCore.react(itemId, reaction: "heart", host: try Self.coreHost())
+            }
+
+        case AppNotificationCategories.thank:
+            // "say thank you ♡": the ledge's heart on the candle or offering (`ref`, the extension's).
+            guard let ref = info["ref"] as? String else { return completionHandler() }
+            runInBackground(completionHandler, failure: "your thank-you didn’t send. open your shrine to try again?") {
+                try RustCore.react(ref, reaction: "heart", host: try Self.coreHost())
+            }
+
+        case AppNotificationCategories.lightBack:
+            // "light one back 🕯": a candle in the partner's shrine, as the ledge's own button lights it.
+            runInBackground(completionHandler, failure: "your candle didn’t light. open their shrine to try again?") {
+                try RustCore.lightCandle(host: try Self.coreHost())
             }
 
         case AppNotificationCategories.respond:

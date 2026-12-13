@@ -59,8 +59,12 @@ final class NotificationService: UNNotificationServiceExtension {
         let handled: CoreHost.PushHandled
         var badge: UInt32?
         var thumbnail: URL?
-        /// The partner's name, for their picture's notification (N1). It stays on the phone.
+        /// The partner's name, for a shrine line's title (NOTIFICATIONS.md 2.2) and their picture's
+        /// notification (N1). It stays on the phone.
         var partner: String?
+        /// lists/101: a candle's or an offering's notice, its category and the item it's about (the
+        /// buttons' `ref`: Notifications.swift).
+        var ledge: (category: String, ref: String)?
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil.
@@ -75,8 +79,14 @@ final class NotificationService: UNNotificationServiceExtension {
         var opened = Opened(handled: handled)
         guard let outcome = handled.outcome, outcome.opened else { return opened }
         opened.badge = try? host.core.badge(day: RustCore.today())
-        if PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
+        if outcome.category == "SHRINE" || PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
             opened.partner = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        // build 6: never on a locked notice (its buttons would give it away); present() keeps it neutral too.
+        if outcome.category == "SHRINE", outcome.kind == "shrine_notice", !outcome.locked, let itemId = outcome.itemId,
+           let notice = RustCore.shrineNotice(itemId, host: host),
+           let category = RustCore.ledgeCategory(noticeType: notice.type, opened: outcome.opened, locked: outcome.locked) {
+            opened.ledge = (category, notice.ref)
         }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
         if outcome.picture == "thumb", !outcome.locked, !ChatPreviews.hidden, let itemId = outcome.itemId {
@@ -97,6 +107,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "opened": return "/world/mail"
         // 2k: partner B's feeling note opens Us, where their tag is.
         case "feeling_note": return "/world/me"
+        // lists/72: a shrine notice is about this person's own shrine (the one made for them).
+        case "shrine_notice": return "/world?whose=mine"
         default: return "/world"
         }
     }
@@ -125,9 +137,15 @@ final class NotificationService: UNNotificationServiceExtension {
         if let title = outcome.title { content.title = title }
         // A reply: `replying to "…"` with the start of this person's own message (NOTIFICATIONS.md 2.1).
         if let subtitle = outcome.subtitle { content.subtitle = subtitle }
+        // The shrine (NOTIFICATIONS.md 2.2): the title is the partner's name and the line's own title
+        // its subtitle, so with previews hidden it reads "{name} · did something in your shrine ✧".
+        if outcome.category == "SHRINE", let name = opened.partner, !name.isEmpty, let line = outcome.title {
+            content.title = name
+            content.subtitle = line
+        }
         content.body = outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
-        if let category = outcome.category { content.categoryIdentifier = category }
+        if let category = opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
         if let thread = outcome.thread { content.threadIdentifier = thread }
         // What the app's handlers read (Notifications.swift): which item, which kind, which signal.
         var info = content.userInfo
@@ -136,6 +154,7 @@ final class NotificationService: UNNotificationServiceExtension {
         if outcome.kind == "signal", let category = outcome.category {
             info["tap"] = category == "TAP" ? "thinking" : category.replacingOccurrences(of: "TAP_", with: "").lowercased()
         }
+        if let ref = opened.ledge?.ref { info["ref"] = ref }
         info["core"] = true
         info["navigate"] = navigate(kind: outcome.kind, itemId: outcome.itemId)
         content.userInfo = info

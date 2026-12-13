@@ -1,64 +1,71 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import { useNames } from "../lib/account.js";
 import { flushShrineNotices, useShrine, useShrineActions } from "../lib/shrine.js";
-import { canShareImage, shareAsImage } from "../lib/shareImage.js";
-import { Star } from "../shared/WorldPrimitives.jsx";
-import { Bow, MotionToggle } from "../shared/play/PlayfulWorld.jsx";
 import GlanceCard from "../world/home/GlanceCard.jsx";
-import { ProfileBio } from "./PublicStatus.jsx";
-import { HeroFrame, Notices, ShrineAnimation, ShrineBoard, ShrineMusic } from "./ShrineParts.jsx";
 import Decorate from "./Decorate.jsx";
+import { Caption, EditButton, Portrait, ShrineName, WhoseSwitch } from "./stage/Stage.jsx";
+import { Ledge } from "./stage/Ledge.jsx";
+import { AboutBoard } from "./stage/AboutBoard.jsx";
+import { SongCard } from "./stage/SongCard.jsx";
 import "../world/home/home.css";
 import "./ProfilePage.css";
 import "./shrine.css";
+import "./stage/stage.css";
 
-// The shrine (phase 5b): the app's home page, the same on both phones, decorated by the two of
-// them for each other. Top to bottom: their names, the hero photo in its frame, their song, the
-// bio, what changed lately (with reactions), what's new in the rest of the app, and the pinboard.
-// The look (background, font, colour, animation) is whoever set it last. Every part is a sealed
-// item in the space (src/lib/shrine.js); each change sends the other a notice.
+// The shrine (lists/69, 71, 72, 74, 75; refs v7 shrine-portrait.png): the app's home page. Each person
+// has a shrine made for them by their partner; the tab opens on your partner's (the one you design),
+// and "you" shows the one they made for you, a gift you visit. Top to bottom: whose it is, the
+// person's name, the portrait in its frame, the caption, the candle and offering ledge, the pinboard
+// about them, their song. No numbers (they live in Us). Every part is a sealed item in the space
+// (src/lib/shrine.js); edits reach the partner as one notice per session, gestures at once.
 //
-// The source app's public page (partner A's profile for visitors on `/`, with a view counter) was
-// this file. Its parts stay in this folder; a public copy waits for phase 11, so nothing here
-// reaches a public route, and the page reads only the space's own items through the core.
+// The opening (lists/72 #4): the light fades up, the frame settles into its tilt, the name writes
+// itself in and the candles flicker on, all inside 1.2 s; with Reduce Motion it's simply there.
 
-const SEEN = "ilov3u:shrine-seen";
-const seenAt = () => Number(localStorage.getItem(SEEN)) || 0;
+const OPENING_MS = 1_200;
 
 export default function ProfilePage() {
   const names = useNames();
   const query = useShrine();
-  const { shrine, counts, available } = query;
+  const { available } = query;
   const actions = useShrineActions();
+  const [params, setParams] = useSearchParams();
+  // A shrine notice opens your own ("{name} changed your shrine" opens the "you" view).
+  const whose = params.get("whose") === "mine" ? "mine" : "theirs";
+  const setWhose = (next) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current);
+        if (next === "mine") copy.set("whose", "mine");
+        else copy.delete("whose");
+        // The other shrine opens at its top.
+        copy.delete("at");
+        return copy;
+      },
+      { replace: true },
+    );
+  // `?at=ledge|board|song`: opened at that part (NOTIFICATIONS.md 1: "a tap opens the shrine at the
+  // thing that changed"), once the shrine has its items.
+  const at = params.get("at");
   const [tab, setTab] = useState(null);
-  const [shareNote, setShareNote] = useState(null);
-  const card = useRef(null);
-  const me = names.myName ?? "you";
-  const both = `${me} & ${names.partner}`;
-  // Their new notices are "new" in what's new until this page has been open a moment.
-  const [since] = useState(seenAt);
+  const [opening, setOpening] = useState(true);
   useEffect(() => {
-    document.title = "our shrine ♡";
+    document.title = "the shrine ♡";
+    const timer = setTimeout(() => setOpening(false), OPENING_MS);
     // Leaving the shrine ends the decorating session: the partner hears of it now.
     return () => {
+      clearTimeout(timer);
       flushShrineNotices();
     };
   }, []);
-  useEffect(() => {
-    if (!shrine.notices.length) return undefined;
-    const timer = setTimeout(() => localStorage.setItem(SEEN, String(Date.now())), 2_500);
-    return () => clearTimeout(timer);
-  }, [shrine.notices.length]);
-  const fresh = shrine.notices.filter((notice) => !notice.mine && notice.at > since);
 
-  const share = async () => {
-    setShareNote(null);
-    try {
-      await shareAsImage(card.current, { title: `${both} ♡` });
-    } catch {
-      setShareNote("That picture didn’t share. Try again?");
-    }
-  };
+  // After the frame's own scroll for a new link (AppFrame: to the top), so each link lands where it says.
+  const { key } = useLocation();
+  useEffect(() => {
+    if (!at || query.isPending) return;
+    document.getElementById(`shrine-${at}`)?.scrollIntoView({ block: "start" });
+  }, [at, query.isPending, key]);
 
   if (!available) {
     return (
@@ -74,81 +81,48 @@ export default function ProfilePage() {
     );
   }
 
+  const partner = names.partner ?? "your person";
+  const me = names.myName ?? "you";
+  const own = whose === "mine";
+  const view = own ? query.mine : query.theirs;
+  // The name in the frame: the designer's nickname for them, else their own.
+  const name = view.look.name ?? (own ? me : partner);
+  const by = own ? partner : me;
+  const designer = !own;
+  const edit = (to) => () => setTab(to);
+  const empty = !view.hero && !view.bio && !view.pins.length && !view.songs.length && !view.ledge.candles.length && !view.ledge.offerings.length;
+
   return (
     // data-opening-wait: the app's opening animation stays up until the shrine has its items (capped).
     <div
-      className="app-section app-section--home home shrine"
+      className="app-section app-section--home home shrine shrine--stage"
       data-opening-wait={query.isPending || undefined}
-      data-bg={shrine.look.background}
-      data-font={shrine.look.font}
-      data-colour={shrine.look.colour}
+      data-opening={opening || undefined}
+      data-whose={whose}
+      data-bg={view.look.background}
+      data-font={view.look.font}
+      data-colour={view.look.colour}
+      data-empty={empty || undefined}
     >
-      <ShrineAnimation animation={shrine.look.animation} />
-      <div className="app-section__body home__body">
-        <div className="shrine__card" ref={card}>
-          <header className="shrine__names" data-companion-ok>
-            <span className="micro-label">OUR LITTLE SHRINE ✧</span>
-            <h1>
-              <span>{me}</span>
-              <span className="shrine__amp" aria-hidden="true">
-                ♡
-              </span>
-              <span className="sr-only"> and </span>
-              <span>{names.partner}</span>
-            </h1>
-          </header>
-          <div className="shrine__hero">
-            <Bow className="shrine__bow" />
-            <HeroFrame hero={shrine.hero} names={both} onSwap={() => setTab("hero")} />
-            <Star className="shrine__star" />
-          </div>
-          <ShrineMusic songs={shrine.songs} onAdd={() => setTab("song")} />
-          {shrine.bio?.lines?.length ? (
-            // Read as its words, then what a tap does.
-            <button type="button" className="shrine__bio" onClick={() => setTab("bio")}>
-              <ProfileBio lines={shrine.bio.lines} inline />
-              <span className="sr-only"> · change the bio</span>
-            </button>
-          ) : (
-            <button type="button" className="shrine__bio shrine__bio--empty" onClick={() => setTab("bio")}>
-              write a few lines about the two of you ♡
-            </button>
-          )}
+      <div className="app-section__body home__body shrine-stage">
+        <div className="shrine-top" id="shrine-top">
+          <WhoseSwitch whose={whose} partner={partner} onChange={setWhose} />
+          {designer && <EditButton name={partner} onClick={edit("photo")} />}
         </div>
-        <div className="shrine__tools">
-          <button type="button" className="button-plum" onClick={() => setTab("hero")}>
-            decorate ♡
-          </button>
-          {canShareImage() && (
-            <button type="button" className="quiet-button" onClick={share} aria-label="Share the shrine as a picture">
-              share a picture
-            </button>
-          )}
-          <MotionToggle />
-        </div>
-        {shareNote && (
-          <p className="shrine__note" role="alert">
-            {shareNote}
-          </p>
-        )}
-        <Notices notices={shrine.notices} partnerName={names.partner} onReact={actions.react} />
-        <GlanceCard shrine={fresh} />
-        <ShrineBoard
-          pins={shrine.pins}
-          partnerName={names.partner}
-          onReact={actions.react}
-          onComment={actions.comment}
-          onUncomment={actions.uncomment}
-          onRemove={actions.removePin}
-          onAdd={() => setTab("pins")}
-        />
+        <ShrineName name={name} by={empty ? null : by} />
+        <Portrait hero={view.hero} name={name} canEdit={designer} onEdit={edit("photo")} />
+        <Caption bio={view.bio} name={name} canEdit={designer} onEdit={edit("caption")} />
+        {own && empty && <p className="shrine-waiting">{`${partner} hasn’t decorated your shrine yet. it’s coming ♡`}</p>}
+        <Ledge ledge={view.ledge} own={own} name={name} partner={partner} actions={actions} />
+        <AboutBoard pins={view.pins} wishes={view.wishes} name={name} designer={designer} own={own} actions={actions} onAdd={edit("pins")} />
+        <SongCard songs={view.songs} name={name} designer={designer} onAdd={edit("song")} />
         {query.isError && (
           <button type="button" className="quiet-button profile-retry" onClick={() => query.refetch()}>
             The shrine couldn’t open · try again
           </button>
         )}
       </div>
-      {tab && <Decorate tab={tab} setTab={setTab} shrine={shrine} counts={counts} actions={actions} onClose={() => setTab(null)} />}
+      {tab && designer && <Decorate tab={tab} setTab={setTab} shrine={query.theirs} name={partner} counts={query.counts} actions={actions} onClose={() => setTab(null)} />}
     </div>
   );
 }

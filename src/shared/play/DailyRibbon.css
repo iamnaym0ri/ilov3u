@@ -3,7 +3,7 @@
 .daily-ribbon__group { display: flex; flex-shrink: 0; min-width: 100vw; align-items: center; justify-content: space-around; gap: 28px; padding-inline: 18px; white-space: nowrap; }
 .daily-ribbon__home, .daily-ribbon__bit { display: inline-flex; align-items: center; gap: 10px; }
 .daily-ribbon__home { font-weight: 700; letter-spacing: .02em; }
-.daily-ribbon__bow { display: inline-block; font-size: 19px; animation: ribbon-bow-bop 2.4s ease-in-out infinite; }
+.daily-ribbon__bow { display: inline-block; width: 20px; height: 15px; vertical-align: -2px; overflow: visible; fill: color-mix(in srgb, currentColor 24%, transparent); stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; animation: ribbon-bow-bop 2.4s ease-in-out infinite; }
 .daily-ribbon__glint { color: var(--primary-ink); font-size: 21px; padding-left: 14px; animation: charm-glint 3s ease-in-out infinite; }
 .daily-ribbon__face { display: inline-block; color: var(--text); font-size: 18px; animation: ribbon-face-groove 2.1s ease-in-out infinite; }
 .daily-ribbon:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

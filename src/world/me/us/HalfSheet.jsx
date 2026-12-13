@@ -9,6 +9,7 @@ import { haptic } from "../../../lib/native.js";
 import { birthdayOf } from "../../../../shared/birthday.js";
 import { LIMITS_ON } from "../../../../shared/limits.js";
 import { US_FEELINGS } from "../../../../shared/feelings.js";
+import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../shared/plainLetters.js";
 import { FeelingMark, feelVars } from "./Feeling.jsx";
 import BatteryPicker from "./BatteryPicker.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
@@ -86,6 +87,8 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
   const [fields, setFields] = useState(start);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  // lists/71: the name is a design field: fancy letters come out (the hint says where styles live).
+  const [fancy, setFancy] = useState(false);
   const [offline, setOffline] = useState(false);
   const file = useRef(null);
   const them = partnerName || "your person";
@@ -204,8 +207,18 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
 
         <Switch checked={fields.notify} onChange={(notify) => set({ notify })} label={`tell ${them} when it changes`} hint={`a gentle note, worded on ${them}’s phone`} />
 
-        <EditField label="your name" hint={`${them} sees it exactly as you type it · ${fields.name.length}/${NAME_MAX}`}>
-          <input type="text" value={fields.name} maxLength={NAME_MAX} autoComplete="nickname" onChange={(event) => set({ name: event.target.value })} />
+        <EditField label="your name" hint={fancy ? FANCY_HINT : `${them} sees it exactly as you type it · ${fields.name.length}/${NAME_MAX}`}>
+          <input
+            type="text"
+            value={fields.name}
+            maxLength={NAME_MAX}
+            autoComplete="nickname"
+            onChange={(event) => {
+              const raw = event.target.value;
+              if (hadFancyLetters(raw)) setFancy(true);
+              set({ name: hadFancyLetters(raw) ? plainLetters(raw) : raw });
+            }}
+          />
         </EditField>
 
         <div className="edit-field">

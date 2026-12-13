@@ -24,6 +24,11 @@
 //                  with its parent.
 // The names come from each person's `profile` item (phase 4c).
 
+import { plainLetters } from "./plainLetters.js";
+
+/** The heart reaction (shared/reactions.js HEART): a thank-you on a candle, an accepted offering. */
+export const HEART_REACTION = "heart";
+
 export const HERO = "shrine_hero";
 export const SHRINE_LOOK = "shrine_look";
 export const BIO = "shrine_bio";
@@ -48,23 +53,81 @@ export const BIO_LINES_MAX = 6;
 export const BIO_LINE_MAX = 120;
 export const COMMENT_MAX = 300;
 
-/** The frames we drew for the hero photo; the first three are free. */
-export const FRAMES = Object.freeze([
-  { key: "paper", label: "paper mat", free: true },
-  { key: "polaroid", label: "instant photo", free: true },
-  { key: "lace", label: "lace doily", free: true },
-  { key: "scallop", label: "scalloped edge" },
-  { key: "heart", label: "heart locket" },
-  { key: "film", label: "film strip" },
-  { key: "ribbon", label: "ribbon bow" },
-  { key: "gilded", label: "gilded oval" },
+/**
+ * lists/72: the pinboard is about the person in the frame. Each of these is a `pin` (type "note",
+ * sealed like every pin) with `about` and its `items` (a list of short lines); a polaroid is a photo
+ * pin. The core words each one's notice by the same key (NOTIFICATIONS.md 1.2), polaroids too.
+ *   reasons     "reasons i love you": one at a time on a paper strip, tap for the next
+ *   favourites  flower, snack, colour, place, comfort film, song… a butter note
+ *   amazing     "what they're amazing at": sticker badges the designer writes
+ *   says        "things they say": a quote card in their words
+ *   cheer       "how to cheer them up": a paper list the designer can tick
+ *   wishlist    "their little wishlist": the designer's list; the person in the frame adds wishes
+ *               of their own (a `wish` pin of theirs), which the designer ticks with a ✓ reaction
+ */
+export const PIN_ABOUT = Object.freeze(["reasons", "favourites", "amazing", "says", "cheer", "wishlist"]);
+export const ABOUT_LABELS = Object.freeze({ reasons: "reasons i love you", favourites: "favourites", amazing: "amazing at", says: "things they say", cheer: "how to cheer them up", wishlist: "little wishlist", photo: "polaroid" });
+/** A wish the person in the frame adds to their own board's wishlist. */
+export const WISH = "wish";
+export const ABOUT_ITEMS_MAX = 24;
+export const ABOUT_ITEM_MAX = 120;
+/** A wish, ticked by the designer: a reaction of theirs on it. */
+export const TICK = "✓";
+
+/**
+ * lists/72 additions: the candle and offering ledge under the caption. Each is a `pin` of the
+ * designer's with `ledge` ("candle" or "offering"), never on the board and never a push of its own:
+ * its notice goes at once (NOTIFICATIONS.md section 1, gestures). A candle is lit for 24 hours from
+ * when it was lit; the person in the frame says thank you (a candle) or accepts (an offering) with a
+ * heart, a reaction of theirs on it.
+ */
+export const CANDLE_HOURS = 24;
+export const CANDLES = Object.freeze([
+  { key: "cream", label: "a cream candle", free: true },
+  { key: "lavender", label: "lavender", scent: "lavender" },
+  { key: "rose", label: "rose", scent: "rose" },
+]);
+export const OFFERINGS = Object.freeze([
+  { key: "flower", label: "a flower", free: true },
+  { key: "note", label: "a folded note", free: true },
+  { key: "tea", label: "a cup of tea" },
+  { key: "cake", label: "a slice of cake" },
+  { key: "star", label: "a little star" },
+  { key: "mochi", label: "a sweet" },
+  { key: "snowflake", label: "a snowflake", season: "winter" },
+  { key: "pumpkin", label: "a tiny pumpkin", season: "autumn" },
 ]);
 
-/** Backgrounds; the first three are free. */
+/**
+ * The portrait's frames (lists/71 section 3): the plain one is the default (a paper mat, a stitched
+ * line, a tiny satin bow), and crochet and ribbon are free too, all three still; plus has the
+ * elaborate animated ones (transform and opacity only, still with Reduce Motion). Every frame rests
+ * at the same -2° tilt (lists/75). `animated` marks the ones that move.
+ */
+export const FRAMES = Object.freeze([
+  { key: "plain", label: "plain", free: true },
+  { key: "crochet", label: "crochet", free: true },
+  { key: "ribbon", label: "ribbon", free: true },
+  { key: "fairy-lights", label: "fairy lights", animated: true },
+  { key: "petals", label: "drifting petals", animated: true },
+  { key: "candle-lace", label: "candle-glow lace", animated: true },
+  { key: "hearts", label: "floating hearts", animated: true },
+  { key: "gold-foil", label: "gold foil", animated: true },
+  { key: "vine", label: "blooming vine", animated: true },
+  { key: "starry", label: "starry night", animated: true },
+  { key: "flutter", label: "fluttering ribbon", animated: true },
+]);
+/** 5b's frames, each read as the nearest new one (an older phone's hero keeps a frame). */
+export const OLD_FRAMES = Object.freeze({ paper: "plain", polaroid: "plain", lace: "crochet", scallop: "plain", heart: "hearts", film: "plain", gilded: "gold-foil" });
+/** The portrait's resting tilt, every frame (lists/75: -1.5° barely read, -2.5° looked careless). */
+export const FRAME_TILT = -2;
+const frameKey = (key) => (FRAMES.some((f) => f.key === key) ? key : OLD_FRAMES[key] ?? "plain");
+
+/** Backdrops behind the shrine (lists/72: free 2, plus more). */
 export const BACKGROUNDS = Object.freeze([
-  { key: "lilac", label: "lilac", free: true },
+  { key: "lilac", label: "blush", free: true },
   { key: "cream", label: "cream paper", free: true },
-  { key: "dots", label: "sky dots", free: true },
+  { key: "dots", label: "sky dots" },
   { key: "gingham", label: "gingham" },
   { key: "stars", label: "starry night" },
   { key: "petals", label: "petals" },
@@ -72,13 +135,20 @@ export const BACKGROUNDS = Object.freeze([
   { key: "sunset", label: "sunset" },
 ]);
 
-/** Fonts for the names and the bio; the first is free. Each ships with the app (styles/fonts.css). */
+/**
+ * The name's fonts (lists/71 section 2): a readable script by default and two more free; plus has the
+ * long list (fonts.js FONT_LIBRARY, lazy-loaded). Each key here ships with the app.
+ */
 export const FONTS = Object.freeze([
-  { key: "default", label: "classic", free: true },
-  { key: "handwritten", label: "handwritten" },
+  { key: "script", label: "script", free: true },
+  { key: "handwritten", label: "handwritten", free: true },
+  { key: "rounded", label: "rounded", free: true },
+  { key: "flourish", label: "flourish" },
   { key: "pixel", label: "pixel" },
   { key: "blackletter", label: "blackletter" },
 ]);
+/** 5b's name fonts, read as the new ones ("default" was the plain sans: now the script). */
+const OLD_FONTS = Object.freeze({ default: "script" });
 
 /** Accent colours; the first is free. */
 export const COLOURS = Object.freeze([
@@ -98,7 +168,7 @@ export const ANIMATIONS = Object.freeze([
   { key: "bubbles", label: "bubbles" },
 ]);
 
-export const SHRINE_DEFAULTS = Object.freeze({ frame: "paper", background: "lilac", font: "default", colour: "plum", animation: "none" });
+export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "script", colour: "plum", animation: "none" });
 
 const known = (list, key, fallback) => (list.some((item) => item.key === key) ? key : fallback);
 const bodyOf = (item) => (item?.body && typeof item.body === "object" ? item.body : {});
@@ -124,8 +194,24 @@ export function cleanPin(body = {}) {
     prompt: typeof body.prompt === "string" ? body.prompt.slice(0, 300) : null,
     width: Number.isFinite(body.width) ? body.width : null,
     height: Number.isFinite(body.height) ? body.height : null,
+    about: PIN_ABOUT.includes(body.about) || body.about === WISH ? body.about : null,
+    items: Array.isArray(body.items)
+      ? body.items.filter((line) => typeof line === "string" && line.trim()).slice(0, ABOUT_ITEMS_MAX).map((line) => line.trim().slice(0, ABOUT_ITEM_MAX))
+      : [],
+    done: Array.isArray(body.done) ? [...new Set(body.done.filter((i) => Number.isInteger(i) && i >= 0 && i < ABOUT_ITEMS_MAX))].sort((a, b) => a - b) : [],
+    ledge: body.ledge === "candle" || body.ledge === "offering" ? body.ledge : null,
+    offering: OFFERINGS.some((o) => o.key === body.offering) ? body.offering : body.ledge === "offering" ? "flower" : null,
+    candle: CANDLES.some((c) => c.key === body.candle) ? body.candle : body.ledge === "candle" ? "cream" : null,
   };
 }
+
+/** When an item was made, in ms: the writer's clock (`setAt`), else when the space took it. */
+const madeAt = (item) => Number(bodyOf(item).setAt) || (item.createdAt ?? 0) * 1000;
+const startOfDay = (ms) => {
+  const day = new Date(ms);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+};
 
 /**
  * The shrine from the space's items (the core's, `{ id, kind, body, mine, state, createdAt,
@@ -140,8 +226,14 @@ export function cleanPin(body = {}) {
  *   notices   [{ id, part, action, ref, mine, at, reactions }]  newest first
  *   reactionsOf(id), commentsOf(id)
  */
-export function foldShrine(items = []) {
-  const open = items.filter(alive);
+export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) {
+  const everyone = items.filter(alive);
+  // lists/72: each person has a shrine made for them by their partner. "theirs" is the partner's
+  // (the one this phone designs: this person's own items); "mine" is this person's (a gift: the
+  // partner's items). Without `whose`, both together (5b, and the doodle gallery).
+  const designer = (item) => (whose === "theirs" ? item.mine : whose === "mine" ? !item.mine : true);
+  const subject = (item) => (whose === "theirs" ? !item.mine : whose === "mine" ? item.mine : true);
+  const open = everyone.filter((item) => item.kind === REACTION || item.kind === COMMENT || designer(item) || (item.kind === PIN && bodyOf(item).about === WISH && subject(item)));
   const children = new Map();
   for (const item of open) {
     if (item.kind !== REACTION && item.kind !== COMMENT) continue;
@@ -162,14 +254,16 @@ export function foldShrine(items = []) {
   const heroBody = bodyOf(heroItem);
   const hero =
     heroItem && !heroBody.cleared && typeof heroBody.photo === "string"
-      ? { id: heroItem.id, photo: heroBody.photo, frame: known(FRAMES, heroBody.frame, SHRINE_DEFAULTS.frame), focus: ["top", "center", "bottom"].includes(heroBody.focus) ? heroBody.focus : "center", mine: heroItem.mine }
+      ? { id: heroItem.id, photo: heroBody.photo, frame: frameKey(heroBody.frame), focus: ["top", "center", "bottom"].includes(heroBody.focus) ? heroBody.focus : "center", mine: heroItem.mine }
       : null;
 
   const lookItem = newest(open, SHRINE_LOOK);
   const lookBody = bodyOf(lookItem);
   const look = {
     background: known(BACKGROUNDS, lookBody.background, SHRINE_DEFAULTS.background),
-    font: known(FONTS, lookBody.font, SHRINE_DEFAULTS.font),
+    font: known(FONTS, OLD_FONTS[lookBody.font] ?? lookBody.font, SHRINE_DEFAULTS.font),
+    // The name as the designer wrote it (a nickname), plain letters only; else the person's own.
+    name: typeof lookBody.name === "string" && plainLetters(lookBody.name).trim() ? plainLetters(lookBody.name).trim().slice(0, 40) : null,
     colour: known(COLOURS, lookBody.colour, SHRINE_DEFAULTS.colour),
     animation: known(ANIMATIONS, lookBody.animation, SHRINE_DEFAULTS.animation),
     by: lookItem ? (lookItem.mine ? "me" : "partner") : null,
@@ -177,13 +271,34 @@ export function foldShrine(items = []) {
 
   const bioItem = newest(open, BIO);
   const lines = Array.isArray(bodyOf(bioItem).lines) ? bodyOf(bioItem).lines.filter((l) => typeof l === "string" && l.trim()).slice(0, BIO_LINES_MAX).map((l) => l.slice(0, BIO_LINE_MAX)) : [];
-  const bio = bioItem ? { id: bioItem.id, lines, mine: bioItem.mine } : null;
+  const bioBody = bodyOf(bioItem);
+  const place = typeof bioBody.place === "string" && bioBody.place.trim() ? plainLetters(bioBody.place).trim().slice(0, 60) : null;
+  const date = typeof bioBody.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(bioBody.date) ? bioBody.date : null;
+  const bio = bioItem ? { id: bioItem.id, lines, place, date, mine: bioItem.mine } : null;
 
   const allPins = open
     .filter((item) => item.kind === PIN)
     .map((item) => ({ id: item.id, mine: item.mine, at: item.createdAt, place: item.place ?? 0, ...cleanPin(bodyOf(item)), reactions: reactionsOf(item.id), comments: commentsOf(item.id) }));
-  const pins = allPins.filter((pin) => pin.board).sort((a, b) => a.place - b.place);
+  const pins = allPins.filter((pin) => pin.board && !pin.ledge && pin.about !== WISH).sort((a, b) => a.place - b.place);
   const gallery = allPins.filter((pin) => pin.type === "drawing").sort((a, b) => b.place - a.place);
+  // The wishes the person in the frame added (oldest first), each ticked or not by the designer.
+  const wishes = allPins
+    .filter((pin) => pin.about === WISH && pin.text)
+    .sort((a, b) => a.place - b.place)
+    .map((pin) => ({ id: pin.id, text: pin.text, mine: pin.mine, ticked: pin.reactions.some((r) => r.reaction === TICK && r.mine !== pin.mine) }));
+  // The ledge: candles lit for 24 hours, offerings until taken down; newest last (left to right).
+  const ledgeItems = allPins.filter((pin) => pin.ledge).map((pin) => ({ ...pin, at: madeAt(everyone.find((item) => item.id === pin.id)) }));
+  const thanked = (pin) => pin.reactions.some((r) => r.reaction === HEART_REACTION && r.mine !== pin.mine);
+  const candles = ledgeItems
+    .filter((pin) => pin.ledge === "candle")
+    .sort((a, b) => a.at - b.at)
+    .map((pin) => ({ id: pin.id, candle: pin.candle, at: pin.at, mine: pin.mine, lit: now - pin.at < CANDLE_HOURS * 3_600_000 && pin.at <= now + 60_000, thanked: thanked(pin) }));
+  const offerings = ledgeItems
+    .filter((pin) => pin.ledge === "offering")
+    .sort((a, b) => a.at - b.at)
+    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin) }));
+  const today = startOfDay(now);
+  const ledge = { candles, offerings, lit: candles.filter((c) => c.lit).length, litToday: candles.filter((c) => c.at >= today).length };
 
   const songs = open
     .filter((item) => item.kind === SONG && typeof bodyOf(item).url === "string")
@@ -201,7 +316,7 @@ export function foldShrine(items = []) {
       return { id: item.id, part: b.part ?? "shrine", action: b.action ?? "changed", ref: b.ref ?? null, mine: item.mine, at: Number(b.setAt) || (item.createdAt ?? 0) * 1000, reactions: reactionsOf(item.id) };
     });
 
-  return { hero, look, bio, pins, gallery, songs, notices, reactionsOf, commentsOf };
+  return { whose, hero, look, bio, pins, wishes, ledge, gallery, songs, notices, reactionsOf, commentsOf };
 }
 
 /** What a notice says, from the side of the one reading it ("you" wrote it, or the partner did). */

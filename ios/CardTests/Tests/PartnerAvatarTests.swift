@@ -38,14 +38,14 @@ final class PartnerAvatarTests: XCTestCase {
     // MARK: which pushes
 
     func testOnlyThePartnersOpenedPushesGetThePicture() {
-        for kind in ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice"] {
+        for kind in ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice", "opened", "meeting"] {
             XCTAssertTrue(PartnerAvatar.shows(kind: kind, opened: true, locked: false, hiddenChat: false), kind)
             XCTAssertFalse(PartnerAvatar.shows(kind: kind, opened: true, locked: true, hiddenChat: false), "\(kind) locked")
             XCTAssertFalse(PartnerAvatar.shows(kind: kind, opened: false, locked: false, hiddenChat: false), "\(kind) not opened")
         }
         XCTAssertFalse(PartnerAvatar.shows(kind: "chat", opened: true, locked: false, hiddenChat: true), "hidden chat previews")
-        // The app's own: the jar, a letter's opened mark, the next meeting, anything unknown or missing.
-        for kind in ["jar", "opened", "meeting", "profile", "something"] {
+        // The app's own: the jar, anything unknown or missing.
+        for kind in ["jar", "profile", "something"] {
             XCTAssertFalse(PartnerAvatar.shows(kind: kind, opened: true, locked: false, hiddenChat: false), kind)
         }
         XCTAssertFalse(PartnerAvatar.shows(kind: nil, opened: true, locked: false, hiddenChat: false))
@@ -224,5 +224,22 @@ final class PartnerAvatarTests: XCTestCase {
         // because shows() says no, so "something new ♡" keeps the app icon.
         XCTAssertFalse(PartnerAvatar.shows(kind: "chat", opened: false, locked: false, hiddenChat: false))
         XCTAssertFalse(PartnerAvatar.shows(kind: "note", opened: true, locked: true, hiddenChat: false))
+    }
+
+    // MARK: build 6: a candle's and an offering's buttons
+
+    func testLedgeButtonsOnlyOnAnOpenedUnlockedNotice() {
+        // Opened and shown in words: the buttons ("light one back", "say thank you").
+        XCTAssertEqual(RustCore.ledgeCategory(noticeType: "candle", opened: true, locked: false), "SHRINE_CANDLE")
+        XCTAssertEqual(RustCore.ledgeCategory(noticeType: "offering", opened: true, locked: false), "SHRINE_OFFERING")
+        // Locked notifications on: no buttons, since they would give away a candle or an offering.
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: "candle", opened: true, locked: true))
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: "offering", opened: true, locked: true))
+        // A push that couldn't be opened stays "something new ♡", with no buttons either.
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: "candle", opened: false, locked: false))
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: "offering", opened: false, locked: true))
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: nil, opened: true, locked: false))
+        // Any other shrine notice keeps the plain SHRINE category (no buttons).
+        XCTAssertNil(RustCore.ledgeCategory(noticeType: "about", opened: true, locked: false))
     }
 }

@@ -635,8 +635,9 @@ the new phone goes through the vault instead.
   picture and no words. With the chat lock's hidden previews on, a chat message keeps the neutral
   words.
 - **The partner's picture** (#304, Communication Notifications, the app's App ID only). A push from
-  the partner (chat, feeling notes, comforts and signals, notes, letters, shrine notices) shows their
-  picture large, with the small app badge. The app's own pushes keep the app icon.
+  the partner (chat, feeling notes, comforts and signals, notes, letters, shrine notices, a letter
+  they opened, the next time they set to meet) shows their picture large, with the small app badge.
+  The app's own pushes (the jar, little surprises) keep the app icon.
   - **The picture comes from this phone.** The app keeps a small decrypted copy (180 px, made from
     the picture in the partner's sealed profile item) in the App Group, readable after first unlock
     and excluded from backup. The server and Apple's push never carry it, or a link to it. No picture

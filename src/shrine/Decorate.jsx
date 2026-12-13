@@ -1,23 +1,29 @@
-// Decorating the shrine for each other (phase 5b): the hero photo and its frame, pins, songs, the look
-// (background, font, colour, animation) and the bio. Each change is a sealed item and posts a notice
-// to the partner (lib/shrine.js). The free plan's limits show as counts here (shared/limits.js
-// `countShrine`): nothing is stopped while everything is free.
+// Making your partner's shrine (lists/69, 71, 72, 74, 75): the editor behind the pencil, the designer's
+// only. Six tabs, in the shrine's own order: the photo and its frame, the name and its style, the
+// caption, the pins about them, their song, the backdrop. Each change is a sealed item (lib/shrine.js);
+// the partner hears of the session's changes once it ends.
+//
+// The free plan shows as a gold sparkle on what comes with plus and as counts ("3 of 8 free pins"),
+// through shared/limits.js; while LIMITS_ON is false nothing stops. The design fields (the name, the
+// caption, a pin's words) take plain letters only, with the hint saying where fancy letters live.
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Modal } from "../shared/WorldPrimitives.jsx";
+import { EditSheet } from "../shared/edit/EditPencil.jsx";
 import SongArtwork from "../shared/music/SongArtwork.jsx";
 import { shrinkImage } from "../lib/uploads.js";
-import { coreAvailable, defaultCore } from "../lib/core.js";
 import { askForMusic, musicStatus, searchCatalog, songFromCatalog, songFromLink } from "../lib/music.js";
-import { ANIMATIONS, BACKGROUNDS, COLOURS, FONTS, FRAMES, PIN_COLOURS, PIN_STYLES } from "../../shared/shrine.js";
-import { LIMITS_ON, SHRINE_LIMITS } from "../../shared/limits.js";
+import { ABOUT_ITEMS_MAX, BACKGROUNDS, BIO_LINES_MAX, COLOURS, FONTS, FRAMES } from "../../shared/shrine.js";
+import { LIMITS_ON, SHRINE_LIMITS, shrineAllows } from "../../shared/limits.js";
+import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../shared/plainLetters.js";
+import { FrameSample } from "./stage/Stage.jsx";
+import { PlusSparkle } from "./stage/art.jsx";
 
 export const TABS = [
-  ["hero", "photo"],
+  ["photo", "photo"],
+  ["name", "name"],
+  ["caption", "caption"],
   ["pins", "pins"],
-  ["song", "music"],
-  ["look", "look"],
-  ["bio", "bio"],
+  ["song", "song"],
+  ["backdrop", "backdrop"],
 ];
 
 const sizeOf = async (file) => {
@@ -34,9 +40,36 @@ const cleanPhoto = async (file) => {
   return { file: clean, size: await sizeOf(clean) };
 };
 
-function Choices({ label, list, value, onPick, name }) {
+/**
+ * A design field's text (lists/71): fancy letters made plain as they arrive, and whether that just
+ * happened (the hint shows). Plain typing, accents and every script pass through untouched.
+ */
+export function usePlainText(initial = "") {
+  const [value, setValue] = useState(initial);
+  const [hint, setHint] = useState(false);
+  const onChange = (event) => {
+    const raw = event.target.value;
+    if (hadFancyLetters(raw)) {
+      setHint(true);
+      setValue(plainLetters(raw));
+    } else setValue(raw);
+  };
+  return { value, setValue, onChange, hint };
+}
+
+function Hint({ show, id }) {
+  return show ? (
+    <p className="shrine-editor__hint" id={id} role="status">
+      {FANCY_HINT}
+    </p>
+  ) : null;
+}
+
+/** A row of choices, each drawn; plus ones carry the gold sparkle, and say so to VoiceOver. */
+function Choices({ label, what, list, value, onPick, sample, shrine }) {
+  const [gated, setGated] = useState(null);
   return (
-    <fieldset className="decorate-choices">
+    <fieldset className="shrine-editor__choices" data-what={what}>
       <legend>{label}</legend>
       <div role="radiogroup" aria-label={label}>
         {list.map((item) => (
@@ -45,63 +78,99 @@ function Choices({ label, list, value, onPick, name }) {
             type="button"
             role="radio"
             aria-checked={value === item.key}
-            data-swatch={`${name}-${item.key}`}
-            onClick={() => onPick(item.key)}
-            aria-label={`${item.label}${item.free ? "" : " (paid)"}`}
+            onClick={() => {
+              // The gate (lists/71): a plus choice stays unpicked once limits are on; while off, all pass.
+              if (!shrineAllows(shrine, what, item.key)) return setGated(item.key);
+              setGated(null);
+              onPick(item.key);
+            }}
+            aria-label={`${item.label}${item.free ? "" : ", with plus"}`}
           >
-            <span className="decorate-choices__sample" aria-hidden="true" />
-            <span>{item.label}</span>
-            {!item.free && <small className="decorate-paid">✦ paid</small>}
+            {sample(item)}
+            <span className="shrine-editor__choice-label">{item.label}</span>
+            {!item.free && <PlusSparkle className="shrine-plus" />}
           </button>
         ))}
       </div>
+      {gated && (
+        <p className="shrine-editor__gate" role="status">
+          that one comes with ilov3u plus
+        </p>
+      )}
     </fieldset>
   );
 }
 
-/** The free plan, counted: "13 of 12 free pins". Nothing is stopped while it's off. */
+/** The free plan, counted: "3 of 8 free pins". Nothing is stopped while it's off. */
 function Counted({ counts, what }) {
   const used = counts.counts[what];
   const limit = SHRINE_LIMITS[what];
   const over = counts.over[what];
   return (
-    <p className="decorate-count" data-over={over || undefined} role="status">
+    <p className="shrine-editor__count" data-over={over || undefined} role="status">
       {used} of {limit} free {what === "pins" ? "pins" : limit === 1 ? "song" : "songs"}
-      {over ? (LIMITS_ON ? " · the rest come with ilov3u plus" : " · counted, and yours anyway while everything's free") : ""}
+      {over ? (LIMITS_ON ? " · the rest come with ilov3u plus" : " · counted, and yours anyway while everything’s free") : ""}
     </p>
   );
 }
 
-function HeroTab({ shrine, actions, close, setBusy }) {
-  const [frame, setFrame] = useState(shrine.hero?.frame ?? "paper");
+function Save({ children, onClick, disabled }) {
+  return (
+    <button type="button" className="shrine-pill shrine-editor__save" onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+
+const FOCUS = [
+  ["top", "top"],
+  ["center", "middle"],
+  ["bottom", "bottom"],
+];
+
+function PhotoTab({ shrine, name, actions, close, setBusy }) {
+  const [frame, setFrame] = useState(shrine.hero?.frame ?? "plain");
+  const [focus, setFocus] = useState(shrine.hero?.focus ?? "center");
   const [file, setFile] = useState(null);
+  const [error, setError] = useState(null);
   const save = async () => {
-    setBusy("saving your photo…");
+    setBusy("putting it up…");
+    setError(null);
     try {
       if (file) {
         const { file: clean, size } = await cleanPhoto(file);
-        await actions.setHero({ file: clean, size, frame });
+        await actions.setHero({ file: clean, size, frame, focus });
       } else if (shrine.hero) {
-        await actions.setHero({ photo: shrine.hero.photo, frame, focus: shrine.hero.focus });
+        await actions.setHero({ photo: shrine.hero.photo, frame, focus });
       }
       close();
+    } catch (e) {
+      setError(e.message || "That didn’t go up. Try again?");
     } finally {
       setBusy(null);
     }
   };
   return (
-    <div className="decorate-tab">
-      <label className="decorate-file">
-        <span>{file ? file.name || "a photo" : shrine.hero ? "choose a new photo" : "choose our photo"}</span>
-        <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Choose the hero photo" />
+    <div className="shrine-editor__tab">
+      <label className="shrine-editor__file">
+        <span>{file ? file.name || "a photo" : shrine.hero ? "choose a new photo" : `choose a photo of ${name}`}</span>
+        <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={`Choose a photo of ${name}`} />
       </label>
-      <Choices label="frame" name="frame" list={FRAMES} value={frame} onPick={setFrame} />
-      <div className="decorate-actions">
-        <button type="button" className="button-plum" onClick={save} disabled={!file && !shrine.hero}>
-          put it up ♡
-        </button>
+      <div className="shrine-editor__segments" role="radiogroup" aria-label="Which part of the photo shows">
+        {FOCUS.map(([key, label]) => (
+          <button key={key} type="button" role="radio" aria-checked={focus === key} onClick={() => setFocus(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <Choices label="frame" what="frame" list={FRAMES} value={frame} onPick={setFrame} shrine={shrine} sample={(item) => <FrameSample frame={item.key} />} />
+      {error && <p className="shrine-editor__error" role="alert">{error}</p>}
+      <div className="shrine-editor__actions">
+        <Save onClick={save} disabled={!file && !shrine.hero}>
+          put it up
+        </Save>
         {shrine.hero && (
-          <button type="button" className="quiet-button" onClick={() => actions.clearHero().then(close)}>
+          <button type="button" className="shrine-editor__quiet" onClick={() => actions.clearHero().then(close)}>
             take the photo down
           </button>
         )}
@@ -110,47 +179,137 @@ function HeroTab({ shrine, actions, close, setBusy }) {
   );
 }
 
-function useMemories() {
-  return useQuery({
-    queryKey: ["core", "shrine", "memories"],
-    enabled: coreAvailable(),
-    meta: { persist: false },
-    queryFn: async () => {
-      const core = defaultCore();
-      const marks = (await core.items({ kinds: ["memory"] })).filter((m) => m.state === "open");
-      const out = [];
-      for (const mark of marks.slice(-30).reverse()) {
-        const parent = await core.open(mark.body?.parent).catch(() => null);
-        if (parent?.state === "open" && parent.body?.text) out.push({ id: parent.id, text: String(parent.body.text).slice(0, 200) });
-      }
-      return out;
-    },
-  });
+function NameTab({ shrine, partner, actions, close, setBusy }) {
+  const name = usePlainText(shrine.look.name ?? "");
+  const [font, setFont] = useState(shrine.look.font);
+  const [colour, setColour] = useState(shrine.look.colour);
+  const shown = name.value.trim() || partner;
+  const save = async () => {
+    setBusy("saving…");
+    try {
+      await actions.setLook({ name: name.value.trim() || null, font, colour });
+      close();
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="shrine-editor__tab">
+      <div className="shrine-editor__field">
+        <label htmlFor="shrine-name-field">what you call {partner}</label>
+        <input
+          id="shrine-name-field"
+          className="shrine-editor__input"
+          value={name.value}
+          onChange={name.onChange}
+          onBlur={() => name.setValue((v) => plainLetters(v))}
+          placeholder={partner}
+          maxLength={40}
+          autoComplete="off"
+          aria-describedby={name.hint ? "shrine-name-hint" : undefined}
+        />
+        <Hint show={name.hint} id="shrine-name-hint" />
+      </div>
+      <Choices
+        label="style"
+        what="font"
+        list={FONTS}
+        value={font}
+        onPick={setFont}
+        shrine={shrine}
+        sample={(item) => (
+          <span className="shrine-editor__font" data-font={item.key} aria-hidden="true">
+            {shown}
+          </span>
+        )}
+      />
+      <Choices label="ink" what="colour" list={COLOURS} value={colour} onPick={setColour} shrine={shrine} sample={(item) => <span className="shrine-editor__colour" data-colour={item.key} aria-hidden="true" />} />
+      <Save onClick={save}>save the name</Save>
+    </div>
+  );
 }
 
-function PinsTab({ shrine, counts, actions, close, setBusy }) {
-  const [type, setType] = useState("note");
-  const [text, setText] = useState("");
-  const [colour, setColour] = useState("cream");
-  const [style, setStyle] = useState("pin");
-  const [file, setFile] = useState(null);
-  const [link, setLink] = useState("");
-  const [error, setError] = useState(null);
-  const memories = useMemories();
-  const pin = async (extra = {}) => {
-    setError(null);
-    setBusy("pinning…");
+function CaptionTab({ shrine, name, actions, close, setBusy }) {
+  const lines = usePlainText((shrine.bio?.lines ?? []).join("\n"));
+  const place = usePlainText(shrine.bio?.place ?? "");
+  const [date, setDate] = useState(shrine.bio?.date ?? "");
+  const save = async () => {
+    setBusy("saving…");
     try {
-      if (type === "photo") {
-        if (!file) throw new Error("Choose a photo to pin.");
-        const { file: clean, size } = await cleanPhoto(file);
-        await actions.addPin({ type, text, colour, style, file: clean, size });
-      } else if (type === "song") {
-        const song = await songFromLink(link);
-        if (song.error) throw new Error(song.error);
-        await actions.addPin({ type, url: song.url, text: [song.title, song.artist].filter(Boolean).join(" · ") || text, colour, style });
+      await actions.setBio(lines.value, { place: place.value, date });
+      close();
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="shrine-editor__tab">
+      <div className="shrine-editor__field">
+        <label htmlFor="shrine-caption-field">a line under {name}’s portrait</label>
+        <textarea id="shrine-caption-field" className="shrine-editor__input" rows={4} value={lines.value} onChange={lines.onChange} aria-describedby="shrine-caption-help" />
+        <p className="shrine-editor__help" id="shrine-caption-help">
+          one per line, {BIO_LINES_MAX} at most: they take turns, a new one each day
+        </p>
+        <Hint show={lines.hint} />
+      </div>
+      <div className="shrine-editor__pair">
+        <div className="shrine-editor__field">
+          <label htmlFor="shrine-place-field">where</label>
+          <input id="shrine-place-field" className="shrine-editor__input" value={place.value} onChange={place.onChange} maxLength={60} placeholder="a place" />
+          <Hint show={place.hint} />
+        </div>
+        <div className="shrine-editor__field">
+          <label htmlFor="shrine-date-field">when</label>
+          <input id="shrine-date-field" className="shrine-editor__input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </div>
+      <Save onClick={save}>save the caption</Save>
+    </div>
+  );
+}
+
+/** The kinds of pin, in the board's order; the words each asks for. */
+export const PIN_KINDS = [
+  { key: "reasons", label: "reasons i love you", list: true, help: "one reason per line: they show one at a time" },
+  { key: "favourites", label: "favourites", list: true, help: "one per line" },
+  { key: "amazing", label: "amazing at", list: true, help: "a few words each, one per line: each becomes a sticker" },
+  { key: "says", label: "things they say", list: true, help: "one per line" },
+  { key: "cheer", label: "how to cheer them up", list: true, help: "one per line: tick them off as you do them" },
+  { key: "wishlist", label: "little wishlist", list: true, help: "one per line: they can add their own" },
+  { key: "photo", label: "polaroid", list: false, help: "a photo and a few words" },
+];
+const kindOf = (pin) => (pin.type === "photo" ? "photo" : pin.about);
+
+function PinsTab({ shrine, name, counts, actions, close, setBusy }) {
+  const [kind, setKind] = useState("reasons");
+  const [editing, setEditing] = useState(null);
+  const words = usePlainText("");
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState(null);
+  const spec = PIN_KINDS.find((k) => k.key === kind);
+  const mine = shrine.pins.filter((p) => p.mine && PIN_KINDS.some((k) => k.key === kindOf(p)));
+  const startEdit = (pin) => {
+    setEditing(pin.id);
+    setKind(kindOf(pin));
+    words.setValue(pin.items.length ? pin.items.join("\n") : pin.text ?? "");
+  };
+  const pin = async () => {
+    setError(null);
+    setBusy(editing ? "saving…" : "pinning…");
+    try {
+      const lines = words.value.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, ABOUT_ITEMS_MAX);
+      if (kind === "photo") {
+        if (editing) await actions.editPin(editing, { text: words.value.trim() });
+        else {
+          if (!file) throw new Error("Choose a photo to pin.");
+          const { file: clean, size } = await cleanPhoto(file);
+          await actions.addPin({ type: "photo", text: words.value.trim(), file: clean, size });
+        }
+      } else if (editing) {
+        await actions.editPin(editing, { items: lines.map(plainLetters) });
       } else {
-        await actions.addPin({ type, text, colour, style, ...extra });
+        if (!lines.length) throw new Error("Write at least one line.");
+        await actions.addPin({ type: "note", about: kind, items: lines });
       }
       close();
     } catch (e) {
@@ -160,66 +319,70 @@ function PinsTab({ shrine, counts, actions, close, setBusy }) {
     }
   };
   return (
-    <div className="decorate-tab">
+    <div className="shrine-editor__tab">
       <Counted counts={counts} what="pins" />
-      <div className="decorate-segments" role="tablist" aria-label="What to pin">
-        {["note", "photo", "song", "memory"].map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={type === t} onClick={() => setType(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {type === "photo" && (
-        <label className="decorate-file">
+      {!editing && (
+        <Choices
+          label={`pin something about ${name}`}
+          what="pin"
+          list={PIN_KINDS.map((k) => ({ ...k, free: SHRINE_LIMITS.pinTypes.includes(k.key) }))}
+          value={kind}
+          onPick={setKind}
+          shrine={shrine}
+          sample={(item) => <span className="shrine-editor__pin" data-kind={item.key} aria-hidden="true" />}
+        />
+      )}
+      {kind === "photo" && !editing && (
+        <label className="shrine-editor__file">
           <span>{file ? file.name || "a photo" : "choose a photo"}</span>
           <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Choose a photo to pin" />
         </label>
       )}
-      {type === "song" && <input className="decorate-input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="an Apple Music, Spotify or YouTube link" aria-label="A song link to pin" inputMode="url" />}
-      {type === "memory" ? (
-        <ul className="decorate-memories">
-          {(memories.data ?? []).map((m) => (
-            <li key={m.id}>
-              <button type="button" onClick={() => pin({ ref: m.id, text: m.text })}>
-                “{m.text}”
-              </button>
-            </li>
-          ))}
-          {memories.data?.length === 0 && <li className="decorate-hint">Keep a message in “our memories” in the chat, then pin it here.</li>}
-        </ul>
-      ) : (
-        <>
-          <textarea className="decorate-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} rows={3} placeholder={type === "note" ? "a little note…" : "a caption (optional)"} aria-label="The pin's words" />
-          <Choices label="paper" name="pin" list={PIN_COLOURS.map((key) => ({ key, label: key, free: true }))} value={colour} onPick={setColour} />
-          <Choices label="pinned with" name="pinstyle" list={PIN_STYLES.map((key) => ({ key, label: key === "tape" ? "washi tape" : "a pushpin", free: true }))} value={style} onPick={setStyle} />
-          <button type="button" className="button-plum" onClick={() => pin()} disabled={type === "note" && !text.trim()}>
-            pin it ♡
+      <div className="shrine-editor__field">
+        <label htmlFor="shrine-pin-field">{spec.label}</label>
+        <textarea id="shrine-pin-field" className="shrine-editor__input" rows={spec.list ? 5 : 2} value={words.value} onChange={words.onChange} maxLength={spec.list ? 2_900 : 400} aria-describedby="shrine-pin-help" />
+        <p className="shrine-editor__help" id="shrine-pin-help">
+          {spec.help}
+        </p>
+        <Hint show={words.hint} />
+      </div>
+      {error && <p className="shrine-editor__error" role="alert">{error}</p>}
+      <div className="shrine-editor__actions">
+        <Save onClick={pin} disabled={kind === "photo" ? !editing && !file : !words.value.trim()}>
+          {editing ? "save the pin" : "pin it"}
+        </Save>
+        {editing && (
+          <button type="button" className="shrine-editor__quiet" onClick={() => {
+              setEditing(null);
+              words.setValue("");
+            }}>
+            back to a new pin
           </button>
-        </>
-      )}
-      {error && <p className="decorate-error" role="alert">{error}</p>}
-      {shrine.pins.some((p) => p.mine) && (
-        <details className="decorate-mine">
-          <summary>your pins</summary>
+        )}
+      </div>
+      {mine.length > 0 && (
+        <section className="shrine-editor__mine" aria-label="Your pins">
+          <h3>your pins</h3>
           <ul>
-            {shrine.pins
-              .filter((p) => p.mine)
-              .map((p) => (
-                <li key={p.id}>
-                  <span>{p.text || p.type}</span>
-                  <button type="button" onClick={() => actions.removePin(p.id)} aria-label={`Unpin ${p.text || p.type}`}>
-                    unpin
-                  </button>
-                </li>
-              ))}
+            {mine.map((p) => (
+              <li key={p.id}>
+                <span>{PIN_KINDS.find((k) => k.key === kindOf(p))?.label}</span>
+                <button type="button" onClick={() => startEdit(p)} aria-label={`Change ${PIN_KINDS.find((k) => k.key === kindOf(p))?.label}`}>
+                  change
+                </button>
+                <button type="button" onClick={() => actions.removePin(p.id)} aria-label={`Unpin ${PIN_KINDS.find((k) => k.key === kindOf(p))?.label}`}>
+                  unpin
+                </button>
+              </li>
+            ))}
           </ul>
-        </details>
+        </section>
       )}
     </div>
   );
 }
 
-function SongTab({ shrine, counts, actions, close, setBusy }) {
+function SongTab({ shrine, name, counts, actions, close, setBusy }) {
   const [link, setLink] = useState("");
   const [term, setTerm] = useState("");
   const [results, setResults] = useState([]);
@@ -255,31 +418,30 @@ function SongTab({ shrine, counts, actions, close, setBusy }) {
     }
   };
   return (
-    <div className="decorate-tab">
+    <div className="shrine-editor__tab">
       <Counted counts={counts} what="songs" />
-      {/* Each row's words label its field only: a button inside a <label> isn't a button of its own to VoiceOver. */}
-      <div className="decorate-label">
-        <label htmlFor="decorate-song-link">paste a song link</label>
-        <span className="decorate-row">
-          <input id="decorate-song-link" className="decorate-input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Apple Music, Spotify or YouTube" inputMode="url" />
-          <button type="button" onClick={fromLink} disabled={!link.trim()}>
+      <div className="shrine-editor__field">
+        <label htmlFor="shrine-song-link">a song for {name}: paste its link</label>
+        <span className="shrine-editor__row">
+          <input id="shrine-song-link" className="shrine-editor__input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Apple Music, Spotify or YouTube" inputMode="url" />
+          <button type="button" className="shrine-pill shrine-pill--quiet" onClick={fromLink} disabled={!link.trim()}>
             add
           </button>
         </span>
       </div>
       {status?.available && (
-        <div className="decorate-label">
-          <label htmlFor="decorate-song-search">or search Apple Music</label>
-          <span className="decorate-row">
-            <input id="decorate-song-search" className="decorate-input" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="a song or an artist" />
-            <button type="button" onClick={search} disabled={!term.trim()}>
+        <div className="shrine-editor__field">
+          <label htmlFor="shrine-song-search">or search Apple Music</label>
+          <span className="shrine-editor__row">
+            <input id="shrine-song-search" className="shrine-editor__input" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="a song or an artist" />
+            <button type="button" className="shrine-pill shrine-pill--quiet" onClick={search} disabled={!term.trim()}>
               search
             </button>
           </span>
         </div>
       )}
       {results.length > 0 && (
-        <ul className="decorate-results">
+        <ul className="shrine-editor__results">
           {results.map((song) => (
             <li key={song.id}>
               <button type="button" onClick={() => add(songFromCatalog(song))}>
@@ -293,95 +455,83 @@ function SongTab({ shrine, counts, actions, close, setBusy }) {
           ))}
         </ul>
       )}
-      {status && !status.subscriber && <p className="decorate-hint">Songs play a 30-second preview; Apple Music subscribers hear the whole song. Spotify and YouTube open in their own apps.</p>}
-      {error && <p className="decorate-error" role="alert">{error}</p>}
+      {status && !status.subscriber && <p className="shrine-editor__help">Songs play a 30-second preview; Apple Music subscribers hear the whole song. Spotify and YouTube open in their own apps.</p>}
+      {error && <p className="shrine-editor__error" role="alert">{error}</p>}
       {shrine.songs.some((s) => s.mine) && (
-        <ul className="decorate-mine">
-          {shrine.songs
-            .filter((s) => s.mine)
-            .map((s) => (
-              <li key={s.id}>
-                <span>{s.title ?? s.url}</span>
-                <button type="button" onClick={() => actions.removeSong(s.id)} aria-label={`Remove ${s.title ?? "this song"}`}>
-                  remove
-                </button>
-              </li>
-            ))}
-        </ul>
+        <section className="shrine-editor__mine" aria-label="Your songs">
+          <ul>
+            {shrine.songs
+              .filter((s) => s.mine)
+              .map((s) => (
+                <li key={s.id}>
+                  <span>{s.title ?? s.url}</span>
+                  <button type="button" onClick={() => actions.removeSong(s.id)} aria-label={`Remove ${s.title ?? "this song"}`}>
+                    remove
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
     </div>
   );
 }
 
-function LookTab({ shrine, actions, close, setBusy }) {
-  const [look, setLook] = useState(shrine.look);
+function BackdropTab({ shrine, actions, close, setBusy }) {
+  const [background, setBackground] = useState(shrine.look.background);
   const save = async () => {
     setBusy("redecorating…");
     try {
-      await actions.setLook({ background: look.background, font: look.font, colour: look.colour, animation: look.animation });
-      close();
-    } finally {
-      setBusy(null);
-    }
-  };
-  const set = (key) => (value) => setLook((current) => ({ ...current, [key]: value }));
-  return (
-    <div className="decorate-tab">
-      <Choices label="background" name="bg" list={BACKGROUNDS} value={look.background} onPick={set("background")} />
-      <Choices label="font" name="font" list={FONTS} value={look.font} onPick={set("font")} />
-      <Choices label="colour" name="colour" list={COLOURS} value={look.colour} onPick={set("colour")} />
-      <Choices label="animation" name="anim" list={ANIMATIONS} value={look.animation} onPick={set("animation")} />
-      <button type="button" className="button-plum" onClick={save}>
-        redecorate ♡
-      </button>
-    </div>
-  );
-}
-
-function BioTab({ shrine, actions, close, setBusy }) {
-  const [text, setText] = useState((shrine.bio?.lines ?? []).join("\n"));
-  const save = async () => {
-    setBusy("saving…");
-    try {
-      await actions.setBio(text);
+      await actions.setLook({ background });
       close();
     } finally {
       setBusy(null);
     }
   };
   return (
-    <div className="decorate-tab">
-      <textarea className="decorate-input" rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={"a few lines about the two of you\n(one per line, six at most)"} aria-label="The bio" />
-      <button type="button" className="button-plum" onClick={save}>
-        save the bio ♡
-      </button>
+    <div className="shrine-editor__tab">
+      <Choices label="behind the shrine" what="background" list={BACKGROUNDS} value={background} onPick={setBackground} shrine={shrine} sample={(item) => <span className="shrine-editor__bg" data-bg={item.key} aria-hidden="true" />} />
+      <Save onClick={save}>save the backdrop</Save>
     </div>
   );
 }
 
-/** The decorate sheet, open at `tab`. */
-export default function Decorate({ tab, setTab, shrine, counts, actions, onClose }) {
+/** The editor's inside: the tabs and the open tab (lists/101 B1: rendered alone by the tests). */
+export function DecoratePanel({ tab, setTab, shrine, name: partner, counts, actions, onClose }) {
   const [busy, setBusy] = useState(null);
-  const props = { shrine, counts, actions, close: onClose, setBusy };
+  const name = shrine.look.name ?? partner;
+  const props = { shrine, name, partner, counts, actions, close: onClose, setBusy };
   return (
-    <Modal title="decorate for each other" onClose={onClose} className="decorate-sheet">
-      <div className="decorate-tabs" role="tablist" aria-label="What to decorate">
+    <div className="shrine-editor">
+      <div className="shrine-editor__tabs" role="tablist" aria-label="What to change">
         {TABS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
             {label}
           </button>
         ))}
       </div>
-      {tab === "hero" && <HeroTab {...props} />}
+      {tab === "photo" && <PhotoTab {...props} />}
+      {tab === "name" && <NameTab {...props} />}
+      {tab === "caption" && <CaptionTab {...props} />}
       {tab === "pins" && <PinsTab {...props} />}
       {tab === "song" && <SongTab {...props} />}
-      {tab === "look" && <LookTab {...props} />}
-      {tab === "bio" && <BioTab {...props} />}
+      {tab === "backdrop" && <BackdropTab {...props} />}
       {busy && (
-        <p className="decorate-busy" role="status">
+        <p className="shrine-editor__busy" role="status">
           {busy}
         </p>
       )}
-    </Modal>
+    </div>
+  );
+}
+
+/** The editor, open at `tab`. `shrine` is the partner's (the one this phone makes). */
+export default function Decorate(props) {
+  const name = props.shrine.look.name ?? props.name;
+  return (
+    // lists/101 B1: the house sheet, like "your half" on Us: below the status bar, rounded, the same bar.
+    <EditSheet open title={`${name}’s shrine`} variant="us" onClose={props.onClose}>
+      <DecoratePanel {...props} />
+    </EditSheet>
   );
 }

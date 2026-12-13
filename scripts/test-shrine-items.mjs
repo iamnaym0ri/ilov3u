@@ -14,11 +14,12 @@ test("The newest hero wins, whoever set it: a partner swaps it by setting theirs
   const mineFirst = item("shrine_hero", { photo: "media:aaaa", frame: "lace", setAt: 1000 });
   const theirs = item("shrine_hero", { photo: "media:bbbb", frame: "polaroid", setAt: 2000 }, { mine: false });
   let shrine = foldShrine([mineFirst, theirs]);
-  assert.deepEqual([shrine.hero.photo, shrine.hero.frame, shrine.hero.mine], ["media:bbbb", "polaroid", false]);
+  // 5b's polaroid frame reads as lists/71's plain one (OLD_FRAMES).
+  assert.deepEqual([shrine.hero.photo, shrine.hero.frame, shrine.hero.mine], ["media:bbbb", "plain", false]);
   // Set later on this phone: back to mine. The writer's clock decides, not the order learned.
   const again = item("shrine_hero", { photo: "media:cccc", frame: "nonsense", setAt: 3000 });
   shrine = foldShrine([again, theirs, mineFirst]);
-  assert.deepEqual([shrine.hero.photo, shrine.hero.frame], ["media:cccc", "paper"], "an unknown frame draws as the first");
+  assert.deepEqual([shrine.hero.photo, shrine.hero.frame], ["media:cccc", "plain"], "an unknown frame draws as the first");
   // Cleared: no photo.
   assert.equal(foldShrine([theirs, item("shrine_hero", { cleared: true, setAt: 4000 })]).hero, null);
   // A deleted one doesn't count: the one before shows again.
@@ -31,10 +32,11 @@ test("The look and the bio: the newest wins; unknown choices fall back", () => {
     item("shrine_look", { background: "cream", font: "???", setAt: 5 }),
     item("shrine_bio", { lines: ["two little moons", "", "x".repeat(500)], setAt: 7 }),
   ]);
-  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", colour: "rose", animation: "hearts", by: "partner" });
+  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", name: null, colour: "rose", animation: "hearts", by: "partner" });
   assert.equal(shrine.bio.lines.length, 2);
   assert.equal(shrine.bio.lines[1].length, 120);
-  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "default", colour: "plum", animation: "none", by: null });
+  // lists/71: the default is the script; 5b's "default" font reads as it.
+  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "script", name: null, colour: "plum", animation: "none", by: null });
 });
 
 test("Pins: each its own item, on the board in order; a doodle kept off the board is in the gallery only", () => {
@@ -67,21 +69,23 @@ test("Songs: the newest plays first; notices carry their reactions and say who d
   assert.deepEqual([...SHRINE_KINDS].sort(), ["comment", "pin", "reaction", "shrine_bio", "shrine_hero", "shrine_look", "shrine_notice", "song"]);
 });
 
-test("Free counts at their limits: 12 pins and one song are free; the 13th pin and a playlist are counted, never stopped", () => {
+test("Free counts at their limits (lists/72): 8 pins of the free types and one song; the 9th pin, a plus type and a playlist are counted, never stopped", () => {
   assert.equal(LIMITS_ON, false);
-  const pins = Array.from({ length: 12 }, (_, n) => item("pin", { type: "note", text: `pin ${n}` }));
+  const pins = Array.from({ length: 8 }, (_, n) => item("pin", { type: "note", about: "reasons", items: [`reason ${n}`] }));
   let counted = countShrine(foldShrine(pins));
-  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.blocked], [12, false, []]);
-  const thirteen = [...pins, item("pin", { type: "note", text: "one more" }, { mine: false }), item("song", { url: "https://a/1" }), item("song", { url: "https://a/2" })];
-  counted = countShrine(foldShrine(thirteen));
-  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.counts.songs, counted.over.songs], [13, true, 2, true]);
+  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.over.pinTypes, counted.blocked], [8, false, false, []]);
+  const nine = [...pins, item("pin", { type: "note", about: "amazing", items: ["one more"] }, { mine: false }), item("song", { url: "https://a/1" }), item("song", { url: "https://a/2" })];
+  counted = countShrine(foldShrine(nine));
+  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.over.pinTypes, counted.counts.songs, counted.over.songs], [9, true, true, 2, true]);
   assert.deepEqual(counted.blocked, [], "counted, not gated");
-  assert.deepEqual(countShrine(foldShrine(thirteen), { on: true }).blocked.sort(), ["pins", "songs"], "what the switch would stop");
-  assert.equal(SHRINE_LIMITS.pins, 12);
-  // Paid choices in use: a frame past the free three, a background, a font, a colour, an animation.
+  assert.deepEqual(countShrine(foldShrine(nine), { on: true }).blocked.sort(), ["pinTypes", "pins", "songs"], "what the switch would stop");
+  assert.deepEqual([SHRINE_LIMITS.pins, SHRINE_LIMITS.paidPins, [...SHRINE_LIMITS.pinTypes]], [8, 40, ["reasons", "favourites", "cheer", "photo"]]);
+  // Paid choices in use: an animated frame, a third backdrop, a plus font, a colour, an animation.
   const paid = foldShrine([item("shrine_hero", { photo: "media:x", frame: "heart" }), item("shrine_look", { background: "sunset", font: "pixel", colour: "sage", animation: "sparkles" })]);
-  assert.deepEqual(countShrine(paid).over, { pins: false, songs: false, frame: true, background: true, font: true, colour: true, animation: true });
-  const free = foldShrine([item("shrine_hero", { photo: "media:x", frame: "lace" }), item("shrine_look", { background: "dots" })]);
+  const over = countShrine(paid).over;
+  assert.deepEqual([over.pins, over.songs, over.frame, over.background, over.font, over.colour, over.animation], [false, false, true, true, true, true, true]);
+  // 5b's lace reads as crochet (free); cream is one of the two free backdrops.
+  const free = foldShrine([item("shrine_hero", { photo: "media:x", frame: "lace" }), item("shrine_look", { background: "cream", font: "rounded" })]);
   assert.deepEqual(Object.values(countShrine(free).over).some(Boolean), false);
   assert.deepEqual(Object.values(countShrine(paid, { paid: true }).over).some(Boolean), false);
 });

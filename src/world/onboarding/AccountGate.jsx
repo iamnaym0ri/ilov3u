@@ -9,6 +9,7 @@ import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { localStore } from "../../lib/deviceUser.js";
 import { sessionKey, sessionOnly } from "../../lib/session.js";
 import { haptic } from "../../lib/native.js";
+import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../shared/plainLetters.js";
 import PairHome from "./PairHome.jsx";
 import SafetyCode from "./SafetyCode.jsx";
 import "./Onboarding.css";
@@ -585,6 +586,8 @@ export function RecoveryStep({ onDone, again = false }) {
  */
 export function NameStep({ onDone, initial = null, title = "What should your partner call you?", suggested = null, canSkip = false }) {
   const [name, setName] = useState(initial?.name ?? suggested ?? "");
+  // lists/71: the name is a design field: plain letters only (fancy ones come from fonts).
+  const [fancy, setFancy] = useState(false);
   const [picture, setPicture] = useState(initial?.picture ?? null);
   // How they sign letters and notes (left empty: their name). Sealed in the profile item too.
   const [signature, setSignature] = useState(initial?.signature ?? "");
@@ -627,7 +630,24 @@ export function NameStep({ onDone, initial = null, title = "What should your par
         <label className="onboard__label" htmlFor="onboard-name">
           Your name
         </label>
-        <input id="onboard-name" className="app-signin__field" maxLength={40} autoComplete="nickname" value={name} onChange={(event) => setName(event.target.value)} />
+        <input
+          id="onboard-name"
+          className="app-signin__field"
+          maxLength={40}
+          autoComplete="nickname"
+          value={name}
+          aria-describedby={fancy ? "onboard-name-hint" : undefined}
+          onChange={(event) => {
+            const raw = event.target.value;
+            if (hadFancyLetters(raw)) setFancy(true);
+            setName(hadFancyLetters(raw) ? plainLetters(raw) : raw);
+          }}
+        />
+        {fancy && (
+          <span className="onboard__optional" id="onboard-name-hint" role="status">
+            {FANCY_HINT}
+          </span>
+        )}
         <label className="onboard__label" htmlFor="onboard-signature">
           How you sign letters <span className="onboard__optional">(optional)</span>
         </label>

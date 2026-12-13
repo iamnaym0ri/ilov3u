@@ -9,7 +9,7 @@
 //   namedSignals   signals this person named (phase 5a, M5: a name, an emoji, a bundled sound); the
 //                  seven defaults don't count. Paid: unlimited, with their own art and sounds (phase 8).
 
-import { ANIMATIONS, BACKGROUNDS, COLOURS, FONTS, FRAMES } from "./shrine.js";
+import { ANIMATIONS, BACKGROUNDS, CANDLES, COLOURS, FONTS, FRAMES, OFFERINGS } from "./shrine.js";
 import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS } from "./letters.js";
 
 export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: OPEN_WHEN_FREE });
@@ -71,22 +71,47 @@ export function countLimits(items = [], { now = Date.now(), limits = FREE_LIMITS
 //                 editor, photo wallpapers, fonts and sounds. LOOK_LIMITS below is the one config:
 //                 the chat's lists (src/world/chat/theme/list.js) take their `free` marks from it.
 
-export const SHRINE_LIMITS = Object.freeze({ pins: 12, songs: 1, frames: 3, backgrounds: 3 });
+export const SHRINE_LIMITS = Object.freeze({
+  // lists/72: a few pin types and slots free; plus has every type and more slots.
+  pins: 8,
+  paidPins: 40,
+  pinTypes: Object.freeze(["reasons", "favourites", "cheer", "photo"]),
+  songs: 1,
+  frames: 3,
+  backgrounds: 2,
+  // lists/71: the default font and 2 more.
+  fonts: 3,
+  // lists/72: one candle a day (plus: colours and scents), a flower and a note (plus: the rest).
+  candlesPerDay: 1,
+});
 const isFree = (list, key) => Boolean(list.find((item) => item.key === key)?.free);
+/** A pin's type for the free list: its `about`, or "photo" for a polaroid. */
+const pinKind = (pin) => pin?.about ?? (pin?.type === "photo" ? "photo" : pin?.type);
 
 /**
- * The shrine (`foldShrine`'s result) against the free plan: `{ counts, limits, over, blocked }`.
- * `over.pins`/`over.songs` once past 12 and 1; `over.frame`, `over.background`, `over.font`,
- * `over.colour`, `over.animation` when a paid one is in use. `blocked` stays empty while off.
+ * One shrine (`foldShrine`'s result, a person's: lists/72) against the free plan: `{ counts, limits,
+ * over, blocked }`. `over.pins` past the free slots, `over.pinTypes` with a plus pin type on the
+ * board, `over.songs` past 1, `over.candles` past one candle today, `over.offerings` with a plus
+ * offering out; `over.frame`, `over.background`, `over.font`, `over.colour`, `over.animation` when a
+ * paid one is in use. `blocked` stays empty while off.
  */
 export function countShrine(shrine, { on = LIMITS_ON, paid = false } = {}) {
-  const counts = { pins: shrine?.pins?.length ?? 0, songs: shrine?.songs?.length ?? 0 };
+  const pins = shrine?.pins ?? [];
+  const counts = {
+    pins: pins.length,
+    songs: shrine?.songs?.length ?? 0,
+    candlesToday: shrine?.ledge?.litToday ?? 0,
+    offerings: shrine?.ledge?.offerings?.length ?? 0,
+  };
   const look = shrine?.look ?? {};
   const over = paid
-    ? { pins: false, songs: false, frame: false, background: false, font: false, colour: false, animation: false }
+    ? { pins: counts.pins > SHRINE_LIMITS.paidPins, pinTypes: false, songs: false, candles: false, offerings: false, frame: false, background: false, font: false, colour: false, animation: false }
     : {
         pins: counts.pins > SHRINE_LIMITS.pins,
+        pinTypes: pins.some((pin) => !SHRINE_LIMITS.pinTypes.includes(pinKind(pin))),
         songs: counts.songs > SHRINE_LIMITS.songs,
+        candles: counts.candlesToday > SHRINE_LIMITS.candlesPerDay || (shrine?.ledge?.candles ?? []).some((c) => !isFree(CANDLES, c.candle)),
+        offerings: (shrine?.ledge?.offerings ?? []).some((o) => !isFree(OFFERINGS, o.offering)),
         frame: Boolean(shrine?.hero) && !isFree(FRAMES, shrine.hero.frame),
         background: Boolean(look.background) && !isFree(BACKGROUNDS, look.background),
         font: Boolean(look.font) && !isFree(FONTS, look.font),
@@ -95,6 +120,30 @@ export function countShrine(shrine, { on = LIMITS_ON, paid = false } = {}) {
       };
   const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
   return { counts, limits: SHRINE_LIMITS, over, blocked };
+}
+
+/**
+ * Whether one more of `what` fits the free plan on this shrine (the editor's plus badge): a pin of
+ * `type`, a candle (`candle` colour) or an offering (`offering`), a frame, a font or a backdrop. True
+ * for everything while `on` is false, as everywhere here: the badge shows, nothing stops.
+ */
+export function shrineAllows(shrine, what, key = null, { on = LIMITS_ON, paid = false } = {}) {
+  if (!on || paid) return true;
+  const counts = countShrine(shrine, { on: false }).counts;
+  if (what === "pin") return counts.pins < SHRINE_LIMITS.pins && (key == null || SHRINE_LIMITS.pinTypes.includes(key));
+  if (what === "candle") return counts.candlesToday < SHRINE_LIMITS.candlesPerDay && (key == null || isFree(CANDLES, key));
+  if (what === "offering") return isFree(OFFERINGS, key);
+  if (what === "frame") return isFree(FRAMES, key);
+  if (what === "font") return isFree(FONTS, key);
+  if (what === "background") return isFree(BACKGROUNDS, key);
+  return true;
+}
+
+/** The plus badge's question without the switch: is `key` in `what`'s free list? */
+export function shrineFree(what, key) {
+  if (what === "pin") return SHRINE_LIMITS.pinTypes.includes(key);
+  const list = { candle: CANDLES, offering: OFFERINGS, frame: FRAMES, font: FONTS, background: BACKGROUNDS }[what];
+  return list ? isFree(list, key) : true;
 }
 
 /**

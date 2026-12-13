@@ -8,7 +8,6 @@ import { SketchbookProvider } from "./studio/SketchbookState.jsx";
 import { DailyStyleButton } from "../shared/DailyStyle.jsx";
 import CompanionHost from "./companions/CompanionHost.jsx";
 import OpenWhenNudge from "./mail/OpenWhenNudge.jsx";
-import CornerWidget from "./home/CornerWidget.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
@@ -181,16 +180,13 @@ function AppShell() {
   return (
     <SketchbookProvider>
       <div className="world lilac-scene" data-tab={tab}>
+        {/* lists/101 B2: the shrine (home) opens with its switch first under the clock, the page's own
+            colour running to the top: no wordmark bar, no band. The band waits above the top of the
+            page, seen only when it's pulled down. */}
         {home && (
-          <>
-            <header className="world-mast world-mast--home">
-              <Link to="/world" className="tiny-wordmark" aria-label="home">
-                ilov3u<span>✦</span>
-              </Link>
-              <CornerWidget />
-            </header>
+          <div className="world-pulldown" aria-hidden="true" inert>
             <BirthdayRibbon />
-          </>
+          </div>
         )}
         <ClosingBanner />
         <SafetyBanner />

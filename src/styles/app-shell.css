@@ -83,6 +83,22 @@ html.app-shell .world-mobile-menu {
   display: none;
 }
 
+/* lists/101 B2: the band above the shrine's top, out of sight at rest (above the page's first pixel,
+   behind nothing), seen in the rubber band when the page is pulled down. */
+html.app-shell .world {
+  position: relative;
+}
+html.app-shell .world-pulldown {
+  position: absolute;
+  inset: 0 0 auto;
+  top: calc(-1 * var(--app-safe-top));
+  translate: 0 -100%;
+  pointer-events: none;
+}
+html.app-shell .world-pulldown .birthday-ribbon {
+  margin: 0;
+}
+
 /* ---------- the compact bar (AppTopBar.jsx) ---------- */
 .app-topbar {
   position: fixed;

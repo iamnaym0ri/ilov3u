@@ -75,21 +75,6 @@
 //     in the chat: none.
 // Every content push is checked for words. Screenshots default to ~/ilov3u-agent/reports/p5a-shots.
 //
-// ILOV3U_FLOW_SHRINE=1 (phase 5b) runs steps 1–4, then the shrine (the app's home) and the looks:
-//  26 the first phone decorates: a hero photo (one of the app's own pictures) in a frame, the
-//     background, the bio and a note on the board; each a sealed item, and each with a notice that
-//     is the only thing that pushes (no words in it);
-//  27 the second phone gets a notice's push and sees the shrine as set (the photo opened on the
-//     phone), and reacts to the bio's notice; 28 the first phone sees the reaction;
-//  29 each picks their own chat look (a different theme and bubbles each) after a message, and
-//     each phone keeps its own;
-//  30 with ILOV3U_FLOW_SONG (an Apple Music song link; none is kept in this repo), the first phone
-//     adds it as the shrine's song (looked up on the phone: Apple's public lookup, so this step
-//     needs the network) and the second plays its 30-second preview. Skipped without it.
-// Every content push is checked for words; the server's log, the live channel and every table
-// (GET /__test/dump) for the shrine's words, the looks' choices and the song's link. Screenshots
-// default to ~/ilov3u-agent/reports/p5b-shots.
-//
 // ILOV3U_FLOW_DAYS=1 (phase 5c) runs steps 1–4, then each person's day, distance and the drawer, with
 // the first Simulator in London and the second in Paris (xcrun simctl location):
 //  32 the first phone turns distance on: iOS asks once, for "while using the app" only (its words
@@ -235,7 +220,6 @@
 //   ILOV3U_FLOW_MEDIA=1 npm run ios:flow
 //   ILOV3U_FLOW_PRIVACY=1 npm run ios:flow
 //   ILOV3U_FLOW_CHAT=1 npm run ios:flow
-//   ILOV3U_FLOW_SHRINE=1 [ILOV3U_FLOW_SONG=<an Apple Music song link>] npm run ios:flow
 //   ILOV3U_FLOW_DAYS=1 npm run ios:flow
 //   ILOV3U_FLOW_FIXES=1 npm run ios:flow
 //   ILOV3U_FLOW_PROD=1 npm run ios:flow
@@ -266,7 +250,6 @@ const MAIL = process.env.ILOV3U_FLOW_MAIL === "1";
 const MEDIA = process.env.ILOV3U_FLOW_MEDIA === "1";
 const PRIVACY = process.env.ILOV3U_FLOW_PRIVACY === "1";
 const CHAT = process.env.ILOV3U_FLOW_CHAT === "1";
-const SHRINE = process.env.ILOV3U_FLOW_SHRINE === "1";
 const DAYS = process.env.ILOV3U_FLOW_DAYS === "1";
 const FIXES = process.env.ILOV3U_FLOW_FIXES === "1";
 const PROD = process.env.ILOV3U_FLOW_PROD === "1";
@@ -303,6 +286,27 @@ const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
 //     push on this iMac, so the second phone is then handed the push as its extension words it
 //     (shared/feelings.js, the same words the core's golden cases check): its banner, light and dark;
 //     then the widgets screen's mock (drawn signals) and the notifications settings, light and dark.
+// ILOV3U_FLOW_SHRINE2=1 (#299 C, lists/69, 71, 72, 74, 75) runs steps 1–4, then each person's shrine,
+// made by their partner:
+//  40 the empty ones, light and dark: the second phone's own (nothing made for it yet) and the one
+//     the first phone makes;
+//  41 the first phone makes the second's: the portrait (a neutral sample picture) in its frame, the
+//     name in the frame, the caption and its place, four pins about them; leaving the shrine sends
+//     the session's one notice (one push, the neutral words);
+//  42 a candle lit and an offering left: each pushes at once, the neutral words;
+//  43 the second phone's own shrine as made: the name, caption and portrait (opened there), the
+//     candle thanked and the offering accepted with a heart, a wish of its own (all quiet);
+//  44 the first phone sees the thanks and ticks the wish off;
+//  45 the sheet's pictures, light and dark: theirs, the candle ledge, the pinboard, one's own and its
+//     board, and the editor. No push and nothing the server keeps holds the shrine's words.
+// Screenshots default to ~/ilov3u-agent/reports/p2l-shrine.
+// ILOV3U_FLOW_SHRINE_LOOK=1 (with SHRINE2; build 6's five small fixes): steps 1–4, the design (41)
+// and only the top and the board, light and dark (no gestures, thanks or editor), to its own folder.
+const SHRINE_LOOK = process.env.ILOV3U_FLOW_SHRINE_LOOK === "1";
+const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
+// lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
+// mochi on the second) and their drawings; every other run keeps Robin and Sam.
+const [NAME_A, NAME_B] = SHRINE2 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -318,7 +322,7 @@ const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : SHRINE ? "p5b-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -338,7 +342,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -517,8 +521,8 @@ try {
   // Phase 6c: the sign-in screen's Privacy Policy link, before anyone signs up (checked in 49–51's block).
   const privacyAt = Date.now();
   const privacyOut = FINAL ? step("00-privacy-link-a", A, "testSignUpPrivacyLink") : "";
-  step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: "Robin" });
-  step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: "Sam" });
+  step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
+  step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });
   const link = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
   if (!link?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
   // Phase 6b: the owner makes it an App Review invite, with the tool and the ops key, before it's taken.
@@ -532,15 +536,15 @@ try {
   };
   const reviewInvite = STORE ? moderationTool("review-invite.mjs", [link]) : null;
   if (STORE && !reviewInvite.ok) throw new Error(`review-invite.mjs: ${reviewInvite.out.trim()}`);
-  step("02-join-b", B, "testJoin", { FLOW_PARTNER: "Robin" }, { open: `ilov3u://pair#${link.split("#")[1]}` });
+  step("02-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${link.split("#")[1]}` });
   const codeA = found(step("03-safety-code-a", A, "testSafetyCode"), "FLOW-SAFETY");
   const codeB = found(step("03-safety-code-b", B, "testSafetyCode"), "FLOW-SAFETY");
   if (!codeA || codeA.length !== 60 || codeA !== codeB) throw new Error(`the safety codes differ: ${codeA} / ${codeB}`);
   results.push({ name: "03-safety-codes-match", ok: true, note: "60 digits, equal on both phones" });
   step("03-continue-a", A, "testCompareLater");
   step("03-continue-b", B, "testCompareLater");
-  step("04-card-on-a", A, "testPartnerCard", { FLOW_PARTNER: "Sam" }, { open: "ilov3u://open/world/me/space" });
-  step("04-card-on-b", B, "testPartnerCard", { FLOW_PARTNER: "Robin" }, { open: "ilov3u://open/world/me/space" });
+  step("04-card-on-a", A, "testPartnerCard", { FLOW_PARTNER: NAME_B }, { open: "ilov3u://open/world/me/space" });
+  step("04-card-on-b", B, "testPartnerCard", { FLOW_PARTNER: NAME_A }, { open: "ilov3u://open/world/me/space" });
   // The script's own view of the run: the throwaway server's pushes and request log.
   const api = `http://127.0.0.1:${PORT}`;
   // The script's own calls to the test routes, tried up to three times: a keep-alive socket the
@@ -1824,18 +1828,22 @@ try {
         note: any.length || wordy.length ? JSON.stringify({ ...hits, wordy: wordy.length }) : `${pushes.length} pushes, the live channel, ${log.split("\n").length} log lines and every table: none of ${WORDS.length} fields`,
       });
     }
-  } else if (SHRINE) {
-    const seen = (lines, pattern) => lines.filter((l) => pattern.test(l)).length;
+  } else if (SHRINE2) {
     const fallback = "something new ♡";
-    const bio = "two little moons since the spring";
-    const note = "see you friday";
-    const reaction = "🥹";
-    const song = process.env.ILOV3U_FLOW_SONG || null;
-    const hello = "the shrine looks so good";
-    // What must never reach the server: the shrine's words and choices, the looks', the song's link.
-    const WORDS = [bio, note, "two little moons", "instant photo", "polaroid", "sky dots", "\"dots\"", "paper notes", "pixel retro", "music.apple.com", hello, "shrine_hero", "shrine_bio", "shrine_notice"];
+    const name = NAME_B;
+    const caption = "my favourite person";
+    const place = "since the day by the lake";
+    const wish = "a picnic on a sunny day";
+    const pins = {
+      FLOW_REASONS: "your laugh|how you hum when you cook|you always save me the last bite",
+      FLOW_FAVOURITES: "strawberry milk|rainy sundays|tiny notebooks",
+      FLOW_AMAZING: "drawing cats|naps|remembering birthdays",
+      FLOW_CHEER: "warm tea|a slow walk|the silly song",
+    };
+    const offering = "a flower";
+    // What must never reach the server or a push: the shrine's words, its choices, the gestures' kinds.
+    const WORDS = [name, caption, place, wish, "your laugh", "strawberry milk", "drawing cats", "warm tea", "fairy", "\"ledge\"", "\"candle\"", "\"offering\"", "\"reasons\"", "\"about\"", "shrine_notice", "shrine_look", "shrine_hero"];
     const pushesSince = async (t) => (await allPushes()).filter((p) => p.at >= t && p.payload?.ilov3u);
-    // The pushes made since `t`, once they've stopped coming (up to 30 s).
     const settled = async (t) => {
       let last = -1;
       let list = [];
@@ -1846,74 +1854,88 @@ try {
       }
       return list;
     };
-
-    // 26. The first phone decorates the shrine.
-    const photo = path.join(WORK, "flow-photo.jpg");
-    quiet("sips", ["-s", "format", "jpeg", path.join(ROOT, "public", "app-icons", "original.png"), "--out", photo]);
-    quiet("xcrun", ["simctl", "addmedia", A, photo]);
-    const decorated = Date.now();
-    step("26-decorate-a", A, "testDecorateShrine", { FLOW_TEXT: bio, FLOW_FRAME: "instant photo", FLOW_BACKGROUND: "sky dots", FLOW_PIN: note }, { open: "ilov3u://open/world" });
+    const wordy = (pushes) => pushes.filter((p) => p.payload.aps?.alert?.body !== fallback || WORDS.some((w) => JSON.stringify(p.payload).includes(w)));
+    const withScheme = (link, scheme) => `${link}${link.includes("?") ? "&" : "?"}scheme=${scheme}`;
+    const picture = (label, sim, link, wait = 9000) => {
+      log(`${label}: (opening ${link})`);
+      quiet("xcrun", ["simctl", "openurl", sim, link]);
+      pause(wait);
+      results.push({ name: label, ok: true, file: shot(label, sim), note: link });
+    };
+    // The portrait: mochi's own drawing from the store demo (ilov3u-store-demo.zip, our own art).
     {
-      const lines = logSince(decorated);
-      const items = seen(lines, / PUT \/api\/items\/[0-9a-f-]{36} 200 /);
-      const pushes = await settled(decorated);
-      const wordy = pushes.filter((p) => p.payload.aps?.alert?.body !== fallback || WORDS.some((w) => JSON.stringify(p.payload).includes(w)));
-      // Four changes (photo, look, bio, pin): four parts, the photo's file item and four notices;
-      // only the notices push.
-      results.push({ name: "26-only-the-notices-push", ok: items >= 9 && pushes.length === 4 && wordy.length === 0, note: `${items} items sealed and uploaded, ${seen(lines, / POST \/api\/media 200 /)} file; ${pushes.length} pushes (the notices), ${wordy.length} with words` });
-      if (pushes[0]) handOver(B, pushes.at(-1), "26-notice-push-on-b");
+      const demo = path.join(os.homedir(), "ilov3u-agent", "in", "310-demo", "mochi-portrait.png");
+      const file = path.join(WORK, "shrine-portrait.png");
+      fs.copyFileSync(demo, file);
+      quiet("xcrun", ["simctl", "addmedia", A, file]);
     }
 
-    // 27. The second phone sees the shrine and reacts; 28. the first sees the reaction.
-    step("27-shrine-on-b", B, "testShrineSees", { FLOW_TEXT: bio, FLOW_PIN: note, FLOW_PARTNER: "Robin", FLOW_REACT: reaction }, { open: "ilov3u://open/world" });
-    const reacted = Date.now();
-    step("28-reaction-on-a", A, "testShrineSeesReaction", { FLOW_REACT: reaction }, { open: "ilov3u://open/world" });
-    {
-      const pushes = await settled(reacted - 15_000);
-      results.push({ name: "28-a-reaction-pushes-nothing", ok: pushes.length === 0, note: `${pushes.length} pushes for the reaction (reactions are quiet)` });
+    // 40. The empty ones.
+    const began = Date.now();
+    for (const scheme of SHRINE_LOOK ? [] : ["light", "dark"]) {
+      picture(`40-empty-own-${scheme}-b`, B, withScheme("ilov3u://open/world?whose=mine&at=top", scheme));
+      picture(`40-empty-theirs-${scheme}-a`, A, withScheme("ilov3u://open/world?at=top", scheme));
     }
 
-    // 29. Each their own chat look, after a message each way.
-    step("29-chat-send-a", A, "testChatSend", { FLOW_TEXT: hello }, { open: "ilov3u://open/world/chat" });
-    step("29-chat-sees-b", B, "testChatSees", { FLOW_TEXT: hello }, { open: "ilov3u://open/world/chat" });
-    step("29-chat-send-b", B, "testChatSend", { FLOW_TEXT: "ours ♡" });
-    step("29-chat-sees-a", A, "testChatSees", { FLOW_TEXT: "ours ♡" });
-    const looked = Date.now();
-    step("29-look-a", A, "testPickChatLook", { FLOW_THEME: "cream", FLOW_BUBBLE: "paper notes" });
-    step("29-look-b", B, "testPickChatLook", { FLOW_THEME: "dark", FLOW_BUBBLE: "pixel retro" });
-    // The first phone after the second picked: still its own (the screenshot).
-    step("29-own-look-still-a", A, "testChatSees", { FLOW_TEXT: "ours ♡" }, { open: "ilov3u://open/world/chat" });
+    // 41. The first phone makes the second's shrine; leaving it sends the session's notice.
+    const designed = Date.now();
+    step("41-design-a", A, "testDesignShrine", { FLOW_PARTNER: NAME_B, FLOW_NAME: name, FLOW_TEXT: caption, FLOW_PLACE: place, ...pins }, { open: "ilov3u://open/world?at=top&scheme=light" });
+    picture("41-left-the-shrine-a", A, "ilov3u://open/world/chat", 6000);
     {
-      const lines = logSince(looked);
-      const pushes = await settled(looked);
-      const events = (await call("/__test/live")).published.filter((e) => e.at >= looked);
-      results.push({
-        name: "29-looks-are-items",
-        ok: seen(lines, / PUT \/api\/items\/[0-9a-f-]{36} 200 /) >= 2 && pushes.length === 0 && !events.some((e) => e.name === "look"),
-        note: `${seen(lines, / PUT \/api\/items\/[0-9a-f-]{36} 200 /)} item saves, ${pushes.length} pushes, ${events.length} said live (${[...new Set(events.map((e) => e.name))].join(", ") || "nothing"})`,
-      });
+      const pushes = await settled(designed);
+      const items = logSince(designed).filter((l) => / PUT \/api\/items\/[0-9a-f-]{36} 200 /.test(l)).length;
+      // One notice a session (NOTIFICATIONS.md 1); a 3-minute pause between two changes starts another.
+      results.push({ name: "41-the-session-notifies-once", ok: pushes.length >= 1 && pushes.length <= 2 && wordy(pushes).length === 0, note: `${items} items sealed; ${pushes.length} push(es) for the session, ${wordy(pushes).length} with words` });
     }
 
-    // 30. A song link's preview.
-    if (song) {
-      const added = found(step("30-song-a", A, "testAddSongLink", { FLOW_SONG: song }, { open: "ilov3u://open/world" }), "FLOW-SONG-ADDED");
-      results.push({ name: "30-song-looked-up-on-the-phone", ok: Boolean(added), note: added?.replaceAll("_", " ") ?? "no song" });
-      const playing = found(step("30-song-plays-b", B, "testPlaySong", {}, { open: "ilov3u://open/world" }), "FLOW-SONG-PLAYING");
-      results.push({ name: "30-preview-plays", ok: playing === "preview", note: playing ? "the 30-second preview played on the second phone" : "not playing" });
+    // 42. A candle and an offering: each at once.
+    const gestured = Date.now();
+    if (SHRINE_LOOK) {
+      // build 6's look: the top (the caption, the shelf and its candle pills above the tab bar) and the
+      // board (the stickers, the long pill, "add a wish" on the person's own), light and dark.
+      for (const scheme of ["light", "dark"]) {
+        picture(`b6-top-${scheme}-a`, A, withScheme("ilov3u://open/world?at=top", scheme));
+        picture(`b6-board-${scheme}-a`, A, withScheme("ilov3u://open/world?at=board", scheme));
+        picture(`b6-own-board-${scheme}-b`, B, withScheme("ilov3u://open/world?whose=mine&at=board", scheme));
+      }
+      for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
     } else {
-      results.push({ name: "30-song", ok: true, skipped: true, note: "skipped: no ILOV3U_FLOW_SONG" });
+    step("42-gestures-a", A, "testShrineGestures", { FLOW_OFFERING: offering }, { open: "ilov3u://open/world?at=ledge" });
+    {
+      const pushes = await settled(gestured);
+      results.push({ name: "42-each-gesture-pushes-at-once", ok: pushes.length === 2 && wordy(pushes).length === 0, note: `${pushes.length} pushes (a candle, an offering), ${wordy(pushes).length} with words` });
+      if (pushes[0]) handOver(B, pushes.at(-1), "42-gesture-push-on-b");
     }
 
-    // 31. Nothing plain reached the server: pushes, the live channel, its log, any table.
+    // 43. The second phone's own shrine; 44. the first sees the thanks.
+    const thanked = Date.now();
+    step("43-own-sees-b", B, "testOwnShrineSees", { FLOW_NAME: name, FLOW_TEXT: caption, FLOW_WISH: wish, FLOW_OFFERING: offering }, { open: "ilov3u://open/world?whose=mine&at=top" });
+    step("44-thanks-a", A, "testShrineSeesThanks", { FLOW_NAME: name, FLOW_WISH: wish }, { open: "ilov3u://open/world?at=ledge" });
     {
-      const pushes = (await allPushes()).filter((p) => p.payload?.ilov3u);
+      const pushes = await settled(thanked);
+      results.push({ name: "44-thanks-and-wishes-are-quiet", ok: pushes.length === 0, note: `${pushes.length} pushes for a heart, an accepted offering, a wish and its tick` });
+    }
+
+    // 45. The sheet's pictures.
+    for (const scheme of ["light", "dark"]) {
+      picture(`45-theirs-${scheme}-a`, A, withScheme("ilov3u://open/world?at=top", scheme));
+      picture(`45-ledge-${scheme}-a`, A, withScheme("ilov3u://open/world?at=ledge", scheme));
+      picture(`45-board-${scheme}-a`, A, withScheme("ilov3u://open/world?at=board", scheme));
+      picture(`45-own-${scheme}-b`, B, withScheme("ilov3u://open/world?whose=mine&at=top", scheme));
+      picture(`45-own-ledge-${scheme}-b`, B, withScheme("ilov3u://open/world?whose=mine&at=ledge", scheme));
+      picture(`45-own-board-${scheme}-b`, B, withScheme("ilov3u://open/world?whose=mine&at=board", scheme));
+      step(`45-editor-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "light a candle", FLOW_TAP: `Decorate ${NAME_B}’s shrine`, FLOW_THEN: "frame" }, { open: withScheme("ilov3u://open/world?at=top", scheme) });
+      step(`45-editor-closed-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "put it up", FLOW_CLOSE: "1" });
+    }
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "openurl", sim, "ilov3u://open/world?scheme=light"]);
+    }
+
+    // Nothing the server keeps, and no push, holds the shrine's words.
+    {
       const dump = JSON.stringify(await call("/__test/dump"));
-      const live = JSON.stringify((await call("/__test/live")).published);
-      const log = fs.existsSync(serverLog) ? fs.readFileSync(serverLog, "utf8") : "";
-      const where = (text) => WORDS.filter((w) => text.includes(w));
-      const hits = { pushes: where(JSON.stringify(pushes)), live: where(live), log: where(log), tables: where(dump) };
-      const any = Object.values(hits).flat();
-      results.push({ name: "31-nothing-plain-on-the-server", ok: any.length === 0 && dump.includes("sealed_items"), note: any.length ? JSON.stringify(hits) : `${pushes.length} pushes, the live channel, ${log.split("\n").length} log lines and every table: none of ${WORDS.length} words or links` });
+      const pushes = await pushesSince(began);
+      const kept = WORDS.filter((w) => dump.includes(w));
+      results.push({ name: "45-no-words-on-the-server", ok: kept.length === 0 && wordy(pushes).length === 0, note: `${kept.length} of ${WORDS.length} words kept (${kept.join(", ") || "none"}); ${pushes.length} pushes, ${wordy(pushes).length} with words` });
     }
   } else if (CHAT) {
     const since = (t) => logSince(t);

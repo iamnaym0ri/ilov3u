@@ -210,7 +210,8 @@ export function AppTopBar() {
       const content = document.getElementById("world-main");
       const mast = document.querySelector(".world > .world-mast");
       const screen = content?.querySelector(".app-screen");
-      const heading = (screen ?? content)?.querySelector(".app-section__title");
+      // A page without a large title can name one element for the bar (the shrine's name, lists/101 B2).
+      const heading = (screen ?? content)?.querySelector(".app-section__title, [data-bar-title]");
       const anchor = heading ?? (mast && getComputedStyle(mast).display !== "none" ? mast : null);
       const barBottom = safeTop + 44;
       const shown = anchor ? anchor.getBoundingClientRect().bottom < barBottom : window.scrollY > 40;
