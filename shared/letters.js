@@ -53,17 +53,18 @@ export const VOICE_MAX_SECONDS = 120;
  */
 export const LETTER_FONTS = Object.freeze([
   Object.freeze({ key: "hand", label: "handwritten", family: "Gaegu", free: true }),
-  Object.freeze({ key: "script", label: "script", family: "Parisienne", free: true }),
-  Object.freeze({ key: "flourish", label: "flourish", family: "Allura", free: true }),
-  Object.freeze({ key: "rounded", label: "neat", family: "M PLUS Rounded 1c" }),
+  Object.freeze({ key: "flourish", label: "script", family: "Allura", free: true }),
+  Object.freeze({ key: "rounded", label: "neat", family: "M PLUS Rounded 1c", free: true }),
 ]);
+/** Older letters' keys, read as today's (#413: no Parisienne in ilov3u; its "script" is Allura now). */
+const OLD_FONTS = Object.freeze({ script: "flourish" });
 /** Sticky-note colours: the paper materials (CUTE-AND-CLEAN.md: butter is a sticky note's own). */
 export const NOTE_COLOURS = Object.freeze(["butter", "cream", "paper", "kraft"]);
 
 const keyIn = (list, key, fallback = list[0].key) => (list.some((entry) => entry.key === key) ? key : fallback);
 export const paperOf = (key) => keyIn(PAPERS, key);
 export const sealOf = (key) => keyIn(SEALS, key);
-export const fontOf = (key) => keyIn(LETTER_FONTS, key);
+export const fontOf = (key) => keyIn(LETTER_FONTS, OLD_FONTS[key] ?? key);
 export const noteColourOf = (key) => (NOTE_COLOURS.includes(key) ? key : NOTE_COLOURS[0]);
 export const fontFamily = (key) => LETTER_FONTS.find((f) => f.key === fontOf(key)).family;
 

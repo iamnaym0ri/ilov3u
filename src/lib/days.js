@@ -80,12 +80,9 @@ export function useSetMood() {
       if (bodies.status) await saveOwn(STATUS, bodies.status, status);
       return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
     },
-    onSuccess: (data, choice) => {
+    onSuccess: (data) => {
       queryClient.setQueryData([...checkinKey, "mine"], data);
       queryClient.invalidateQueries({ queryKey: prefsKey });
-      // 2l: an open-when letter for this feeling says hello (world/mail/OpenWhenNudge.jsx), on this
-      // phone only.
-      if (choice?.feeling && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ilov3u:feeling", { detail: { feeling: choice.feeling } }));
     },
   });
 }

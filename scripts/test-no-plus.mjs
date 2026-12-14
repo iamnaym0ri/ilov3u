@@ -52,7 +52,6 @@ function render(screens) {
   const out = {
     "us, your half open": draw(screens.UsView, { paired: true, me, partner, myToday: {}, theirToday: {}, together: null, meeting: null, km: null, numbers: { streak: 1, notes: 0, letters: 0, games: 0 }, sheet: "mine", still: true }),
     settings: draw(screens.SettingsHome, {}),
-    "a letter, the paper": draw(screens.LetterRitual, { open: true, onClose: () => {}, name: "mochi", items: [] }),
     "the shrine's offerings": draw(screens.OfferingPicker, { onLeave: () => {}, onClose: () => {} }),
   };
   for (const tab of ["theme", "background", "bubbles", "words", "privacy"]) out[`chat look, ${tab}`] = draw(screens.ChatLook, { prefs: {}, name: "mochi", onClose: () => {}, tab });
@@ -78,7 +77,7 @@ test("with plus off, no screen says plus: Us's settings row and photo rings, the
 
 test("the test reaches every place: with plus on, each of those screens names it", () => {
   const screens = render(on);
-  const named = ["us, your half open", "settings", "a letter, the paper", "the shrine's offerings", "chat look, theme", "chat look, bubbles", "shrine editor, photo", "shrine editor, name"];
+  const named = ["us, your half open", "settings", "the shrine's offerings", "chat look, theme", "chat look, bubbles", "shrine editor, photo", "shrine editor, name"];
   for (const name of named) assert.ok(plusIn(screens[name]).length > 0, `${name} names plus when it's on`);
   assert.match(seen(screens["us, your half open"]), /notifications, privacy, theme, plus/);
 });

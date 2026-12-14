@@ -24,6 +24,21 @@ export function reportableItems(items = [], { keep = null } = {}) {
     .sort((a, b) => b.createdAt - a.createdAt || (b.id === keep) - (a.id === keep));
 }
 
+/**
+ * Request 409: the couple-made emoji the picked messages use go with them (their pictures, as a
+ * photo would), named after the picked items, at most REPORT_ITEMS_MAX in all.
+ */
+export function withTheirEmoji(pickedIds, items = []) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const out = [...pickedIds];
+  for (const id of pickedIds) {
+    const map = byId.get(id)?.body?.emoji;
+    if (!map || typeof map !== "object") continue;
+    for (const emojiId of Object.values(map)) if (typeof emojiId === "string" && !out.includes(emojiId)) out.push(emojiId);
+  }
+  return out.slice(0, REPORT_ITEMS_MAX);
+}
+
 /** The line the report screen shows for an item: its words, "a photo or video", or its kind. */
 export function reportItemLabel(item) {
   const body = item?.body ?? {};

@@ -1,12 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { Icon } from "../../shared/WorldPrimitives.jsx";
-import { mediaUrl } from "../../lib/media.js";
-import { fontFamily, letterLines, openWhenWords } from "../../../shared/letters.js";
-import { toneFor } from "./Envelope.jsx";
-import { EnvelopeDrawing, Glyph, PressedFlower, WaxSeal } from "./art.jsx";
+import EnvelopeArt, { toneFor } from "./Envelope.jsx";
 import { NOTE_KIND, letterDate, letterKind } from "./MailHome.jsx";
 import { daysUntil, longDate, writtenOn } from "./format.js";
 import { phoneZone } from "../../../shared/timeZone.js";
+import { fontFamily } from "../../../shared/letters.js";
 
 // The papers that open in the middle of the screen (Reveals.jsx): a jar note, a little note, a
 // letter, a sealed letter and a quiet message. Each is drawn the same way every time it's called:
@@ -57,7 +55,7 @@ export function JarPaper({ entry }) {
       <span className="reveal-paper__tape" aria-hidden="true" />
       <ScrollArea className="jar-paper__scroll">
         <p className="jar-paper__label">{note.label}</p>
-        <p className="jar-paper__hey">hey, u.</p>
+        <p className="jar-paper__hey">hey, you.</p>
         <p className="jar-paper__text">{note.text}</p>
         <p className="jar-paper__byline">{note.byline}</p>
         {foot.length > 0 && <p className="jar-paper__foot">{foot.join(" · ")}</p>}
@@ -102,88 +100,37 @@ function paragraphsOf(letter) {
     .filter(Boolean);
 }
 
-/** The longest the reveal takes: after this many lines, the rest come together. */
-const REVEAL_LINES = 18;
-
-/** What the writer tucked in: a pressed flower, a photo, a song, a voice note. */
-export function LetterAddins({ addins = {} }) {
-  if (!addins || !Object.keys(addins).length) return null;
+/** The letterhead: a hairline, the <3 in ruby, a hairline (the brand's mark, never a flourish). */
+function Letterhead() {
   return (
-    <div className="letter-addins">
-      {addins.photo && (
-        <figure className="letter-polaroid" style={{ margin: 0 }}>
-          <img src={mediaUrl(addins.photo)} alt="a photo tucked in the letter" />
-        </figure>
-      )}
-      {addins.song && (
-        <a className="letter-song" href={addins.song.url} target="_blank" rel="noreferrer" data-testid="letter-song">
-          <span className="vinyl" aria-hidden="true">{addins.song.cover && <img src={addins.song.cover} alt="" />}</span>
-          <span>
-            {addins.song.title ?? "a song for you"}
-            <small>{addins.song.artist ?? "tap to listen"}</small>
-          </span>
-          <Glyph name="song" size={18} />
-        </a>
-      )}
-      {addins.voice && (
-        <div className="letter-voice">
-          <span className="addin__icon" aria-hidden="true">
-            <Glyph name="voice" />
-          </span>
-          <span>
-            a voice note
-            <small>{addins.voice.seconds}s</small>
-          </span>
-          <audio controls preload="none" src={mediaUrl(addins.voice.media)} aria-label="the voice note in the letter" style={{ gridColumn: "1 / -1", width: "100%" }} />
-        </div>
-      )}
-      {addins.flower && <PressedFlower kind={addins.flower} size={54} />}
-    </div>
+    <span className="letter-sheet__head" aria-hidden="true">
+      <i />
+      <b>{"<3"}</b>
+      <i />
+    </span>
   );
 }
 
-/**
- * A letter on its writing paper, in its writer's hand; a long one scrolls inside it. `reveal`:
- * the first opening, when the words appear line by line (the writer's handwriting, as the
- * intro's second page shows it).
- */
-export function LetterPaper({ letter, signature, reveal = false }) {
+/** A letter on its writing paper; a long one scrolls inside it. */
+export function LetterPaper({ letter, signature }) {
   const paragraphs = paragraphsOf(letter);
   const mascot = letter.author === "mascot";
   const last = paragraphs.at(-1) ?? "";
   const signedOff = !mascot && last.length < 48 && SIGNOFF.test(last);
-  const styled = !mascot;
-  let n = 0;
-  const next = () => Math.min(REVEAL_LINES, n++);
-  const title = letter.kind === "open_when" && (letter.whenKey || letter.openWhen) && !letter.title.toLowerCase().includes(openWhenWords(letter).toLowerCase()) ? `open when ${openWhenWords(letter)}` : null;
   return (
-    <article
-      className={`reveal-paper letter-sheet${styled ? " letter-paper" : ""}`}
-      data-tone={toneFor(letter)}
-      data-paper={styled ? (letter.paper ?? "cream") : undefined}
-      data-font={styled ? letter.font ?? "hand" : undefined}
-      data-reveal={(reveal && styled) || undefined}
-      style={styled ? { "--letter-font": `"${fontFamily(letter.font)}", var(--hand)` } : undefined}
-    >
+    <article className="reveal-paper letter-sheet" data-tone={toneFor(letter)} data-font={letter.font ?? "hand"} style={{ "--letter-font": `"${fontFamily(letter.font)}", var(--font-hand)` }}>
       <ScrollArea className="letter-sheet__scroll">
-        <span className="letter-sheet__sprig">{mascot ? null : <WaxSeal seal={letter.seal ?? "heart"} size={34} broken />}</span>
+        <Letterhead />
         <p className="letter-sheet__meta">{mascot ? "a note from your mascot" : `${letterKind(letter)} · ${writtenOn(letterDate(letter))}`}</p>
         <h2 className="letter-sheet__title">{letter.title}</h2>
-        {title && <p className="letter-sheet__when">{title}</p>}
+        {letter.kind === "open_when" && letter.openWhen && !letter.title.toLowerCase().includes(letter.openWhen.toLowerCase()) && (
+          <p className="letter-sheet__when">open when {letter.openWhen}</p>
+        )}
         <div className="letter-sheet__body">
           {paragraphs.map((paragraph, i) => (
-            <p key={i}>
-              {styled
-                ? letterLines(paragraph).map((line, j) => (
-                    <span key={j} className="reveal-line" style={{ "--n": next() }}>
-                      {line}
-                    </span>
-                  ))
-                : paragraph}
-            </p>
+            <p key={i}>{paragraph}</p>
           ))}
         </div>
-        {styled && <LetterAddins addins={letter.addins} />}
         <footer className="letter-sheet__sign">
           {mascot ? (
             letter.mascot?.signoff && <p className="letter-sheet__name">{letter.mascot.signoff}</p>
@@ -199,25 +146,19 @@ export function LetterPaper({ letter, signature, reveal = false }) {
   );
 }
 
-const sealDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: phoneZone() });
-
 /** A letter that isn't ready yet: its envelope with the date seal, and how long to wait. */
 export function SealedPaper({ letter, mine = false, signature }) {
   const days = daysUntil(letter.unlockAt);
-  const parts = sealDate.formatToParts(new Date(letter.unlockAt));
-  const month = parts.find((part) => part.type === "month")?.value.toUpperCase() ?? "";
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
   return (
     <article className="reveal-paper sealed-paper">
       <ScrollArea className="sealed-paper__scroll">
-        <div className="sealed-paper__envelope">
-          <EnvelopeDrawing locked month={month} day={day} />
-        </div>
+        <EnvelopeArt tone="locked" locked unlockAt={letter.unlockAt} className="sealed-paper__envelope" />
         <p className="sealed-paper__from">{mine ? `${letterKind(letter)} you wrote` : `${letterKind(letter)} from ${signature.toLowerCase()}`}</p>
         <h2 className="sealed-paper__title">{letter.title}</h2>
         <p className="sealed-paper__when">it opens on {longDate(letter.unlockAt)}</p>
         <p className="sealed-paper__count">{days <= 0 ? "later today ♡" : days === 1 ? "that’s tomorrow ♡" : `just ${days} more days ♡`}</p>
-        <p className="sealed-paper__note">{mine ? "they see it waiting, sealed, with its date, until that morning." : "some things are worth the wait. it’ll be right here."}</p>
+        {letter.kind === "open_when" && letter.openWhen && <p className="sealed-paper__note">open when {letter.openWhen}</p>}
+        <p className="sealed-paper__note">{mine ? "your partner sees it waiting, sealed, until that morning." : "some things are worth the wait. it’ll be right here."}</p>
       </ScrollArea>
     </article>
   );

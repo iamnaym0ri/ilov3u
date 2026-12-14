@@ -105,12 +105,13 @@ export default function DrawingCanvas({ color, size, tool, paper, ref, onChange,
     snapshot: () => ({ strokes: strokes.current.slice(), undone: undone.current.slice() }), undo, redo,
     clear() { if (disabled) return; strokes.current = [...strokes.current, { tool: "clear" }]; undone.current = []; change(); },
     reset() { if (disabled) return; strokes.current = []; undone.current = []; invalidate(); change(); },
-    async export(maxWidth = 1600) {
+    // `transparent`: the ink only, on nothing (a couple-made emoji keeps its see-through edges).
+    async export(maxWidth = 1600, { transparent = false } = {}) {
       const width = maxWidth, height = Math.round(width * aspect);
       const out = document.createElement("canvas"), ink = document.createElement("canvas");
       out.width = ink.width = width; out.height = ink.height = height;
       renderInk(ink.getContext("2d"), strokes.current, width, height);
-      const ctx = out.getContext("2d"); renderPaper(ctx, paper, width, height);
+      const ctx = out.getContext("2d"); if (!transparent) renderPaper(ctx, paper, width, height);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ink, 0, 0);
       const blob = await new Promise(resolve => out.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("The image couldn't be made. Please try again.");

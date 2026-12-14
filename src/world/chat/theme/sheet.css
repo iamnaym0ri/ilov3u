@@ -77,7 +77,7 @@
 }
 .chat-sheet__head h2 {
   margin: 0;
-  font: 400 25px/1.1 "Parisienne", var(--font-literary, Georgia), cursive;
+  font: 700 19px/1.2 var(--font-ui);
   color: var(--sheet-ink);
 }
 .chat-sheet__close {
@@ -264,7 +264,7 @@
   background: var(--chat-active, #3fae74);
 }
 /* A long name gives way with "…" (#268 fix 8); the status beside it never moves. Room for
-   Parisienne's loops, given back with negative margins (as in the real header). */
+   Allura's loops, given back with negative margins (as in the real header). */
 .chat-preview__name {
   flex: 0 1 auto;
   min-width: 0;
@@ -273,7 +273,7 @@
   white-space: nowrap;
   margin: -6px -4px -8px -6px;
   padding: 6px 4px 8px 6px;
-  font: 400 19px/1 "Parisienne", cursive;
+  font: 400 21px/1 "Allura", var(--font-ui), sans-serif;
 }
 /* Like the chat itself: the newest at the bottom, older ones slipping away at the top. */
 .chat-preview__list {

@@ -161,7 +161,7 @@ test("a feeling note goes sealed through the core, so its push stays wordless", 
   assert.match(read("../src/lib/days.js"), /tellPartner\(\)\.changed\(todayState\(today\?\.body\), todayState\(body\)\)/);
 });
 
-test("a day on one of the 16 reaches open-when letters, the jar and the ribbon (they read the older 8 before)", async () => {
+test("a day on one of the 16 reaches the jar and the ribbon (they read the older 8 before)", async () => {
   const { olderFeeling } = await import("../shared/feelings.js");
   const { openWhenFor } = await import("../shared/letters.js");
   assert.equal(olderFeeling("grumpy"), "angry");
@@ -174,7 +174,6 @@ test("a day on one of the 16 reaches open-when letters, the jar and the ribbon (
   assert.equal(olderFeeling(null), null);
   const letter = { id: "l1", kind: "open_when", from: "partner", whenKey: "grumpy", locked: false, openedAt: null, createdAt: "2026-12-01" };
   assert.equal(openWhenFor("grumpy", [letter]).length, 1);
-  assert.match(read("../src/world/mail/MailSection.jsx"), /daily\.current\?\.usFeeling \?\? daily\.current\?\.feeling\?\.key/);
   assert.match(read("../src/world/mail/useJar.js"), /olderFeeling\(daily\.current\?\.usFeeling/);
   assert.match(read("../src/shared/play/DailyRibbon.jsx"), /olderFeeling\(style\.current\?\.usFeeling/);
   // The Us tab's save says hello to an open-when letter too, as the corner's did.

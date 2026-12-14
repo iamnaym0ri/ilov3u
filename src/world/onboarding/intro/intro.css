@@ -805,7 +805,11 @@
   font-size: 12px;
   font-weight: 750;
 }
+.in2-card__head > span {
+  min-width: 0;
+}
 .in2-card__head small {
+  flex: none;
   align-self: flex-start;
   margin: 1px 0 0 auto;
   color: var(--text-faint);
@@ -1274,7 +1278,7 @@
 .in4-name b {
   display: block;
   padding: 0 12px;
-  font: 400 42px / 1.18 "Parisienne", system-ui, sans-serif;
+  font: 400 46px / 1.18 "Allura", var(--font-ui), sans-serif;
   letter-spacing: 0;
   -webkit-text-stroke: 0.6px currentColor;
 }
@@ -1525,7 +1529,13 @@
   gap: 3px;
 }
 
-/* The kaomoji's "︶" isn't in the rounded faces: a system face that has it, so it never shows as a box. */
-.in-kaomoji {
-  font-family: var(--jy-type), "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+/* A drawn glyph inside a line of words: our envelope, candle or heart, never an emoji. */
+.intro-glyph.in-inline,
+.intro-heart.in-inline {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: 0.1em;
+  vertical-align: -0.17em;
+  transform: none;
 }

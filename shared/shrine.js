@@ -140,15 +140,17 @@ export const BACKGROUNDS = Object.freeze([
  * long list (fonts.js FONT_LIBRARY, lazy-loaded). Each key here ships with the app.
  */
 export const FONTS = Object.freeze([
-  { key: "script", label: "script", free: true },
+  // Request 417: Allura is the default and takes the free script's place (Parisienne is nobody's
+  // default in ilov3u). A shrine that has "script" saved keeps Parisienne, and it stays in the list.
+  { key: "flourish", label: "flourish", free: true },
+  { key: "script", label: "script" },
   { key: "handwritten", label: "handwritten", free: true },
   { key: "rounded", label: "rounded", free: true },
-  { key: "flourish", label: "flourish" },
   { key: "pixel", label: "pixel" },
   { key: "blackletter", label: "blackletter" },
 ]);
-/** 5b's name fonts, read as the new ones ("default" was the plain sans: now the script). */
-const OLD_FONTS = Object.freeze({ default: "script" });
+/** 5b's name fonts, read as the new ones ("default" was the plain sans: now the default script, Allura). */
+const OLD_FONTS = Object.freeze({ default: "flourish" });
 
 /** Accent colours; the first is free. */
 export const COLOURS = Object.freeze([
@@ -168,7 +170,7 @@ export const ANIMATIONS = Object.freeze([
   { key: "bubbles", label: "bubbles" },
 ]);
 
-export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "script", colour: "plum", animation: "none" });
+export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none" });
 
 const known = (list, key, fallback) => (list.some((item) => item.key === key) ? key : fallback);
 const bodyOf = (item) => (item?.body && typeof item.body === "object" ? item.body : {});

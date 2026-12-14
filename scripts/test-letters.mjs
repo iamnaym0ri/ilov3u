@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  LETTER_FONTS,
+  fontFamily,
+  fontOf,
   OPEN_WHEN,
   anniversaries,
   anniversaryLine,
@@ -88,7 +91,7 @@ test("a letter's sealed body: kinds, topics, papers, seals, fonts and add-ins cl
     openWhen: "you’re sad",
     paper: "grid",
     seal: "moon",
-    font: "script",
+    font: "flourish",
     addins: { flower: "daisy", photo: "media:0b0f6c2e-1111-4222-8333-944455556666", voice: { media: "media:0b0f6c2e-1111-4222-8333-944455556667", seconds: 120 } },
   });
   const plain = letterBody({ kind: "weird", title: "t", body: "b", paper: "glitter", seal: "skull", font: "comic" });
@@ -254,8 +257,9 @@ test("limits: open-when is two per couple on the free plan, plus papers, seals a
   assert.deepEqual(gateLetter({ kind: "open_when" }, items, { on: true, paid: true }).blocked, []);
   // Editing one already there adds nothing.
   assert.equal(gateLetter({ kind: "open_when" }, items, { isNew: false }).over.openWhen, false);
-  // Plus choices: a third paper, any seal but the heart, a fourth handwriting.
-  assert.deepEqual(gateLetter({ kind: "note", paper: "gingham", seal: "gold", font: "rounded" }, []).plus, ["paper", "seal", "font"]);
+  // Plus choices: a third paper, any seal but the heart. Every handwriting is free (#413: three faces,
+  // the default and two more, lists/71).
+  assert.deepEqual(gateLetter({ kind: "note", paper: "gingham", seal: "gold", font: "rounded" }, []).plus, ["paper", "seal"]);
   assert.deepEqual(gateLetter({ kind: "note", paper: "lined", seal: "heart", font: "script" }, []).plus, []);
   // A fourth dated letter passes the free three.
   const later = Date.now() + 86_400_000;
@@ -286,18 +290,6 @@ test("the open-when nudge: three lines in NOTIFICATIONS.md's voice, steady for a
   assert.match(nudgeLine({ id: "x", whenKey: "miss" }, "mochi").body, /mochi/);
 });
 
-test("the open-when nudge is wired: the check-in announces a saved feeling, the nudge listens", async () => {
-  const days = await readFile(new URL("../src/lib/days.js", import.meta.url), "utf8");
-  const nudge = await readFile(new URL("../src/world/mail/OpenWhenNudge.jsx", import.meta.url), "utf8");
-  const shell = await readFile(new URL("../src/world/WorldShell.jsx", import.meta.url), "utf8");
-  assert.match(days, /dispatchEvent\(new CustomEvent\("ilov3u:feeling"/);
-  assert.match(nudge, /FEELING_EVENT = "ilov3u:feeling"/);
-  assert.match(nudge, /openWhenFor\(feeling/);
-  assert.match(shell, /<OpenWhenNudge \/>/);
-  // On this phone only: the nudge sends nothing.
-  assert.doesNotMatch(nudge, /\bapi\(|fetch\(|core\.send|defaultCore/);
-});
-
 test("the opening's lines: line breaks, then sentences, each keeping its marks", () => {
   assert.deepEqual(letterLines("hi you. how are you?! i miss you…so much\nsecond line"), ["hi you. ", "how are you?! ", "i miss you…", "so much", "second line"]);
   assert.deepEqual(letterLines("no stops here"), ["no stops here"]);
@@ -315,4 +307,12 @@ test("the ritual opens again clean, or with a letter to change", () => {
   assert.equal(again.step, "paper");
   assert.equal(again.draft.seal, "moon");
   assert.equal(again.draft.title, "kept");
+});
+
+test("#413: no Parisienne among a letter's faces; an older letter's script reads as Allura", () => {
+  assert.equal(LETTER_FONTS.some((font) => /parisienne/i.test(font.family)), false);
+  assert.equal(fontOf("script"), "flourish");
+  assert.equal(fontFamily("script"), "Allura");
+  assert.equal(fontOf("nope"), "hand");
+  assert.deepEqual(LETTER_FONTS.map((font) => font.key), ["hand", "flourish", "rounded"]);
 });

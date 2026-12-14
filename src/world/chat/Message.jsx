@@ -15,6 +15,7 @@ import { SongCard } from "./SongCard.jsx";
 import { SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
 import { timeOf } from "./when.js";
 import { usePeople } from "../../lib/session.js";
+import { EmojiText, ReactionGlyph, useBigEmoji, useReactionWords } from "./emoji/EmojiText.jsx";
 
 const HOLD_MS = 420;
 // iOS starts its back gesture this close to the left edge; a swipe that begins here is left to it.
@@ -321,6 +322,8 @@ function OnceMedia({ message, mine, onOpen }) {
 }
 
 function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
+  // Only one to three of the couple's own emoji (request 409): big, as plain emoji are.
+  const oursBig = useBigEmoji(message.kind === "text" && !spoiler.words ? message.body : "", message.emoji);
   if (message.locked) return <div className="bubble msg__locked">this one is still unlocking ♡</div>;
   if (message.kind === "image" && message.once) return <OnceMedia message={message} mine={mine} onOpen={onOpenOnce} />;
   switch (message.kind) {
@@ -333,7 +336,7 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
           </div>
           {message.body && (
             <div className={spoiler.words ? "bubble bubble--caption bubble--spoiler" : "bubble bubble--caption"} {...(spoiler.words ? spoilerTap(spoiler) : {})}>
-              {spoiler.words ? <SpoilerWords spoiler={spoiler}>{message.body}</SpoilerWords> : message.body}
+              {spoiler.words ? <SpoilerWords spoiler={spoiler}>{message.body}</SpoilerWords> : <EmojiText text={message.body} map={message.emoji} />}
               <Edited message={message} />
             </div>
           )}
@@ -364,11 +367,17 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
             <Edited message={message} />
           </div>
         );
+      if (oursBig && !message.editedAt)
+        return (
+          <div className="msg__big msg__big--ours">
+            <EmojiText text={message.body} map={message.emoji} big />
+          </div>
+        );
       return isBigEmoji(message.body) && !message.editedAt ? (
         <div className="msg__big">{message.body}</div>
       ) : (
         <div className="bubble">
-          {message.body}
+          <EmojiText text={message.body} map={message.emoji} />
           <Edited message={message} />
         </div>
       );
@@ -612,6 +621,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
     },
   };
 
+  const reactionWords = useReactionWords();
   if (message.kind === "tap")
     return (
       <div ref={row} className="msg msg--signal" data-kind="tap" data-mine={mine || undefined} data-arrive={arrive || undefined} data-flash={flash || undefined} data-leaving={leaving || undefined} data-id={message.id} {...handlers}>
@@ -656,10 +666,10 @@ export const Message = memo(function Message({ message, me, names, first, last, 
       <div ref={swipe} className="msg__swipe" onPointerDownCapture={spoiler.media || spoiler.words ? spoiler.touch : undefined}>
         <Content message={message} mine={mine} onOpenMedia={actions.open} onOpenOnce={actions.openOnce} spoiler={spoiler} />
         {reactions.length > 0 && (
-          <div className="msg__reactions" aria-label={`reactions: ${reactions.join(" ")}`}>
+          <div className="msg__reactions" aria-label={`reactions: ${reactions.map(reactionWords).join(" ")}`}>
             {reactions.map((emoji, i) => (
               <span key={`${i}${emoji}`} data-heart={isHeart(emoji) || undefined}>
-                {isHeart(emoji) ? <Heart className="msg__heart" size={15} /> : emoji}
+                {isHeart(emoji) ? <Heart className="msg__heart" size={15} /> : <ReactionGlyph reaction={emoji} />}
               </span>
             ))}
           </div>

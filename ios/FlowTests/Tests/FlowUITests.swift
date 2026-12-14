@@ -991,6 +991,8 @@ final class FlowUITests: XCTestCase {
     /// FLOW_CLOSE=1 closes what it opened.
     func testSees() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
+        // FLOW_CLOSE_FIRST=1: whatever the step before left open (a note, a letter) folded away first.
+        if settings["FLOW_CLOSE_FIRST"] == "1", app.webViews.buttons["Close"].waitForExistence(timeout: 8) { closeOverlays() }
         ready(showing: showing, timeout: 90)
         Thread.sleep(forTimeInterval: 1.5)
         snap("shown")
@@ -1028,6 +1030,131 @@ final class FlowUITests: XCTestCase {
         snap("drawn")
         report("FLOW-JAR-DRAWN yes")
         closeOverlays()
+    }
+
+    // MARK: #413/#417 build 12: notes & letters as the source app's (the letter's sheet, the jar), and #409's emoji
+
+    /// Anything in the web view whose label contains `text`.
+    private func containing(_ text: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// The letter's sheet from `?compose=letter`: FLOW_TITLE and FLOW_TEXT written (a picture of the
+    /// writing), "seal it ♡", and the sealed envelope among the letters this phone wrote.
+    func testWriteLetter() throws {
+        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "a new letter", timeout: 60)
+        type("title", title)
+        typeArea("the letter", text)
+        putKeyboardAway(near: "a new letter")
+        Thread.sleep(forTimeInterval: 1)
+        snap("writing")
+        tap("seal it")
+        waitFor("sealed ♡", timeout: 30)
+        report("FLOW-LETTER-SEALED yes")
+        let tile = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 30), "the sealed letter among the ones written; showing: \(onScreen())")
+        reveal(tile)
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// The reader's phone: the new letter's envelope (pictured), tapped: it opens, and its words (FLOW_TEXT) show.
+    func testOpenLetterTile() throws {
+        let title = try XCTUnwrap(settings["FLOW_TITLE"], "FLOW_TITLE")
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        ready(showing: "the note jar", timeout: 90)
+        let tile = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 120), "the letter on the reader's phone; showing: \(onScreen())")
+        reveal(tile)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("envelope")
+        tile.tap()
+        XCTAssertTrue(containing(String(text.prefix(24))).waitForExistence(timeout: 30), "the letter's words; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 3)
+        report("FLOW-LETTER-OPENED yes")
+    }
+
+    /// The jar's owner: the jar (pictured), tapped: a note comes out, FLOW_TEXT on it.
+    func testDrawJar() throws {
+        let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        // The letter opened in the step before is still over the page (the mail link doesn't fold it).
+        if app.webViews.buttons["Close"].waitForExistence(timeout: 8) { closeOverlays() }
+        ready(showing: "the note jar", timeout: 90)
+        let jar = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "the note jar:")).firstMatch
+        XCTAssertTrue(jar.waitForExistence(timeout: 120), "the jar with a note in it; showing: \(onScreen())")
+        reveal(jar)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("jar")
+        jar.tap()
+        XCTAssertTrue(containing(String(text.prefix(24))).waitForExistence(timeout: 30), "the drawn note; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 2.5)
+        report("FLOW-JAR-DRAWN yes")
+    }
+
+    /// #409 on the first phone, in the chat: the picker's "ours" tab, "make your first one", a doodle
+    /// (a heart in six strokes), named FLOW_NAME and saved; the tab with it in (the step's picture).
+    func testMakeEmoji() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        ready(showing: "Message", timeout: 90)
+        tapToggle("emoji and GIFs")
+        let make = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "make your first one")).firstMatch
+        XCTAssertTrue(make.waitForExistence(timeout: 20), "the ours tab's first tile; showing: \(onScreen())")
+        snap("empty")
+        make.tap()
+        tap("draw one")
+        let canvas = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "draw your emoji")).firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 20), "the doodle canvas; showing: \(onScreen())")
+        let points: [(CGFloat, CGFloat)] = [(0.5, 0.82), (0.14, 0.42), (0.3, 0.18), (0.5, 0.34), (0.7, 0.18), (0.86, 0.42), (0.5, 0.82)]
+        for i in 0..<(points.count - 1) {
+            let from = canvas.coordinate(withNormalizedOffset: CGVector(dx: points[i].0, dy: points[i].1))
+            let to = canvas.coordinate(withNormalizedOffset: CGVector(dx: points[i + 1].0, dy: points[i + 1].1))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        type("its name", name)
+        putKeyboardAway(near: "make one")
+        Thread.sleep(forTimeInterval: 0.6)
+        snap("drawn")
+        tap("save it")
+        let tile = app.webViews.buttons.matching(NSPredicate(format: "label == %@", ":\(name):")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 60), "the new emoji in the ours tab; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 2)
+        report("FLOW-EMOJI-MADE yes")
+    }
+
+    /// Then: its tile tapped (`:name:` in the field), sent; the message shows it big.
+    func testSendEmoji() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        let tile = app.webViews.buttons.matching(NSPredicate(format: "label == %@", ":\(name):")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 30), "the emoji's tile; showing: \(onScreen())")
+        tile.tap()
+        tap("Send")
+        let shown = app.webViews.images.matching(NSPredicate(format: "label == %@", ":\(name):")).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 60), "the emoji in the sent message; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 2)
+        report("FLOW-EMOJI-SENT yes")
+    }
+
+    /// The other phone: the message with the emoji (its picture, not `:name:`), held, and the same
+    /// emoji picked from the menu's row of theirs: the reaction under the message.
+    func testReactWithEmoji() throws {
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        ready(showing: "Message", timeout: 90)
+        let shown = app.webViews.images.matching(NSPredicate(format: "label == %@", ":\(name):")).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 120), "the emoji in the partner's message; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1)
+        snap("seen")
+        shown.press(forDuration: 1.0)
+        // In the menu's "React" group (not the message's own picture); aria-pressed makes each
+        // reaction a switch to WebKit, so any element type.
+        let row = app.webViews.otherElements.matching(NSPredicate(format: "label == %@", "React")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the hold menu's reactions; showing: \(onScreen())")
+        let mine = row.descendants(matching: .any).matching(NSPredicate(format: "label == %@", ":\(name):")).firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 20), "the emoji in the hold menu's row; showing: \(onScreen())")
+        mine.tap()
+        XCTAssertTrue(containing("reactions: :\(name):").waitForExistence(timeout: 30), "the reaction under the message; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 2)
+        report("FLOW-EMOJI-REACTED yes")
     }
 
     /// A sticky note now (`?compose=note`) or a ticket for later (`?compose=ticket`, its time left
@@ -1151,6 +1278,13 @@ final class FlowUITests: XCTestCase {
 
     /// A button with `aria-pressed` (the reaction bar's heart): WebKit gives it to XCTest as a toggle
     /// (or a switch), not a button.
+    /// The composer's picker (request 409: "ours" first), on its GIFs tab.
+    private func openGifBox() {
+        tapToggle("emoji and GIFs")
+        let tab = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "GIFs")).firstMatch
+        if tab.waitForExistence(timeout: 10) { tab.tap() }
+    }
+
     private func tapToggle(_ label: String, timeout: TimeInterval = 30) {
         let types = [XCUIElement.ElementType.toggle, .switch, .button].map(\.rawValue)
         let control = app.webViews.descendants(matching: .any)
@@ -1477,7 +1611,7 @@ final class FlowUITests: XCTestCase {
         let title = try XCTUnwrap(settings["FLOW_GIF"], "FLOW_GIF")
         ready(showing: "Message")
         // A toggle (aria-pressed), not a plain button.
-        tapToggle("GIFs")
+        openGifBox()
         // lists/100 A8: the first time, the notice before anything is asked of Klipy.
         let ok = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "ok, show me GIFs")).firstMatch
         if ok.waitForExistence(timeout: 10) {
@@ -2387,7 +2521,7 @@ final class FlowUITests: XCTestCase {
     /// The GIF box opened from the composer and left open for the script's picture.
     func testOpenGifBox() throws {
         ready(showing: "Message")
-        tapToggle("GIFs")
+        openGifBox()
         let search = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR placeholderValue == %@", "Search KLIPY", "Search KLIPY")).firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 30), "the GIF box")
         Thread.sleep(forTimeInterval: 3)

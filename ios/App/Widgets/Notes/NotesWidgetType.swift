@@ -1,11 +1,12 @@
 import CoreText
 import SwiftUI
 
-// The little-note widget's lettering: the site's handwriting (Gaegu) and script (Parisienne), from
-// Fonts/NotesWidget-*.ttf (SIL OFL). The handwriting is a renamed copy, so another copy of the same
-// face in this process can never change it. The script is Parisienne itself, the unmodified upstream
-// file (the same bytes as the Signals widget's copy, scripts/make-ios-fonts.mjs), so whichever
-// registers first is the same face. Registered for the process on first use; a missing file falls back to SF Rounded,
+// The little-note widget's lettering, from Fonts/NotesWidget-*.ttf (SIL OFL): the site's handwriting
+// (Gaegu), a renamed copy, so another copy of the same face in this process can never change it;
+// Allura where a name is written ("for <name>", a signature); and our rounded font (M PLUS Rounded
+// 1c Bold) for the rest of what a script used to say (request 417: no Parisienne in ilov3u's widgets). The
+// last two are the same bytes as the Signals widget's copies (scripts/make-ios-fonts.mjs), so
+// whichever registers first is the same face. Registered for the process on first use; a missing file falls back to SF Rounded,
 // so the widget never shows a blank.
 //
 // Words are laid out with CoreText on a fixed ruled grid (the paper's rules are drawn first, then
@@ -15,13 +16,17 @@ enum NotesWidgetFonts {
     enum Face: String, CaseIterable {
         case hand = "NotesWidgetHand-Regular"
         case handBold = "NotesWidgetHand-Bold"
-        case script = "Parisienne-Regular"
+        /// A name, where one is written: Allura (the formal letter card's own copy, renamed there).
+        case name = "FormalLetterAllura-Regular"
+        /// Our rounded font, for words in a script's old place ("a letter for you").
+        case rounded = "RoundedMplus1c-Bold"
 
         var file: String {
             switch self {
             case .hand: return "NotesWidget-Hand-Regular"
             case .handBold: return "NotesWidget-Hand-Bold"
-            case .script: return "NotesWidget-Parisienne-Regular"
+            case .name: return "NotesWidget-Allura-Regular"
+            case .rounded: return "NotesWidget-Rounded-Bold"
             }
         }
     }
@@ -186,7 +191,7 @@ enum NotesWidgetWrap {
         return String(chars) + mark
     }
 
-    private static func isGaegu(_ face: NotesWidgetFonts.Face) -> Bool { face != .script && NotesWidgetFonts.isBundled(face) }
+    private static func isGaegu(_ face: NotesWidgetFonts.Face) -> Bool { (face == .hand || face == .handBold) && NotesWidgetFonts.isBundled(face) }
 
     /// The ascent of a face at a size, to put a line's baseline exactly on a rule.
     static func ascent(_ face: NotesWidgetFonts.Face, _ size: CGFloat) -> CGFloat {

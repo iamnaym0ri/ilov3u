@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 // The widget's colours and type: the notification cards' lilac paper and plum ink (NotificationContent
-// Letter/LetterStyle.swift), a pastel per signal, and the site's handwriting (Gaegu) and script (Parisienne).
+// Letter/LetterStyle.swift), a pastel per signal, and the site's handwriting (Gaegu), Allura for a name and our rounded font.
 
 enum SignalsWidgetPalette {
     static func rgb(_ hex: UInt32, _ alpha: Double = 1) -> Color {
@@ -151,7 +151,8 @@ extension SignalsWidgetLook {
 // MARK: - Type
 
 /// The bundled faces (SIL OFL, in Fonts/ beside this file): Gaegu Bold, the site's handwriting, for
-/// every label; Parisienne, its script, for the large widget's title.
+/// every label; Allura where a name is written (the large widget's "to <name>"); our rounded font
+/// (M PLUS Rounded 1c Bold) for the small mark (request 417: no Parisienne in ilov3u's widgets).
 ///
 /// WidgetKit draws a widget in another process from an archive of its views, and that process has to
 /// find each font again. The dependable way is the extension's Info.plist `UIAppFonts` (see the
@@ -162,7 +163,8 @@ extension SignalsWidgetLook {
 enum SignalsWidgetFonts {
     enum Face: String, CaseIterable {
         case hand = "SignalsWidget-Gaegu-Bold"
-        case script = "SignalsWidget-Parisienne-Regular"
+        case name = "SignalsWidget-Allura-Regular"
+        case rounded = "SignalsWidget-Rounded-Bold"
     }
 
     /// Extra folders to look in (the render lab points this at the source folder).
@@ -171,7 +173,7 @@ enum SignalsWidgetFonts {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var loaded = false
     nonisolated(unsafe) private static var descriptors: [Face: CTFontDescriptor] = [:]
-    /// The PostScript name each face answers to in this process ("Gaegu-Bold", "Parisienne-Regular").
+    /// The PostScript name each face answers to in this process ("Gaegu-Bold", "FormalLetterAllura-Regular").
     nonisolated(unsafe) private static var names: [Face: String] = [:]
 
     static func loadIfNeeded() {
@@ -211,7 +213,8 @@ enum SignalsWidgetFonts {
         if let descriptor { return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil)) }
         switch face {
         case .hand: return .system(size: size * 0.78, weight: .semibold, design: .rounded)
-        case .script: return .system(size: size * 0.72, weight: .medium, design: .serif).italic()
+        case .name: return .system(size: size * 0.72, weight: .medium, design: .rounded)
+        case .rounded: return .system(size: size, weight: .bold, design: .rounded)
         }
     }
 

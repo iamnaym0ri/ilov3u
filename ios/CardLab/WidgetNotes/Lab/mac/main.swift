@@ -187,7 +187,7 @@ func run() {
         try? FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         return path
     }
-    print("fonts bundled: hand=\(NotesWidgetFonts.isBundled(.hand)) bold=\(NotesWidgetFonts.isBundled(.handBold)) script=\(NotesWidgetFonts.isBundled(.script))")
+    print("fonts bundled: hand=\(NotesWidgetFonts.isBundled(.hand)) bold=\(NotesWidgetFonts.isBundled(.handBold)) name=\(NotesWidgetFonts.isBundled(.name)) rounded=\(NotesWidgetFonts.isBundled(.rounded))")
 
     switch mode {
     case "states":

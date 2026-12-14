@@ -125,13 +125,12 @@ test("every delete in notes & letters says the plain line: both phones, the serv
   assert.match(DELETE_LINE, /both phones/);
   assert.match(DELETE_LINE, /server/);
   assert.match(DELETE_LINE, /Screenshots can’t be undone/);
-  // 2l: a ticket's cancel and a letter's delete are in Ritual.jsx (the ticket and letter sheets).
-  for (const file of ["MailWrite.jsx", "Reveals.jsx", "Ritual.jsx"]) {
+  for (const file of ["MailWrite.jsx", "Reveals.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.match(text, /DELETE_LINE/, file);
   }
   // No screen asks the server for the plain notes, letters or jar any more.
-  for (const file of ["useMail.js", "useJar.js", "MailWrite.jsx", "Reveals.jsx", "MailSection.jsx", "MailHome.jsx", "MailScreens.jsx", "Ritual.jsx", "OpenWhenNudge.jsx"]) {
+  for (const file of ["useMail.js", "useJar.js", "MailWrite.jsx", "Reveals.jsx", "MailSection.jsx", "MailHome.jsx", "MailScreens.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /\/me\/letters|\/me\/notes|\/me\/note-jar|\/write\/letters|\/write\/love-notes|\/write\/note-jar|test-announcement/, file);
   }

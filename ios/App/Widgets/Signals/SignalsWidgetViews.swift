@@ -287,7 +287,7 @@ struct SignalsWidgetHeader: View {
             .transition(.push(from: .bottom).combined(with: .opacity))
             Spacer(minLength: 0)
             if message == nil {
-                (Text("ilov3u ").font(SignalsWidgetFonts.font(.script, size: 16)) + Text("✦").font(.system(size: 10)))
+                (Text("ilov3u ").font(SignalsWidgetFonts.font(.rounded, size: 11)) + Text("✦").font(.system(size: 9)))
                     .foregroundStyle(look.quiet)
                     .lineLimit(1)
                     .transition(.opacity)
@@ -295,10 +295,10 @@ struct SignalsWidgetHeader: View {
         }
     }
 
-    /// Large: "to partner B ♡" in script stays put; the hint on the right swaps for news.
+    /// Large: "to partner B ♡" in Allura stays put; the hint on the right swaps for news.
     private var large: some View {
         HStack(alignment: .lastTextBaseline, spacing: 8) {
-            (Text("to \(entry.otherName) ").font(SignalsWidgetFonts.font(.script, size: 30)).foregroundStyle(look.label)
+            (Text("to \(entry.otherName) ").font(SignalsWidgetFonts.font(.name, size: 30)).foregroundStyle(look.label)
                 + Text("♡").font(SignalsWidgetFonts.kaomoji(size: 20)).foregroundStyle(look.heartText))
                 .lineLimit(1)
                 .layoutPriority(1)

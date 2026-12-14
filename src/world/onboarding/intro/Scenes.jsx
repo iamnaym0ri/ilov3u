@@ -140,7 +140,9 @@ function Signals() {
                 <RubyHeart />
               </span>
             </b>
-            <span className="in-kaomoji">(˘︶˘)♡ right now</span>
+            <span>
+              right now <RubyHeart className="in-inline" shine={false} />
+            </span>
           </span>
         </div>
         <div className="intro-answers in1-answers">
@@ -202,8 +204,12 @@ function Notes() {
           <span className="in2-card__head">
             <From who="mochi" />
             <span>
-              <b>a new letter for you ✉</b>
-              <i>open it when you’re ready ♡</i>
+              <b>
+                a new letter for you <Glyph name="envelope" className="in-inline" />
+              </b>
+              <i>
+                open it when you’re ready <RubyHeart className="in-inline" shine={false} />
+              </i>
             </span>
             <small>now</small>
           </span>
@@ -380,7 +386,9 @@ function Shrine() {
         <From who="bun" />
         <span className="intro-note__words">
           <small>mochi’s phone · now</small>
-          <b>thinking of you 🕯️</b>
+          <b>
+            thinking of you <Glyph name="candle" className="in-inline" />
+          </b>
           <span>bun lit a candle in your shrine. no reason. just you</span>
         </span>
       </div>

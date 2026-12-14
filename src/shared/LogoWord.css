@@ -1,0 +1,7 @@
+/* The wordmark at text size: as tall as the line's em, as wide as its own shape (2284 x 826). */
+.logo-word { display: inline-flex; align-items: center; height: 1em; line-height: 1; }
+.logo-word > span { display: inline-flex; height: 100%; }
+.logo-word svg { display: block; height: 100%; width: auto; aspect-ratio: 2284.03 / 826; overflow: visible; }
+.logo-word__dark { display: none !important; }
+:root[data-scheme="dark"] .logo-word__light { display: none !important; }
+:root[data-scheme="dark"] .logo-word__dark { display: inline-flex !important; }

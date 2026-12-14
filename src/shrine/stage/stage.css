@@ -22,7 +22,7 @@
   --stage-name: var(--text);
   /* B6: the source app's offset frame shadow, kept, as faint as it was there (not a solid slab). */
   --stage-shadow: color-mix(in oklch, var(--primary) 16%, transparent);
-  --shrine-names: "Parisienne", system-ui, sans-serif;
+  --shrine-names: "Allura", var(--font-ui), sans-serif;
   color: var(--stage-ink);
 }
 /* The accent: the name's ink and the frame's shadow. */
@@ -32,10 +32,10 @@
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="honey"] { --stage-name: var(--mat-gold-line); --stage-shadow: color-mix(in oklch, var(--mat-gold) 46%, transparent); }
 
 /* The name's fonts (lists/71): a readable script by default; another script's letters use the system's. */
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="script"] { --shrine-names: "Parisienne", system-ui, sans-serif; }
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="script"] { --shrine-names: "Parisienne", var(--font-ui), sans-serif; }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="handwritten"] { --shrine-names: "Gaegu", system-ui, sans-serif; }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="rounded"] { --shrine-names: var(--font-ui); }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="flourish"] { --shrine-names: "Allura", "Parisienne", system-ui, sans-serif; }
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="flourish"] { --shrine-names: "Allura", var(--font-ui), sans-serif; }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="pixel"] { --shrine-names: var(--font-pixel); }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="blackletter"] { --shrine-names: var(--font-mark); }
 

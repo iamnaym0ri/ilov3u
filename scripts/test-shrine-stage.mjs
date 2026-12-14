@@ -78,7 +78,7 @@ test("whose shrine: this phone designs the partner's from its own items, and vis
   const mine = foldShrine(items, { whose: "mine" });
   assert.deepEqual([theirs.whose, theirs.hero.photo, theirs.hero.frame, theirs.look.name, theirs.look.font], ["theirs", "media:aaaa", "vine", "mochi", "flourish"]);
   assert.deepEqual(theirs.pins.map((p) => p.about), ["reasons"]);
-  assert.deepEqual([mine.whose, mine.hero.photo, mine.look.name, mine.look.font], ["mine", "media:bbbb", null, "script"], "nothing of mine decorates my own");
+  assert.deepEqual([mine.whose, mine.hero.photo, mine.look.name, mine.look.font], ["mine", "media:bbbb", null, "flourish"], "nothing of mine decorates my own");
   assert.deepEqual(mine.pins.map((p) => p.about), ["favourites"]);
   // The page: the pencil, the editor and every "add" are the designer's, in the partner's shrine only.
   const page = read("../src/shrine/ProfilePage.jsx");
@@ -242,11 +242,12 @@ test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the 
   assert.ok(FRAMES.every((f) => f.free !== f.animated), "a free frame is still, a plus one moves");
   assert.deepEqual([SHRINE_LIMITS.frames, SHRINE_LIMITS.backgrounds, SHRINE_LIMITS.fonts], [3, 2, 3]);
   assert.deepEqual(BACKGROUNDS.filter((b) => b.free).map((b) => b.key), ["lilac", "cream"]);
-  assert.deepEqual(FONTS.filter((f) => f.free).map((f) => f.key), ["script", "handwritten", "rounded"]);
+  // Request 417: Allura ("flourish") is the free default script; Parisienne ("script") stays, with plus.
+  assert.deepEqual(FONTS.filter((f) => f.free).map((f) => f.key), ["flourish", "handwritten", "rounded"]);
   const shrine = foldShrine([], { whose: "theirs" });
-  assert.equal(shrine.look.font, "script", "a readable script by default");
-  for (const font of ["script", "handwritten", "rounded"]) assert.equal(shrineAllows(shrine, "font", font, { on: true }), true, font);
-  for (const font of ["flourish", "pixel", "blackletter"]) {
+  assert.equal(shrine.look.font, "flourish", "a readable script by default");
+  for (const font of ["flourish", "handwritten", "rounded"]) assert.equal(shrineAllows(shrine, "font", font, { on: true }), true, font);
+  for (const font of ["script", "pixel", "blackletter"]) {
     assert.equal(shrineAllows(shrine, "font", font, { on: true }), false, font);
     assert.equal(shrineAllows(shrine, "font", font, { on: true, paid: true }), true, `${font}, plus`);
     assert.equal(shrineAllows(shrine, "font", font), true, `${font}, while off`);

@@ -3,6 +3,8 @@
 // counted from their own reactions in the chat (so it follows them from phone to phone). The red
 // heart isn't in the row: a double-tap gives that.
 
+import { reactionEmojiId } from "../../../shared/emoji.js";
+
 export const DEFAULT_REACTIONS = Object.freeze(["💔", "😭", "🤭", "🥺", "✨", "😍", "💀"]);
 const SIZE = DEFAULT_REACTIONS.length;
 const isHeartReaction = (emoji) => emoji === "♥" || emoji === "❤️";
@@ -19,7 +21,8 @@ export function quickReactions(messages, me, current = null) {
   const counts = new Map();
   for (const message of messages ?? []) {
     const emoji = message?.reactions?.[me];
-    if (typeof emoji === "string" && emoji && !isHeartReaction(emoji)) counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
+    // One of the couple's own emoji (request 409) has its own row in the hold menu.
+    if (typeof emoji === "string" && emoji && !isHeartReaction(emoji) && !reactionEmojiId(emoji)) counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
   }
   const favourites = [...counts]
     .filter(([, n]) => n >= 2)
@@ -27,7 +30,7 @@ export function quickReactions(messages, me, current = null) {
     .sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))
     .map(([emoji]) => emoji);
   const row = [...new Set([...favourites, ...DEFAULT_REACTIONS])].slice(0, SIZE);
-  if (current && !isHeartReaction(current) && !row.includes(current)) row[SIZE - 1] = current;
+  if (current && !isHeartReaction(current) && !reactionEmojiId(current) && !row.includes(current)) row[SIZE - 1] = current;
   return row;
 }
 

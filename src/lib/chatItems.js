@@ -12,14 +12,16 @@
 //                 height?, alt? } (private mode, GIF_PRIVATE_MODE: the GIF's own sealed file,
 //                 fetched by the sender's phone, so the partner's phone never contacts KLIPY),
 //                 sticker?: { builtin } | { part, width, height, alt?, mime? },
-//                 voice?: { part, duration, peaks?, mime? }, song?: { url }, clientId? }
+//                 voice?: { part, duration, peaks?, mime? }, song?: { url }, clientId?,
+//                 emoji?: { name: item id } (request 409: the couple-made emoji its `:name:`s mean) }
 //               Its own files ride in the item's media ({ files: [{ object, ref, role, part, … }] },
 //               claimed by the item itself on the server). View-once is the item's flag (photos and
 //               videos only). A song card holds the link only: the phone fetches the preview.
 //   signal      { signal: one of the seven | a named signal's id, answers?, answering?, name?, emoji?,
 //                 sound?, clientId? }: `answers` the key it answers, `answering` that signal's id
 //   signal_kind { name, emoji, sound }: a signal the two of them named (the catalogue)
-//   reaction    { parent, reaction }: a child (4a); deleted with its parent
+//   reaction    { parent, reaction }: a child (4a); deleted with its parent. A couple-made emoji
+//               reacts as "✧" and its id in private-use characters (shared/emoji.js emojiReaction)
 //   read        { through, at }: each person's one read receipt, edited forward
 //   memory      { parent }: kept in our memories; a child, so it goes with its parent
 import { TAPS, tapByKey } from "../../shared/taps.js";
@@ -27,6 +29,7 @@ import { COMFORT } from "../../shared/feelings.js";
 import { isGifSlug, isGifSource } from "./gifUrls.js";
 import { builtinSticker } from "../../shared/stickers.js";
 import { parseSongUrl } from "../../shared/songLinks.js";
+import { cleanEmojiMap, reactionEmojiId } from "../../shared/emoji.js";
 
 export const CHAT_KINDS = Object.freeze(["chat", "signal"]);
 /** What the chat screen reads: messages and signals, their reactions and memories, and the read receipts. */
@@ -174,6 +177,7 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
     replyTo: typeof body.replyTo === "string" ? { id: body.replyTo } : null,
     spoiler: body.spoiler === true,
     spoilerCaption: body.spoilerCaption === true,
+    emoji: cleanEmojiMap(body.emoji),
   };
 }
 
@@ -203,6 +207,8 @@ export function itemOfMessage(message, { uploads = [] } = {}) {
   if (message.body) body.text = String(message.body).slice(0, TEXT_MAX);
   if (message.replyTo?.id ?? message.replyTo) body.replyTo = message.replyTo?.id ?? message.replyTo;
   if (message.spoiler) body.spoiler = true;
+  // The couple-made emoji its words mean (request 409), only where there are words for them.
+  if (body.text && message.emoji && typeof message.emoji === "object") body.emoji = message.emoji;
   if (type === "image" && message.spoilerCaption && !message.once) body.spoilerCaption = true;
   const media = message.media ?? {};
   if (type === "image") {
@@ -250,7 +256,8 @@ export function reactionsByParent(items, people) {
   for (const item of items) {
     if (item.kind !== "reaction" || item.state !== "open" || !item.body?.parent || !item.body?.reaction) continue;
     const byPerson = out.get(item.body.parent) ?? {};
-    byPerson[senderOf(item, people)] = item.body.reaction === "heart" ? "❤️" : String(item.body.reaction).slice(0, 16);
+    const raw = String(item.body.reaction);
+    byPerson[senderOf(item, people)] = raw === "heart" ? "❤️" : reactionEmojiId(raw) ? raw : raw.slice(0, 16);
     out.set(item.body.parent, byPerson);
   }
   return out;

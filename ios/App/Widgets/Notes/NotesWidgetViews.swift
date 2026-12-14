@@ -169,7 +169,7 @@ struct NotesWidgetDeskWords: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(headline + (note.kind == .letter ? "" : " ♡"))
                     .font(NotesWidgetFonts.font(.handBold, size: 26)).foregroundStyle(palette.deskInk)
-                Text("from \(from)").font(NotesWidgetFonts.font(.script, size: 30)).foregroundStyle(palette.deskInk)
+                Text("from \(from)").font(NotesWidgetFonts.font(.name, size: 30)).foregroundStyle(palette.deskInk)
                     .padding(.top, -3)
                 if let when = when(note) {
                     Text(when).font(NotesWidgetFonts.font(.hand, size: 15)).foregroundStyle(palette.deskSoft)
@@ -464,12 +464,12 @@ struct NotesWidgetSheet: View {
         let top = flapY + geometry.sealTape.width * 0.42 + (look.size == .large ? 8 : 2)
         return VStack(spacing: look.size == .large ? 4 : 1) {
             if letter {
-                Text("a letter for you").font(NotesWidgetFonts.font(.script, size: big * 0.9)).foregroundStyle(palette.title)
+                Text("a letter for you").font(NotesWidgetFonts.font(.rounded, size: big * 0.58)).foregroundStyle(palette.title)
                 if let title = note.letterTitle {
                     Text("\u{201C}\(title)\u{201D}").font(NotesWidgetFonts.font(.handBold, size: small)).foregroundStyle(palette.ink)
                 }
             } else {
-                Text("for \(entry.me)").font(NotesWidgetFonts.font(.script, size: big)).foregroundStyle(palette.title)
+                Text("for \(entry.me)").font(NotesWidgetFonts.font(.name, size: big)).foregroundStyle(palette.title)
                 if look.size != .medium {
                     Text("open me ♡").font(NotesWidgetFonts.font(.hand, size: small)).foregroundStyle(palette.soft)
                 }

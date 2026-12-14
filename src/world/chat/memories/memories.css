@@ -290,7 +290,7 @@ html:not(.app-shell) .memories-head p {
 }
 .mem-card--letter strong {
   padding-right: 26px;
-  font: 400 24px/1.15 "Parisienne", var(--font-literary, Georgia), cursive;
+  font: 400 26px/1.15 "Allura", var(--font-ui), sans-serif;
   color: var(--chat-ink);
 }
 .mem-card--letter p {

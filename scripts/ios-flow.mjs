@@ -374,11 +374,17 @@ const ONBOARD = process.env.ILOV3U_FLOW_ONBOARD || "";
 // sheet cancelled (still the paywall), then bought: welcome to plus, a slide, the summary; the partner
 // unlocked; restore purchases: welcome back. To ~/ilov3u-agent/reports/p2s-plus.
 const PLUS = process.env.ILOV3U_FLOW_PLUS === "1";
+// ILOV3U_FLOW_B12=1 (#409, #413, #417: build 12): 1–4 as bun and mochi, then notes & letters as the
+// source app's design in ilov3u's look: a letter written and sealed on the first phone, its envelope
+// and the open letter on the second; a note in the second phone's jar, drawn there; that page in dark;
+// then a couple-made emoji drawn and named on the first phone, sent, seen on the second and used as
+// its reaction. To ~/ilov3u-agent/reports/p2t-build12.
+const B12 = process.env.ILOV3U_FLOW_B12 === "1";
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -400,7 +406,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -423,7 +429,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -1096,6 +1102,26 @@ try {
     step("p06-restore-welcome-back-a", A, "testPlusRestore", {}, { open: "ilov3u://open/world/me/plus" });
     step("p06-restore-done-a", A, "testPlusWelcome", { FLOW_END: "1" });
     step("p07-plus-on-a", A, "testPlusShows", { FLOW_SHOWING: "plus is on for you both" });
+    throw new SignInOnly();
+  }
+  if (B12) {
+    const letter = { FLOW_TITLE: "for a slow sunday", FLOW_TEXT: "this one is for the quiet part of your day. i hope it finds you warm and a little sleepy." };
+    const note = { FLOW_TEXT: "drink some water and stretch a little, i'm proud of you" };
+    // The in-test pictures (the letter being written, the envelope, the jar, the empty tab, the doodle).
+    const snaps = (name) => ({ FLOW_SNAPS: SHOTS, FLOW_SNAP: name });
+    step("20-letter-sealed-a", A, "testWriteLetter", { ...letter, ...snaps("20-letter-sealed-a") }, { open: "ilov3u://open/world/mail?compose=letter" });
+    step("21-letter-open-b", B, "testOpenLetterTile", { ...letter, ...snaps("21-letter-open-b") }, { open: "ilov3u://open/world/mail" });
+    step("22-jar-note-written-a", A, "testFillJar", note, { open: "ilov3u://open/world/mail?compose=jar" });
+    step("23-jar-note-drawn-b", B, "testDrawJar", { ...note, ...snaps("23-jar-note-drawn-b") }, { open: "ilov3u://open/world/mail" });
+    quiet("xcrun", ["simctl", "openurl", B, "ilov3u://open/world?scheme=dark"]);
+    pause(3000);
+    step("24-mail-dark-b", B, "testSees", { FLOW_SHOWING: "the note jar", FLOW_CLOSE_FIRST: "1" }, { open: "ilov3u://open/world/mail" });
+    quiet("xcrun", ["simctl", "openurl", B, "ilov3u://open/world?scheme=light"]);
+    pause(2000);
+    const emoji = { FLOW_NAME: "nap" };
+    step("30-emoji-made-a", A, "testMakeEmoji", { ...emoji, ...snaps("30-emoji-made-a") }, { open: "ilov3u://open/world/chat" });
+    step("31-emoji-sent-a", A, "testSendEmoji", emoji);
+    step("32-emoji-reaction-b", B, "testReactWithEmoji", { ...emoji, ...snaps("32-emoji-reaction-b") }, { open: "ilov3u://open/world/chat" });
     throw new SignInOnly();
   }
   if (OPENING) {

@@ -10,7 +10,7 @@
 //                  seven defaults don't count. Paid: unlimited, with their own art and sounds (phase 8).
 
 import { ANIMATIONS, BACKGROUNDS, CANDLES, COLOURS, FONTS, FRAMES, OFFERINGS } from "./shrine.js";
-import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS } from "./letters.js";
+import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS, fontOf } from "./letters.js";
 
 export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: OPEN_WHEN_FREE });
 /** Named signals per person (M5): free 3, paid unlimited. Counted, not gated, while `LIMITS_ON` is off. */
@@ -274,7 +274,7 @@ export function gateLetter(draft = {}, items = [], { on = LIMITS_ON, paid = fals
   const plus = [
     !isFreeKey(PAPERS, draft.paper ?? "cream") && "paper",
     !isFreeKey(SEALS, draft.seal ?? "heart") && "seal",
-    !isFreeKey(LETTER_FONTS, draft.font ?? "hand") && "font",
+    !isFreeKey(LETTER_FONTS, fontOf(draft.font)) && "font",
   ].filter(Boolean);
   const { counts } = countLimits(items, { now, on: false });
   const adds = isNew ? 1 : 0;
@@ -315,3 +315,6 @@ export function signalAllowed(key, { sentToday = 0, answering = false, comfort =
 export function candleAllowed({ candleDay = null, today, on = LIMITS_ON, paid = false } = {}) {
   return !on || paid || candleDay !== today;
 }
+
+// Request 409: the couple-made emoji's room (6 free, 50 with plus; 50 for everyone while the limits are off).
+export { EMOJI_FREE, EMOJI_PLUS, emojiAllowed, emojiLimit } from "./emoji.js";

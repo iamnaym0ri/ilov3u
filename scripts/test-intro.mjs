@@ -35,3 +35,12 @@ test("the front door: the sign-in sits behind the last page; no plus page in the
   const flow = await readFile(new URL("../ios/FlowTests/Tests/FlowUITests.swift", import.meta.url), "utf8");
   assert.equal(flow.match(/skipIntro\(\)\n\s+ready\(showing: signIn\)/g)?.length, 2);
 });
+
+test("no emoji or kaomoji in the intro: envelopes, candles and hearts are our drawn glyphs", async () => {
+  const scenes = await readFile(new URL("../src/world/onboarding/intro/Scenes.jsx", import.meta.url), "utf8");
+  const words = scenes.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  assert.doesNotMatch(words, /\p{Extended_Pictographic}|[\u2709\uFE0F\uFE36\u02D8]/u);
+  assert.match(scenes, /a new letter for you <Glyph name="envelope"/);
+  assert.match(scenes, /thinking of you <Glyph name="candle"/);
+  assert.match(scenes, /right now <RubyHeart/);
+});

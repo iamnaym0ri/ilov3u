@@ -111,7 +111,7 @@
   padding-top: 3px;
   background: color-mix(in srgb, var(--chat-accent) 14%, var(--chat-bg));
   color: var(--chat-accent);
-  font: 400 25px/1 "Parisienne", cursive;
+  font: 400 27px/1 "Allura", var(--font-ui), sans-serif;
 }
 .chat__who {
   flex: 1 1 auto;
@@ -130,7 +130,7 @@
   margin: 0;
   color: var(--chat-bar-ink);
 }
-/* Parisienne's capitals swing well past its line box (the J's loop, the K's flourish): room on every
+/* Allura's capitals swing well past its line box (the J's loop, the K's flourish): room on every
    side, so the ellipsis clip never cuts a stroke, given back with negative margins. */
 .chat__name {
   flex: 0 1 auto;
@@ -140,7 +140,7 @@
   white-space: nowrap;
   margin: -8px -6px -10px -8px;
   padding: 8px 6px 10px 8px;
-  font: 400 25px/1.15 "Parisienne", cursive;
+  font: 400 27px/1.15 "Allura", var(--font-ui), sans-serif;
 }
 /* The name's hidden copy that measures it (header.jsx useFittedName): the name's own font, out of the flow. */
 .chat__name.chat__name-probe {

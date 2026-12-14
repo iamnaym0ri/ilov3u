@@ -7,41 +7,59 @@
   --mail-ink: var(--theme-ink);
   --mail-muted: var(--theme-muted);
   --mail-accent: var(--theme-accent);
-  --mail-hand: var(--theme-hand);
+  --mail-hand: var(--mat-ruby);
   --mail-soft: var(--theme-soft);
   --mail-line: var(--theme-line);
-  --mail-new: #d6457a;
-  --mail-paper: #fffdf8;
+  --mail-new: var(--mat-ruby);
+  --mail-paper: var(--mat-paper);
 }
 
 /* ---------- rows (inside the frame's .app-row) ---------- */
+.mail-row:nth-child(even) .mail-row__icon {
+  rotate: 3deg;
+}
+.mail-row__icon::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 18px;
+  height: 7px;
+  translate: -50% 0;
+  rotate: 6deg;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--rose) 85%, transparent) 0 3px, color-mix(in srgb, var(--rose-soft) 80%, transparent) 3px 6px);
+}
 .mail-row__button {
   -webkit-user-select: none;
   user-select: none;
 }
 .mail-row__icon {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--mail-soft) 80%, #fff);
-  color: var(--mail-accent);
+  /* a little paper slip with a bit of washi, slightly crooked (#413: notes are fun and cute) */
+  border-radius: 6px 6px 11px 6px;
+  rotate: -4deg;
+  box-shadow: 0 3px 8px -4px rgb(140 46 72 / 0.35);
+  background: var(--mat-butter);
+  color: var(--mat-ruby);
   align-self: flex-start;
   margin-top: 1px;
 }
 .mail-row__icon[data-kind="surprise"] {
-  background: #fbe3ec;
-  color: #b04a78;
+  background: var(--rose-soft);
+  color: var(--mat-ruby);
 }
 .mail-row__icon[data-kind="update"] {
-  background: #f8edd6;
-  color: #9a7432;
+  background: var(--mat-cream);
+  color: var(--mat-gold-ink);
 }
 .mail-row__icon--jar {
-  background: #fde6ee;
-  color: #d6457a;
+  background: var(--rose-soft);
+  color: var(--mat-ruby);
   font-size: 18px;
 }
 .mail-row__text {
@@ -94,7 +112,7 @@
   font: 500 12px/1.3 var(--font-ui);
 }
 .mail-row__status[data-read] {
-  color: #3f8a68;
+  color: var(--success);
 }
 .mail-row__status[data-read]::before {
   content: "✓ ";
@@ -132,7 +150,7 @@
   margin: -4px 0;
 }
 .mail-row--letter .mail-row__text strong {
-  font: 700 19px/1.2 var(--font-hand);
+  font: 700 15px/1.3 var(--font-ui);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -152,7 +170,7 @@
   border: 1px solid var(--mail-line);
   border-radius: 999px;
   background: none;
-  color: #a8456f;
+  color: var(--mat-ruby);
   font: 600 13px/1 var(--font-ui);
   cursor: pointer;
   position: relative;
@@ -185,7 +203,7 @@
 .mail-caught-up {
   margin: -4px 4px 0;
   color: var(--mail-hand);
-  font: 400 19px/1.3 var(--font-hand);
+  font: 400 15px/1.3 var(--font-ui);
   text-align: center;
 }
 .mail-caught-up span {
@@ -215,19 +233,19 @@ html.app-shell .mail-jar.app-card {
   overflow: hidden;
   border-color: color-mix(in srgb, var(--mail-hand) 30%, var(--app-card-line));
   background:
-    radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, #fff 80%, transparent), transparent 70%),
-    radial-gradient(120% 80% at 0% 100%, color-mix(in srgb, #f6d3e2 60%, transparent), transparent 62%),
+    radial-gradient(70% 55% at 50% 30%, var(--mail-jar-glow, color-mix(in srgb, #fff 80%, transparent)), transparent 70%),
+    radial-gradient(120% 80% at 0% 100%, color-mix(in srgb, var(--rose) 60%, transparent), transparent 62%),
     radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, var(--mail-soft) 80%, transparent), transparent 60%),
     linear-gradient(170deg, color-mix(in srgb, var(--theme-paper) 94%, #fff), color-mix(in srgb, var(--mail-soft) 60%, var(--theme-paper)));
-  box-shadow: 0 1px 2px rgb(97 52 76 / 0.06), 0 16px 34px -18px rgb(137 49 100 / 0.45);
+  box-shadow: 0 1px 2px rgb(140 46 72 / 0.06), 0 16px 34px -18px rgb(160 50 80 / 0.45);
 }
 html.app-shell .mail-jar.app-card[data-fresh] {
-  border-color: color-mix(in srgb, #e0476f 32%, var(--app-card-line));
+  border-color: color-mix(in srgb, var(--mat-ruby) 32%, var(--app-card-line));
   background:
-    radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, #fff 80%, transparent), transparent 70%),
-    radial-gradient(120% 80% at 0% 100%, color-mix(in srgb, #f7c6d8 75%, transparent), transparent 62%),
-    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, #f6d1e4 80%, transparent), transparent 60%),
-    linear-gradient(170deg, color-mix(in srgb, var(--theme-paper) 94%, #fff), color-mix(in srgb, #f4d6e6 70%, var(--theme-paper)));
+    radial-gradient(70% 55% at 50% 30%, var(--mail-jar-glow, color-mix(in srgb, #fff 80%, transparent)), transparent 70%),
+    radial-gradient(120% 80% at 0% 100%, color-mix(in srgb, var(--rose) 75%, transparent), transparent 62%),
+    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, var(--rose) 80%, transparent), transparent 60%),
+    linear-gradient(170deg, color-mix(in srgb, var(--theme-paper) 94%, #fff), color-mix(in srgb, var(--rose) 70%, var(--theme-paper)));
 }
 /* A few sparkles around the jar. */
 .mail-jar::before,
@@ -296,6 +314,10 @@ html.app-shell .mail-jar.app-card {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
+.jar-mini__label-mark {
+  font: 800 10.5px/1 var(--font-ui);
+  letter-spacing: -0.06em;
+}
 .jar-mini__count {
   font: 700 10px var(--font-ui);
   fill: #fff;
@@ -326,12 +348,12 @@ html.app-shell .mail-jar.app-card {
 }
 .mail-jar__puff span {
   position: absolute;
-  color: #e0476f;
+  color: var(--mat-ruby);
   font: 17px/1 var(--font-hand);
   opacity: 0;
 }
 .mail-jar__puff span:nth-child(2) {
-  color: #d181aa;
+  color: var(--rose);
 }
 .mail-jar__puff span:nth-child(4) {
   color: var(--mail-hand);
@@ -355,7 +377,7 @@ html.app-shell .mail-jar.app-card {
 .mail-jar__title {
   margin: 0;
   color: var(--mail-ink);
-  font: 700 28px/1.1 var(--font-hand);
+  font: 700 22px/1.1 var(--font-ui);
   text-wrap: balance;
 }
 .mail-jar__line {
@@ -366,7 +388,7 @@ html.app-shell .mail-jar.app-card {
   text-wrap: balance;
 }
 .mail-jar__line[data-fresh] {
-  color: #b0305f;
+  color: var(--mat-ruby);
   font-weight: 600;
 }
 /* what used to sit under the jar's own page, on its island now */
@@ -454,7 +476,20 @@ html.app-shell .mail-jar.app-card {
 .mail-jar__hint {
   margin: 8px 0 0;
   color: var(--mail-hand);
-  font: 400 17px/1.2 var(--font-hand);
+  font: 400 14px/1.2 var(--font-ui);
+}
+/* Dark (seen in build 12's run): the facts are white chips, so they keep the paper's ink (the
+   scheme's accent turns light: light on light); the hint and "all caught up" sit on dark, so they
+   take the dark theme's soft text rather than ruby (dark red on dark). */
+:root[data-scheme="dark"] :is(.mail-jar__facts li, .mail-jar__mood) {
+  color: var(--paper-ink-accent);
+}
+:root[data-scheme="dark"] :is(.mail-jar__hint, .mail-caught-up) {
+  color: var(--text-muted);
+}
+/* Dark: the glow behind the jar is a faint pink, not a white fog. */
+:root[data-scheme="dark"] .mail-jar {
+  --mail-jar-glow: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 html.app-shell .mail-jar .mail-card__write {
   display: flex;
@@ -497,7 +532,7 @@ html.app-shell .mail-jar .mail-card__write {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font: 700 18.5px/1.15 var(--font-hand);
+  font: 700 15px/1.3 var(--font-ui);
   overflow-wrap: anywhere;
 }
 .mail-letter__meta {
@@ -508,7 +543,7 @@ html.app-shell .mail-jar .mail-card__write {
   white-space: nowrap;
 }
 .mail-letter[data-locked] .mail-letter__meta {
-  color: #9a7432;
+  color: var(--mat-gold-ink);
   font-weight: 600;
 }
 .mail-letter__mark {
@@ -516,7 +551,7 @@ html.app-shell .mail-jar .mail-card__write {
   font: 500 12px/1.3 var(--font-ui);
 }
 .mail-letter__mark[data-read] {
-  color: #3f8a68;
+  color: var(--success);
 }
 .mail-letter__mark[data-read]::before {
   content: "✓ ";
@@ -538,13 +573,23 @@ html.app-shell .mail-jar .mail-card__write {
   font: 800 12px/1 var(--font-ui);
   fill: #fff;
 }
+/* The <3 pressed into the ruby wax, and the one on the stamp: our rounded font, heavy and tight. */
+.envelope-art__mark {
+  font: 800 11px/1 var(--font-ui);
+  letter-spacing: -0.06em;
+  opacity: 0.94;
+}
+.envelope-art__stamp-mark {
+  font: 800 10px/1 var(--font-ui);
+  letter-spacing: -0.06em;
+}
 .envelope-art__emoji {
   font: 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
 /* ---------- what's on its way to the partner ---------- */
 .mail-upcoming .mail-row__icon {
-  background: #f9ebf2;
+  background: var(--rose-soft);
   color: var(--mail-muted);
 }
 
@@ -615,7 +660,7 @@ html.app-shell .mail-skeleton--tall {
 .mail-seg button[aria-checked="true"] {
   background: #fff;
   color: var(--theme-ink);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.16);
+  box-shadow: 0 1px 3px rgb(140 46 72 / 0.16);
 }
 .mail-chips {
   display: flex;
@@ -645,11 +690,24 @@ html.app-shell .mail-skeleton--tall {
   letter-spacing: 0;
 }
 .mail-count[data-near] {
-  color: #b0305f;
+  color: var(--mat-ruby);
 }
 .edit-field .mail-letter-field {
   min-height: 280px;
-  font: 400 19px/1.45 var(--font-hand);
+  border-color: var(--mat-cream-edge);
+  background: var(--mat-cream);
+  color: var(--mat-cream-ink);
+  font: 400 var(--letter-size, 19px)/1.45 var(--letter-font, var(--font-ui));
+}
+.edit-field .mail-letter-field[data-font="flourish"] { --letter-size: 25px; }
+.edit-field .mail-letter-field[data-font="rounded"] { --letter-size: 15px; }
+.mail-write__font {
+  display: grid;
+  gap: 6px;
+}
+.mail-write__font-label {
+  color: var(--text-muted);
+  font: 700 12px/1.3 var(--font-ui);
 }
 .mail-toggle {
   display: flex;
@@ -691,7 +749,7 @@ html.app-shell .mail-skeleton--tall {
   color: var(--text-on-primary);
 }
 .mail-soft-button--danger {
-  color: #b0305f;
+  color: var(--mat-ruby);
 }
 .mail-soft-button:disabled {
   opacity: 0.55;
@@ -745,7 +803,7 @@ html.app-shell .mail-skeleton--tall {
 .mail-jar-note > p {
   margin: 0;
   color: var(--theme-ink);
-  font: 400 19px/1.3 var(--font-hand);
+  font: 400 15px/1.3 var(--font-ui);
   overflow-wrap: anywhere;
 }
 .mail-jar-note .mail-jar-note__meta {
@@ -756,10 +814,10 @@ html.app-shell .mail-skeleton--tall {
   font-weight: 700;
 }
 .mail-jar-note[data-status="in_jar"] .mail-jar-note__status {
-  color: #b0305f;
+  color: var(--mat-ruby);
 }
 .mail-jar-note[data-status="read"] .mail-jar-note__status {
-  color: #3f8a68;
+  color: var(--success);
 }
 .mail-jar-note__actions {
   display: flex;
@@ -776,7 +834,7 @@ html.app-shell .mail-skeleton--tall {
   padding: 10px 12px;
   border: 1px solid var(--theme-line);
   border-radius: 10px;
-  font: 400 18px/1.3 var(--font-hand);
+  font: 400 14px/1.3 var(--font-ui);
   color: var(--theme-ink);
   resize: vertical;
 }
@@ -853,4 +911,40 @@ html.app-shell .mail-skeleton--tall {
     animation: none;
     transition: none;
   }
+}
+
+/* ---------- an empty state: the two little characters, then a few warm words (DuoEmpty.jsx) ---------- */
+.duo-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 10px 8px 4px;
+  text-align: center;
+}
+.duo-empty__cast {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.duo-empty__one {
+  position: relative;
+  display: block;
+}
+.duo-empty__one--three {
+  rotate: 4deg;
+}
+.duo-empty__one--lt {
+  rotate: -4deg;
+}
+/* their faces: happy eyes, a smile and pink cheeks (duo.css keeps every feature hidden until shown) */
+.duo-empty .duo__feature--happy,
+.duo-empty .duo__feature--smile,
+.duo-empty .duo__feature--cheeks {
+  opacity: 1;
+}
+.duo-empty__words {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--text-muted);
+  font: 500 14px/1.45 var(--font-ui);
 }

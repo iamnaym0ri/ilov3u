@@ -75,7 +75,7 @@
 .intro-splash__record { display: block; width: 168px; height: 168px; border-radius: 50%; overflow: hidden; border: 6px solid #fffaff; box-shadow: 0 14px 40px #54334440, 0 0 0 1px #e6bed3; animation: splash-spin 9s linear infinite; }
 .intro-splash__record img, .intro-splash__record svg { width: 100%; height: 100%; object-fit: cover; }
 @keyframes splash-spin { to { rotate: 360deg; } }
-.intro-splash__name { font: 400 84px/1 "Parisienne", cursive; color: var(--text); margin-top: 6px; }
+.intro-splash__name { font: 400 84px/1 "Allura", var(--font-ui), sans-serif; color: var(--text); margin-top: 6px; }
 .intro-splash__hint { font: 700 28px/1 var(--font-hand); color: #a2577f; animation: splash-beat 1.8s ease-in-out infinite; }
 @keyframes splash-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .intro-splash__song { max-width: 300px; font: 18px/1.3 var(--font-hand); color: var(--text-muted); text-align: center; overflow-wrap: anywhere; }

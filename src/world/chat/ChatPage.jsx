@@ -54,6 +54,7 @@ import { savePhotos } from "./savePhotos.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
 import "./Chat.css";
+import { OurEmojiProvider } from "./emoji/EmojiText.jsx";
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
 const LEAVE_MS = 240;
@@ -381,7 +382,16 @@ function ChatHeader({ name, online, typing, app, onOpenDesign }) {
   );
 }
 
+/** The chat, with the couple's own emoji (request 409) read once for every message, the picker and the menu. */
 export default function ChatPage() {
+  return (
+    <OurEmojiProvider enabled={chatAvailable()}>
+      <ChatRoom />
+    </OurEmojiProvider>
+  );
+}
+
+function ChatRoom() {
   const queryClient = useQueryClient();
   const messages = useChatMessages();
   const first = messages.data?.pages?.[0];
@@ -704,10 +714,10 @@ export default function ChatPage() {
         designs={room.designs}
         onCancelEdit={() => setEditing(null)}
         onSend={doSend}
-        onEdit={(message, body) => {
+        onEdit={(message, body, emoji) => {
           setEditing(null);
           haptic("light");
-          edit.mutate({ message, body }, { onError: () => say("that edit didn’t save") });
+          edit.mutate({ message, body, emoji }, { onError: () => say("that edit didn’t save") });
         }}
         notifyTyping={live.notifyTyping}
         named={named}

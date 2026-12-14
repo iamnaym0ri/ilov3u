@@ -7,6 +7,8 @@ import { ChatIcon } from "./parts.jsx";
 import { canSave, saveLabel } from "./savePhotos.js";
 import { phoneZone } from "../../../shared/timeZone.js";
 import { clockFormat } from "../../../shared/phoneUnits.js";
+import { useOurs } from "./emoji/EmojiText.jsx";
+import { emojiReaction, reactionEmojiId } from "../../../shared/emoji.js";
 
 // The quick reactions come from the chat (reactions.js: 💔 😭 🤭 🥺 ✨ 😍 💀, learning partner A's favourites),
 // then "+" for any emoji from Apple's emoji keyboard (ChatPage pickEmoji).
@@ -31,6 +33,9 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
   const below = useRef(null);
   const [place, setPlace] = useState(null);
   const current = message.reactions?.[me];
+  // The couple's own emoji (request 409), as a second row of reactions.
+  const ours = useOurs().list.slice(0, 12);
+  const currentOurs = reactionEmojiId(current);
 
   // Copy the held message (exactly as it looks) into the overlay at the same spot, then work out
   // where it has to move so its reactions and menu both fit on screen.
@@ -94,7 +99,7 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
         }
       >
         {canReact && (
-          <div ref={above} className="hold__reactions" role="group" aria-label="React" onClick={(event) => event.stopPropagation()}>
+          <div ref={above} className="hold__reactions" data-ours={ours.length > 0 || undefined} role="group" aria-label="React" onClick={(event) => event.stopPropagation()}>
             {reactions.map((emoji) => (
               <button key={emoji} type="button" aria-pressed={current === emoji} onClick={() => close(() => onReact(current === emoji ? null : emoji))}>
                 {emoji}
@@ -112,6 +117,15 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
             >
               <ChatIcon name="plus" size={20} />
             </button>
+            {ours.length > 0 && (
+              <div className="hold__ours" role="group" aria-label="react with one of yours">
+                {ours.map((emoji) => (
+                  <button key={emoji.id} type="button" aria-label={`:${emoji.name}:`} aria-pressed={currentOurs === emoji.id} onClick={() => close(() => onReact(currentOurs === emoji.id ? null : emojiReaction(emoji.id)))}>
+                    <img src={emoji.url} alt="" draggable="false" />
+                  </button>
+                ))}
+              </div>
+            )}
             {/* Where Apple's emoji keyboard types on the website and older app builds (ChatPage pickEmoji). */}
             <input ref={emojiField} className="hold__emoji-field" type="text" aria-hidden="true" tabIndex={-1} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" />
           </div>

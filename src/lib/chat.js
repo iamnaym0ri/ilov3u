@@ -500,15 +500,18 @@ export async function sendPhotoToChat({ file, width, height, alt, caption = "" }
 export function useEditMessage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ message, body }) => {
+    mutationFn: async ({ message, body, emoji = null }) => {
       const item = await core().open(message.id);
       const next = { ...bodyOf(item) };
       if (body) next.text = body;
       else delete next.text;
+      // The couple-made emoji the new words mean (request 409).
+      if (body && emoji) next.emoji = emoji;
+      else delete next.emoji;
       await core().edit(message.id, next);
     },
-    onMutate: ({ message, body }) => {
-      updateMessage(queryClient, message.id, (m) => ({ ...m, body, editedAt: new Date().toISOString(), saving: true }));
+    onMutate: ({ message, body, emoji }) => {
+      updateMessage(queryClient, message.id, (m) => ({ ...m, body, emoji: emoji ?? null, editedAt: new Date().toISOString(), saving: true }));
       return { previous: message };
     },
     onSuccess: () => refreshLatest(queryClient).catch(() => {}),

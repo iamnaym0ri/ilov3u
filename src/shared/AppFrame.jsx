@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { Capacitor } from "@capacitor/core";
 import { appPath, previousEntry, tabOf, tabRoot } from "../lib/appLinks.js";
+import LogoWord from "./LogoWord.jsx";
 
 // The iPhone app's frame behaviour, shared by the shell
 // (WorldShell), the tab bar (AppTabBar) and any pushed screen (useAppBack).
@@ -269,9 +270,7 @@ export function AppTopBar() {
           aria-label={`${state.mark ? "ilov3u" : state.title}, back to the top`}
         >
           {state.mark ? (
-            <>
-              ilov3u<span aria-hidden="true">✦</span>
-            </>
+            <LogoWord />
           ) : (
             state.title
           )}

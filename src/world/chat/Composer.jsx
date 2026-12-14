@@ -18,6 +18,9 @@ import { createDust } from "./dust.js";
 import { clock } from "./media.jsx";
 import { snippetOf } from "./Message.jsx";
 import GifPicker from "./GifPicker.jsx";
+import OursSheet from "./emoji/OursSheet.jsx";
+import { useOurs } from "./emoji/EmojiText.jsx";
+import { completeEmoji, emojiMapFor, suggestEmoji, typedQuery } from "../../../shared/emoji.js";
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
@@ -314,6 +317,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
+  // The picker's tab (request 409): the couple's own emoji first, then GIFs.
+  const [pickTab, setPickTab] = useState("ours");
+  const ours = useOurs();
   const paid = usePaid();
   const [busy, setBusy] = useState("");
   const [hint, setHint] = useState("");
@@ -465,7 +471,10 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     const ready = attachments.filter((a) => !a.loading);
     if (editing) {
       if (editing.kind === "text" && !body) return setHint("a message can’t be empty ♡ delete it instead?");
-      if (body !== (editing.body ?? "").trim()) onEdit(editing, editing.kind === "text" ? body : body.slice(0, CAPTION_MAX));
+      if (body !== (editing.body ?? "").trim()) {
+        const words = editing.kind === "text" ? body : body.slice(0, CAPTION_MAX);
+        onEdit(editing, words, emojiMapFor(words, ours.list));
+      }
       else onCancelEdit();
       notifyTyping("");
       return;
@@ -484,7 +493,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     // Each one shows at once; each is posted only after the one before it (`after`), so the order holds.
     let after = null;
     const go = (message) => {
-      const sent = onSend({ ...message, ...(after ? { after } : {}) });
+      // The couple-made emoji its words mean (request 409): `:name:` stays in the words.
+      const emoji = message.body ? emojiMapFor(message.body, ours.list) : null;
+      const sent = onSend({ ...message, ...(emoji ? { emoji } : {}), ...(after ? { after } : {}) });
       after = Promise.resolve(sent);
     };
     for (const sticker of stickers) go({ clientId: newClientId(), kind: "sticker", body: "", sticker, replyTo: next() });
@@ -569,6 +580,24 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const typingNow = focused || hasText;
   const canSend = hasText || ready || Boolean(editing);
   const keepFocus = (event) => event.preventDefault();
+  /** Puts words in the field (an emoji's `:name:`), as if typed. */
+  const putText = (value) => {
+    setText(value);
+    if (rich) setFieldText(field.current, value);
+    if (!editing) notifyTyping(value);
+  };
+  // Typing `:na` (request 409): the couple's own emoji that match, above the field.
+  const typed = !editing || editing.kind === "text" || editing.kind === "image" ? typedQuery(text) : null;
+  const suggestions = typed ? suggestEmoji(typed.query, ours.list) : [];
+  const pickerTabs = (
+    <div className="picker-tabs" role="tablist" aria-label="pick">
+      {[["ours", "ours ♡"], ["gif", "GIFs"]].map(([key, label]) => (
+        <button key={key} type="button" role="tab" aria-selected={pickTab === key} onClick={() => setPickTab(key)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   const replyName = replyTo ? (replyTo.sender === me ? "your message" : names?.[other]) : "";
   const placeholder = editing?.kind === "image" ? "add a caption" : hideWords && !editing ? "secret ? (>ᴗ•)" : photosReady ? "add a caption…" : "say something…";
 
@@ -601,7 +630,17 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           }}
         />
       )}
-      {panel === "gif" && (
+      {panel === "gif" && pickerTabs}
+      {panel === "gif" && pickTab === "ours" && (
+        <OursSheet
+          onClose={() => setPanel(null)}
+          onPick={(emoji) => {
+            putText(`${text && !/\s$/.test(text) ? `${text} ` : text}:${emoji.name}: `);
+            haptic("light");
+          }}
+        />
+      )}
+      {panel === "gif" && pickTab === "gif" && (
         <GifPicker
           onClose={() => setPanel(null)}
           onPick={(media) => {
@@ -612,6 +651,15 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
             setPanel(null);
           }}
         />
+      )}
+      {suggestions.length > 0 && !panel && (
+        <div className="emoji-suggest" role="listbox" aria-label="your emoji">
+          {suggestions.map((emoji) => (
+            <button key={emoji.id} type="button" role="option" aria-selected="false" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => putText(completeEmoji(text, typed.start, emoji.name))}>
+              <img src={emoji.url} alt="" draggable="false" />:{emoji.name}:
+            </button>
+          ))}
+        </div>
       )}
       {(replyTo || editing) && (
         <div className="composer__context" data-kind={editing ? "edit" : "reply"}>
@@ -681,7 +729,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                 >
                   <ChatIcon name="clip" />
                 </button>
-                <button type="button" className="composer__tool" aria-label="GIFs" aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
+                <button type="button" className="composer__tool" aria-label="emoji and GIFs" aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
                   <ChatIcon name="image" />
                 </button>
                 <button

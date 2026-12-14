@@ -73,8 +73,6 @@ html.app-shell .world-mast .tiny-wordmark {
   min-height: 48px;
   display: inline-flex;
   align-items: center;
-  /* Parisienne sits low in its box (the y's tail): lift it so its body lines up with the corner. */
-  padding-bottom: 6px;
   text-decoration: none;
 }
 html.app-shell .world-mast__actions,
@@ -141,7 +139,7 @@ html.app-shell .world-pulldown .birthday-ribbon {
   cursor: pointer;
 }
 .app-topbar__title--mark {
-  font: 30px/44px "Parisienne", cursive;
+  font: 30px/44px var(--font-ui);
   letter-spacing: 0;
 }
 html.app-shell .app-topbar .app-topbar__back {

@@ -9,7 +9,7 @@ import { accountKey, acceptReopen, askToReopen, declineReopen, deleteAccount, de
 import { confirmItsYou, freshProof, isCancelled } from "../../lib/auth.js";
 import { rememberAppLock } from "../../shared/AppLock.jsx";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
-import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems } from "../../lib/reportItems.js";
+import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { share, toolsAvailable } from "../../lib/tools.js";
@@ -679,7 +679,7 @@ export function ReportScreen() {
     setBusy(true);
     setNote(null);
     try {
-      const itemIds = [...picked];
+      const itemIds = withTheirEmoji([...picked], items.data ?? []);
       const { sealed, files } = await defaultCore().sealReport({ publicKey: key.data.publicKey, reportedId: partnerId, reason, note: text.trim() || undefined, itemIds });
       await api("/reports", { method: "POST", body: { reportedId: partnerId, reason, itemIds, files, sealed } });
       haptic("success");

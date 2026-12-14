@@ -30,7 +30,8 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>SignalsWidget-Gaegu-Bold.ttf</string>
-		<string>SignalsWidget-Parisienne-Regular.ttf</string>
+		<string>SignalsWidget-Allura-Regular.ttf</string>
+		<string>SignalsWidget-Rounded-Bold.ttf</string>
 	</array>
 </dict>
 </plist>

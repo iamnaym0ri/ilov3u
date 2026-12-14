@@ -126,7 +126,7 @@ struct NotesWidgetPageLayout: Equatable {
             out.wave = CGRect(x: m.left, y: baseline(row - 1) + 3.2, width: w, height: 5)
         } else if let heading = content.scriptHeading {
             let size = (bodySize * 1.2).rounded()
-            out.rows.append(Row(text: heading, role: .script, face: .script, size: size, x: m.left, baseline: baseline(row), width: width))
+            out.rows.append(Row(text: heading, role: .script, face: .name, size: size, x: m.left, baseline: baseline(row), width: width))
             row += 1
         }
 
@@ -165,8 +165,8 @@ struct NotesWidgetPageLayout: Equatable {
                 let heartX = right - heart
                 out.heart = CGRect(x: heartX, y: y - heart * 0.98, width: heart, height: heart * 0.92)
                 right = heartX - signSize * 0.22
-                let w = NotesWidgetWrap.width(signature, .script, signSize)
-                out.rows.append(Row(text: signature, role: .signature, face: .script, size: signSize, x: right - w, baseline: y + 1, trailing: true, width: w + 2))
+                let w = NotesWidgetWrap.width(signature, .name, signSize)
+                out.rows.append(Row(text: signature, role: .signature, face: .name, size: signSize, x: right - w, baseline: y + 1, trailing: true, width: w + 2))
                 right -= w
             }
             if let when = content.when {

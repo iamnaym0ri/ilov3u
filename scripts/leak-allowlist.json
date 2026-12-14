@@ -226,5 +226,19 @@
       "__DWARF,__apple_names"
     ],
     "reason": "The archive's copy of the Rust core's dSYM (build 4 on, the core rebuilt 13 Dec for PushOutcome.subtitle, #292; the same bytes as the xcframework's device slice above): the same two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern. Not text. The coordinator's yes (#299 B2): that file, plain shape, count 2; a third match, or one in any other section, fails the archive (a section entry's count is a hard limit, dSYM or not). It replaces build 3's split entry (one match across two C strings in the old core's __debug_info), whose bytes went with that core. Build 7 (#362, the coordinator's yes in #363): the core rebuilt for lists/100 moved one of the two into __apple_names, the name table of hashes and offsets (its names live in __debug_str, which is never allowed): a 4-byte-aligned 32-bit offset in the table's data, its high byte zero, whose three low bytes spell the pattern. Not text. Still count 2 across the two sections; the archive's dSYM had the same sha256 as the xcframework's device slice (eb265605…03ca). When the core is rebuilt, this entry and the xcframework's dSYM entry above change together, and if the two files ever differ, the archive stops to ask."
+  },
+  {
+    "file": "App.app/App",
+    "label": "<personal-5>",
+    "count": 9,
+    "section": "__TEXT,__swift5_typeref",
+    "reason": "The iPhone app's own binary since build 11 links RevenueCat (MIT, Swift packages from purchases-ios-spm, lists/83): in __TEXT,__swift5_typeref, the table of Swift mangled type references next to RevenueCat's types, three-byte mangling fragments between zero bytes match a short case-insensitive pattern (masked context checked: relative offsets and mangled names on both sides). Not text. A section entry: a tenth match, or one in any other section, fails the archive."
+  },
+  {
+    "file": "App.app.dSYM/Contents/Resources/DWARF/App",
+    "label": "<personal-5>",
+    "count": 1,
+    "section": "__DWARF,__apple_names",
+    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83): one place in __apple_names, the name table of hashes and offsets (its names live in __debug_str, which is never allowed), where three bytes of the table's binary data match a short case-insensitive pattern (masked context checked: table data on both sides). Not text. A second match, or one in any other section, fails the archive."
   }
 ]

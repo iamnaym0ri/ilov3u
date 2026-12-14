@@ -17,8 +17,8 @@ body:has(.daily-style-corner) .world-footer, body:has(.daily-style-corner) .publ
 :root .daily-style-dot { font-family: "Apple Color Emoji", "Segoe UI Emoji", var(--font-hand); }
 
 /* The name gets a flowing signature; the small charms move around it. */
-:root .home-welcome h1, :root .identity-name { font-family: "Parisienne", cursive; font-size: clamp(122px, 12vw, 174px); line-height: 1.12; letter-spacing: 0; font-weight: 400; text-shadow: 1px 2px 0 #fff9fd90; }
-:root .tiny-wordmark { font-family: "Parisienne", cursive; font-size: 37px; line-height: 1; letter-spacing: 0; }
+:root .home-welcome h1, :root .identity-name { font-family: "Allura", var(--font-ui), sans-serif; font-size: clamp(122px, 12vw, 174px); line-height: 1.12; letter-spacing: 0; font-weight: 400; text-shadow: 1px 2px 0 #fff9fd90; }
+:root .tiny-wordmark { font-family: var(--font-ui); font-size: 37px; line-height: 1; letter-spacing: 0; }
 :root .home-welcome h1 { margin-inline: auto; margin-bottom: 24px; }
 :root .home-welcome > .handwritten { text-align: center; }
 :root .home-welcome__description { text-align: center; margin-inline: auto; }

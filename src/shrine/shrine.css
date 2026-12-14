@@ -7,7 +7,7 @@
 .shrine {
   --shrine-accent: #a14679;
   --shrine-accent-soft: #f8e0ec;
-  --shrine-names: "Parisienne", cursive;
+  --shrine-names: "Allura", var(--font-ui), sans-serif;
   position: relative;
   isolation: isolate;
   min-height: 100%;
@@ -16,7 +16,7 @@
 .shrine[data-colour="sage"] { --shrine-accent: #4f7a5c; --shrine-accent-soft: #e1efe4; }
 .shrine[data-colour="ocean"] { --shrine-accent: #3c6694; --shrine-accent-soft: #dfeaf7; }
 .shrine[data-colour="honey"] { --shrine-accent: #9a6a1f; --shrine-accent-soft: #fbefd2; }
-.shrine[data-font="handwritten"] { --shrine-names: "Gaegu", var(--font-hand), cursive; }
+.shrine[data-font="handwritten"] { --shrine-names: "Gaegu", var(--font-ui), sans-serif; }
 .shrine[data-font="pixel"] { --shrine-names: "DotGothic16", var(--font-pixel), monospace; }
 .shrine[data-font="blackletter"] { --shrine-names: "Jacquard 24", Georgia, serif; }
 

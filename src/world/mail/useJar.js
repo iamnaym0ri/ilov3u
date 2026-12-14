@@ -83,7 +83,7 @@ export function useJar() {
         }));
         await refresh();
       } catch {
-        patch(key, { status: "failed", error: "this one didn’t come out of ur jar. try another?" });
+        patch(key, { status: "failed", error: "this one didn’t come out of your jar. try another?" });
       }
       return key;
     },

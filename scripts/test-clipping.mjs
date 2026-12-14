@@ -93,6 +93,6 @@ test("no clipping box cuts a descender, in any font it may draw in", () => {
 
 test("the cases the owner saw: the feeling tiles, the numbers, the names, the signal words", () => {
   const rules = clippingRules();
-  for (const selector of [".us-tile__label", ".us-nums__label", ".us-half__name", ".signal__pick-word", ".signal-tile__word", ".box-envelope__title", ".chat__name", ".chat-preview__name"])
+  for (const selector of [".us-tile__label", ".us-nums__label", ".us-half__name", ".signal__pick-word", ".signal-tile__word", ".chat__name", ".chat-preview__name"])
     assert.ok(rules.some((rule) => rule.where.endsWith(` ${selector}`)), `${selector} is checked`);
 });

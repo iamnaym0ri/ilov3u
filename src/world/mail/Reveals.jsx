@@ -11,8 +11,6 @@ import { JarPaper, LetterPaper, MessagePaper, NotePaper, SealedPaper } from "./P
 import { RevealCard, SweptPaper, rectOf, reducedMotion } from "./Reveal.jsx";
 import { useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
 import { DELETE_LINE } from "./mailItems.js";
-import { WaxSeal } from "./art.jsx";
-import { receiptOf } from "./MailHome.jsx";
 
 // What opens in the middle of the screen in notes & letters (inside RevealLayer): a note from the
 // jar, a little note, a letter. Each is its paper (Papers.jsx) and, once it has unfolded, what goes
@@ -66,7 +64,7 @@ export function JarReveal({ entry, onAnother, onReact }) {
         {entry.status === "empty" ? (
           <RevealCard key={entry.key} mode="rise" origin={entry.origin} onShown={() => setShownKey(entry.key)} paper={() => (
             <MessagePaper title="the jar is filling up…">
-              <p>new little notes are on their way. one small note at a time, written just for u ♡</p>
+              <p>new little notes are on their way. one small note at a time, written just for you ♡</p>
             </MessagePaper>
           )} />
         ) : entry.note ? (
@@ -178,9 +176,6 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
         : { phase: "paper", origin },
   );
   const [shown, setShown] = useState(false);
-  // The words come line by line the first time it's opened (2l), in its writer's hand.
-  const [firstTime] = useState(() => !letter.locked && !mascot && !reducedMotion() && (mine ? !openedHere.has(letter.id) : !letter.openedAt));
-  const receipt = mine && !mascot ? receiptOf(letter) : null;
   // Its time came while it was open, sealed (the phone caught up after the link opened it): the
   // envelope opens now, as it would have.
   useEffect(() => {
@@ -209,13 +204,12 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
             hold={stage.phase === "envelope"}
             sticker={mascot ? "✦" : "heart"}
             onShown={() => setShown(true)}
-            paper={() => <LetterPaper letter={letter} signature={signature} reveal={firstTime && stage.phase === "paper"} />}
+            paper={() => <LetterPaper letter={letter} signature={signature} />}
           />
         )}
         {stage.envelope && (
           <EnvelopeOpening
             tone={toneFor(letter)}
-            seal={letter.seal ?? "heart"}
             origin={origin}
             leaving={stage.phase !== "envelope"}
             onDone={(paper) => {
@@ -235,15 +229,9 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
               react.mutate({ id: letter.id, reaction });
             }}
             readOnly={mine}
-            note={mine ? (letter.reaction ? "their reaction ♡ only they can change it." : letter.openedAt ? "they opened it, and haven’t reacted yet." : "they haven’t opened it yet.") : null}
+            note={mine ? (letter.reaction ? "their reaction ♡ only they can change it." : letter.openedAt ? "your partner opened it, and hasn’t reacted yet." : "your partner hasn’t opened it yet.") : null}
             error={react.isError ? "that reaction didn’t save. try again?" : null}
           />
-        )}
-        {receipt && (
-          <p className="receipt" data-opened={receipt.opened || undefined} data-testid="letter-receipt">
-            <WaxSeal seal={letter.seal ?? "heart"} size={22} broken={receipt.opened} />
-            {receipt.line}
-          </p>
         )}
         {edit && <div className="mail-reveal__row">{edit}</div>}
       </After>

@@ -66,8 +66,8 @@ enum LetterPalette {
     }
 }
 
-/// The bundled faces (SIL OFL, see Fonts/): Gaegu, the site's handwriting, and Parisienne, its
-/// script. Registered for this process on first use; if a file is missing the card falls back to
+/// The bundled faces (SIL OFL, see Fonts/): Gaegu, the site's handwriting, and Allura, its script
+/// (the formal letter's own file in this extension, FormalLetter/Fonts; #413: no Parisienne in ilov3u). Registered for this process on first use; if a file is missing the card falls back to
 /// system faces of a similar feel, so it never shows a blank.
 enum LetterFonts {
     enum Face { case hand, handBold, script }
@@ -85,7 +85,7 @@ enum LetterFonts {
         switch face {
         case .hand: return "Gaegu-Regular"
         case .handBold: return "Gaegu-Bold"
-        case .script: return "Parisienne-Regular"
+        case .script: return "FormalLetter-Allura-Regular"
         }
     }
 
@@ -93,7 +93,7 @@ enum LetterFonts {
         lock.lock(); defer { lock.unlock() }
         guard !registered else { return }
         registered = true
-        for name in ["Gaegu-Regular", "Gaegu-Bold", "Parisienne-Regular"] {
+        for name in ["Gaegu-Regular", "Gaegu-Bold", "FormalLetter-Allura-Regular"] {
             var urls: [URL] = []
             for bundle in [Bundle.main, Bundle(for: LetterFontsBundleToken.self)] {
                 if let url = bundle.url(forResource: name, withExtension: "ttf") { urls.append(url) }

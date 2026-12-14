@@ -288,7 +288,7 @@ struct LabOverview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Thinking of you").font(SignalsWidgetFonts.font(.script, size: 46))
+                Text("Thinking of you").font(SignalsWidgetFonts.font(.rounded, size: 30))
                     .foregroundStyle(SignalsWidgetPalette.plum)
                 Text(subtitle).font(SignalsWidgetFonts.font(.hand, size: 19)).foregroundStyle(SignalsWidgetPalette.softInk)
             }

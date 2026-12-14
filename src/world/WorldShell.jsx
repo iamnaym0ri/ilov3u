@@ -7,7 +7,6 @@ import { BirthdayRibbon, MotionToggle } from "../shared/play/PlayfulWorld.jsx";
 import { SketchbookProvider } from "./studio/SketchbookState.jsx";
 import { DailyStyleButton } from "../shared/DailyStyle.jsx";
 import CompanionHost from "./companions/CompanionHost.jsx";
-import OpenWhenNudge from "./mail/OpenWhenNudge.jsx";
 import AccountNotice from "./legal/AccountNotice.jsx";
 import TermsSheet from "./legal/TermsSheet.jsx";
 import PlusHost from "./plus/PlusHost.jsx";
@@ -19,6 +18,7 @@ import { isAppShell } from "../lib/native.js";
 import { ClosingBanner, SafetyBanner } from "./me/AccountScreens.jsx";
 import "./WorldShell.css";
 import "../styles/app-shell.css";
+import LogoWord from "../shared/LogoWord.jsx";
 const TABS = [
   { to: "/world#letters-hub", label: "letters & notes" },
   { to: "/world#play-desk", label: "doodle & play" },
@@ -63,7 +63,7 @@ function WebsiteShell() {
             className="tiny-wordmark"
             aria-label="home"
           >
-            ilov3u<span>✦</span>
+            <LogoWord />
           </Link>
           <nav className="world-bookmarks" aria-label="Your world">
             {TABS.map((tab) => (
@@ -197,7 +197,6 @@ function AppShell() {
           {!redirecting && <Outlet />}
         </main>
         <CompanionHost />
-        <OpenWhenNudge />
         {/* lists/100 A4: "a message from ilov3u", once (a warning, a change to the pages, a breach). */}
         <AccountNotice />
         {/* lists/109 rule 2: the terms, asked once they're published, of an account that has none. */}
