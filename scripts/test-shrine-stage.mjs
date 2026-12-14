@@ -251,7 +251,7 @@ test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the 
     assert.equal(shrineAllows(shrine, "font", font, { on: true, paid: true }), true, `${font}, plus`);
     assert.equal(shrineAllows(shrine, "font", font), true, `${font}, while off`);
   }
-  assert.match(read("../src/shrine/Decorate.jsx"), /if \(!shrineAllows\(shrine, what, item\.key\)\) return setGated\(item\.key\);/);
+  assert.match(read("../src/shrine/Decorate.jsx"), /if \(!shrineAllows\(shrine, what, item\.key, \{ paid \}\)\) \{\n\s+setGated\(item\.key\);\n\s+return void openPaywall\(`shrine:\$\{what\}`\);/);
 });
 
 test("a frame switch edits the hero forward, keeps the photo, and tells the partner the frame changed", async () => {

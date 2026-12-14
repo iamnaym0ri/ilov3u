@@ -76,6 +76,7 @@ const EXCEPTIONS = [
   { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
   { files: /^src\/world\/chat\/(signals|Composer|Message)\.jsx$/, why: "each signal's own colour (the iPhone's notification and widget code draw the same ones)" },
+  { files: /^src\/world\/onboarding\/intro\/intro\.css$/, lines: /\[data-signal="eat"\]/, why: "the intro's \"eat something\" tile, in that signal's own lilac" },
   { files: /^ios\/App\/(NotificationContent\/NoteCardView|Widgets\/Signals\/SignalsWidgetCatalog)\.swift$/, why: "each signal's own colour, as the app draws it" },
   { files: /^src\/world\/chat\/theme\/bubbles\.css$/, why: "bubble designs each person picks (kawaii, fairy dust, gothic, jelly…) keep their own look" },
   { files: /^src\/world\/chat\/theme\/backgrounds\.css$/, lines: /night|#6b3f8f|#2a1640/, why: "the night-sky chat background someone picks" },

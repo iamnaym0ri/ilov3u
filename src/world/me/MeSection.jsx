@@ -7,8 +7,12 @@ import { WidgetsScreen } from "./WidgetsScreen.jsx";
 import StatsScreen from "./StatsScreen.jsx";
 import { BlockedScreen, DataScreen, DeleteScreen, DevicesScreen, LegalScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
+import { PLUS_ON } from "../../../shared/limits.js";
+import PlusSettings from "../plus/PlusPage.jsx";
 import "./MeSection.css";
 
+// lists/83: the settings page for plus, only while it is offered (off, the build leaves it out).
+const PlusPage = PLUS_ON ? PlusSettings : null;
 const SheetLab = import.meta.env.DEV ? lazy(() => import("./SheetLab.jsx")) : null;
 const KeysLab = import.meta.env.DEV ? lazy(() => import("./KeysLab.jsx")) : null;
 const StickerLab = import.meta.env.DEV ? lazy(() => import("./StickerLab.jsx")) : null;
@@ -55,6 +59,7 @@ export default function MeSection() {
       <Route path="report" element={<ReportScreen />} />
       <Route path="data" element={<DataScreen />} />
       <Route path="legal" element={<LegalScreen />} />
+      {PlusPage && <Route path="plus" element={<PlusPage />} />}
       <Route path="blocked" element={<BlockedScreen />} />
       <Route path="delete" element={<DeleteScreen />} />
       <Route path="*" element={<Navigate replace to="/world/me" />} />

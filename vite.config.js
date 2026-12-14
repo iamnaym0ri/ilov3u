@@ -135,6 +135,9 @@ export default defineConfig(({ mode }) => {
   });
 
   return {
+    // lists/83: plus and its limits switch on only for the simulator's plus run (a development build
+    // with ILOV3U_PLUS_TEST=1). Any production build has them off (shared/limits.js).
+    define: { __ILOV3U_PLUS_TEST__: JSON.stringify(mode === "development" && process.env.ILOV3U_PLUS_TEST === "1") },
     plugins: [
       react(),
       contentPolicy(),

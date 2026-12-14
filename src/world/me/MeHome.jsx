@@ -62,6 +62,7 @@ function MySettings() {
   return (
     <>
       <Group title="your app">
+        {PLUS_ON && <Row to="/world/me/plus" icon="sparkle" tone="butter" label="ilov3u plus" />}
         <Row to="/world/me/icon" icon="icon" tone="lilac" label="app icon" detail={icon ?? ""} />
         {COMPANIONS_ON && <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />}
         <Row to="/world/me/notifications" icon="bell" tone="pink" label="notifications" detail={NOTIFY_DETAIL[surprises.state] ?? ""} />

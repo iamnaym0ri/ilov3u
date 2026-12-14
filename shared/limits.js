@@ -16,15 +16,21 @@ export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, paper
 /** Named signals per person (M5): free 3, paid unlimited. Counted, not gated, while `LIMITS_ON` is off. */
 export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, paid: Infinity });
 
+/* global __ILOV3U_PLUS_TEST__ */
+// lists/83 (request 408): both switches are off everywhere (production, TestFlight, the website, the server),
+// except the simulator's plus run: a development build made with ILOV3U_PLUS_TEST=1 (vite.config.js),
+// with the local StoreKit file. A production build can't turn them on.
+const PLUS_TEST = typeof __ILOV3U_PLUS_TEST__ !== "undefined" && __ILOV3U_PLUS_TEST__ === true;
+
 /** The single free/paid switch. Off: every limit is counted, none stops anything. */
-export const LIMITS_ON = false;
+export const LIMITS_ON = PLUS_TEST;
 
 /**
  * Whether ilov3u plus is offered at all (#381). Off, the word "plus" shows nowhere in the app: no
  * badge or sparkle on a choice, no "with plus" for VoiceOver, no line about it, no settings entry.
  * Gating needs it: `LIMITS_ON` can't be on while this is off (scripts/test-no-plus.mjs).
  */
-export const PLUS_ON = false;
+export const PLUS_ON = PLUS_TEST;
 
 // Storage, per space (MIGRATION-MAP decision M4; phase 4c): the sealed bytes the server stores for
 // the two of them. The server counts it (server/lib/mediaObjects.js storageUse, GET /media/usage),
@@ -197,6 +203,14 @@ export function countLook(look = {}, { on = LIMITS_ON, paid = false } = {}) {
   return { over, blocked };
 }
 
+/** May this chat-look change be saved? Off, or with plus, every one; else only the free plan's. */
+const LOOK_KINDS = Object.freeze({ theme: "themes", bubble: "bubbles", typing: "typing", background: "backgrounds", font: "font", sound: "sound" });
+export function lookAllowed(change = {}, { on = LIMITS_ON, paid = false } = {}) {
+  if (!on || paid) return true;
+  if (change.theme === "custom" || change.background === "photo") return false;
+  return Object.entries(LOOK_KINDS).every(([field, kind]) => change[field] == null || freeLook(kind, change[field]));
+}
+
 // ---------- Games (phase 7a, MIGRATION-MAP decision M3) ----------
 // Every game is free to play, in full. Paid would add piece and board skins, the extra modes below
 // and history beyond 30 days; like everything here, counted and never gated while `LIMITS_ON` is off.
@@ -273,4 +287,31 @@ export function gateLetter(draft = {}, items = [], { on = LIMITS_ON, paid = fals
       };
   const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
   return { plus: paid ? [] : plus, over, blocked };
+}
+
+// ---------- signals and candles (lists/83, PROPOSAL section 2) ----------
+
+/** The everyday signals: free and as often as anyone likes. */
+export const FREE_SIGNALS = Object.freeze(["thinking", "hug", "night", "eat"]);
+/** Free has one "i love you" a day as a signal (chat, notes and letters say it as often as they like). */
+export const LOVE_PER_DAY = 1;
+
+/**
+ * May this person send signal `key` now? `sentToday`: their "i love you"s today. Answering in kind is
+ * always free (lists/78), so is a comfort signal (lists/77), and with plus everything is. Kiss and miss
+ * you are plus. A signal they named counts under `namedSignals`, not here.
+ */
+export function signalAllowed(key, { sentToday = 0, answering = false, comfort = false, on = LIMITS_ON, paid = false } = {}) {
+  if (!on || paid || answering || comfort || FREE_SIGNALS.includes(key)) return true;
+  if (key === "love") return sentToday < LOVE_PER_DAY;
+  return key !== "kiss" && key !== "miss";
+}
+
+/**
+ * The candle a day (SHRINE_LIMITS.candlesPerDay), wherever it's lit: the ledge, or "light one back" on
+ * the lock screen (ios/App/Shared/Core.swift reads the same day, written by the app and by itself).
+ * `candleDay`: the day (YYYY-MM-DD) this person last lit one; `today`: theirs.
+ */
+export function candleAllowed({ candleDay = null, today, on = LIMITS_ON, paid = false } = {}) {
+  return !on || paid || candleDay !== today;
 }

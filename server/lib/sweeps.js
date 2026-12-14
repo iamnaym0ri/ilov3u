@@ -18,6 +18,8 @@ import { forSpace } from "../db/space.js";
 import { errorLabel } from "./logSafe.js";
 import { LOCATION_HOURS } from "./delivery.js";
 import { sweepMatches } from "./duo.js";
+import { sweepTrialReminders } from "./plus.js";
+import { sendNative } from "../push/apns.js";
 
 const { days, drawers, locations, plannedPushes, spaces } = schema;
 export const SWEEP_MS = 3_600_000;
@@ -59,6 +61,8 @@ export async function sweepAll(now = new Date()) {
     total.expired += out.expired;
     total.reminded += out.reminded;
   }
+  // lists/83: a trial's reminder, 2 days before it ends, to the payer only.
+  total.trials = await sweepTrialReminders(raw, now, { send: sendNative }).catch(() => 0);
   return total;
 }
 

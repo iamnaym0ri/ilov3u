@@ -8,6 +8,8 @@ import { useSetToday } from "../../../lib/days.js";
 import { haptic } from "../../../lib/native.js";
 import { birthdayOf } from "../../../../shared/birthday.js";
 import { LIMITS_ON, PLUS_ON } from "../../../../shared/limits.js";
+import { openPaywall } from "../../plus/open.js";
+import { usePaid } from "../../plus/usePlus.js";
 import { US_FEELINGS } from "../../../../shared/feelings.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../shared/plainLetters.js";
 import { FeelingMark, feelVars } from "./Feeling.jsx";
@@ -81,6 +83,7 @@ function Switch({ checked, onChange, label, hint }) {
 }
 
 export default function HalfSheet({ open, onClose, today, partnerName, partner, paired, card: given = null }) {
+  const paid = usePaid();
   const queryClient = useQueryClient();
   const setToday = useSetToday();
   const [start, setStart] = useState(() => fieldsOf(given ?? readCard()));
@@ -250,7 +253,7 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
           </span>
           <div className="us-chips" role="radiogroup" aria-labelledby="us-ring">
             {RINGS.map((ring) => (
-              <button key={ring} type="button" role="radio" aria-checked={fields.ring === ring} className="us-chip us-chip--ring" data-ring={ring} onClick={() => (haptic("selection"), set({ ring }))}>
+              <button key={ring} type="button" role="radio" aria-checked={fields.ring === ring} className="us-chip us-chip--ring" data-ring={ring} onClick={() => (LIMITS_ON && !paid && ring !== "plain" ? openPaywall("ring") : (haptic("selection"), set({ ring })))}>
                 <span className="us-chip__ring" aria-hidden="true" />
                 {RING_LABEL[ring]}
                 {PLUS_ON && ring !== "plain" && (

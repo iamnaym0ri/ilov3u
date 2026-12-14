@@ -422,7 +422,7 @@ It doesn't remove anything already on a phone.
 - **RevenueCat:** the app user id is our user id, and the webhook fills `entitlements`: user id,
   product, status, expiry, store, and the original transaction id.
 - **The rule:** a space is unlocked while any current member has an active entitlement. The server
-  checks it; the app's view comes from `GET /space`.
+  checks it; the app's view comes from `GET /plus` (lists/83: server/lib/plus.js, shared/plus.js).
 - **Leaving:** the payer keeps their subscription. It unlocks their next space, and the other partner
   goes back to the free tier when the space closes.
 - **Restore:** RevenueCat's restore, on the payer's devices. Transfer rule: purchases follow the

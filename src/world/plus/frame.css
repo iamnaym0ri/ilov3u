@@ -1,0 +1,18 @@
+/* The frame over the app (Frame.jsx): the whole screen, the design's phone scaled into it. */
+.plus-screen { position: fixed; inset: 0; z-index: 1000; place-items: center; }
+@media (max-height: 880px) { .plus-screen { place-items: center; } }
+.plus-screen .plus-fit { position: relative; overflow: hidden; }
+.plus-screen .device { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 0; box-shadow: none; }
+.plus-screen .plus-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* lists/83 (journey.css's step fix): a page on its way out never covers the one coming in. */
+.plus-screen .track .page:not(.is-here) { pointer-events: none; }
+.plus-screen .track { transition: transform 460ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .plus-screen .track { transition: none; }
+  .plus-screen .track .page { transition: opacity 200ms ease; }
+  .plus-screen .track .page:not(.is-here) { opacity: 0; }
+}
+.plus-screen .plus-note { position: absolute; left: 24px; right: 24px; bottom: 116px; z-index: 8; padding: 12px 16px; border-radius: 16px; font-size: 14px; font-weight: 650; text-align: center; color: var(--text); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border), var(--lift); }
+.plus-screen .plus-note[hidden] { display: none; }
+.plus-screen .js-buy[aria-busy="true"] { opacity: .7; }
+.plus-screen .plus-page-host { display: contents; }

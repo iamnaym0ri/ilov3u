@@ -45,11 +45,131 @@ final class FlowUITests: XCTestCase {
 
     // MARK: the steps
 
+    // #411: the intro on a fresh install (ILOV3U_FLOW_PLUS). The pages say where they are ("page 2 of 5").
+
+    /// The intro is up, on its first page.
+    func testIntroShown() throws {
+        allowSystemAlerts()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 120), "ready: the app's web view")
+        waitFor("page 1 of 5", timeout: 120)
+        settle()
+    }
+
+    /// "next" (or "continue") once, then page FLOW_PAGE.
+    func testIntroNext() throws {
+        let page = try XCTUnwrap(settings["FLOW_PAGE"], "FLOW_PAGE")
+        let next = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "next", "continue")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 30), "the next button; showing: \(onScreen())")
+        settle(timeout: 5)
+        next.tap()
+        waitFor("page \(page) of 5")
+        settle()
+    }
+
+    /// A swipe back (the finger from left to right), then page FLOW_PAGE.
+    func testIntroBack() throws {
+        let page = try XCTUnwrap(settings["FLOW_PAGE"], "FLOW_PAGE")
+        app.webViews.firstMatch.swipeRight(velocity: .fast)
+        waitFor("page \(page) of 5")
+        settle()
+    }
+
+    /// The last page's "continue": the sign-in, by tapping only.
+    func testIntroToSignIn() throws {
+        tap("continue")
+        waitFor("new person (development)", timeout: 60)
+        settle()
+    }
+
+    /// No intro: the sign-in at once, and no "skip" anywhere for a while (seen before, or an invite).
+    func testIntroGone() throws {
+        ready(showing: "new person (development)")
+        let skip = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "skip")).firstMatch
+        let until = Date().addingTimeInterval(8)
+        while Date() < until {
+            XCTAssertFalse(skip.exists && skip.isHittable, "no intro; showing: \(onScreen())")
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
+    // #408: plus in the simulator's plus run (the test store stands in for Apple's sheet: the web
+    // view's own confirm, OK or Cancel).
+
+    /// Settings > ilov3u plus (opened by link), then its "Join ilov3u plus": the paywall.
+    func testPlusPaywall() throws {
+        ready(showing: "Join ilov3u plus")
+        tap("Join ilov3u plus")
+        waitFor("or continue with free", timeout: 60)
+        settle()
+    }
+
+    /// The paywall's "Join ilov3u plus", and the store's sheet answered FLOW_ANSWER ("Ok" or "Cancel",
+    /// the web view's confirm as Capacitor draws it).
+    func testPlusBuy() throws {
+        let answer = try XCTUnwrap(settings["FLOW_ANSWER"], "FLOW_ANSWER")
+        waitFor("or continue with free", timeout: 60)
+        let buttons = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Join ilov3u plus"))
+        let buy = buttons.element(boundBy: max(0, buttons.count - 1))
+        XCTAssertTrue(buy.waitForExistence(timeout: 30), "the paywall's button; showing: \(onScreen())")
+        settle(timeout: 5)
+        buy.tap()
+        let sheet = app.alerts.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 30), "the store's sheet")
+        sheet.buttons[answer].tap()
+        if answer == "Ok" {
+            waitFor("see what’s yours", timeout: 60)
+        } else {
+            Thread.sleep(forTimeInterval: 1.5)
+            waitFor("or continue with free")
+        }
+        settle()
+    }
+
+    /// FLOW_OPEN=1: past the welcome's opening; then FLOW_NEXT slides on ("next"); FLOW_END=1 taps "let’s go".
+    func testPlusWelcome() throws {
+        if settings["FLOW_OPEN"] == "1" {
+            waitFor("see what’s yours", timeout: 60)
+            settle(timeout: 5)
+            tap("see what’s yours")
+            waitFor("next")
+        }
+        let n = Int(settings["FLOW_NEXT"] ?? "0") ?? 0
+        for _ in 0..<n {
+            settle(timeout: 5)
+            tapExactly("next")
+        }
+        settle()
+        if settings["FLOW_END"] == "1" {
+            tap("let’s go")
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+    }
+
+    /// Settings > ilov3u plus (opened by link) shows FLOW_SHOWING ("plus is on, thanks to …").
+    func testPlusShows() throws {
+        let text = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
+        ready(showing: text, timeout: 90)
+    }
+
+    /// Settings > ilov3u plus: "restore purchases", then "welcome back"; FLOW_END=1 taps "let’s go".
+    func testPlusRestore() throws {
+        ready(showing: "restore purchases")
+        tap("restore purchases")
+        waitFor("let’s go", timeout: 60)
+        settle()
+        if settings["FLOW_END"] == "1" {
+            tap("let’s go")
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+    }
+
     func testSignUp() throws {
         let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
         // The script started the app with its console going to a file; it's brought to the front, not
         // started again. The opening covers the sign-in screen until it leaves: the still flag reads
         // busy while it's up (lists/123), so ready() waits for the screen, not for a time.
+        // #411: a fresh install's intro first: skipped.
+        skipIntro()
         ready(showing: "new person (development)")
         tap("new person (development)")
         type("the year you were born", "1990")
@@ -171,6 +291,7 @@ final class FlowUITests: XCTestCase {
     /// alert shows is reported (FLOW-RECOVERY), for typing it on a new phone later (a throwaway server).
     func testFirstRun() throws {
         let signIn = settings["FLOW_SIGNIN"] ?? "new person (development)"
+        skipIntro()
         ready(showing: signIn)
         tap(signIn)
         let year = settings["FLOW_YEAR"] ?? "1990"
@@ -333,6 +454,7 @@ final class FlowUITests: XCTestCase {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
         let field = try XCTUnwrap(settings["FLOW_FIELD"], "FLOW_FIELD")
         if let signIn = settings["FLOW_SIGNIN"] {
+            skipIntro()
             ready(showing: signIn)
             tap(signIn)
         }
@@ -2366,6 +2488,27 @@ final class FlowUITests: XCTestCase {
     /// first launch) just before; the test runner's own launch may have pushed it behind, and only
     /// then is it activated. Then its web view, and `text` on screen, each with a generous wait: the
     /// web view's accessibility can take a while to load on a busy Simulator.
+    /// #411: a fresh install shows the intro slideshow before the sign-in. Its "skip" goes straight to
+    /// the sign-in; a phone that has seen it (or opened an invite) has no slideshow, and this goes on.
+    private func skipIntro(timeout: TimeInterval = 20) {
+        allowSystemAlerts()
+        guard app.webViews.firstMatch.waitForExistence(timeout: 120) else { return }
+        let skip = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "skip")).firstMatch
+        // Either comes first: the intro's "skip", or the sign-in itself (no intro). A busy Simulator can
+        // take a while to load the intro's pages after a fresh install.
+        let signIn = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "new person (development)")).firstMatch
+        let until = Date().addingTimeInterval(max(timeout, 90))
+        while Date() < until {
+            if skip.exists && skip.isEnabled && skip.isHittable {
+                skip.tap()
+                settle()
+                return
+            }
+            if signIn.exists && signIn.isHittable { return }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
     private func ready(showing text: String, timeout: TimeInterval = 120) {
         // The app not in front, or its web view not there ("ready:"): the step hasn't started, and the
         // script may try it once more. The words not showing is a real failure.

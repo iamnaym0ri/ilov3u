@@ -430,7 +430,39 @@ export const deletionRequests = pgTable("deletion_requests", {
   steps: jsonb("steps").notNull().default({}),
 });
 
-// `entitlements` (ACCOUNTS.md section 9) arrives with subscriptions in phase 8.
+// ---------- plus (lists/83, ACCOUNTS.md section 9) ----------
+
+// One row per person who has ever had plus: what RevenueCat says about their "plus" entitlement,
+// re-fetched from RevenueCat on every webhook (never the payload alone). A space is plus while any of
+// its members' rows is active (shared/plus.js spacePlus). Ending plus never deletes anything.
+export const entitlements = pgTable("entitlements", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  product: text("product"),
+  store: text("store"),
+  sandbox: boolean("sandbox").notNull().default(false),
+  periodType: text("period_type"), // trial | intro | normal
+  expiresAt: at("expires_at"),
+  graceUntil: at("grace_until"),
+  willRenew: boolean("will_renew").notNull().default(false),
+  billingIssueAt: at("billing_issue_at"),
+  originalTransactionId: text("original_transaction_id"),
+  trialRemindedAt: at("trial_reminded_at"),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+// Each RevenueCat webhook event once (idempotent by its id); the event's type and when it came.
+export const revenuecatEvents = pgTable(
+  "revenuecat_events",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id"),
+    type: text("type").notNull(),
+    receivedAt: at("received_at").notNull().defaultNow(),
+  },
+  (t) => [index("revenuecat_events_user").on(t.userId)],
+);
 
 // ---------- A space's data ----------
 const spaceId = () => uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" });

@@ -1,0 +1,159 @@
+/* How the slideshow's pictures build (Scenes.jsx, intro.css), in ms from the moment the page turns: the
+   approved timings (design/intro PROPOSAL.md section 10). Transform and opacity only. A page that's
+   being pulled in holds its first frame; a page that's done has no animation at all. */
+.intro-page[data-state="ready"] .intro-scene * {
+  animation-play-state: paused !important;
+}
+.intro-scene {
+  --spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+@keyframes in-fade { from { opacity: 0; } }
+@keyframes in-shown { from { opacity: 1; } }
+@keyframes in-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes in-rise-sm { from { opacity: 0; transform: translateY(6px); } }
+@keyframes in-rise-card { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes in-pop { 0% { opacity: 0; transform: scale(0.84); } 60% { opacity: 1; transform: scale(1.04); } }
+@keyframes in-beat { 0%, 28%, 70%, 100% { transform: none; } 14% { transform: scale(1.16); } 42% { transform: scale(1.1); } }
+@keyframes in-sticker { 0% { opacity: 0; transform: rotate(calc(var(--r) + 16deg)) scale(0.5); } 60% { opacity: 1; transform: rotate(var(--r)) scale(1.08); } }
+
+/* 1 */
+@keyframes in1-phone { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes in1-widget { 0% { opacity: 0; transform: translateY(6px) scale(0.92); } 60% { opacity: 1; } }
+@keyframes in1-tap { 0% { opacity: 0; transform: scale(1.4); } 25% { opacity: 1; transform: none; } 55% { opacity: 1; transform: scale(0.82); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes in1-tile { 0%, 30%, 100% { transform: none; } 55% { transform: scale(0.86); } 80% { transform: scale(1.08); } }
+@keyframes in1-fly-x { 0% { opacity: 0; transform: none; } 10%, 92% { opacity: 1; } 100% { opacity: 0; transform: translateX(231px); } }
+@keyframes in1-fly-y {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  46% { transform: translateY(-58px) scale(1.4); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { transform: translateY(-11px) scale(0.9); }
+}
+@keyframes in1-big {
+  0% { opacity: 0; transform: scale(0.2); }
+  14% { opacity: 1; transform: scale(1.22); }
+  28% { transform: none; }
+  50% { transform: none; animation-timing-function: cubic-bezier(0.55, 0, 0.3, 1); }
+  99% { opacity: 1; transform: translate(13px, 44px) scale(0.36); }
+  100% { opacity: 0; transform: translate(13px, 44px) scale(0.36); }
+}
+@keyframes in1-ring { 0% { opacity: 0; transform: scale(0.3); } 8% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes in1-mini { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-38px) scale(1); } }
+@keyframes in1-note { from { opacity: 0; transform: translateY(-14px) scale(0.94); } to { transform: none; } }
+@keyframes in1-lift { from { transform: none; } }
+@keyframes in1-hold { 0% { opacity: 0; transform: scale(1.3); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; transform: scale(0.86); } 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes in1-landed { from { opacity: 0; transform: scale(0.6); } }
+@keyframes in1-answers { from { opacity: 0; transform: translateY(-8px) scale(0.94); } }
+.intro-page:is([data-state="ready"], [data-state="active"]) {
+  .in1-home { animation: in1-phone 440ms var(--out) both; }
+  .in1-theirs { animation: in1-phone 440ms var(--out) 70ms both; }
+  .in1-caption--a { animation: in-fade 300ms ease 260ms both; }
+  .in1-caption--b { animation: in-fade 300ms ease 330ms both; }
+  .in1-widget { animation: in1-widget 380ms var(--spring) 200ms both; }
+  .in1-tap { animation: in1-tap 420ms ease-out 560ms both; }
+  [data-signal="thinking"] { animation: in1-tile 420ms var(--out) 560ms both; }
+  .in1-widget__to { animation: in-shown 110ms ease 740ms both; }
+  .in1-widget__sent { animation: in-rise-sm 260ms var(--out) 830ms both; }
+  .in1-fly { animation: in1-fly-x 440ms cubic-bezier(0.45, 0.05, 0.55, 0.95) 620ms both; }
+  .in1-fly i { animation: in1-fly-y 440ms 620ms both; }
+  .in1-burst__big { animation: in1-big 460ms var(--out) 1040ms both; }
+  .in1-burst__ring { animation: in1-ring 520ms var(--out) 1050ms both; }
+  .in1-burst__mini { animation: in1-mini 600ms var(--out) 1060ms both; }
+  .in1-note { animation: in1-note 360ms var(--spring) 1080ms backwards, in1-lift 240ms var(--out) 1600ms backwards; }
+  .in1-landed { animation: in1-landed 160ms var(--spring) 1490ms both; }
+  .in1-press { animation: in1-hold 480ms ease 1440ms both; }
+  .in1-dim { animation: in-fade 260ms ease 1600ms both; }
+  .in1-answers { animation: in1-answers 300ms var(--spring) 1640ms both; }
+
+  /* 2 */
+  .in2-seal { animation: in2-seal 560ms var(--out) 340ms both; }
+  .in2-back, .in2-pocket { animation: in-shown 1ms linear 1170ms both; }
+  .in2-flap { animation: in2-flap 240ms cubic-bezier(0.5, 0, 0.3, 1) 460ms both, in-shown 140ms ease-in 900ms both; }
+  .in2-flap__liner { animation: in-fade 1ms linear 570ms both; }
+  .in2-paper { animation: in2-out 560ms 600ms both, in-fade 1ms linear 590ms both, in2-front 1ms linear 850ms both; }
+  .in2-paper__top { animation: in2-unfold 240ms cubic-bezier(0.3, 0, 0.3, 1) 900ms both; }
+  .in2-paper__end { animation: in2-unfold 260ms cubic-bezier(0.3, 0, 0.3, 1) 900ms both; }
+  .in2-paper__end em { animation: in-fade 320ms ease 1080ms both; }
+  .in2-answers { animation: in-rise 380ms var(--out) 1150ms both; }
+  .in2-jar { animation: in-sticker 480ms var(--spring) 1240ms both; }
+
+  /* 3 */
+  .in3-mine { transform-origin: 100% 100%; animation: in3-bubble 420ms var(--spring) 280ms both; }
+  .in3-voice { transform-origin: 0 100%; animation: in3-bubble 420ms var(--spring) 440ms both; }
+  .in3-wave i { animation: in3-hum 300ms ease-in-out calc(600ms + var(--n) * 40ms) 2 both; }
+  .in3-sent { transform-origin: 100% 100%; animation: in3-bubble 420ms var(--spring) 620ms both; }
+  .in3-typing { transform-origin: 0 100%; animation: in3-bubble 300ms var(--spring) 900ms both; }
+  .in3-typing i { animation: in3-dot 320ms ease-in-out 960ms 2 both; }
+  .in3-typing i:nth-child(2) { animation-delay: 1030ms; }
+  .in3-typing i:nth-child(3) { animation-delay: 1100ms; }
+  .in3-ring { animation: in3-ring 420ms var(--out) 1150ms both; }
+  .in3-sky, .in3-mine i, .in3-mine__picked { animation: in-fade 240ms ease 1300ms both; }
+
+  /* 4 */
+  .in4-frame { animation: in4-settle 480ms var(--out) both; }
+  .in4-halo { animation: in-fade 720ms var(--out) 200ms both; }
+  .in4-name > span { animation: in4-wipe 620ms cubic-bezier(0.45, 0.05, 0.4, 1) 420ms both; }
+  .in4-name b { animation: in4-wiped 620ms cubic-bezier(0.45, 0.05, 0.4, 1) 420ms both; }
+  .in4-name .art-swash { animation: in-fade 300ms ease 900ms both; }
+  .in4-pin--reason { animation: in4-pinned 420ms var(--spring) 560ms both; }
+  .in4-pin--favourites { animation: in4-pinned 420ms var(--spring) 640ms both; }
+  .in4-shelf { animation: in-rise-sm 380ms var(--out) 600ms both; }
+  .in4-pill { animation: in-rise-sm 380ms var(--out) 660ms backwards, in4-pressed 260ms ease 1040ms; }
+  .in4-press { animation: in1-tap 420ms ease-out 1000ms both; }
+  .in4-lit .art-candle__glow { animation: in4-glow 520ms ease 1140ms both; }
+  .in4-lit :is(.art-candle__flame, .art-candle__core) { animation: in4-flame 420ms var(--spring) 1100ms both; }
+  .in4-note { animation: in4-told 420ms var(--spring) 1280ms both; }
+
+  /* 5 */
+  .us-link__win--l { animation: us-wipe-l 280ms cubic-bezier(0.25, 0.75, 0.35, 1) 60ms both; }
+  .us-link__win--l > span { animation: us-wipe-li 280ms cubic-bezier(0.25, 0.75, 0.35, 1) 60ms both; }
+  .us-link__win--r { animation: us-wipe-r 280ms cubic-bezier(0.25, 0.75, 0.35, 1) 60ms both; }
+  .us-link__win--r > span { animation: us-wipe-ri 280ms cubic-bezier(0.25, 0.75, 0.35, 1) 60ms both; }
+  .us-link .bowk { animation: us-tie 220ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms both; }
+  .us-link .drop { animation: us-drop 260ms var(--spring) 360ms both; }
+  .us-link .swing { animation: us-swing 900ms cubic-bezier(0.45, 0, 0.55, 1) 480ms both; }
+  .us-link .beat { animation: us-beat 440ms cubic-bezier(0.3, 0, 0.3, 1) 1140ms both; }
+  .in5-half .us-half__name { animation: in-rise 380ms var(--out) 160ms both; }
+  .in5-half .us-tag { animation: in-pop 380ms var(--spring) 240ms both; }
+  .us-half--theirs .us-tag { animation-delay: 300ms; }
+  .in5-days { animation: in-rise-card 420ms var(--spring) 100ms both; }
+  .in5-heart { animation: in-pop 460ms var(--spring) 360ms backwards, in-beat 640ms ease 820ms; }
+  .in5-apart { animation: in-rise-card 420ms var(--spring) 180ms both; }
+  .in5-plane { animation: in5-plane 760ms var(--out) 720ms both; }
+  .in5-nums { animation: in-rise-card 420ms var(--spring) 460ms both; }
+}
+/* (The seal starts on the flap's tip, and ends on the letter's corner.) */
+@keyframes in2-seal {
+  0% { transform: translate(-67px, -41px); }
+  22% { transform: translate(-67px, -47px) scale(1.16); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  100% { transform: none; }
+}
+@keyframes in2-flap { from { transform: scaleY(1); } }
+/* Out of the envelope; then in front of it, down, and open: it hides it. */
+@keyframes in2-out {
+  0% { transform: translateY(16px) scaleX(0.88); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  45% { transform: translateY(-62px) scaleX(0.88); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  100% { transform: none; }
+}
+@keyframes in2-front { from { z-index: 0; } }
+@keyframes in2-unfold { from { transform: scaleY(0); } }
+@keyframes in3-bubble { from { opacity: 0; transform: translateY(8px) scale(0.86); } }
+@keyframes in3-hum { 0%, 100% { transform: none; } 50% { transform: scaleY(1.45); } }
+@keyframes in3-dot { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes in3-ring { from { transform: none; } }
+@keyframes in4-settle { 0% { transform: rotate(-5deg) scale(1.05); } 55% { transform: rotate(-1deg) scale(0.99); } }
+@keyframes in4-wipe { from { transform: translateX(-101%); } }
+@keyframes in4-wiped { from { transform: translateX(101%); } }
+@keyframes in4-pinned { 0% { opacity: 0; transform: translateY(-16px) rotate(calc(var(--r) * 3)) scale(1.06); } 60% { opacity: 1; } }
+@keyframes in4-pressed { 50% { transform: scale(0.95); } }
+@keyframes in4-glow { from { opacity: 0; } }
+@keyframes in4-flame { 0% { opacity: 0; transform: scale(0.15); } 55% { opacity: 1; transform: scale(1.22); } }
+@keyframes in4-told { from { opacity: 0; transform: translateY(20px) scale(0.96); } }
+@keyframes in5-plane { from { opacity: 0; transform: translate(-18px, 9px) rotate(-14deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro *,
+  .intro *::before,
+  .intro *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

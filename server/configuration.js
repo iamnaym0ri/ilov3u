@@ -100,6 +100,10 @@ export function readEnv(vars = process.env) {
     // posts one plain line to when a report arrives (an ntfy topic of the owner's). Unset: no alert.
     reportAlertUrl: optional("REPORT_ALERT_URL"),
 
+    // #408 2: a door for a second test account while the gate is closed. An ISO time; until then
+    // (and only if it is at most 24 hours ahead) a passkey may make an account. Unset: closed.
+    signupPasskeyUntil: optional("SIGNUP_PASSKEY_UNTIL"),
+
     // The website's pages (phase 6c, server/pages.js): what fills the placeholders in /privacy,
     // /terms and /support. Set at deploy (docs/deploy.md), never kept in the repo; production
     // needs every one. Unset ones are left out.

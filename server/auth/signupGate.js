@@ -9,7 +9,8 @@
 //   Apple issues that only to an app signed by our team; a web Services ID in APPLE_CLIENT_IDS isn't
 //   enough.
 // - A new account with a passkey: refused. The website can make one too, and the server can't tell
-//   the two apart.
+//   the two apart. Except through the door below: SIGNUP_PASSKEY_UNTIL (#408), for a second test
+//   account, open at most 24 hours at a time.
 // - Refused: 403 { error: "signup_closed", message: "sign-up opens soon ♡" }, before anything is
 //   stored (no user, identity, device, session, challenge or passkey).
 // - All seven values set: the pages publish and the gate opens by itself, with no new build.
@@ -29,9 +30,22 @@ export const signupClosed = (config = env) => Boolean(config.isProd && legalIssu
 /** The identity token's audience is the app's own bundle id, exactly (one string, no list). */
 export const fromTheApp = (aud) => typeof aud === "string" && aud === BRAND.bundleId;
 
+/** The longest the passkey door may stand open ahead of now. */
+export const PASSKEY_DOOR_MAX_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * #408 2: the door for a second test account (SIGNUP_PASSKEY_UNTIL, an ISO time). Open while now is
+ * before it and it is at most 24 hours ahead; missing, unreadable, past or further ahead = closed.
+ */
+export function passkeyDoorOpen(config = env, now = Date.now()) {
+  const until = Date.parse(config.signupPasskeyUntil ?? "");
+  return Number.isFinite(until) && until > now && until - now <= PASSKEY_DOOR_MAX_MS;
+}
+
 /** May this sign-in make a new account? `method` is "apple" (with the token's `aud`) or "passkey". */
-export function mayMakeAccount(method, { aud = null, config = env } = {}) {
+export function mayMakeAccount(method, { aud = null, config = env, now = Date.now() } = {}) {
   if (!signupClosed(config)) return true;
+  if (method === "passkey") return passkeyDoorOpen(config, now);
   return method === "apple" && fromTheApp(aud);
 }
 

@@ -318,7 +318,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         case AppNotificationCategories.lightBack:
             // "light one back 🕯": a candle in the partner's shrine, as the ledge's own button lights it.
             runInBackground(completionHandler, failure: "your candle didn’t light. open their shrine to try again?") {
-                try RustCore.lightCandle(host: try Self.coreHost())
+                do {
+                    _ = try RustCore.lightCandle(host: try Self.coreHost())
+                } catch is CandleLimit.Reached {
+                    // lists/83: today's candle is already lit (limits on, no plus): said, not lit.
+                    await Self.tellFailure(title: "ilov3u", body: "today’s candle is already lit ♡ open their shrine for more.")
+                }
             }
 
         case AppNotificationCategories.respond:

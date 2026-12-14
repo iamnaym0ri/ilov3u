@@ -25,7 +25,7 @@ const { env } = await import("../server/env.js");
 const { APPLE_ISSUER, setAppleIo } = await import("../server/auth/apple.js");
 const { storeChallenge } = await import("../server/auth/challenges.js");
 const { resetLimits } = await import("../server/auth/rateLimit.js");
-const { SIGNUP_CLOSED, SIGNUP_CLOSED_MESSAGE, fromTheApp, mayMakeAccount, signupClosed } = await import("../server/auth/signupGate.js");
+const { SIGNUP_CLOSED, SIGNUP_CLOSED_MESSAGE, fromTheApp, mayMakeAccount, passkeyDoorOpen, signupClosed } = await import("../server/auth/signupGate.js");
 const { BRAND } = await import("../shared/brand.js");
 const handlers = await import("../api/index.js");
 const { default: app } = await import("../server/app.js");
@@ -191,4 +191,18 @@ test("the app says it warmly: 'sign-up opens soon ♡', and for a new passkey in
   assert.match(signIn, /run\("new-passkey", \(\) => signUpWithPasskey\(\)\)/);
   // It shows in the card's own alert line, as any sign-in problem does (not a crash).
   assert.match(signIn, /<p className="app-signin__error" role="alert" aria-atomic="true">/);
+});
+
+test("#408 2: SIGNUP_PASSKEY_UNTIL opens the door for a passkey account, at most 24 hours ahead", () => {
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  const closed = (until) => ({ mode: "production", legal: {}, signupPasskeyUntil: until, get isProd() { return true; } });
+  const at = (ms) => new Date(now + ms).toISOString();
+  assert.equal(passkeyDoorOpen(closed(at(60 * 60 * 1000)), now), true, "an hour ahead: open");
+  assert.equal(mayMakeAccount("passkey", { config: closed(at(60 * 60 * 1000)), now }), true);
+  assert.equal(mayMakeAccount("passkey", { config: closed(at(24 * 60 * 60 * 1000)), now }), true, "exactly 24 hours: open");
+  for (const until of [undefined, "", "soon", at(-1000), at(24 * 60 * 60 * 1000 + 1000)]) {
+    assert.equal(mayMakeAccount("passkey", { config: closed(until), now }), false, `closed for ${until}`);
+  }
+  // Apple's rule doesn't change with the door.
+  assert.equal(mayMakeAccount("apple", { aud: "com.example.web", config: closed(at(60 * 60 * 1000)), now }), false);
 });

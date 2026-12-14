@@ -20,9 +20,11 @@ try {
     const tables = Object.values(schema).filter((value) => is(value, PgTable));
     const global = tables.filter((table) => !("spaceId" in getTableColumns(table))).map(getTableName).sort();
     assert.deepEqual(global, [
-      "account_notices", "app_bundle_signatures", "auth_challenges", "blocks", "closed_apple_accounts", "deletion_requests", "devices", "extension_keys", "game_stats", "invite_attempts",
-      "key_packages", "link_channels", "push_subscriptions", "report_files", "sessions", "spaces", "user_identities", "users", "vaults",
+      "account_notices", "app_bundle_signatures", "auth_challenges", "blocks", "closed_apple_accounts", "deletion_requests", "devices", "entitlements", "extension_keys", "game_stats", "invite_attempts",
+      "key_packages", "link_channels", "push_subscriptions", "report_files", "revenuecat_events", "sessions", "spaces", "user_identities", "users", "vaults",
     ]);
+    // Plus belongs to the payer (lists/83): a space is plus while one of its members is.
+    assert(!SPACE_TABLES.has("entitlements"));
     // The delivery service: a device's key packages and a person's vault belong to them, not a space.
     // game_stats is app-wide on purpose (decision M7): a game, a week and a count, never a space.
     assert(!SPACE_TABLES.has("game_stats"));

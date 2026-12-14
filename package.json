@@ -57,6 +57,7 @@
     "@fontsource/m-plus-rounded-1c": "^5.3.0",
     "@fontsource/parisienne": "^5.3.1",
     "@hono/node-server": "^2.1.1",
+    "@revenuecat/purchases-capacitor": "15.2.0",
     "@shadcn/react": "^0.3.1",
     "@simplewebauthn/server": "14.1.0",
     "@tanstack/query-async-storage-persister": "^5.108.4",

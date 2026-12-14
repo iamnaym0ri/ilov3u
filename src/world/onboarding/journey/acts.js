@@ -15,17 +15,17 @@ import { add, hop, inQ, io, ioSine, outC, outQ, pop, track, wobble } from "../..
 import { routeAt } from "./things.js";
 
 // ---------- small moves anyone can make ----------
-const HAPPY = { eyes: "happy", mouth: "smile", cheeks: 1 };
-const OPEN = { eyes: "open", mouth: "smile", cheeks: 1 };
+export const HAPPY = { eyes: "happy", mouth: "smile", cheeks: 1 };
+export const OPEN = { eyes: "open", mouth: "smile", cheeks: 1 };
 /** Looking somewhere for a while, then back. */
-const glance = (x, y, t0, t1) => ({ x: track([t0, 0], [t0 + 110, x, outQ], [t1, x], [t1 + 130, 0]), y: track([t0, 0], [t0 + 110, y, outQ], [t1, y], [t1 + 130, 0]) });
+export const glance = (x, y, t0, t1) => ({ x: track([t0, 0], [t0 + 110, x, outQ], [t1, x], [t1 + 130, 0]), y: track([t0, 0], [t0 + 110, y, outQ], [t1, y], [t1 + 130, 0]) });
 /** A jump on the spot: a crouch, the air, a little give. */
-const jump = (t0, high, ms = 360) => {
+export const jump = (t0, high, ms = 360) => {
   const fold = add(track([t0 - 110, 0], [t0 - 10, 0.11, outQ], [t0 + 60, -0.07, outQ], [t0 + ms * 0.6, -0.02], [t0 + ms - 10, 0]), track([t0 + ms - 10, 0], [t0 + ms + 50, 0.11, outQ], [t0 + ms + 170, -0.03], [t0 + ms + 260, 0]));
   return { y: hop(t0, t0 + ms, high), sx: (t) => 1 + fold(t) * 0.6, sy: (t) => 1 - fold(t) };
 };
 /** A small heart floating up from someone, at (x, y). Made just before it is seen, not as the step begins. */
-const love = (d, x, y, delay = 0, way = 1) => (delay > 90 && !d.calm ? void d.after(delay - 30, () => heart(d, x, y, 30, way)) : heart(d, x, y, delay, way));
+export const love = (d, x, y, delay = 0, way = 1) => (delay > 90 && !d.calm ? void d.after(delay - 30, () => heart(d, x, y, 30, way)) : heart(d, x, y, delay, way));
 const heart = (d, x, y, delay, way) =>
   d.puff("heart", { x: (t) => x + way * (8 * outC(Math.min(1, t / 900)) + Math.sin(t / 170) * 4), y: track([0, y], [1200, y - 58, outC]), s: track([0, 0.2], [190, 1, pop], [900, 0.92], [1200, 0.6]), r: track([0, way * -14], [1200, way * 12]), o: track([0, 0], [80, 1], [850, 1], [1200, 0]) }, 1200, { delay });
 
@@ -70,8 +70,10 @@ const unsure = (d) => {
 };
 
 // ---------- the sign-in's little world ----------
-const WORLD = { x: 0, y: -44 };
-const ON_WORLD = { lt: { x: -33, y: -113, s: 0.8 }, three: { x: 33, y: -113, s: 0.8 } };
+export const WORLD = { x: 0, y: -44 };
+export const ON_WORLD = { lt: { x: -33, y: -113, s: 0.8 }, three: { x: 33, y: -113, s: 0.8 } };
+/** The slideshow's heart, held up between them. */
+export const HEART_UP = { x: 1, y: -236, s: 1.3 };
 
 // ---------- the bench ----------
 const SEAT = -50;
@@ -207,10 +209,11 @@ export const ACTS = {
   /** Sign-in: the two of them on their little world. It turns, slowly. */
   world: {
     tall: 252, wide: 250, under: 60,
-    set: () => ({
-      lt: { ...ON_WORLD.lt, hops: 1, high: 46, wait: 120 },
-      three: { ...ON_WORLD.three, hops: 1, high: 46, wait: 200 },
-      things: { globe: { ...WORLD, z: "back", at: 0, from: { y: 40, s: 0.7 } } },
+    // (`heart`: they came from the slideshow, with the heart of its last page between them.)
+    set: ({ heart }) => ({
+      lt: { ...ON_WORLD.lt, hops: 1, high: 46, wait: heart ? 0 : 120 },
+      three: { ...ON_WORLD.three, hops: 1, high: 46, wait: heart ? 60 : 200 },
+      things: { globe: { ...WORLD, z: "back", at: 0, from: { y: 40, s: 0.7 } }, ...(heart ? { heart: { ...HEART_UP, at: 260, from: { y: 40, s: 0.4 } } } : {}) },
       grow: 0,
     }),
     play(d, detail, there) {
@@ -218,7 +221,8 @@ export const ACTS = {
       d.thing("globe", { r: (time) => -(time / 90000) * 360 }, 90000, { loop: true });
       d.ltFace({ looks: [[0, OPEN], [t, HAPPY], [t + 700, OPEN]], gaze: glance(5, 0, t + 300, t + 1300) }, t + 1600);
       d.threeFace({ looks: [[0, OPEN], [t, HAPPY], [t + 820, OPEN]], gaze: glance(-5, 0, t + 420, t + 1300) }, t + 1600);
-      love(d, 0, -232, t + 60);
+      if (d.has("heart")) d.thing("heart", { y: (time) => -2.5 * Math.sin((time / 2800) * Math.PI * 2), s: (time) => 1 + 0.035 * Math.sin((time / 1400) * Math.PI * 2) }, 2800, { loop: true });
+      else love(d, 0, -232, t + 60);
     },
     rest: [
       (d) => {

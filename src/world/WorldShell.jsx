@@ -10,6 +10,7 @@ import CompanionHost from "./companions/CompanionHost.jsx";
 import OpenWhenNudge from "./mail/OpenWhenNudge.jsx";
 import AccountNotice from "./legal/AccountNotice.jsx";
 import TermsSheet from "./legal/TermsSheet.jsx";
+import PlusHost from "./plus/PlusHost.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
@@ -201,6 +202,8 @@ function AppShell() {
         <AccountNotice />
         {/* lists/109 rule 2: the terms, asked once they're published, of an account that has none. */}
         <TermsSheet />
+        {/* lists/83: the plus paywall and its welcome, when a plus thing is tapped (PLUS_ON only). */}
+        <PlusHost />
         <AppTopBar />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />

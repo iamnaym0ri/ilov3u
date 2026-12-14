@@ -344,6 +344,16 @@ export function createCore(backend, { request = appApi } = {}) {
   };
 }
 
+/**
+ * lists/83: the limits the lock screen's own buttons keep ("light one back": one candle a day without
+ * plus), told to the app's native side. Only while limits are on; nothing to tell otherwise.
+ */
+export async function tellNativeLimits({ on = false, plus = false, candleDay = undefined } = {}) {
+  if (!nativeAvailable()) return;
+  plugin ??= registerPlugin("AppCore");
+  await plugin.setLimits({ on: Boolean(on), plus: Boolean(plus), ...(candleDay ? { candleDay } : {}) }).catch(() => {});
+}
+
 let shared = null;
 /** The app's core: the plugin inside the iPhone app, otherwise one that rejects "unavailable". */
 export function defaultCore() {

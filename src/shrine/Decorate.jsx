@@ -13,6 +13,8 @@ import { shrinkImage } from "../lib/uploads.js";
 import { askForMusic, musicStatus, searchCatalog, songFromCatalog, songFromLink } from "../lib/music.js";
 import { ABOUT_ITEMS_MAX, BACKGROUNDS, BIO_LINES_MAX, COLOURS, FONTS, FRAMES } from "../../shared/shrine.js";
 import { LIMITS_ON, PLUS_ON, SHRINE_LIMITS, shrineAllows } from "../../shared/limits.js";
+import { openPaywall } from "../world/plus/open.js";
+import { usePaid } from "../world/plus/usePlus.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../shared/plainLetters.js";
 import { FrameSample } from "./stage/Stage.jsx";
 import { PlusSparkle } from "./stage/art.jsx";
@@ -67,6 +69,7 @@ function Hint({ show, id }) {
 
 /** A row of choices, each drawn; plus ones carry the gold sparkle, and say so to VoiceOver. */
 function Choices({ label, what, list, value, onPick, sample, shrine }) {
+  const paid = usePaid();
   const [gated, setGated] = useState(null);
   return (
     <fieldset className="shrine-editor__choices" data-what={what}>
@@ -80,7 +83,10 @@ function Choices({ label, what, list, value, onPick, sample, shrine }) {
             aria-checked={value === item.key}
             onClick={() => {
               // The gate (lists/71): a plus choice stays unpicked once limits are on; while off, all pass.
-              if (!shrineAllows(shrine, what, item.key)) return setGated(item.key);
+              if (!shrineAllows(shrine, what, item.key, { paid })) {
+                setGated(item.key);
+                return void openPaywall(`shrine:${what}`);
+              }
               setGated(null);
               onPick(item.key);
             }}
@@ -92,7 +98,7 @@ function Choices({ label, what, list, value, onPick, sample, shrine }) {
           </button>
         ))}
       </div>
-      {gated && (
+      {PLUS_ON && gated && (
         <p className="shrine-editor__gate" role="status">
           that one comes with ilov3u plus
         </p>

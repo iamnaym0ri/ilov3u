@@ -195,6 +195,7 @@ Used as published (npm), with their licence files in `node_modules`.
 | @capgo/capacitor-native-biometric | Capgo (Martin Donadieu) | MPL-2.0, unmodified; source at https://github.com/Cap-go/capacitor-native-biometric | Face ID unlock in the iPhone app |
 | @capgo/capacitor-updater | Capgo (Martin Donadieu) | MPL-2.0, unmodified; source at https://github.com/Cap-go/capacitor-updater | the signed web-bundle updates in the iPhone app (manual mode, no Capgo cloud) |
 | Capacitor and its plugins (`@capacitor/*`, `@capawesome/*`, `capacitor-widget-bridge`) | Ionic, Capawesome, contributors | MIT | the iPhone app's shell (ios/) |
+| @revenuecat/purchases-capacitor, and the Swift packages it pulls in (RevenueCat purchases-hybrid-common, purchases-ios-spm) | RevenueCat, Inc. | MIT | buying ilov3u plus in the iPhone app (lists/83; used only while plus is offered) |
 | react-parallax-tilt | Marko Kosir | MIT | the tilt on the shrine's profile card (`src/shrine/`, phase 5) |
 | simple-icons | Simple Icons contributors | CC0-1.0 (the package); each logo stays its owner's trademark | the TikTok, Instagram and Discord logos on the shrine (`src/shrine/`, phase 5) |
 

@@ -39,8 +39,8 @@ const WAYS = {
   rise: { of: ".jy-w", step: 55, ms: 560, easing: OUT, from: () => ({ transform: "translateY(.9em)", opacity: 0 }) },
 };
 
-/** Writes `node` (a Words heading) after `wait` ms. Returns how long until it's all there. */
-export function writeWords(node, how = "pop", wait = 0) {
+/** Writes `node` (a Words heading) after `wait` ms, its mark at `markAt` (else as the words end). Returns how long until it's all there. */
+export function writeWords(node, how = "pop", wait = 0, markAt = Math.max(wait + 320, 0)) {
   const way = WAYS[how] ?? WAYS.pop;
   const parts = [...node.querySelectorAll(way.of)];
   parts.forEach((part, i) => {
@@ -48,8 +48,15 @@ export function writeWords(node, how = "pop", wait = 0) {
     part.animate([from, { ...("transform" in from ? { transform: "none" } : {}), opacity: 1 }], { duration: way.ms, delay: wait + i * way.step, easing: way.easing, fill: "backwards" });
   });
   const done = wait + parts.length * way.step;
-  node.querySelectorAll(".jy-mark__band, .jy-mark__line").forEach((mark) => {
-    mark.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 420, delay: Math.max(wait + 320, done), easing: IN_OUT, fill: "backwards" });
+  const late = Math.max(markAt, done);
+  node.querySelectorAll(".jy-mark__band").forEach((mark) => {
+    mark.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 420, delay: late, easing: IN_OUT, fill: "backwards" });
+  });
+  // The drawn line is uncovered from its left end: its window slides in, the line keeps its place.
+  node.querySelectorAll(".jy-mark__line").forEach((mark) => {
+    const wipe = { duration: 520, delay: late, easing: IN_OUT, fill: "backwards" };
+    mark.animate([{ transform: "translateX(-101%)" }, { transform: "none" }], wipe);
+    mark.firstElementChild?.animate([{ transform: "translateX(101%)" }, { transform: "none" }], wipe);
   });
   return done + way.ms;
 }

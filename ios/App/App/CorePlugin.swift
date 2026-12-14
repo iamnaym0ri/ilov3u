@@ -30,7 +30,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "mediaStage", "mediaAppend", "mediaDiscard", "sendMedia", "mediaForget", "mediaUpload", "mediaUploadDiscard",
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
-        "mediaSensitivity", "exportOpened",
+        "mediaSensitivity", "exportOpened", "setLimits",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -694,6 +694,13 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             try host.core.setLockedNotifications(locked: call.getBool("locked") ?? false)
             return ["locked": try host.core.lockedNotifications()]
         }
+    }
+
+    /// lists/83: the limits the lock screen keeps ("light one back": a candle a day without plus),
+    /// from the app while they're on (CandleLimit, Shared/Core.swift).
+    @objc func setLimits(_ call: CAPPluginCall) {
+        CandleLimit.remember(on: call.getBool("on") ?? false, plus: call.getBool("plus") ?? false, candleDay: call.getString("candleDay"))
+        call.resolve([:])
     }
 
     /// What the notification extension showed lately (so the page doesn't open those again).

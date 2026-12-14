@@ -93,6 +93,11 @@ are claimed once, and the sweeps can run twice.
 | `CRON_SECRET` | A new random secret, 32+ characters |
 | `OPS_KEY_SHA256` | The SHA-256 of your ops key (see "Making a random secret"). Without it `/api/admin/*` answers 404, and the laptop can't open a report's files or close a report |
 | `KLIPY_APP_KEY` | Phase 6c: KLIPY's app key (step 10). Signed-in phones get it and search KLIPY themselves. Without it, the GIF picker says GIFs aren't switched on yet |
+| `SIGNUP_PASSKEY_UNTIL` | Optional (#408): an ISO time such as `2026-12-15T10:00:00Z`, at most 24 hours ahead. Until then a **passkey** may make a new account while the sign-up gate is closed (a second test account, e.g. on an iPad with the same Apple ID). Missing, unreadable, past or further ahead: closed, as before. Remove it once the account exists |
+| `REVENUECAT_WEBHOOK_SECRET` | Optional until plus is on (lists/83): a new random secret, 32+ characters. In RevenueCat → Integrations → Webhooks, the URL is `https://ilov3u.love/api/webhooks/revenuecat` and the Authorization header is `Bearer <this secret>`. Without it (or the next one) the webhook answers 503 and plus stays off |
+| `REVENUECAT_SECRET_KEY` | RevenueCat → API keys: a **secret** (v1) key. Railway only. The server re-fetches each customer with it, never trusting a webhook's body alone |
+| `REVENUECAT_IOS_KEY` | RevenueCat → API keys: the app's **public** iOS key (`appl_…`). Signed-in phones get it from `GET /api/plus`, so it needs no new build |
+| `PLUS_SANDBOX_USERS` | Optional: comma-separated ilov3u user ids (TestFlight and App Review accounts) whose **sandbox** purchases may unlock plus in production. Everyone else's sandbox purchases unlock nothing here |
 | `GIF_PRIVATE_MODE` | Unset (off) at launch. `1` only after KLIPY says in writing that ilov3u may keep copies: then the sender's phone seals each GIF into the message (step 10) |
 | `REPORT_ALERT_URL` | Optional (phase 6b): where a new report is announced to you, `https://ntfy.sh/<topic>`; the laptop makes the topic at deploy (see "The new-report alert" in step 2). Without it, check with `fetch.mjs --open` |
 | `LEGAL_OWNER_NAME` | Phase 6c: your legal name, as the privacy policy and terms name the operator (step 11) |

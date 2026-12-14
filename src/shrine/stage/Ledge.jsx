@@ -5,7 +5,10 @@
 // one back in theirs. A candle burns for 24 hours. Each gesture tells the other at once.
 import { useState } from "react";
 import { CANDLES, OFFERINGS } from "../../../shared/shrine.js";
-import { PLUS_ON, shrineFree } from "../../../shared/limits.js";
+import { candleAllowed, LIMITS_ON, PLUS_ON, shrineFree } from "../../../shared/limits.js";
+import { addToday, CANDLES as CANDLES_TODAY, countToday, dayOf } from "../../lib/dayCounts.js";
+import { openPaywall } from "../../world/plus/open.js";
+import { usePaid } from "../../world/plus/usePlus.js";
 import { Candle, Flame, Offering, PlusSparkle, RubyHeart } from "./art.jsx";
 
 /** The ledge holds this many things at once (the newest); the rest stay in the space. */
@@ -104,6 +107,7 @@ export function season(now = new Date()) {
  * you're the one lighting candles and leaving offerings here.
  */
 export function Ledge({ ledge, own, name, partner, actions }) {
+  const paid = usePaid();
   const [offering, setOffering] = useState(false);
   const [busy, setBusy] = useState(false);
   const run = (fn) => async (...args) => {
@@ -115,13 +119,21 @@ export function Ledge({ ledge, own, name, partner, actions }) {
       setBusy(false);
     }
   };
-  const light = run(() => actions.lightCandle({ candle: CANDLES[0].key }));
+  const lit = ledge?.litToday ?? 0;
+  // lists/83: a candle a day without plus, the lock screen's "light one back" included (limits on only).
+  const light = run(async () => {
+    const today = dayOf();
+    const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && lit > 0) ? today : null;
+    if (!candleAllowed({ candleDay, today, paid })) return void openPaywall("candle");
+    await actions.lightCandle({ candle: CANDLES[0].key });
+    if (LIMITS_ON && !paid) addToday(CANDLES_TODAY);
+  });
   const leave = run(async (choice) => {
     setOffering(false);
+    if (LIMITS_ON && !paid && choice?.offering && !shrineFree("offering", choice.offering)) return void openPaywall("offering");
     await actions.leaveOffering(choice);
   });
   const thank = run((id) => actions.thank(id, true));
-  const lit = ledge?.litToday ?? 0;
   return (
     <section className="shrine-ledge" id="shrine-ledge" aria-label={own ? `What ${partner} left for you` : `Candles and offerings for ${name}`}>
       <div className="shrine-ledge__shelf">

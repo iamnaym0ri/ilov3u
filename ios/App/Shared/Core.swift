@@ -188,12 +188,14 @@ enum RustCore {
     /// never invites a second tap and a second candle. Returns the two ids.
     @discardableResult
     static func lightCandle(host: CoreHost) throws -> (pin: String, notice: String?) {
+        guard CandleLimit.allows() else { throw CandleLimit.Reached() }
         let at = Int64(Date().timeIntervalSince1970 * 1000)
         func json(_ body: [String: Any]) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self) }
         let pin = try host.core.send(kind: "pin", json: try json(["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at]), media: nil, visibleAt: nil, viewOnce: false)
         _ = try? host.sendQueued(itemId: pin)
         let notice = try? host.core.send(kind: "shrine_notice", json: try json(["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at]), media: nil, visibleAt: nil, viewOnce: false)
         if let notice { _ = try? host.sendQueued(itemId: notice) }
+        CandleLimit.lit()
         return (pin, notice)
     }
 
@@ -239,3 +241,33 @@ enum RustCore {
     }
 }
 #endif
+
+/// lists/83: one candle a day without plus, wherever it's lit (shared/limits.js candleAllowed): the
+/// ledge in the app, or "light one back" on the lock screen. The app tells this side whether limits
+/// are on and whether this person has plus, and the day it last lit one; this side writes that day
+/// too. With limits off (every build today) nothing is written and every candle lights.
+enum CandleLimit {
+    struct Reached: Error {}
+    private static let key = "limits"
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: "group.love.ilov3u.app") }
+    static func today(_ now: Date = Date()) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+    static func remember(on: Bool, plus: Bool, candleDay: String?) {
+        var value = defaults?.dictionary(forKey: key) ?? [:]
+        value["on"] = on
+        value["plus"] = plus
+        if let candleDay { value["candleDay"] = candleDay }
+        defaults?.set(value, forKey: key)
+    }
+    static func allows(_ now: Date = Date()) -> Bool {
+        guard let value = defaults?.dictionary(forKey: key), value["on"] as? Bool == true, value["plus"] as? Bool != true else { return true }
+        return value["candleDay"] as? String != today(now)
+    }
+    static func lit(_ now: Date = Date()) {
+        guard var value = defaults?.dictionary(forKey: key), value["on"] as? Bool == true else { return }
+        value["candleDay"] = today(now)
+        defaults?.set(value, forKey: key)
+    }
+}

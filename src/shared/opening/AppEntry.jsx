@@ -1,16 +1,34 @@
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useSession } from "../../lib/session.js";
-import { heldInviteLink, takeLinkFromAddress } from "../../lib/pairLink.js";
+import { heldInviteLink, onInviteLink, takeLinkFromAddress } from "../../lib/pairLink.js";
+import { sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { isAppShell } from "../../lib/native.js";
+import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
 import AppSignIn from "./AppSignIn.jsx";
 import InvitePage from "./InvitePage.jsx";
 import PageLoader from "../PageLoader.jsx";
 
+// The slideshow is its own chunk: only a phone that hasn't seen it loads it. If it can't be loaded,
+// the sign-in is there instead.
+const Intro = lazy(() => import("../../world/onboarding/intro/Intro.jsx").catch(() => ({ default: NoIntro })));
+function NoIntro({ onDone }) {
+  useEffect(() => onDone(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+/** The pink, while something is being decided (the builder's own "still loading" block, lists/123). */
+const Blank = () => (
+  <div className="app-signin app-signin--blank">
+    <PageLoader />
+  </div>
+);
+
 /**
  * The app's front door ("/" inside the app). Signed in, it goes straight to the world; signed out,
- * it's the sign-in screen. An invite link (`/pair#…`) is held in memory first (lib/pairLink.js),
- * and the world's pairing screen picks it up after the sign-in. In a browser there's nothing to sign
- * in to: the invite has its own page (InvitePage.jsx).
+ * it's the sign-in screen, with the slideshow before it the first time. An invite link (`/pair#…`) is
+ * held in memory first (lib/pairLink.js), and the world's pairing screen picks it up after the sign-in.
+ * In a browser there's nothing to sign in to: the invite has its own page (InvitePage.jsx).
  */
 export default function AppEntry() {
   const session = useSession();
@@ -24,12 +42,35 @@ export default function AppEntry() {
   if (invited && !isAppShell()) return <InvitePage />;
   // Still asking who this is: the pink stand-in, with the page loader once the opening has gone
   // (a slow network; lists/123). The opening doesn't count it as a first screen.
-  if (session.isPending)
-    return (
-      <div className="app-signin app-signin--blank">
-        <PageLoader />
-      </div>
-    );
+  if (session.isPending) return <Blank />;
   if (signedIn) return <Navigate to={next()} replace />;
-  return <AppSignIn onUnlocked={() => navigate(next(), { replace: true })} />;
+  return <SignedOut onUnlocked={() => navigate(next(), { replace: true })} />;
+}
+
+/**
+ * Nobody is signed in. The slideshow (if this phone still has it to see) and the sign-in are one
+ * piece: the sign-in is mounted behind the slideshow's last page (`ready`), so the page turns to it like
+ * any other and nothing is ever swapped. Back from the sign-in is the last page again.
+ */
+function SignedOut({ onUnlocked }) {
+  const explains = () => Boolean(sessionEndReason() || sessionPaused());
+  const [intro, setIntro] = useState(() => wantsIntro({ app: isAppShell(), seen: introSeen(), invited: Boolean(heldInviteLink()), ended: sessionEndReason(), paused: sessionPaused() }));
+  const [ready, setReady] = useState(false);
+  const pages = useRef(null);
+  // They've reached the sign-in without it (an invite, or they saw it before): that was the first time.
+  useEffect(() => {
+    if (!intro && isAppShell() && !explains()) keepIntroSeen();
+  }, [intro]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An invite opened while it plays: on to the sign-in at once.
+  useEffect(() => onInviteLink((link) => link && (pages.current ? pages.current.leave() : setIntro(false))), []);
+  return (
+    <>
+      {(ready || !intro) && <AppSignIn onUnlocked={onUnlocked} {...(intro ? { at: 6, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})} />}
+      {intro && (
+        <Suspense fallback={<Blank />}>
+          <Intro pages={pages} onReady={() => setReady(true)} onSeen={keepIntroSeen} onDone={() => setIntro(false)} />
+        </Suspense>
+      )}
+    </>
+  );
 }

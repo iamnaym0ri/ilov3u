@@ -367,11 +367,18 @@ const OPENING = process.env.ILOV3U_FLOW_OPENING === "1";
 // starting over; five devices; a browser on "/" and "/pair#…"; the keyboard, VoiceOver's order and the
 // largest text on a small phone, ILOV3U_FLOW_SMALL). Shots to ~/ilov3u-agent/reports/p2q-onboarding.
 const ONBOARD = process.env.ILOV3U_FLOW_ONBOARD || "";
+// ILOV3U_FLOW_PLUS=1 (#408, #411: build 11), built with ILOV3U_PLUS_TEST=1 (plus on, the test store):
+// on a fresh install the intro by tapping (opening, five pages, a swipe back, the sign-in; pages 3 and
+// 4 in dark too), a relaunch without it, and an invite opened over it on the second phone going
+// straight to the sign-in; then 1–4 as bun and mochi, and plus: the paywall from settings, the store's
+// sheet cancelled (still the paywall), then bought: welcome to plus, a slide, the summary; the partner
+// unlocked; restore purchases: welcome back. To ~/ilov3u-agent/reports/p2s-plus.
+const PLUS = process.env.ILOV3U_FLOW_PLUS === "1";
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -393,7 +400,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -1025,6 +1032,35 @@ try {
     results.push({ name: "29-browser-copied", ok: copied, note: "“i have ilov3u already” copied the link (the clipboard, never ilov3u://)" });
     throw new SignInOnly();
   }
+  if (PLUS) {
+    if (process.env.ILOV3U_PLUS_TEST !== "1") throw new Error("ILOV3U_FLOW_PLUS needs ILOV3U_PLUS_TEST=1 (plus switched on in the build)");
+    step("i01-intro-page-1-a", A, "testIntroShown");
+    step("i02-intro-page-2-a", A, "testIntroNext", { FLOW_PAGE: "2" });
+    step("i03-intro-page-3-a", A, "testIntroNext", { FLOW_PAGE: "3" });
+    step("i04-intro-page-4-a", A, "testIntroNext", { FLOW_PAGE: "4" });
+    step("i05-intro-swipe-back-a", A, "testIntroBack", { FLOW_PAGE: "3" });
+    step("i05-intro-page-4-again-a", A, "testIntroNext", { FLOW_PAGE: "4" });
+    step("i05-intro-page-5-a", A, "testIntroNext", { FLOW_PAGE: "5" });
+    step("i06-intro-sign-in-a", A, "testIntroToSignIn");
+    relaunch(A, "a");
+    step("i07-relaunch-no-intro-a", A, "testIntroGone");
+    // Pages 3 and 4 in the dark preview, on the second phone's own fresh intro (the app is light
+    // unless a link says ?scheme=, src/lib/scheme.js).
+    quiet("xcrun", ["simctl", "openurl", B, "ilov3u://open/world?scheme=dark"]);
+    pause(4000);
+    step("i03-intro-dark-page-1-b", B, "testIntroShown");
+    step("i03-intro-dark-page-2-b", B, "testIntroNext", { FLOW_PAGE: "2" });
+    step("i03-intro-page-3-b-dark", B, "testIntroNext", { FLOW_PAGE: "3" });
+    step("i04-intro-page-4-b-dark", B, "testIntroNext", { FLOW_PAGE: "4" });
+    // An invite opened while the intro is up on a fresh install: straight to the sign-in.
+    step("i08-invite-skips-intro-b", B, "testIntroGone", {}, { open: "ilov3u://pair#flowInviteNotReal0123456789" });
+    // The made-up invite forgotten: the second phone fresh again for its sign-up (its intro skipped there).
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    quiet("xcrun", ["simctl", "uninstall", B, BUNDLE]);
+    quiet("xcrun", ["simctl", "keychain", B, "reset"]);
+    quiet("xcrun", ["simctl", "install", B, appPath]);
+    relaunch(B, "b");
+  }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });
   const link = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
@@ -1049,6 +1085,19 @@ try {
   step("03-continue-b", B, "testCompareLater");
   step("04-card-on-a", A, "testPartnerCard", { FLOW_PARTNER: NAME_B }, { open: "ilov3u://open/world/me/space" });
   step("04-card-on-b", B, "testPartnerCard", { FLOW_PARTNER: NAME_A }, { open: "ilov3u://open/world/me/space" });
+  if (PLUS) {
+    step("p01-paywall-a", A, "testPlusPaywall", {}, { open: "ilov3u://open/world/me/plus" });
+    step("p02-sheet-cancelled-a", A, "testPlusBuy", { FLOW_ANSWER: "Cancel" });
+    step("p03-bought-welcome-a", A, "testPlusBuy", { FLOW_ANSWER: "Ok" });
+    step("p04-welcome-slide-1-a", A, "testPlusWelcome", { FLOW_OPEN: "1" });
+    step("p04-welcome-summary-a", A, "testPlusWelcome", { FLOW_NEXT: "6" });
+    step("p04-welcome-done-a", A, "testPlusWelcome", { FLOW_END: "1" });
+    step("p05-partner-unlocked-b", B, "testPlusShows", { FLOW_SHOWING: `plus is on, thanks to ${NAME_A}` }, { open: "ilov3u://open/world/me/plus" });
+    step("p06-restore-welcome-back-a", A, "testPlusRestore", {}, { open: "ilov3u://open/world/me/plus" });
+    step("p06-restore-done-a", A, "testPlusWelcome", { FLOW_END: "1" });
+    step("p07-plus-on-a", A, "testPlusShows", { FLOW_SHOWING: "plus is on for you both" });
+    throw new SignInOnly();
+  }
   if (OPENING) {
     // Signing in asked for the hero on the next open (AppSignIn, heroNextOpen); the steps since were
     // links into the running app. Home first, so each open lands there.

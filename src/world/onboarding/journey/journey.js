@@ -41,6 +41,7 @@ let back = false;
 let carrying = false;
 let acting = null; // the act that starts with the next frame
 let travelled = false; // someone has been through a step (not only the moment while the app opens)
+let front = null; // the slideshow in front of the first step (below): { node, open, been }
 
 const part = (node, name) => node?.el.querySelector(`.jy-${name}`);
 /**
@@ -60,17 +61,22 @@ function takeOver(node) {
 const mainButton = (node) => part(node, "foot")?.querySelector(".app-signin__go, .app-signin__apple");
 
 // ---------- the stage's place on a screen ----------
-function fit(node) {
+/** Where a step's stage stands: in its slot, and on the glass. */
+function placeOf(node) {
   const slot = part(node, "slot");
-  if (!slot || !stage) return null;
+  if (!slot) return null;
   const width = slot.clientWidth, height = slot.clientHeight;
   const { tall = 200, wide = SET.w, under = 24, peeping = false } = ACTS[node.step.act] ?? {};
   const k = Math.min(BIGGEST, width / wide, height / ((node.step.tall ?? tall) + under));
   const spare = Math.max(0, height - (tall + under) * k);
   const floor = peeping ? height : Math.round(height - under * k - spare * 0.42);
-  stage.place(Math.round(width / 2), floor, Math.round(k * 1000) / 1000);
   const at = slot.getBoundingClientRect();
-  return { x: at.left + width / 2, y: at.top + floor, k };
+  return { x: at.left + width / 2, y: at.top + floor, k, left: Math.round(width / 2), floor };
+}
+function fit(node) {
+  const box = stage && placeOf(node);
+  if (box) stage.place(box.left, box.floor, Math.round(box.k * 1000) / 1000);
+  return box || null;
 }
 /** Eases the stage from where it was on the glass to where it is now. */
 function glide(from, to, ms = 420) {
@@ -110,7 +116,8 @@ const measure = (node) => {
   node.button = button && { top, height, label };
   node.scroll = node.el.scrollTop;
   node.under = node.el.querySelector(".onboard__under")?.getBoundingClientRect().top;
-  node.dots = node.el.querySelector(".jy-dots__pill")?.getBoundingClientRect().left;
+  // (After the slideshow the dots are full: the pill of the next ones sets off from their heart.)
+  node.dots = node.el.querySelector(".jy-dots__pill, .jy-dots svg.is-done")?.getBoundingClientRect().left;
 };
 
 function goAway(node) {
@@ -140,23 +147,25 @@ function goAway(node) {
   setTimeout(() => el.remove(), GOING + 20);
 }
 
-function come(node, before) {
+function come(node, before, seated = true) {
   const { el, step } = node;
   // On screen from here. (It may have been kept unseen while the step before was read, then taken
   // down and shown again by React, a Suspense boundary's moment, without that wait finishing.)
   el.classList.remove("jy--unseen");
   stage ??= makeStage();
   const from = before?.box ?? null;
-  part(node, "slot")?.append(stage.node);
-  node.box = fit(node);
+  if (seated) {
+    part(node, "slot")?.append(stage.node);
+    node.box = fit(node);
+  }
   shown = node;
   node.came = performance.now();
   if (from) glide(from, node.box);
-  if (before)
+  if (before || !seated)
     el.addEventListener(
       "click",
       (event) => {
-        if (performance.now() - node.came > TWICE) return;
+        if (performance.now() - node.came > TWICE || (front && event.target.closest(".jy-back"))) return;
         event.stopPropagation();
         event.preventDefault();
       },
@@ -168,7 +177,7 @@ function come(node, before) {
   const words = part(node, "words"), title = el.querySelector(".jy-title"), asks = part(node, "asks"), foot = part(node, "foot");
   const begin = (soon, falls = false) => {
     if (before && !quiet) play(act, detail, { soon, falls });
-    else stage.play(act, detail, { soon, falls });
+    else if (seated) stage.play(act, detail, { soon, falls });
     if (quiet) {
       el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out", fill: "backwards" });
       return;
@@ -204,14 +213,14 @@ function come(node, before) {
     node.covered = true;
     cover.then(() => node === shown && begin(120, true));
   } else begin(0);
-  if (before) {
+  if (before || !seated) {
     // VoiceOver starts the new step at its title. (Not on the first screen: the page opens there.)
     const inField = document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement);
     if (title && !inField) title.focus({ preventScroll: true });
   }
   measure(node);
   back = false;
-  watch(node);
+  if (seated) watch(node);
 }
 
 const slide = (piece, from) => Math.abs(from) > 0.5 && piece.animate([{ transform: `translateY(${from}px)` }, { transform: "none" }], { duration: 340, easing: OUT });
@@ -261,6 +270,17 @@ export function enterStep(el, step) {
     watch(shown);
     return () => leaveStep(shown);
   }
+  if (front && !front.open) {
+    // The slideshow is still in front: this step waits behind it, ready, and isn't a step yet.
+    front.node = node;
+    hide(node);
+    return () => {
+      if (front && !front.open && front.node === node) front.node = null;
+      else leaveStep(node);
+    };
+  }
+  // (The sign-in again, after "five devices": it's the one the slideshow is behind.)
+  if (front?.open && el.classList.contains("jy--signin")) front.node = node;
   let before = left;
   left = null;
   carrying = false;
@@ -377,6 +397,95 @@ function end() {
   stage?.stop();
   stage = null;
   travelled = false;
+}
+
+// ---------- the slideshow in front of the first step (../intro) ----------
+// Its pages borrow this same stage, so the pair who hop from page to page are the pair of every step
+// after it, and nobody is swapped at the sign-in. The sign-in is mounted early and waits behind the
+// last page (`hide`). Then, in this order: `openFront` (it writes itself in, the pair still in the
+// slideshow's hands), `seatStage` (they're on their little world: the stage is this step's from here).
+// Swiping back undoes it: `unseatStage`, `closeFront`. `leaveFront`: the slideshow is over.
+function hide(node) {
+  node.el.classList.add("jy--behind");
+  node.el.inert = true;
+}
+function unhide(node) {
+  node.el.classList.remove("jy--behind");
+  node.el.inert = false;
+}
+/** The stage, for the slideshow's pages. */
+export function borrowStage() {
+  front ??= { node: null, open: false, been: false };
+  stage ??= makeStage();
+  return stage;
+}
+/** The step waiting behind the slideshow: { el, box } (box: where its stage will stand on the glass). */
+export function behindFront() {
+  const node = front?.node;
+  return node ? { el: node.el, box: placeOf(node) } : null;
+}
+/**
+ * The last page turns: the step behind it comes. `from`: where the stage is on the glass, to hop
+ * straight there (skip, Reduce Motion); without it the slideshow brings them (seatStage). `detail`: more for its act.
+ */
+export function openFront({ from = null, detail } = {}) {
+  const node = front?.node;
+  if (!node || front.open) return false;
+  node.step = { ...node.step, detail: { ...node.step.detail, ...detail } };
+  front.open = true;
+  // Been there already: its words are written.
+  back = front.been;
+  front.been = true;
+  unhide(node);
+  node.el.classList.add("jy--front");
+  come(node, from && { step: {}, box: from }, Boolean(from));
+  return true;
+}
+/** They've landed: the stage is the step's own from here. `from`: where the slideshow had it. */
+export function seatStage(from) {
+  const node = front?.node;
+  if (!node || !front.open || !stage) return;
+  node.el.classList.remove("jy--front");
+  if (shown !== node || node.el.contains(stage.node)) return;
+  part(node, "slot")?.append(stage.node);
+  node.box = fit(node);
+  // (The sign-in's lines may have changed on the way.)
+  glide(from, node.box, 280);
+  // (Only held for a moment, on the way back that wasn't: they're still at it.)
+  if (stage.act === node.step.act) stage.carryOn();
+  else stage.play(node.step.act, node.step.detail ?? {});
+  watch(node);
+}
+/** Swiping back: the slideshow takes them in its hands again. Where the stage was on the glass. */
+export function unseatStage() {
+  const node = front?.node;
+  if (!node || !front.open || shown !== node) return null;
+  node.watcher?.disconnect();
+  acting?.go();
+  back = false;
+  node.el.classList.add("jy--front");
+  return placeOf(node);
+}
+export function closeFront() {
+  const node = front?.node;
+  if (!node || !front.open) return;
+  front.open = false;
+  back = false;
+  if (shown === node) shown = null;
+  node.el.classList.remove("jy--front");
+  hide(node);
+}
+/** The slideshow has gone. A step still behind it comes by itself, the ordinary way. */
+export function leaveFront() {
+  const was = front;
+  front = null;
+  if (!was) return;
+  if (was.node) was.node.el.classList.remove("jy--front");
+  if (was.open) return;
+  if (was.node?.el.isConnected) {
+    unhide(was.node);
+    come(was.node, null);
+  } else if (!shown) end();
 }
 
 // ---------- for the screens ----------

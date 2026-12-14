@@ -21,6 +21,10 @@ import GifPicker from "./GifPicker.jsx";
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
+import { LIMITS_ON, signalAllowed } from "../../../shared/limits.js";
+import { addToday, countToday, LOVES } from "../../lib/dayCounts.js";
+import { openPaywall } from "../plus/open.js";
+import { usePaid } from "../plus/usePlus.js";
 import { EyeShut } from "./spoiler.jsx";
 import { usePeople } from "../../lib/session.js";
 import { localStore } from "../../lib/deviceUser.js";
@@ -310,6 +314,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
+  const paid = usePaid();
   const [busy, setBusy] = useState("");
   const [hint, setHint] = useState("");
   const [recording, setRecording] = useState(null); // { recorder, started, stream }
@@ -584,6 +589,12 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           named={named}
           onClose={() => setPanel(null)}
           onPick={(tap) => {
+            // lists/83: kiss, miss you and a second "i love you" today are plus (with limits on only).
+            if (!tap.named && !signalAllowed(tap.key, { sentToday: countToday(LOVES), paid })) {
+              setPanel(null);
+              return void openPaywall(`signal:${tap.key}`);
+            }
+            if (LIMITS_ON && tap.key === "love") addToday(LOVES);
             onSend({ clientId: newClientId(), kind: "tap", body: tap.key, ...(tap.named ? { signal: { name: tap.named.name, emoji: tap.named.emoji, sound: tap.named.sound } } : {}) });
             haptic("success");
             setPanel(null);

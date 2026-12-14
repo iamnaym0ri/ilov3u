@@ -10,7 +10,9 @@ import Sheet from "./theme/Sheet.jsx";
 import { BackdropThumb, LivePreview, MiniBubbles } from "./theme/Preview.jsx";
 import { BACKGROUNDS, BUBBLES, CHAT_FONTS, PHOTO_DEFAULTS, SOUNDS, THEMES, TYPING, customColours, photoSettings } from "./theme/index.js";
 import { playChatSound } from "./theme/sounds.js";
-import { LIMITS_ON, PLUS_ON } from "../../../shared/limits.js";
+import { LIMITS_ON, PLUS_ON, lookAllowed } from "../../../shared/limits.js";
+import { openPaywall } from "../plus/open.js";
+import { usePaid } from "../plus/usePlus.js";
 import { LockSettings } from "./lock/LockSettings.jsx";
 import { tabPadding } from "./lookTabs.js";
 import "./theme/sheet.css";
@@ -291,6 +293,7 @@ function PhotoControls({ prefs, set, onChange, onRemove, busy }) {
 }
 
 function BackgroundPicker({ prefs, set, onError }) {
+  const paid = usePaid();
   const input = useRef(null);
   const [busy, setBusy] = useState("");
   async function choose(file) {
@@ -314,7 +317,7 @@ function BackgroundPicker({ prefs, set, onError }) {
   return (
     <>
       <div className="look-grid look-grid--backgrounds" role="radiogroup" aria-label="Background">
-        <button type="button" role="radio" aria-checked={current === "photo"} className="look-card look-card--backdrop" data-photo onClick={() => (prefs.backgroundUrl && current !== "photo" ? set({ background: "photo" }) : input.current?.click())} aria-busy={Boolean(busy)}>
+        <button type="button" role="radio" aria-checked={current === "photo"} className="look-card look-card--backdrop" data-photo onClick={() => (!lookAllowed({ background: "photo" }, { paid }) ? openPaywall("look") : prefs.backgroundUrl && current !== "photo" ? set({ background: "photo" }) : input.current?.click())} aria-busy={Boolean(busy)}>
           {prefs.backgroundUrl ? (
             <BackdropThumb prefs={prefs} background="photo" />
           ) : (
@@ -438,7 +441,10 @@ export default function ChatLook({ prefs: initial, name, onClose, tab: firstTab 
     return () => clearTimeout(timer);
   }, [at]);
   const [error, setError] = useState("");
-  const set = usePrefsSaver(setError);
+  const save = usePrefsSaver(setError);
+  const paid = usePaid();
+  // lists/83: a plus look, tapped without plus (limits on only), opens the paywall instead.
+  const set = (change, options) => (lookAllowed(change, { paid }) ? save(change, options) : void openPaywall("look"));
   useEffect(() => {
     if (!error) return undefined;
     const timer = setTimeout(() => setError(""), 3200);

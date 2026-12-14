@@ -24,7 +24,7 @@ after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 // The server renderer has no portals: a sheet draws in place here.
 const inPlace = { name: "sheets-in-place", transform: (code, id) => (id.includes("/src/") ? code.replace('import { createPortal } from "react-dom";', "const createPortal = (children) => children;") : null) };
 // The same screens with plus switched on.
-const plusOn = { name: "plus-on", transform: (code, id) => (id.endsWith("/shared/limits.js") ? code.replace("export const PLUS_ON = false;", "export const PLUS_ON = true;") : null) };
+const plusOn = { name: "plus-on", transform: (code, id) => (id.endsWith("/shared/limits.js") ? code.replace("export const PLUS_ON = PLUS_TEST;", "export const PLUS_ON = true;") : null) };
 
 async function screensWith(plugins) {
   const out = mkdtempSync(join(root, "node_modules/.cache/ilov3u-no-plus-"));
@@ -93,7 +93,8 @@ test("no other screen or native part names plus outside a PLUS_ON check", () => 
     const lines = source.split("\n");
     lines.forEach((line, at) => {
       const code = line.replace(/\/\/.*$|^\s*\*.*$|\/\*.*?\*\//g, "");
-      if (!/["'`>][^"'`<]*(?<![-\w])plus(?![-\w])/i.test(code) || /M PLUS|name="plus"|name: "plus"|\bplus: </.test(code)) return;
+      // (An import's path, "../plus/open.js", is code, not words anyone reads.)
+      if (!/["'`>][^"'`<]*(?<![-\w])plus(?![-\w])/i.test(code) || /M PLUS|name="plus"|name: "plus"|\bplus: </.test(code) || /^\s*import .* from "[^"]*";\s*$/.test(code)) return;
       if (/\.swift$/.test(file) || !source.includes("PLUS_ON")) loose.push(`${file}:${at + 1}`);
     });
   }
@@ -109,3 +110,11 @@ function execList() {
     });
   return [...walk("src"), ...walk("ios/App/Widgets"), ...walk("ios/App/NotificationContent"), ...walk("ios/App/NotificationService")].filter((file) => !/\/play\/(games|together\/games)\//.test(file));
 }
+
+test("lists/83: only a development build with ILOV3U_PLUS_TEST=1 turns plus on; production can't", async () => {
+  const config = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8");
+  assert.match(config, /__ILOV3U_PLUS_TEST__: JSON\.stringify\(mode === "development" && process\.env\.ILOV3U_PLUS_TEST === "1"\)/);
+  const limits = readFileSync(new URL("../shared/limits.js", import.meta.url), "utf8");
+  assert.match(limits, /export const PLUS_ON = PLUS_TEST;/);
+  assert.match(limits, /export const LIMITS_ON = PLUS_TEST;/);
+});

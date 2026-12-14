@@ -92,10 +92,12 @@ function KeyGlyph() {
  * own is explained calmly. Development builds add the development sign-in (seat a, seat b, a new
  * person); release builds leave it out entirely. `?dev-seat=a` signs straight in (development).
  *
+ * `at`, `atSays`, `onBack`: it came after the slideshow (AppEntry.jsx): the dots are full, and back is its last page.
+ *
  * It's the first screen of the first-run journey (world/onboarding/journey): the two of them on their
  * little world. Signed in, it stays up, its hearts beating, until the next step is ready to take over.
  */
-export default function AppSignIn({ onUnlocked, title, line }) {
+export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack }) {
   const queryClient = useQueryClient();
   const dev = import.meta.env.DEV;
   const native = canSignInNatively();
@@ -226,6 +228,9 @@ export default function AppSignIn({ onUnlocked, title, line }) {
       how={ended ? "rise" : "pop"}
       line={ended?.line ?? line}
       className="jy--signin"
+      at={at}
+      atSays={atSays}
+      onBack={onBack}
       busy={Boolean(busy)}
       foot={
         <>

@@ -21,6 +21,7 @@ import { inviteRoutes } from "./routes/invites.js";
 import { spaceLifeRoutes } from "./routes/spaceLife.js";
 import { accountRoutes } from "./routes/account.js";
 import { blockRoutes, reportRoutes } from "./routes/safety.js";
+import { plusRoutes, revenuecatRoutes } from "./routes/plus.js";
 import { secretWordRoutes, secretWordPickRoutes } from "./routes/secretWord.js";
 import { glanceRoutes } from "./routes/meSection.js";
 import { duoRoutes } from "./routes/duo.js";
@@ -52,13 +53,15 @@ app.use("*", async (c, next) => {
   const method = c.req.method;
   // Exempt: signed job callbacks, the local file store's signed upload links (a file's bytes, sent
   // by URLSession), the phone widget API (its own extension key), and Apple's server-to-server
-  // notifications (signed by Apple).
+  // notifications (signed by Apple), and RevenueCat's webhook.
   const exempt =
     c.req.path.startsWith("/api/jobs/") ||
     c.req.path === "/api/media/local" ||
     c.req.path === "/api/widget" ||
     c.req.path.startsWith("/api/widget/") ||
-    c.req.path === "/api/auth/apple/notifications";
+    c.req.path === "/api/auth/apple/notifications" ||
+    // lists/83: RevenueCat's webhook (its own secret, checked in constant time).
+    c.req.path === "/api/webhooks/revenuecat";
   if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !exempt) {
     if (c.req.header("x-ilov3u") !== "1") return c.json({ error: "bad_request", message: "Missing request header." }, 400);
   }
@@ -103,6 +106,11 @@ app.route("/reports", reportRoutes);
 app.use("/blocks", requireAccount());
 app.use("/blocks/*", requireAccount());
 app.route("/blocks", blockRoutes);
+// lists/83: plus. Its status for any signed-in account; RevenueCat's webhook checks its own secret.
+app.use("/plus", requireAccount({ adult: false }));
+app.use("/plus/*", requireAccount({ adult: false }));
+app.route("/plus", plusRoutes);
+app.route("/webhooks/revenuecat", revenuecatRoutes);
 
 // The space: its life (GET, leave, reopen) for anyone who has or just had one; the live bits for
 // members only.

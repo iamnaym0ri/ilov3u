@@ -102,9 +102,12 @@ export function makeStage() {
       return delay;
     }
     if (falls) {
-      // Down from above, as if it had jumped off the screen before this one.
+      // Down from above, as if it had jumped off the screen before this one. (A number: the size it
+      // had there. It's that big as it comes into sight, and its own size as it lands.)
       const down = 430;
-      run(one.walk, { x: () => to.x, y: (t) => (t < down ? to.y - 520 * (1 - (t / down) ** 2) : 0 + to.y), sx: (t) => to.s * track([0, 0.95], [down, 0.95], [down + 60, 1.1, outQ], [down + 200, 0.98], [down + 300, 1])(t), sy: (t) => to.s * track([0, 1.06], [down, 1.06], [down + 60, 0.84, outQ], [down + 200, 1.04], [down + 300, 1])(t) }, { to: down + 320, delay, blend: false });
+      const far = Number(falls) > 1 ? 900 : 520;
+      const size = (t) => (Number(falls) > 1 ? to.s + (falls - to.s) * (1 - outQ(Math.min(1, t / down))) : to.s);
+      run(one.walk, { x: () => to.x, y: (t) => (t < down ? to.y - far * (1 - (t / down) ** 2) : 0 + to.y), sx: (t) => size(t) * track([0, 0.95], [down, 0.95], [down + 60, 1.1, outQ], [down + 200, 0.98], [down + 300, 1])(t), sy: (t) => size(t) * track([0, 1.06], [down, 1.06], [down + 60, 0.84, outQ], [down + 200, 1.04], [down + 300, 1])(t) }, { to: down + 320, delay, blend: false });
       return delay + down;
     }
     const steps = hops ?? Math.max(1, Math.min(3, Math.round(far / 95)));
@@ -361,9 +364,10 @@ export function makeStage() {
 
   /**
    * Plays a step: everyone walks to their place, the things it doesn't use leave, the ones it shares
-   * with the step before move over, the new ones arrive, and then the act itself.
+   * with the step before move over, the new ones arrive, and then the act itself. `held`: the two of
+   * them are there already, carried (by hand, below).
    */
-  function play(name, next = {}, { soon = 0, falls = false } = {}) {
+  function play(name, next = {}, { soon = 0, falls = false, held = false } = {}) {
     calm = still();
     timers.forEach(clearTimeout);
     timers = [];
@@ -377,7 +381,8 @@ export function makeStage() {
     for (const who of ["lt", "three"]) {
       const want = set[who];
       const { walk: spot, pose } = cast[who];
-      if (want) {
+      if (want && held) there[who] = 0;
+      else if (want) {
         spot.style.visibility = "visible";
         there[who] = walk(who, want, { delay: soon + (want.wait ?? 0), hops: want.hops, ms: want.ms, high: want.high, falls });
       } else if (Math.abs(pose.x) < OFF) {
@@ -397,6 +402,54 @@ export function makeStage() {
     rest();
   }
 
+  // ---------- by hand ----------
+  // The slideshow's pages (../intro/cast.js) carry the two of them, and their things, with the finger:
+  // a pose for this frame, not a move. Letting go, the next act starts from there.
+  function put(node, { x, y, s = 1, r = 0, sx = 1, sy = 1, o = 1 }) {
+    running.get(node)?.cancel();
+    running.delete(node);
+    node.style.transform = `translate(${tidy(x)}px, ${tidy(y)}px) rotate(${tidy(r)}deg) scale(${tidy(s * sx * 100) / 100}, ${tidy(s * sy * 100) / 100})`;
+    node.style.opacity = o === 1 ? "" : tidy(o);
+  }
+  function carry(who, pose) {
+    const one = cast[who];
+    one.walk.style.visibility = "visible";
+    put(one.walk, pose);
+    one.pose = { x: pose.x, y: pose.y, s: pose.s ?? 1 };
+  }
+  /** A thing, made if it isn't there; no pose: gone, at once. */
+  function carryThing(name, pose, z = "front") {
+    let thing = things.get(name);
+    if (!pose) {
+      if (!thing) return;
+      things.delete(name);
+      running.get(thing.node)?.cancel();
+      running.delete(thing.node);
+      thing.node.remove();
+      return;
+    }
+    if (!thing) {
+      thing = makeThing(name);
+      thing.z = z;
+      things.set(name, thing);
+      layers[z].append(thing.node);
+    }
+    thing.pose = { r: 0, s: 1, ...pose };
+    put(thing.node, thing.pose);
+  }
+  /** Where someone stands now, and nothing more happens by itself. */
+  function holdStill() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    return Object.fromEntries(
+      Object.entries(cast).map(([who, one]) => {
+        const now = running.has(one.walk) ? poseOf(one.walk) : null;
+        // (Its size now, on the way to another one: without the squash.)
+        return [who, now ? { x: now.x, y: now.y, s: Math.sqrt(Math.abs(now.sx * now.sy)) } : { ...one.pose }];
+      }),
+    );
+  }
+
   /** Something happened on the screen: a letter typed, a tap, an answer. */
   function tell(event, value) {
     const plan = ACTS[act];
@@ -407,9 +460,15 @@ export function makeStage() {
   return {
     node,
     lens: $(".jy-lens"),
+    spots: { lt: $(".jy-spot--lt"), three: $(".jy-spot--three") },
     play,
+    /** They were only held for a moment: what they do now and then goes on. */
+    carryOn: () => rest(),
     tell,
     write,
+    carry,
+    carryThing,
+    holdStill,
     get act() {
       return act;
     },

@@ -11,8 +11,8 @@ export const Heart = (props) => (
   </svg>
 );
 
-/** The big line: `[brackets]` mark its key word. It writes itself in the way the step asks for. */
-export function Words({ title, how = "pop" }) {
+/** The big line: `[brackets]` mark its key word. It writes itself in the way the step asks for. `mark`: a "band" or a drawn "line". */
+export function Words({ title, how = "pop", mark = "band" }) {
   const letters = how === "ink" || how === "type";
   const groups = [];
   for (const word of wordsOf(title)) {
@@ -39,19 +39,33 @@ export function Words({ title, how = "pop" }) {
         {groups.map((group, g) => {
           const words = group.words.flatMap((word, i) => (i ? [" ", draw(word, i)] : [draw(word, i)]));
           const tail = group.words.at(-1).tail;
+          const drawn = group.marked ? (
+            <span className="jy-mark" key={g}>
+              {words}
+              {mark === "line" ? (
+                <i className="jy-mark__line">
+                  <svg viewBox="0 0 100 12" preserveAspectRatio="none">
+                    <path d="M2 8.6C17 3.8 30 10.4 48 6.6S82 3.2 98 7.4" />
+                  </svg>
+                </i>
+              ) : (
+                <i className="jy-mark__band" />
+              )}
+            </span>
+          ) : (
+            <span key={g}>{words}</span>
+          );
+          // (What follows a mark without a space, a comma, stays on its line.)
           return [
             g ? " " : null,
-            group.marked ? (
-              <span className="jy-mark" key={g}>
-                {words}
-                <i className="jy-mark__band" />
+            tail && mark === "line" ? (
+              <span className="jy-keep" key={`${g}-keep`}>
+                {drawn}
+                {draw({ text: tail }, "tail")}
               </span>
             ) : (
-              <span key={g}>{words}</span>
+              [drawn, tail ? <span key={`${g}-tail`}>{draw({ text: tail }, 0)}</span> : null]
             ),
-            tail ? (
-              <span key={`${g}-tail`}>{draw({ text: tail }, 0)}</span>
-            ) : null,
           ];
         })}
       </span>
@@ -61,9 +75,9 @@ export function Words({ title, how = "pop" }) {
 
 const STEPS = 5;
 /** How far along: five dots, then the heart (your person). The same dots as the slideshow. */
-function Dots({ at }) {
+function Dots({ at, says }) {
   return (
-    <div className="jy-dots" role="img" aria-label={at > STEPS ? "all done" : at === STEPS ? "last step: your person" : `step ${at + 1} of ${STEPS + 1}`}>
+    <div className="jy-dots" role="img" aria-label={says ?? (at > STEPS ? "all done" : at === STEPS ? "last step: your person" : `step ${at + 1} of ${STEPS + 1}`)}>
       {Array.from({ length: STEPS }, (_, i) => (
         <i key={i} className={i < at ? "is-done" : i === at ? "is-here" : undefined} />
       ))}
@@ -78,10 +92,10 @@ function Dots({ at }) {
  * `how` it's written; `line` under it; `children` is what's asked; `foot` holds the main button and
  * whatever goes under it. `onBack` and `onSkip` sit in the top bar; `at` is how far along (0 to 5).
  * `wait`: nothing to do, it moves on by itself (a short one is never shown, journey.js; a number: it's
- * a moment of its own, kept at least that many ms).
+ * a moment of its own, kept at least that many ms). `atSays`: the dots' words, when they aren't this journey's.
  * A component that shows another step of its own gives each one a `key`.
  */
-export function Step({ title, how = "pop", line, act = "still", detail, tall, at, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
+export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
   const root = useRef(null);
   useLayoutEffect(() => enterStep(root.current, { act, detail, how, wait, tall }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const was = useRef(busy);
@@ -112,7 +126,7 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
               </i>
             </button>
           )}
-          {at !== undefined && <Dots at={at} />}
+          {at !== undefined && <Dots at={at} says={atSays} />}
           {onSkip && (
             <button type="button" className="jy-skip" onClick={onSkip} disabled={busy}>
               {skip}
