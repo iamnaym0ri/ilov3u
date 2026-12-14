@@ -661,14 +661,40 @@ final class FlowUITests: XCTestCase {
         // photo (the one the script added) comes first.
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1)
-        // Picking several at once: the picker's check (or "Add") confirms.
+        confirmPicker()
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// The picker's own confirm. After a single pick iOS 26 shows the photo on a review screen whose
+    /// Done is "…ReviewScreenDone"; the page underneath can have a "Done" of its own (the shrine's
+    /// editor), which a search by label alone finds first (lists/116 run 7). Then "Add", "Done" or
+    /// "Choose" (several at once), then where the check sits.
+    private func confirmPicker() {
+        let review = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "ReviewScreenDone")).firstMatch
+        if review.waitForExistence(timeout: 5) {
+            review.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            return
+        }
         let confirm = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "Add", "Done", "Choose")).firstMatch
         if confirm.waitForExistence(timeout: 5) && confirm.isHittable {
             confirm.tap()
         } else {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.905, dy: 0.126)).tap()
         }
-        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// When the picker says a cell's photo was taken: "Photo, December 14, 11:38 AM" (this year), or
+    /// "Photo, March 30, 2018, 2:14 PM".
+    private func takenAt(_ label: String) -> Date? {
+        guard let comma = label.firstIndex(of: ",") else { return nil }
+        let text = label[label.index(after: comma)...].trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "MMMM d, yyyy, h:mm a"
+        if let date = format.date(from: text) { return date }
+        format.dateFormat = "yyyy MMMM d, h:mm a"
+        return format.date(from: "\(Calendar.current.component(.year, from: Date())) \(text)")
     }
 
     /// Phase 6a: a report about the partner's photo, from the report screen (/world/me/report): the
@@ -853,6 +879,13 @@ final class FlowUITests: XCTestCase {
     }
 
     /// Whatever is open over the section closed (a sheet's "close", a reveal's "Close").
+    /// What the step before left open over the page (a sheet, a letter, a note), folded away: a
+    /// "Close" or "close" (the partner's half says it in lower case) within a few seconds, if any.
+    private func closeLeftOpen() {
+        let close = app.webViews.buttons.matching(NSPredicate(format: "label ==[c] %@", "close")).firstMatch
+        if close.waitForExistence(timeout: 8) { closeOverlays() }
+    }
+
     private func closeOverlays() {
         // "Done": the house sheet (EditSheet), the shrine's editor since lists/101.
         for label in ["Close", "close", "Done"] {
@@ -992,8 +1025,9 @@ final class FlowUITests: XCTestCase {
     func testSees() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
         // FLOW_CLOSE_FIRST=1: whatever the step before left open (a note, a letter) folded away first.
-        if settings["FLOW_CLOSE_FIRST"] == "1", app.webViews.buttons["Close"].waitForExistence(timeout: 8) { closeOverlays() }
-        ready(showing: showing, timeout: 90)
+        if settings["FLOW_CLOSE_FIRST"] == "1" { closeLeftOpen() }
+        // FLOW_WAIT: seconds to wait for it (lists/116's seed lab says "seed done" after minutes).
+        ready(showing: showing, timeout: Double(settings["FLOW_WAIT"] ?? "") ?? 90)
         Thread.sleep(forTimeInterval: 1.5)
         snap("shown")
         if let target = settings["FLOW_TAP"] {
@@ -1079,7 +1113,7 @@ final class FlowUITests: XCTestCase {
     func testDrawJar() throws {
         let text = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
         // The letter opened in the step before is still over the page (the mail link doesn't fold it).
-        if app.webViews.buttons["Close"].waitForExistence(timeout: 8) { closeOverlays() }
+        closeLeftOpen()
         ready(showing: "the note jar", timeout: 90)
         let jar = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "the note jar:")).firstMatch
         XCTAssertTrue(jar.waitForExistence(timeout: 120), "the jar with a note in it; showing: \(onScreen())")
@@ -1315,6 +1349,29 @@ final class FlowUITests: XCTestCase {
         tapExactly("Send")
         waitFor(text, timeout: 60)
         report("FLOW-CHAT-SENT yes")
+    }
+
+    /// #429: on the iPad (the iPhone app in its phone shape), turned once and back, then the chat's
+    /// keyboard: the composer's Send stays on screen, above the keyboard, and sends.
+    func testRotateKeyboard() throws {
+        ready(showing: "Message")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        snap("landscape")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 3)
+        let text = "typing on the ipad"
+        typeArea("Message", text)
+        Thread.sleep(forTimeInterval: 2)
+        snap("keyboard")
+        let send = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Send")).firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 10) && send.isHittable, "Send on screen with the keyboard up; showing: \(onScreen())")
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY + 1, "Send above the keyboard (\(send.frame) / \(keyboard.frame))")
+        }
+        tapExactly("Send")
+        waitFor(text, timeout: 60)
     }
 
     /// In the chat: FLOW_TEXT (a message, or a signal's line) arrives.
@@ -1885,7 +1942,21 @@ final class FlowUITests: XCTestCase {
     /// for you); then FLOW_EXPECT (the made game's "sent ♡").
     func testBouquetGive() throws {
         ready(showing: "tie it")
-        tapControl("add ", timeout: 60)
+        // FLOW_FLOWERS (lists/116, the App Store's bouquet): that many flowers, each a different one
+        // from the shelf (the first N "add …" tiles), before it's tied with its ribbon.
+        let flowers = Int(settings["FLOW_FLOWERS"] ?? "") ?? 1
+        if flowers <= 1 {
+            tapControl("add ", timeout: 60)
+        } else {
+            let tiles = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "add "))
+            XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 60), "the flowers; showing: \(onScreen())")
+            for i in 0..<flowers {
+                let tile = tiles.element(boundBy: i % max(tiles.count, 1))
+                reveal(tile)
+                tile.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+            }
+        }
         Thread.sleep(forTimeInterval: 1)
         tapControl("tie it")
         tapControl("give it to", timeout: 60)
@@ -2039,26 +2110,23 @@ final class FlowUITests: XCTestCase {
         let grid = cells.allElementsBoundByIndex.filter { $0.frame.width > 20 }.sorted { a, b in
             abs(a.frame.minY - b.frame.minY) > 4 ? a.frame.minY < b.frame.minY : a.frame.minX < b.frame.minX
         }
-        // The picker shows the library oldest first and opens at its end: the newest are the last
-        // cells (the first run took the grid's top and so picked the older video into every album).
         // The picker runs in its own process, so isHittable is false for every cell: keep the ones
-        // drawn wholly on the screen instead.
+        // drawn wholly on the screen instead. Newest first by the date each cell's label gives: the
+        // grid's own order has changed between iOS versions (oldest first once; newest first now, so
+        // lists/116 run 7 took the oldest of the Simulator's own sample photos).
         let screen = app.windows.firstMatch.frame
         let shown = grid.filter { $0.frame.minY >= screen.minY && $0.frame.maxY <= screen.maxY }
-        let pictures = shown.reversed().filter { $0.label.hasPrefix("Photo") }
-        let videos = shown.reversed().filter { $0.label.hasPrefix("Video") }
+        let dated = shown.map { ($0, takenAt($0.label)) }
+        let byDate = dated.allSatisfy { $0.1 != nil } ? dated.sorted { $0.1! > $1.1! }.map { $0.0 } : shown
+        let pictures = byDate.filter { $0.label.hasPrefix("Photo") }
+        let videos = byDate.filter { $0.label.hasPrefix("Video") }
         let newest = video ? Array(videos.prefix(1)) + Array(pictures.prefix(count - 1)) : Array(pictures.prefix(count))
         XCTAssertGreaterThanOrEqual(newest.count, count, "\(count) items in the library; screen \(screen); cells \(grid.map { "\($0.label) \($0.frame)" })")
         for cell in newest {
             cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             Thread.sleep(forTimeInterval: 0.4)
         }
-        let confirm = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "Add", "Done", "Choose")).firstMatch
-        if confirm.waitForExistence(timeout: 5) && confirm.isHittable {
-            confirm.tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.905, dy: 0.126)).tap()
-        }
+        confirmPicker()
         element(startingWith: "\(count) of 10 attached", timeout: 60)
         // Each one ready in the tray (no "getting it ready" left).
         let loading = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "getting it ready"))
@@ -2426,6 +2494,8 @@ final class FlowUITests: XCTestCase {
 
     /// The signals open in the composer (their drawn pictures, #281 A4), left open for the picture.
     func testOpenSignals() throws {
+        // FLOW_CLOSE_FIRST=1: a sheet the step before left over the chat folded away first.
+        if settings["FLOW_CLOSE_FIRST"] == "1" { closeLeftOpen() }
         ready(showing: "Message")
         tapToggle("Send a signal")
         waitFor("a big hug", timeout: 30)
@@ -2498,13 +2568,18 @@ final class FlowUITests: XCTestCase {
         ready(showing: "Message")
         let mic = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Record a voice note")).firstMatch
         XCTAssertTrue(mic.waitForExistence(timeout: 20), "the microphone")
-        mic.press(forDuration: 0.6)
-        allowSystemAlerts()
-        Thread.sleep(forTimeInterval: 1)
-        mic.press(forDuration: seconds)
-        Thread.sleep(forTimeInterval: 1)
+        // A tap starts it and the send button (the mic's place) sends it; at 2:00 it sends itself.
         let send = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Send voice note")).firstMatch
-        if send.exists && send.isHittable { send.tap() }
+        mic.tap()
+        allowSystemAlerts()
+        if !send.waitForExistence(timeout: 8) {
+            // iOS's microphone ask took the first tap: once more, now that it's allowed.
+            allowSystemAlerts()
+            if mic.exists { mic.tap() }
+        }
+        XCTAssertTrue(send.waitForExistence(timeout: 15), "recording; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: seconds)
+        send.tap()
         let note = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label == %@", "Play voice note", "Pause voice note")).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 90), "the voice note in the chat; showing: \(onScreen())")
         report("FLOW-VOICE-SENT yes")
@@ -2529,6 +2604,24 @@ final class FlowUITests: XCTestCase {
     }
 
     // MARK: us-profile v2 (#247/#250/#253): the Us tab on two phones
+
+    /// lists/116: this person's photo, from the "your half" sheet's camera badge ("change your photo"):
+    /// the library's newest picture (the script's demo drawing), then "done", which saves the card.
+    func testCardPhoto() throws {
+        ready(showing: "our little numbers")
+        let mine = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "you, ")).firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 30), "your half; showing: \(onScreen())")
+        mine.tap()
+        waitFor("how are you feeling?", timeout: 30)
+        settle(timeout: 5)
+        try pickPhoto(opening: "change your photo")
+        settle(timeout: 5)
+        let done = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "done")).firstMatch
+        if done.waitForExistence(timeout: 5) && done.isHittable { done.tap() }
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(app.webViews.staticTexts["how are you feeling?"].exists, "the sheet still open; showing: \(onScreen())")
+        report("FLOW-CARD-PHOTO yes")
+    }
 
     /// This person's half: the "your half" sheet, the feeling tile FLOW_FEELING (its label, "sad"), the
     /// battery dragged to FLOW_BATTERY cells (a tap in that cell), then "done". Their tag shows both.

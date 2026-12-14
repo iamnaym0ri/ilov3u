@@ -380,6 +380,13 @@ const PLUS = process.env.ILOV3U_FLOW_PLUS === "1";
 // then a couple-made emoji drawn and named on the first phone, sent, seen on the second and used as
 // its reaction. To ~/ilov3u-agent/reports/p2t-build12.
 const B12 = process.env.ILOV3U_FLOW_B12 === "1";
+// ILOV3U_FLOW_IPAD=1 (#429: before the owner's own test, an iPhone and an iPad): run it with
+// ILOV3U_FLOW_SIMS=<an iPhone>,<an iPad> (the same iPhone app, in its phone shape on the iPad). The
+// second phone (the iPad) goes through the intro by tapping; 1–4; then a message each way and a photo
+// from the iPad; a signal each way and a feeling; a letter and a jar note opened there; a bouquet each
+// way; the iPad turned once and the chat's keyboard; the iPad deletes its account and the first phone
+// sees the space closed. To ~/ilov3u-agent/reports/p2u-ipad.
+const IPAD = process.env.ILOV3U_FLOW_IPAD === "1";
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
@@ -406,7 +413,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", IPAD ? "p2u-ipad" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -1067,6 +1074,11 @@ try {
     quiet("xcrun", ["simctl", "install", B, appPath]);
     relaunch(B, "b");
   }
+  if (IPAD) {
+    step("i01-intro-page-1-b", B, "testIntroShown");
+    for (const page of ["2", "3", "4", "5"]) step(`i0${page}-intro-page-${page}-b`, B, "testIntroNext", { FLOW_PAGE: page });
+    step("i06-intro-sign-in-b", B, "testIntroToSignIn");
+  }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });
   const link = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
@@ -1102,6 +1114,39 @@ try {
     step("p06-restore-welcome-back-a", A, "testPlusRestore", {}, { open: "ilov3u://open/world/me/plus" });
     step("p06-restore-done-a", A, "testPlusWelcome", { FLOW_END: "1" });
     step("p07-plus-on-a", A, "testPlusShows", { FLOW_SHOWING: "plus is on for you both" });
+    throw new SignInOnly();
+  }
+  if (IPAD) {
+    const chat = "ilov3u://open/world/chat";
+    const us = "ilov3u://open/world/me";
+    const snaps = (name) => ({ FLOW_SNAPS: SHOTS, FLOW_SNAP: name });
+    step("10-chat-a", A, "testChatSend", { FLOW_TEXT: "hello from the phone" }, { open: chat });
+    step("10-chat-b", B, "testChatSend", { FLOW_TEXT: "hello back from the ipad" }, { open: chat });
+    const photo = path.join(WORK, "ipad-cat.png");
+    fs.writeFileSync(photo, fs.readFileSync(path.join(os.homedir(), "ilov3u-agent", "in", "116-captures", "demo", "cat.png")));
+    quiet("xcrun", ["simctl", "addmedia", B, photo]);
+    step("11-photo-b", B, "testSendAlbum", { FLOW_COUNT: "1", FLOW_TOTAL: "1" });
+    step("11-chat-sees-a", A, "testChatSees", { FLOW_TEXT: "hello back from the ipad" }, { open: chat });
+    step("12-signal-a", A, "testSendSignal", { FLOW_SIGNAL: "a big hug" }, { open: chat });
+    step("12-signal-b", B, "testSendSignal", { FLOW_SIGNAL: "a big hug" }, { open: chat });
+    step("13-feeling-b", B, "testSetToday", { FLOW_FEELING: "cosy", FLOW_BATTERY: "6" }, { open: us });
+    step("13-feeling-sees-a", A, "testSeesToday", { FLOW_FEELING: "cosy", FLOW_BATTERY: "6" }, { open: us });
+    const letter = { FLOW_TITLE: "for a slow sunday", FLOW_TEXT: "this one is for the quiet part of your day. i hope it finds you warm and a little sleepy." };
+    const note = { FLOW_TEXT: "drink some water and stretch a little, i'm proud of you" };
+    step("20-letter-sealed-a", A, "testWriteLetter", letter, { open: "ilov3u://open/world/mail?compose=letter" });
+    step("21-letter-open-b", B, "testOpenLetterTile", { ...letter, ...snaps("21-letter-open-b") }, { open: "ilov3u://open/world/mail" });
+    step("22-jar-note-written-a", A, "testFillJar", note, { open: "ilov3u://open/world/mail?compose=jar" });
+    step("23-jar-note-drawn-b", B, "testDrawJar", { ...note, ...snaps("23-jar-note-drawn-b") }, { open: "ilov3u://open/world/mail" });
+    const bouquet = { FLOW_FLOWERS: "5", FLOW_EXPECT: "sent ♡" };
+    const opened = { FLOW_START: "open it", FLOW_EXPECT: "a bouquet, just for you|make one back" };
+    step("30-bouquet-b", B, "testBouquetGive", bouquet, { open: "ilov3u://open/world/play?game=bouquet" });
+    step("30-bouquet-opened-a", A, "testDuoOpen", opened, { open: "ilov3u://open/world/play?duo=bouquet-gift" });
+    step("31-bouquet-a", A, "testBouquetGive", bouquet, { open: "ilov3u://open/world/play?game=bouquet" });
+    step("31-bouquet-opened-b", B, "testDuoOpen", opened, { open: "ilov3u://open/world/play?duo=bouquet-gift" });
+    step("40-rotate-keyboard-b", B, "testRotateKeyboard", snaps("40-rotate-keyboard-b"), { open: chat });
+    step("50-settings-b", B, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "Confirm (development)", FLOW_CLOSE_FIRST: "1" }, { open: "ilov3u://open/world/me/settings" });
+    step("51-deleted-b", B, "testDeleteAccount");
+    step("52-closed-a", A, "testSeesClosed", {}, { open: "ilov3u://open/world/me/space" });
     throw new SignInOnly();
   }
   if (B12) {

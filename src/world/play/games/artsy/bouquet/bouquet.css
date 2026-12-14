@@ -365,6 +365,13 @@
 .bq-finish__also {
   justify-self: center;
 }
+/* #429: on a short screen (an iPhone SE, or an iPhone app on an iPad: 375 x 667) the card is
+   smaller, so "give it to …" shows under the buttons without a scroll. */
+@media (max-height: 740px) {
+  .bq-finish__card {
+    width: min(100%, 170px);
+  }
+}
 .bq-finish__more {
   display: flex;
   justify-content: center;

@@ -96,3 +96,8 @@ test("the cases the owner saw: the feeling tiles, the numbers, the names, the si
   for (const selector of [".us-tile__label", ".us-nums__label", ".us-half__name", ".signal__pick-word", ".signal-tile__word", ".chat__name", ".chat-preview__name"])
     assert.ok(rules.some((rule) => rule.where.endsWith(` ${selector}`)), `${selector} is checked`);
 });
+
+test("#429: on a short screen (375 x 667, as on an iPad) the bouquet's card shrinks so its gift button shows", () => {
+  const css = readFileSync(new URL("../src/world/play/games/artsy/bouquet/bouquet.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-height: 740px\) \{\s*\.bq-finish__card \{\s*width: min\(100%, 170px\);/);
+});
