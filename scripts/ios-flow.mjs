@@ -236,6 +236,7 @@
 //   ILOV3U_FLOW_113=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -357,11 +358,20 @@ const RUN113 = process.env.ILOV3U_FLOW_113 === "1";
 // opening holds under Face ID, then leaves). Videos to ~/ilov3u-agent/reports/p2p-opening; frames are
 // cut from them afterwards.
 const OPENING = process.env.ILOV3U_FLOW_OPENING === "1";
+// lists/125: the first run as one journey. ILOV3U_FLOW_ONBOARD=motion (with ILOV3U_FLOW_STILL=0): the
+// two phones sign up, invite, join by link, check the safety code and go into the app with the real
+// motion, both screens recorded the whole way (frames of every hand-over are cut afterwards).
+// ILOV3U_FLOW_ONBOARD=paths (the still mode): each side path once (under 18; quit halfway and come
+// back; settings without a space; a wrong link; no connection; then the pairing; the safety code and a
+// new recovery code in settings; a new phone with the recovery code typed by hand, a wrong one first;
+// starting over; five devices; a browser on "/" and "/pair#…"; the keyboard, VoiceOver's order and the
+// largest text on a small phone, ILOV3U_FLOW_SMALL). Shots to ~/ilov3u-agent/reports/p2q-onboarding.
+const ONBOARD = process.env.ILOV3U_FLOW_ONBOARD || "";
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -383,7 +393,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -406,7 +416,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -428,6 +438,12 @@ try {
   });
   fs.rmSync(PUBLIC, { recursive: true, force: true });
   fs.cpSync(web, PUBLIC, { recursive: true });
+  // lists/125: the website as a browser gets it (a production build: no development sign-in), on the
+  // throwaway server's own origin (ILOV3U_TEST_WEB), for Safari's "/" and "/pair#…".
+  if (ONBOARD)
+    run("npx", ["vite", "build", "--mode", "production", "--outDir", path.join(WORK, "site"), "--emptyOutDir", "--logLevel", "warn"], {
+      env: { ...process.env, NODE_ENV: "production", VITE_API_ORIGIN: `http://127.0.0.1:${PORT}` },
+    });
 
   // 3. The app, signed to run locally (its Keychain groups and App Group are honoured), and the UI tests.
   const appData = path.join(WORK, "dd-app");
@@ -495,7 +511,7 @@ try {
   const matchingFace = (sim) =>
     spawn("sh", ["-c", `while :; do xcrun simctl spawn ${sim} notifyutil -p com.apple.BiometricKit_Sim.pearl.match; sleep 1.5; done`], { stdio: "ignore" });
   const step = (name, sim, test, extra = {}, { open, faceId = false, soft = false } = {}) => {
-    const settings = { ...extra, FLOW_OUT: out, FLOW_STILL: STILL ? "1" : "0" };
+    const settings = { ...extra, FLOW_OUT: out, FLOW_STILL: STILL ? "1" : "0", ...(ONBOARD && !STILL ? { FLOW_NOIDLE: "1" } : {}) };
     const startedAt = Date.now();
     const before = fs.existsSync(out) ? fs.readFileSync(out, "utf8").length : 0;
     let output = "";
@@ -671,7 +687,7 @@ try {
     }
     // 44. Another new person: asked again, and "erase it and carry on": the age step, the store gone.
     step("44-asked-again-a", A, "testSees", { FLOW_SHOWING: "new person (development)", FLOW_TAP: "new person (development)", FLOW_THEN: ASKED });
-    step("44-erased-light-a", A, "testSees", { FLOW_SHOWING: ASKED, FLOW_TAP: "erase it and carry on", FLOW_THEN: "How old are you?" });
+    step("44-erased-light-a", A, "testSees", { FLOW_SHOWING: ASKED, FLOW_TAP: "erase it and carry on", FLOW_THEN: "how old are you?" });
     darkShot("44-erased-dark-a", A);
     {
       // The app may open a new, empty store for the new person at once: bun's keys and group state
@@ -744,6 +760,270 @@ try {
     await record("o05-reduce-motion-signin", A, { ms: 8000 });
     quiet("xcrun", ["simctl", "spawn", A, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "false"]);
     relaunch(A, "a");
+  }
+  // lists/125: the first run as one journey (ONBOARD above). Ends the run like the sign-in-only modes.
+  if (ONBOARD) {
+    const test = async (route, body) =>
+      (await fetch(`http://127.0.0.1:${PORT}${route}`, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", connection: "close" }, body: body ? JSON.stringify(body) : undefined })).json();
+    const marks = [];
+    const orders = () =>
+      (fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "")
+        .split("\n")
+        .filter((line) => line.startsWith("FLOW-ORDER "))
+        .map((line) => line.slice("FLOW-ORDER ".length));
+    // A phone fresh: the app gone, its Keychain emptied, installed again and started.
+    const fresh = (sim, name) => {
+      for (const args of [["terminate", sim, BUNDLE], ["uninstall", sim, BUNDLE]]) {
+        try {
+          quiet("xcrun", ["simctl", ...args]);
+        } catch {
+          // Not running, or not installed.
+        }
+      }
+      quiet("xcrun", ["simctl", "keychain", sim, "reset"]);
+      quiet("xcrun", ["simctl", "install", sim, appPath]);
+      relaunch(sim, name);
+    };
+    // A phone's screen recorded from now until stop() (frames only when it changes).
+    const recordOn = async (name, sim) => {
+      const file = path.join(SHOTS, `${name}.mov`);
+      fs.rmSync(file, { force: true });
+      const recorder = spawn("xcrun", ["simctl", "io", sim, "recordVideo", "--codec=h264", "--force", file], { stdio: ["ignore", "ignore", "pipe"] });
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 6000);
+        recorder.stderr.on("data", (data) => /Recording started/i.test(String(data)) && (clearTimeout(timer), resolve()));
+      });
+      const startedAt = Date.now();
+      return {
+        startedAt,
+        stop: async () => {
+          const ended = new Promise((resolve) => recorder.on("exit", resolve));
+          recorder.kill("SIGINT");
+          await ended;
+          results.push({ name, ok: fs.existsSync(file) && fs.statSync(file).size > 0, file, note: `recorded ${Math.round((Date.now() - startedAt) / 1000)} s` });
+        },
+      };
+    };
+    const secretOf = (link) => link.split("#")[1];
+    // The same step reused in settings ("make a new recovery code"), recorded: as it moves, then with
+    // Reduce Motion on (read by the web view when it starts): the same step, cross-faded. Phone A, in
+    // the app with a space.
+    const settingsStepRecorded = async () => {
+      for (const [label, reduce] of [["m10-settings-step-motion-a", false], ["m11-settings-step-reduce-motion-a", true]]) {
+        quiet("xcrun", ["simctl", "spawn", A, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", reduce ? "true" : "false"]);
+        relaunch(A, "a");
+        quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/me/recovery"]);
+        pause(4000);
+        const rec = await recordOn(label, A);
+        try {
+          step(`${label}-shown`, A, "testSees", { FLOW_SHOWING: "make a new recovery code", FLOW_TAP: "make a new recovery code", FLOW_THEN: "a new recovery code" });
+          pause(2500);
+          step(`${label}-back`, A, "testSees", { FLOW_SHOWING: "a new recovery code", FLOW_TAP: "back", FLOW_THEN: "make a new recovery code" });
+          pause(2000);
+        } finally {
+          await rec.stop();
+        }
+      }
+      quiet("xcrun", ["simctl", "spawn", A, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "false"]);
+    };
+    const loadNow = () => os.loadavg().map((n) => n.toFixed(1)).join(" ");
+
+    // ONBOARD=retake (ILOV3U_FLOW_STILL=0): what a motion run left to do. The first run on phone A
+    // alone, filmed with phone B shut down (a calm Mac: the four picture changes' timing), then B back,
+    // the pairing (not filmed), and the settings step (m10, m11) filmed again.
+    if (ONBOARD === "retake") {
+      quiet("xcrun", ["simctl", "shutdown", B]);
+      // Booting both phones at the start lifts the load into the hundreds for minutes: the film waits
+      // for the one-minute load to come down (ILOV3U_FLOW_CALM, 12 by default; 8 minutes at most).
+      const calm = Number(process.env.ILOV3U_FLOW_CALM || 12);
+      const waitFrom = Date.now();
+      while (os.loadavg()[0] > calm && Date.now() - waitFrom < 8 * 60 * 1000) pause(10000);
+      results.push({ name: "t00-load-before", ok: os.loadavg()[0] <= calm, note: `load ${loadNow()} (1, 5, 15 min) after ${Math.round((Date.now() - waitFrom) / 1000)} s, phone B shut down` });
+      const rec = await recordOn("t-a", A);
+      const from = Date.now();
+      try {
+        step("t01-first-run-a", A, "testFirstRun", { FLOW_NAME: NAME_A });
+      } finally {
+        marks.push({ name: "t01-first-run-a", phone: "a", from: from - rec.startedAt, to: Date.now() - rec.startedAt });
+        await rec.stop();
+        fs.writeFileSync(path.join(SHOTS, "marks.json"), `${JSON.stringify(marks, null, 2)}\n`);
+      }
+      results.push({ name: "t01-load-after", ok: true, note: `load ${loadNow()} (1, 5, 15 min)` });
+      quiet("xcrun", ["simctl", "boot", B]);
+      quiet("xcrun", ["simctl", "bootstatus", B, "-b"]);
+      relaunch(B, "b");
+      step("t02-first-run-b", B, "testFirstRun", { FLOW_NAME: NAME_B });
+      const link = found(step("t03-invite-a", A, "testInvite"), "FLOW-INVITE");
+      if (!link?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+      step("t04-sent-a", A, "testSees", { FLOW_SHOWING: "your invite is ready", FLOW_TAP: "done", FLOW_THEN: "off it goes" });
+      step("t05-asked-a", A, "testSees", { FLOW_SHOWING: "off it goes!", FLOW_TAP: "continue", FLOW_ALLOW: "1", FLOW_THEN: "saving their spot" });
+      // #403: the pairing filmed on both phones as well ("you're both here!", the safety code, into
+      // the app), for the hand-overs between two different pages.
+      const pairA = await recordOn("t-pair-a", A);
+      const pairB = await recordOn("t-pair-b", B);
+      try {
+        step("t06-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${secretOf(link)}` });
+        step("t07-safety-code-a", A, "testSafetyCode");
+        step("t07-safety-code-b", B, "testSafetyCode");
+        step("t08-into-the-app-a", A, "testCompareLater");
+        step("t08-into-the-app-b", B, "testCompareLater");
+      } finally {
+        await pairA.stop();
+        await pairB.stop();
+      }
+      step("t09-home-a", A, "testSees", { FLOW_SHOWING: "notes" });
+      await settingsStepRecorded();
+      throw new SignInOnly();
+    }
+
+    if (ONBOARD === "motion") {
+      const recs = { [A]: await recordOn("m-a", A), [B]: await recordOn("m-b", B) };
+      // Each step's time on its phone's recording, for cutting the hand-overs' frames afterwards.
+      const timed = (name, sim, testName, extra = {}, options = {}) => {
+        const from = Date.now();
+        try {
+          return step(name, sim, testName, extra, options);
+        } finally {
+          marks.push({ name, phone: sim === A ? "a" : "b", from: from - recs[sim].startedAt, to: Date.now() - recs[sim].startedAt });
+        }
+      };
+      try {
+        timed("m01-first-run-a", A, "testFirstRun", { FLOW_NAME: NAME_A });
+        timed("m01-first-run-b", B, "testFirstRun", { FLOW_NAME: NAME_B });
+        const link = found(timed("m02-invite-a", A, "testInvite"), "FLOW-INVITE");
+        if (!link?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+        timed("m03-sent-a", A, "testSees", { FLOW_SHOWING: "your invite is ready", FLOW_TAP: "done", FLOW_THEN: "off it goes" });
+        timed("m04-asked-a", A, "testSees", { FLOW_SHOWING: "off it goes!", FLOW_TAP: "continue", FLOW_ALLOW: "1", FLOW_THEN: "saving their spot" });
+        timed("m05-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${secretOf(link)}` });
+        const codeA = found(timed("m06-safety-code-a", A, "testSafetyCode"), "FLOW-SAFETY");
+        const codeB = found(timed("m06-safety-code-b", B, "testSafetyCode"), "FLOW-SAFETY");
+        results.push({ name: "m06-codes-match", ok: Boolean(codeA) && codeA === codeB, note: "60 digits, the same on both phones" });
+        timed("m07-into-the-app-a", A, "testCompareLater");
+        timed("m07-into-the-app-b", B, "testCompareLater");
+        pause(7000);
+        marks.push({ name: "m08-home", phone: "both", from: Date.now() - recs[A].startedAt - 7000, to: Date.now() - recs[A].startedAt });
+        // The inviter's phone was told when the invite was accepted (server/push/paired.js).
+        const { pushes } = await test("/__test/pushes");
+        const told = pushes.filter((p) => p.payload?.aps?.alert?.body === "your person is here ♡");
+        results.push({ name: "m08-inviter-told", ok: told.length === 1, note: `${told.length} "your person is here" push(es), payload navigate ${told[0]?.payload?.navigate ?? "-"} ("off it goes!" showed: GET /invites said joinPush)` });
+      } finally {
+        await recs[A].stop();
+        await recs[B].stop();
+        fs.writeFileSync(path.join(SHOTS, "marks.json"), `${JSON.stringify(marks, null, 2)}\n`);
+      }
+      // Both phones are in the app (the tab bar), with no link opened.
+      step("m08-home-a", A, "testSees", { FLOW_SHOWING: "notes" });
+      step("m08-home-b", B, "testSees", { FLOW_SHOWING: "notes" });
+      await settingsStepRecorded();
+      throw new SignInOnly();
+    }
+
+    // ONBOARD=paths: each side path once, in the still mode.
+    const C = process.env.ILOV3U_FLOW_SMALL;
+    if (!C) throw new Error("ILOV3U_FLOW_SMALL: a small phone's Simulator (an iPhone SE) for the keyboard and text-size steps");
+    const NAME_C = "pip";
+    // 10. Under 18: refused, kindly.
+    step("10-under-18-a", A, "testFirstRun", { FLOW_YEAR: "2012", FLOW_EXPECT: "sorry, not yet" });
+    // 11-12. Quit halfway (at the picture), and come back: the name is kept, the next step is pairing.
+    fresh(A, "a");
+    const codeOut = step("11-quit-halfway-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A, FLOW_STOP: "picture" });
+    const codeA = found(codeOut, "FLOW-RECOVERY");
+    results.push({ name: "11-recovery-code-read", ok: /^[A-Z0-9]{28}$/.test(codeA ?? ""), note: "the native alert's code, kept for the new phone (a throwaway server)" });
+    relaunch(A, "a");
+    step("12-came-back-a", A, "testSees", { FLOW_SHOWING: "now for your person" });
+    step("12-order-pair-a", A, "testReadingOrder", { FLOW_SHOWING: "now for your person", FLOW_STEP: "now for your person" });
+    // 13. Settings without a space, from the pairing step.
+    step("13-settings-no-space-a", A, "testSees", { FLOW_SHOWING: "now for your person", FLOW_TAP: "settings", FLOW_THEN: "people you’ve blocked" });
+    step("13-back-to-pairing-a", A, "testSees", { FLOW_SHOWING: "now for your person" }, { open: "ilov3u://open/world" });
+    // 14. Wrong links: an invite that doesn't exist (the server says so), then one cut short when it
+    // was copied (the core says it isn't an invite's shape; neither reads as "no connection").
+    const gone = `ilov3u://pair#${randomBytes(16).toString("base64url")}`;
+    step("14-wrong-link-a", A, "testSees", { FLOW_SHOWING: "this invite doesn’t work any more" }, { open: gone });
+    step("14-cut-short-link-a", A, "testSees", { FLOW_SHOWING: "this invite link doesn’t look right" }, { open: `ilov3u://pair#${"Zq9".repeat(8)}` });
+    step("14-back-from-wrong-link-a", A, "testSees", { FLOW_SHOWING: "you’ve got an invite?", FLOW_TAP: "back", FLOW_THEN: "now for your person" });
+    // 15. The second phone signs up (each step's picture and what VoiceOver moves through).
+    step("15-first-run-b", B, "testFirstRun", { FLOW_NAME: NAME_B, FLOW_SNAPS: SHOTS, FLOW_SNAP: "15-step-b", FLOW_ORDER: "1" });
+    // 16. The invite, then no connection while the second phone opens it, then the connection back.
+    const link = found(step("16-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!link?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("16-order-invite-a", A, "testReadingOrder", { FLOW_SHOWING: "your invite is ready", FLOW_STEP: "your invite is ready" });
+    await test("/__test/offline", { on: true });
+    try {
+      step("17-no-connection-b", B, "testSees", { FLOW_SHOWING: "couldn’t connect" }, { open: `ilov3u://pair#${secretOf(link)}` });
+    } finally {
+      await test("/__test/offline", { on: false });
+    }
+    step("18-connection-back-b", B, "testSees", { FLOW_SHOWING: "try again", FLOW_TAP: "try again", FLOW_THEN: `${NAME_A} invited you` });
+    step("18-order-found-b", B, "testReadingOrder", { FLOW_SHOWING: `${NAME_A} invited you`, FLOW_STEP: "invited you" });
+    step("19-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A });
+    const codeAs = found(step("19-safety-code-a", A, "testSafetyCode"), "FLOW-SAFETY");
+    const codeBs = found(step("19-safety-code-b", B, "testSafetyCode"), "FLOW-SAFETY");
+    results.push({ name: "19-codes-match", ok: Boolean(codeAs) && codeAs === codeBs, note: "60 digits, the same on both phones" });
+    step("19-order-safety-a", A, "testReadingOrder", { FLOW_SHOWING: "your safety code", FLOW_STEP: "your safety code" });
+    step("19-continue-a", A, "testCompareLater");
+    step("19-continue-b", B, "testCompareLater");
+    // Straight into the app on both phones, no link opened (the joiner came by the invite's link, to
+    // /world/pair: not "you're already in a space").
+    step("19-into-the-app-a", A, "testSees", { FLOW_SHOWING: "notes" });
+    step("19-into-the-app-b", B, "testSees", { FLOW_SHOWING: "notes" });
+    step("19-home-a", A, "testPartnerCard", { FLOW_PARTNER: NAME_B }, { open: "ilov3u://open/world/me/space" });
+    step("19-home-b", B, "testPartnerCard", { FLOW_PARTNER: NAME_A }, { open: "ilov3u://open/world/me/space" });
+    // 20-21. The same steps in settings: the safety code, a new recovery code (looked at, not made).
+    step("20-settings-safety-code-a", A, "testSees", { FLOW_SHOWING: "your safety code" }, { open: "ilov3u://open/world/me/safety" });
+    darkShot("20-settings-safety-code-dark-a", A);
+    step("21-settings-recovery-a", A, "testSees", { FLOW_SHOWING: "make a new recovery code", FLOW_TAP: "make a new recovery code", FLOW_THEN: "a new recovery code" }, { open: "ilov3u://open/world/me/recovery" });
+    // 22-23. The browser: an invite link where the app isn't, and the home page with its footer.
+    const site = `http://127.0.0.1:${PORT}`;
+    step("22-browser-invite-b", B, "testSafariInvite", { FLOW_COPY: "1", FLOW_SNAPS: SHOTS, FLOW_SNAP: "22-browser-invite-b" }, { open: `${site}/pair#${secretOf(link)}` });
+    step("23-browser-home-b", B, "testSafariInvite", { FLOW_SHOWING: "a little world for two", FLOW_SNAPS: SHOTS, FLOW_SNAP: "23-browser-home-b" }, { open: `${site}/` });
+    try {
+      quiet("xcrun", ["simctl", "terminate", B, "com.apple.mobilesafari"]);
+    } catch {
+      // Already gone.
+    }
+    // 24-28. The small phone: the keyboard; a new phone for bun with the code typed by hand (a wrong
+    // one first); starting over; five devices; the largest text.
+    try {
+      quiet("xcrun", ["simctl", "boot", C]);
+    } catch {
+      // Already booted.
+    }
+    quiet("xcrun", ["simctl", "bootstatus", C, "-b"]);
+    quiet("xcrun", ["simctl", "ui", C, "content_size", "large"]);
+    fresh(C, "c");
+    step("24-keyboard-age-c", C, "testKeyboardUp", { FLOW_SIGNIN: "new person (development)", FLOW_SHOWING: "how old are you?", FLOW_FIELD: "the year you were born", FLOW_TEXT: "1990" });
+    step("24-order-age-c", C, "testReadingOrder", { FLOW_SHOWING: "how old are you?", FLOW_STEP: "how old are you? (small phone)" });
+    fresh(C, "c");
+    step("25-new-phone-c", C, "testSees", { FLOW_SHOWING: "seat a (development)", FLOW_TAP: "seat a (development)", FLOW_THEN: "welcome back" });
+    step("25-order-welcome-back-c", C, "testReadingOrder", { FLOW_SHOWING: "welcome back", FLOW_STEP: "welcome back" });
+    step("25-typed-by-hand-c", C, "testRestoreTyped", { FLOW_CODE: codeA, FLOW_FIRST: "AAAABBBBCCCCDDDDEEEEFFFFGGGG", FLOW_SNAPS: SHOTS, FLOW_SNAP: "25-typed-by-hand-c" });
+    step("25-keyboard-name-c", C, "testKeyboardUp", { FLOW_SHOWING: "what should your person call you?", FLOW_FIELD: "your name", FLOW_TEXT: NAME_A });
+    // Starting over, on yet another fresh install for bun: the recovery code is asked first.
+    fresh(C, "c");
+    step("26-start-over-asked-c", C, "testSees", { FLOW_SHOWING: "seat a (development)", FLOW_TAP: "seat a (development)", FLOW_THEN: "welcome back" });
+    step("26-start-over-c", C, "testSees", { FLOW_SHOWING: "welcome back", FLOW_TAP: "no code and no other device? start over", FLOW_THEN: "start over?" });
+    step("26-order-start-over-c", C, "testReadingOrder", { FLOW_SHOWING: "start over?", FLOW_STEP: "start over?" });
+    step("26-started-over-c", C, "testSees", { FLOW_SHOWING: "start over?", FLOW_TAP: "sign in again to start over (development)", FLOW_THEN: "a spare key, just in case" });
+    // Five devices: seat b already signed in on five (made here), then this phone.
+    await test("/__test/reset-limits", {});
+    for (let i = 1; i <= 5; i += 1)
+      await fetch(`${site}/api/auth/dev/sign-in`, { method: "POST", headers: { "content-type": "application/json", "x-ilov3u": "1", connection: "close" }, body: JSON.stringify({ seat: "b", device: { platform: "ios", label: `test phone ${i}` } }) });
+    fresh(C, "c");
+    step("27-five-devices-c", C, "testSees", { FLOW_SHOWING: "seat b (development)", FLOW_TAP: "seat b (development)", FLOW_THEN: "five devices already" });
+    step("27-order-five-devices-c", C, "testReadingOrder", { FLOW_SHOWING: "five devices already", FLOW_STEP: "five devices already" });
+    step("27-replaced-one-c", C, "testSees", { FLOW_SHOWING: "five devices already", FLOW_TAP: "test phone 1", FLOW_THEN: "a spare key, just in case" });
+    // The largest text size (Settings → Accessibility → Larger Text), each step's picture.
+    quiet("xcrun", ["simctl", "ui", C, "content_size", "accessibility-extra-extra-extra-large"]);
+    fresh(C, "c");
+    step("28-largest-text-c", C, "testFirstRun", { FLOW_NAME: NAME_C, FLOW_SNAPS: SHOTS, FLOW_SNAP: "28-largest-text-c" });
+    quiet("xcrun", ["simctl", "ui", C, "content_size", "large"]);
+    fs.writeFileSync(path.join(SHOTS, "reading-order.txt"), `${orders().join("\n\n")}\n`);
+    results.push({ name: "29-reading-order", ok: orders().length >= 10, note: `${orders().length} steps read (reading-order.txt)` });
+    const keyboards = (fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "").split("\n").filter((line) => line.startsWith("FLOW-KEYBOARD "));
+    results.push({ name: "29-keyboard", ok: keyboards.length === 2 && keyboards.every((line) => /field=true continue=true/.test(line)), note: keyboards.join(" / ") });
+    const copied = (fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "").includes("FLOW-COPIED yes");
+    results.push({ name: "29-browser-copied", ok: copied, note: "“i have ilov3u already” copied the link (the clipboard, never ilov3u://)" });
+    throw new SignInOnly();
   }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });

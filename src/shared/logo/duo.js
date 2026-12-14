@@ -80,12 +80,14 @@ const SWAP = 34; // ms: how fast one look turns into the next
 /**
  * A face over time. `looks`: [[ms, {eyes: "open"|"happy"|"asleep"|"none", mouth: "smile"|"oh"|"none", cheeks: 0..}], …];
  * what a look leaves out stays as it was. `gaze`: {x, y} tracks in points (where they look). `blinks`: ms.
+ * `start`: the look it already has (none: a face that isn't there yet, as on the launch image).
  */
-export function actFace(one, { looks, gaze = {}, blinks = [], to, u }) {
+export const BLANK = Object.freeze({ eyes: "none", mouth: "none", cheeks: 0 });
+export function actFace(one, { looks, gaze = {}, blinks = [], start = BLANK, to, u }) {
   const face = one.querySelector(".duo__face");
   if (!face) return [];
   const list = [];
-  let last = { eyes: "none", mouth: "none", cheeks: 0 };
+  let last = { ...BLANK, ...start };
   const steps = [[0, last], ...looks.map(([t, look]) => [t, (last = { ...last, ...look })])];
   const shown = (pick) => (t) => {
     let value = pick(steps[0][1]);
@@ -100,10 +102,12 @@ export function actFace(one, { looks, gaze = {}, blinks = [], to, u }) {
   };
   const feature = (name) => face.querySelector(`.duo__feature--${name}`);
   const used = (key, name) => steps.some(([, look]) => look[key] === name);
+  // (A face that carries on only unfolds its eyes when they were shut.)
+  const opens = steps.filter(([, look], i) => i && look.eyes === "open" && (start === BLANK || steps[i - 1][1].eyes !== "open"));
   const lids = (t) => {
     // Opening eyes unfold; a blink folds them shut and back.
     let lid = 1;
-    for (const [at, look] of steps) if (look.eyes === "open" && t >= at && t < at + 150) lid = Math.min(lid, track([at, 0.1], [at + 90, 1.16], [at + 150, 1])(t));
+    for (const [at] of opens) if (t >= at && t < at + 150) lid = Math.min(lid, track([at, 0.1], [at + 90, 1.16], [at + 150, 1])(t));
     for (const at of blinks) if (t >= at && t < at + 150) lid = Math.min(lid, track([at, 1], [at + 55, 0.08], [at + 80, 0.08], [at + 150, 1])(t));
     return lid;
   };

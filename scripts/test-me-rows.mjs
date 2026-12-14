@@ -68,4 +68,9 @@ test("The device list says a device was removed after 30 days away (phase 6c), a
   assert.equal(deviceHint({ awayAt: "2027-01-05T04:00:00.000Z", lastSeenAt: "2026-12-01T10:00:00.000Z" }), "removed after 30 days away · it rejoins when it’s opened");
   assert.match(deviceHint({ lastSeenAt: "2026-12-01T10:00:00.000Z" }), /^last used /);
   assert.match(read("src/world/me/AccountScreens.jsx"), /hint=\{deviceHint\(device\)\}/);
+  // lists/125: the sign-in's "five devices already" step says the same (it said the web view's own
+  // "12/14/2026").
+  const signIn = read("src/shared/opening/AppSignIn.jsx");
+  assert.match(signIn, /<small>\{deviceHint\(device\)\}<\/small>/);
+  assert.doesNotMatch(signIn, /toLocaleDateString\(\)/);
 });

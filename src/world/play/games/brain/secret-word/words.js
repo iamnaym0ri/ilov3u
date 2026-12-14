@@ -3,7 +3,6 @@
 // each guess's plant: blooms (right place), seeds (elsewhere in the word) and the bee's one place.
 // `plainPlant` is what a plant means (the setter's preview, and the tests' check of the tag scheme).
 // No colours anywhere: not per letter, not on the keyboard.
-import { DEFAULT_TZ } from "../../../../../../shared/timeZone.js";
 import { LENGTHS, MAX_LENGTH, MIN_LENGTH, triesFor } from "../../../../../../shared/games/secretWord.js";
 
 export { LENGTHS, MAX_LENGTH, MIN_LENGTH, triesFor };
@@ -20,11 +19,6 @@ export const isDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(D
 
 export function addDays(day, n) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** The app's calendar day (the server's `localDay()` uses the same zone). */
-export function localDay(date = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: DEFAULT_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
 /** Each place of a guess against the answer, in plain: "hit", "near" or "miss" (repeats count as often as the answer has them, hits first). */

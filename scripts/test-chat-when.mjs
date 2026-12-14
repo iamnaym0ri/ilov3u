@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dayKey, dayLabel, timeOf } from "../src/world/chat/when.js";
+import { resetPhoneUnits, setPhoneUnits } from "../shared/phoneUnits.js";
 
 // These read the phone's zone; the first tests pin it to UTC (node takes TZ changes at once).
 const zone = process.env.TZ;
@@ -31,12 +32,18 @@ test("The day in a UTC phone's zone", () => {
   assert.equal(dayLabel("2026-11-30T00:30:00Z", now), "Today");
 });
 
-test("Times read like the rest of the chat: 3:42 pm", () => {
+test("Times read like the rest of the chat: 3:42 pm, or 15:42 on a 24-hour phone (lists/125)", () => {
+  setPhoneUnits({ miles: true, hour24: false });
   assert.match(timeOf(at("2026-11-30T15:42:00")), /^3:42\s?pm$/u);
   assert.match(timeOf(at("2026-11-30T09:05:00")), /^9:05\s?am$/u);
+  setPhoneUnits({ miles: false, hour24: true });
+  assert.equal(timeOf(at("2026-11-30T15:42:00")), "15:42");
+  assert.equal(timeOf(at("2026-11-30T09:05:00")), "09:05");
+  resetPhoneUnits();
 });
 
 test("Each phone reads the chat in its own time zone", () => {
+  setPhoneUnits({ miles: true, hour24: false });
   try {
     process.env.TZ = "Asia/Tokyo";
     // 23:30 UTC on the 29th is 08:30 on the 30th in Tokyo.
@@ -49,5 +56,6 @@ test("Each phone reads the chat in its own time zone", () => {
   } finally {
     process.env.TZ = zone ?? "UTC";
     if (zone === undefined) delete process.env.TZ;
+    resetPhoneUnits();
   }
 });

@@ -145,9 +145,7 @@ test("secret word, sealed: plants from tags alone are exactly the plain plants, 
   assert.deepEqual(sealedWord.pinnedBy([{ bee: 2 }, { bee: null }, { bee: 0 }]), [2, 0]);
 });
 
-test("secret word: local's calendar and the streak", () => {
-  assert.equal(words.localDay(new Date("2026-11-26T23:59:00Z")), "2026-11-26");
-  assert.equal(words.localDay(new Date("2026-11-27T00:00:00Z")), "2026-11-27");
+test("secret word: the streak", () => {
   const results = { "2026-11-25": { status: "won" }, "2026-11-26": { status: "won" }, "2026-11-24": { status: "lost" } };
   assert.equal(words.solvedStreak(results, "2026-11-27"), 2, "today not played yet: the streak still counts");
   assert.equal(words.solvedStreak({ ...results, "2026-11-27": { status: "won" } }, "2026-11-27"), 3);

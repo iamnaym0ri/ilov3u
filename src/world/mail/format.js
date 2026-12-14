@@ -1,8 +1,10 @@
 // Dates in the notes & letters section, always in local time.
 import { phoneZone } from "../../../shared/timeZone.js";
+import { clockFormat } from "../../../shared/phoneUnits.js";
 const TZ = phoneZone();
 const dayKey = (date) => new Date(date).toLocaleDateString("en-CA", { timeZone: TZ });
-const time = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", timeZone: TZ, hour12: true });
+// The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js), asked each time.
+const time = { format: (date) => clockFormat({ timeZone: TZ }).format(date) };
 const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TZ });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });

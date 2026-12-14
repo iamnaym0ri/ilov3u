@@ -10,7 +10,8 @@ import { haptic } from "../../../lib/native.js";
 import { useLiveOrPoll } from "../../../lib/appLive.js";
 import { daysBetween } from "../../../../shared/time.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
-import { roundDistance, usesMiles } from "../../../../shared/distance.js";
+import { roundDistance } from "../../../../shared/distance.js";
+import { clockText, milesHere } from "../../../../shared/phoneUnits.js";
 import { todayOf } from "../../../../shared/feelings.js";
 import { PLUS_ON } from "../../../../shared/limits.js";
 import { gameTotals } from "../../play/together/gameTotals.js";
@@ -122,7 +123,7 @@ function useGames() {
 }
 
 function Stats({ together, km, numbers, opened, onSetDay }) {
-  const words = km != null ? roundDistance(km, { miles: usesMiles() }) : null;
+  const words = km != null ? roundDistance(km, { miles: milesHere() }) : null;
   const apart = words && !words.close ? words : null;
   const cells = [
     { key: "streak", label: "day streak", value: numbers.streak, art: "flame" },
@@ -204,7 +205,7 @@ function Ticket({ meeting }) {
   const at = meeting ? Date.parse(meeting.at) : NaN;
   const ahead = Number.isFinite(at) && at > Date.now();
   const days = ahead ? Math.max(0, daysBetween(phoneDay(), phoneDay(new Date(at)))) : null;
-  const time = ahead ? new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }).format(at) : null;
+  const time = ahead ? clockText(at, { timeZone: zone }) : null;
   const when = ahead ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(at).toLowerCase().replace(",", "") : null;
   return (
     <Link className="us-ticket" to="/world/me/meet" aria-label={ahead ? `next hug, ${when}${meeting.place ? `, ${meeting.place}` : ""}, at ${time}. in ${days} ${days === 1 ? "day" : "days"}.` : "next hug: set the day you next see each other"}>

@@ -177,8 +177,8 @@ await test("Partner A's gallery tells doodles, kaleidoscopes, paper dolls, bouqu
   assert.equal(KINDS.length, 5);
 });
 
-await test("Partner A's gallery groups by month in the app's zone (UTC for now), newest first", () => {
-  const groups = groupByMonth([{ id: "a", createdAt: "2026-12-01T00:30:00Z" }, { id: "b", createdAt: "2026-11-02T00:00:00Z" }, { id: "c", createdAt: "2026-11-01T00:30:00Z" }, { id: "d" }]);
+await test("Partner A's gallery groups by month in the zone it's given (the phone's by default), newest first", () => {
+  const groups = groupByMonth([{ id: "a", createdAt: "2026-12-01T00:30:00Z" }, { id: "b", createdAt: "2026-11-02T00:00:00Z" }, { id: "c", createdAt: "2026-11-01T00:30:00Z" }, { id: "d" }], "UTC");
   assert.deepEqual(groups.map((group) => [group.key, group.label, group.artworks.map((art) => art.id)]), [
     ["2026-12", "december 2026", ["a"]],
     ["2026-11", "november 2026", ["b", "c"]],

@@ -354,6 +354,39 @@ try {
       await rm(dir, { recursive: true, force: true });
     }
   });
+  await test("An accepted invite tells the inviter's devices, and only them; a failed push doesn't fail the accept", async () => {
+    const newcomer = async (token) => {
+      const [user] = await raw.insert(schema.users).values({ ageConfirmedAt: new Date(), tz: "UTC", quietStart: null, quietEnd: null }).returning({ id: schema.users.id });
+      const { deviceId: id, auth } = await signIn(user.id, { db: raw, platform: "ios" });
+      const call = (route, { method = "GET", body } = {}) =>
+        app.request(`/api/${route}`, { method, headers: { "x-ilov3u": "1", authorization: auth, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      // With no space yet, the phone can already say where its notifications go.
+      await ok(await call(`devices/${id}/push`, { method: "PUT", body: { token: "ab".repeat(32), env: "production" } }));
+      await setToken(id, token);
+      return { userId: user.id, call };
+    };
+    const join = async (inviter, joiner) => {
+      const id = randomBytes(16).toString("hex");
+      await ok(await inviter.call("invites", { method: "POST", body: { id, card: "Y2FyZA==", offer: "b2ZmZXI=" } }), 201);
+      assert.equal((await ok(await inviter.call("invites"))).joinPush, true);
+      clear();
+      const joined = await ok(await joiner.call(`invites/${id}/accept`, { method: "POST", body: { reply: "cmVwbHk=" } }));
+      await content.settlePushes();
+      return joined;
+    };
+    await join(await newcomer("inviter-1"), await newcomer("joiner-1"));
+    assert.deepEqual(production.requests.map((r) => r.token), ["inviter-1"]);
+    assert.deepEqual(production.requests[0].payload.aps.alert, { title: "ilov3u", body: "your person is here ♡" });
+    assert.equal(production.requests[0].payload.navigate, "/world");
+
+    const locked = await newcomer("inviter-2");
+    await raw.update(schema.users).set({ lockedNotifications: true }).where(eq(schema.users.id, locked.userId));
+    await join(locked, await newcomer("joiner-2"));
+    assert.equal(production.requests[0].payload.aps.alert.body, "something new ♡");
+
+    const { spaceId } = await join(await newcomer("gone-3"), await newcomer("joiner-3"));
+    assert.ok(spaceId, "Apple refused the push, and they're paired all the same");
+  });
 } finally {
   apns.resetApns();
   await production.close();

@@ -1,5 +1,5 @@
 import { getStroke } from "perfect-freehand";
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
+import { phoneZone } from "../../../shared/timeZone.js";
 
 export const PAPERS = {
   dots: { label: "Dotty", fill: "#fffdfb", pattern: "dots" },
@@ -146,7 +146,8 @@ export function renderPaper(ctx, key, width, height) {
   }
 }
 
-export function groupArtworksByDate(artworks, timeZone = DEFAULT_TZ) {
+/** Saved pages grouped by day on the phone's own calendar (its time zone), newest first. */
+export function groupArtworksByDate(artworks, timeZone = phoneZone()) {
   const key = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
   const label = new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "long", day: "numeric" });
   const groups = new Map();

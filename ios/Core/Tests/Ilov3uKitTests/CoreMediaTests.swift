@@ -155,7 +155,7 @@ extension CoreHostTests {
         XCTAssertEqual(r.outcome?.opened, true)
         XCTAssertEqual(r.outcome?.kind, "chat")
         XCTAssertEqual(r.outcome?.title, "Sam")
-        XCTAssertEqual(r.outcome?.body, "📷 a photo")
+        XCTAssertEqual(r.outcome?.body, "📷 photo") // NOTIFICATIONS.md section 2's words (core notify.rs)
         XCTAssertEqual(r.outcome?.picture, "thumb")
         let full = try XCTUnwrap(CoreHost.mediaFiles(try x.core.openItem(id: id)?.media).first { $0.role == "full" })
         var attached: URL?
@@ -172,7 +172,7 @@ extension CoreHostTests {
         before = try pushesRaw(server).count
         let once = try a.sendMedia(kind: "chat", body: ["type": "image"], files: files, viewOnce: true)
         let r2 = x.handlePush(try XCTUnwrap(try pushes(server, to: bo.deviceId, from: before).last))
-        XCTAssertEqual(r2.outcome?.body, "📷 a photo to see once")
+        XCTAssertEqual(r2.outcome?.body, "👀 a view-once photo · opens once")
         XCTAssertNil(r2.outcome?.picture)
         XCTAssertNil(x.pushThumbnail(itemId: once), "a photo to see once never goes into a notification")
         XCTAssertEqual(try x.core.badge(day: day), 2)

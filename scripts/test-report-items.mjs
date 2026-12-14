@@ -52,6 +52,7 @@ test("The report's picks wear the theme's colour, not the system blue, and their
   const rule = css.match(/\.me-row__switch-label > input\[type="checkbox"\],\s*\.me-row__switch-label > input\[type="radio"\] \{([^}]*)\}/)?.[1] ?? "";
   assert.match(rule, /accent-color: var\(--lead\);/);
   const screens = await readFile(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
-  assert.match(screens, /toLocaleString\(undefined, \{ day: "numeric", month: "short", hour: "numeric", minute: "2-digit" \}\)/);
+  // A short date and the phone's own clock (lists/125, shared/phoneUnits.js).
+  assert.match(screens, /clockFormat\(\{ day: "numeric", month: "short" \}\)\.format\(new Date\(item\.createdAt \* 1000\)\)/);
   assert.doesNotMatch(screens, /createdAt \* 1000\)\.toLocaleString\(\)/);
 });

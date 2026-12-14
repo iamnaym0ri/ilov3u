@@ -34,6 +34,7 @@ const HURRY = 3; // a tap plays the rest this much faster
 
 let opening = null;
 const beatWaiters = [];
+const leaveWaiters = [];
 
 function quietChosen() {
   try {
@@ -186,6 +187,7 @@ function leave() {
   root.style.pointerEvents = "none";
   document.documentElement.classList.remove("opening-active");
   beatWaiters.splice(0).forEach((resolve) => resolve());
+  leaveWaiters.splice(0).forEach((resolve) => resolve());
   const done = () => {
     root.remove();
     opening = null;
@@ -213,6 +215,22 @@ export function holdOpening(reason = "hold") {
 export function afterOpeningBeat() {
   if (!opening || opening.beatDone || opening.leaving) return Promise.resolve();
   return new Promise((resolve) => beatWaiters.push(resolve));
+}
+
+/** Resolves as the opening starts to leave; null when nothing is covering the screen. */
+export function afterOpeningLeft() {
+  return opening && !opening.leaving ? new Promise((resolve) => leaveWaiters.push(resolve)) : null;
+}
+
+/** Resolves once the app's own first screen is there, or after a moment too long to wait for it. */
+export async function appReady() {
+  const from = performance.now();
+  for (;;) {
+    const main = document.getElementById("world-main");
+    if (main?.childElementCount && !main.querySelector(":scope > .page-loader") && !document.querySelector("[data-opening-wait]")) return;
+    if (performance.now() - from > SCREEN_CAP_MS) return;
+    await later(70);
+  }
 }
 
 /** True while the opening covers the screen. */

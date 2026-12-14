@@ -95,7 +95,11 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             case let .Refused(message): return ("refused", message)
             case .NotFound: return ("not_found", "Not found")
             case let .NotAllowed(message): return ("not_allowed", message)
-            case .Decrypt, .Commitment, .Mac, .Signature, .Checksum: return ("crypto", "That didn't open")
+            // (A check inside the engine comes as Crypto: a recovery code with a typo, "checksum mismatch".)
+            case .Decrypt, .Commitment, .Mac, .Signature, .Checksum, .Crypto: return ("crypto", "That didn't open")
+            // Something given to the core that isn't what it should be (a cut-short invite link, a
+            // picture that isn't a safety code): the screen says so, rather than "couldn't connect".
+            case .Format: return ("format", "That didn't look right")
             default: return ("core", "\(e)")
             }
         case let e as CoreHostError:
@@ -568,10 +572,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The code in a native alert, in groups of four, never in the page.
     private func show(code: String) {
-        let grouped = stride(from: 0, to: code.count, by: 4).map { start -> String in
-            let from = code.index(code.startIndex, offsetBy: start)
-            return String(code[from..<code.index(from, offsetBy: min(4, code.count - start))])
-        }.joined(separator: " ")
+        let grouped = RecoveryCodeText.grouped(code)
         DispatchQueue.main.async { [weak self] in
             let alert = UIAlertController(title: "Your recovery code", message: "Keep it somewhere safe. It opens your keys on a new phone if every old one is gone.\n\n\(grouped)", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Done", style: .default))

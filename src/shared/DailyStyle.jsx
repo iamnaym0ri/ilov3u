@@ -7,7 +7,8 @@ import { useCheckin } from "../lib/days.js";
 import { Icon } from "./WorldPrimitives.jsx";
 import { isAppShell } from "../lib/native.js";
 import "./DailyStyle.css";
-import { DEFAULT_TZ } from "../../shared/timeZone.js";
+import { DEFAULT_TZ, phoneZone } from "../../shared/timeZone.js";
+import { clockText } from "../../shared/phoneUnits.js";
 import { feelingTint } from "../../shared/feelings.js";
 const Checkin = lazy(() => import("../world/today/MoodCheckin.jsx"));
 const TITLE = "How are you today?";
@@ -25,7 +26,7 @@ export function sinceLabel(current, today) {
 
 const timeIn = (iso) => {
   try {
-    return new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", timeZone: DEFAULT_TZ, hour12: true }).format(new Date(iso)).toLowerCase();
+    return clockText(new Date(iso), { timeZone: phoneZone() });
   } catch {
     return null;
   }

@@ -1,0 +1,753 @@
+/* The first run's screens (ui.jsx Step): the slideshow's layout. The stage on top, the big line under
+   it, what's asked, and the main button where the thumb is. The colours are the palette's tokens, so
+   dark mode follows. The shared pieces (buttons, fields, the legal line) are in
+   shared/opening/AppSignIn.css; the first run's own are here. */
+.jy {
+  --jy-type: ui-rounded, "SF Pro Rounded", var(--font-ui, system-ui), sans-serif;
+  --jy-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  justify-content: flex-start;
+  overflow-x: hidden;
+  text-align: left;
+  font-family: var(--jy-type);
+}
+.jy__page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: min(100%, 430px);
+}
+
+/* ---------- the top bar: back, how far, skip ---------- */
+.jy-top {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(64px, 1fr) auto minmax(64px, 1fr);
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -6px;
+}
+.jy-back,
+.jy-skip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 700 15px/1 var(--jy-type);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.jy-back {
+  justify-self: start;
+  display: grid;
+  place-items: center;
+}
+.jy-back i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--border);
+  transition: transform 200ms var(--jy-spring);
+}
+.jy-back:active i {
+  transform: scale(0.9);
+}
+.jy-back svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.jy-skip {
+  grid-column: 3;
+  justify-self: end;
+  padding: 0 6px;
+}
+.jy-skip:active {
+  opacity: 0.6;
+}
+.jy-dots {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 18px;
+}
+.jy-dots i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+.jy-dots i.is-done {
+  background: var(--primary-ink);
+  box-shadow: none;
+}
+.jy-dots i.jy-dots__pill {
+  position: absolute;
+  top: 6px;
+  width: 18px;
+  border-radius: 6px;
+  background: var(--primary-ink);
+  box-shadow: none;
+}
+.jy-dots i.is-here {
+  width: 18px;
+  background: none;
+  box-shadow: none;
+}
+.jy-dots svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.jy-dots svg.is-here {
+  stroke: var(--primary-ink);
+  animation: jy-beat 2.8s ease-in-out infinite;
+}
+.jy-dots svg.is-done {
+  fill: var(--mat-ruby, #be2e4d);
+  stroke: var(--mat-ruby, #be2e4d);
+}
+@keyframes jy-beat {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: scale(1.16);
+  }
+  14% {
+    transform: scale(1.02);
+  }
+  20% {
+    transform: scale(1.12);
+  }
+}
+
+/* ---------- the stage's slot ---------- */
+.jy-slot {
+  position: relative;
+  flex: 1 1 132px;
+  min-height: 112px;
+  margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+}
+/* A wait has nothing to ask: its words stay about where the last step's were. */
+.jy--wait .jy__page::after {
+  content: "";
+  flex: 0.62 1 0;
+}
+/* A tap on the stage is for whoever is on it. */
+.jy-slot__tap {
+  position: absolute;
+  inset: 8px 0 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- the words ---------- */
+.jy-words {
+  flex: none;
+  margin-top: 4px;
+}
+.jy .jy-title {
+  margin: 0;
+  color: var(--text);
+  font: 800 28px/1.16 var(--jy-type);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: none;
+}
+.jy-line {
+  display: block;
+}
+.jy-w,
+.jy-c {
+  display: inline-block;
+}
+.jy-title.is-written .jy-w,
+.jy-title.is-written .jy-c {
+  will-change: auto;
+}
+.jy-mark {
+  position: relative;
+  display: inline;
+  white-space: nowrap;
+  isolation: isolate;
+}
+.jy-mark__band {
+  position: absolute;
+  z-index: -1;
+  left: -0.12em;
+  right: -0.12em;
+  bottom: 0.06em;
+  height: 0.42em;
+  border-radius: 0.14em;
+  background: color-mix(in srgb, var(--primary) 78%, transparent);
+  transform-origin: 0 50%;
+}
+:root[data-scheme="dark"] .jy-mark__band {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.jy .app-signin__line {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font: 500 15.5px/1.45 var(--jy-type);
+  text-wrap: pretty;
+}
+
+/* ---------- what's asked ---------- */
+.jy-asks {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.jy-asks:empty {
+  display: none;
+}
+.jy-foot {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* The big button: its words stay put, and three hearts take over while it works. */
+.jy-go__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+[aria-busy="true"] > .jy-go__label {
+  animation: jy-away 160ms 140ms ease-out forwards;
+}
+.jy-go__wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  opacity: 0;
+  animation: jy-there 160ms 180ms ease-out forwards;
+}
+.jy-go__wait svg {
+  width: 15px;
+  height: 15px;
+  fill: var(--mat-ruby, #be2e4d);
+  animation: jy-bob 960ms ease-in-out infinite;
+}
+.jy-go__wait svg:nth-child(2) {
+  animation-delay: 130ms;
+}
+.jy-go__wait svg:nth-child(3) {
+  animation-delay: 260ms;
+}
+@keyframes jy-away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes jy-there {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes jy-bob {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: translateY(-6px) scale(1.12);
+  }
+}
+
+/* What turns up while someone's there (an error, a line) comes in once there's room for it. */
+.jy .app-signin__error:not(:empty),
+.jy .jy-field__hint {
+  animation: jy-turn-up 260ms 130ms ease-out backwards;
+}
+@keyframes jy-turn-up {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+/* Two ways to answer, each with its reason under it. */
+.jy-choice {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 64px;
+  padding: 13px 18px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--primary-ink);
+  font: 750 17px/1.25 var(--jy-type);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms var(--jy-spring);
+}
+.jy-choice--main {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--text-on-primary);
+}
+.jy-choice .jy-go__label {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  gap: 3px;
+}
+.jy-choice small {
+  color: var(--text-muted);
+  font: 500 13.5px/1.4 var(--jy-type);
+}
+.jy-choice--main small {
+  color: inherit;
+}
+.jy-choice:active:not(:disabled) {
+  transform: scale(0.975);
+  transition-duration: 90ms;
+}
+.jy-choice:disabled:not([aria-busy="true"]) {
+  opacity: 0.55;
+}
+
+/* Two or three plain facts, each with its sign. */
+.jy-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jy-facts li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 10px;
+  align-items: start;
+  color: var(--text);
+  font: 500 15px/1.42 var(--jy-type);
+}
+.jy-facts svg {
+  width: 24px;
+  height: 24px;
+  margin-top: -1px;
+  fill: none;
+  stroke: var(--primary-ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.jy-facts b {
+  font-weight: 750;
+}
+/* A small line under the buttons sits under them, as the links do. */
+.jy-foot > .app-signin__fine {
+  text-align: center;
+}
+.jy-facts--dots li {
+  grid-template-columns: 8px 1fr;
+}
+.jy-facts--dots li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--primary-ink);
+}
+/* The invite's web page (shared/opening/InvitePage.jsx): its big buttons are links. */
+a.app-signin__go,
+a.app-signin__passkey {
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+/* ---------- fields ---------- */
+.jy-field {
+  display: grid;
+  gap: 6px;
+}
+.jy-field__label {
+  color: var(--text-muted);
+  font: 650 14px/1.3 var(--jy-type);
+}
+.jy-field__hint {
+  color: var(--text-muted);
+  font: 500 14px/1.4 var(--jy-type);
+}
+/* The year, a figure at a time: one real field, its figures drawn over it. */
+.jy-year {
+  position: relative;
+}
+.jy-year input.app-signin__field {
+  height: 68px;
+  color: transparent;
+  caret-color: transparent;
+  letter-spacing: 1ch;
+}
+.jy-year input.app-signin__field::selection {
+  background: transparent;
+}
+.jy-year__figures {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 46px);
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.jy-year__figures span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  color: var(--text);
+  font: 800 32px/1 var(--jy-type);
+  font-variant-numeric: tabular-nums;
+}
+.jy-year__figures span::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: -3px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  opacity: 0.45;
+}
+.jy-year__figures b {
+  font-weight: inherit;
+  animation: jy-figure 320ms var(--jy-spring);
+}
+.jy-year input:focus ~ .jy-year__figures .is-next::before {
+  content: "";
+  width: 2.5px;
+  height: 30px;
+  border-radius: 2px;
+  background: var(--primary-ink);
+  animation: jy-caret 1.06s steps(1) infinite;
+}
+.jy-year input:focus ~ .jy-year__figures .is-next::after,
+.jy-year__figures .is-full::after {
+  background: var(--primary-ink);
+  opacity: 1;
+}
+@keyframes jy-figure {
+  from {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes jy-caret {
+  50% {
+    opacity: 0;
+  }
+}
+/* How they sign: a quiet line that opens into a field. */
+.jy-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font: 500 15px/1.35 var(--jy-type);
+}
+.jy-sign {
+  transition: opacity 240ms ease;
+}
+.jy-sign.is-empty {
+  visibility: hidden;
+  opacity: 0;
+}
+.jy-sign b {
+  color: var(--text);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.jy-text {
+  flex: none;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--primary-ink);
+  font: 700 15px/1.2 var(--jy-type);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.jy-text:active {
+  opacity: 0.6;
+}
+.jy .birthday-fields {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+}
+.jy .birthday-fields select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23943569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-repeat: no-repeat;
+  background-size: 20px;
+  text-align: left;
+}
+:root[data-scheme="dark"] .jy .birthday-fields select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4bedf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------- the invite ---------- */
+.jy-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.jy-invite {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.jy-invite > svg {
+  width: 44px;
+  height: 44px;
+}
+.jy-invite__words {
+  min-width: 0;
+  color: var(--text);
+  font: 750 16px/1.3 var(--jy-type);
+}
+.jy-invite__words small {
+  display: block;
+  color: var(--text-muted);
+  font: 500 14px/1.35 var(--jy-type);
+  font-variant-numeric: tabular-nums;
+}
+/* The link is all there for VoiceOver and for copying; on the glass it's one quiet line. */
+.jy .onboard__link {
+  margin: 0;
+  overflow: hidden;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font: 500 14px/1.3 var(--jy-type);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.jy-pill {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 750 15px/1 var(--jy-type);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms var(--jy-spring);
+}
+.jy-pill:active:not(:disabled) {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+}
+.jy-pill--soft {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--primary-ink);
+}
+.jy-pill:disabled {
+  opacity: 0.55;
+}
+.jy-pair {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+/* The code's card comes up under the stage, so whoever is there peeps over its top edge. */
+.jy--code .jy-words {
+  order: 1;
+  margin-top: 18px;
+}
+.jy--code .jy-slot {
+  order: 2;
+  flex-basis: 110px;
+}
+.jy--code .jy-foot {
+  order: 4;
+}
+.jy--code .jy-asks {
+  z-index: 1;
+  order: 3;
+  margin-top: 0;
+}
+.jy-code {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 18px 16px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 0 0 1.6px var(--border);
+  color: #674154;
+  font: 600 15px/1.35 var(--jy-type);
+  text-align: center;
+}
+.jy-code .onboard__qr {
+  width: min(62vw, 240px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px;
+}
+
+/* ---------- how a step leaves, and a step that waits ---------- */
+/* `.jy` twice: these must win over `.app-signin`'s own page (its z-index, background and overflow,
+   shared/opening/AppSignIn.css), which comes after this file in the bundle. With one class the
+   leaving step kept its pink page over the next one until it was removed: an empty page for a
+   moment once its words had gone (#403). */
+.jy.jy--going,
+.jy.jy--held {
+  z-index: 2147482901;
+}
+.jy.jy--going {
+  background: none;
+  pointer-events: none;
+}
+.jy--going .jy-top,
+.jy--unseen {
+  visibility: hidden;
+}
+/* Put back on the page while it leaves or holds: what had come in doesn't come in again. */
+:is(.jy--going, .jy--held) .jy-asks :is(.app-signin__error:not(:empty), .jy-field__hint, .onboard__verdict, .onboard__digits li) {
+  animation: none;
+}
+/* ...and a working button carries on as it was. */
+.jy--held [aria-busy="true"] > .jy-go__label {
+  opacity: 0;
+  animation: none;
+}
+.jy--held .jy-go__wait {
+  opacity: 1;
+  animation: none;
+}
+.jy.jy--arriving {
+  overflow: visible;
+}
+/* The scalloped hem the opening's cover has (shared/opening/opening.css). */
+.jy--arriving::after {
+  --edge: 26px;
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  right: 0;
+  height: 18px;
+  background:
+    radial-gradient(circle at 50% 0, var(--bg) 11.6px, transparent 12.2px) 50% 0 / var(--edge) 13px repeat-x,
+    radial-gradient(circle at 50% 4px, var(--rose) 11.6px, transparent 12.2px) calc(50% + var(--edge) / 2) 0 / var(--edge) 18px repeat-x;
+}
+
+/* Short phones, and the keyboard on any of them: the words draw in a little. */
+@media (max-height: 700px) {
+  .jy .jy-title {
+    font-size: 25px;
+  }
+  .jy .app-signin__line {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .jy-asks,
+  .jy-foot {
+    margin-top: 12px;
+  }
+  .jy-facts li {
+    font-size: 14.5px;
+  }
+  .jy-devices {
+    gap: 6px;
+  }
+  .jy-devices .app-signin__choice {
+    min-height: 50px;
+    padding-block: 5px;
+  }
+}
+/* The keyboard is up: only what's being typed, and who's watching. */
+@media (max-height: 560px) {
+  .jy .app-signin__line,
+  .jy .onboard__under,
+  .jy .app-signin__fine {
+    display: none;
+  }
+  .jy-slot {
+    min-height: 96px;
+  }
+}
+@media (max-height: 430px) {
+  .jy-top {
+    margin-bottom: -22px;
+  }
+  .jy-dots {
+    visibility: hidden;
+  }
+  .jy-slot {
+    flex-basis: 66px;
+    min-height: 66px;
+  }
+  .jy-sign,
+  .jy-field__hint {
+    display: none;
+  }
+  .jy .jy-title {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jy *,
+  .jy *::before,
+  .jy *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

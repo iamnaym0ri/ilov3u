@@ -22,6 +22,7 @@ import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import SafetyCode from "../onboarding/SafetyCode.jsx";
 import { RecoveryStep } from "../onboarding/AccountGate.jsx";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
+import { clockFormat } from "../../../shared/phoneUnits.js";
 
 // Settings for the account and the space (ACCOUNTS.md sections 2, 5–8): You, Devices, Space,
 // Report, Your data and Delete account. Each is a screen at /world/me/<name> (MeSection.jsx).
@@ -585,6 +586,7 @@ export function RecoveryScreen() {
     return (
       <RecoveryStep
         again
+        onBack={() => setMaking(false)}
         onDone={() => {
           setMaking(false);
           setNote("Your new recovery code is set. The old one no longer works.");
@@ -744,7 +746,7 @@ export function ReportScreen() {
             <label className="me-row__switch-label">
               <span className="app-row__text">
                 <span className="me-row__label">{reportItemLabel(item)}</span>
-                <small>{new Date(item.createdAt * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small>
+                <small>{clockFormat({ day: "numeric", month: "short" }).format(new Date(item.createdAt * 1000)).toLowerCase()}</small>
               </span>
               <input
                 type="checkbox"

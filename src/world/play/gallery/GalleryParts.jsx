@@ -1,5 +1,5 @@
 // Little pieces the gallery's card, screen and viewer share.
-import { DEFAULT_TZ } from "../../../../shared/timeZone.js";
+import { phoneZone } from "../../../../shared/timeZone.js";
 
 const KIND_ICONS = {
   doodle: (
@@ -73,9 +73,9 @@ export function PinIcon({ size = 14 }) {
   );
 }
 
-/** "27 nov 2026" for a saved date, in local time like the rest of the site. */
-export function savedOn(value) {
+/** "27 nov 2026" for a saved date, on the phone's own calendar (its time zone). */
+export function savedOn(value, timeZone = phoneZone()) {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TZ }).format(date).toLowerCase();
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(date).toLowerCase();
 }

@@ -15,7 +15,9 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("1: the paper strip behind the clock leaves the sign-in alone", () => {
   const css = read("src/styles/in-app.css");
   assert.match(css, /html\.in-app body::before \{[\s\S]*?z-index: 2147482000;/, "the strip the other screens keep");
-  assert.match(css, /html\.in-app body:has\(\.app-signin:not\(\.app-signin--blank\)\)::before \{\s*display: none;\s*\}/);
+  // lists/126: the slow start's stand-in too (app-signin--blank), so no white strip over its ground.
+  assert.match(css, /html\.in-app body:has\(\.app-signin\)::before \{\s*display: none;\s*\}/);
+  assert.doesNotMatch(css, /app-signin--blank\)\)::before/);
   // The sign-in's own pink fills the whole screen, under the clock too, and scrolls when it's tall.
   const signIn = read("src/shared/opening/AppSignIn.css");
   assert.match(signIn, /\.app-signin \{\s*position: fixed;\s*inset: 0;/);

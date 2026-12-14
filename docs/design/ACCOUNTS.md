@@ -219,7 +219,8 @@ owner's approval, the sending domain must be registered with Apple's private rel
 2. "Join" sends both account keys with MACs (ENCRYPTION.md section 2).
 3. The server makes the space: the inviter in seat `a`, the joiner in seat `b`.
 4. The inviter's device creates the MLS group the next time it runs. A push wakes it, and its
-   notification extension can do the work.
+   notification extension can do the work. That push's words are fixed, "your person is here ♡"
+   (`server/push/paired.js`; "something new ♡" with locked notifications), and name nobody.
 
 **Abuse limits:**
 - at most 3 open invites per person, and 10 a day;

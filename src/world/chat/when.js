@@ -5,6 +5,7 @@
 //   Today · Yesterday · the weekday for the rest of the last week ("Saturday") · then the date,
 //   "Nov 26 Saturday" (with the year when it isn't this one: "Nov 26 Saturday, 2025").
 import { phoneZone } from "../../../shared/timeZone.js";
+import { clockText } from "../../../shared/phoneUnits.js";
 
 /** The phone's zone, read each time (it changes when the phone travels). */
 export const chatZone = () => phoneZone();
@@ -29,4 +30,5 @@ export function dayLabel(iso, now = Date.now()) {
 }
 
 /** "3:42 pm": the time a message was sent. */
-export const timeOf = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", timeZone: chatZone(), hour12: true }).toLowerCase();
+// The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js).
+export const timeOf = (iso) => clockText(new Date(iso), { timeZone: chatZone() });

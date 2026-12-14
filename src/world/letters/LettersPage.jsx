@@ -9,12 +9,12 @@ import { HEART } from "../../../shared/reactions.js";
 import ReactionBar from "../../shared/ReactionBar.jsx";
 import { isAppShell } from "../../lib/native.js";
 import "./LettersPage.css";
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
+import { phoneZone } from "../../../shared/timeZone.js";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
-  timeZone: DEFAULT_TZ,
+  timeZone: phoneZone(),
 });
 
 function Envelope({ title, from, onOpen, unread, locked, unlockAt, tone, reaction }) {

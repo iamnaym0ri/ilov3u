@@ -10,13 +10,14 @@ import { updateBadge, useAppLive } from "../lib/appLive.js";
 import { useDistanceRegion, useShareLocationOnOpen } from "../lib/days.js";
 import { appPath } from "../lib/appLinks.js";
 import { defaultCore } from "../lib/core.js";
+import { pushAtLaunch } from "../lib/pushQuestion.js";
+import { refreshPhoneUnits } from "../lib/region.js";
 import {
   ensureWidgetKey,
   haptic,
   listenForDeepLinks,
   listenForNotifications,
   refreshWidgets,
-  registerForPush,
   setupQuickActions,
   trackKeyboard,
 } from "../lib/native.js";
@@ -32,7 +33,8 @@ const watched = (key) => key[0] === "core";
  * - opens the right page from a notification, a widget (ilov3u:// links), an icon shortcut or an
  *   invite link (`https://ilov3u.love/pair#…`, held in memory by lib/pairLink.js until the
  *   person is signed in),
- * - once the person is in a space, asks for notifications and gives the widgets their key,
+ * - registers for notifications at every launch (asking iOS only once, never undoing "off"), and in a
+ *   space gives the widgets their key,
  * - keeps the icon's red badge and the Home Screen widgets in step while the app is open.
  */
 export default function NativeApp() {
@@ -58,6 +60,8 @@ export default function NativeApp() {
 
   useEffect(() => {
     markAppReady();
+    // Units and the clock as the phone has them (lists/125): now, and whenever the app comes back.
+    refreshPhoneUnits();
     const cleanups = [];
     const keep = (promise) => promise.then((cleanup) => cleanups.push(cleanup)).catch(() => {});
     listenForNotifications((to) => setPending({ to })).catch(() => {});
@@ -71,7 +75,10 @@ export default function NativeApp() {
           // "window focus" follows the app's own state: queries that ask again on focus (the space's
           // state, the home page, mail) do so whenever the app returns.
           focusManager.setFocused(isActive);
-          if (isActive) checkForUpdate();
+          if (isActive) {
+            checkForUpdate();
+            refreshPhoneUnits();
+          }
         }).then((listener) => () => listener.remove()),
       ),
     );
@@ -85,15 +92,17 @@ export default function NativeApp() {
     if (covered !== undefined) setNativeCover(covered);
   }, [covered]);
 
-  // In a space: notifications (re-registered every launch, because Apple can change the token), and
-  // the widgets' key.
+  // Signed in: notifications, registered again at every launch (Apple can change the token), for someone
+  // still waiting for their partner too, and never undoing "off" in settings (lib/pushQuestion.js).
+  // iOS's question comes once: when the first invite is sent (PairHome.jsx), or at launch once they're
+  // in the app together. In a space: the widgets' key.
   useEffect(() => {
-    if (!paired) return;
+    if (!me?.id) return;
     (async () => {
-      await registerForPush({ ask: true }).catch(() => {});
-      await ensureWidgetKey(me).catch(() => {});
+      if (paired) await ensureWidgetKey(me).catch(() => {});
+      await pushAtLaunch({ paired });
     })();
-    checkForUpdate();
+    if (paired) checkForUpdate();
   }, [paired, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The red badge and the widgets follow what's unread: on opening, on every return, and whenever

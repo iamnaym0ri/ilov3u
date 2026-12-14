@@ -3,6 +3,7 @@ import { haptic } from "../../lib/native.js";
 import { anniversaries, anniversaryLine, countdown, openedLine, openWhenFor, openWhenShelf, openWhenWords, ticketStub, tiltOf } from "../../../shared/letters.js";
 import { EmptyArt, EmptyState, Glyph, JarDrawing, Stamp, WaxSeal, Washi } from "./art.jsx";
 import { stampOf } from "../../../shared/letters.js";
+import { clockText } from "../../../shared/phoneUnits.js";
 import { opensIn, when } from "./format.js";
 import { rectOf, reducedMotion } from "./Reveal.jsx";
 
@@ -28,11 +29,11 @@ const SENT_ON_ROOT = 4;
 
 const dayShort = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const monthShort = new Intl.DateTimeFormat("en-GB", { month: "short" });
-/** A sealed letter's chip: "opens sat 9:00", "opens tomorrow", "opens 4 jan". */
+/** A sealed letter's chip: "opens sat 9:00 am", "opens tomorrow 21:00", "opens 4 jan". */
 export function opensChip(at, now = new Date()) {
   const date = new Date(at);
   const days = Math.round((new Date(date.toDateString()) - new Date(now.toDateString())) / 86_400_000);
-  const clock = `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const clock = clockText(date); // the phone's clock: 12 or 24 hours (shared/phoneUnits.js)
   if (days <= 0) return `opens at ${clock}`;
   if (days === 1) return `opens tomorrow ${clock}`;
   if (days < 7) return `opens ${dayShort.format(date).toLowerCase()} ${clock}`;

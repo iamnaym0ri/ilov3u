@@ -124,6 +124,8 @@ async function couple() {
   const blob = (text) => Buffer.from(text).toString("base64");
   await answer(await call("invites", { method: "POST", auth: a.auth, body: { id, card: blob("card"), offer: blob("offer") } }), 201);
   const { spaceId } = await answer(await call(`invites/${id}/accept`, { method: "POST", auth: b.auth, body: { reply: blob("reply") } }));
+  // The accept tells the inviter in the background (lists/125, push/paired.js): done before a test counts pushes.
+  await (await import("../server/push/content.js")).settlePushes();
   return { a, b, spaceId };
 }
 const fileReport = (who, about, reason = "harassment") =>

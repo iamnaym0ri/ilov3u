@@ -364,7 +364,7 @@ own photos are never analysed. The entitlement is in docs/deploy.md, Apple step 
   - leave: Me → account → space → leave the space (Face ID);
   - delete account: Me → account → delete account (a fresh Apple sign-in or passkey);
   - export: Me → account → your data ("download your account data", "save what's on this phone");
-  - invite: after sign-up, "Pair with your partner" → Make an invite (the only place: one space at
+  - invite: after sign-up, "now for your person" → make an invite (the only place: one space at
     a time);
   - contact: none in the app yet (see Unresolved; 6c: Me → account → Help & contact).
 

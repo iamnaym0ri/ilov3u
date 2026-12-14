@@ -18,6 +18,8 @@ import { schema } from "../db/client.js";
 import { membershipOf } from "../db/members.js";
 import { isBlocked } from "./spaceLife.js";
 import { publish } from "./realtime.js";
+import { later } from "../push/content.js";
+import { pushPaired } from "../push/paired.js";
 
 const { invites, inviteAttempts, spaceMembers, spaces } = schema;
 
@@ -148,6 +150,9 @@ export async function acceptInvite(db, me, id, { reply }, { ipHash, now = new Da
     await attempt(true);
     // The inviter's devices learn it from the space's channel (and GET /space's pairing).
     await publish(spaceId, "space", { status: "active", paired: true }).catch(() => {});
+    // A closed app doesn't hear the channel: the inviter's own devices get a notification too. After
+    // the answer, its errors caught (push/content.js later), so it can't fail or slow the accept.
+    later(pushPaired(db, row.inviterId));
     return { spaceId, partnerId: row.inviterId };
   } catch (error) {
     if (error instanceof InviteError && error.status !== 429) await attempt(false);

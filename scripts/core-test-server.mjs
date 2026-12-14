@@ -236,9 +236,34 @@ startHeldPushes({ intervalMs: 1000 });
 // back to the real answer. A development server always publishes them, so this is the only way to
 // show the app's test-version sign-in line here. Nothing else changes.
 let pagesOff = false;
+// POST /__test/offline { on } (outside /api; lists/125): while on, every /api request's connection is
+// dropped before an answer, as a phone with no connection sees it (the run's "no connection" step).
+let offline = false;
+// ILOV3U_TEST_WEB (a folder: the run's production web bundle): the website itself on this origin, for
+// Safari on a Simulator (lists/125: "/", "/pair#…" and the footer); index.html for every other page.
+const webRoot = process.env.ILOV3U_TEST_WEB || null;
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon", ".txt": "text/plain" };
+async function webFile(pathname) {
+  const { readFile, stat } = await import("node:fs/promises");
+  const { extname, normalize } = await import("node:path");
+  const inside = normalize(join(webRoot, decodeURIComponent(pathname))).startsWith(webRoot);
+  const file = inside ? join(webRoot, decodeURIComponent(pathname)) : null;
+  const found = file && (await stat(file).catch(() => null))?.isFile() ? file : join(webRoot, "index.html");
+  return new Response(await readFile(found), { headers: { "content-type": TYPES[extname(found)] ?? "application/octet-stream", "cache-control": "no-store" } });
+}
 
 async function withTestRoutes(request, ...rest) {
   const { pathname } = new URL(request.url);
+  if (request.method === "POST" && pathname === "/__test/offline") {
+    const body = await request.json().catch(() => ({}));
+    offline = body?.on === true;
+    return Response.json({ ok: true, offline });
+  }
+  if (offline && pathname.startsWith("/api/")) {
+    const socket = rest[0]?.incoming?.socket;
+    socket?.destroy();
+    return new Response(null, { status: 503 });
+  }
   if (request.method === "POST" && pathname === "/__test/pages") {
     const body = await request.json().catch(() => ({}));
     pagesOff = body?.published === false;
@@ -411,6 +436,7 @@ async function withTestRoutes(request, ...rest) {
   // The website's pages (server/pages.js, phase 6c), as scripts/serve.mjs serves them.
   const page = request.method === "GET" ? pageResponse(pathname) : null;
   if (page) return page;
+  if (webRoot && request.method === "GET" && !pathname.startsWith("/api/") && !pathname.startsWith("/__test/")) return webFile(pathname);
   const response = await app.fetch(request, ...rest);
   if (fakePushes && request.method === "POST" && pathname === "/api/mls/devices" && response.status === 200) {
     const { deviceId } = await response.clone().json();

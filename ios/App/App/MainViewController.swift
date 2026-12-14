@@ -1,4 +1,5 @@
 import Capacitor
+import Ilov3uKit
 import Security
 import UIKit
 import WebKit
@@ -51,6 +52,10 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ShrineSharePlugin())
         bridge?.registerPluginInstance(LocationPlugin())
         bridge?.registerPluginInstance(RegionPlugin())
+        // Units and the clock as the phone has them (lists/125; shared/phoneUnits.js), on the page before
+        // it starts, so the first screen has them; RegionPlugin `units` answers again on every return.
+        webView?.configuration.userContentController.addUserScript(
+            WKUserScript(source: PhoneUnits.pageScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView?.allowsBackForwardNavigationGestures = true
         webView?.configuration.userContentController.add(SwipeBackSwitch(owner: self), name: SwipeBackSwitch.name)
         #if DEBUG

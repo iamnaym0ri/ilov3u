@@ -190,6 +190,7 @@ you have no partner in the space to do that, the history is gone, because we nev
 - What we send through Apple about your partner says only **"something new ♡"**, along with the locked
   item. Your phone opens it and writes the real words itself. A game's notification says only "your
   move" or "something new ♡".
+- When your partner accepts your invite, the notification says only "your person is here ♡".
 - **Little surprises** are up to 3 short lines a day that we write ourselves, the same for everyone.
   They're on when you start. Change how many you get, or turn them off, in
   Us → Settings → notifications.

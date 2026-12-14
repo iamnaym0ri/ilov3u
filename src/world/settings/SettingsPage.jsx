@@ -8,7 +8,6 @@ import { useSurprises } from "../../lib/surprises.js";
 import MascotMascot from "../mascot/MascotMascot.jsx";
 import "./SettingsPage.css";
 import { BRAND } from "../../../shared/brand.js";
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
 
 function InstallGuide() {
   return (

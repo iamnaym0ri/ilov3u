@@ -5,7 +5,7 @@
 //   bouquet       "bouquet · <name>"
 //   coloured in   "colour by number: <picture>"
 // Anything else is a doodle (the sketchbook's pages, and pictures partner A added themselves).
-import { DEFAULT_TZ } from "../../../../shared/timeZone.js";
+import { phoneZone } from "../../../../shared/timeZone.js";
 export const KINDS = [
   { id: "doodle", name: "doodles", one: "doodle" },
   { id: "kaleidoscope", name: "kaleidoscopes", one: "kaleidoscope" },
@@ -40,8 +40,8 @@ export function artTitle(art) {
   return coloured ? coloured[1] : title;
 }
 
-/** Artworks grouped by month, newest first: [{ key: "2026-11", label: "november 2026", artworks }]. */
-export function groupByMonth(artworks, timeZone = DEFAULT_TZ) {
+/** Artworks grouped by month (the phone's own calendar), newest first: [{ key: "2026-11", label: "november 2026", artworks }]. */
+export function groupByMonth(artworks, timeZone = phoneZone()) {
   const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone });
   const keyOf = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone });
   const groups = new Map();

@@ -6,11 +6,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatIcon } from "./parts.jsx";
 import { canSave, saveLabel } from "./savePhotos.js";
 import { phoneZone } from "../../../shared/timeZone.js";
+import { clockFormat } from "../../../shared/phoneUnits.js";
 
 // The quick reactions come from the chat (reactions.js: 💔 😭 🤭 🥺 ✨ 😍 💀, learning partner A's favourites),
 // then "+" for any emoji from Apple's emoji keyboard (ChatPage pickEmoji).
 const time = (iso) =>
-  new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: phoneZone(), hour12: true }).toLowerCase();
+  clockFormat({ weekday: "short", timeZone: phoneZone() }).format(new Date(iso)).toLowerCase();
 
 export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji, onClose, onReact, onReply, onEdit, onCopy, onSavePhotos, onSave, onDelete, onHide, onReport }) {
   const { message, element } = held;

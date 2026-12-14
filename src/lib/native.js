@@ -250,6 +250,12 @@ export async function refreshWidgets({ force = false } = {}) {
 export async function setBadge(count) {
   if (!has("Badge")) return;
   const { Badge } = await import("@capawesome/capacitor-badge");
+  // The badge plugin asks iOS for permission on every set and clear. Before notifications have been
+  // answered that is iOS's own question, over whatever is on screen (the joiner's safety code, as the
+  // badge first follows what's unread: lists/125). A badge needs the permission anyway, so until
+  // it's granted there's nothing to set, and the question keeps its own moment (lib/pushQuestion.js).
+  const { display } = await Badge.checkPermissions().catch(() => ({ display: "denied" }));
+  if (display !== "granted") return;
   await (count > 0 ? Badge.set({ count }) : Badge.clear()).catch(() => {});
 }
 

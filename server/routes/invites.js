@@ -5,6 +5,7 @@ import { accountOf } from "../auth/session.js";
 import { clientIpHash } from "../auth/rateLimit.js";
 import { InviteError, acceptInvite, cancelInvite, createInvite, openInvites, readInvite } from "../lib/invites.js";
 import { INVITE } from "../lib/ids.js";
+import { apnsConfigured } from "../push/apns.js";
 
 // Pairing invites (lib/invites.js), behind requireAccount (app.js).
 //
@@ -41,7 +42,9 @@ inviteRoutes.post("/", async (c) => {
   if (!body.success) return bad(c);
   return run(c, (db, me) => createInvite(db, me, body.data), 201);
 });
-inviteRoutes.get("/", (c) => run(c, async (db, me) => ({ invites: await openInvites(db, me) })));
+// `joinPush`: this server tells the inviter when their invite is accepted (push/paired.js), so the app
+// may promise it ("off it goes!"); without APNs it says nothing of the kind.
+inviteRoutes.get("/", (c) => run(c, async (db, me) => ({ invites: await openInvites(db, me), joinPush: apnsConfigured() })));
 inviteRoutes.get(`/${INVITE}`, (c) => run(c, (db, me) => readInvite(db, me, c.req.param("id"))));
 inviteRoutes.delete(`/${INVITE}`, (c) => run(c, (db, me) => cancelInvite(db, me, c.req.param("id"))));
 const acceptBody = z.object({ reply: b64(512) }).strict();

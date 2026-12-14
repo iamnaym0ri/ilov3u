@@ -6,7 +6,7 @@ import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { useNames } from "../../lib/account.js";
 import { APP_ICONS, appIconState, chooseAppIcon, haptic, isNativeApp } from "../../lib/native.js";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
+import { hourText } from "../../../shared/phoneUnits.js";
 
 // Partner A's settings, one pushed screen each.
 
@@ -75,7 +75,7 @@ function HourSelect({ label, value, hours, onChange }) {
       <select id={id} className="me-select" value={value} onChange={(event) => onChange(Number(event.target.value))}>
         {hours.map((h) => (
           <option key={h} value={h}>
-            {h === 12 ? "12 noon" : h > 12 ? `${h - 12} pm` : `${h} am`}
+            {hourText(h)}
           </option>
         ))}
       </select>

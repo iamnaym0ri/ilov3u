@@ -8,14 +8,16 @@ import MascotMascot from "../mascot/MascotMascot.jsx";
 import ReactionBar, { ReactionMark } from "../../shared/ReactionBar.jsx";
 import { isAppShell } from "../../lib/native.js";
 import "./NotesPage.css";
-import { DEFAULT_TZ } from "../../../shared/timeZone.js";
+import { phoneZone } from "../../../shared/timeZone.js";
+import { clockFormat } from "../../../shared/phoneUnits.js";
 
 const KIND = {
   note: { icon: "mail", label: "A LITTLE NOTE" },
   update: { icon: "star", label: "SOMETHING NEW" },
   surprise: { icon: "heart", label: "A LITTLE SURPRISE" },
 };
-const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: DEFAULT_TZ, hour12: true });
+// The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js).
+const when = { format: (date) => clockFormat({ day: "numeric", month: "long", timeZone: phoneZone() }).format(date) };
 
 function NotesPageWeb() {
   const notes = useNotes();

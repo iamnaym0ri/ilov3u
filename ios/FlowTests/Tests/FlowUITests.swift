@@ -39,7 +39,8 @@ final class FlowUITests: XCTestCase {
         continueAfterFailure = false
         // lists/66 U8: the still app (src/lib/still.js) says when it has settled; XCTest's own wait
         // for it to go idle (60 s a tap while anything on the page moves) is skipped.
-        if settings["FLOW_STILL"] == "1" { StillMode.skipIdleWaits() }
+        // lists/125: FLOW_NOIDLE=1 skips them too while the app plays its real motion (recorded runs).
+        if settings["FLOW_STILL"] == "1" || settings["FLOW_NOIDLE"] == "1" { StillMode.skipIdleWaits() }
     }
 
     // MARK: the steps
@@ -51,15 +52,13 @@ final class FlowUITests: XCTestCase {
         // busy while it's up (lists/123), so ready() waits for the screen, not for a time.
         ready(showing: "new person (development)")
         tap("new person (development)")
-        type("The year you were born", "1990")
-        tap("Continue")
-        tap("Keep my recovery code myself", timeout: 60)
+        type("the year you were born", "1990")
+        tap("continue")
+        tap("keep my recovery code myself", timeout: 60)
         let alert = app.alerts["Your recovery code"]
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "the recovery code is shown natively")
         alert.buttons["Done"].tap()
-        type("Your name", name)
-        tap("Continue")
-        waitFor("Pair with your partner", timeout: 30)
+        nameSteps(name)
     }
 
     /// #344 D: the sign-up carried on from its first step, where the step's own pages sheet was left
@@ -67,17 +66,27 @@ final class FlowUITests: XCTestCase {
     /// the name and the pairing screen, as testSignUp.
     func testSignUpFromAge() throws {
         let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
-        ready(showing: settings["FLOW_SHOWING"] ?? "The year you were born")
+        ready(showing: settings["FLOW_SHOWING"] ?? "the year you were born")
         closeOverlays()
-        type("The year you were born", "1990")
-        tap("Continue")
-        tap("Keep my recovery code myself", timeout: 60)
+        type("the year you were born", "1990")
+        tap("continue")
+        tap("keep my recovery code myself", timeout: 60)
         let alert = app.alerts["Your recovery code"]
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "the recovery code is shown natively")
         alert.buttons["Done"].tap()
-        type("Your name", name)
-        tap("Continue")
-        waitFor("Pair with your partner", timeout: 30)
+        nameSteps(name)
+    }
+
+    /// lists/125: the name, the picture and the birthday are three steps; "not now" passes the last two.
+    /// Each new step takes no taps for its first 0.3 s, so each waits for its screen before the tap.
+    private func nameSteps(_ name: String) {
+        type("your name", name)
+        tap("continue")
+        ready(showing: "and a picture of you?", timeout: 30)
+        tap("not now")
+        ready(showing: "and when’s your birthday?", timeout: 30)
+        tap("not now")
+        waitFor("now for your person", timeout: 30)
     }
 
     /// Phase 6c: the sign-in screen links the Terms of Use and the Privacy Policy; the Privacy Policy
@@ -118,11 +127,10 @@ final class FlowUITests: XCTestCase {
     }
 
     func testInvite() {
-        ready(showing: "Make an invite")
-        tap("Make an invite")
-        tap("Make the invite")
+        ready(showing: "make an invite")
+        tap("make an invite")
         let link = element(startingWith: "https://ilov3u.love/pair#", timeout: 60)
-        waitFor("Expires in")
+        waitFor("your invite is ready")
         report("FLOW-INVITE \(link.label)")
     }
 
@@ -132,13 +140,13 @@ final class FlowUITests: XCTestCase {
     func testJoin() throws {
         let inviter = try XCTUnwrap(settings["FLOW_PARTNER"], "FLOW_PARTNER")
         ready(showing: "\(inviter) invited you")
-        tap("Join \(inviter)")
-        let next = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Almost there", "Your safety code")).firstMatch
+        tap("join \(inviter)")
+        let next = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "almost there", "your safety code")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 60), "joined")
     }
 
     func testSafetyCode() {
-        ready(showing: "Your safety code", timeout: 180)
+        ready(showing: "your safety code", timeout: 180)
         allowSystemAlerts()
         let groups = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{5}$"))
         let deadline = Date().addingTimeInterval(30)
@@ -149,8 +157,194 @@ final class FlowUITests: XCTestCase {
     }
 
     func testCompareLater() {
-        ready(showing: "Compare later")
-        tap("Compare later")
+        ready(showing: "compare later")
+        tap("compare later")
+    }
+
+    // MARK: lists/125, the first run as one journey
+
+    /// The first run from the sign-in, with its choices (testSignUp is the plain one): FLOW_SIGNIN the
+    /// sign-in button ("new person (development)"); FLOW_YEAR the year typed ("none": the account's age
+    /// is known, no age step); FLOW_EXPECT words that end it there (the age refused, five devices);
+    /// FLOW_NAME; FLOW_STOP "picture": it stops once the picture step is up (quitting halfway);
+    /// FLOW_THEN what comes after the birthday ("now for your person"). The recovery code the native
+    /// alert shows is reported (FLOW-RECOVERY), for typing it on a new phone later (a throwaway server).
+    func testFirstRun() throws {
+        let signIn = settings["FLOW_SIGNIN"] ?? "new person (development)"
+        ready(showing: signIn)
+        tap(signIn)
+        let year = settings["FLOW_YEAR"] ?? "1990"
+        if year != "none" {
+            ready(showing: "how old are you?", timeout: 60)
+            // Apple's Declared Age Range is asked first ("one moment…"); the Simulator can take a while
+            // to say it hasn't one, and only then is the year asked.
+            XCTAssertTrue(app.webViews.textFields["the year you were born"].waitForExistence(timeout: 120), "the year's field after Apple's age check; showing: \(onScreen())")
+            atStep("age")
+            type("the year you were born", year)
+            tap("continue")
+        }
+        if let expect = settings["FLOW_EXPECT"] {
+            ready(showing: expect, timeout: 60)
+            Thread.sleep(forTimeInterval: 1.5)
+            return
+        }
+        ready(showing: "a spare key, just in case", timeout: 90)
+        atStep("spare-key")
+        tap("keep my recovery code myself", timeout: 90)
+        let alert = app.alerts["Your recovery code"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "the recovery code is shown natively")
+        // One snapshot of the alert (its title, message and buttons), read as a whole.
+        let text = ((try? alert.snapshot()).map { snapshotTexts($0) } ?? []).joined(separator: " ")
+        if let range = text.range(of: "[A-Z0-9]{4}(\\s[A-Z0-9]{4}){6}", options: .regularExpression) {
+            report("FLOW-RECOVERY \(text[range].filter { $0.isLetter || $0.isNumber })")
+        } else {
+            report("FLOW-RECOVERY none (\(text.count) characters on the alert)")
+        }
+        alert.buttons["Done"].tap()
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        ready(showing: "what should your person call you?", timeout: 60)
+        atStep("name")
+        type("your name", name)
+        tap("continue")
+        ready(showing: "and a picture of you?", timeout: 30)
+        atStep("picture")
+        if settings["FLOW_STOP"] == "picture" {
+            Thread.sleep(forTimeInterval: 1.5)
+            return
+        }
+        tap("not now")
+        ready(showing: "and when’s your birthday?", timeout: 30)
+        atStep("birthday")
+        tap("not now")
+        ready(showing: settings["FLOW_THEN"] ?? "now for your person", timeout: 60)
+        atStep("pair")
+    }
+
+    /// lists/125: a new phone for an account whose keys exist ("welcome back"): the recovery code typed
+    /// by hand into the app's own sheet (FLOW_CODE; FLOW_FIRST a wrong one first), then FLOW_THEN.
+    func testRestoreTyped() throws {
+        let code = try XCTUnwrap(settings["FLOW_CODE"], "FLOW_CODE")
+        ready(showing: "welcome back", timeout: 90)
+        // (Only the wrong code is photographed in the field: the real one never goes into a picture.)
+        func typeIn(_ typed: String, picture: Bool = false) {
+            tap("type your recovery code")
+            let sheet = app.alerts["Your recovery code"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 30), "the app's own sheet; showing: \(onScreen())")
+            let field = sheet.textFields["recovery-code-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "the code's field")
+            field.tap()
+            field.typeText(typed)
+            if picture { snap("typed-wrong") }
+            sheet.buttons["Restore"].tap()
+        }
+        if let first = settings["FLOW_FIRST"] {
+            typeIn(first, picture: true)
+            waitForContaining("doesn’t match", timeout: 60)
+            Thread.sleep(forTimeInterval: 1)
+            snap("wrong")
+        }
+        typeIn(code)
+        ready(showing: settings["FLOW_THEN"] ?? "what should your person call you?", timeout: 120)
+    }
+
+    /// lists/125: what VoiceOver moves through on this step, in order: the web view's accessibility
+    /// elements as XCTest lists them (FLOW-ORDER, one line a step, FLOW_STEP its name).
+    func testReadingOrder() throws {
+        let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
+        ready(showing: showing, timeout: 90)
+        reportOrder(settings["FLOW_STEP"] ?? showing)
+    }
+
+    /// Every label and value in a snapshot, depth first (the order VoiceOver moves through).
+    private func snapshotTexts(_ node: XCUIElementSnapshot) -> [String] {
+        var texts: [String] = []
+        if !node.label.isEmpty { texts.append(node.label) }
+        if let value = node.value as? String, !value.isEmpty, value != node.label { texts.append(value) }
+        for child in node.children { texts += snapshotTexts(child) }
+        return texts
+    }
+
+    private func reportOrder(_ step: String) {
+        let kinds: [XCUIElement.ElementType: String] = [.button: "button", .staticText: "text", .textField: "field", .link: "link", .image: "image", .other: "group"]
+        var seen: [String] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            let label = node.label.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+            if !label.isEmpty {
+                let entry = "\(kinds[node.elementType] ?? "\(node.elementType.rawValue)"): \(label)"
+                if seen.last != entry && seen.count < 80 { seen.append(entry) }
+            }
+            node.children.forEach(walk)
+        }
+        // One snapshot of the whole page, so nothing moves between reading one element and the next.
+        if let page = try? app.webViews.firstMatch.snapshot() { walk(page) }
+        report("FLOW-ORDER \(step) || \(seen.joined(separator: " || "))")
+    }
+
+    /// testFirstRun's look at each step: a picture (FLOW_SNAPS/FLOW_SNAP) and, with FLOW_ORDER=1, what
+    /// VoiceOver moves through.
+    private func atStep(_ name: String) {
+        if settings["FLOW_SNAP"] != nil {
+            Thread.sleep(forTimeInterval: 1.2)
+            snap(name)
+        }
+        if settings["FLOW_ORDER"] == "1" { reportOrder(name) }
+    }
+
+    /// lists/125: an invite link opened in Safari, where the app isn't (src/shared/opening/InvitePage.jsx):
+    /// the page, then "i have ilov3u already" copies the link, then the footer.
+    func testSafariInvite() throws {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
+        let title = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", settings["FLOW_SHOWING"] ?? "you’re invited")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 60), "the invite page")
+        Thread.sleep(forTimeInterval: 2)
+        // Safari's own first-run tip (bookmarks, share, tabs) can sit over the page: closed first.
+        for label in ["Close", "Dismiss"] {
+            let tip = safari.buttons[label]
+            if tip.exists && tip.isHittable {
+                tip.tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
+        }
+        snap("page")
+        if settings["FLOW_COPY"] == "1" {
+            let copy = safari.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "i have ilov3u already")).firstMatch
+            XCTAssertTrue(copy.waitForExistence(timeout: 20), "the copy button")
+            copy.tap()
+            // iOS may ask before a page reads or writes the clipboard: allowed.
+            let paste = safari.buttons["Allow Paste"]
+            if paste.waitForExistence(timeout: 2) { paste.tap() }
+            let said = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "copied", "go back to their message")).firstMatch
+            XCTAssertTrue(said.waitForExistence(timeout: 20), "the copy said so")
+            report("FLOW-COPIED \(said.label.hasPrefix("copied") ? "yes" : "no")")
+            Thread.sleep(forTimeInterval: 1)
+            snap("copied")
+        }
+        for _ in 0..<4 {
+            safari.webViews.firstMatch.swipeUp()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("footer")
+    }
+
+    /// lists/125: a field with the keyboard up (FLOW_FIELD), on the step that shows FLOW_SHOWING.
+    func testKeyboardUp() throws {
+        let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
+        let field = try XCTUnwrap(settings["FLOW_FIELD"], "FLOW_FIELD")
+        if let signIn = settings["FLOW_SIGNIN"] {
+            ready(showing: signIn)
+            tap(signIn)
+        }
+        ready(showing: showing, timeout: 90)
+        let input = app.webViews.textFields[field]
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "the “\(field)” field; showing: \(onScreen())")
+        input.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the keyboard is up")
+        if let text = settings["FLOW_TEXT"] { input.typeText(text) }
+        Thread.sleep(forTimeInterval: 2)
+        let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "continue")).firstMatch
+        report("FLOW-KEYBOARD field=\(input.isHittable) continue=\(button.exists && button.isHittable) keyboardTop=\(Int(app.keyboards.firstMatch.frame.minY)) continueBottom=\(button.exists ? Int(button.frame.maxY) : -1)")
     }
 
     /// The partner's card came across, sealed in the space: a message each way through MLS.
@@ -680,6 +874,8 @@ final class FlowUITests: XCTestCase {
         snap("shown")
         if let target = settings["FLOW_TAP"] {
             tapControl(target, timeout: 60)
+            // FLOW_ALLOW=1: the tap asks iOS something (notifications, after "off it goes!"): allowed.
+            if settings["FLOW_ALLOW"] == "1" { allowSystemAlerts() }
             if let then = settings["FLOW_THEN"] { waitForContaining(then, timeout: 30) }
             Thread.sleep(forTimeInterval: 2.5)
             snap("tapped")
@@ -2190,6 +2386,8 @@ final class FlowUITests: XCTestCase {
     /// change on the page for 250 ms and no CSS animation running). A page that keeps changing
     /// (a live game's clock) is waited on for `timeout` at most, then the step goes on.
     private func settle(timeout: TimeInterval = 15) {
+        // lists/125: with real motion, a new step takes no taps for its first 0.3 s (journey.js TWICE).
+        if settings["FLOW_NOIDLE"] == "1" && settings["FLOW_STILL"] != "1" { Thread.sleep(forTimeInterval: 0.9) }
         guard settings["FLOW_STILL"] == "1" else { return }
         let flag = app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", "scene settled")).firstMatch
         _ = flag.waitForExistence(timeout: timeout)

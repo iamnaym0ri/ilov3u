@@ -13,6 +13,7 @@ export const BRAND = Object.freeze({
   bundleId: "love.ilov3u.app",
   appGroup: "group.love.ilov3u.app",
   urlScheme: "ilov3u",
+  appStoreUrl: "", // the App Store page, at launch: the invite's web page gets its button
   // Keychain entries are all under `love.ilov3u.app.*`. This one holds the app's session
   // (src/lib/native.js); the native side keeps `.open`. (The passphrase keyring's `.chat-identity`
   // and `.chat-keys` are gone since phase 5a: ChatPlugin.swift removes them once.)

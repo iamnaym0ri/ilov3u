@@ -12,6 +12,7 @@ import { SOON_DAYS, birthdayInfo } from "../../../../shared/birthday.js";
 import { phoneDay } from "../../../lib/days.js";
 import { TodayTag, UsObject, todaySays } from "./Feeling.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
+import { clockText } from "../../../../shared/phoneUnits.js";
 
 // Their half, to read (C, K): the photo overlapping the sheet's top, their name, form of address and line,
 // their large today tag, "10:41 there" when their zone differs and "birthday in 23 days" within 30
@@ -35,7 +36,8 @@ const CHIP_ICONS = {
   ),
 };
 
-const clock = (timeZone) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date());
+// Their time now, on this phone's clock (12 or 24 hours; shared/phoneUnits.js).
+const clock = (timeZone) => clockText(new Date(), { timeZone });
 
 export default function PartnerSheet({ open, onClose, partner, name, today, onSent }) {
   const navigate = useNavigate();

@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { onSessionPaused, sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { adoptSignIn } from "../../lib/session.js";
 import { appleButtonImage, canSignInNatively, devSignIn, isCancelled, signInWithApple, signInWithPasskey, signUpWithPasskey } from "../../lib/auth.js";
 import { usePagesPublished } from "../../lib/sitePages.js";
 import LegalSheet from "../../world/legal/LegalSheet.jsx";
-import SiteFooter from "./SiteFooter.jsx";
+import { deviceHint } from "../../world/me/deviceWords.js";
+import { carryOn, stayHere, tellStage } from "../../world/onboarding/journey/journey.js";
+import { Step, Working } from "../../world/onboarding/journey/ui.jsx";
 import { heroNextOpen } from "./index.js";
+import SiteFooter from "./SiteFooter.jsx";
 import "./AppSignIn.css";
 
 /** The sign-up gate's answer (server/auth/signupGate.js): sign-up waits for the legal pages. */
@@ -18,17 +21,17 @@ export const SIGNUP_WITH_APPLE = "for now, start with Sign in with Apple ♡";
 export function unlockErrorMessage(error, method = null) {
   if (!error) return null;
   if (error.code === "signup_closed") return method === "new-passkey" && canSignInNatively() ? SIGNUP_WITH_APPLE : SIGNUP_SOON;
-  if (error.status === 404) return "Signing in here isn't available in this version.";
+  if (error.status === 404) return "signing in here isn’t available in this version.";
   if (error.code === "under_age") return error.message;
-  if (error.code === "account_closed") return "This account was closed.";
+  if (error.code === "account_closed") return "this account was closed.";
   // #344 B3: an Apple account whose account we closed can't start again: our words, how to appeal.
   if (error.code === "account_closed_by_us") return error.message || CLOSED_BY_US;
   // lists/100 A4: moderation paused it; the server sends the words it left (lib/moderation.js).
-  if (error.code === "account_suspended") return error.message || "This account is paused after a report.";
-  if (error.status === 429) return "Too many tries. Please wait a minute, then try again.";
-  if (error.code === "unavailable") return "Signing in isn't available on this phone right now.";
-  if (!error.status && !error.code) return "Couldn't connect. Check your internet connection and try again.";
-  return "We couldn't sign you in right now. Please try again in a moment.";
+  if (error.code === "account_suspended") return error.message || "this account is paused after a report.";
+  if (error.status === 429) return "too many tries. please wait a minute, then try again.";
+  if (error.code === "unavailable") return "signing in isn’t available on this phone right now.";
+  if (!error.status && !error.code) return "couldn’t connect. check your internet connection and try again.";
+  return "we couldn’t sign you in right now. please try again in a moment.";
 }
 
 /**
@@ -55,12 +58,12 @@ export const ENDED = {
     line: "ilov3u paused this account after a report, so this phone was signed out and what it kept here was removed. sign in to read our message.",
   },
   revoked: {
-    title: "This phone was signed out",
-    line: "That happens when it's signed out from another of your devices, or when something about the sign-in looked unsafe. What it kept was removed. Sign in to carry on.",
+    title: "this phone was signed out",
+    line: "that happens when it’s signed out from another of your devices, or when something about the sign-in looked unsafe. what it kept was removed. sign in to carry on.",
   },
   expired: {
-    title: "Welcome back",
-    line: "It's been a while, so this phone signed out. Sign in to carry on; everything here is as you left it.",
+    title: "welcome back",
+    line: "it’s been a while, so this phone signed out. sign in to carry on; everything here is as you left it.",
   },
 };
 
@@ -88,6 +91,9 @@ function KeyGlyph() {
  * and passkeys ("Use a passkey", or make one). No passwords, no email. A session that ended on its
  * own is explained calmly. Development builds add the development sign-in (seat a, seat b, a new
  * person); release builds leave it out entirely. `?dev-seat=a` signs straight in (development).
+ *
+ * It's the first screen of the first-run journey (world/onboarding/journey): the two of them on their
+ * little world. Signed in, it stays up, its hearts beating, until the next step is ready to take over.
  */
 export default function AppSignIn({ onUnlocked, title, line }) {
   const queryClient = useQueryClient();
@@ -97,6 +103,8 @@ export default function AppSignIn({ onUnlocked, title, line }) {
   const [error, setError] = useState(null);
   const [apple, setApple] = useState(null);
   const [full, setFull] = useState(null);
+  // The device being signed out in this phone's place.
+  const [leaving, setLeaving] = useState(null);
   // #359 (lists/113): a paused phone shows the sign-in only after "use another account".
   const [another, setAnother] = useState(false);
   // #359: our words on a paused phone name the help & contact page once it's published; it opens here.
@@ -112,15 +120,24 @@ export default function AppSignIn({ onUnlocked, title, line }) {
     ? [...(paused.message ? [{ at: "paused", text: paused.message }] : []), ...paused.notices.filter((n) => typeof n?.text === "string")]
     : notices;
 
+  // A problem shows on the stage too, not only in words.
+  const said = useRef(null);
+  useEffect(() => {
+    if (error && error !== said.current) tellStage("error");
+    said.current = error;
+  }, [error]);
+
   // Asks again now (the request itself asks the server first, lib/api.js); still paused, it stays.
   async function checkAgain() {
     if (busy) return;
     setBusy("check");
+    carryOn();
     try {
       await adoptSignIn(queryClient);
       setPaused(sessionPaused());
       onUnlocked?.();
     } catch {
+      stayHere();
       setPaused(sessionPaused());
     } finally {
       setBusy(null);
@@ -138,15 +155,20 @@ export default function AppSignIn({ onUnlocked, title, line }) {
   async function run(method, start, replace) {
     if (busy) return;
     setBusy(method);
+    setLeaving(replace ?? null);
     setError(null);
-    setFull(null);
+    // Choosing a device, the list stays (its button working) until there's an answer.
+    if (!replace) setFull(null);
     setNotices([]);
     try {
       const data = await start(replace ? { replace } : {});
+      // This screen holds until the next one is there.
+      carryOn();
       await adoptSignIn(queryClient);
       heroNextOpen();
       onUnlocked?.(data);
     } catch (problem) {
+      stayHere();
       if (isCancelled(problem)) return;
       if (problem?.code === "too_many_devices") setFull({ method, start, devices: problem.body?.devices ?? [] });
       else {
@@ -163,90 +185,112 @@ export default function AppSignIn({ onUnlocked, title, line }) {
     if (devSeat === "a" || devSeat === "b") run(`dev-${devSeat}`, (extra) => devSignIn({ seat: devSeat, ...extra }));
   }, [devSeat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
-    <div className="app-signin" data-ready="true">
-      <div className="app-signin__card">
-        <p className="app-signin__word" aria-hidden="true">
-          ilov3u<span>✦</span>
-        </p>
-        <h1 className="app-signin__title">{ended?.title ?? title ?? "a little world for two"}</h1>
-        {(ended?.line ?? line) && <p className="app-signin__line">{ended?.line ?? line}</p>}
-        {paused && <Notices notices={shown} />}
-
-        {full ? (
-          <div className="app-signin__form" role="group" aria-label="Choose a device to sign out">
-            <p className="app-signin__line">You're signed in on five devices already. Choose one to sign out, and this phone takes its place.</p>
-            {full.devices.map((device) => (
-              <button key={device.id} type="button" className="app-signin__choice" onClick={() => run(full.method, full.start, device.id)} disabled={Boolean(busy)}>
-                {device.label || "A device"}
-                <small>last used {new Date(device.lastSeenAt).toLocaleDateString()}</small>
-              </button>
-            ))}
-            <button type="button" className="app-signin__link" onClick={() => setFull(null)}>
-              Keep them all
+  if (full)
+    return (
+      <Step
+        key="full"
+        act="quiet"
+        title="[five devices] already"
+        how="pop"
+        line="you’re signed in on five. choose one to sign out, and this phone takes its place."
+        onBack={() => setFull(null)}
+        busy={Boolean(busy)}
+        foot={
+          <button type="button" className="app-signin__link" onClick={() => setFull(null)} disabled={Boolean(busy)}>
+            keep them all
+          </button>
+        }
+      >
+        <div className="app-signin__form jy-devices" role="group" aria-label="Choose a device to sign out">
+          {full.devices.map((device) => (
+            <button key={device.id} type="button" className="app-signin__choice" onClick={() => run(full.method, full.start, device.id)} disabled={Boolean(busy)} aria-busy={(busy && leaving === device.id) || undefined}>
+              <Working busy={busy && leaving === device.id} said="signing it out…">
+                <span>{device.label || "A device"}</span>
+                {/* The same words as settings → devices ("last used 12/14/2026" before: the web view's own date). */}
+                <small>{deviceHint(device)}</small>
+              </Working>
             </button>
-          </div>
-        ) : (
-          <div className="app-signin__form">
-            {/* #359 (lists/113): on a paused phone "check again" is the main button; signing in as
-                someone else waits behind "use another account". */}
-            {paused && (
-              <button type="button" className="app-signin__go app-signin__check" onClick={checkAgain} disabled={Boolean(busy)}>
-                {busy === "check" ? "checking…" : "check again"}
-              </button>
-            )}
-            {paused && !another && (
-              <button type="button" className="app-signin__link" onClick={() => setAnother(true)} disabled={Boolean(busy)}>
-                use another account
-              </button>
-            )}
-            {paused && pages.support && (
-              <>
-                <button type="button" className="app-signin__link" onClick={() => setHelp(true)}>
-                  help &amp; contact
-                </button>
-                <LegalSheet name={help ? "support" : null} onClose={() => setHelp(false)} />
-              </>
-            )}
-            {(!paused || another) && <LegalLinks />}
-            {native && (!paused || another) && (
-              <>
-                <button type="button" className="app-signin__apple" onClick={() => run("apple", signInWithApple)} disabled={Boolean(busy)} aria-label="Sign in with Apple">
-                  {apple ? <img src={apple} alt="" width="300" height="52" /> : <span>Sign in with Apple</span>}
-                </button>
-                <button type="button" className="app-signin__passkey" onClick={() => run("passkey", signInWithPasskey)} disabled={Boolean(busy)}>
-                  <KeyGlyph />
-                  {busy === "passkey" ? "opening…" : "Use a passkey"}
-                </button>
-                <button type="button" className="app-signin__link" onClick={() => run("new-passkey", () => signUpWithPasskey())} disabled={Boolean(busy)}>
-                  New here? Make a passkey
-                </button>
-              </>
-            )}
-            {!native && !dev && <p className="app-signin__line">Open ilov3u on your iPhone to sign in.</p>}
-            {dev && (!paused || another) && (
-              <div className="app-signin__dev" aria-label="Development sign-in">
-                <button type="button" className="app-signin__go" onClick={() => run("dev-a", (extra) => devSignIn({ seat: "a", ...extra }))} disabled={Boolean(busy)}>
-                  {busy === "dev-a" ? "opening…" : "seat a (development)"}
-                </button>
-                <button type="button" className="app-signin__go" onClick={() => run("dev-b", (extra) => devSignIn({ seat: "b", ...extra }))} disabled={Boolean(busy)}>
-                  seat b (development)
-                </button>
-                <button type="button" className="app-signin__go" onClick={() => run("dev-new", (extra) => devSignIn({ adult: false, ...extra }))} disabled={Boolean(busy)}>
-                  {busy === "dev-new" ? "opening…" : "new person (development)"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-        <p className="app-signin__error" role="alert" aria-atomic="true">
-          {error ?? ""}
+          ))}
+        </div>
+        <p className="app-signin__error" role="alert">
+          {error}
         </p>
-        {!paused && <Notices notices={shown} />}
-        {native && !full && <p className="app-signin__fine">No password, no email. Your name and pictures stay between the two of you.</p>}
-      </div>
-      {!native && !dev && <SiteFooter />}
-    </div>
+      </Step>
+    );
+
+  return (
+    <Step
+      key={paused ? "paused" : "signin"}
+      act={ended ? "quiet" : "world"}
+      title={ended?.title ?? title ?? "a little world [for two]"}
+      how={ended ? "rise" : "pop"}
+      line={ended?.line ?? line}
+      className="jy--signin"
+      busy={Boolean(busy)}
+      foot={
+        <>
+          {/* #359 (lists/113): on a paused phone "check again" is the main button; signing in as
+              someone else waits behind "use another account". */}
+          {paused && (
+            <button type="button" className="app-signin__go app-signin__check" onClick={checkAgain} disabled={Boolean(busy)}>
+              {busy === "check" ? "checking…" : "check again"}
+            </button>
+          )}
+          {paused && !another && (
+            <button type="button" className="app-signin__link" onClick={() => setAnother(true)} disabled={Boolean(busy)}>
+              use another account
+            </button>
+          )}
+          {paused && pages.support && (
+            <>
+              <button type="button" className="app-signin__link" onClick={() => setHelp(true)}>
+                help &amp; contact
+              </button>
+              <LegalSheet name={help ? "support" : null} onClose={() => setHelp(false)} />
+            </>
+          )}
+          {native && (!paused || another) && (
+            <>
+              <button type="button" className="app-signin__apple" onClick={() => run("apple", signInWithApple)} disabled={Boolean(busy)} aria-busy={busy === "apple" || undefined} aria-label="Sign in with Apple">
+                {apple ? <img src={apple} alt="" width="300" height="52" /> : <span>Sign in with Apple</span>}
+              </button>
+              <button type="button" className="app-signin__passkey" onClick={() => run("passkey", signInWithPasskey)} disabled={Boolean(busy)} aria-busy={busy === "passkey" || undefined}>
+                <Working busy={busy === "passkey"} said="opening…">
+                  <KeyGlyph />
+                  Use a passkey
+                </Working>
+              </button>
+              <button type="button" className="app-signin__link" onClick={() => run("new-passkey", () => signUpWithPasskey())} disabled={Boolean(busy)}>
+                New here? Make a passkey
+              </button>
+            </>
+          )}
+          {!native && !dev && <p className="app-signin__line">Open ilov3u on your iPhone to sign in.</p>}
+          {dev && (!paused || another) && (
+            <div className="app-signin__dev" aria-label="Development sign-in">
+              <button type="button" className="app-signin__go" onClick={() => run("dev-a", (extra) => devSignIn({ seat: "a", ...extra }))} disabled={Boolean(busy)}>
+                {busy === "dev-a" ? "opening…" : "seat a (development)"}
+              </button>
+              <button type="button" className="app-signin__go" onClick={() => run("dev-b", (extra) => devSignIn({ seat: "b", ...extra }))} disabled={Boolean(busy)}>
+                seat b (development)
+              </button>
+              <button type="button" className="app-signin__go" onClick={() => run("dev-new", (extra) => devSignIn({ adult: false, ...extra }))} disabled={Boolean(busy)}>
+                {busy === "dev-new" ? "opening…" : "new person (development)"}
+              </button>
+            </div>
+          )}
+          {native && <p className="app-signin__fine">No password, no email. Your name and pictures stay between the two of you.</p>}
+          {!native && !dev && <SiteFooter />}
+        </>
+      }
+    >
+      {paused && <Notices notices={shown} />}
+      {(!paused || another) && <LegalLinks />}
+      <p className="app-signin__error" role="alert" aria-atomic="true">
+        {error ?? ""}
+      </p>
+      {!paused && <Notices notices={shown} />}
+    </Step>
   );
 }
 

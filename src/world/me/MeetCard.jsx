@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { EditPencil, EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { countdown, formatLocal, parseLocal, progress } from "../../../shared/meetCountdown.js";
-import { OWN_REGION_TEXT, PARTNER_REGION_TEXT, roundDistance, usesMiles } from "../../../shared/distance.js";
+import { OWN_REGION_TEXT, PARTNER_REGION_TEXT, roundDistance } from "../../../shared/distance.js";
+import { clockFormat, clockText, milesHere } from "../../../shared/phoneUnits.js";
 import { phoneZone } from "../../../shared/timeZone.js";
 import { usePartnerClock } from "../../lib/session.js";
 import { useDistance, useDistanceSwitch, useSaveSpaceValue, useSpaceValues } from "../../lib/days.js";
@@ -37,9 +38,10 @@ function useNow(active) {
   return now;
 }
 
-const clock = (now, timeZone) => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "2-digit", hour12: true }).format(now).toLowerCase();
+// The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js).
+const clock = (now, timeZone) => clockText(now, { timeZone });
 const when = (instant, timeZone) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(instant).toLowerCase();
+  clockFormat({ timeZone, weekday: "short", day: "numeric", month: "short" }).format(instant).toLowerCase();
 const day = (instant, timeZone) => new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short", year: "numeric" }).format(instant).toLowerCase();
 
 /**
@@ -67,7 +69,7 @@ function Distance({ state }) {
         )}
       </div>
     );
-  const words = state.km != null ? roundDistance(state.km, { miles: usesMiles() }) : null;
+  const words = state.km != null ? roundDistance(state.km, { miles: milesHere() }) : null;
   const waiting = state.mine && !state.theirs;
   return (
     <div className="me-meet__distance-row">

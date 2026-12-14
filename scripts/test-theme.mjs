@@ -84,7 +84,6 @@ const EXCEPTIONS = [
   { files: /^src\/world\/chat\/theme\/themes\.css$/, why: "#259 U2: the chosen chat looks (every theme but the first, and the day's looks inside the chat) keep their own full palettes; the first theme is held to the palette by the test below" },
   { files: /^src\/world\/chat\/theme\/list\.js$/, lines: /key: "(white|dark)"/, why: "the chosen looks' chips (#259 U2)" },
   { files: /^src\/shared\/logo\/art\.js$/, why: "the logo's own pieces, copied from the kit (brand/logo/svg; the test below holds every colour to it)" },
-  { files: /^src\/shared\/opening\/opening\.css$/, lines: /--op-z: #a982da;/, why: "the night scene's sleepy z's, in the logo's own outline lilac (lists/123)" },
   { files: /^src\/styles\/palette\.css$/, why: "the palette's own lilac whisper: focus ring, logo outline, switches, the chip pink, the gradient's foot, the lavender tint" },
   { files: /^scripts\/(make-ios-assets|make-placeholder-icons)\.mjs$/, lines: /Night|night|paper\.png|#8a6bbf|#3a2350|#1f1430|#d9c8f5|#2b2350/, why: "the alternate app icons (left as they are, 2i)" },
 ];

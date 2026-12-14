@@ -9,7 +9,8 @@ test("Gallery groups and orders saved pages across local midnight without changi
     { id: "b", createdAt: "2026-09-14T00:00:00Z" },
   ];
   const before = JSON.stringify(works);
-  const groups = groupArtworksByDate(works);
+  // In the zone it's given (the phone's by default: test-phone-units).
+  const groups = groupArtworksByDate(works, "UTC");
   assert.deepEqual(groups.map(group => [group.key, group.artworks.map(art => art.id)]), [["2026-09-14", ["c", "b"]], ["2026-09-13", ["a"]]]);
   assert.equal(groups[0].label, "14 September 2026");
   assert.equal(JSON.stringify(works), before);

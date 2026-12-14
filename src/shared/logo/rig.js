@@ -63,7 +63,8 @@ export function bake(node, how, { from = 0, to, u = 1, fill = "both", iterations
     return row;
   };
   const span = to - from;
-  const count = Math.max(1, Math.round(span / FRAME));
+  // (A slow loop, the world's 90 s turn, needs no sample a frame.)
+  const count = Math.max(1, Math.min(600, Math.round(span / FRAME)));
   const rows = Array.from({ length: count + 1 }, (_, i) => sample(from + (span * i) / count));
   const slack = [0.06, 0.06, 0.04, 0.0007, 0.0007, 0.006];
   const keep = [0];

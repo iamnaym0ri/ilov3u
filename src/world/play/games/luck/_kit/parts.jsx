@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState } from "react";
 import { restoreAudioSession, unlockAudio, useSound } from "./sound.js";
 import "./kit.css";
-import { DEFAULT_TZ } from "../../../../../../shared/timeZone.js";
+import { phoneZone } from "../../../../../../shared/timeZone.js";
 import { localStore } from "../../../../../lib/deviceUser.js";
 
 // Shared pieces for the luck shelf's games. Each game fills the hub's sheet: the sheet draws the top bar and back button; a game draws everything below it.
@@ -159,9 +159,12 @@ export function Sparkle({ size = 14, className = "", style }) {
   );
 }
 
-/** "tomorrow" in words partner A would use: how long until local's midnight. */
-export function untilTomorrow(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: DEFAULT_TZ, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+/**
+ * "tomorrow" in words partner A would use: how long until midnight on this phone. The server's day
+ * is the person's own zone (routes/gamesLuck.js), which is this phone's.
+ */
+export function untilTomorrow(now = new Date(), timeZone = phoneZone()) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
   const hour = Number(parts.find((p) => p.type === "hour").value);
   const minute = Number(parts.find((p) => p.type === "minute").value);
   const left = (24 * 60) - (hour * 60 + minute);

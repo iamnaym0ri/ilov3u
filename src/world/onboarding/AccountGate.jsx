@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
@@ -18,6 +18,8 @@ import AccountNotice from "../legal/AccountNotice.jsx";
 import TermsSheet from "../legal/TermsSheet.jsx";
 import StepLinks from "./StepLinks.jsx";
 import SomeoneElsesPhone from "./SomeoneElsesPhone.jsx";
+import { arrive, beat, onTheWay, tellStage } from "./journey/journey.js";
+import { Choice, Go, putKeyboardAway, Soft, Step, Wrong } from "./journey/ui.jsx";
 import "./Onboarding.css";
 
 // #344 B1: settings without a space, its own chunk (it draws Us → Settings' account screens).
@@ -30,42 +32,67 @@ const GateSettings = lazy(() => import("./GateSettings.jsx"));
 const StepLinksOn = createContext(false);
 const step = (node) => <StepLinksOn.Provider value>{node}</StepLinksOn.Provider>;
 
-/** One onboarding screen: the sign-in's lilac, a title, a line, and what's asked. */
-export function Screen({ title, line, children, busy = false, label }) {
+/**
+ * One onboarding screen: a step of the first-run journey (journey/ui.jsx), with the quiet links under
+ * it. `foot` is its main button and whatever goes with it; `children` is what's asked above that.
+ */
+export function Screen({ children, foot, busy = false, className = "", ...step }) {
   const links = useContext(StepLinksOn);
   return (
-    <div className="app-signin onboard" data-ready="true" aria-busy={busy || undefined} aria-label={label}>
-      <div className="app-signin__card onboard__card">
-        <h1 className="app-signin__title">{title}</h1>
-        {line && <p className="app-signin__line">{line}</p>}
-        {children}
-        {links && !busy && <StepLinks />}
-      </div>
-    </div>
+    <Step
+      {...step}
+      className={`onboard ${className}`}
+      busy={busy}
+      foot={
+        foot || links ? (
+          <>
+            {foot}
+            {/* Their place is kept while the step is busy, so nothing moves. */}
+            {links && <div className="onboard__under">{links && !busy && <StepLinks />}</div>}
+          </>
+        ) : null
+      }
+    >
+      {children}
+    </Step>
   );
 }
 
-export function Problem({ error, retry, title = "That didn’t work" }) {
+export function Problem({ error, retry, title = "that [didn’t work]" }) {
   return (
-    <Screen title={title} line={error?.message && error.status ? error.message : "Check your internet connection, then try again."}>
+    <Screen
+      act="untied"
+      title={title}
+      how="rise"
+      line={error?.message && error.status ? error.message : "check your internet connection, then try again."}
+      foot={<Go onClick={retry}>try again</Go>}
+    >
       {import.meta.env.DEV && error && (
         <p className="app-signin__fine" data-dev-detail>
           {`development: ${error.code ?? error.status ?? "error"}: ${error.message ?? ""}`}
         </p>
       )}
-      <div className="app-signin__form">
-        <button type="button" className="app-signin__go" onClick={retry}>
-          Try again
-        </button>
-      </div>
     </Screen>
   );
 }
 
-const Waiting = ({ line }) => (
-  <Screen title="One moment" busy>
+/** Something is loading. A short one is never shown: the step before it holds (journey.js). */
+const Waiting = ({ line, title = "one moment", act = "keys", how = "rise", at, least }) => (
+  <Screen title={title} act={act} detail={{ hour: new Date().getHours() }} how={how} at={at} wait={least ?? true}>
     <p className="app-signin__line" role="status">
       {line}
+    </p>
+  </Screen>
+);
+
+/** Both in the space: your person hops onto the bench while the phones finish setting it up. */
+const BothHere = () => <Waiting act="here" at={6} title="you’re both [here]!" how="sticker" line="setting up your space…" least={2600} />;
+
+/** ...and their phone isn't open just now. */
+const AlmostThere = () => (
+  <Screen className="jy--wait" act="setting" detail={{ hour: new Date().getHours() }} at={6} title="almost [there]" how="ink" line="your partner’s phone finishes setting up the space the next time ilov3u is open on it.">
+    <p className="app-signin__fine" role="status">
+      this screen moves on by itself.
     </p>
   </Screen>
 );
@@ -87,6 +114,7 @@ export default function AccountGate({ session, children }) {
   const [core, setCore] = useState(null);
   const [card, setCard] = useState(() => readCard());
   const [attempt, setAttempt] = useState(0);
+  const [paired, setPaired] = useState(false); // just now, on this phone
   const ageOk = Boolean(account.data?.ageConfirmed);
   const hasKeys = account.data?.hasKeys;
 
@@ -127,14 +155,14 @@ export default function AccountGate({ session, children }) {
     defaultCore().setLockedNotifications(locked).catch(() => {});
   }, [core?.state, locked]);
 
-  if (account.isPending) return <Waiting line="Opening…" />;
+  if (account.isPending) return <Waiting line="opening…" />;
   if (account.isError) return <Problem error={account.error} retry={() => account.refetch()} />;
-  if (native && kept.isPending) return <Waiting line="Opening…" />;
+  if (native && kept.isPending) return <Waiting line="opening…" />;
   // The start's own refusal asks the same, if the store's owner wasn't known before it.
   if (kept.data === true || core?.state === "someone_else")
     return (
       <>
-        <Waiting line="Opening…" />
+        <Waiting act="minding" line="opening…" least={1100} />
         <SomeoneElsesPhone
           onErased={() => {
             queryClient.setQueryData(keptKeyFor(me.id), false);
@@ -146,7 +174,7 @@ export default function AccountGate({ session, children }) {
       </>
     );
   if (!ageOk) return step(<AgeStep onDone={refreshAccount} />);
-  if (!core) return <Waiting line="Getting your keys ready…" />;
+  if (!core) return <Waiting title="getting your [keys] ready" line="they’re made here, on your phone." />;
   if (core.state === "error")
     return (
       <Problem
@@ -162,10 +190,11 @@ export default function AccountGate({ session, children }) {
       <RestoreStep
         userId={me.id}
         signIn={account.data?.signIn}
-        onDone={(status) => {
+        onDone={async (status) => {
+          // Starting over deleted the old vault: the next step makes a new recovery code. Asked
+          // first, so the step after that isn't shown for a moment before it.
+          await refreshAccount();
           setCore({ state: "ready", status, created: false });
-          // Starting over deleted the old vault: the next step makes a new recovery code.
-          refreshAccount();
         }}
       />
     );
@@ -184,7 +213,9 @@ export default function AccountGate({ session, children }) {
           <PairHome
             card={card}
             onPaired={async () => {
-              queryClient.setQueryData(sessionKey, sessionOnly(await api("/session")));
+              const now = sessionOnly(await api("/session"));
+              setPaired(true);
+              queryClient.setQueryData(sessionKey, now);
               queryClient.invalidateQueries({ queryKey: spaceLifeKey });
             }}
           />
@@ -195,7 +226,7 @@ export default function AccountGate({ session, children }) {
       </>
     );
   return (
-    <SpaceReady native={native} spaceId={session.space.id}>
+    <SpaceReady native={native} spaceId={session.space.id} paired={paired}>
       {children}
     </SpaceReady>
   );
@@ -206,7 +237,7 @@ export default function AccountGate({ session, children }) {
  * joiner's reply); the joiner's waits for it and then joins. Then the cards go across, and the safety
  * code is offered once. An already-founded space never waits on the network here (offline opens).
  */
-function SpaceReady({ native, spaceId, children }) {
+function SpaceReady({ native, spaceId, paired, children }) {
   const queryClient = useQueryClient();
   const life = useSpaceLife({ enabled: native });
   const space = life.data?.space ?? null;
@@ -216,6 +247,29 @@ function SpaceReady({ native, spaceId, children }) {
   const [problem, setProblem] = useState(null);
   const [safetySeen, setSafetySeen] = useState(() => localStore.getItem(SAFETY_SEEN) === spaceId);
   const working = useRef(false);
+  const reply = Boolean(life.data?.pairing?.reply);
+  // The app waits for what comes before it, the space made and the safety code, instead of showing
+  // itself for a moment first. Not for long, and never in a space that has had both (offline opens).
+  const [arriving, setArriving] = useState(() => onTheWay() || !safetySeen);
+  const [met, setMet] = useState(paired); // the space is being made now
+  useEffect(() => {
+    if (unfounded) {
+      setMet(true);
+      setArriving(true);
+      return undefined;
+    }
+    if (!arriving) return undefined;
+    const enough = setTimeout(() => setArriving(false), 8000);
+    return () => clearTimeout(enough);
+  }, [arriving, unfounded]);
+  // Their phone usually makes the space within a few seconds of the join: only a longer wait is
+  // told as one ("almost there"). Opening the app again into that wait, it's told at once.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!unfounded || reply) return undefined;
+    const late = setTimeout(() => setSlow(true), paired ? 7000 : 0);
+    return () => clearTimeout(late);
+  }, [unfounded, reply, paired]);
 
   // The inviter founds the group once the reply is there; the joiner polls until it's founded.
   useEffect(() => {
@@ -285,15 +339,9 @@ function SpaceReady({ native, spaceId, children }) {
         }}
       />
     );
-  if (unfounded && life.data?.pairing?.reply) return <Waiting line="Setting up your space…" />;
-  if (unfounded)
-    return (
-      <Screen title="Almost there" line="Your partner’s phone finishes setting up the space the next time ilov3u is open on it." busy>
-        <p className="app-signin__fine" role="status">
-          This screen moves on by itself.
-        </p>
-      </Screen>
-    );
+  if (unfounded) return reply || (paired && !slow) ? <BothHere /> : <AlmostThere />;
+  const settling = (space?.id !== spaceId && (life.isPending || life.isFetching)) || (space?.status === "active" && joined === null);
+  if (native && arriving && settling) return slow ? <AlmostThere /> : met ? <BothHere /> : <Waiting line="opening…" />;
   if (native && restoring) return <RestoringStep onJoined={() => setRestoring(false)} />;
   if (native && joined && !safetySeen)
     return (
@@ -305,12 +353,19 @@ function SpaceReady({ native, spaceId, children }) {
         }}
       />
     );
+  return <Arrive>{children}</Arrive>;
+}
+
+/** The app itself. Straight from a step of the journey, that step lifts away over it (journey.js). */
+function Arrive({ children }) {
+  useLayoutEffect(() => arrive(), []);
   return children;
 }
 
 // ---------- the age question (ACCOUNTS.md section 8) ----------
 
 const THIS_YEAR = new Date().getFullYear();
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 export function AgeStep({ onDone }) {
   const [year, setYear] = useState("");
@@ -329,7 +384,7 @@ export function AgeStep({ onDone }) {
       if (!body) return setApple("done");
       try {
         await api("/account/age", { method: "POST", body });
-        onDone();
+        await onDone();
       } catch (problem) {
         if (problem?.code === "under_age") setRefused(problem.message);
         setApple("done");
@@ -340,53 +395,83 @@ export function AgeStep({ onDone }) {
   async function send(birthdayPassed) {
     const birthYear = Number(year);
     if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > THIS_YEAR) {
-      setError("Type the year you were born, like 1996.");
+      setError("type the year you were born, like 1996.");
       return;
     }
-    setBusy(true);
+    setBusy(birthdayPassed === undefined ? "year" : birthdayPassed ? "yes" : "no");
     setError(null);
+    const started = performance.now();
     try {
       await api("/account/age", { method: "POST", body: birthdayPassed === undefined ? { birthYear } : { birthYear, birthdayPassed } });
-      onDone();
+      await beat(started, 620); // the candles go out
+      await onDone();
+      setTimeout(() => setBusy(false), 400); // still here: the account didn't come back, so they can try again
     } catch (problem) {
+      setBusy(false);
       if (problem?.status === 409 && problem.body?.ask === "birthday") setAsk(true);
       else if (problem?.code === "under_age") setRefused(problem.message);
-      else setError(problem?.message || "That didn’t work. Try again?");
-    } finally {
-      setBusy(false);
+      else setError(problem?.message || "that didn’t work. try again?");
     }
   }
 
   if (refused)
     return (
-      <Screen title="Sorry, not yet" line={refused}>
-        <p className="app-signin__fine">ilov3u is for adults because of what partners share in it. You’re welcome back once you’re 18.</p>
+      <Screen key="refused" act="sorry" title="sorry, not yet" how="rise" line={refused}>
+        <p className="app-signin__line">ilov3u is for adults because of what partners share in it. you’re welcome back once you’re 18.</p>
       </Screen>
     );
-  if (apple === "asking") return <Screen title="How old are you?" line="ilov3u is for people 18 and over. One moment…" busy />;
+  if (apple === "asking") return <Screen key="apple" act="age" at={0} title="how old are [you]?" line="ilov3u is for people 18 and over. one moment…" wait />;
+  if (ask)
+    return (
+      <Screen
+        key="birthday"
+        act="age"
+        detail={{ lit: [true, true, true, true], figures: 4 }}
+        at={0}
+        title="has your [birthday] this year already passed?"
+        busy={Boolean(busy)}
+        foot={
+          <div className="app-signin__form" role="group" aria-label="Your birthday">
+            <Go busy={busy === "yes"} said="checking…" onClick={() => send(true)} disabled={Boolean(busy)}>
+              yes, it has
+            </Go>
+            <Soft busy={busy === "no"} said="checking…" onClick={() => send(false)} disabled={Boolean(busy)}>
+              not yet
+            </Soft>
+          </div>
+        }
+      >
+        <Wrong>{error}</Wrong>
+      </Screen>
+    );
   return (
-    <Screen title="How old are you?" line="ilov3u is for people 18 and over. We only keep the date you answered, not your birth year.">
-      {ask ? (
-        <div className="app-signin__form" role="group" aria-label="Your birthday">
-          <p className="app-signin__line">Has your birthday this year already passed?</p>
-          <button type="button" className="app-signin__go" onClick={() => send(true)} disabled={busy}>
-            Yes, it has
-          </button>
-          <button type="button" className="app-signin__passkey" onClick={() => send(false)} disabled={busy}>
-            Not yet
-          </button>
-        </div>
-      ) : (
-        <form
-          className="app-signin__form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            send();
-          }}
-        >
-          <label className="onboard__label" htmlFor="onboard-year">
-            The year you were born
-          </label>
+    <Screen
+      key="year"
+      act="age"
+      at={0}
+      title="how old are [you]?"
+      line="ilov3u is for people 18 and over. we only keep the date you answered, not your birth year."
+      busy={Boolean(busy)}
+      foot={
+        <Go type="submit" form="onboard-age" busy={busy === "year"} said="checking…" disabled={Boolean(busy) || year.length !== 4}>
+          continue
+        </Go>
+      }
+    >
+      <form
+        id="onboard-age"
+        className="jy-field"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (busy || year.length !== 4) return;
+          putKeyboardAway();
+          send();
+        }}
+      >
+        <label className="jy-field__label" htmlFor="onboard-year">
+          the year you were born
+        </label>
+        <div className="jy-year">
           <input
             id="onboard-year"
             className="app-signin__field"
@@ -394,17 +479,27 @@ export function AgeStep({ onDone }) {
             autoComplete="bday-year"
             maxLength={4}
             value={year}
-            onChange={(event) => setYear(event.target.value.replace(/\D/g, ""))}
+            onFocus={() => tellStage("focus")}
+            onChange={(event) => {
+              const next = event.target.value.replace(/\D/g, "");
+              if (next !== year) {
+                haptic("selection");
+                tellStage("type", next);
+              }
+              setYear(next);
+            }}
             aria-invalid={Boolean(error) || undefined}
           />
-          <button type="submit" className="app-signin__go" disabled={busy || year.length !== 4}>
-            {busy ? "Checking…" : "Continue"}
-          </button>
-        </form>
-      )}
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
+          <div className="jy-year__figures" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={i < year.length ? "is-full" : i === year.length ? "is-next" : undefined}>
+                {year[i] && <b key={year[i]}>{year[i]}</b>}
+              </span>
+            ))}
+          </div>
+        </div>
+      </form>
+      <Wrong>{error}</Wrong>
     </Screen>
   );
 }
@@ -415,12 +510,6 @@ function RestoreStep({ userId, signIn, onDone }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [startingOver, setStartingOver] = useState(false);
-  // Starting over asks for a fresh sign-in, as deleting the account does (ACCOUNTS.md section 7).
-  const methods = [
-    ...(signIn?.apple ? [{ key: "apple", label: "Sign in with Apple to start over" }] : []),
-    ...(signIn?.passkeys ? [{ key: "passkey", label: "Use your passkey to start over" }] : []),
-    ...(import.meta.env.DEV ? [{ key: "dev", label: "Start over (development)" }] : []),
-  ];
 
   async function startOver(method) {
     setBusy(method);
@@ -428,10 +517,10 @@ function RestoreStep({ userId, signIn, onDone }) {
     try {
       const status = await startOverKeys(userId, await freshProof(method, "start-over"));
       haptic("success");
-      onDone(status);
+      await onDone(status);
     } catch (problem) {
       if (isCancelled(problem)) return;
-      setError(problem?.code === "wrong_account" ? "That’s a different Apple ID from this account’s." : problem?.message || "That didn’t work. Try again?");
+      setError(proofProblem(problem));
     } finally {
       setBusy(null);
     }
@@ -439,45 +528,51 @@ function RestoreStep({ userId, signIn, onDone }) {
 
   if (startingOver)
     return (
-      <Screen title="Start over?" line="Without your recovery code or another of your devices, this phone makes new keys for your account.">
-        <ul className="onboard__list">
-          <li>Your other phones are signed out.</li>
-          <li>Your safety code changes. You and your partner check it again, together.</li>
-          <li>Then your partner’s phone brings your space back to this one, with your messages, notes and letters.</li>
-          <li>Without your partner, what was in the space can’t be read again.</li>
+      <Screen
+        key="over"
+        act="anew"
+        title="start [over]?"
+        how="rise"
+        line="without your recovery code or another of your devices, this phone makes new keys for your account."
+        busy={Boolean(busy)}
+        onBack={() => setStartingOver(false)}
+        foot={
+          <>
+            <p className="app-signin__line">first, show it’s you: sign in again.</p>
+            {/* Starting over asks for a fresh sign-in, as deleting the account does (ACCOUNTS.md section 7). */}
+            <Proofs signIn={signIn} to="to start over" busy={busy} said="starting over…" onPick={startOver} />
+          </>
+        }
+      >
+        <ul className="jy-facts jy-facts--dots">
+          <li>your other phones are signed out.</li>
+          <li>your safety code changes. you and your partner check it again, together.</li>
+          <li>then your partner’s phone brings your space back to this one, with your messages, notes and letters.</li>
+          <li>
+            <b>without your partner, what was in the space can’t be read again.</b>
+          </li>
         </ul>
-        <div className="app-signin__form">
-          <p className="app-signin__line">First, show it’s you: sign in again.</p>
-          {methods.map((method, index) => (
-            <button key={method.key} type="button" className={index === 0 ? "app-signin__go" : "app-signin__passkey"} onClick={() => startOver(method.key)} disabled={Boolean(busy)}>
-              {busy === method.key ? "Starting over…" : method.label}
-            </button>
-          ))}
-          <button type="button" className="app-signin__link" onClick={() => setStartingOver(false)} disabled={Boolean(busy)}>
-            Back
-          </button>
-        </div>
-        <p className="app-signin__error" role="alert">
-          {error}
-        </p>
+        <Wrong>{error}</Wrong>
       </Screen>
     );
 
   async function restore(typed) {
     setBusy(typed ? "code" : "synced");
     setError(null);
+    const started = performance.now();
     try {
       const status = await restoreKeys(userId, { typed });
+      await beat(started, 1000); // the key is out from under the pot
       haptic("success");
-      onDone(status);
+      await onDone(status);
     } catch (problem) {
       if (problem?.code === "cancelled") return;
       setError(
         problem?.code === "no_recovery_code"
-          ? "This phone hasn’t got your recovery code from iCloud Keychain. Type it in instead."
+          ? "this phone hasn’t got your recovery code from iCloud Keychain. type it in instead."
           : problem?.code === "crypto" || problem?.code === "bad_input"
-            ? "That code doesn’t match. Check it and try again."
-            : problem?.message || "That didn’t work. Try again?",
+            ? "that code doesn’t match. check it and try again."
+            : problem?.message || "that didn’t work. try again?",
       );
     } finally {
       setBusy(null);
@@ -485,25 +580,50 @@ function RestoreStep({ userId, signIn, onDone }) {
   }
 
   return (
-    <Screen title="Welcome back" line="Your account’s keys live on your phones, not on our server. Bring them to this phone with your recovery code.">
-      <div className="app-signin__form">
-        <button type="button" className="app-signin__go" onClick={() => restore(false)} disabled={Boolean(busy)}>
-          {busy === "synced" ? "Looking…" : "Use the code in iCloud Keychain"}
-        </button>
-        {/* The code is typed into the app's own sheet (CorePlugin.restoreTyped), never this page. */}
-        <button type="button" className="app-signin__passkey" onClick={() => restore(true)} disabled={Boolean(busy)}>
-          {busy === "code" ? "Checking…" : "Type your recovery code"}
-        </button>
-      </div>
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
-      <p className="app-signin__fine">Another of your devices can also bring this one in: Settings → Devices on that one.</p>
-      <button type="button" className="app-signin__link" onClick={() => setStartingOver(true)} disabled={Boolean(busy)}>
-        No code and no other device? Start over
-      </button>
+    <Screen
+      key="restore"
+      act="dig"
+      title="welcome [back]"
+      how="sticker"
+      line="your account’s keys live on your phones, not on our server. bring them to this phone with your recovery code."
+      busy={Boolean(busy)}
+      foot={
+        <>
+          <Go busy={busy === "synced"} said="looking…" onClick={() => restore(false)} disabled={Boolean(busy)}>
+            use the code in iCloud Keychain
+          </Go>
+          {/* The code is typed into the app's own sheet (CorePlugin.restoreTyped), never this page. */}
+          <Soft busy={busy === "code"} said="checking…" onClick={() => restore(true)} disabled={Boolean(busy)}>
+            type your recovery code
+          </Soft>
+          <button type="button" className="app-signin__link" onClick={() => setStartingOver(true)} disabled={Boolean(busy)}>
+            no code and no other device? start over
+          </button>
+        </>
+      }
+    >
+      <p className="app-signin__fine">another of your devices can also bring this one in: settings → devices on that one.</p>
+      <Wrong>{error}</Wrong>
     </Screen>
   );
+}
+
+const proofProblem = (problem) => (problem?.code === "wrong_account" ? "that’s a different Apple ID from this account’s." : problem?.message || "that didn’t work. try again?");
+/** Signing in again, to show it's really them: the ways this account has. `to`: what it's for. */
+function Proofs({ signIn, to = "", busy, said, onPick }) {
+  const methods = [
+    ...(signIn?.apple ? [{ key: "apple", label: `Sign in with Apple ${to}`.trim() }] : []),
+    ...(signIn?.passkeys ? [{ key: "passkey", label: `use your passkey ${to}`.trim() }] : []),
+    ...(import.meta.env.DEV ? [{ key: "dev", label: `sign in again ${to} (development)`.replace("  ", " ") }] : []),
+  ];
+  return methods.map(({ key, label }, i) => {
+    const Button = i === 0 ? Go : Soft;
+    return (
+      <Button key={key} busy={busy === key} said={said} onClick={() => onPick(key)} disabled={Boolean(busy)}>
+        {label}
+      </Button>
+    );
+  });
 }
 
 /**
@@ -513,11 +633,6 @@ function RestoreStep({ userId, signIn, onDone }) {
 function StartOverAgain({ signIn, onDone }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
-  const methods = [
-    ...(signIn?.apple ? [{ key: "apple", label: "Sign in with Apple" }] : []),
-    ...(signIn?.passkeys ? [{ key: "passkey", label: "Use your passkey" }] : []),
-    ...(import.meta.env.DEV ? [{ key: "dev", label: "Sign in again (development)" }] : []),
-  ];
   async function again(method) {
     setBusy(method);
     setError(null);
@@ -527,23 +642,21 @@ function StartOverAgain({ signIn, onDone }) {
       onDone();
     } catch (problem) {
       if (isCancelled(problem)) return;
-      setError(problem?.code === "wrong_account" ? "That’s a different Apple ID from this account’s." : problem?.message || "That didn’t work. Try again?");
+      setError(proofProblem(problem));
     } finally {
       setBusy(null);
     }
   }
   return (
-    <Screen title="Sign in once more" line="Starting over took a while to reach ilov3u, so it needs a fresh sign-in to finish. Nothing has changed yet.">
-      <div className="app-signin__form">
-        {methods.map((m, i) => (
-          <button key={m.key} type="button" className={i === 0 ? "app-signin__go" : "app-signin__passkey"} disabled={Boolean(busy)} onClick={() => again(m.key)}>
-            {busy === m.key ? "One moment…" : m.label}
-          </button>
-        ))}
-      </div>
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
+    <Screen
+      act="anew"
+      title="sign in [once more]"
+      how="rise"
+      line="starting over took a while to reach ilov3u, so it needs a fresh sign-in to finish. nothing has changed yet."
+      busy={Boolean(busy)}
+      foot={<Proofs signIn={signIn} busy={busy} said="one moment…" onPick={again} />}
+    >
+      <Wrong>{error}</Wrong>
     </Screen>
   );
 }
@@ -573,58 +686,74 @@ function RestoringStep({ onJoined }) {
     };
   }, []);
   return (
-    <>
-      <SafetyCode />
-      <p className="app-signin__fine onboard__restoring" role="status">
-        You started over, so your safety code is new. Check it with your partner, then their phone brings your space back here: your messages, notes and letters come with it. This screen moves on by itself.
-      </p>
-    </>
+    <SafetyCode
+      title="your [new] safety code"
+      line="you started over, so your safety code is new. check it with your partner, then their phone brings your space back here: your messages, notes and letters come with it."
+      note="this screen moves on by itself."
+    />
   );
 }
 
 // ---------- the recovery code (ENCRYPTION.md section 4) ----------
 
-export function RecoveryStep({ onDone, again = false }) {
+/** `onBack`: from settings (`again`), a way back without making a new code. The first run has none. */
+export function RecoveryStep({ onDone, again = false, onBack }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
   async function setUp(keepMyself) {
     setBusy(keepMyself ? "myself" : "icloud");
     setError(null);
+    const started = performance.now();
     try {
       await defaultCore().setUpRecovery({ keepMyself });
+      await beat(started, 1080); // the key is under the pot
       haptic("success");
-      onDone();
+      await onDone();
+      setTimeout(() => setBusy(null), 400);
     } catch (problem) {
-      setError(problem?.message || "That didn’t work. Try again?");
-    } finally {
+      setError(problem?.message || "that didn’t work. try again?");
       setBusy(null);
     }
   }
 
   return (
     <Screen
-      title={again ? "A new recovery code" : "Your recovery code"}
-      line={
-        again
-          ? "A new code replaces the old one, which stops working."
-          : "ilov3u locks your keys with a recovery code. If you ever lose every phone you use it on, the code brings your space’s history back. We can’t see it, and we can’t reset it."
+      act="spare"
+      at={again ? undefined : 1}
+      onBack={again && !busy ? onBack : undefined}
+      title={again ? "a new [recovery code]" : "a [spare key], just in case"}
+      how="sticker"
+      line={again ? "a new code replaces the old one, which stops working." : "it’s called your recovery code. ilov3u locks your keys with it."}
+      busy={Boolean(busy)}
+      foot={
+        <>
+          <Choice main label="keep it in iCloud Keychain" busy={busy === "icloud"} said="saving…" onClick={() => setUp(false)} disabled={Boolean(busy)}>
+            end-to-end encrypted. a new iPhone signed in to your Apple ID gets it by itself.
+          </Choice>
+          <Choice label="keep my recovery code myself" busy={busy === "myself"} said="making it…" onClick={() => setUp(true)} disabled={Boolean(busy)}>
+            it’s shown once, to write down.
+          </Choice>
+        </>
       }
     >
-      <div className="app-signin__form">
-        <button type="button" className="app-signin__go" onClick={() => setUp(false)} disabled={Boolean(busy)}>
-          {busy === "icloud" ? "Saving…" : "Keep it in iCloud Keychain"}
-        </button>
-        <button type="button" className="app-signin__passkey" onClick={() => setUp(true)} disabled={Boolean(busy)}>
-          {busy === "myself" ? "Making it…" : "Keep my recovery code myself"}
-        </button>
-      </div>
-      <p className="app-signin__fine">
-        iCloud Keychain is end-to-end encrypted, and a new iPhone signed in to your Apple ID gets the code by itself. Keeping it yourself shows it once to write down.
-      </p>
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
+      <ul className="jy-facts">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 20.500c-5.800-4.200-8.500-7.400-8.500-11A4.500 4.500 0 0 1 12 7.200a4.500 4.500 0 0 1 8.500 2.300c0 1-.2 2-.7 3M15.500 17.500l2.500 2.500 4-4.500" />
+          </svg>
+          <span>if you ever lose every phone you use it on, the code brings your space’s history back.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3.500 12S6.500 6.500 12 6.500 20.500 12 20.500 12 17.500 17.500 12 17.500 3.500 12 3.500 12ZM12 9.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400ZM4.500 4.500l15 15" />
+          </svg>
+          <span>
+            we can’t see it, and <b>we can’t reset it.</b>
+          </span>
+        </li>
+      </ul>
+      <Wrong>{error}</Wrong>
     </Screen>
   );
 }
@@ -634,101 +763,221 @@ export function RecoveryStep({ onDone, again = false }) {
 /**
  * `suggested`: the given name Apple shared at sign-in (phase 6b), prefilled; `canSkip`: the step
  * can be left without a name ("your partner" to them until one is set in Me).
+ *
+ * Three small moments instead of one form: the name (and how they sign, if it's not their name), a
+ * picture, a birthday. Only the name is needed; the other two are one tap past. The card is saved as
+ * soon as there's a name, so closing the app halfway loses nothing.
  */
-export function NameStep({ onDone, initial = null, title = "What should your partner call you?", suggested = null, canSkip = false }) {
+export function NameStep({ onDone, initial = null, title = "what should your person [call you]?", suggested = null, canSkip = false }) {
+  const [moment, setMoment] = useState("name");
   const [name, setName] = useState(initial?.name ?? suggested ?? "");
   // lists/71: the name is a design field: plain letters only (fancy ones come from fonts).
   const [fancy, setFancy] = useState(false);
   const [picture, setPicture] = useState(initial?.picture ?? null);
   // How they sign letters and notes (left empty: their name). Sealed in the profile item too.
   const [signature, setSignature] = useState(initial?.signature ?? "");
+  const [signing, setSigning] = useState(Boolean(initial?.signature));
   // Their birthday, month and day (optional, phase 5d): sealed in the profile item; the phones greet it.
   const [birthMonth, setBirthMonth] = useState(initial?.birthday ? Number(initial.birthday.slice(0, 2)) : "");
   const [birthDay, setBirthDay] = useState(initial?.birthday ? Number(initial.birthday.slice(3, 5)) : "");
   const [error, setError] = useState(null);
   const file = useRef(null);
+  const signatureField = useRef(null);
+
+  /** The card as it is now; null (with why) when it can't be kept. */
+  function keep(more = {}) {
+    try {
+      return saveCard({ name, picture, signature, birthday: birthMonth && birthDay ? birthdayOf(birthMonth, birthDay) : null, ...more });
+    } catch (problem) {
+      setError(problem.message);
+      return null;
+    }
+  }
+  function next(to) {
+    setError(null);
+    haptic("light");
+    setMoment(to);
+  }
+  function finish(more) {
+    const card = keep(more);
+    if (card) onDone(card);
+  }
 
   async function pick(event) {
     const chosen = event.target.files?.[0];
     event.target.value = "";
     if (!chosen) return;
+    setError(null);
     try {
       const small = await smallPicture(chosen);
-      if (small) setPicture(small);
-      else setError("That picture is too big. Try another?");
+      if (small) {
+        setPicture(small);
+        haptic("success");
+        tellStage("picked", small);
+      } else setError("that picture is too big. try another?");
     } catch {
-      setError("That picture couldn’t be opened. Try another?");
+      setError("that picture couldn’t be opened. try another?");
     }
   }
 
+  if (moment === "picture")
+    return (
+      <Screen
+        key="picture"
+        act="picture"
+        at={3}
+        title="and a [picture] of you?"
+        how="ink"
+        line="it goes next to your name, for your person only."
+        onBack={() => setMoment("name")}
+        onSkip={picture ? undefined : () => next("birthday")}
+        foot={
+          <>
+            {picture ? <Go onClick={() => keep() && next("birthday")}>continue</Go> : <Go onClick={() => file.current?.click()}>choose a picture</Go>}
+            {picture && (
+              <button type="button" className="app-signin__link" onClick={() => file.current?.click()}>
+                choose another
+              </button>
+            )}
+          </>
+        }
+      >
+        <input ref={file} type="file" accept="image/*" hidden onChange={pick} />
+        <Wrong>{error}</Wrong>
+      </Screen>
+    );
+
+  if (moment === "birthday") {
+    const turn = (month, day) => {
+      haptic("selection");
+      tellStage("day", { month: month ? MONTHS[month - 1] : "", day });
+    };
+    return (
+      <Screen
+        key="birthday"
+        act="birthday"
+        detail={{ words: { month: birthMonth ? MONTHS[birthMonth - 1] : "your day", day: birthDay ? String(birthDay) : "" } }}
+        at={4}
+        title="and when’s your [birthday]?"
+        how="pop"
+        line="just the month and the day. it’s sealed like your name, and ilov3u remembers it for you both."
+        onBack={() => setMoment("picture")}
+        onSkip={() => finish({ birthday: null })}
+        foot={
+          <Go onClick={() => finish()} disabled={!birthMonth || !birthDay}>
+            continue
+          </Go>
+        }
+      >
+        <div className="jy-field">
+          <span className="jy-field__label" id="onboard-birthday">
+            your birthday <span className="onboard__optional">(optional)</span>
+          </span>
+          <BirthdayFields
+            labelledBy="onboard-birthday"
+            month={birthMonth}
+            day={birthDay}
+            onMonth={(month) => {
+              setBirthMonth(month);
+              turn(month, birthDay);
+            }}
+            onDay={(day) => {
+              setBirthDay(day);
+              turn(birthMonth, day);
+            }}
+            className="app-signin__field"
+          />
+        </div>
+        <Wrong>{error}</Wrong>
+      </Screen>
+    );
+  }
+
+  const signs = signature.trim() || name.trim();
   return (
-    <Screen title={title} line="Your name and picture go to your partner only, sealed like everything else in the space.">
+    <Screen
+      key="name"
+      act="name"
+      detail={{ length: name.length, words: { name, picture } }}
+      at={2}
+      title={title}
+      how="type"
+      line="your name and picture go to your person only, sealed like everything else in the space."
+      onSkip={canSkip ? () => finish({ name: "", skipName: true }) : undefined}
+      skip={<span aria-label="Skip for now">skip</span>}
+      foot={
+        <Go type="submit" form="onboard-card" disabled={!name.trim()}>
+          continue
+        </Go>
+      }
+    >
       <form
+        id="onboard-card"
         className="app-signin__form"
         onSubmit={(event) => {
           event.preventDefault();
-          try {
-            onDone(saveCard({ name, picture, signature, birthday: birthMonth && birthDay ? birthdayOf(birthMonth, birthDay) : null }));
-          } catch (problem) {
-            setError(problem.message);
-          }
+          if (!name.trim()) return;
+          putKeyboardAway();
+          if (keep()) next("picture");
         }}
       >
-        <button type="button" className="onboard__picture" onClick={() => file.current?.click()} aria-label={picture ? "Change your picture" : "Add a picture"}>
-          {picture ? <img src={picture} alt="" /> : <span aria-hidden="true">+</span>}
-        </button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={pick} />
-        <label className="onboard__label" htmlFor="onboard-name">
-          Your name
-        </label>
-        <input
-          id="onboard-name"
-          className="app-signin__field"
-          maxLength={40}
-          autoComplete="nickname"
-          value={name}
-          aria-describedby={fancy ? "onboard-name-hint" : undefined}
-          onChange={(event) => {
-            const raw = event.target.value;
-            if (hadFancyLetters(raw)) setFancy(true);
-            setName(hadFancyLetters(raw) ? plainLetters(raw) : raw);
-          }}
-        />
-        {fancy && (
-          <span className="onboard__optional" id="onboard-name-hint" role="status">
-            {FANCY_HINT}
-          </span>
-        )}
-        <label className="onboard__label" htmlFor="onboard-signature">
-          How you sign letters <span className="onboard__optional">(optional)</span>
-        </label>
-        <input id="onboard-signature" className="app-signin__field" maxLength={40} autoComplete="off" placeholder={name.trim() || "your name"} value={signature} onChange={(event) => setSignature(event.target.value)} />
-        <span className="onboard__label" id="onboard-birthday">
-          Your birthday <span className="onboard__optional">(optional)</span>
-        </span>
-        <BirthdayFields labelledBy="onboard-birthday" month={birthMonth} day={birthDay} onMonth={setBirthMonth} onDay={setBirthDay} className="app-signin__field" />
-        <button type="submit" className="app-signin__go" disabled={!name.trim()}>
-          Continue
-        </button>
-        {canSkip && (
-          <button
-            type="button"
-            className="app-signin__passkey"
-            onClick={() => {
-              try {
-                onDone(saveCard({ name: "", picture, signature, birthday: birthMonth && birthDay ? birthdayOf(birthMonth, birthDay) : null, skipName: true }));
-              } catch (problem) {
-                setError(problem.message);
-              }
+        <div className="jy-field">
+          <label className="jy-field__label" htmlFor="onboard-name">
+            your name
+          </label>
+          <input
+            id="onboard-name"
+            className="app-signin__field"
+            maxLength={40}
+            autoComplete="nickname"
+            autoCorrect="off"
+            enterKeyHint="next"
+            value={name}
+            aria-describedby={fancy ? "onboard-name-hint" : undefined}
+            onFocus={() => tellStage("focus")}
+            onChange={(event) => {
+              const raw = event.target.value;
+              if (hadFancyLetters(raw)) setFancy(true);
+              const clean = hadFancyLetters(raw) ? plainLetters(raw) : raw;
+              tellStage("type", clean);
+              setName(clean);
             }}
-          >
-            Skip for now
-          </button>
+          />
+          {fancy && (
+            <span className="jy-field__hint" id="onboard-name-hint" role="status">
+              {FANCY_HINT}
+            </span>
+          )}
+        </div>
+        {signing ? (
+          <div className="jy-field">
+            <label className="jy-field__label" htmlFor="onboard-signature">
+              how you sign letters <span className="onboard__optional">(optional)</span>
+            </label>
+            <input ref={signatureField} id="onboard-signature" className="app-signin__field" maxLength={40} autoComplete="off" placeholder={name.trim() || "your name"} value={signature} onChange={(event) => setSignature(event.target.value)} />
+          </div>
+        ) : (
+          // Its place is kept before there's a name, so nothing moves while they type.
+          <div className={signs ? "jy-sign" : "jy-sign is-empty"}>
+            <span>
+              your letters end “love, <b>{signs}</b>”
+            </span>
+            <button
+              type="button"
+              className="jy-text"
+              disabled={!signs}
+              aria-label="change how you sign letters"
+              onClick={() => {
+                setSigning(true);
+                setTimeout(() => signatureField.current?.focus(), 0);
+              }}
+            >
+              change
+            </button>
+          </div>
         )}
       </form>
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
+      <Wrong>{error}</Wrong>
     </Screen>
   );
 }

@@ -19,8 +19,9 @@ html.in-app body::before {
 }
 
 /* #359 (lists/113 fix 1): the sign-in (and a paused phone's words) is pink right to the top edge, and
-   a tall one scrolls under the clock: no paper strip over it. */
-html.in-app body:has(.app-signin:not(.app-signin--blank))::before {
+   a tall one scrolls under the clock: no paper strip over it. lists/126: the same for the stand-in a slow
+   start shows (the page loader on the sign-in's ground), light and dark: its own ground to the top. */
+html.in-app body:has(.app-signin)::before {
   display: none;
 }
 

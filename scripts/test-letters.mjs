@@ -32,6 +32,7 @@ import {
 import { FREE_LIMITS, LIMITS_ON, countLimits, gateLetter } from "../shared/limits.js";
 import { mailOf } from "../src/world/mail/mailItems.js";
 import { readFile } from "node:fs/promises";
+import { resetPhoneUnits, setPhoneUnits } from "../shared/phoneUnits.js";
 
 const TZ = "Europe/London";
 const letter = (over = {}) => ({ id: "l1", kind: "note", from: "partner", locked: false, openedAt: null, createdAt: "2026-12-01T10:00:00.000Z", title: "hi", body: "words", whenKey: null, openWhen: null, ...over });
@@ -133,13 +134,18 @@ test("the sealing ritual: paper, seal, words, add-ins, then fold, press, fly; no
   assert.deepEqual([s.step, s.id, s.draft.paper, s.draft.seal], ["sent", "x", "airmail", "star"]);
 });
 
-test("opened receipts: “opened sat 9:02 ♡”, today, or the date after a week", () => {
+test("opened receipts: “opened sat 9:02 ♡”, today, or the date after a week, on the phone's clock (lists/125)", () => {
   const now = new Date("2026-12-12T12:00:00Z"); // a saturday
+  setPhoneUnits({ miles: false, hour24: true });
   assert.equal(openedLine(null, { now, tz: TZ }), null);
-  assert.equal(openedLine("2026-12-12T09:02:00Z", { now, tz: TZ }), "opened today 9:02 ♡");
+  assert.equal(openedLine("2026-12-12T09:02:00Z", { now, tz: TZ }), "opened today 09:02 ♡");
   assert.equal(openedLine("2026-12-05T21:30:00Z", { now: new Date("2026-12-07T12:00:00Z"), tz: TZ }), "opened sat 21:30 ♡");
-  assert.equal(openedLine("2026-11-02T08:00:00Z", { now, tz: TZ }), "opened 2 nov 8:00 ♡");
+  assert.equal(openedLine("2026-11-02T08:00:00Z", { now, tz: TZ }), "opened 2 nov 08:00 ♡");
   assert.equal(openedLine("not a date", { now, tz: TZ }), null);
+  setPhoneUnits({ miles: true, hour24: false });
+  assert.equal(openedLine("2026-12-12T09:02:00Z", { now, tz: TZ }), "opened today 9:02 am ♡");
+  assert.equal(openedLine("2026-12-05T21:30:00Z", { now: new Date("2026-12-07T12:00:00Z"), tz: TZ }), "opened sat 9:30 pm ♡");
+  resetPhoneUnits();
 });
 
 test("opened receipts from the core's items: the writer sees when the partner opened it", () => {
@@ -210,9 +216,13 @@ test("tickets: a countdown in human units, the stub's day and time, editable unt
   assert.equal(countdown("2026-12-13T10:00:00Z", now), "tomorrow");
   assert.equal(countdown("2026-12-16T09:00:00Z", now), "in 4 days");
   assert.equal(countdown("2026-12-12T08:00:00Z", now), "sent");
-  assert.deepEqual(ticketStub("2026-12-13T08:00:00Z", { now, tz: TZ }), { day: "tomorrow", time: "8:00" });
+  setPhoneUnits({ miles: false, hour24: true });
+  assert.deepEqual(ticketStub("2026-12-13T08:00:00Z", { now, tz: TZ }), { day: "tomorrow", time: "08:00" });
   assert.deepEqual(ticketStub("2026-12-12T22:00:00Z", { now, tz: TZ }), { day: "today", time: "22:00" });
-  assert.deepEqual(ticketStub("2026-12-14T08:00:00Z", { now, tz: TZ }), { day: "mon", time: "8:00" });
+  assert.deepEqual(ticketStub("2026-12-14T08:00:00Z", { now, tz: TZ }), { day: "mon", time: "08:00" });
+  setPhoneUnits({ miles: true, hour24: false });
+  assert.deepEqual(ticketStub("2026-12-12T22:00:00Z", { now, tz: TZ }), { day: "today", time: "10:00 pm" });
+  resetPhoneUnits();
   assert.equal(editable({ at: "2026-12-12T09:05:00Z" }, now.getTime()), true);
   assert.equal(editable({ at: "2026-12-12T09:00:30Z" }, now.getTime()), false);
 });

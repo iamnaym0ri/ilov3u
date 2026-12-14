@@ -1,4 +1,5 @@
 import Foundation
+import Ilov3uKit
 import WidgetKit
 
 // What the little-note widget shows, worked out from two places:
@@ -199,16 +200,10 @@ enum NotesWidgetDates {
         return format.string(from: date)
     }
 
-    /// "9:41 pm"
+    /// "9:41 pm", or "21:41" on a phone with a 24-hour clock (Ilov3uKit's PhoneUnits, lists/125).
     static func clock(_ date: Date?, calendar: Calendar = .current) -> String? {
         guard let date else { return nil }
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.timeZone = calendar.timeZone
-        format.dateFormat = "h:mm a"
-        format.amSymbol = "am"
-        format.pmSymbol = "pm"
-        return format.string(from: date)
+        return PhoneUnits.clock(date, timeZone: calendar.timeZone)
     }
 
     /// The moments in [from, until] where any of these phrases changes, so the timeline can hold

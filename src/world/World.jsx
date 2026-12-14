@@ -1,11 +1,11 @@
 import { Suspense, lazy } from "react";
 import { Route, Routes, useNavigate } from "react-router";
-import { dropInviteLink } from "../lib/pairLink.js";
 import { useSession } from "../lib/session.js";
 import PageLoader from "../shared/PageLoader.jsx";
 import UnlockSheet from "../shared/UnlockSheet.jsx";
 import WorldShell from "./WorldShell.jsx";
-import AccountGate, { Screen } from "./onboarding/AccountGate.jsx";
+import AccountGate from "./onboarding/AccountGate.jsx";
+import AlreadyPaired from "./onboarding/AlreadyPaired.jsx";
 // The shrine is home (phase 5b): src/shrine/ProfilePage.jsx.
 import ShrineHome from "../shrine/ProfilePage.jsx";
 import { isAppShell } from "../lib/native.js";
@@ -73,26 +73,5 @@ export default function World() {
       </Route>
       </Routes>
     </AccountGate>
-  );
-}
-
-/** An invite link opened by someone already in a space: it's dropped, and they're told why. */
-function AlreadyPaired() {
-  const navigate = useNavigate();
-  return (
-    <Screen title="You’re already in a space" line="An invite only works for someone between spaces. To join another, leave this one first in Settings → Space.">
-      <div className="app-signin__form">
-        <button
-          type="button"
-          className="app-signin__go"
-          onClick={() => {
-            dropInviteLink();
-            navigate("/world", { replace: true });
-          }}
-        >
-          OK
-        </button>
-      </div>
-    </Screen>
   );
 }

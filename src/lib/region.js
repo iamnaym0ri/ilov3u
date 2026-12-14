@@ -9,6 +9,7 @@
 // Off the app (the website) there's no storefront and no distance.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { REGION_OFF, distanceBody, newestDistance } from "../../shared/distance.js";
+import { setPhoneUnits } from "../../shared/phoneUnits.js";
 
 let plugin = null;
 const native = () => (Capacitor.isNativePlatform() ? (plugin ??= registerPlugin("AppRegion")) : null);
@@ -23,6 +24,27 @@ export async function regionState() {
   } catch {
     return { storefront: null, distanceAllowed: true };
   }
+}
+
+/**
+ * The phone's own units and clock, `{ miles, hour24 }` (lists/125: Settings → General → Language &
+ * Region), or null off the app and on an app build that can't say (then the browser's language).
+ */
+export async function nativePhoneUnits() {
+  const p = native();
+  if (!p) return null;
+  try {
+    const units = await p.units();
+    return typeof units?.miles === "boolean" && typeof units?.hour24 === "boolean" ? { miles: units.miles, hour24: units.hour24 } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the phone again and keeps its answer (shared/phoneUnits.js). True when something changed. */
+export async function refreshPhoneUnits() {
+  const units = await nativePhoneUnits();
+  return units ? setPhoneUnits(units) : false;
 }
 
 /** Calls `listener(state)` when the storefront changes; returns the way to stop. */

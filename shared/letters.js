@@ -11,6 +11,8 @@
 //     of the letter's own; the voice with its seconds), a song ({ url, title, artist, cover }).
 // A little note: { kind: "note" | "update" | "surprise", title, text, colour? } (colour: a paper).
 
+import { clockText } from "./phoneUnits.js";
+
 // ---------- papers, seals, flowers, fonts ----------
 
 /** Letter papers. The first two are free (shared/limits.js: papers 2); plus: every paper. */
@@ -254,7 +256,8 @@ export function ritual(state, event) {
 // ---------- read receipts ----------
 
 const dayShort = (date, tz) => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: tz }).format(date).toLowerCase();
-const time = (date, tz) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(date);
+// The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js).
+const time = (date, tz) => clockText(date, { timeZone: tz });
 
 /**
  * The writer's receipt on a letter: "opened sat 9:02 ♡" (the day's short name within a week, else

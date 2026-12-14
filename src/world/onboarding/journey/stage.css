@@ -1,0 +1,371 @@
+/* The first-run stage (stage.js, things.js): the logo's two characters and their things, above the
+   words of every step. Colours are the palette's own tokens; a thing's line is its material's edge. */
+.jy-stage {
+  --jy-ground: #fbeaf5;
+  --jy-ink: var(--primary-ink, #943569);
+  --jy-plum: #481531;
+  --jy-white: #ffffff;
+  --jy-edge: #d9b9c9;
+  --jy-shine: 0.8;
+  --jy-ruby: var(--mat-ruby, #be2e4d);
+  --jy-ruby-line: var(--mat-ruby-line, #8f1c36);
+  --jy-gold: var(--mat-gold, #f7ca75);
+  --jy-gold-line: #cf8a35;
+  --jy-cream: var(--mat-cream, #fdf3e1);
+  --jy-cream-deep: #f0dfc2;
+  --jy-cream-line: #cfae84;
+  --jy-paper: var(--mat-paper, #fffcf8);
+  --jy-paper-edge: #d9c9c4;
+  --jy-paper-line: var(--mat-paper-line, #805d6d);
+  --jy-kraft: var(--mat-kraft, #f6e4d3);
+  --jy-kraft-line: #bd9474;
+  --jy-satin: var(--mat-satin, #f5c2d4);
+  --jy-satin-line: #cf86a2;
+  --jy-leaf: #a5d9b4;
+  --jy-leaf-line: #559a73;
+  --jy-globe: #ffeff4;
+  --jy-globe-land: #f9d0de;
+  --jy-globe-line: #dfa9c0;
+  --jy-plane-line: var(--brand-outline, #b08ade);
+  --jy-plane-fold: #fbeaf5;
+  --jy-dash: #cf8fb0;
+  --jy-smoke: #b99aaa;
+  --jy-zed: var(--brand-outline, #b08ade);
+  --jy-hand: ui-rounded, "SF Pro Rounded", var(--font-ui, "Nunito"), system-ui, sans-serif;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:root[data-scheme="dark"] .jy-stage {
+  --jy-ground: #2b1622;
+  --jy-plum: #f3cfe0;
+  --jy-white: #4b3140;
+  --jy-edge: #8d6a7c;
+  --jy-shine: 0.2;
+  --jy-gold-line: #f3c47d;
+  --jy-cream-deep: #3c2829;
+  --jy-cream-line: #a57f7b;
+  --jy-paper-edge: #927e84;
+  --jy-kraft-line: #9b7766;
+  --jy-satin-line: #c08099;
+  --jy-leaf: #4b8a68;
+  --jy-leaf-line: #8fd0ab;
+  --jy-globe: #452636;
+  --jy-globe-land: #65394c;
+  --jy-globe-line: #95637a;
+  --jy-plane-line: #c6a7eb;
+  --jy-plane-fold: #3a2531;
+  --jy-dash: #93617c;
+  --jy-smoke: #a58796;
+}
+.jy-stage i,
+.jy-stage b,
+.jy-stage span,
+.jy-stage small {
+  font-style: normal;
+  margin: 0;
+}
+/* Everything hangs from one point, the middle of the floor: the lens puts it in the slot, the set sizes it. */
+.jy-lens,
+.jy-set,
+.jy-layer,
+.jy-spot,
+.jy-walk,
+.jy-thing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.jy-lens,
+.jy-set {
+  transform-origin: 0 0;
+}
+.jy-walk,
+.jy-thing,
+.jy-lens,
+.jy-plant,
+.jy-piece,
+.jy-act,
+.jy-breath,
+.jy-stage .duo__one,
+.jy-stage .duo__face,
+.jy-stage .duo__feature {
+  will-change: transform, opacity;
+}
+.jy-body,
+.jy-act {
+  position: absolute;
+  display: block;
+}
+.jy-breath {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.jy-piece,
+.jy-plant {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.jy-act > svg,
+.jy-piece > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jy-plant .jy-piece {
+  opacity: 0;
+}
+
+/* The name tag. */
+.jy-tag {
+  position: absolute;
+  inset: 4px 0 0;
+  display: grid;
+  grid-template-rows: 26px 1fr;
+  border-radius: 14px;
+  background: var(--jy-white);
+  box-shadow: 0 0 0 1.8px var(--jy-ruby-line);
+  overflow: hidden;
+  font-family: var(--jy-hand);
+  text-align: center;
+}
+.jy-tag__hello {
+  display: grid;
+  place-items: center;
+  background: var(--jy-ruby);
+  color: #fffbf9;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.jy-tag__name {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  padding: 0 8px;
+  color: var(--text, #481531);
+  font-size: var(--fit, 24px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* The picture. */
+.jy-photo {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: var(--jy-paper);
+  box-shadow: 0 0 0 1.6px var(--jy-paper-edge);
+  font-family: var(--jy-hand);
+}
+.jy-photo__window {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 86px;
+  height: 86px;
+  border-radius: 4px;
+  background: var(--jy-globe);
+  box-shadow: inset 0 0 0 1.2px var(--jy-globe-line);
+  overflow: hidden;
+}
+.jy-photo__empty {
+  position: absolute;
+  inset: 22px;
+}
+/* (No picture: the first letter of their name.) */
+.jy-photo__initial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--jy-ink);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+}
+.jy-photo__window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jy-photo__window img[hidden] {
+  display: none;
+}
+.jy-photo__fresh {
+  position: absolute;
+  inset: 0;
+  background: #fff6ec;
+  opacity: 0;
+}
+.jy-photo__name {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text, #481531);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* The calendar page. */
+.jy-cal {
+  position: absolute;
+  inset: 6px 0 0;
+  font-family: var(--jy-hand);
+  text-align: center;
+}
+.jy-cal__back,
+.jy-cal__page {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: var(--jy-white);
+  box-shadow: 0 0 0 1.8px var(--jy-ruby-line);
+}
+.jy-cal__back {
+  top: 8px;
+  bottom: -5px;
+  left: 5px;
+  right: 5px;
+  background: var(--jy-paper);
+  box-shadow: 0 0 0 1.6px var(--jy-paper-edge);
+}
+.jy-cal__page {
+  display: block;
+  overflow: hidden;
+  transform-origin: 50% 0;
+}
+.jy-cal__month {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  background: var(--jy-ruby);
+  color: #fffbf9;
+  font-size: 13.5px;
+  font-weight: 750;
+}
+.jy-cal__day {
+  position: absolute;
+  inset: 30px 0 0;
+  display: grid;
+  place-items: center;
+  color: var(--text, #481531);
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.jy-cal__heart {
+  position: absolute;
+  left: calc(50% - 20px);
+  top: 46px;
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.jy-cal__rings {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  left: 24px;
+  right: 24px;
+  height: 14px;
+  border: solid var(--jy-ruby-line);
+  border-width: 0 5px;
+  border-radius: 3px;
+}
+
+/* The card that keeps the other seat. */
+.jy-saved {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  border-radius: 9px;
+  background: var(--jy-white);
+  box-shadow: 0 0 0 1.8px var(--jy-edge);
+  font-family: var(--jy-hand);
+}
+.jy-saved svg {
+  width: 22px;
+  height: 20px;
+}
+.jy-saved b {
+  color: var(--text, #481531);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+/* A notification. */
+.jy-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 15px 0 12px;
+  border-radius: 21px;
+  background: var(--jy-white);
+  box-shadow: 0 0 0 1.4px var(--jy-edge), 0 8px 20px -12px rgb(74 23 56 / 0.4);
+  font-family: var(--jy-hand);
+  color: var(--text, #481531);
+  text-align: left;
+}
+.jy-note__icon {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #fbeaf5;
+  box-shadow: inset 0 0 0 1px #e7d6df;
+}
+.jy-note__icon i {
+  position: absolute;
+  inset: 8px 4px;
+}
+.jy-note__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.jy-note__words {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.jy-note__words b {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--text-muted, #674154);
+}
+.jy-note__words small {
+  font-size: 12px;
+  font-weight: 600;
+}

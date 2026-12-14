@@ -3,6 +3,8 @@ import { defaultCore } from "../../lib/core.js";
 import { qrImage, scanQr, toolsAvailable } from "../../lib/tools.js";
 import { haptic } from "../../lib/native.js";
 import { Screen } from "./AccountGate.jsx";
+import { tellStage } from "./journey/journey.js";
+import { Go, Soft, Wrong } from "./journey/ui.jsx";
 
 /** 60 digits as 12 groups of 5, the way both phones show them. */
 export const groupDigits = (code) => String(code ?? "").replace(/\D/g, "").match(/.{1,5}/g) ?? [];
@@ -10,9 +12,10 @@ export const groupDigits = (code) => String(code ?? "").replace(/\D/g, "").match
 /**
  * The safety code (ENCRYPTION.md section 2): 60 digits made from both account keys, the same on both
  * phones. Side by side, one scans the other's code, or they read the digits to each other. A match
- * marks the partner verified. `first`: shown once after pairing, with "Compare later".
+ * marks the partner verified. `first`: shown once after pairing, with "compare later". `title`,
+ * `line` and `note`: after starting over, when it has to be checked again (AccountGate RestoringStep).
  */
-export default function SafetyCode({ first = false, onDone }) {
+export default function SafetyCode({ first = false, onDone, title = "your [safety code]", line, note }) {
   const [code, setCode] = useState(null);
   const [qr, setQr] = useState(null);
   const [result, setResult] = useState(null);
@@ -26,11 +29,14 @@ export default function SafetyCode({ first = false, onDone }) {
       .then(async ([digits, bytes, status]) => {
         if (!live) return;
         setCode(digits);
-        if (status?.verified) setResult("match");
+        if (status?.verified) {
+          setResult("match");
+          tellStage("matched");
+        }
         const image = await qrImage({ bytes, size: 480 }).catch(() => null);
         if (live) setQr(image);
       })
-      .catch((problem) => live && setError(problem?.message || "The safety code isn’t ready yet."));
+      .catch((problem) => live && setError(problem?.message || "the safety code isn’t ready yet."));
     return () => {
       live = false;
     };
@@ -43,54 +49,78 @@ export default function SafetyCode({ first = false, onDone }) {
       const seen = await scanQr("Scan your partner’s safety code");
       if (!seen?.bytes) return;
       const answer = await defaultCore().verifyScan(seen.bytes);
-      setResult(answer?.result === "match" ? "match" : "mismatch");
-      haptic(answer?.result === "match" ? "success" : "warning");
+      const match = answer?.result === "match";
+      setResult(match ? "match" : "mismatch");
+      haptic(match ? "success" : "warning");
+      tellStage(match ? "match" : "mismatch");
     } catch (problem) {
-      setError(problem?.code === "bad_input" || problem?.code === "crypto" ? "That isn’t an ilov3u safety code." : problem?.message || "That didn’t work. Try again?");
+      setError(["bad_input", "crypto", "format"].includes(problem?.code) ? "that isn’t an ilov3u safety code." : problem?.message || "that didn’t work. try again?");
     } finally {
       setBusy(false);
     }
   }
 
+  const match = result === "match";
+  const groups = code ? groupDigits(code) : Array(12).fill(null);
   return (
     <Screen
-      title="Your safety code"
-      line="Your partner’s phone shows the same 60 digits. If they match, nobody is in between you. Compare them together, or scan your partner’s code."
+      act="line"
+      at={first ? 6 : undefined}
+      title={title}
+      how="pop"
+      line={line ?? "your partner’s phone shows the same 60 digits. if they match, nobody is in between you. compare them together, or scan your partner’s code."}
+      busy={busy}
+      foot={
+        <>
+          {match && onDone && <Go onClick={onDone}>{first ? "continue" : "done"}</Go>}
+          {toolsAvailable() &&
+            (match && onDone ? (
+              !first && (
+                <Soft onClick={scan} busy={busy} said="scanning…" disabled={busy || !code}>
+                  scan your partner’s code
+                </Soft>
+              )
+            ) : (
+              <Go onClick={scan} busy={busy} said="scanning…" disabled={busy || !code}>
+                scan your partner’s code
+              </Go>
+            ))}
+          {!match && onDone && (
+            <button type="button" className="app-signin__link" onClick={onDone} disabled={busy}>
+              {first ? "compare later" : "done"}
+            </button>
+          )}
+          {first && !match && <p className="app-signin__fine">it’s always in settings → space.</p>}
+          {note && (
+            <p className="app-signin__fine" role="status">
+              {note}
+            </p>
+          )}
+        </>
+      }
     >
-      {code && (
-        <ol className="onboard__digits" aria-label="The safety code" data-testid="safety-code">
-          {groupDigits(code).map((group, index) => (
-            <li key={index}>{group}</li>
+      {/* The code's place is kept while it's made, so nothing moves when it arrives. */}
+      <div className={`jy-safety${match ? " is-match" : result ? " is-off" : ""}`}>
+        {qr ? <img className="onboard__qr" src={qr} alt="The safety code as a QR code" width="156" height="156" /> : <span className="onboard__qr" aria-hidden="true" />}
+        <ol className="onboard__digits" aria-label="The safety code" aria-hidden={!code || undefined} data-testid="safety-code">
+          {groups.map((group, index) => (
+            <li key={`${index}-${group ? "in" : "wait"}`} className={group ? "is-in" : undefined} style={{ "--i": index }}>
+              {group ?? "·····"}
+            </li>
           ))}
         </ol>
-      )}
-      {qr && <img className="onboard__qr onboard__qr--small" src={qr} alt="The safety code as a QR code" width="180" height="180" />}
-      {result === "match" && (
+      </div>
+      {match && (
         <p className="onboard__verdict onboard__verdict--ok" role="status">
-          Verified. The codes match.
+          verified. the codes match.
         </p>
       )}
       {result === "mismatch" && (
         <p className="onboard__verdict onboard__verdict--bad" role="alert">
-          These codes don’t match. Don’t share anything private until you’ve compared them in person. If they still differ, leave the space and pair again.
+          <b>these codes don’t match.</b> don’t share anything private until you’ve compared them in person. if they still differ, leave the space and pair again.
         </p>
       )}
-      <div className="app-signin__form">
-        {toolsAvailable() && (
-          <button type="button" className="app-signin__go" onClick={scan} disabled={busy || !code}>
-            {busy ? "Scanning…" : "Scan your partner’s code"}
-          </button>
-        )}
-        {onDone && (
-          <button type="button" className={first && result !== "match" ? "app-signin__link" : "app-signin__passkey"} onClick={onDone}>
-            {first ? (result === "match" ? "Continue" : "Compare later") : "Done"}
-          </button>
-        )}
-      </div>
-      {first && result !== "match" && <p className="app-signin__fine">It’s always in Settings → Space.</p>}
-      <p className="app-signin__error" role="alert">
-        {error}
-      </p>
+      <Wrong>{error}</Wrong>
     </Screen>
   );
 }

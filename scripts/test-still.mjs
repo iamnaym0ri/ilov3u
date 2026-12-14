@@ -171,7 +171,9 @@ test("wired: main.jsx first, the Debug app's launch argument, the flow's launche
   assert.match(flow, /FLOW_STILL: STILL \? "1" : "0"/, "the tests know");
   assert.match(flow, /seconds: Math\.round/, "each step's time in results.json");
   const tests = await read("ios/FlowTests/Tests/FlowUITests.swift");
-  assert.match(tests, /if settings\["FLOW_STILL"\] == "1" \{ StillMode\.skipIdleWaits\(\) \}/, "XCTest's idle wait off in still runs");
+  // lists/125: and in the recorded runs (FLOW_NOIDLE: the app plays its real motion, so it never goes idle).
+  assert.match(tests, /if settings\["FLOW_STILL"\] == "1" \|\| settings\["FLOW_NOIDLE"\] == "1" \{ StillMode\.skipIdleWaits\(\) \}/, "XCTest's idle wait off in still runs and recorded ones");
+  assert.match(flow, /\.\.\.\(ONBOARD && !STILL \? \{ FLOW_NOIDLE: "1" \} : \{\}\)/, "only the onboarding's recorded runs skip it with the motion on");
   assert.match(tests, /label == %@", "scene settled"/, "the tests wait on the flag");
   const ready = tests.slice(tests.indexOf("private func ready("), tests.indexOf("private func settle("));
   assert.match(ready, /settle\(\)/, "every step's ready waits on it");

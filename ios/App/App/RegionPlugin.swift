@@ -10,13 +10,16 @@ import StoreKit
 /// - state() → { storefront: "KOR" | … | null, distanceAllowed }: after StoreKit's first answer (or
 ///   three seconds, then what this phone last knew).
 /// - "regionChange" event, with the same, whenever it changes.
-/// Nothing about the storefront leaves the phone.
+/// - units() → { miles, hour24 }: the phone's own measurement system and clock (lists/125, Ilov3uKit's
+///   PhoneUnits), asked at every launch and return (src/lib/region.js phoneUnits).
+/// Nothing about the storefront or the units leaves the phone.
 @objc(RegionPlugin)
 public class RegionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "RegionPlugin"
     public let jsName = "AppRegion"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "units", returnType: CAPPluginReturnPromise),
     ]
 
     private var watch: Task<Void, Never>?
@@ -40,6 +43,10 @@ public class RegionPlugin: CAPPlugin, CAPBridgedPlugin {
     deinit {
         watch?.cancel()
         first?.cancel()
+    }
+
+    @objc func units(_ call: CAPPluginCall) {
+        call.resolve(PhoneUnits.json())
     }
 
     @objc func state(_ call: CAPPluginCall) {
