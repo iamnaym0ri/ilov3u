@@ -16,6 +16,7 @@ import UsHome from "./us/UsHome.jsx";
 import { AccountGroup, PageRows } from "./AccountScreens.jsx";
 import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
+import { PLUS_ON } from "../../../shared/limits.js";
 
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : "dev";
@@ -105,7 +106,7 @@ function MySettings() {
 /** The settings that used to sit under the profile card (us-profile v2 moved them behind one row). */
 export function SettingsHome() {
   return (
-    <Screen title="settings" subtitle="notifications, privacy, theme, plus">
+    <Screen title="settings" subtitle={PLUS_ON ? "notifications, privacy, theme, plus" : "notifications, privacy, theme"}>
       <DrawerCard />
       <MySettings />
     </Screen>

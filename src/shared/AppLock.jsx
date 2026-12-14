@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmItsYou } from "../lib/auth.js";
+import { holdOpening } from "./opening/index.js";
 import "./AppLock.css";
 
 // "Lock with Face ID" (phase 4a, decision 5's companion): each person's own setting, off by
@@ -42,13 +43,16 @@ export default function AppLock({ enabled }) {
   const unlock = useCallback(async () => {
     if (asking) return;
     setAsking(true);
+    // On a launch, the opening stays up under Face ID's own prompt, then leaves onto the app.
+    const release = holdOpening("face id");
     try {
-      const ok = await confirmItsYou("Unlock ilov3u");
+      const ok = await confirmItsYou("Unlock ilov3u", { overLock: true });
       setFailed(!ok);
       if (ok) setLocked(false);
     } catch {
       setFailed(true);
     } finally {
+      release();
       setAsking(false);
     }
   }, [asking]);

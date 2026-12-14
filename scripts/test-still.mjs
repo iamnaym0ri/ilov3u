@@ -121,6 +121,8 @@ test("settled: quiet for 250 ms and no finite animation running", () => {
   const finished = { playState: "finished", effect: { getTiming: () => ({ iterations: 1 }) } };
   assert.equal(isSettled({ quietFor: 1000, animations: [running] }), false);
   assert.equal(isSettled({ quietFor: 1000, animations: [finished, looping] }), true, "a script's endless animation can't hold the flag forever");
+  // lists/123: the opening's cover over the sign-in (html.opening-active) keeps it busy, heartbeat and all.
+  assert.equal(isSettled({ quietFor: 1000, animations: [looping], opening: true }), false);
 });
 
 test("on: data-still, the styles, and a flag that reads busy, then settled, then busy on a change", () => {
@@ -161,7 +163,10 @@ test("wired: main.jsx first, the Debug app's launch argument, the flow's launche
   const flow = await read("scripts/ios-flow.mjs");
   const launches = flow.split("\n").filter((line) => /"simctl", "launch"/.test(line));
   assert.ok(launches.length >= 4, "the flow's launches");
-  for (const line of launches) assert.match(line, /BUNDLE, \.\.\.APP_ARGS\]/, `started still: ${line.trim()}`);
+  for (const line of launches) assert.match(line, /BUNDLE, \.\.\.(APP_ARGS|REAL_OPENING)\]/, `started still: ${line.trim()}`);
+  // lists/123: only the opening's recordings start it for real, inside ILOV3U_FLOW_OPENING's block.
+  assert.match(flow, /const REAL_OPENING = \[\];/);
+  for (const line of flow.split("\n").filter((l) => /\.\.\.REAL_OPENING\]/.test(l))) assert.ok(flow.indexOf(line) > flow.indexOf("const record = async"), line.trim());
   assert.match(flow, /const APP_ARGS = STILL \? \["--ui-test-still"\] : \[\];/);
   assert.match(flow, /FLOW_STILL: STILL \? "1" : "0"/, "the tests know");
   assert.match(flow, /seconds: Math\.round/, "each step's time in results.json");

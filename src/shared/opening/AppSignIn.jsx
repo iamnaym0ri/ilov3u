@@ -6,6 +6,7 @@ import { appleButtonImage, canSignInNatively, devSignIn, isCancelled, signInWith
 import { usePagesPublished } from "../../lib/sitePages.js";
 import LegalSheet from "../../world/legal/LegalSheet.jsx";
 import SiteFooter from "./SiteFooter.jsx";
+import { heroNextOpen } from "./index.js";
 import "./AppSignIn.css";
 
 /** The sign-up gate's answer (server/auth/signupGate.js): sign-up waits for the legal pages. */
@@ -143,6 +144,7 @@ export default function AppSignIn({ onUnlocked, title, line }) {
     try {
       const data = await start(replace ? { replace } : {});
       await adoptSignIn(queryClient);
+      heroNextOpen();
       onUnlocked?.(data);
     } catch (problem) {
       if (isCancelled(problem)) return;

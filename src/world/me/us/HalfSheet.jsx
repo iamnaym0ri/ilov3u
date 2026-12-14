@@ -7,7 +7,7 @@ import { birthdaysKey } from "../../../lib/birthday.js";
 import { useSetToday } from "../../../lib/days.js";
 import { haptic } from "../../../lib/native.js";
 import { birthdayOf } from "../../../../shared/birthday.js";
-import { LIMITS_ON } from "../../../../shared/limits.js";
+import { LIMITS_ON, PLUS_ON } from "../../../../shared/limits.js";
 import { US_FEELINGS } from "../../../../shared/feelings.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../shared/plainLetters.js";
 import { FeelingMark, feelVars } from "./Feeling.jsx";
@@ -253,7 +253,7 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
               <button key={ring} type="button" role="radio" aria-checked={fields.ring === ring} className="us-chip us-chip--ring" data-ring={ring} onClick={() => (haptic("selection"), set({ ring }))}>
                 <span className="us-chip__ring" aria-hidden="true" />
                 {RING_LABEL[ring]}
-                {ring !== "plain" && (
+                {PLUS_ON && ring !== "plain" && (
                   <span className="us-plus" title={LIMITS_ON ? "with ilov3u plus" : "with ilov3u plus · yours anyway while everything's free"}>
                     plus
                   </span>

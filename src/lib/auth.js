@@ -104,11 +104,13 @@ export async function freshProof(method, purpose = "delete") {
 /**
  * Face ID (or the passcode) before leaving or deleting. Resolves true when confirmed; on the
  * website, or on a phone with no passcode, the sheet's own confirm button is the confirmation.
+ * `overLock`: asked by the app lock, over its own locked screen (or the opening), so the app
+ * switcher's cover stays down while the prompt is up (lists/123): nothing private is under it.
  */
-export async function confirmItsYou(reason) {
+export async function confirmItsYou(reason, { overLock = false } = {}) {
   if (!native()) return true;
   try {
-    const { confirmed } = await auth().confirmItsYou({ reason });
+    const { confirmed } = await auth().confirmItsYou({ reason, overLock });
     return Boolean(confirmed);
   } catch (error) {
     if (isCancelled(error) || error?.code === "not_confirmed") return false;

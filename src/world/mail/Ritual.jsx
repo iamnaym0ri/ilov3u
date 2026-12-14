@@ -5,7 +5,7 @@ import { coreAvailable } from "../../lib/core.js";
 import { shrinkImage } from "../../lib/uploads.js";
 import { mediaUrl } from "../../lib/media.js";
 import { FLOWERS, LETTER_FONTS, NOTE_COLOURS, OPEN_WHEN, PAPERS, SEALS, VOICE_MAX_SECONDS, editable, fontFamily, ritual, ritualStart, sealable, topicOf } from "../../../shared/letters.js";
-import { gateLetter } from "../../../shared/limits.js";
+import { PLUS_ON, gateLetter } from "../../../shared/limits.js";
 import { dayItOpens, opensAtMidnight } from "../../../shared/surprise.js";
 import { longDate } from "./format.js";
 import { localDay } from "../../../shared/time.js";
@@ -25,7 +25,7 @@ import { DELETE_LINE } from "./mailItems.js";
 // everyone with a small "plus" mark and counted (shared/limits.js); nothing stops a letter while
 // the limits are off.
 
-const PlusMark = () => <span className="mail-plus">plus</span>;
+const PlusMark = () => (PLUS_ON ? <span className="mail-plus">plus</span> : null);
 
 // ---------- the chooser ----------
 
@@ -72,7 +72,7 @@ const KINDS = [
 ];
 const STEP_TITLES = { paper: "choose the paper", seal: "choose the seal", write: "write it", addins: "add something small" };
 const STEP_LINES = {
-  paper: "something to write on. plus has every paper ♡",
+  paper: PLUS_ON ? "something to write on. plus has every paper ♡" : "something to write on ♡",
   seal: "the wax that closes it. it presses down when you seal it",
   write: null,
   addins: "tuck something in with it, or seal it as it is",
@@ -465,7 +465,7 @@ export function LetterRitual({ open, onClose, name, existing = null, items = [],
                 ))}
               </div>
               <input className="ritual-input" value={draft.openWhen ?? ""} maxLength={60} onChange={(e) => set({ openWhen: e.target.value, ...(e.target.value ? { whenKey: null } : {}) })} placeholder="or in your own words: it’s raining" aria-label="open when, in your own words" />
-              {gate.over.openWhen && <p className="ritual-label" style={{ marginTop: 8 }}>more than two open-when letters is a plus thing <PlusMark /></p>}
+              {PLUS_ON && gate.over.openWhen && <p className="ritual-label" style={{ marginTop: 8 }}>more than two open-when letters is a plus thing <PlusMark /></p>}
               {topicOf(draft.whenKey)?.feelings.length > 0 && !draft.openWhen && <p className="ritual-label" style={{ marginTop: 8 }}>it finds {name} by itself when they say they feel this ♡</p>}
             </>
           )}
@@ -549,7 +549,7 @@ export function LetterRitual({ open, onClose, name, existing = null, items = [],
               />
             </div>
           )}
-          {gate.plus.length > 0 && <p className="ritual-label" style={{ marginTop: 14 }}>a plus {gate.plus.join(" and ")} is in this letter <PlusMark /></p>}
+          {PLUS_ON && gate.plus.length > 0 && <p className="ritual-label" style={{ marginTop: 14 }}>a plus {gate.plus.join(" and ")} is in this letter <PlusMark /></p>}
         </>
       )}
 

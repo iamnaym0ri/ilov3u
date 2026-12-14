@@ -47,11 +47,13 @@ export function stillMatchMedia(original) {
 }
 
 /**
- * Whether the page counts as settled: nothing changed for SETTLE_MS (`quietFor`) and no CSS
- * animation or transition is still running (`animations`, from document.getAnimations()).
+ * Whether the page counts as settled: nothing changed for SETTLE_MS (`quietFor`), no CSS
+ * animation or transition is still running (`animations`, from document.getAnimations()), and the
+ * opening's cover isn't over the first screen (`opening`, lists/123: its waiting heartbeat loops
+ * forever, so only its own mark says it's still there).
  */
-export function isSettled({ quietFor, animations = [] }) {
-  if (quietFor < SETTLE_MS) return false;
+export function isSettled({ quietFor, animations = [], opening = false }) {
+  if (opening || quietFor < SETTLE_MS) return false;
   return !animations.some((animation) => animation.playState === "running" && animation.effect?.getTiming?.().iterations !== Infinity);
 }
 
@@ -87,7 +89,8 @@ export function startStill(win = globalThis.window, doc = globalThis.document, {
   const check = () => {
     place();
     const animations = typeof doc.getAnimations === "function" ? doc.getAnimations() : [];
-    const text = isSettled({ quietFor: now() - changedAt, animations }) ? SETTLED : BUSY;
+    const opening = Boolean(doc.documentElement.classList?.contains("opening-active"));
+    const text = isSettled({ quietFor: now() - changedAt, animations, opening }) ? SETTLED : BUSY;
     if (flag.textContent !== text) flag.textContent = text;
   };
   every(check, 100);

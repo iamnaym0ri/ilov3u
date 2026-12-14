@@ -10,7 +10,7 @@ import Sheet from "./theme/Sheet.jsx";
 import { BackdropThumb, LivePreview, MiniBubbles } from "./theme/Preview.jsx";
 import { BACKGROUNDS, BUBBLES, CHAT_FONTS, PHOTO_DEFAULTS, SOUNDS, THEMES, TYPING, customColours, photoSettings } from "./theme/index.js";
 import { playChatSound } from "./theme/sounds.js";
-import { LIMITS_ON } from "../../../shared/limits.js";
+import { LIMITS_ON, PLUS_ON } from "../../../shared/limits.js";
 import { LockSettings } from "./lock/LockSettings.jsx";
 import { tabPadding } from "./lookTabs.js";
 import "./theme/sheet.css";
@@ -29,7 +29,7 @@ const TABS = [
 
 /** A paid choice, tagged (counted by the limits module; nothing is stopped while it's off). */
 function Paid({ free }) {
-  if (free) return null;
+  if (free || !PLUS_ON) return null;
   return (
     <span className="look-paid" title={LIMITS_ON ? "with ilov3u plus" : "with ilov3u plus · yours anyway while everything's free"}>
       <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true">

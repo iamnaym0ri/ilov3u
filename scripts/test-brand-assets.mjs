@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { decodePng, encodePng, pngInfo } from "./lib/png.mjs";
 import { SPLASH_COLOUR, SPLASH_SIZE, splashPixels } from "./make-brand-assets.mjs";
+import { LAUNCH } from "../src/shared/opening/stage.js";
 import { appContentPolicy } from "../shared/contentPolicy.js";
 
 const { renderPage, pageResponse } = await import("../server/pages.js");
@@ -46,7 +47,7 @@ test("AppIcon is the target's icon set, and the four alternates keep theirs", ()
   for (const name of alternates[0].split(" ")) assert.ok(existsSync(path.join(root, `${assets}/${name}.appiconset/Contents.json`)), name);
 });
 
-test("the splash is the kit's mark centred on #fbeaf5, opaque, as make-brand-assets makes it", () => {
+test("the splash is the kit's mark on #fbeaf5 where the opening has it, opaque, as make-brand-assets makes it", () => {
   const dir = `${assets}/Splash.imageset`;
   const contents = JSON.parse(text(`${dir}/Contents.json`));
   assert.deepEqual(contents.images.map((i) => i.scale), ["1x", "2x", "3x"]);
@@ -60,8 +61,10 @@ test("the splash is the kit's mark centred on #fbeaf5, opaque, as make-brand-ass
   }
   const { data } = decodePng(read(`${dir}/${contents.images[0].filename}`));
   assert.deepEqual([...data.subarray(0, 3)], [r, g, b], "the corner is the splash pink");
-  const middle = ((SPLASH_SIZE / 2) * SPLASH_SIZE + SPLASH_SIZE / 2 - 120) * 4;
-  assert.notDeepEqual([...data.subarray(middle, middle + 3)], [r, g, b], "the mark sits in the middle");
+  // The 3's waist, inside the mark: where the opening's first frame has it too.
+  const at = (Math.round(LAUNCH.mark.y + LAUNCH.mark.size * 0.48) * SPLASH_SIZE + Math.round(LAUNCH.mark.x + LAUNCH.mark.size * 0.67)) * 4;
+  const [red, green, blue] = data.subarray(at, at + 3);
+  assert.ok(red > 200 && green < 110 && blue < 140, "the 3 stands where stage.js says");
   // The launch screen and Capacitor's splash fade use the same pink, in light and dark alike.
   const storyboard = text("ios/App/App/Base.lproj/LaunchScreen.storyboard");
   assert.match(storyboard, /<color key="backgroundColor" red="0\.984313\d*" green="0\.917647\d*" blue="0\.960784\d*" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/);

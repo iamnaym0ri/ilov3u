@@ -186,6 +186,8 @@ public class ChatPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Put up as the app leaves the screen, before iOS takes the app switcher's picture.
     @objc private func willResignActive() {
+        // The app lock's own Face ID prompt: what's under it is the locked screen or the opening.
+        guard !AuthPlugin.promptOverLock else { return }
         guard !coverReasons.isEmpty, cover == nil, let window = bridge?.viewController?.view.window else { return }
         let view = UIView(frame: window.bounds)
         view.backgroundColor = Self.coverColor

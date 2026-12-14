@@ -280,24 +280,26 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   assert.equal(html(shrine.StageSong, { songs: [], name: "you", designer: false }), "");
 });
 
-test("The editor: six tabs in the stage's order; the frames are the real frames; plus choices carry the sparkle", async () => {
+test("The editor: six tabs in the stage's order; the frames are the real frames; plus choices say nothing while plus is off (#381)", async () => {
   const { foldShrine } = await import("../shared/shrine.js");
-  const { countShrine } = await import("../shared/limits.js");
+  const { countShrine, PLUS_ON } = await import("../shared/limits.js");
+  assert.equal(PLUS_ON, false, "scripts/test-no-plus.mjs renders them with it on too");
   const theirs = foldShrine([], { whose: "theirs" });
   const props = { setTab: () => {}, shrine: theirs, name: "mochi", counts: countShrine(theirs), actions: {}, onClose: () => {} };
   assert.deepEqual(shrine.EDITOR_TABS.map(([key]) => key), ["photo", "name", "caption", "pins", "song", "backdrop"]);
   const photo = html(shrine.DecoratePanel, { ...props, tab: "photo" });
   assert.equal((photo.match(/data-sample="true"/g) ?? []).length, 11);
-  assert.equal((photo.match(/, with plus"/g) ?? []).length, 8, "the animated frames are plus");
+  assert.equal((photo.match(/, with plus"|shrine-plus/g) ?? []).length, 0, "the animated frames carry no plus mark");
+  assert.match(photo, /aria-label="blooming vine"/);
   assert.match(photo, /choose a photo of mochi/);
   const name = html(shrine.DecoratePanel, { ...props, tab: "name" });
   assert.match(name, /what you call mochi/);
   assert.equal((name.match(/class="shrine-editor__font" data-font="/g) ?? []).length, 6);
-  assert.match(name, /aria-label="pixel, with plus"/);
+  assert.match(name, /aria-label="pixel"/);
   assert.match(name, /aria-label="script"/);
   const pins = html(shrine.DecoratePanel, { ...props, tab: "pins" });
   assert.match(pins, /0 of 8 free pins/);
-  assert.match(pins, /aria-label="amazing at, with plus"/);
+  assert.match(pins, /aria-label="amazing at"/);
   assert.match(pins, /aria-label="reasons i love you"/);
   assert.match(html(shrine.DecoratePanel, { ...props, tab: "caption" }), /a line under mochi’s portrait[\s\S]*type="date"/);
   assert.match(html(shrine.DecoratePanel, { ...props, tab: "backdrop" }), /data-bg="cream"/);

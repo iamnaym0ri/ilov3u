@@ -5,7 +5,7 @@
 // one back in theirs. A candle burns for 24 hours. Each gesture tells the other at once.
 import { useState } from "react";
 import { CANDLES, OFFERINGS } from "../../../shared/shrine.js";
-import { shrineFree } from "../../../shared/limits.js";
+import { PLUS_ON, shrineFree } from "../../../shared/limits.js";
 import { Candle, Flame, Offering, PlusSparkle, RubyHeart } from "./art.jsx";
 
 /** The ledge holds this many things at once (the newest); the rest stay in the space. */
@@ -55,17 +55,17 @@ function Thing({ thing, own, onThank }) {
 }
 
 /** The few offerings to choose from, each drawn, plus ones marked with the gold sparkle. */
-function OfferingPicker({ onLeave, onClose }) {
+export function OfferingPicker({ onLeave, onClose }) {
   const [note, setNote] = useState(null);
   return (
     <div className="shrine-offer" role="dialog" aria-label="Leave an offering">
       {note === null ? (
         <div className="shrine-offer__grid">
           {OFFERINGS.filter((o) => !o.season || o.season === season()).map((o) => (
-            <button key={o.key} type="button" onClick={() => (o.key === "note" ? setNote("") : onLeave({ offering: o.key }))} aria-label={`${o.label}${shrineFree("offering", o.key) ? "" : ", with plus"}`}>
+            <button key={o.key} type="button" onClick={() => (o.key === "note" ? setNote("") : onLeave({ offering: o.key }))} aria-label={`${o.label}${!PLUS_ON || shrineFree("offering", o.key) ? "" : ", with plus"}`}>
               <Offering offering={o.key} />
               <span>{o.label}</span>
-              {!shrineFree("offering", o.key) && <PlusSparkle className="shrine-plus" />}
+              {PLUS_ON && !shrineFree("offering", o.key) && <PlusSparkle className="shrine-plus" />}
             </button>
           ))}
         </div>

@@ -12,6 +12,7 @@ import { daysBetween } from "../../../../shared/time.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
 import { roundDistance, usesMiles } from "../../../../shared/distance.js";
 import { todayOf } from "../../../../shared/feelings.js";
+import { PLUS_ON } from "../../../../shared/limits.js";
 import { gameTotals } from "../../play/together/gameTotals.js";
 import { TodayTag, UsObject, todaySays } from "./Feeling.jsx";
 import LoveLink, { useLinkPlay } from "./LoveLink.jsx";
@@ -331,7 +332,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
           </span>
           <span className="us-row__words">
             <b>settings</b>
-            <span className="us-meta">notifications, privacy, theme, plus</span>
+            <span className="us-meta">{PLUS_ON ? "notifications, privacy, theme, plus" : "notifications, privacy, theme"}</span>
           </span>
           <svg className="us-row__chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 6l6 6-6 6" />

@@ -47,9 +47,9 @@ final class FlowUITests: XCTestCase {
     func testSignUp() throws {
         let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
         // The script started the app with its console going to a file; it's brought to the front, not
-        // started again. The opening scene fades out over the sign-in screen first.
+        // started again. The opening covers the sign-in screen until it leaves: the still flag reads
+        // busy while it's up (lists/123), so ready() waits for the screen, not for a time.
         ready(showing: "new person (development)")
-        Thread.sleep(forTimeInterval: 1.5)
         tap("new person (development)")
         type("The year you were born", "1990")
         tap("Continue")

@@ -49,6 +49,28 @@ open with no new build. Check it once on the website: making an account with a p
 - The archive and upload scripts' own checks pass (`scripts/ios-archive.mjs`, `scripts/ios-upload.mjs`):
   leaks 0, symbols included, the moderation key pinned.
 
+## 6. Open items: fixed before the release (#370)
+
+Each needs code or a run before the release; none is in build 8. Tick it here when it lands.
+
+- [ ] **A restore makes everyone a new device (the 2b fault again, for everyone at once).** After a
+  restore, every phone's newer session is unknown to the database, so `previousDevice`
+  (`server/auth/tokens.js`) finds nothing: every sign-in makes a second device (D2) while the phone's
+  core stays the first (D1), and messages stop. Fix: **in restore mode only**
+  (`RESTORED_FROM_BACKUP=1`), let the sign-in name its old device id, and reuse that device when it's
+  the same person's own live device (never another person's, never a revoked device).
+- [ ] **A lost answer makes a new device.** If a sign-in's answer never reaches the phone,
+  `startSession` has already revoked the session the phone sent as `previous`, so the retry finds it
+  revoked and makes a new device. Fix: accept a `previous` that was revoked by a sign-in on that same
+  live device (and by nothing else: a sign-out, a suspension with `--erase` or a closed account still
+  refuse it).
+- [ ] **One restore drill, on a copy of the database, with two simulators.** Back up; send messages
+  both ways; restore the copy (with step 1 of the restore section below); sign in again on both
+  phones; send both ways again. The encrypted group on the server is then older than the phones'
+  too, which nobody has tried yet: say what happens to messages sent after the backup.
+- [ ] **The report's item checkboxes** (`src/world/me/AccountScreens.jsx`, the items to report) in
+  the same style as its reason rings (`MeSection.css`, `input[type="radio"]`); with lists/80.
+
 ## Restoring the database from a backup (any time, release or not)
 
 A backup doesn't know the sessions made after it. Without this step, every phone that refreshed since

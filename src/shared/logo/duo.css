@@ -1,0 +1,34 @@
+/* The logo's two characters and the word (duo.js). Still pictures in boxes; every movement is a Web
+   Animation. Faces and arms wait at opacity 0, so a character nobody directs is simply the logo. */
+.duo__one,
+.duo__whole,
+.duo__arm,
+.duo__face,
+.duo__feature,
+.duo__lid,
+.duo__word,
+.duo__letter {
+  position: absolute;
+  display: block;
+  margin: 0;
+}
+.duo__one,
+.duo__whole,
+.duo__arm,
+.duo__feature,
+.duo__lid,
+.duo__word {
+  inset: 0;
+}
+.duo__arm,
+.duo__feature {
+  opacity: 0;
+}
+.duo__one svg,
+.duo__word svg,
+.duo__letter svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}

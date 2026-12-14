@@ -8,6 +8,7 @@ import Ilov3uAuth
 import Ilov3uKit
 import LocalAuthentication
 import UIKit
+import os
 
 /// Signing in, for the page (src/lib/auth.js; ACCOUNTS.md sections 1 and 2), registered in
 /// MainViewController. Ours, not a third-party plugin: it runs AuthenticationServices with the
@@ -136,8 +137,18 @@ public class AuthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: Face ID before leaving or deleting
 
+    /// The app lock's own prompt is up (`overLock`): the app goes inactive under it, and the app
+    /// switcher's cover (ChatPlugin) stays down, so the opening or the locked screen shows through
+    /// (lists/123). Only the app lock asks this way; under it there's nothing private.
+    /// Counted on the plugin's queue, read on the main thread as the app resigns: counted before the
+    /// prompt is asked for, so it's up before iOS takes the app off the screen. A count, not a flag:
+    /// a second ask cancels the first, whose answer must not take the cover's pass away.
+    static var promptOverLock: Bool { promptsOverLock.withLock { $0 > 0 } }
+    private static let promptsOverLock = OSAllocatedUnfairLock(initialState: 0)
+
     @objc func confirmItsYou(_ call: CAPPluginCall) {
         let reason = call.getString("reason") ?? "Confirm it's you"
+        let overLock = call.getBool("overLock") ?? false
         let context = LAContext()
         var problem: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem) else {
@@ -148,7 +159,9 @@ public class AuthPlugin: CAPPlugin, CAPBridgedPlugin {
             return call.reject("Confirming it's you isn't available right now", "unavailable")
         }
         let method = context.biometryType == .none ? "passcode" : "biometry"
+        if overLock { Self.promptsOverLock.withLock { $0 += 1 } }
         context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, error in
+            if overLock { Self.promptsOverLock.withLock { $0 = max(0, $0 - 1) } }
             if ok { return call.resolve(["confirmed": true, "method": method]) }
             let cancelled = [LAError.userCancel, .appCancel, .systemCancel].contains((error as? LAError)?.code ?? .authenticationFailed)
             call.reject(cancelled ? "Cancelled" : "That wasn't confirmed", cancelled ? "cancelled" : "not_confirmed")

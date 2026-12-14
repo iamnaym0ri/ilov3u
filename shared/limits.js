@@ -19,6 +19,13 @@ export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, pai
 /** The single free/paid switch. Off: every limit is counted, none stops anything. */
 export const LIMITS_ON = false;
 
+/**
+ * Whether ilov3u plus is offered at all (#381). Off, the word "plus" shows nowhere in the app: no
+ * badge or sparkle on a choice, no "with plus" for VoiceOver, no line about it, no settings entry.
+ * Gating needs it: `LIMITS_ON` can't be on while this is off (scripts/test-no-plus.mjs).
+ */
+export const PLUS_ON = false;
+
 // Storage, per space (MIGRATION-MAP decision M4; phase 4c): the sealed bytes the server stores for
 // the two of them. The server counts it (server/lib/mediaObjects.js storageUse, GET /media/usage),
 // since it knows each object's size; like the rest, it's counted and never gated while

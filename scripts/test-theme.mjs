@@ -83,6 +83,8 @@ const EXCEPTIONS = [
   { files: /^src\/shared\/opening\/(AppSignIn\.css|scenes\.js)$|^src\/world\/chat\/theme\/themes\.css$/, lines: /#f8ebf8/, why: "the launch image's backdrop as 2i drew it (theme v3's gradient foot), which the opening and the chat's own default backdrop match until 2k redraws them" },
   { files: /^src\/world\/chat\/theme\/themes\.css$/, why: "#259 U2: the chosen chat looks (every theme but the first, and the day's looks inside the chat) keep their own full palettes; the first theme is held to the palette by the test below" },
   { files: /^src\/world\/chat\/theme\/list\.js$/, lines: /key: "(white|dark)"/, why: "the chosen looks' chips (#259 U2)" },
+  { files: /^src\/shared\/logo\/art\.js$/, why: "the logo's own pieces, copied from the kit (brand/logo/svg; the test below holds every colour to it)" },
+  { files: /^src\/shared\/opening\/opening\.css$/, lines: /--op-z: #a982da;/, why: "the night scene's sleepy z's, in the logo's own outline lilac (lists/123)" },
   { files: /^src\/styles\/palette\.css$/, why: "the palette's own lilac whisper: focus ring, logo outline, switches, the chip pink, the gradient's foot, the lavender tint" },
   { files: /^scripts\/(make-ios-assets|make-placeholder-icons)\.mjs$/, lines: /Night|night|paper\.png|#8a6bbf|#3a2350|#1f1430|#d9c8f5|#2b2350/, why: "the alternate app icons (left as they are, 2i)" },
 ];
@@ -123,6 +125,13 @@ test("no lilac or grape from the source app is left outside the listed exception
     }
   }
   assert.deepEqual(found, []);
+});
+
+test("the logo's pieces use only the kit's own colours (src/shared/logo/art.js against brand/logo/svg)", () => {
+  const kit = readdirSync(path.join(root, "brand/logo/svg")).filter((name) => name.endsWith(".svg")).map((name) => text(`brand/logo/svg/${name}`).toLowerCase()).join("\n");
+  const art = text("src/shared/logo/art.js");
+  const strange = [...new Set([...art.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()))].filter((hex) => !kit.includes(hex) && !PALETTE_VALUES.has(hex));
+  assert.deepEqual(strange, []);
 });
 
 test("the roles the README names are tokens: buttons, the tab bar, the badge, focus, the chat's default look, the page", () => {

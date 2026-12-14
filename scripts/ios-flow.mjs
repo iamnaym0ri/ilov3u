@@ -348,11 +348,20 @@ const KEPT = process.env.ILOV3U_FLOW_KEPT === "1";
 const RUN352 = process.env.ILOV3U_FLOW_352 === "1";
 const GATE = process.env.ILOV3U_FLOW_GATE === "1" || RUN352;
 const RUN113 = process.env.ILOV3U_FLOW_113 === "1";
+// ILOV3U_FLOW_OPENING=1 (lists/123): the new opening, recorded on the first phone (simctl io
+// recordVideo; these launches alone are without --ui-test-still, so the real scenes play). Fresh
+// install: the hero onto the sign-in, phone light and phone dark; two everyday scenes onto the sign-in;
+// Reduce Motion's still version. Then 1–4 (sign up, pair), and: the first open after signing in (the
+// hero) onto home; an everyday one onto home; someone who chose dark (the ground turns dark under the
+// mark); a slow start (the server held, so home waits); the page loader in Play; the app lock (the
+// opening holds under Face ID, then leaves). Videos to ~/ilov3u-agent/reports/p2p-opening; frames are
+// cut from them afterwards.
+const OPENING = process.env.ILOV3U_FLOW_OPENING === "1";
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -370,9 +379,11 @@ const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
 // wait for the app to go idle (60 s a tap on an animated page). ILOV3U_FLOW_STILL=0 runs the old way.
 const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
+// lists/123: the opening's recordings alone start the app without the still mode, so the real scenes play.
+const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -684,6 +695,56 @@ try {
     darkShot("00-signin-real-line-dark-a", A);
     if (ONLY.includes("00")) throw new SignInOnly();
   }
+  // lists/123: a launch recorded from the home screen (the app quit first), without the still mode.
+  const record = async (name, sim, { ms = 7000, launch = true, during = null } = {}) => {
+    const file = path.join(SHOTS, `${name}.mov`);
+    fs.rmSync(file, { force: true });
+    if (launch) {
+      try {
+        quiet("xcrun", ["simctl", "terminate", sim, BUNDLE]);
+      } catch {
+        // Not running (just installed).
+      }
+    }
+    pause(1500);
+    const recorder = spawn("xcrun", ["simctl", "io", sim, "recordVideo", "--codec=h264", "--force", file], { stdio: ["ignore", "ignore", "pipe"] });
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, 6000);
+      recorder.stderr.on("data", (data) => /Recording started/i.test(String(data)) && (clearTimeout(timer), resolve()));
+    });
+    pause(600);
+    const startedAt = Date.now();
+    if (launch) execFileSync("xcrun", ["simctl", "launch", sim, BUNDLE, ...REAL_OPENING], { stdio: "ignore" });
+    const helper = during?.();
+    pause(ms);
+    helper?.kill?.("SIGTERM");
+    const ended = new Promise((resolve) => recorder.on("exit", resolve));
+    recorder.kill("SIGINT");
+    await ended;
+    const ok = fs.existsSync(file) && fs.statSync(file).size > 0;
+    results.push({ name, ok, file, note: `${launch ? "cold launch" : "recorded"} ${Math.round((Date.now() - startedAt) / 100) / 10} s` });
+    if (!ok) throw new Error(`${name}: no recording`);
+  };
+  if (OPENING) {
+    // The setup's launch was in the still mode, which never picks a scene: the hero is still to come.
+    quiet("xcrun", ["simctl", "ui", A, "appearance", "light"]);
+    await record("o01-hero-signin-light", A, { ms: 13000 });
+    // The hero again for a dark phone: a fresh install.
+    quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+    quiet("xcrun", ["simctl", "uninstall", A, BUNDLE]);
+    quiet("xcrun", ["simctl", "install", A, appPath]);
+    quiet("xcrun", ["simctl", "ui", A, "appearance", "dark"]);
+    pause(2000);
+    await record("o02-hero-signin-dark-phone", A, { ms: 13000 });
+    quiet("xcrun", ["simctl", "ui", A, "appearance", "light"]);
+    await record("o03-everyday-signin-1", A, { ms: 9000 });
+    await record("o04-everyday-signin-2", A, { ms: 9000 });
+    // Reduce Motion (Settings, Accessibility, Motion), read by the web view on its next start.
+    quiet("xcrun", ["simctl", "spawn", A, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"]);
+    await record("o05-reduce-motion-signin", A, { ms: 8000 });
+    quiet("xcrun", ["simctl", "spawn", A, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "false"]);
+    relaunch(A, "a");
+  }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });
   const link = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
@@ -708,6 +769,41 @@ try {
   step("03-continue-b", B, "testCompareLater");
   step("04-card-on-a", A, "testPartnerCard", { FLOW_PARTNER: NAME_B }, { open: "ilov3u://open/world/me/space" });
   step("04-card-on-b", B, "testPartnerCard", { FLOW_PARTNER: NAME_A }, { open: "ilov3u://open/world/me/space" });
+  if (OPENING) {
+    // Signing in asked for the hero on the next open (AppSignIn, heroNextOpen); the steps since were
+    // links into the running app. Home first, so each open lands there.
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world"]);
+    pause(3000);
+    await record("o06-hero-home", A, { ms: 13000 });
+    await record("o07-everyday-home", A, { ms: 10000 });
+    // Someone who chose dark: the launch image is light, and the ground turns dark under the mark.
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world?scheme=dark"]);
+    pause(3000);
+    await record("o08-chose-dark-home", A, { ms: 10000 });
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world?scheme=light"]);
+    pause(3000);
+    // A slow start: the server held, so home's first screen isn't ready; the pair wait, then the cap.
+    process.kill(server.pid, "SIGSTOP");
+    try {
+      await record("o09-slow-start-home", A, { ms: 15000 });
+    } finally {
+      process.kill(server.pid, "SIGCONT");
+    }
+    pause(4000);
+    // The page loader in Play: a game's own code, loaded the first time it opens.
+    quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+    execFileSync("xcrun", ["simctl", "launch", A, BUNDLE, ...REAL_OPENING], { stdio: "ignore" });
+    pause(9000);
+    await record("o10-page-loader-play", A, { launch: false, ms: 4000, during: () => (quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/play?game=bouquet"]), null) });
+    // The app lock: the opening holds while Face ID's prompt is up, then leaves onto the app.
+    relaunch(A, "a");
+    step("o11-app-lock-on-a", A, "testSwitchOn", { FLOW_SWITCH: "lock with Face ID" }, { open: "ilov3u://open/world/me/you" });
+    await record("o11-app-lock-home", A, {
+      ms: 14000,
+      during: () => spawn("sh", ["-c", `sleep 4; while :; do xcrun simctl spawn ${A} notifyutil -p com.apple.BiometricKit_Sim.pearl.match; sleep 1.5; done`], { stdio: "ignore" }),
+    });
+    throw new SignInOnly();
+  }
   // The script's own view of the run: the throwaway server's pushes and request log.
   const api = `http://127.0.0.1:${PORT}`;
   // The script's own calls to the test routes, tried up to three times: a keep-alive socket the

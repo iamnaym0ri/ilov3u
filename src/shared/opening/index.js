@@ -1,47 +1,47 @@
-// The app's opening: a small library of short animations, one each time the app opens, before
-// everything loads in. In the first chunk on purpose: main.jsx starts it
-// before React renders anything, so its first frame is up as early as the page can paint.
+// The app's opening: the logo's two characters, "<" and "3", in a short scene each time the app opens,
+// before everything loads in. In the first chunk on purpose: main.jsx starts it before React renders
+// anything, so its first frame is up as early as the page can paint.
 //
-// - Its first frame is the native splash to the point (the same lilac, the same wordmark and sparkle,
-//   drawn aspect-fill from the same 2732 square), and the native splash is hidden only once that
-//   frame is painted: no flash, no jump.
-// - One of ten little scenes (scenes.js), picked at random and never the same one twice in a row,
-//   plays for about a second and a bit. Transform and opacity only, through the Web Animations API, so
-//   it runs on the compositor while the app loads behind it, and no CSS rule can cut it short.
+// - Its first frame is the native launch image to the point (stage.js LAUNCH; the launch image is
+//   drawn from the same numbers), and the native one is hidden only once that frame is painted: no
+//   flash, no jump. The launch image is always the light pink: the app is light whatever the phone
+//   is, unless someone chose dark (lib/scheme.js), and then the ground turns dark while they wake up.
+// - HERO, the first time the app ever opens and the first open after signing in; otherwise one of the
+//   everyday scenes (pick.js chooses, scenes.js plays), never the same one twice in a row. The
+//   morning and the night have their own, first thing in their hours. Transform and opacity only, through the Web Animations API,
+//   so it runs on the compositor while the app loads behind it, and no CSS rule can cut it short.
 // - It leaves once its scene is done and the first screen is ready (home with its photo, the sign-in
-//   screen, or wherever a notification asked to go). Face ID holds it while the prompt is up
-//   (holdOpening). Capped, so a slow network never keeps partner A's waiting: the app shows its own loaders.
-// - Reduce Motion, or partner A "still" animations: the splash frame, then a soft fade.
+//   screen, or wherever a notification asked to go); until then the pair wait with a small heartbeat
+//   (ways.js). Face ID holds it while the prompt is up (holdOpening). Capped, so a slow network never
+//   keeps anyone waiting: the app shows its own loaders. A tap hurries it.
+// - Reduce Motion, or the "still" choice: the launch image, the word fading in under it, a soft fade.
 // - Inside the app only; in local development with ?opening=1 (or ?opening=<scene id>).
-import { isNativeApp } from "../../lib/native.js";
-import { SCENES, sceneMarkup, backdropMarkup } from "./scenes.js";
+import { haptic, isNativeApp } from "../../lib/native.js";
+import { pickScene } from "./pick.js";
+import { playScene, sceneMarkup } from "./scenes.js";
+import { fadeAway, leaveUp, wait } from "./ways.js";
+import { pointOf } from "./stage.js";
+import "../logo/duo.css";
 import "./opening.css";
 
-const LAST = "ilov3u:opening-last";
+export { heroNextOpen } from "./pick.js";
+
 const QUIET = "ilov3u:quiet-motion"; // PlayfulWorld's "still" choice, read before React is up
 const SCREEN_CAP_MS = 1800; // after the scene: how long a slow first screen may keep it up
 const HOLD_CAP_MS = 9000; // Face ID's own prompt: never longer than this from the start
-const EXIT_MS = 420;
+const STILL_MS = 450; // the calm version: the word is in
+const HURRY = 3; // a tap plays the rest this much faster
 
 let opening = null;
 const beatWaiters = [];
 
-const store = {
-  get(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* private storage: any scene will do */
-    }
-  },
-};
+function quietChosen() {
+  try {
+    return localStorage.getItem(QUIET) === "yes";
+  } catch {
+    return false;
+  }
+}
 
 function devChoice() {
   if (!import.meta.env.DEV) return null;
@@ -52,29 +52,28 @@ function devChoice() {
   }
 }
 
-function pickScene(asked) {
-  const named = SCENES.find((scene) => scene.id === asked);
-  if (named) return named;
-  const last = store.get(LAST);
-  const choices = SCENES.filter((scene) => scene.id !== last);
-  return choices[Math.floor(Math.random() * choices.length)] ?? SCENES[0];
-}
-
 /** Is the first screen there yet? (Anything still loading marks itself with data-opening-wait.) */
 function screenReady() {
   if (document.querySelector("[data-opening-wait]")) return false;
   const main = document.getElementById("world-main");
   if (main) return main.childElementCount > 0 && !main.querySelector(":scope > .page-loader");
-  // (The blank lilac stand-in isn't a screen: NativeApp is about to cover it.)
-  return Boolean(document.querySelector(".app-signin:not(.app-signin--blank), .onboard, .public-scene, .closed-page"));
+  // (The blank pink stand-in isn't a screen: NativeApp is about to cover it.)
+  return Boolean(document.querySelector("[data-opening-ready], .app-signin:not(.app-signin--blank), .onboard, .public-scene, .closed-page"));
 }
 
-function hideNativeSplash() {
+/** Takes the native launch image away; resolves once iOS has been told. */
+async function hideNativeSplash() {
   if (!isNativeApp()) return;
-  import("@capacitor/splash-screen")
-    .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 120 }))
-    .catch(() => {});
+  try {
+    const { SplashScreen } = await import("@capacitor/splash-screen");
+    await SplashScreen.hide({ fadeOutDuration: 120 });
+  } catch {
+    /* it goes by itself after a few seconds (capacitor.config.json) */
+  }
 }
+
+const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const matches = (query) => typeof matchMedia === "function" && matchMedia(query).matches;
 
 /**
  * Starts the opening, once, if this launch should have one. Safe to call anywhere; it does nothing
@@ -85,56 +84,82 @@ export function startOpening() {
   const asked = devChoice();
   const native = isNativeApp();
   if (!native && !asked) return;
-  // Launched in the background (a notification action): nothing to show partner A.
+  // Launched in the background (a notification action): nothing to show anyone.
   if (document.hidden && native) {
     hideNativeSplash();
     return;
   }
-  const quiet =
-    (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) || store.get(QUIET) === "yes";
-  const scene = quiet ? null : pickScene(asked);
-  if (scene && !SCENES.some((s) => s.id === asked)) store.set(LAST, scene.id);
+  const quiet = matches("(prefers-reduced-motion: reduce)") || quietChosen();
+  const scene = quiet ? null : pickScene({ asked });
 
+  const look = document.documentElement.dataset.scheme === "dark" ? "dark" : "light";
+  // (A web view can be asked before it has been laid out.)
+  const screen = { width: window.innerWidth || window.screen.width, height: window.innerHeight || window.screen.height };
   const root = document.createElement("div");
   root.className = "opening";
   root.setAttribute("aria-hidden", "true");
   root.dataset.scene = scene?.id ?? "still";
-  root.innerHTML = `<div class="opening__stage">${backdropMarkup()}${sceneMarkup(scene)}</div>`;
+  root.dataset.look = look;
+  root.innerHTML = `<div class="opening__cover"><i class="opening__hem"></i>${look === "light" ? "" : `<i class="opening__launch"></i>`}<div class="opening__view">${sceneMarkup(scene, look === "light", screen)}</div></div>`;
   document.body.appendChild(root);
   document.documentElement.classList.add("opening-active");
 
-  const animations = scene ? scene.play(root) : [];
+  const u = pointOf(screen);
+  const beat = scene ? scene.beat : STILL_MS;
+  const animations = scene ? playScene(scene, root, u) : [root.querySelector(".duo__word").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 80, easing: "ease-out", fill: "both" })];
+  const loops = scene ? wait(root, u, beat + 120, scene.idle) : [];
+  const ground = root.querySelector(".opening__launch");
+  if (ground) animations.push(ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out", fill: "both" }));
+  const all = [...animations, ...loops];
   // Hold every animation on its first frame until that frame is on screen.
-  animations.forEach((animation) => animation.pause());
+  all.forEach((animation) => animation.pause());
+  opening = { root, scene, u, animations, loops, holds: new Set(), start: performance.now(), beat, beatDone: false, leaving: false, timers: [] };
+  if (import.meta.env.DEV) window.__opening = opening;
   // Development: ?opening=<id>&opening-at=<ms> freezes that moment (for screenshots).
   const frozen = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("opening-at") : null;
   if (frozen !== null) {
-    animations.forEach((animation) => (animation.currentTime = Number(frozen) || 0));
-    opening = { root, scene, animations, holds: new Set(["frozen"]), start: performance.now(), beatDone: true, leaving: false };
-    window.__opening = opening;
+    all.forEach((animation) => (animation.currentTime = Number(frozen) || 0));
+    opening.holds.add("frozen");
+    opening.beatDone = true;
     return;
   }
-  const start = performance.now();
-  opening = { root, scene, animations, holds: new Set(), start, beatDone: !scene, leaving: false };
-  if (import.meta.env.DEV) window.__opening = opening;
 
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      hideNativeSplash();
-      if (!opening) return;
-      animations.forEach((animation) => animation.play());
-      const beat = scene ? scene.beat : 0;
-      setTimeout(() => {
-        if (!opening) return;
-        opening.beatDone = true;
-        opening.beatAt = performance.now();
-        beatWaiters.splice(0).forEach((resolve) => resolve());
-        watch();
-      }, beat);
+    requestAnimationFrame(async () => {
+      // The launch image is this same frame, so a moment under it doesn't show; starting before it has
+      // gone would lose the scene's first steps.
+      await Promise.race([hideNativeSplash(), later(160)]);
+      if (!opening || opening.leaving) return;
+      all.forEach((animation) => animation.play());
+      opening.playing = performance.now();
+      beatIn(beat);
+      for (const [at, kind] of (native && scene?.haptics) || []) opening.timers.push(setTimeout(() => opening && !opening.leaving && !opening.hurried && haptic(kind), at));
+      root.addEventListener("pointerdown", hurry);
     }),
   );
   // Whatever happens, never longer than this.
   setTimeout(() => leave(), HOLD_CAP_MS);
+}
+
+function beatIn(ms) {
+  clearTimeout(opening.beatTimer);
+  opening.beatTimer = setTimeout(() => {
+    if (!opening || opening.leaving) return;
+    opening.beatDone = true;
+    opening.beatAt = performance.now();
+    beatWaiters.splice(0).forEach((resolve) => resolve());
+    watch();
+  }, ms);
+}
+
+/** A tap: the rest of the scene plays faster, so nothing is cut off and nobody waits. */
+function hurry() {
+  if (!opening || opening.beatDone || opening.leaving || opening.hurried) return;
+  opening.hurried = true;
+  const left = Math.max(0, opening.beat - (performance.now() - opening.playing));
+  opening.animations.forEach((animation) => animation.updatePlaybackRate(HURRY));
+  opening.loops.forEach((animation) => (animation.currentTime += left - left / HURRY));
+  beatIn(left / HURRY);
 }
 
 function watch() {
@@ -155,27 +180,26 @@ function watch() {
 function leave() {
   if (!opening || opening.leaving) return;
   opening.leaving = true;
-  const { root } = opening;
-  // The screen underneath is live from here on: taps during the fade reach it, not the scene.
+  const { root, scene, u } = opening;
+  opening.timers.forEach(clearTimeout);
+  // The screen underneath is live from here on: taps reach it, not the scene.
   root.style.pointerEvents = "none";
   document.documentElement.classList.remove("opening-active");
   beatWaiters.splice(0).forEach((resolve) => resolve());
-  const stage = root.querySelector(".opening__stage");
   const done = () => {
     root.remove();
     opening = null;
   };
   try {
-    const fade = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EXIT_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
-    if (opening.scene) stage.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }], { duration: EXIT_MS, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" });
-    fade.finished.then(done, done);
+    const way = scene ? leaveUp(root, u, root.offsetHeight) : fadeAway(root);
+    Promise.all(way.map((animation) => animation.finished)).then(done, done);
   } catch {
     done();
   }
 }
 
 /**
- * Keeps the opening up while something partner A will see first is still being decided (Face ID). Returns
+ * Keeps the opening up while something people will see first is still being decided (Face ID). Returns
  * the release. Does nothing when there's no opening.
  */
 export function holdOpening(reason = "hold") {

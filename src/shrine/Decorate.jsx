@@ -12,7 +12,7 @@ import SongArtwork from "../shared/music/SongArtwork.jsx";
 import { shrinkImage } from "../lib/uploads.js";
 import { askForMusic, musicStatus, searchCatalog, songFromCatalog, songFromLink } from "../lib/music.js";
 import { ABOUT_ITEMS_MAX, BACKGROUNDS, BIO_LINES_MAX, COLOURS, FONTS, FRAMES } from "../../shared/shrine.js";
-import { LIMITS_ON, SHRINE_LIMITS, shrineAllows } from "../../shared/limits.js";
+import { LIMITS_ON, PLUS_ON, SHRINE_LIMITS, shrineAllows } from "../../shared/limits.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../shared/plainLetters.js";
 import { FrameSample } from "./stage/Stage.jsx";
 import { PlusSparkle } from "./stage/art.jsx";
@@ -84,11 +84,11 @@ function Choices({ label, what, list, value, onPick, sample, shrine }) {
               setGated(null);
               onPick(item.key);
             }}
-            aria-label={`${item.label}${item.free ? "" : ", with plus"}`}
+            aria-label={`${item.label}${item.free || !PLUS_ON ? "" : ", with plus"}`}
           >
             {sample(item)}
             <span className="shrine-editor__choice-label">{item.label}</span>
-            {!item.free && <PlusSparkle className="shrine-plus" />}
+            {PLUS_ON && !item.free && <PlusSparkle className="shrine-plus" />}
           </button>
         ))}
       </div>

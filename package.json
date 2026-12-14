@@ -13,7 +13,6 @@
     "setup": "node scripts/setup-dev.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "wordmark": "node src/shared/opening/make-wordmark.mjs",
     "icons": "node scripts/make-placeholder-icons.mjs",
     "check:leaks": "node scripts/check-leaks.mjs",
     "check:production": "node scripts/check-production-config.mjs",

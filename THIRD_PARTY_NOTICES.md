@@ -15,7 +15,7 @@ commercial use.
 | Font | Where | Copyright |
 |---|---|---|
 | Allura | `public/fonts/allura-400.woff2` | Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura) |
-| Parisienne | `@fontsource/parisienne` (unmodified); the opening wordmark's outlines (`src/shared/opening/wordmark.js`) are drawn from it | Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne" |
+| Parisienne | `@fontsource/parisienne` (unmodified) | Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne" |
 | Gaegu | `@fontsource/gaegu` | Copyright 2018 The Gaegu Project Authors |
 | DotGothic16 | `@fontsource/dotgothic16` | Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16/) |
 | Jacquard 24 | `@fontsource/jacquard-24` | Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard) |
