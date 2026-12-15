@@ -1,0 +1,12 @@
+# The Rust toolchain for ilov3u's core, pinned (ENCRYPTION.md §10).
+# rustup lives under its own RUSTUP_HOME/CARGO_HOME; see core/README.md.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+targets = [
+  "x86_64-apple-darwin",      # host tests on the Intel iMac
+  "x86_64-apple-ios",         # the simulator on this Mac
+  "aarch64-apple-ios",        # the iPhone
+  "aarch64-apple-ios-sim",    # the simulator on Apple-silicon Macs (builds here, can't run)
+  "wasm32-unknown-unknown",   # the web, later (ilov3u-crypto builds for it now)
+]

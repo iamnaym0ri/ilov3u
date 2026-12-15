@@ -1,6 +1,6 @@
 // The pieces every first-run screen is made of (journey.css). The journey itself (how one step turns
 // into the next, and what happens on the stage) is in journey.js and acts.js: here is only markup.
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { enterStep, goingBack, tellStage } from "./journey.js";
 import { plain, wordsOf } from "./words.js";
 
@@ -88,6 +88,22 @@ function Dots({ at, says }) {
 }
 
 /**
+ * request 445 A2: "i have an invite", at the top left of every first-run screen until there's a space. The
+ * screens around the steps say what a tap does (`{ onTap }`, or null for none: the invite itself).
+ */
+export const InviteCornerContext = createContext(null);
+
+export function InviteCorner({ busy = false }) {
+  const corner = useContext(InviteCornerContext);
+  if (!corner) return null;
+  return (
+    <button type="button" className="jy-invite" disabled={busy} onClick={corner.onTap} data-testid="invite-corner">
+      i have an invite
+    </button>
+  );
+}
+
+/**
  * One step. `act` and `detail`: what happens on the stage (acts.js). `title` with its `[key word]` and
  * `how` it's written; `line` under it; `children` is what's asked; `foot` holds the main button and
  * whatever goes under it. `onBack` and `onSkip` sit in the top bar; `at` is how far along (0 to 5).
@@ -97,6 +113,7 @@ function Dots({ at, says }) {
  */
 export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
   const root = useRef(null);
+  const corner = useContext(InviteCornerContext);
   useLayoutEffect(() => enterStep(root.current, { act, detail, how, wait, tall }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const was = useRef(busy);
   useEffect(() => {
@@ -107,25 +124,28 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
   return (
     <div ref={root} className={`app-signin jy ${wait ? "jy--wait " : ""}${className}`.trim()} data-ready="true" data-act={act} data-opening-wait={wait ? "true" : undefined} aria-busy={busy || Boolean(wait) || undefined} aria-label={label} role={role}>
       <div className="jy__page">
-        <div className="jy-top">
-          {onBack && (
-            <button
-              type="button"
-              className="jy-back"
-              aria-label="back"
-              disabled={busy}
-              onClick={() => {
-                goingBack();
-                onBack();
-              }}
-            >
-              <i>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M14.500 5.500 8 12l6.500 6.500" />
-                </svg>
-              </i>
-            </button>
-          )}
+        <div className={`jy-top${onBack && corner ? " jy-top--crowded" : ""}`}>
+          <div className="jy-top__start">
+            {onBack && (
+              <button
+                type="button"
+                className="jy-back"
+                aria-label="back"
+                disabled={busy}
+                onClick={() => {
+                  goingBack();
+                  onBack();
+                }}
+              >
+                <i>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M14.500 5.500 8 12l6.500 6.500" />
+                  </svg>
+                </i>
+              </button>
+            )}
+            <InviteCorner busy={busy} />
+          </div>
           {at !== undefined && <Dots at={at} says={atSays} />}
           {onSkip && (
             <button type="button" className="jy-skip" onClick={onSkip} disabled={busy}>

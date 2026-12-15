@@ -140,13 +140,18 @@ test("an offering: left on the ledge (a folded note keeps its words), accepted w
 test("the gestures notify at once, wordless: a candle or an offering is a sealed pin and a notice of its type, nothing more", async () => {
   const core = fakeCore();
   const actions = actionsFor(core);
-  const id = await actions.lightCandle({ candle: "cream" });
+  const temp = await actions.lightCandle({ candle: "cream" });
+  // #445 A5: on the shrine in the same frame (a temporary id); the core's send follows.
+  assert.ok(temp.startsWith("local-"));
+  await actions.settled();
+  const id = core.sent[0].id;
   assert.deepEqual(core.sent.map((s) => [s.op, s.kind]), [["send", PIN], ["send", NOTICE]], "no waiting for the session's notice");
   assert.deepEqual(core.sent[0].body, { type: "note", ledge: "candle", candle: "cream", board: false, setAt: core.sent[0].body.setAt });
   const notice = core.sent[1].body;
   assert.deepEqual(Object.keys(notice).sort(), ["action", "part", "ref", "setAt", "type"]);
   assert.deepEqual([notice.part, notice.action, notice.ref, notice.type], ["pin", "lit", id, "candle"], "the partner's phone words it (NOTIFICATIONS.md 1.3)");
   await actions.leaveOffering({ offering: "note", text: "a little thing" });
+  await actions.settled();
   const [pin, told] = core.sent.slice(2).map((s) => s.body);
   assert.deepEqual([pin.ledge, pin.offering, pin.text], ["offering", "note", "a little thing"]);
   assert.deepEqual([told.part, told.action, told.type, "text" in told], ["pin", "left", "offering", false], "the note's words stay in the sealed pin");
@@ -155,6 +160,7 @@ test("the gestures notify at once, wordless: a candle or an offering is a sealed
   await actions.thank(id, true);
   await actions.addWish("a picnic");
   await actions.tickWish("w1", true);
+  await actions.settled();
   assert.deepEqual(core.sent.slice(before).map((s) => [s.op, s.reaction ?? s.body?.about]), [["react", HEART_REACTION], ["send", WISH], ["react", TICK]]);
   await flushShrineNotices();
   assert.equal(core.sent.filter((s) => s.kind === NOTICE).length, 2, "the ledge's two, and nothing for thanks or wishes");
@@ -164,6 +170,7 @@ test("pins about the person: sealed pins with their type in the notice; a few ty
   const core = fakeCore();
   const actions = actionsFor(core);
   await actions.addPin({ type: "note", about: "amazing", items: ["tiny drawings", cp(0x1d4eb, 0x1d4fe, 0x1d4f7)] });
+  await actions.settled();
   const [sent] = core.sent;
   assert.deepEqual([sent.kind, sent.body.about, sent.body.items], [PIN, "amazing", ["tiny drawings", "bun"]], "a pin's words take plain letters");
   await flushShrineNotices();
@@ -181,6 +188,7 @@ test("pins about the person: sealed pins with their type in the notice; a few ty
   const list = fakeCore([item("pin", { type: "note", about: "cheer", items: ["tea", "a walk"] }, { id: "cheer1" })]);
   const listActions = actionsFor(list);
   await listActions.tickLine("cheer1", 1, true);
+  await listActions.settled();
   assert.deepEqual(list.sent[0].body.done, [1]);
   await assert.rejects(actionsFor(fakeCore([item("pin", { about: "cheer", items: ["x"] }, { id: "p", mine: false })])).tickLine("p", 0), /Only who pinned it/);
 });
@@ -259,6 +267,7 @@ test("a frame switch edits the hero forward, keeps the photo, and tells the part
   const core = fakeCore([item("shrine_hero", { photo: "media:0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70", frame: "plain", focus: "center", setAt: 1 }, { id: "hero1" })]);
   const actions = actionsFor(core);
   await actions.setHero({ photo: "media:0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70", frame: "fairy-lights" });
+  await actions.settled();
   assert.deepEqual(core.sent.map((s) => [s.op, s.id]), [["edit", "hero1"]], "the same item, no new photo");
   await flushShrineNotices();
   assert.deepEqual(core.sent.at(-1).body, { part: "hero", action: "framed", ref: "hero1", type: "frame", setAt: core.sent.at(-1).body.setAt });
@@ -300,7 +309,7 @@ test("lists/101: a candle's and an offering's notification carry 'light one back
   assert.match(core, /kind: "pin", json: try json\(\["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at\]\)/);
   assert.match(core, /kind: "shrine_notice", json: try json\(\["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at\]\)/);
   const web = read("../src/lib/shrine.js");
-  assert.match(web, /core\.send\(PIN, \{ type: "note", ledge: "candle", candle, board: false, setAt: now\(\) \}\)/, "the same candle the ledge lights");
+  assert.match(web, /lightCandle\(\{ candle = "cream" \} = \{\}\) \{\s*const body = \{ type: "note", ledge: "candle", candle, board: false, setAt: now\(\) \};[\s\S]*?core\.send\(PIN, body\)/, "the same candle the ledge lights");
   assert.match(web, /core\.send\(NOTICE, \{ part: "pin", action: "lit", ref: id, type: "candle", setAt: now\(\) \}\)/);
 });
 

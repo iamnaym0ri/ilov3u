@@ -171,6 +171,11 @@ try {
     // A refusal says its status only (an answer may echo the request).
     answers.push([400, { message: "secret detail" }]);
     await assert.rejects(s.signDownload(path), (error) => error.status === 400 && !error.message.includes("secret"));
+    // #445: the log names the refusal (its status and the storage's error name), never its message.
+    answers.push([400, { statusCode: "404", error: "Bucket not found", message: `the bucket for ${path}` }]);
+    await assert.rejects(s.signUpload(path, { bytes: 10 }), (error) => error.code === "storage-400-Bucket_not_found" && !String(error.code).includes(SEEDED_SPACE_ID));
+    const { errorLabel } = await import("../server/lib/logSafe.js");
+    assert.equal(errorLabel(Object.assign(new Error("x"), { code: storageLib.storageCode(500, { error: "x".repeat(80) }) })), `Error ${`storage-500-${"x".repeat(80)}`.slice(0, 40)}`);
   });
 
   await test("Uploads: members only, an expiring download link, the extension key may read, the uploader takes back", async () => {

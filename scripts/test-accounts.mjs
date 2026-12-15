@@ -348,6 +348,17 @@ await test("The age question: 18 and over by birth year, only the date it was an
   }
 });
 
+await test("#445 A2: the invite's path answers in one tap, the same way as Apple's word", async () => {
+  const adult = await person("Affirmed adult", { adult: false });
+  await refused(await request("account/age", { method: "POST", auth: adult.auth, body: { affirmed: "yes" } }), 400, "bad_request");
+  await refused(await request("account/age", { method: "POST", auth: adult.auth, body: { affirmed: "adult", declared: "adult" } }), 400, "bad_request");
+  await json(await request("account/age", { method: "POST", auth: adult.auth, body: { affirmed: "adult" } }));
+  assert.ok((await userRow(adult.userId)).ageConfirmedAt);
+  const child = await person("Affirmed minor", { adult: false });
+  await refused(await request("account/age", { method: "POST", auth: child.auth, body: { affirmed: "minor" } }), 403, "under_age");
+  assert.equal(await userRow(child.userId), null);
+});
+
 await test("Apple's Declared Age Range answers the age question with one word, and only the date is kept (phase 6b)", async () => {
   const adult = await person("Declared adult", { adult: false });
   await refused(await request("account/age", { method: "POST", auth: adult.auth, body: { declared: "teen" } }), 400, "bad_request");

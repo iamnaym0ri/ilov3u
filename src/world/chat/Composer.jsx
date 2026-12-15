@@ -31,6 +31,8 @@ import { usePaid } from "../plus/usePlus.js";
 import { EyeShut } from "./spoiler.jsx";
 import { usePeople } from "../../lib/session.js";
 import { localStore } from "../../lib/deviceUser.js";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/api.js";
 
 const MAX_VOICE_SECONDS = 120;
 const CAPTION_MAX = 500;
@@ -589,7 +591,12 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   // Typing `:na` (request 409): the couple's own emoji that match, above the field.
   const typed = !editing || editing.kind === "text" || editing.kind === "image" ? typedQuery(text) : null;
   const suggestions = typed ? suggestEmoji(typed.query, ours.list) : [];
-  const pickerTabs = (
+  // request 445 A6: without KLIPY's key (GET /me/klipy answers 503) there's no GIF tab at all; it comes
+  // back by itself once the key is set (the same question GifPicker asks, asked again every 10 minutes).
+  const gifConfig = useQuery({ queryKey: ["me", "chat", "klipy"], queryFn: () => api("/me/klipy"), staleTime: 10 * 60_000, retry: false, meta: { persist: false } });
+  const gifsOn = Boolean(gifConfig.data?.key || gifConfig.data?.fixture);
+  const tab = gifsOn ? pickTab : "ours";
+  const pickerTabs = gifsOn && (
     <div className="picker-tabs" role="tablist" aria-label="pick">
       {[["ours", "ours ♡"], ["gif", "GIFs"]].map(([key, label]) => (
         <button key={key} type="button" role="tab" aria-selected={pickTab === key} onClick={() => setPickTab(key)}>
@@ -631,7 +638,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
         />
       )}
       {panel === "gif" && pickerTabs}
-      {panel === "gif" && pickTab === "ours" && (
+      {panel === "gif" && tab === "ours" && (
         <OursSheet
           onClose={() => setPanel(null)}
           onPick={(emoji) => {
@@ -640,7 +647,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           }}
         />
       )}
-      {panel === "gif" && pickTab === "gif" && (
+      {panel === "gif" && tab === "gif" && (
         <GifPicker
           onClose={() => setPanel(null)}
           onPick={(media) => {
@@ -729,7 +736,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                 >
                   <ChatIcon name="clip" />
                 </button>
-                <button type="button" className="composer__tool" aria-label="emoji and GIFs" aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
+                <button type="button" className="composer__tool" aria-label={gifsOn ? "emoji and GIFs" : "emoji"} aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
                   <ChatIcon name="image" />
                 </button>
                 <button

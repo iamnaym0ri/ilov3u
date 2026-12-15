@@ -9,6 +9,7 @@
 // is false: the screens say these open in the app.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
+import { createOptimistic } from "./optimistic.js";
 
 export const itemsKey = ["core", "items"];
 /** The kinds the notes & letters section reads (world/mail/mailItems.js KIND). */
@@ -16,17 +17,52 @@ export const MAIL_KINDS = Object.freeze(["note", "letter", "jar", "reaction", "o
 /** The jar's summary on this phone (world/mail/useMail.js useJarSummary). */
 export const jarKey = ["core", "jar"];
 
+// request 445 A5: the mail kinds' list is the core's last read with this phone's notes, letters and jar
+// notes still on their way laid over it (lib/optimistic.js): each shows at once.
+let mailClient = null;
+export const mailOverlay = createOptimistic({
+  read: () => defaultCore().items({ kinds: [...MAIL_KINDS] }),
+  put: (list) => mailClient?.setQueryData(itemsKey, list),
+  current: () => mailClient?.getQueryData(itemsKey) ?? null,
+  words: "that didn’t send",
+});
+/** The overlay, for a screen's changes (it keeps the screen's query client). */
+export function useMailOverlay() {
+  mailClient = useQueryClient();
+  return mailOverlay;
+}
+const secondsOf = (date) => (date ? Math.floor(new Date(date).getTime() / 1000) : null);
+/** An item of mine as the mail screens show it at once (`visibleAt`: held until then). */
+export const newMailItem = (kind, body, { visibleAt = null } = {}) => (list, temp) => [
+  ...list,
+  { id: temp, kind, body, mine: true, state: visibleAt && new Date(visibleAt).getTime() > Date.now() ? "held" : "open", version: 1, createdAt: secondsOf(Date.now()), visibleAt: secondsOf(visibleAt), pending: true },
+];
+export const editMailItem = (id, body, { visibleAt } = {}) => (list) =>
+  list.map((item) => (item.id === id ? { ...item, body, ...(visibleAt !== undefined ? { visibleAt: visibleAt ? secondsOf(visibleAt) : null, state: visibleAt && new Date(visibleAt).getTime() > Date.now() ? "held" : "open" } : {}) } : item));
+export const dropMailItem = (id) => (list) => list.filter((item) => item.id !== id);
+
 /** `kinds`: the mail kinds unless a screen asks for its own (then under its own key). */
 export function useCoreItems({ enabled = true, kinds = MAIL_KINDS } = {}) {
   const available = coreAvailable();
+  mailClient = useQueryClient();
   const query = useQuery({
     queryKey: kinds === MAIL_KINDS ? itemsKey : [...itemsKey, ...kinds],
     enabled: enabled && available,
     meta: { persist: false },
     queryFn: async () => {
       const core = defaultCore();
-      await core.sync().catch(() => null);
-      return core.items({ kinds: [...kinds] });
+      if (kinds !== MAIL_KINDS) {
+        await core.sync().catch(() => null);
+        return core.items({ kinds: [...kinds] });
+      }
+      // request 445 A5: the notes and letters this phone has, at once; the sync goes behind.
+      const local = await mailOverlay.read();
+      core
+        .sync()
+        .then(() => mailOverlay.read())
+        .then((fresh) => mailClient?.setQueryData(itemsKey, fresh))
+        .catch(() => {});
+      return local;
     },
     staleTime: 15_000,
     refetchOnWindowFocus: true,
@@ -38,9 +74,10 @@ export function useCoreItems({ enabled = true, kinds = MAIL_KINDS } = {}) {
 /** After a change made here: the items again, without a sync (the change already went out). */
 export function useRefreshItems() {
   const queryClient = useQueryClient();
+  mailClient = queryClient;
   return async () => {
     if (!coreAvailable()) return;
-    const items = await defaultCore().items({ kinds: [...MAIL_KINDS] }).catch(() => null);
+    const items = await mailOverlay.read().catch(() => null);
     if (items) queryClient.setQueryData(itemsKey, items);
     else await queryClient.invalidateQueries({ queryKey: itemsKey });
     await queryClient.invalidateQueries({ queryKey: jarKey });

@@ -29,8 +29,8 @@ export default function StorySheet({ open, onClose, together }) {
       saveLabel="done"
       saving={save.isPending}
       error={save.error?.message ?? null}
-      onSave={() => save.mutateAsync(body)}
-      onDelete={had ? () => save.mutateAsync(clearedBody()) : undefined}
+      onSave={() => (save.mutate(body), Promise.resolve())}
+      onDelete={had ? () => (save.mutate(clearedBody()), Promise.resolve()) : undefined}
       deleteLabel="Take our story off"
     >
       <EditField label="how it began" hint={`one line · ${line.length}/${STORY_MAX}`}>

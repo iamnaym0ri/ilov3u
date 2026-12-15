@@ -29,7 +29,7 @@ test("in the app only, signed out, once per install; never with an invite, an en
 test("the front door: the sign-in sits behind the last page; no plus page in the slideshow", async () => {
   const entry = await readFile(new URL("../src/shared/opening/AppEntry.jsx", import.meta.url), "utf8");
   assert.match(entry, /wantsIntro\(\{ app: isAppShell\(\), seen: introSeen\(\), invited: Boolean\(heldInviteLink\(\)\)/);
-  assert.match(entry, /<AppSignIn onUnlocked=\{onUnlocked\} \{\.\.\.\(intro \?/);
+  assert.match(entry, /<AppSignIn\s+onUnlocked=\{onUnlocked\}[\s\S]{0,200}\{\.\.\.\(intro \?/);
   const pages = await readFile(new URL("../src/world/onboarding/intro/pages.js", import.meta.url), "utf8");
   assert.doesNotMatch(pages, /paywall|PlusLockup|ilov3u_plus/i);
   const flow = await readFile(new URL("../ios/FlowTests/Tests/FlowUITests.swift", import.meta.url), "utf8");

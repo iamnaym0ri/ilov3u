@@ -5,7 +5,7 @@ import { getDb, schema } from "../db/client.js";
 import { env } from "../env.js";
 import { appleNonce, readNotification, verifyIdentityToken } from "../auth/apple.js";
 import { authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration } from "../auth/passkeys.js";
-import { AuthError, deviceForSignIn, forgetUnusedDevice, refreshSession, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
+import { AuthError, deviceForSignIn, endSessionKeepDevice, forgetUnusedDevice, refreshSession, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
 import { readAuth } from "../auth/session.js";
 import { clientIpHash, limited, tooMany } from "../auth/rateLimit.js";
 import { agreedTerms, findOrCreateAppleUser, userForAppleSub } from "../lib/account.js";
@@ -25,7 +25,7 @@ import { SEEDED_USERS } from "../db/seed.js";
 //   POST /auth/passkey/login/options|verify       sign in with one
 //   POST /auth/refresh                            { refreshToken }: rotate
 //   (every sign-in's `device` may carry `previous`: the phone's session that ran out, #359 2b)
-//   POST /auth/signout                            this device ({ undo }: a sign-in backed out of, #354)
+//   POST /auth/signout                            this device ({ undo }: a sign-in backed out of, #354; { keep }: the session only, #445)
 //   POST /auth/dev/sign-in                        development and tests only (404 in production)
 export const authRoutes = new Hono();
 
@@ -171,6 +171,7 @@ authRoutes.post("/refresh", async (c) => {
 
 // Signing this device out: its session, extension key and push token end. Its MLS leaf goes by the
 // Remove another of the person's devices commits (the app asks the core first).
+// `{ keep: true }` (#445 A1, the app's sign-out): only the session ends; the device stays.
 // `{ undo: true }` (#354 "go back"): a sign-in backed out of before anything was made with it (the
 // phone keeps someone else's ilov3u): the device row goes too (tokens.js forgetUnusedDevice), so
 // their devices don't gain one; a device already in use is signed out as above.
@@ -178,8 +179,11 @@ authRoutes.post("/signout", async (c) => {
   const auth = await readAuth(c);
   if (!auth || auth.extension) return c.json({ error: "signed_out" }, 401);
   const db = await getDb();
-  const undo = (await c.req.json().catch(() => null))?.undo === true;
+  const asked = await c.req.json().catch(() => null);
+  const undo = asked?.undo === true;
   if (undo && (await forgetUnusedDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, forgotten: true });
+  // #445 A1: the app's own sign-out keeps the device (tokens.js endSessionKeepDevice).
+  if (!undo && asked?.keep === true && (await endSessionKeepDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, kept: true });
   await revokeDevices(db, [auth.deviceId]);
   return c.json({ ok: true });
 });

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { defaultCore } from "../../../lib/core.js";
 import { itemsKey } from "../../../lib/coreItems.js";
 import { haptic } from "../../../lib/native.js";
+import { tellTrouble } from "../../../lib/optimistic.js";
 import { usePartnerClock } from "../../../lib/session.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
 import { comfortFor, comfortSignal } from "../../../../shared/feelings.js";
@@ -67,18 +68,23 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
   if (birthday?.daysUntil > 0 && birthday.daysUntil <= SOON_DAYS) chips.push({ icon: "cake", text: `birthday in ${birthday.daysUntil} ${birthday.daysUntil === 1 ? "day" : "days"}` });
   if (birthday?.isBirthday) chips.push({ icon: "cake", text: "birthday today ♡" });
 
-  const send = async () => {
+  // request 445 A5: "sent" at once; the core sends it behind, and says so if it didn't go.
+  const send = () => {
     setFailed(false);
-    try {
-      await defaultCore().send("signal", comfortSignal(comfort));
-      haptic("success");
-      setSent(true);
-      onSent?.();
-      queryClient.invalidateQueries({ queryKey: itemsKey });
-    } catch {
-      haptic("warning");
-      setFailed(true);
-    }
+    haptic("success");
+    setSent(true);
+    onSent?.();
+    defaultCore()
+      .send("signal", comfortSignal(comfort))
+      .then(
+        () => queryClient.invalidateQueries({ queryKey: itemsKey }),
+        () => {
+          haptic("warning");
+          setSent(false);
+          setFailed(true);
+          tellTrouble({ words: "that didn’t reach them", retry: send });
+        },
+      );
   };
 
   return createPortal(

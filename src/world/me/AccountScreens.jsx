@@ -580,8 +580,21 @@ export function SafetyScreen() {
 
 export function RecoveryScreen() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const account = useAccount();
   const [making, setMaking] = useState(false);
   const [note, setNote] = useState(null);
+  // request 445 A2: the spare key that waited while they joined (FinishSetup.jsx): made here, the first time.
+  if (coreAvailable() && account.data && !account.data.hasRecovery)
+    return (
+      <RecoveryStep
+        onBack={() => navigate(-1)}
+        onDone={async () => {
+          await queryClient.invalidateQueries({ queryKey: accountKey });
+          navigate("/world", { replace: true });
+        }}
+      />
+    );
   if (making)
     return (
       <RecoveryStep

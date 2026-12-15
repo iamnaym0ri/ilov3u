@@ -389,7 +389,13 @@ function Status({ message, readByThem, actions, canRetry }) {
     const locked = message.failure === "locked";
     return (
       <div className="msg__status" data-failed role="alert">
-        {locked ? "the chat is still unlocking on this phone" : message.failure === "too_big" ? "that was too big to send" : "didn’t send"}
+        {locked
+          ? "the chat is still unlocking on this phone"
+          : message.failure === "too_big"
+            ? "that was too big to send"
+            : message.type === "image" || message.album?.length
+              ? "couldn’t save the photo"
+              : "didn’t send"}
         {canRetry && message.failure !== "too_big" && (
           <>
             {" · "}

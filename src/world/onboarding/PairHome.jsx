@@ -8,7 +8,8 @@ import { haptic, registerForPush } from "../../lib/native.js";
 import { pushNotAskedYet } from "../../lib/pushQuestion.js";
 import { Screen } from "./AccountGate.jsx";
 import { goingBack, tellStage } from "./journey/journey.js";
-import { Go, putKeyboardAway, Soft, Wrong } from "./journey/ui.jsx";
+import { Go, InviteCornerContext, putKeyboardAway, Soft, Wrong } from "./journey/ui.jsx";
+import { setJoining } from "../../lib/joining.js";
 
 // The invite this phone made, kept in memory only: its link holds the secret, so it's never stored
 // and can't be shown again after the app closes (a new invite is one tap). `sent`: it has been shared.
@@ -52,10 +53,15 @@ function SettingsLink({ children }) {
  * Once an invite is out, this is the waiting screen, whichever way the person comes back to it: the
  * bench, their person's place kept, and the letter on its way. It moves on by itself when they join.
  */
-export default function PairHome({ card, onPaired }) {
+export default function PairHome({ card, onPaired, joining = false }) {
   const [held, setHeld] = useState(() => heldInviteLink());
   // "home" | "send" | "code" | "ask" | "wait" | "join"; null until we know whether an invite is out.
-  const [mode, setMode] = useState(() => (madeHere ? (madeHere.sent ? "wait" : "send") : coreAvailable() ? null : "home"));
+  // request 445 A2: "i have an invite" was tapped on the way here: the invite is the first thing.
+  const [mode, setMode] = useState(() => (joining ? "join" : madeHere ? (madeHere.sent ? "wait" : "send") : coreAvailable() ? null : "home"));
+  // Tapped on this screen (its corner): the same.
+  useEffect(() => {
+    if (joining) setMode("join");
+  }, [joining]);
   const [made, setMade] = useState(madeHere);
   const [earlier, setEarlier] = useState([]);
   const [busy, setBusy] = useState(null);
@@ -172,7 +178,12 @@ export default function PairHome({ card, onPaired }) {
     return (
       <Screen act="bench" at={5} title="pairing happens [on your iPhone]" line="open the ilov3u app there. your keys are made on it and never leave your phones." foot={<SettingsLink />} />
     );
-  if (held || mode === "join") return <Join link={held} onBack={() => (dropInviteLink(), show(out ? "wait" : "home", { back: true }))} onJoined={() => setMode("join")} onPaired={onPaired} />;
+  if (held || mode === "join")
+    return (
+      <InviteCornerContext.Provider value={null}>
+        <Join link={held} onBack={() => (dropInviteLink(), setJoining(false), show(out ? "wait" : "home", { back: true }))} onJoined={() => setMode("join")} onPaired={onPaired} />
+      </InviteCornerContext.Provider>
+    );
   if (!mode) return <Screen act="bench" at={5} title="one moment" how="rise" wait />;
 
   const left = made?.expiresAt ? timeLeft(made.expiresAt, now) : null;

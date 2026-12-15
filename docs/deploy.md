@@ -92,6 +92,7 @@ are claimed once, and the sweeps can run twice.
 | `ABLY_API_KEY` | Ably: the key made in step 5 |
 | `CRON_SECRET` | A new random secret, 32+ characters |
 | `OPS_KEY_SHA256` | The SHA-256 of your ops key (see "Making a random secret"). Without it `/api/admin/*` answers 404, and the laptop can't open a report's files or close a report |
+| `DEMO_PARTNER_KEY_SHA256` | Optional, for App Review only: the SHA-256 of the demo partner's key (`tools/demo-partner/README.md`). It lets "mochi" make and sign in its own demo accounts (`/api/demo/*`, demo accounts only). Unset, those routes answer 404 |
 | `KLIPY_APP_KEY` | Phase 6c: KLIPY's app key (step 10). Signed-in phones get it and search KLIPY themselves. Without it, the GIF picker says GIFs aren't switched on yet |
 | `SIGNUP_PASSKEY_UNTIL` | Optional (#408): an ISO time such as `2026-12-15T10:00:00Z`, at most 24 hours ahead. Until then a **passkey** may make a new account while the sign-up gate is closed (a second test account, e.g. on an iPad with the same Apple ID). Missing, unreadable, past or further ahead: closed, as before. Remove it once the account exists |
 | `REVENUECAT_WEBHOOK_SECRET` | Optional until plus is on (lists/83): a new random secret, 32+ characters. In RevenueCat → Integrations → Webhooks, the URL is `https://ilov3u.love/api/webhooks/revenuecat` and the Authorization header is `Bearer <this secret>`. Without it (or the next one) the webhook answers 503 and plus stays off |

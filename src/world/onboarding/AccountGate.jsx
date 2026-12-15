@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
@@ -19,7 +19,8 @@ import TermsSheet from "../legal/TermsSheet.jsx";
 import StepLinks from "./StepLinks.jsx";
 import SomeoneElsesPhone from "./SomeoneElsesPhone.jsx";
 import { arrive, beat, onTheWay, tellStage } from "./journey/journey.js";
-import { Choice, Go, putKeyboardAway, Soft, Step, Wrong } from "./journey/ui.jsx";
+import { Choice, Go, InviteCornerContext, putKeyboardAway, Soft, Step, Wrong } from "./journey/ui.jsx";
+import { setJoining, useJoining } from "../../lib/joining.js";
 import "./Onboarding.css";
 
 // #344 B1: settings without a space, its own chunk (it draws Us → Settings' account screens).
@@ -99,6 +100,17 @@ const AlmostThere = () => (
 
 const SAFETY_SEEN = "safety-seen";
 
+/** request 445 A2: joining, the name Apple shared is the card (the rest is in Us → profile, later). */
+function joiningCard() {
+  const name = appleNameForCard();
+  if (!name) return null;
+  try {
+    return saveCard({ name });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Everything between signing in and the space (ACCOUNTS.md sections 1–3, 8; ENCRYPTION.md section 4),
  * in order: the age question; the core started (or, on a new phone for an account whose keys exist,
@@ -106,6 +118,15 @@ const SAFETY_SEEN = "safety-seen";
  * space, the inviter's phone founding the group and, once, the safety code. `children` is the world.
  */
 export default function AccountGate({ session, children }) {
+  // request 445 A2: until there's a space, every step has "i have an invite" at its top left; tapped, the
+  // steps that can wait (the recovery code, the name) wait, and the invite comes next.
+  const joining = useJoining();
+  const gate = <AccountGateSteps session={session} joining={joining}>{children}</AccountGateSteps>;
+  if (session.space) return gate;
+  return <InviteCornerContext.Provider value={joining ? null : { onTap: () => setJoining(true) }}>{gate}</InviteCornerContext.Provider>;
+}
+
+function AccountGateSteps({ session, joining, children }) {
   const queryClient = useQueryClient();
   const location = useLocation();
   const account = useAccount();
@@ -127,7 +148,7 @@ export default function AccountGate({ session, children }) {
     if (!ageOk || !me?.id || !keptAnswered) return undefined;
     let live = true;
     setCore(null);
-    startCore({ userId: me.id, hasKeys: Boolean(hasKeys) })
+    startCore({ userId: me.id, hasKeys: Boolean(hasKeys), inSpace: Boolean(session.space) })
       .then((result) => live && setCore(result))
       .catch((error) => live && setCore({ state: "error", error }));
     return () => {
@@ -136,7 +157,15 @@ export default function AccountGate({ session, children }) {
     // `hasKeys` is read once per start: it turns true as soon as the keys are made.
   }, [ageOk, me?.id, attempt, keptAnswered]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const refreshAccount = () => queryClient.invalidateQueries({ queryKey: accountKey });
+  const refreshAccount = useCallback(() => queryClient.invalidateQueries({ queryKey: accountKey }), [queryClient]);
+  const appleAge = useAppleAge(Boolean(account.data) && !ageOk && keptAnswered, refreshAccount);
+
+  // request 445 A2: joining without a card, the name Apple shared is it (none: "your partner" to them).
+  useEffect(() => {
+    if (!native || !joining || card) return;
+    const made = joiningCard();
+    if (made) setCard(made);
+  }, [native, joining, card]);
 
   // A start over the server refused for waiting too long: asked about until a fresh sign-in sends it.
   const coreStatus = useQuery({
@@ -155,9 +184,12 @@ export default function AccountGate({ session, children }) {
     defaultCore().setLockedNotifications(locked).catch(() => {});
   }, [core?.state, locked]);
 
-  if (account.isPending) return <Waiting line="opening…" />;
+  // request 445 A4: from the sign-in to the first question, one calm screen (the same element, so it
+  // never enters twice): the account, the store's owner, Apple's age answer and the keys.
+  const settle = <Waiting key="settle" title="one [moment]" act="keys" line="getting everything ready on your phone…" />;
+  if (account.isPending) return settle;
   if (account.isError) return <Problem error={account.error} retry={() => account.refetch()} />;
-  if (native && kept.isPending) return <Waiting line="opening…" />;
+  if (native && kept.isPending) return settle;
   // The start's own refusal asks the same, if the store's owner wasn't known before it.
   if (kept.data === true || core?.state === "someone_else")
     return (
@@ -173,8 +205,9 @@ export default function AccountGate({ session, children }) {
         />
       </>
     );
-  if (!ageOk) return step(<AgeStep onDone={refreshAccount} />);
-  if (!core) return <Waiting title="getting your [keys] ready" line="they’re made here, on your phone." />;
+  if (!ageOk && appleAge.state === "asking") return settle;
+  if (!ageOk) return step(<AgeStep onDone={refreshAccount} oneTap={joining} refusedBefore={appleAge.refused} />);
+  if (!core) return settle;
   if (core.state === "error")
     return (
       <Problem
@@ -200,8 +233,12 @@ export default function AccountGate({ session, children }) {
     );
   if (native && coreStatus.data?.startOverReauth)
     return step(<StartOverAgain signIn={account.data?.signIn} onDone={() => coreStatus.refetch()} />);
-  if (native && !account.data.hasRecovery) return step(<RecoveryStep onDone={refreshAccount} />);
-  if (native && !card) return step(<NameStep onDone={setCard} suggested={appleNameForCard()} canSkip />);
+  // Joining (request 445 A2): the spare key waits for the space's "finish setting up" card, as it does
+  // for anyone already in a space (the card asks, the gate never stops them again).
+  if (native && !account.data.hasRecovery && !joining && !session.space) return step(<RecoveryStep onDone={refreshAccount} />);
+  // request 445 A1: someone already in a space never sees the first run's name step again: their card
+  // went across when they paired (Us → profile changes it).
+  if (native && !card && !session.space && !joining) return step(<NameStep onDone={setCard} suggested={appleNameForCard()} canSkip />);
   if (!session.space)
     return (
       <>
@@ -212,10 +249,14 @@ export default function AccountGate({ session, children }) {
         ) : (
           <PairHome
             card={card}
+            joining={joining}
             onPaired={async () => {
               const now = sessionOnly(await api("/session"));
               setPaired(true);
               queryClient.setQueryData(sessionKey, now);
+              // Only now, with the space in the session: earlier, a frame without it would show the
+              // first run's own steps (the spare key, the name) for a moment.
+              setJoining(false);
               queryClient.invalidateQueries({ queryKey: spaceLifeKey });
             }}
           />
@@ -367,30 +408,37 @@ function Arrive({ children }) {
 const THIS_YEAR = new Date().getFullYear();
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
-export function AgeStep({ onDone }) {
-  const [year, setYear] = useState("");
-  const [ask, setAsk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [refused, setRefused] = useState(null);
-  // Apple's Declared Age Range first, in the app (phase 6b): its one word goes up and nothing else;
-  // no answer (an older iOS, declined, unclear) asks the birth year.
-  const [apple, setApple] = useState(() => (canSignInNatively() ? "asking" : "done"));
-  const askedApple = useRef(false);
+/**
+ * Apple's Declared Age Range first, in the app (phase 6b): its one word goes up and nothing else;
+ * no answer (an older iOS, declined, unclear) asks the question itself (AgeStep). request 445 A4: asked by
+ * the gate, not the step, so while iOS asks, the screen behind it is the same calm "one moment" as
+ * the keys being made after it: nothing flashes by on the way to the first real question.
+ */
+function useAppleAge(enabled, onDone) {
+  const [apple, setApple] = useState(() => ({ state: canSignInNatively() ? "asking" : "done", refused: null }));
+  const asked = useRef(false);
   useEffect(() => {
-    if (apple !== "asking" || askedApple.current) return;
-    askedApple.current = true;
+    if (!enabled || apple.state !== "asking" || asked.current) return;
+    asked.current = true;
     declaredAge().then(async (body) => {
-      if (!body) return setApple("done");
+      if (!body) return setApple({ state: "done", refused: null });
       try {
         await api("/account/age", { method: "POST", body });
         await onDone();
       } catch (problem) {
-        if (problem?.code === "under_age") setRefused(problem.message);
-        setApple("done");
+        setApple({ state: "done", refused: problem?.code === "under_age" ? problem.message : null });
       }
     });
-  }, [apple, onDone]);
+  }, [enabled, apple.state, onDone]);
+  return apple;
+}
+
+export function AgeStep({ onDone, oneTap = false, refusedBefore = null }) {
+  const [year, setYear] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [refused, setRefused] = useState(refusedBefore);
 
   async function send(birthdayPassed) {
     const birthYear = Number(year);
@@ -420,7 +468,43 @@ export function AgeStep({ onDone }) {
         <p className="app-signin__line">ilov3u is for adults because of what partners share in it. you’re welcome back once you’re 18.</p>
       </Screen>
     );
-  if (apple === "asking") return <Screen key="apple" act="age" at={0} title="how old are [you]?" line="ilov3u is for people 18 and over. one moment…" wait />;
+  // request 445 A2: on the invite's path, one tap (our terms and the App Store rating still need the answer).
+  async function affirm(adult) {
+    setBusy(adult ? "adult" : "minor");
+    setError(null);
+    try {
+      await api("/account/age", { method: "POST", body: { affirmed: adult ? "adult" : "minor" } });
+      await onDone();
+      setTimeout(() => setBusy(false), 400);
+    } catch (problem) {
+      setBusy(false);
+      if (problem?.code === "under_age") setRefused(problem.message);
+      else setError(problem?.message || "that didn’t work. try again?");
+    }
+  }
+  if (oneTap && !ask)
+    return (
+      <Screen
+        key="adult"
+        act="age"
+        at={0}
+        title="are you [18] or over?"
+        line="ilov3u is for adults. we keep only that you said yes, and when."
+        busy={Boolean(busy)}
+        foot={
+          <div className="app-signin__form" role="group" aria-label="Your age">
+            <Go busy={busy === "adult"} said="one moment…" onClick={() => affirm(true)} disabled={Boolean(busy)}>
+              yes, i’m 18 or over
+            </Go>
+            <Soft busy={busy === "minor"} said="one moment…" onClick={() => affirm(false)} disabled={Boolean(busy)}>
+              no, i’m not
+            </Soft>
+          </div>
+        }
+      >
+        <Wrong>{error}</Wrong>
+      </Screen>
+    );
   if (ask)
     return (
       <Screen
@@ -721,10 +805,10 @@ export function RecoveryStep({ onDone, again = false, onBack }) {
     <Screen
       act="spare"
       at={again ? undefined : 1}
-      onBack={again && !busy ? onBack : undefined}
-      title={again ? "a new [recovery code]" : "a [spare key], just in case"}
+      onBack={onBack && !busy ? onBack : undefined}
+      title={again ? "a new [recovery code]" : "your [spare key]"}
       how="sticker"
-      line={again ? "a new code replaces the old one, which stops working." : "it’s called your recovery code. ilov3u locks your keys with it."}
+      line={again ? "a new code replaces the old one, which stops working." : "if you lose your phone, it brings back everything you two have."}
       busy={Boolean(busy)}
       foot={
         <>
@@ -742,14 +826,14 @@ export function RecoveryStep({ onDone, again = false, onBack }) {
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 20.500c-5.800-4.200-8.500-7.400-8.500-11A4.500 4.500 0 0 1 12 7.200a4.500 4.500 0 0 1 8.500 2.300c0 1-.2 2-.7 3M15.500 17.500l2.500 2.500 4-4.500" />
           </svg>
-          <span>if you ever lose every phone you use it on, the code brings your space’s history back.</span>
+          <span>write it down, or keep it safe in iCloud Keychain.</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M3.500 12S6.500 6.500 12 6.500 20.500 12 20.500 12 17.500 17.500 12 17.500 3.500 12 3.500 12ZM12 9.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400ZM4.500 4.500l15 15" />
           </svg>
           <span>
-            we can’t see it, and <b>we can’t reset it.</b>
+            we can’t see it, so <b>we can’t get it back for you.</b>
           </span>
         </li>
       </ul>

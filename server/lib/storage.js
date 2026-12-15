@@ -220,6 +220,12 @@ export function diskStorage({ dir, secret, now = () => Date.now() }) {
 
 // ---------- Supabase Storage ----------
 
+/** "storage-400-Bucket_not_found": a refusal's status and the storage's error name, for the log. */
+export const storageCode = (status, data) => {
+  const name = typeof data?.error === "string" ? data.error.replace(/[^A-Za-z0-9_.-]+/g, "_").replace(/^_+|_+$/g, "") : "";
+  return `storage-${Number(status) || 0}${name ? `-${name}` : ""}`.slice(0, 40);
+};
+
 /**
  * Supabase Storage's REST API (storage/v1), with the project's service-role key. Upload links are
  * Supabase's own signed upload URLs (one path, upsert off); download links its signed URLs.
@@ -241,8 +247,9 @@ export function supabaseStorage({ url, key, bucket, fetch: fetchImpl = globalThi
     } catch {
       data = null;
     }
-    // Status only: an answer may echo the request, and this goes to logs.
-    if (!response.ok) throw Object.assign(new Error(`storage answered ${response.status}`), { status: response.status });
+    // The status and the storage's own error name only (#445: its log said just "Error"): its
+    // message may echo the request, and this goes to logs (lib/logSafe.js logs `code`, nothing else).
+    if (!response.ok) throw Object.assign(new Error(`storage answered ${response.status}`), { status: response.status, code: storageCode(response.status, data) });
     return data;
   };
   const listPage = (prefix, search, offset) => call("POST", `/object/list/${bucket}`, { prefix, search, limit: 1000, offset, sortBy: { column: "name", order: "asc" } });

@@ -24,8 +24,9 @@ export const lookKey = ["core", "look"];
 /** The stand-in a preview puts in the cache until the first look item is sent. */
 export const LOCAL_LOOK = "local-look";
 
-const LOOK_FIELDS = ["theme", "bubble", "typing", "font", "sound", "background", "photo", "custom"];
-const DEFAULTS = { theme: "lilac", bubble: "lilac", typing: "hearts", font: "default", sound: "default", background: "theme", backgroundUrl: null, photo: null, custom: null };
+// request 445 A6: `header`, the font of the name at the top (each person's own, like the shrine's).
+const LOOK_FIELDS = ["theme", "bubble", "typing", "font", "header", "sound", "background", "photo", "custom"];
+const DEFAULTS = { theme: "lilac", bubble: "lilac", typing: "hearts", font: "default", header: "roundhand", sound: "default", background: "theme", backgroundUrl: null, photo: null, custom: null };
 const setAtOf = (item) => Number(item?.body?.setAt) || 0;
 /** The look's parts the two of them share (lists/68): the theme and the background. */
 export const SHARED_FIELDS = Object.freeze(["theme", "custom", "background", "photo"]);

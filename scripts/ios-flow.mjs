@@ -236,7 +236,7 @@
 //   ILOV3U_FLOW_113=1 npm run ios:flow
 //   ILOV3U_FLOW_SIMS=<udid-a>,<udid-b> npm run ios:flow
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -380,6 +380,13 @@ const PLUS = process.env.ILOV3U_FLOW_PLUS === "1";
 // then a couple-made emoji drawn and named on the first phone, sent, seen on the second and used as
 // its reaction. To ~/ilov3u-agent/reports/p2t-build12.
 const B12 = process.env.ILOV3U_FLOW_B12 === "1";
+// ILOV3U_FLOW_B14=1 (lists/142, request 445: build 14): the first phone signs up as seat a (bun) and
+// makes an invite; the second, a fresh install, comes in by "i have an invite" (the sign-in, 18 or
+// over in one tap, the join screen), joins, and both see the safety code; "finish setting up" on the
+// second; the shrine's candle timed on the first (visible / confirmed); an emoji drawn; Us; then the
+// first signs out and in again as seat a, lands in the same space, and a message still reaches the
+// second. To ~/ilov3u-agent/reports/p2v-build14.
+const B14 = process.env.ILOV3U_FLOW_B14 === "1";
 // ILOV3U_FLOW_IPAD=1 (#429: before the owner's own test, an iPhone and an iPad): run it with
 // ILOV3U_FLOW_SIMS=<an iPhone>,<an iPad> (the same iPhone app, in its phone shape on the iPad). The
 // second phone (the iPad) goes through the intro by tapping; 1–4; then a message each way and a photo
@@ -387,11 +394,20 @@ const B12 = process.env.ILOV3U_FLOW_B12 === "1";
 // way; the iPad turned once and the chat's keyboard; the iPad deletes its account and the first phone
 // sees the space closed. To ~/ilov3u-agent/reports/p2u-ipad.
 const IPAD = process.env.ILOV3U_FLOW_IPAD === "1";
+// ILOV3U_FLOW_MOCHI=1 (#433, #435): App Review with mochi, the demo partner (tools/demo-partner).
+// The first phone is a reviewer from a fresh install: signs up, opens the review link, joins mochi,
+// then does each thing mochi answers, and each answer is checked in mochi's own log and pictured;
+// mochi stopped and started again; a report; the second phone a second reviewer at the same time;
+// leaving, and the link working again. To ~/ilov3u-agent/reports/p2u-mochi.
+const MOCHI = process.env.ILOV3U_FLOW_MOCHI === "1";
+const MOCHI_KEY = randomBytes(32).toString("base64url");
+const MOCHI_LINK = randomBytes(18).toString("base64url");
+const MOCHI_PORT = 18790 + Math.floor(Math.random() * 1000);
 const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -413,7 +429,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", IPAD ? "p2u-ipad" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : IPAD ? "p2u-ipad" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -436,7 +452,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -498,7 +514,7 @@ try {
   }
   // Phase 5c: the two phones in different cities (approximate location is what the app asks for).
   const PLACES = { a: [51.5072, -0.1276], b: [48.8566, 2.3522] };
-  if (DAYS || FIXES) {
+  if (DAYS || FIXES || MOCHI) {
     quiet("xcrun", ["simctl", "location", A, "set", PLACES.a.join(",")]);
     quiet("xcrun", ["simctl", "location", B, "set", PLACES.b.join(",")]);
   }
@@ -1078,6 +1094,267 @@ try {
     step("i01-intro-page-1-b", B, "testIntroShown");
     for (const page of ["2", "3", "4", "5"]) step(`i0${page}-intro-page-${page}-b`, B, "testIntroNext", { FLOW_PAGE: page });
     step("i06-intro-sign-in-b", B, "testIntroToSignIn");
+  }
+  if (MOCHI) {
+    const chat = "ilov3u://open/world/chat";
+    const us = "ilov3u://open/world/me";
+    const mail = "ilov3u://open/world/mail";
+    const duo = (game) => `ilov3u://open/world/play?duo=${game}`;
+    const base = `http://127.0.0.1:${MOCHI_PORT}`;
+    const mochiLog = path.join(WORK, "mochi.log");
+    const mochiDir = path.join(WORK, "mochi");
+    fs.rmSync(mochiDir, { recursive: true, force: true });
+    fs.rmSync(mochiLog, { force: true });
+    const mochiEnv = { ...process.env, ILOV3U_API: `http://127.0.0.1:${PORT}/api`, DEMO_PARTNER_KEY: MOCHI_KEY, DEMO_PARTNER_LINK: MOCHI_LINK, DEMO_PARTNER_PORT: String(MOCHI_PORT), DEMO_PARTNER_DIR: mochiDir, DEMO_PARTNER_CORE: path.join(ROOT, "core", "target", "debug", "mochi-core") };
+    const startMochi = () => spawn(process.execPath, [path.join(ROOT, "tools", "demo-partner", "keep-alive.mjs")], { env: mochiEnv, stdio: ["ignore", fs.openSync(mochiLog, "a"), fs.openSync(mochiLog, "a")] });
+    let keeper = startMochi();
+    process.on("exit", () => stopMochi());
+    const stopMochi = () => {
+      keeper.kill("SIGKILL");
+      try {
+        execFileSync("pkill", ["-9", "-f", path.join(ROOT, "tools", "demo-partner", "mochi.mjs")]);
+      } catch {}
+    };
+    pause(2500);
+    const logText = () => (fs.existsSync(mochiLog) ? fs.readFileSync(mochiLog, "utf8") : "");
+    const count = (re) => (logText().match(re) ?? []).length;
+    const ANSWER = / answered | played | declined /g;
+    const ANSWER_LINE = / answered | played | declined /;
+    // One row: the reviewer's action; then mochi's answer (`answers` more lines in its log within
+    // 60 s); then a picture of where the answer shows.
+    // ILOV3U_FLOW_MOCHI_FROM=16: the table's rows before 16 are skipped (a run again after a fix).
+    const from = Number(process.env.ILOV3U_FLOW_MOCHI_FROM || 0);
+    // ILOV3U_FLOW_MOCHI_TO=N: rows after N skipped too (one row again, after a fix).
+    const to = Number(process.env.ILOV3U_FLOW_MOCHI_TO || 99);
+    const row = (name, sim, test, extra = {}, opts = {}, { answers = 1, snap = chat, wait = 60000 } = {}) => {
+      const n = Number(name.slice(0, 2));
+      if (n >= 10 && (n < from || n > to)) return log(`${name}: skipped (ILOV3U_FLOW_MOCHI_FROM=${from}, _TO=${to})`);
+      const before = count(ANSWER);
+      if (test) step(name, sim, test, extra, opts);
+      const until = Date.now() + wait;
+      while (count(ANSWER) < before + answers && Date.now() < until) pause(1000);
+      const got = count(ANSWER) - before;
+      pause(4000);
+      if (snap) {
+        quiet("xcrun", ["simctl", "openurl", sim, snap]);
+        pause(3500);
+      }
+      const file = shot(`${name}-answer`, sim);
+      const lines = logText().split("\n").filter((l) => ANSWER_LINE.test(l)).slice(-Math.max(got, 1)).map((l) => l.replace(/^\S+ /, "").replace(/ m[0-9a-f]{8}/, ""));
+      results.push({ name: `${name}-answer`, ok: got >= answers, file, note: lines.join(" / ") });
+      log(`${name}: mochi ${got >= answers ? "answered" : "DID NOT answer"} (${lines.join(" / ")})`);
+      if (got < answers) throw new Error(`${name}: mochi didn't answer`);
+    };
+    const inviteLink = async () => (await (await fetch(`${base}/r/${MOCHI_LINK}`)).text()).match(/https:\/\/ilov3u\.love\/pair#[A-Za-z0-9_-]+/)?.[0];
+    const join = async (sim, who, name) => {
+      step(`01-sign-up-${who}`, sim, "testSignUp", { FLOW_NAME: name });
+      // The review link, as the reviewer sees it in Safari (each visit makes its own invite).
+      quiet("xcrun", ["simctl", "openurl", sim, `${base}/r/${MOCHI_LINK}`]);
+      pause(6000);
+      results.push({ name: `02-review-link-${who}`, ok: true, file: shot(`02-review-link-${who}`, sim) });
+      // The page's "open in the app" (on a phone, its button is the universal link).
+      const link = await inviteLink();
+      if (!link) throw new Error("the review link gave no invite");
+      step(`03-join-${who}`, sim, "testJoin", { FLOW_PARTNER: "mochi" }, { open: `ilov3u://pair#${link.split("#")[1]}` });
+      step(`04-compare-later-${who}`, sim, "testCompareLater");
+    };
+    await join(A, "a", NAME_A);
+    pause(8000);
+    // What mochi brought: its picture, a feeling and battery, its first message, jar notes and
+    // letters, a little shrine.
+    step("05-card-a", A, "testPartnerCard", { FLOW_PARTNER: "mochi" }, { open: "ilov3u://open/world/me/space" });
+    results.push({ name: "05-first-message-a", ok: true, file: (quiet("xcrun", ["simctl", "openurl", A, chat]), pause(4000), shot("05-first-message-a", A)) });
+    step("05-feeling-a", A, "testSeesToday", { FLOW_FEELING: "happy", FLOW_BATTERY: "6" }, { open: us });
+    results.push({ name: "05-mail-a", ok: true, file: (quiet("xcrun", ["simctl", "openurl", A, mail]), pause(4000), shot("05-mail-a", A)) });
+    results.push({ name: "05-shrine-a", ok: true, file: (quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world?at=top"]), pause(5000), shot("05-shrine-a", A)) });
+    step("05-shrine-for-you-a", A, "testSees", { FLOW_SHOWING: "you", FLOW_TAP: "you" }, { open: "ilov3u://open/world?at=top", soft: true });
+
+    // ILOV3U_FLOW_MOCHI_439=1 (#439): only the six small things, then stop. 2 and 5 are the pictures
+    // above (the shrine for them: flowers and "for you, from mochi"; its drawing in the chat header
+    // and on Us). A row that fails here is noted and the run goes on.
+    const photo = path.join(WORK, "mochi-cat.png");
+    fs.copyFileSync(path.join(os.homedir(), "ilov3u-agent", "in", "116-captures", "demo", "cat.png"), photo);
+    if (process.env.ILOV3U_FLOW_MOCHI_439 === "1") {
+      const tryRow = (...args) => {
+        try {
+          row(...args);
+        } catch (error) {
+          results.push({ name: `${args[0]}-answer`, ok: false, note: String(error.message).slice(0, 200) });
+          log(`${args[0]}: ${error.message}`);
+        }
+      };
+      // ILOV3U_FLOW_MOCHI_439_ROWS=81,82: only those rows (a short run again after a fix).
+      const rows439 = (process.env.ILOV3U_FLOW_MOCHI_439_ROWS || "").split(",").filter(Boolean).map(Number);
+      const want = (n) => !rows439.length || rows439.includes(n);
+      // 1. Here while it runs: the chat header says "active".
+      if (want(80)) step("80-active-a", A, "testSeesPresence", { FLOW_STATE: "active", FLOW_WAIT: "60" }, { open: chat, soft: true });
+      // 3. The same kind twice within a minute: the first answered, the second only a heart.
+      // (The second straight after the first: a row's own waits would take it past the minute.)
+      if (want(81)) {
+        tryRow("81-jar-note-1", A, "testFillJar", { FLOW_TEXT: "you're a very good demo, mochi" }, { open: "ilov3u://open/world/mail?compose=jar" }, { answers: 0, wait: 1000, snap: null });
+        tryRow("81-jar-note-2", A, "testFillJar", { FLOW_TEXT: "and one more for your jar" }, { open: "ilov3u://open/world/mail?compose=jar" }, { answers: 2, snap: chat });
+      }
+      // A new chat look is two changes at once (colour and bubbles): one line, not two.
+      if (want(82)) tryRow("82-chat-look", A, "testPickChatLook", { FLOW_THEME: "cream", FLOW_BUBBLE: "paper notes" }, { open: chat }, { answers: 2 });
+      // 4. A flood: five messages at once get a written answer at most every 3 seconds, the rest hearts.
+      if (want(83)) tryRow("83-flood", A, "testChatBurst", { FLOW_TEXTS: "mochi|are you there|hello|hellooo|hi hi" }, { open: chat }, { answers: 5, wait: 40000 });
+      // 6. What #437 hadn't seen: a sticker, a new photo, the streak, paper boats, the teacup, the other makes.
+      if (want(84)) tryRow("84-sticker", A, "testPasteSticker", {}, { open: chat, soft: true });
+      if (want(85)) quiet("xcrun", ["simctl", "addmedia", A, photo]);
+      if (want(85)) tryRow("85-new-photo", A, "testCardPhoto", {}, { open: us, soft: true });
+      // The streak's line comes with a new day's first message: mochi stopped, its memory of their
+      // last day set one day back (the run can't wait for midnight), started again, a message.
+      if (want(86)) {
+      stopMochi();
+      pause(1500);
+      const stateFile = path.join(mochiDir, "state.json");
+      const saved = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      for (const acct of Object.values(saved.accounts)) acct.lastTheirDay = yesterday;
+      fs.writeFileSync(stateFile, JSON.stringify(saved));
+      keeper = startMochi();
+      pause(4000);
+      tryRow("86-streak", A, "testChatSend", { FLOW_TEXT: "good morning mochi" }, { open: chat });
+      }
+      if (want(87)) {
+      step("87-boats-challenge-a", A, "testDuoOpen", { FLOW_START: "challenge", FLOW_EXPECT: "ready ♡|shuffle" }, { open: duo("paper-boats"), soft: true });
+      tryRow("87-boats-ready", A, "testDuoTaps", { FLOW_TAPS: "ready", FLOW_EXPECT: "tap a square|waiting" }, { open: duo("paper-boats"), soft: true }, { snap: duo("paper-boats"), wait: 60000 });
+      tryRow("87-boats-throw", A, "testDuoTaps", { FLOW_TAPS: "row 3, column 3|row 3, column 3", FLOW_EXPECT: "tap a square|splash|hit" }, { open: duo("paper-boats"), soft: true }, { snap: duo("paper-boats"), wait: 60000 });
+      }
+      if (want(88)) tryRow("88-teacup", A, "testDuoTaps", { FLOW_TAPS: "the cup in place 1|shuffle for me", FLOW_SEND: "send to", FLOW_EXPECT: "sent" }, { open: duo("teacup-shuffle"), soft: true }, { answers: 2, snap: duo("teacup-shuffle"), wait: 90000 });
+      if (want(89)) tryRow("89-fortune", A, "testDuoTaps", { FLOW_TYPE: "you will have a lovely day", FLOW_AWAY: "a fortune for you", FLOW_SEND: "send to", FLOW_EXPECT: "sent" }, { open: duo("fortune-send"), soft: true }, { snap: duo("fortune-send"), wait: 90000 });
+      if (want(90)) tryRow("90-colour", A, "testDuoTaps", { FLOW_TAPS: "a drop more rose|a drop more rose|a drop more sky", FLOW_TYPE: "the sea at six", FLOW_AWAY: "colour club", FLOW_SEND: "send to", FLOW_EXPECT: "sent" }, { open: duo("colour-club"), soft: true }, { snap: duo("colour-club"), wait: 90000 });
+      if (want(91)) tryRow("91-quiz", A, "testQuizWrite", { FLOW_QUESTION: "what's my favourite colour?", FLOW_CHOICES: "pink|blue", FLOW_PICK: "1", FLOW_EXPECT: "sent" }, { open: duo("quizzes"), soft: true }, { snap: duo("quizzes"), wait: 90000 });
+      if (want(92)) quiet("xcrun", ["simctl", "addmedia", A, photo]);
+      if (want(92)) tryRow("92-pieces", A, "testPiecesSend", { FLOW_CAPTION: "us", FLOW_EXPECT: "sent" }, { open: duo("us-in-pieces"), soft: true }, { snap: duo("us-in-pieces"), wait: 90000 });
+      results.push({ name: "93-health", ok: true, note: JSON.stringify(await (await fetch(`${base}/health`)).json()) });
+      stopMochi();
+      throw new SignInOnly();
+    }
+
+    // The table, row by row.
+    row("10-message", A, "testChatSend", { FLOW_TEXT: "hi mochi! i love you" }, { open: chat });
+    quiet("xcrun", ["simctl", "addmedia", A, photo]);
+    row("11-photo", A, "testSendAlbum", { FLOW_COUNT: "1", FLOW_TOTAL: "1" }, { open: chat });
+    const videoTool = path.join(WORK, "make-sample-video");
+    if (from <= 12 && to >= 12) {
+    run("swiftc", ["-O", "-o", videoTool, path.join(ROOT, "ios", "scripts", "make-sample-video.swift")], { stdio: "ignore" });
+    const video = path.join(WORK, "mochi-sample.mp4");
+    fs.rmSync(video, { force: true });
+    run(videoTool, [video], { stdio: "ignore" });
+    quiet("xcrun", ["simctl", "addmedia", A, video]);
+    }
+    row("12-video", A, "testSendAlbum", { FLOW_COUNT: "1", FLOW_TOTAL: "1" }, { open: chat });
+    row("13-voice", A, "testVoiceNote", { FLOW_SECONDS: "3" }, { open: chat, soft: true });
+    quiet("xcrun", ["simctl", "addmedia", A, photo]);
+    row("14-view-once", A, "testSendOncePhoto", {}, { open: chat });
+    row("15-reaction", A, "testReactAndReply", { FLOW_TEXT: "hi, i'm mochi" }, { open: chat });
+    row("16-own-emoji-made", A, "testMakeEmoji", { FLOW_NAME: "nap" }, { open: chat });
+    // The emoji panel from making it stays open; a fresh start shows the chat alone.
+    if (from <= 16) relaunch(A, "a");
+    row("16-own-emoji-reaction", A, "testReactWithEmoji", { FLOW_NAME: "nap" }, { open: chat });
+    row("17-signal", A, "testSendSignal", { FLOW_SIGNAL: "a big hug" }, { open: chat });
+    row("18-feeling-low", A, "testSetToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2" }, { open: us });
+    row("19-letter", A, "testWriteLetter", { FLOW_TITLE: "for mochi", FLOW_TEXT: "a little letter to see what you do with it. have a lovely day." }, { open: "ilov3u://open/world/mail?compose=letter" }, { snap: mail });
+    row("20-jar-note", A, "testFillJar", { FLOW_TEXT: "you're a very good demo, mochi" }, { open: "ilov3u://open/world/mail?compose=jar" }, { snap: mail });
+    row("21-shrine", A, "testShrineGestures", { FLOW_OFFERING: "a flower" }, { open: "ilov3u://open/world?at=ledge", soft: true }, { snap: "ilov3u://open/world?at=ledge" });
+    row("22-next-hug", A, "testSetMeeting", {}, { open: "ilov3u://open/world/me/widgets" });
+    row("23-distance", A, "testDistanceOn", { FLOW_SHOWING: "distance shows once they turn it on too" }, { open: "ilov3u://open/world/me/meet" }, { snap: "ilov3u://open/world/me/meet" });
+    row("24-bouquet", A, "testBouquetGive", { FLOW_FLOWERS: "5", FLOW_EXPECT: "sent ♡" }, { open: "ilov3u://open/world/play?game=bouquet" }, { answers: 1, snap: chat });
+    if (from <= 24 && to >= 24) step("24-bouquet-back-a", A, "testDuoOpen", { FLOW_START: "open it", FLOW_EXPECT: "a bouquet, just for you|make one back" }, { open: duo("bouquet-gift"), soft: true });
+    row("25-doodle", A, "testDoodleDraw", { FLOW_START: "let’s play", FLOW_EXPECT: "mochi’s guessing|waiting for mochi’s guess" }, { open: duo("doodle-post") }, { answers: 2, wait: 90000 });
+    // The reviewer challenges and goes first; mochi answers each piece with its own.
+    for (const [n, column] of [[1, "4"], [2, "3"], [3, "5"]]) row(`26-four-in-a-row-${n}`, A, "testDuoColumn", { FLOW_COLUMN: column, ...(n === 1 ? { FLOW_START: "challenge" } : {}) }, { open: duo("four-in-a-row") }, { snap: duo("four-in-a-row") });
+    // Hush, live: mochi stays here, holds ready and lays its card down in its own time (it may go first).
+    if (from <= 27 && to >= 27) {
+    const hushBefore = count(/ played hush /g);
+    step("27-hush-ready-a", A, "testHushReady", { FLOW_START: "start together", FLOW_EXPECT: "hold to begin|mochi is ready" }, { open: duo("hush") });
+    step("27-hush-play-a", A, "testHushPlay", { FLOW_EXPECT: "played so far|level|hold" });
+    for (const until = Date.now() + 30000; !/ played hush play/.test(logText()) && Date.now() < until; ) pause(1000);
+    const hushLines = logText().split("\n").filter((l) => / played hush /.test(l)).map((l) => l.replace(/^\S+ /, "").replace(/ m[0-9a-f]{8}/, ""));
+    results.push({ name: "27-hush-answer", ok: count(/ played hush /g) - hushBefore >= 2 && / played hush play/.test(logText()), file: shot("27-hush-answer", A), note: hushLines.join(" / ") });
+    log(`27-hush: ${hushLines.join(" / ")}`);
+    }
+
+    // Never quiet: a song link, a GIF, an edit, an unsend, a new chat look.
+    row("30-song-link", A, "testChatSend", { FLOW_TEXT: "https://music.apple.com/us/album/a/1?i=2" }, { open: chat, soft: true });
+    row("31-gif", A, "testSendGif", { FLOW_GIF: "cute cat" }, { open: chat });
+    // The edit step changes a message already in the chat: it goes first, then its edit, each answered.
+    row("32-to-edit", A, "testChatSend", { FLOW_TEXT: "see you at 7" }, { open: chat });
+    row("32-edit", A, "testEditMessage", { FLOW_TEXT: "see you at 7", FLOW_EDIT: "see you at 8" }, { open: chat });
+    row("33-unsend", A, "testUnsend", { FLOW_TEXT: "see you at 8" }, { open: chat });
+    row("34-chat-look", A, "testPickChatLook", { FLOW_THEME: "cream", FLOW_BUBBLE: "paper notes" }, { open: chat });
+
+    // It survives: stopped, a message while it's down, started again; the answer comes late.
+    if (from <= 42 && to >= 40) {
+    stopMochi();
+    pause(2000);
+    row("40-while-down", A, "testChatSend", { FLOW_TEXT: "are you asleep, mochi?" }, { open: chat }, { answers: 0, wait: 1000 });
+    pause(8000);
+    keeper = startMochi();
+    row("41-after-restart", A, null, {}, {}, { answers: 1, wait: 60000 });
+    const health = await (await fetch(`${base}/health`)).json();
+    results.push({ name: "42-health", ok: health.ok === true && Boolean(health.lastAnsweredAt), note: JSON.stringify(health) });
+    }
+
+    // The safety side: a report of mochi's message goes as any report, and mochi goes on.
+    if (from <= 51 && to >= 50) step("50-report-a", A, "testReportFromMessage", { FLOW_TEXT: "hi, i'm mochi" }, { open: chat });
+    row("51-after-report", A, "testChatSend", { FLOW_TEXT: "still there?" }, { open: chat });
+
+    // A second reviewer at the same time: their own mochi.
+    if (from <= 61 && to >= 60) {
+    await join(B, "b", NAME_B);
+    pause(8000);
+    row("60-second-reviewer", B, "testChatSend", { FLOW_TEXT: "hello mochi, it's me" }, { open: chat });
+    results.push({ name: "61-first-still-own-a", ok: true, file: (quiet("xcrun", ["simctl", "openurl", A, chat]), pause(4000), shot("61-first-still-own-a", A)) });
+    }
+
+    // Leaving: the app closes the space; mochi lets it go; the link works again.
+    if (to < 70) {
+      stopMochi();
+      throw new SignInOnly();
+    }
+    const closedBefore = count(/ closing /g);
+    step("70-leave-a", A, "testLeave", {}, { open: "ilov3u://open/world/me/space", faceId: true });
+    const until = Date.now() + 40000;
+    while (count(/ closing /g) === closedBefore && Date.now() < until) pause(1000);
+    results.push({ name: "71-mochi-let-go", ok: count(/ closing /g) > closedBefore, note: logText().split("\n").filter((l) => / closing /.test(l)).slice(-1)[0] ?? "" });
+    // The reviewer left, so their screen says so, and they can still block mochi (its old account).
+    step("72-closed-a", A, "testSees", { FLOW_SHOWING: "You left this space." }, { open: "ilov3u://open/world/me/space" });
+    step("73-block-a", A, "testSees", { FLOW_SHOWING: "block mochi", FLOW_TAP: "block mochi", FLOW_THEN: "mochi can’t invite you" }, { open: "ilov3u://open/world/me/space" });
+    // The link again, in Safari: a fresh invite from a fresh mochi.
+    quiet("xcrun", ["simctl", "openurl", A, `${base}/r/${MOCHI_LINK}`]);
+    pause(6000);
+    const again = await fetch(`${base}/r/${MOCHI_LINK}`);
+    results.push({ name: "74-link-again-a", ok: again.status === 200 && /pair#/.test(await again.text()), file: shot("74-link-again-a", A), note: `status ${again.status}` });
+    results.push({ name: "75-health-after", ok: true, note: JSON.stringify(await (await fetch(`${base}/health`)).json()) });
+    stopMochi();
+    throw new SignInOnly();
+  }
+  if (B14) {
+    const snaps = (name) => ({ FLOW_SNAPS: SHOTS, FLOW_SNAP: name });
+    const seatA = "seat a (development)";
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: seatA, FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst", snaps("03-invite-first-b"));
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    const safeA = found(step("05-safety-code-a", A, "testSafetyCode"), "FLOW-SAFETY");
+    const safeB = found(step("05-safety-code-b", B, "testSafetyCode"), "FLOW-SAFETY");
+    if (!safeA || safeA.length !== 60 || safeA !== safeB) throw new Error(`the safety codes differ: ${safeA} / ${safeB}`);
+    results.push({ name: "05-safety-codes-match", ok: true, note: "60 digits, equal on both phones" });
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    step("06-finish-setup-b", B, "testSees", { FLOW_SHOWING: "finish setting up", ...snaps("06-finish-setup-b") }, { open: "ilov3u://open/world" });
+    const timed = step("07-shrine-timing-a", A, "testShrineTiming", {}, { open: "ilov3u://open/world?at=ledge" });
+    const candle = timed.match(/FLOW-TIMING candle (\S+)\/(\d+)/);
+    results.push({ name: "07-shrine-candle-ms", ok: Boolean(candle), note: candle ? `visible ${candle[1]} ms, confirmed ${candle[2]} ms` : "no reading" });
+    step("08-emoji-made-a", A, "testMakeEmoji", { FLOW_NAME: "nap", ...snaps("08-emoji-made-a") }, { open: "ilov3u://open/world/chat" });
+    step("09-us-a", A, "testSees", { FLOW_SHOWING: "our story", FLOW_CLOSE_FIRST: "1" }, { open: "ilov3u://open/world/me" });
+    step("10-sign-out-in-a", A, "testSignOutIn", { FLOW_SIGNIN: seatA, ...snaps("10-sign-out-in-a") }, { open: "ilov3u://open/world/me/settings" });
+    step("11-chat-after-a", A, "testChatSend", { FLOW_TEXT: "back again, same space" }, { open: "ilov3u://open/world/chat" });
+    step("11-chat-sees-b", B, "testChatSees", { FLOW_TEXT: "back again, same space" }, { open: "ilov3u://open/world/chat" });
+    throw new SignInOnly();
   }
   step("01-sign-up-a", A, "testSignUp", { FLOW_NAME: NAME_A });
   step("01-sign-up-b", B, "testSignUp", { FLOW_NAME: NAME_B });

@@ -137,6 +137,23 @@ test("undo is only for a device nothing was made with; a plain sign out is as be
   assert.equal((await call("auth/signout", { method: "POST", body: { undo: true } })).status, 401, "signed in only");
 });
 
+test("#445 A1: the app's sign-out keeps the device: the next sign-in on the phone carries on as it", async () => {
+  const first = await signIn();
+  await raw.update(schema.devices).set({ mlsCertificate: "a-certificate", pushToken: "a-push-token" }).where(eq(schema.devices.id, first.deviceId));
+  assert.deepEqual(await answer(await call("auth/signout", { method: "POST", auth: first.auth, body: { keep: true } })), { ok: true, kept: true });
+  const [row] = await raw.select({ revokedAt: schema.devices.revokedAt, push: schema.devices.pushToken }).from(schema.devices).where(eq(schema.devices.id, first.deviceId));
+  assert.equal(row.revokedAt, null, "the device stays live");
+  assert.equal(row.push, null, "nothing is pushed to a signed-out phone");
+  assert.equal((await call("space", { auth: first.auth })).status, 401, "the session itself ended");
+  const ranOut = await answer(await refresh(first.refreshToken), 401);
+  assert.equal(ranOut.expired, true, "its refresh says it ran out, so the phone keeps what it holds");
+  assert.notEqual(ranOut.revoked, true);
+  const again = await answer(await call("auth/dev/sign-in", { method: "POST", body: { userId: first.userId, device: { platform: "ios", label: "iPhone", previous: first.refreshToken } } }));
+  assert.equal(again.deviceId, first.deviceId, "the same device, still in the space's group");
+  assert.equal((await deviceRows(first.userId)).length, 1, "no new device");
+  assert.equal((await call("space", { auth: `Bearer ${again.accessToken}` })).status, 200);
+});
+
 test("the app asks first: before the age step and the core, and the start never erases by itself", () => {
   const gate = read("src/world/onboarding/AccountGate.jsx");
   assert.match(gate, /const kept = useKeptForSomeoneElse\(me\?\.id, \{ enabled: native \}\);\s*const keptAnswered = !native \|\| kept\.data === false;/);

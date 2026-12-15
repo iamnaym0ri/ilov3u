@@ -43,6 +43,48 @@
   display: grid;
   place-items: center;
 }
+/* request 445 A2: back, and "i have an invite" beside it. */
+.jy-top__start {
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.jy-top--crowded {
+  grid-template-columns: auto 1fr minmax(44px, auto);
+}
+.jy-top--crowded > .jy-dots {
+  justify-self: center;
+}
+.jy-invite {
+  flex: none;
+  height: 30px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 3px 10px -4px color-mix(in srgb, var(--primary-ink) 30%, transparent);
+  color: var(--primary-ink);
+  font: 700 12.5px/1 var(--jy-type);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms var(--jy-spring);
+}
+.jy-back + .jy-invite {
+  margin-left: 0;
+}
+.jy-invite:active {
+  transform: scale(0.94);
+}
+.jy-invite:disabled {
+  opacity: 0.5;
+}
 .jy-back i {
   display: grid;
   place-items: center;

@@ -1,0 +1,33 @@
+# mochi's core (tools/demo-partner/README.md): ilov3u's own engine, unchanged, behind JSON lines on
+# stdin/stdout, for the demo partner's brain (mochi.mjs) to drive. Its own small workspace, so
+# nothing about the core's workspace, its lock or the app's build changes. The lock started as a copy
+# of core/Cargo.lock: no crate that isn't already in the core's.
+[package]
+name = "mochi-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "UNLICENSED"
+
+[dependencies]
+ilov3u-core = { path = "../../../core/crates/ilov3u-core" }
+serde_json = "1"
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+
+[workspace]
+
+# The core's dev settings: the crypto crates optimised (a photo seals in a blink).
+[profile.dev.package.aes]
+opt-level = 3
+[profile.dev.package.aes-gcm]
+opt-level = 3
+[profile.dev.package.ghash]
+opt-level = 3
+[profile.dev.package.polyval]
+opt-level = 3
+[profile.dev.package.ctr]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.ilov3u-crypto]
+opt-level = 3

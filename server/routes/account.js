@@ -15,7 +15,7 @@ import { uuidParam } from "../lib/ids.js";
 //   GET   /account                        id, time zone, quiet hours, how you sign in
 //   PATCH /account                        { tz?, quietHours?: { start, end } | null,
 //                                           lockedNotifications?, appLock? }
-//   POST  /account/age                    { birthYear, birthdayPassed? } | { declared: "adult" | "minor" }
+//   POST  /account/age                    { birthYear, birthdayPassed? } | { declared | affirmed: "adult" | "minor" }
 //   POST  /account/delete/options         a passkey challenge for deletion's fresh sign-in
 //   POST  /account/delete                 { apple: { identityToken, authorizationCode } } | { passkey }
 //   POST  /account/start-over/options     a passkey challenge for starting over's fresh sign-in
@@ -70,7 +70,12 @@ accountRoutes.patch("/", async (c) => {
 accountRoutes.post("/age", async (c) => {
   // A birth year, or (phase 6b) the phone's word from Apple's Declared Age Range: nothing else.
   const body = z
-    .union([z.object({ birthYear: z.number().int(), birthdayPassed: z.boolean().optional() }).strict(), z.object({ declared: z.enum(["adult", "minor"]) }).strict()])
+    .union([
+      z.object({ birthYear: z.number().int(), birthdayPassed: z.boolean().optional() }).strict(),
+      z.object({ declared: z.enum(["adult", "minor"]) }).strict(),
+      // #445 A2: the invite's path asks in one tap ("are you 18 or over?"), answered the same way.
+      z.object({ affirmed: z.enum(["adult", "minor"]) }).strict().transform(({ affirmed }) => ({ declared: affirmed })),
+    ])
     .safeParse(await c.req.json().catch(() => null));
   if (!body.success) return bad(c);
   const result = await confirmAge(await getDb(), accountOf(c).userId, body.data);

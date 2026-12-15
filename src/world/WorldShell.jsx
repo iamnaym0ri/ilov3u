@@ -16,6 +16,8 @@ import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFram
 import { tabOf } from "../lib/appLinks.js";
 import { isAppShell } from "../lib/native.js";
 import { ClosingBanner, SafetyBanner } from "./me/AccountScreens.jsx";
+import FinishSetup from "./me/FinishSetup.jsx";
+import UndoNote from "../shared/UndoNote.jsx";
 import "./WorldShell.css";
 import "../styles/app-shell.css";
 import LogoWord from "../shared/LogoWord.jsx";
@@ -139,6 +141,7 @@ function WebsiteShell() {
         )}
         <ClosingBanner />
         <SafetyBanner />
+        <FinishSetup />
         <main className="world-content" id="world-main">
           <Outlet />
         </main>
@@ -193,6 +196,7 @@ function AppShell() {
         )}
         <ClosingBanner />
         <SafetyBanner />
+        <FinishSetup />
         <main className="world-content" id="world-main">
           {!redirecting && <Outlet />}
         </main>
@@ -204,6 +208,7 @@ function AppShell() {
         {/* lists/83: the plus paywall and its welcome, when a plus thing is tapped (PLUS_ON only). */}
         <PlusHost />
         <AppTopBar />
+        <UndoNote />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />
       </div>

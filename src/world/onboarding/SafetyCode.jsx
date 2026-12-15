@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { defaultCore } from "../../lib/core.js";
 import { qrImage, scanQr, toolsAvailable } from "../../lib/tools.js";
 import { haptic } from "../../lib/native.js";
@@ -12,7 +12,7 @@ export const groupDigits = (code) => String(code ?? "").replace(/\D/g, "").match
 /**
  * The safety code (ENCRYPTION.md section 2): 60 digits made from both account keys, the same on both
  * phones. Side by side, one scans the other's code, or they read the digits to each other. A match
- * marks the partner verified. `first`: shown once after pairing, with "compare later". `title`,
+ * marks the partner verified, and the other phone hears it (request 445 A3: both move on). `first`: shown once after pairing, with "compare later". `title`,
  * `line` and `note`: after starting over, when it has to be checked again (AccountGate RestoringStep).
  */
 export default function SafetyCode({ first = false, onDone, title = "your [safety code]", line, note }) {
@@ -21,6 +21,38 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // request 445 A3: one scan is enough. The phone that scanned tells the other through the space (the
+  // core's own "verified" message on a match); this one hears it and shows it too.
+  const [theyChecked, setTheyChecked] = useState(false);
+  const matched = result === "match" || theyChecked;
+  useEffect(() => {
+    if (matched || !code) return undefined;
+    let live = true;
+    const look = () =>
+      defaultCore()
+        .sync()
+        .then((status) => {
+          if (!live || !status?.verifiedByPartner) return;
+          setTheyChecked(true);
+          haptic("success");
+          tellStage("match");
+        })
+        .catch(() => {});
+    look();
+    const timer = setInterval(look, 2500);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [matched, code]);
+  // After pairing, both phones move on by themselves once it matched.
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (!first || !matched || !done.current) return undefined;
+    const on = setTimeout(() => done.current?.(), 1800);
+    return () => clearTimeout(on);
+  }, [first, matched]);
 
   useEffect(() => {
     let live = true;
@@ -32,7 +64,7 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
         if (status?.verified) {
           setResult("match");
           tellStage("matched");
-        }
+        } else if (status?.verifiedByPartner) setTheyChecked(true);
         const image = await qrImage({ bytes, size: 480 }).catch(() => null);
         if (live) setQr(image);
       })
@@ -60,7 +92,7 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
     }
   }
 
-  const match = result === "match";
+  const match = matched;
   const groups = code ? groupDigits(code) : Array(12).fill(null);
   return (
     <Screen
@@ -68,7 +100,7 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
       at={first ? 6 : undefined}
       title={title}
       how="pop"
-      line={line ?? "your partner’s phone shows the same 60 digits. if they match, nobody is in between you. compare them together, or scan your partner’s code."}
+      line={line ?? "make sure it’s really them. hold your phones together and one of you scans. if it matches, nobody is in between you."}
       busy={busy}
       foot={
         <>
@@ -112,7 +144,7 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
       </div>
       {match && (
         <p className="onboard__verdict onboard__verdict--ok" role="status">
-          verified. the codes match.
+          {result === "match" ? "it matches. it’s really them." : "your person scanned it: it matches. it’s really them."}
         </p>
       )}
       {result === "mismatch" && (

@@ -34,9 +34,11 @@ function setAside(session, { ranOut = false } = {}) {
   return { accessToken, refreshToken, deviceId, userId, accessExpiresAt, ...(paused ? { paused: true } : {}), ...(ranOut ? { ranOut: true } : {}) };
 }
 
-/** What stays set aside when the session ends with `reason` ("expired" keeps it; nothing else does). */
+/** What stays set aside when the session ends with `reason` ("expired" and "signout" keep it; nothing else does). */
 export function keptAfterEnd(kept, before, reason) {
-  if (reason === "expired") return setAside(before, { ranOut: true }) ?? kept;
+  // request 445 A1: signing out on purpose ("signout") sets the session aside as one that ran out: the
+  // next sign-in on this phone carries on as the same device, in the same space.
+  if (reason === "expired" || reason === "signout") return setAside(before, { ranOut: true }) ?? kept;
   // An erase (revoked, suspended) of the person whose session this was takes what was set aside for
   // them too; one set aside for somebody else stays for the question.
   if ((reason === "revoked" || reason === "suspended") && kept?.userId && kept.userId === before?.userId) return null;

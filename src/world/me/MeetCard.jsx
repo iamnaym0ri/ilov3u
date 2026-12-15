@@ -153,8 +153,8 @@ function MeetSheet({ open, onClose, meeting, mine, theirs }) {
       saveDisabled={!countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting })}
       saving={save.isPending}
       error={save.error?.message ?? null}
-      onSave={() => save.mutateAsync(body())}
-      onDelete={meeting ? () => save.mutateAsync(clearedBody()) : undefined}
+      onSave={() => (save.mutate(body()), Promise.resolve())}
+      onDelete={meeting ? () => (save.mutate(clearedBody()), Promise.resolve()) : undefined}
       deleteLabel="Clear the countdown"
     >
       {Object.keys(zones).length > 1 && (

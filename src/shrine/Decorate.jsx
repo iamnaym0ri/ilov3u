@@ -151,7 +151,8 @@ function PhotoTab({ shrine, name, actions, close, setBusy }) {
       }
       close();
     } catch (e) {
-      setError(e.message || "That didn’t go up. Try again?");
+      // request 445: the photo stays chosen, so saving again is the retry.
+      setError(file ? "couldn’t save the photo, try again." : e.message || "That didn’t go up. Try again?");
     } finally {
       setBusy(null);
     }

@@ -341,10 +341,10 @@
   animation: us-swing 900ms cubic-bezier(0.45, 0, 0.55, 1) 420ms both;
 }
 .us-link .beat {
-  animation: us-beat 440ms cubic-bezier(0.3, 0, 0.3, 1) both;
+  animation: us-beat 440ms cubic-bezier(0.3, 0, 0.3, 1) both, us-idle-beat 8.5s ease-in-out 3.5s infinite;
 }
 .us-link.is-playing .beat {
-  animation-delay: 1080ms;
+  animation-delay: 1080ms, 4.5s;
 }
 @keyframes us-wipe-l {
   from { transform: translateX(-80px); }
@@ -828,10 +828,13 @@
   24% { transform: rotate(-3deg) scale(1.03, 1.07); }
   33% { transform: rotate(1.5deg); }
 }
-.is-opening .us-obj--heart .beat1 {
+.us-obj--heart .beat1 {
   transform-box: fill-box;
   transform-origin: 50% 55%;
-  animation: us-beat1 440ms cubic-bezier(0.3, 0, 0.3, 1) 1000ms both;
+  animation: us-idle-beat 9.5s ease-in-out 5.5s infinite;
+}
+.is-opening .us-obj--heart .beat1 {
+  animation: us-beat1 440ms cubic-bezier(0.3, 0, 0.3, 1) 1000ms both, us-idle-beat 9.5s ease-in-out 5.5s infinite;
 }
 @keyframes us-beat1 {
   0% { transform: none; }
@@ -870,19 +873,25 @@
 .us-obj--envelope .glint {
   opacity: 0;
 }
-.is-opening .us-obj--envelope .glint {
+.us-obj--envelope .glint {
   transform-box: view-box;
-  animation: us-glint 700ms ease-in-out 700ms both;
+  animation: us-glint-idle 8s ease-in-out 4s infinite;
+}
+.is-opening .us-obj--envelope .glint {
+  animation: us-glint 700ms ease-in-out 700ms both, us-glint-idle 8s ease-in-out 4s infinite;
 }
 @keyframes us-glint {
   0% { transform: rotate(24deg) translateX(-2px); opacity: 0; }
   30% { opacity: 0.75; }
   100% { transform: rotate(24deg) translateX(14px); opacity: 0; }
 }
-.is-opening .us-obj--controller .press {
+.us-obj--controller .press {
   transform-box: fill-box;
   transform-origin: center;
-  animation: us-press 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 900ms both;
+  animation: us-press-idle 7.5s ease-in-out 3s infinite;
+}
+.is-opening .us-obj--controller .press {
+  animation: us-press 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 900ms both, us-press-idle 7.5s ease-in-out 3s infinite;
 }
 @keyframes us-press {
   0% { transform: none; }
@@ -1641,11 +1650,130 @@
 }
 
 /* ---------- motion off: Reduce Motion (and the UI tests' still mode) ---------- */
+/* ---------- request 445 A7: idle life, gentle and never busy ----------
+   Long, quiet cycles with their own lengths (so nothing moves in step), on the separate translate,
+   rotate and scale properties where an opening animation already owns `transform`. Reduce Motion
+   stops them all (below). */
+/* The yarn between the two pictures glows softly, as if it carried something. */
+.us-link__win svg {
+  animation: us-yarn 5.2s ease-in-out infinite;
+}
+.us-link__win--r svg {
+  animation-delay: 0.35s;
+}
+@keyframes us-yarn {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--mat-ruby) 55%, transparent)); }
+}
+/* The hearts beat now and then: a double beat, then a long rest. */
+@keyframes us-idle-beat {
+  0%, 84%, 100% { scale: 1; }
+  87% { scale: 1.12; }
+  90% { scale: 0.98; }
+  93% { scale: 1.07; }
+  96% { scale: 1; }
+}
+/* The mood's face bobs a little. */
+.us-mark .us-face {
+  animation: us-bob 5.8s ease-in-out infinite;
+}
+@keyframes us-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -1.4px; }
+}
+/* The battery's lit cells shimmer across, now and then. */
+.us-mbat__cell.is-on {
+  animation: us-cell 6s ease-in-out infinite;
+}
+.us-mbat__cell:nth-of-type(4) { animation-delay: 0.08s; }
+.us-mbat__cell:nth-of-type(5) { animation-delay: 0.16s; }
+.us-mbat__cell:nth-of-type(6) { animation-delay: 0.24s; }
+.us-mbat__cell:nth-of-type(7) { animation-delay: 0.32s; }
+.us-mbat__cell:nth-of-type(8) { animation-delay: 0.4s; }
+.us-mbat__cell:nth-of-type(9) { animation-delay: 0.48s; }
+.us-mbat__cell:nth-of-type(10) { animation-delay: 0.56s; }
+@keyframes us-cell {
+  0%, 12%, 100% { opacity: 1; }
+  6% { opacity: 0.45; }
+}
+/* The numbers' little things: the plane floats, the jar's notes shuffle, the envelope glints, the
+   controller's button gets pressed, the flame already flickers. */
+.us-obj--plane .glide {
+  animation: us-float 4.6s ease-in-out infinite;
+}
+.is-opening .us-obj--plane .glide {
+  animation: us-glide 700ms cubic-bezier(0.25, 0.75, 0.35, 1) 150ms both, us-float 4.6s ease-in-out 0.9s infinite;
+}
+@keyframes us-float {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0.6px -1.6px; rotate: -2deg; }
+}
+.us-obj--jar .notes > * {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: us-shuffle 7s ease-in-out infinite;
+}
+.us-obj--jar .notes > :nth-child(2) { animation-delay: 0.25s; }
+.us-obj--jar .notes > :nth-child(3) { animation-delay: 0.5s; }
+.is-opening .us-obj--jar .notes > * {
+  animation: us-settle 520ms cubic-bezier(0.34, 1.3, 0.64, 1) both, us-shuffle 7s ease-in-out 1.2s infinite;
+}
+.is-opening .us-obj--jar .notes > :nth-child(1) { animation-delay: 200ms, 1.2s; }
+.is-opening .us-obj--jar .notes > :nth-child(2) { animation-delay: 280ms, 1.45s; }
+.is-opening .us-obj--jar .notes > :nth-child(3) { animation-delay: 360ms, 1.7s; }
+@keyframes us-shuffle {
+  0%, 80%, 100% { rotate: 0deg; translate: 0 0; }
+  85% { rotate: -6deg; translate: 0 -0.8px; }
+  90% { rotate: 4deg; }
+  95% { rotate: -1.5deg; }
+}
+@keyframes us-glint-idle {
+  0%, 86% { transform: rotate(24deg) translateX(-2px); opacity: 0; }
+  91% { opacity: 0.6; }
+  100% { transform: rotate(24deg) translateX(14px); opacity: 0; }
+}
+@keyframes us-press-idle {
+  0%, 88%, 100% { scale: 1; }
+  92% { scale: 0.6; }
+  96% { scale: 1.06; }
+}
+/* The next hug ticket: its stub tips a little, as if it can't wait to be torn off. */
+.us-ticket__stub {
+  transform-origin: 0% 100%;
+  animation: us-stub 7.5s ease-in-out 2s infinite;
+}
+@keyframes us-stub {
+  0%, 78%, 100% { rotate: 0deg; }
+  84% { rotate: 2.4deg; }
+  90% { rotate: -0.6deg; }
+  95% { rotate: 0.8deg; }
+}
+/* The story's flower sways on its stem, and its petals turn the slightest bit. */
+.us-obj--flower {
+  transform-origin: 50% 92%;
+  animation: us-sway-stem 6.6s ease-in-out infinite;
+}
+.us-obj--flower > g {
+  transform-box: view-box;
+  transform-origin: 24px 22px;
+  animation: us-petals 11s ease-in-out infinite;
+}
+@keyframes us-sway-stem {
+  0%, 100% { rotate: -3deg; }
+  50% { rotate: 3deg; }
+}
+@keyframes us-petals {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 14deg; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .us-home *,
   .us-sheet *,
   .us-psheet,
-  .us-psheet * {
+  .us-psheet *,
+  .us-mark *,
+  .us-mbat * {
     animation: none !important;
   }
   .us-tag .us-aura,

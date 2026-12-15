@@ -5,6 +5,8 @@ import { heldInviteLink, onInviteLink, takeLinkFromAddress } from "../../lib/pai
 import { sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { isAppShell } from "../../lib/native.js";
 import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
+import { InviteCornerContext } from "../../world/onboarding/journey/ui.jsx";
+import { setJoining, useJoining } from "../../lib/joining.js";
 import AppSignIn from "./AppSignIn.jsx";
 import InvitePage from "./InvitePage.jsx";
 import PageLoader from "../PageLoader.jsx";
@@ -63,14 +65,31 @@ function SignedOut({ onUnlocked }) {
   }, [intro]); // eslint-disable-line react-hooks/exhaustive-deps
   // An invite opened while it plays: on to the sign-in at once.
   useEffect(() => onInviteLink((link) => link && (pages.current ? pages.current.leave() : setIntro(false))), []);
+  // request 445 A2: "i have an invite" on every page; tapped, on to the sign-in, then the invite.
+  const joining = useJoining();
+  const corner = joining
+    ? null
+    : {
+        onTap: () => {
+          setJoining(true);
+          if (intro && pages.current) pages.current.leave();
+          else setIntro(false);
+        },
+      };
   return (
-    <>
-      {(ready || !intro) && <AppSignIn onUnlocked={onUnlocked} {...(intro ? { at: 6, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})} />}
+    <InviteCornerContext.Provider value={corner}>
+      {(ready || !intro) && (
+        <AppSignIn
+          onUnlocked={onUnlocked}
+          {...(joining ? { line: "sign in first. then you open their invite, and you’re in your space together." } : {})}
+          {...(intro ? { at: 6, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})}
+        />
+      )}
       {intro && (
         <Suspense fallback={<Blank />}>
           <Intro pages={pages} onReady={() => setReady(true)} onSeen={keepIntroSeen} onDone={() => setIntro(false)} />
         </Suspense>
       )}
-    </>
+    </InviteCornerContext.Provider>
   );
 }

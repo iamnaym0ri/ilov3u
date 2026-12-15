@@ -260,6 +260,11 @@ export async function api(path, { method = "GET", body, signal } = {}, retried =
   const open = method === "GET" && isPublicPath(path);
   // #352: while paused, a request first asks whether it's lifted; it goes only once it is.
   if (!open && tokens?.paused && !path.startsWith("/auth/") && !(await refresh())) throw new ApiError(401, { error: "signed_out", paused: Boolean(sessionPaused()) });
+  // request 445 A1: the token this request goes with. A refresh ends it at once (the server rotates the
+  // session), so a request that met a 401 after another one already refreshed only goes again with
+  // the new token: refreshing once more would end that one too (the lists/142 burst: four sessions in
+  // a second, and every request in flight refused).
+  const sentWith = tokens?.accessToken ?? null;
   const response = await fetch(apiUrl(path), {
     method,
     signal,
@@ -275,6 +280,8 @@ export async function api(path, { method = "GET", body, signal } = {}, retried =
   const data = toPage(await response.json().catch(() => null));
   // The access token ran out: one refresh, then the same request again.
   if (!open && response.status === 401 && !retried && tokens?.refreshToken && !path.startsWith("/auth/")) {
+    if (refreshing) await refreshing;
+    if (tokens?.accessToken && tokens.accessToken !== sentWith) return api(path, { method, body, signal }, true);
     if (await refresh()) return api(path, { method, body, signal }, true);
   }
   if (!response.ok) throw new ApiError(response.status, data);

@@ -135,6 +135,9 @@ export function readEnv(vars = process.env) {
     // Only the hash lives in the config; the key itself stays with whoever runs operations. Unset,
     // those routes answer 404. A signed-in session never opens them.
     opsKeySha256: optional("OPS_KEY_SHA256"),
+    // The demo partner's key's SHA-256 (#433, tools/demo-partner): the one way to make or sign in
+    // the scripted App Review accounts (routes/demo.js). Unset, those routes answer 404.
+    demoPartnerKeySha256: optional("DEMO_PARTNER_KEY_SHA256"),
     // No job queue yet (server/lib/queue.js): the source app's QStash is dropped.
     qstashToken: undefined,
     qstashUrl: undefined,

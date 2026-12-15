@@ -41,7 +41,7 @@ test("fix 4: plus sits on the caption line, right-aligned; new is a small dot be
   // every card's name goes through the one caption, and no badge is placed on its own any more
   assert.doesNotMatch(look, /look-card__label|look-card__text/);
   assert.doesNotMatch(look, /<Paid free=\{[^}]+\} \/>\s*\n\s*\{[a-z]+\.fresh/);
-  assert.equal((look.match(/<Caption /g) ?? []).length, 8, "themes, own colours, fonts, sounds, bubbles, typing, photo, backgrounds");
+  assert.equal((look.match(/<Caption /g) ?? []).length, 9, "themes, own colours, fonts, the name's font, sounds, bubbles, typing, photo, backgrounds");
   assert.match(look, /<span className="sr-only">, new<\/span>/, "VoiceOver still hears that it's new");
 });
 

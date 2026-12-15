@@ -128,6 +128,28 @@ export async function forgetUnusedDevice(db, userId, deviceId) {
   return gone.length > 0;
 }
 
+/**
+ * #445 A1: signing out on purpose ends only the session. Its tokens run out now (the refresh then
+ * answers `expired`, so the phone keeps what it holds), its extension key ends and its push tokens
+ * go, but the device stays live: the next sign-in on this phone sends this session's refresh token
+ * back as `previous` and carries on as the same device (deviceForSignIn), still in the space's group,
+ * with nothing to restore. Whether the device was live.
+ */
+export async function endSessionKeepDevice(db, userId, deviceId, now = new Date()) {
+  const [device] = await db
+    .update(devices)
+    .set({ pushToken: null, widgetPushToken: null })
+    .where(and(eq(devices.id, deviceId), eq(devices.userId, userId), isNull(devices.revokedAt)))
+    .returning({ id: devices.id });
+  if (!device) return false;
+  await db
+    .update(sessions)
+    .set({ accessExpiresAt: now, refreshExpiresAt: now })
+    .where(and(eq(sessions.deviceId, deviceId), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)));
+  await db.update(extensionKeys).set({ revokedAt: now }).where(and(eq(extensionKeys.deviceId, deviceId), isNull(extensionKeys.revokedAt)));
+  return true;
+}
+
 /** Every live device of a person, or all but one (`except`): "sign out other devices". */
 export async function revokeAllDevices(db, userId, { except = null } = {}) {
   const rows = await db

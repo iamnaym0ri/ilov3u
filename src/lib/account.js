@@ -66,12 +66,16 @@ let started = null;
  * keys already exist: if they do and this phone hasn't got them, it restores instead of making new
  * ones. Resolves { state: "ready" | "needs_restore" | "unavailable", status, created }.
  */
-export function startCore({ userId, hasKeys }) {
+export function startCore({ userId, hasKeys, inSpace = false }) {
   if (!coreAvailable()) return Promise.resolve({ state: "unavailable", status: null, created: false });
   if (started?.userId === userId) return started.promise;
   const promise = (async () => {
     await connectCore();
     const hadKeys = await core().hasKeys(userId);
+    // request 445 A1: an empty store (a reinstall, or an older build's sign-out) for someone already in a
+    // space is brought back with the recovery code ("welcome back"): the keys left in the Keychain
+    // alone would only make a new device the space's group never adds, and the space would look new.
+    if (hasKeys && inSpace && !(await core().status().catch(() => null))?.accountId) return { state: "needs_restore", status: null, created: false };
     try {
       const status = await core().start(userId, { mayCreate: !hasKeys });
       return { state: "ready", status, created: !hadKeys && !hasKeys };
@@ -380,9 +384,22 @@ export async function wipeThisPhone(user = deviceUser(), { keys = false, coreSto
   await wipeDeviceUser(user);
 }
 
-/** Signing out on purpose: the core leaves the space's group, the server ends this device, and the phone's copy goes. */
+/**
+ * Signing out on purpose. request 445 A1, in the app: only the session ends (POST /auth/signout { keep }).
+ * The device, its keys, its place in the space's group and what this phone holds all stay, and the
+ * session is set aside ("signout", lib/keptSession.js), so signing in again on this phone carries on
+ * as the same device, back in the same space with everything there. Someone else signing in here is
+ * asked first (#354). On the web the core leaves the group and the browser's copy goes, as before.
+ */
 export async function signOutHere() {
   const user = deviceUser();
+  if (coreAvailable()) {
+    // Unreached, the session just stays live on the server until it runs out: set aside all the
+    // same, it still names this device at the next sign-in.
+    await api("/auth/signout", { method: "POST", body: { keep: true } }).catch(() => {});
+    started = null;
+    return setSessionTokens(null, { reason: "signout" });
+  }
   if (await connectCore().catch(() => false)) await core().signOut().catch(() => {});
   await api("/auth/signout", { method: "POST", body: {} }).catch(() => {});
   await wipeThisPhone(user);

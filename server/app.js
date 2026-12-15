@@ -1,3 +1,4 @@
+import { demoRoutes } from "./routes/demo.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireAccount, requireMember } from "./auth/session.js";
@@ -85,6 +86,8 @@ app.get("/pages/:name{privacy|terms|support}/text", (c) => {
   return c.json(pageText(name));
 });
 app.route("/auth", authRoutes);
+// The scripted demo partner for App Review (#433): its own key, 404 without it (routes/demo.js).
+app.route("/demo", demoRoutes);
 app.route("/session", sessionRoutes);
 // Signed web-bundle updates: public, behind APP_UPDATES (routes/appBundle.js).
 app.route("/app-bundle", appBundleRoutes);

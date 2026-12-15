@@ -19,8 +19,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
-import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanPin, foldShrine } from "../../shared/shrine.js";
+import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanPin, foldShrine } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
+import { createOptimistic, keyOf } from "./optimistic.js";
 import { countShrine } from "../../shared/limits.js";
 
 export const shrineKey = ["core", "shrine"];
@@ -30,14 +31,44 @@ async function readShrine(core = defaultCore(), { sync = true } = {}) {
   return core.items({ kinds: [...SHRINE_KINDS] });
 }
 
+// request 445 A5: the shrine's list is the core's last read with this phone's changes still on their way
+// laid over it (lib/optimistic.js): one per core, whichever screen made the change.
+const overlays = new Map();
+function overlayFor(core, queryClient) {
+  let o = overlays.get(core);
+  if (!o) {
+    o = createOptimistic({
+      read: () => readShrine(core, { sync: false }),
+      put: (list) => o.queryClient?.setQueryData(shrineKey, list),
+      current: () => o.queryClient?.getQueryData(shrineKey) ?? null,
+      words: "that didn’t save",
+    });
+    overlays.set(core, o);
+  }
+  if (queryClient) o.queryClient = queryClient;
+  return o;
+}
+
 /** The shrine (`foldShrine`'s result) plus its counts against the free plan, and the raw items. */
 export function useShrine({ enabled = true } = {}) {
   const available = coreAvailable();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: shrineKey,
     enabled: enabled && available,
     meta: { persist: false },
-    queryFn: () => readShrine(),
+    // request 445 A5: what this phone has, at once (the core's own store), with what's on its way laid
+    // over it; the sync goes behind and the shrine follows quietly when it brings something.
+    queryFn: async () => {
+      const o = overlayFor(defaultCore(), queryClient);
+      const local = await o.read();
+      defaultCore()
+        .sync()
+        .then(() => o.read())
+        .then((fresh) => queryClient.setQueryData(shrineKey, fresh))
+        .catch(() => {});
+      return local;
+    },
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     refetchInterval: 60_000,
@@ -136,12 +167,33 @@ const mineOf = (items, kind) => items.filter((item) => item.kind === kind && ite
  */
 const pinType = (body) => (body?.type === "photo" ? "polaroid" : body?.about && body.about !== WISH ? body.about : null);
 
-/** The shrine's changes. Each resolves once the item is sent; the shrine reads again after. */
+// request 445 A5: how each change looks on the shrine at once (pure: the list in, the list out).
+const at = () => Math.floor(Date.now() / 1000);
+const addItem = (kind, body) => (list, temp) => [...list, { id: temp, kind, body, mine: true, state: "open", createdAt: at(), place: Number.MAX_SAFE_INTEGER, pending: true }];
+const editItem = (id, body) => (list) => list.map((item) => (item.id === id ? { ...item, body } : item));
+const dropItem = (id) => (list) => list.filter((item) => item.id !== id);
+const newestMine = (list, kind) => mineOf(list, kind).sort((a, b) => (b.body?.setAt ?? 0) - (a.body?.setAt ?? 0))[0] ?? null;
+const setOwnNow = (kind, body) => (list, temp) => {
+  const own = newestMine(list, kind);
+  return own ? editItem(own.id, body)(list) : addItem(kind, body)(list, temp);
+};
+const reactNow = (parent, reaction) => (list, temp) => {
+  const rest = list.filter((item) => !(item.kind === REACTION && item.mine && item.body?.parent === parent));
+  return reaction ? [...rest, { id: temp, kind: REACTION, body: { parent, reaction }, mine: true, state: "open", createdAt: at() }] : rest;
+};
+
+/**
+ * The shrine's changes (request 445 A5). Each shows on the shrine in the same frame and resolves at once
+ * (with a temporary id); the core sends it behind, in order. A failure is undone and told (the
+ * app's UndoNote), with a retry. The same change twice while it's on its way is one.
+ */
 export function useShrineActions({ core = defaultCore() } = {}) {
   const queryClient = useQueryClient();
+  const o = overlayFor(core, queryClient);
+  /** What the screen shows now (the work reads the real list: `o.base()`). */
   const items = () => queryClient.getQueryData(shrineKey) ?? [];
   const refresh = async () => {
-    const fresh = await readShrine(core, { sync: false }).catch(() => null);
+    const fresh = await o.refresh().catch(() => null);
     if (fresh) queryClient.setQueryData(shrineKey, fresh);
     else await queryClient.invalidateQueries({ queryKey: shrineKey });
   };
@@ -150,9 +202,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
   const notice = (part, action, ref = null, type = null) => batch.add({ part, action, ref, type });
 
   /** One of my own "newest wins" items (hero, look, bio): edited forward, or made. */
-  async function setOwn(kind, body) {
-    const own = mineOf(items(), kind).sort((a, b) => (b.body?.setAt ?? 0) - (a.body?.setAt ?? 0));
-    const next = { ...body, setAt: now() };
+  async function setOwn(kind, next) {
+    const own = mineOf(o.base(), kind).sort((a, b) => (b.body?.setAt ?? 0) - (a.body?.setAt ?? 0));
     if (own[0]) {
       // What it was, read before the edit (a cache that updates in place would otherwise say "the same").
       const before = { ...(own[0].body ?? {}) };
@@ -167,161 +218,242 @@ export function useShrineActions({ core = defaultCore() } = {}) {
   async function dropPhoto(ref) {
     const id = itemOf(ref);
     if (!id) return;
-    const stillNamed = items().some((item) => item.state === "open" && item.body && JSON.stringify(item.body).includes(ref));
+    const stillNamed = o.base().some((item) => item.state === "open" && item.body && JSON.stringify(item.body).includes(ref));
     if (!stillNamed) await core.delete(id).catch(() => {});
   }
+  /** A photo chosen on this phone, shown at once from the phone's own copy while it's sealed and sent. */
+  const localPhoto = (file) => (file && typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : null);
+  const letGo = (url) => url && setTimeout(() => URL.revokeObjectURL?.(url), 30_000);
+  const mineById = (id) => items().find((item) => item.id === id && item.mine) ?? o.base().find((item) => item.id === id && item.mine);
 
   return {
     /** A new hero photo (a File) in `frame`, or just a new frame for the photo shown now. */
-    async setHero({ file, photo, frame, focus = "center", size } = {}) {
-      const ref = file ? await sendFile(file, { body: {}, ...(size ?? {}) }) : photo;
-      if (!ref) throw new Error("Choose a photo first.");
-      const { id, before } = await setOwn(HERO, { photo: ref, frame, focus });
-      if (before.photo && before.photo !== ref) await refresh().then(() => dropPhoto(before.photo));
-      if (before.photo !== ref) notice("hero", "swapped", id, "photo");
-      if (before.frame !== frame && before.photo) notice("hero", "framed", id, "frame");
-      await refresh();
-      return id;
+    setHero({ file, photo, frame, focus = "center", size } = {}) {
+      if (!file && !photo) return Promise.reject(new Error("Choose a photo first."));
+      const shown = file ? localPhoto(file) : photo;
+      const body = { photo: shown, frame, focus, setAt: now() };
+      return o.act({
+        what: "photo",
+        key: file ? null : keyOf(HERO, { photo, frame, focus }),
+        failWords: file ? "couldn’t save the photo, try again" : "that didn’t save",
+        apply: setOwnNow(HERO, body),
+        work: async () => {
+          const ref = file ? await sendFile(file, { body: {}, ...(size ?? {}) }) : photo;
+          letGo(file && shown);
+          const { id, before } = await setOwn(HERO, { photo: ref, frame, focus, setAt: body.setAt });
+          if (before.photo && before.photo !== ref) await o.refresh().then(() => dropPhoto(before.photo));
+          if (before.photo !== ref) notice("hero", "swapped", id, "photo");
+          if (before.frame !== frame && before.photo) notice("hero", "framed", id, "frame");
+          return id;
+        },
+      });
     },
-    async clearHero() {
-      const { id, before } = await setOwn(HERO, { cleared: true });
-      if (before.photo) await refresh().then(() => dropPhoto(before.photo));
-      notice("hero", "cleared", id);
-      await refresh();
+    clearHero() {
+      const body = { cleared: true, setAt: now() };
+      return o.act({
+        what: "photo-down",
+        key: keyOf(HERO, { cleared: true }),
+        apply: setOwnNow(HERO, body),
+        work: async () => {
+          const { id, before } = await setOwn(HERO, body);
+          if (before.photo) await o.refresh().then(() => dropPhoto(before.photo));
+          notice("hero", "cleared", id);
+          return id;
+        },
+      });
     },
-    async setLook(look) {
+    setLook(look) {
       const current = foldShrine(items(), { whose: "theirs" }).look;
       const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, ...look };
       // The name as the designer writes it: plain letters only (lists/71: fancy letters are fonts).
       if ("name" in look) next.name = plainLetters(look.name ?? "").trim().slice(0, 40) || null;
       else if (current.name) next.name = current.name;
       if (!next.name) delete next.name;
-      const { id } = await setOwn(SHRINE_LOOK, next);
-      // The backdrop (its animation with it), and the names' font and colour: each its own line.
-      const scenery = next.background !== current.background || next.animation !== current.animation;
-      const name = next.font !== current.font || next.colour !== current.colour || (next.name ?? null) !== (current.name ?? null);
-      if (scenery) notice("look", "changed", id, "background");
-      if (name) notice("look", "changed", id, "name");
-      await refresh();
+      const body = { ...next, setAt: now() };
+      return o.act({
+        what: "look",
+        key: keyOf(SHRINE_LOOK, next),
+        apply: setOwnNow(SHRINE_LOOK, body),
+        work: async () => {
+          const { id } = await setOwn(SHRINE_LOOK, body);
+          // The backdrop (its animation with it), and the names' font and colour: each its own line.
+          const scenery = next.background !== current.background || next.animation !== current.animation;
+          const name = next.font !== current.font || next.colour !== current.colour || (next.name ?? null) !== (current.name ?? null);
+          if (scenery) notice("look", "changed", id, "background");
+          if (name) notice("look", "changed", id, "name");
+          return id;
+        },
+      });
     },
     /** The caption under the portrait: its lines (one shows at a time), and a place and date. */
-    async setBio(lines, { place, date } = {}) {
+    setBio(lines, { place, date } = {}) {
       const clean = (Array.isArray(lines) ? lines : String(lines ?? "").split("\n"))
         .map((line) => plainLetters(String(line)).trim().slice(0, BIO_LINE_MAX))
         .filter(Boolean)
         .slice(0, BIO_LINES_MAX);
-      const body = { lines: clean };
+      const next = { lines: clean };
       const where = plainLetters(place ?? "").trim().slice(0, 60);
-      if (where) body.place = where;
-      if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) body.date = date;
-      const { id } = await setOwn(BIO, body);
-      notice("bio", "changed", id, "caption");
-      await refresh();
+      if (where) next.place = where;
+      if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) next.date = date;
+      const body = { ...next, setAt: now() };
+      return o.act({
+        what: "caption",
+        key: keyOf(BIO, next),
+        apply: setOwnNow(BIO, body),
+        work: async () => {
+          const { id } = await setOwn(BIO, body);
+          notice("bio", "changed", id, "caption");
+          return id;
+        },
+      });
     },
     /** A pin: `{ type, text?, file?, url?, ref?, colour?, style?, sticker? }`. Counted past 12, never refused. */
-    async addPin({ file, size, ...pin }) {
-      const photo = file ? await sendFile(file, { body: {}, ...(size ?? {}) }) : pin.photo;
+    addPin({ file, size, ...pin }) {
+      const shown = file ? localPhoto(file) : pin.photo;
       const words = { text: plainLetters(pin.text ?? ""), items: (pin.items ?? []).map((line) => plainLetters(String(line))) };
-      const body = { ...cleanPin({ ...pin, ...words, photo }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
+      const body = { ...cleanPin({ ...pin, ...words, photo: shown }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
       for (const key of Object.keys(body)) if (body[key] === null || (Array.isArray(body[key]) && !body[key].length)) delete body[key];
-      const id = await core.send(PIN, body);
-      if (body.board !== false) notice("pin", "added", id, pinType(body));
-      await refresh();
-      return id;
+      return o.act({
+        what: "pin",
+        // The same pin again while the first is on its way (the wishlist pinned seven times): one.
+        key: file ? null : keyOf(PIN, body),
+        failWords: file ? "couldn’t save the photo, try again" : "that didn’t pin",
+        apply: addItem(PIN, body),
+        work: async () => {
+          const sent = { ...body };
+          if (file) {
+            sent.photo = await sendFile(file, { body: {}, ...(size ?? {}) });
+            letGo(shown);
+          }
+          const id = await core.send(PIN, sent);
+          if (sent.board !== false) notice("pin", "added", id, pinType(sent));
+          return id;
+        },
+      });
     },
-    async editPin(id, change) {
-      const pin = items().find((item) => item.id === id && item.mine);
-      if (!pin) throw new Error("Only who pinned it can change it.");
+    editPin(id, change) {
+      const pin = mineById(id);
+      if (!pin) return Promise.reject(new Error("Only who pinned it can change it."));
       const body = { ...pin.body, ...change, setAt: now() };
-      await core.edit(id, body);
-      if (change.board === true && pin.body?.board === false) notice("pin", "added", id, pinType(body));
-      await refresh();
+      return o.act({
+        what: "pin-edit",
+        key: `edit:${id}:${keyOf(PIN, body)}`,
+        apply: editItem(id, body),
+        work: async (real) => {
+          await core.edit(real(id), body);
+          if (change.board === true && pin.body?.board === false) notice("pin", "added", real(id), pinType(body));
+          return real(id);
+        },
+      });
     },
-    async removePin(id) {
-      const pin = items().find((item) => item.id === id && item.mine);
-      if (!pin) throw new Error("Only who pinned it can take it down.");
-      await core.delete(id);
-      if (pin.body?.photo) await refresh().then(() => dropPhoto(pin.body.photo));
-      if (pin.body?.board !== false) notice("pin", "removed", id);
-      await refresh();
+    removePin(id) {
+      const pin = mineById(id);
+      if (!pin) return Promise.reject(new Error("Only who pinned it can take it down."));
+      return o.act({
+        what: "pin-down",
+        key: `remove:${id}`,
+        apply: dropItem(id),
+        work: async (real) => {
+          await core.delete(real(id));
+          if (pin.body?.photo) await o.refresh().then(() => dropPhoto(pin.body.photo));
+          if (pin.body?.board !== false) notice("pin", "removed", real(id));
+        },
+      });
     },
     /** A song (a looked-up link or a catalogue pick): the newest plays; more make the playlist. */
-    async addSong(song) {
+    addSong(song) {
       const body = { url: song.url, setAt: now() };
       for (const key of ["title", "artist", "cover", "preview", "catalogId"]) if (song[key]) body[key] = song[key];
-      const id = await core.send(SONG, body);
-      notice("song", "changed", id, "song");
-      await refresh();
-      return id;
+      return o.act({
+        what: "song",
+        key: keyOf(SONG, body),
+        apply: addItem(SONG, body),
+        work: async () => {
+          const id = await core.send(SONG, body);
+          notice("song", "changed", id, "song");
+          return id;
+        },
+      });
     },
-    async removeSong(id) {
-      await core.delete(id);
-      await refresh();
+    removeSong(id) {
+      return o.act({ what: "song-down", key: `remove:${id}`, apply: dropItem(id), work: (real) => core.delete(real(id)) });
     },
     /** A heart or one emoji on a notice or a pin (null takes it back). */
-    async react(parent, reaction) {
-      await core.react(parent, reaction);
-      await refresh();
+    react(parent, reaction) {
+      return o.act({ what: "reaction", key: `react:${parent}:${reaction}`, apply: reactNow(parent, reaction), work: (real) => core.react(real(parent), reaction) });
     },
-    async comment(parent, text) {
+    comment(parent, text) {
       const words = String(text ?? "").trim().slice(0, COMMENT_MAX);
-      if (!words) return null;
-      const id = await core.send(COMMENT, { parent, text: words });
-      await refresh();
-      return id;
+      if (!words) return Promise.resolve(null);
+      const body = { parent, text: words };
+      return o.act({ what: "comment", key: keyOf(COMMENT, body), apply: addItem(COMMENT, body), work: (real) => core.send(COMMENT, { parent: real(parent), text: words }) });
     },
-    async uncomment(id) {
-      await core.delete(id);
-      await refresh();
+    uncomment(id) {
+      return o.act({ what: "comment-down", key: `remove:${id}`, apply: dropItem(id), work: (real) => core.delete(real(id)) });
     },
     /**
      * lists/72: light a candle in the partner's shrine. It flickers for 24 hours; the partner hears
      * at once ("{name} lit a candle for you", worded by their phone; the server sees a push).
      */
-    async lightCandle({ candle = "cream" } = {}) {
-      const id = await core.send(PIN, { type: "note", ledge: "candle", candle, board: false, setAt: now() });
-      await core.send(NOTICE, { part: "pin", action: "lit", ref: id, type: "candle", setAt: now() });
-      await refresh();
-      return id;
+    lightCandle({ candle = "cream" } = {}) {
+      const body = { type: "note", ledge: "candle", candle, board: false, setAt: now() };
+      return o.act({
+        what: "candle",
+        apply: addItem(PIN, body),
+        failWords: "the candle didn’t light",
+        work: async () => {
+          const id = await core.send(PIN, body);
+          await core.send(NOTICE, { part: "pin", action: "lit", ref: id, type: "candle", setAt: now() });
+          return id;
+        },
+      });
     },
     /** Leave an offering on the partner's ledge (a folded note carries a few words). At once, too. */
-    async leaveOffering({ offering = "flower", text = "" } = {}) {
+    leaveOffering({ offering = "flower", text = "" } = {}) {
       const body = { type: "note", ledge: "offering", offering, board: false, setAt: now() };
       const words = plainLetters(text).trim().slice(0, 140);
       if (offering === "note" && words) body.text = words;
-      const id = await core.send(PIN, body);
-      await core.send(NOTICE, { part: "pin", action: "left", ref: id, type: "offering", setAt: now() });
-      await refresh();
-      return id;
+      return o.act({
+        what: "offering",
+        key: offering === "note" ? keyOf(PIN, body) : null,
+        apply: addItem(PIN, body),
+        failWords: "that didn’t reach the ledge",
+        work: async () => {
+          const id = await core.send(PIN, body);
+          await core.send(NOTICE, { part: "pin", action: "left", ref: id, type: "offering", setAt: now() });
+          return id;
+        },
+      });
     },
     /** On one's own shrine: a heart back on a candle (thank you) or an offering (accepted). */
-    async thank(id, on = true) {
-      await core.react(id, on ? "heart" : null);
-      await refresh();
+    thank(id, on = true) {
+      const reaction = on ? "heart" : null;
+      return o.act({ what: "thanks", key: `react:${id}:${reaction}`, apply: reactNow(id, reaction), work: (real) => core.react(real(id), reaction) });
     },
     /** On one's own shrine: a wish of one's own on the wishlist (no notice: it's theirs to tick). */
-    async addWish(text) {
+    addWish(text) {
       const words = plainLetters(String(text ?? "")).trim().slice(0, 140);
-      if (!words) return null;
-      const id = await core.send(PIN, { type: "note", about: WISH, text: words, board: false, setAt: now() });
-      await refresh();
-      return id;
+      if (!words) return Promise.resolve(null);
+      const body = { type: "note", about: WISH, text: words, board: false, setAt: now() };
+      return o.act({ what: "wish", key: keyOf(PIN, body), apply: addItem(PIN, body), work: () => core.send(PIN, body) });
     },
     /** In the partner's shrine: tick (or untick) one of their wishes, a ✓ of the designer's on it. */
-    async tickWish(id, on = true) {
-      await core.react(id, on ? TICK : null);
-      await refresh();
+    tickWish(id, on = true) {
+      const reaction = on ? TICK : null;
+      return o.act({ what: "tick", key: `react:${id}:${reaction}`, apply: reactNow(id, reaction), work: (real) => core.react(real(id), reaction) });
     },
     /** A line of one of the designer's own lists ticked or not (the cheer-up list, the wishlist). */
-    async tickLine(id, index, on = true) {
-      const pin = items().find((item) => item.id === id && item.mine);
-      if (!pin) throw new Error("Only who pinned it can tick it.");
+    tickLine(id, index, on = true) {
+      const pin = mineById(id);
+      if (!pin) return Promise.reject(new Error("Only who pinned it can tick it."));
       const done = new Set(pin.body?.done ?? []);
       if (on) done.add(index);
       else done.delete(index);
-      await core.edit(id, { ...pin.body, done: [...done].sort((a, b) => a - b), setAt: now() });
-      await refresh();
+      const body = { ...pin.body, done: [...done].sort((a, b) => a - b), setAt: now() };
+      return o.act({ what: "tick-line", key: `line:${id}:${index}:${on}`, apply: editItem(id, body), work: (real) => core.edit(real(id), body) });
     },
     refresh,
+    /** Once everything asked for so far has reached the core (the tests, and a flush before leaving). */
+    settled: () => o.settled(),
   };
 }

@@ -789,3 +789,17 @@
 .look-editor__colour input { width: 52px; height: 52px; padding: 0; border: 2px solid var(--toggle-knob, #ffffff); border-radius: 50%; box-shadow: 0 1px 4px #0002; background: none; }
 .look-card--font .look-card__sample { display: inline-block; margin: 10px auto 4px; padding: 8px 12px; border-radius: 16px; background: var(--surface-sunken, #fdf3f8); color: var(--sheet-ink); }
 .look-card--sound { min-height: 56px; }
+/* request 445 A6: the name at the top, in each font (ChatLook.jsx). */
+.look-card--header .look-card__name {
+  display: block;
+  margin: 12px auto 4px;
+  padding: 6px 8px 10px;
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--sheet-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.look-grid--headers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

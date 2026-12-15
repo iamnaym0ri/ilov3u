@@ -86,6 +86,18 @@ export const CHAT_FONTS = priced("font", [
   { key: "pixel", label: "pixel" },
 ]);
 
+/**
+ * request 445 A6: the name at the top of the chat. "roundhand" (iOS's own Snell Roundhand, heavier: a
+ * cursive that's easy to read) unless they choose another; Allura is the fancy one it used to be.
+ */
+export const HEADER_FONTS = Object.freeze([
+  { key: "roundhand", label: "soft cursive" },
+  { key: "swirly", label: "swirly" },
+  { key: "handwritten", label: "handwritten" },
+  { key: "notes", label: "notebook" },
+  { key: "rounded", label: "rounded" },
+]);
+
 /** The little sound a message from them makes while the chat is open (drawn by ./sounds.js). */
 export const SOUNDS = priced("sound", [
   { key: "default", label: "soft pop" },
@@ -176,6 +188,7 @@ export function chatLook(prefs = {}) {
     "data-bubble": bubble,
     "data-bubble-theirs": theirs,
     "data-font": font,
+    "data-header": known(HEADER_FONTS, prefs.header, "roundhand"),
     "data-font-theirs": theirFont,
     "data-background": background,
     style,

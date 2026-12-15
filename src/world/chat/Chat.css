@@ -140,7 +140,20 @@
   white-space: nowrap;
   margin: -8px -6px -10px -8px;
   padding: 8px 6px 10px 8px;
+  font: 600 25px/1.15 "Snell Roundhand", "Allura", var(--font-ui), sans-serif;
+}
+/* request 445 A6: the name's font, chosen in the looks (theme/list.js HEADER_FONTS). */
+[data-header="swirly"] .chat__name {
   font: 400 27px/1.15 "Allura", var(--font-ui), sans-serif;
+}
+[data-header="handwritten"] .chat__name {
+  font: 700 25px/1.15 "Gaegu", var(--font-ui), sans-serif;
+}
+[data-header="notes"] .chat__name {
+  font: 700 22px/1.2 "Noteworthy", "Gaegu", var(--font-ui), sans-serif;
+}
+[data-header="rounded"] .chat__name {
+  font: 800 21px/1.2 var(--font-ui), sans-serif;
 }
 /* The name's hidden copy that measures it (header.jsx useFittedName): the name's own font, out of the flow. */
 .chat__name.chat__name-probe {

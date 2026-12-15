@@ -31,7 +31,14 @@ test("from settings (a new recovery code): there's a way back", () => {
 });
 
 test("the first run's spare key: no way back (it's a step of its own)", () => {
-  const html = draw({ again: false, onBack: () => {} });
+  const html = draw({ again: false });
   assert.match(html, /spare key/);
   assert.equal(backButton(html), false);
+});
+
+test("#445 A2: the spare key that waited (finish setting up): there's a way back", () => {
+  const html = draw({ again: false, onBack: () => {} });
+  assert.match(html, /spare key/);
+  assert.match(html, /we can’t get it back for you/);
+  assert.ok(backButton(html));
 });

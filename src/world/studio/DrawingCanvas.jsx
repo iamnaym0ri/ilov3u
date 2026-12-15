@@ -8,7 +8,7 @@ import "./DrawingCanvas.css";
  * layer and paints only the stroke in progress: a full page draws as smoothly as an empty one.
  */
 export default function DrawingCanvas({ color, size, tool, paper, ref, onChange, initialDrawing,
-  opacity = 1, mirror = false, fill = true, disabled = false, aspect = 1.25, label = "Drawing canvas" }) {
+  opacity = 1, mirror = false, fill = true, disabled = false, even = false, aspect = 1.25, label = "Drawing canvas" }) {
   const wrapRef = useRef(null), inkRef = useRef(null), paperRef = useRef(null);
   const strokes = useRef([...(initialDrawing?.strokes ?? [])]);
   const undone = useRef([...(initialDrawing?.undone ?? [])]);
@@ -73,7 +73,7 @@ export default function DrawingCanvas({ color, size, tool, paper, ref, onChange,
   function down(event) {
     if (disabled || active.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.currentTarget.setPointerCapture(event.pointerId); pointer.current = event.pointerId;
-    active.current = { points: [point(event)], color, size, tool, opacity, mirror, fill, pen: event.pointerType === "pen", done: false };
+    active.current = { points: [point(event)], color, size, tool, opacity, mirror, fill, ...(even ? { even: true } : {}), pen: event.pointerType === "pen", done: false };
     schedule();
   }
   function move(event) {

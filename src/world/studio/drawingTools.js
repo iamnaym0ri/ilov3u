@@ -106,12 +106,14 @@ function paintStroke(ctx, stroke) {
     ctx.stroke();
   } else {
     const pencil = stroke.tool === "pencil";
+    // "round" (the emoji maker's): one even width the whole way, extra smooth, the speed changes nothing.
+    const round = stroke.tool === "round" || stroke.even;
     if (stroke.tool === "crayon") ctx.fillStyle = crayonPattern(ctx, stroke.color);
     const path = outlinePath(getStroke(stroke.points, {
       size: stroke.size * (pencil ? .38 : 1),
-      thinning: pencil ? .25 : stroke.pen ? .7 : .5,
-      smoothing: pencil ? .2 : .55, streamline: pencil ? .15 : .45,
-      simulatePressure: !stroke.pen, last: stroke.done,
+      thinning: round ? 0 : pencil ? .25 : stroke.pen ? .7 : .5,
+      smoothing: round ? .7 : pencil ? .2 : .55, streamline: round ? .6 : pencil ? .15 : .45,
+      simulatePressure: round ? false : !stroke.pen, last: stroke.done,
     }));
     ctx.fill(path);
   }

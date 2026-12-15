@@ -8,7 +8,7 @@ import { TypingIndicator } from "./theme/Typing.jsx";
 import { WALLPAPERS } from "./wallpapers.js";
 import Sheet from "./theme/Sheet.jsx";
 import { BackdropThumb, LivePreview, MiniBubbles } from "./theme/Preview.jsx";
-import { BACKGROUNDS, BUBBLES, CHAT_FONTS, PHOTO_DEFAULTS, SOUNDS, THEMES, TYPING, customColours, photoSettings } from "./theme/index.js";
+import { BACKGROUNDS, BUBBLES, CHAT_FONTS, HEADER_FONTS, PHOTO_DEFAULTS, SOUNDS, THEMES, TYPING, customColours, photoSettings } from "./theme/index.js";
 import { playChatSound } from "./theme/sounds.js";
 import { LIMITS_ON, PLUS_ON, lookAllowed } from "../../../shared/limits.js";
 import { openPaywall } from "../plus/open.js";
@@ -187,6 +187,19 @@ function WordsPicker({ prefs, set, name }) {
             <button key={font.key} type="button" role="radio" aria-checked={on} className="look-card look-card--font chat-themed" data-font={font.key} onClick={() => (haptic("light"), set({ font: font.key }))}>
               <span className="bubble look-card__sample">hi ♡ love u</span>
               <Caption label={font.label} free={font.free} />
+              {on && <Check />}
+            </button>
+          );
+        })}
+      </div>
+      <h3 className="look-heading">{name}’s name at the top</h3>
+      <div className="look-grid look-grid--headers" role="radiogroup" aria-label="The font of their name at the top">
+        {HEADER_FONTS.map((font) => {
+          const on = (prefs.header ?? "roundhand") === font.key;
+          return (
+            <button key={font.key} type="button" role="radio" aria-checked={on} className="look-card look-card--header" data-header={font.key} onClick={() => (haptic("light"), set({ header: font.key }))}>
+              <span className="chat__name look-card__name">{name}</span>
+              <Caption label={font.label} free />
               {on && <Check />}
             </button>
           );

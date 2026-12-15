@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { useNames } from "../lib/account.js";
 import { flushShrineNotices, useShrine, useShrineActions } from "../lib/shrine.js";
+import { timings, useTimings } from "../lib/optimistic.js";
 import GlanceCard from "../world/home/GlanceCard.jsx";
 import Decorate from "./Decorate.jsx";
 import { Caption, EditButton, Portrait, ShrineName, WhoseSwitch } from "./stage/Stage.jsx";
@@ -122,7 +123,22 @@ export default function ProfilePage() {
           </button>
         )}
       </div>
+      {import.meta.env.DEV && <Timings />}
       {tab && designer && <Decorate tab={tab} setTab={setTab} shrine={query.theirs} name={partner} counts={query.counts} actions={actions} onClose={() => setTab(null)} />}
     </div>
+  );
+}
+
+/**
+ * request 445 A5, development builds only: each change's tap-to-visible and tap-to-confirmed times (ms),
+ * for the simulator run to read ("FLOW-TIMING candle 9/812 …"). Nothing personal: names of actions.
+ */
+function Timings() {
+  useTimings();
+  const line = timings.map((t) => `${t.what} ${t.visible ?? "?"}/${t.confirmed}`).join(" · ");
+  return (
+    <p className="sr-only" data-testid="shrine-timings">
+      {`FLOW-TIMING ${line || "none"}`}
+    </p>
   );
 }

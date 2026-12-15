@@ -174,13 +174,15 @@ export function useDevSignIn() {
 }
 
 /**
- * Signing out on purpose (lib/account.js signOutHere): the core leaves the group, this device's
- * session ends on the server, and everything this phone kept for this person goes with it.
+ * Signing out on purpose (lib/account.js signOutHere). request 445 A1, in the app: the session ends and
+ * the device stays, with everything this phone holds, for the next sign-in here.
  */
 export function useLock() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      // Nothing of this session asks the server while it ends (a late 401 would refresh it).
+      await queryClient.cancelQueries();
       if (isNativeApp()) await forgetThisPhone();
       await signOutHere();
     },

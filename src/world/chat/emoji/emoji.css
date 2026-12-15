@@ -34,19 +34,52 @@
 .ours-menu img { width: 32px; height: 32px; object-fit: contain; }
 .ours-menu strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.3 var(--font-ui); }
 
-/* Making one. */
-.make-emoji { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 14px; overflow-y: auto; }
+/* Making one (request 445 A6): a taller sheet of its own, the keyboard down, a stage as big as the room allows. */
+.sheet--make { height: auto; max-height: max(320px, calc(var(--chat-vv-h, 100dvh) - 250px)); }
+.make-emoji { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 14px; overflow-y: auto; overscroll-behavior: contain; }
 .make-emoji__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.make-emoji__choices button { min-height: 72px; border: 1px solid var(--chat-line); border-radius: 18px; background: color-mix(in srgb, var(--primary) 7%, var(--chat-menu)); color: var(--chat-menu-ink); font: 700 15px/1.3 var(--font-ui); }
-.make-emoji__stage { position: relative; align-self: center; width: min(220px, 62vw); aspect-ratio: 1; border-radius: 22px; overflow: hidden; touch-action: none;
-  background: repeating-conic-gradient(color-mix(in srgb, var(--chat-menu-ink) 7%, transparent) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+.make-emoji__choices button {
+  display: grid; place-items: center; gap: 6px; min-height: 96px; border: 1px solid var(--chat-line); border-radius: 20px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--chat-menu)); color: var(--chat-menu-ink); font: 700 15px/1.3 var(--font-ui);
+  box-shadow: 0 8px 20px -16px color-mix(in srgb, var(--primary) 70%, transparent);
+  transition: transform 160ms ease;
+}
+.make-emoji__choices button:active { transform: scale(0.97); }
+.make-emoji__choices button svg { color: var(--primary); }
+.make-emoji__stage {
+  position: relative; align-self: center; flex: none;
+  width: clamp(180px, calc(var(--chat-vv-h, 100dvh) - 520px), min(320px, 82vw)); aspect-ratio: 1;
+  border-radius: 26px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--chat-menu-ink) 7%, transparent) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  box-shadow: 0 14px 30px -22px color-mix(in srgb, var(--primary) 80%, transparent), inset 0 0 0 1px var(--chat-line);
+}
 .make-emoji__stage img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; pointer-events: none; -webkit-user-drag: none; }
-.make-emoji__stage .canvas-wrap { width: 100%; height: 100%; }
+.make-emoji__stage .canvas-wrap { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.make-emoji__stage[data-erasing] .canvas-ink { cursor: cell; }
+/* The edge the emoji is cut at: a soft inner ring over the photo. */
+.make-emoji__frame { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--chat-menu) 75%, transparent); }
 .make-emoji__row { display: flex; align-items: center; gap: 8px; }
-.make-emoji__row input[type="range"] { flex: 1; }
-.make-emoji__colours { display: flex; gap: 6px; flex-wrap: wrap; }
-.make-emoji__colours button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--chat-menu); box-shadow: 0 0 0 1px var(--chat-line); }
-.make-emoji__colours button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--primary); }
+.make-emoji__zoom { flex: 1; display: flex; align-items: center; gap: 8px; font: 600 14px/1 var(--font-ui); color: var(--chat-meta); }
+.make-emoji__zoom input[type="range"] { flex: 1; accent-color: var(--primary); }
+.make-emoji__colours { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.make-emoji__colours button, .make-emoji__own {
+  position: relative; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--chat-menu);
+  background: var(--ink); box-shadow: 0 0 0 1px var(--chat-line); transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.make-emoji__colours button[aria-pressed="true"], .make-emoji__own[data-on] { box-shadow: 0 0 0 2.5px var(--primary); transform: scale(1.08); }
+/* Your own colour: a soft rainbow ring until you pick, then that colour inside it. */
+.make-emoji__own { overflow: hidden; background: conic-gradient(#e8406a, #f2c14e, #5fb49c, #5b7fd6, #7cc6e8, #e8406a); }
+.make-emoji__own::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--own); box-shadow: 0 0 0 2px var(--chat-menu); pointer-events: none; }
+.make-emoji__own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.make-emoji__tools { flex-wrap: wrap; }
+.make-emoji__widths { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--chat-menu-ink) 6%, transparent); }
+.make-emoji__widths button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--chat-menu-ink); }
+.make-emoji__widths button i { width: var(--dot); height: var(--dot); border-radius: 50%; background: currentColor; }
+.make-emoji__widths button[aria-pressed="true"] { background: var(--chat-menu); box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--primary) 70%, transparent); color: var(--primary); }
+.make-emoji__chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--chat-line); border-radius: 999px; background: transparent; color: var(--chat-menu-ink); font: 600 14px/1 var(--font-ui); }
+.make-emoji__chip[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--primary) 14%, var(--chat-menu)); color: var(--primary); }
+.make-emoji__spacer { flex: 1; }
+.make-emoji__quiet:disabled { opacity: 0.4; }
 .make-emoji__name { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px; border: 1px solid var(--chat-line); border-radius: 14px; background: var(--chat-bg); font: 600 16px/1 var(--font-ui); color: var(--chat-meta); }
 .make-emoji__name input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--chat-ink); outline: none; }
 .make-emoji__error { margin: 0; font: 600 13px/1.35 var(--font-ui); color: var(--danger); }

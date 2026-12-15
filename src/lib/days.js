@@ -17,6 +17,7 @@ import { phoneZone } from "../../shared/timeZone.js";
 import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/me/widgetValues.js";
 import { feelingNotes, todayState } from "./feelingNotes.js";
 import { readCard, useCoreIsTheirs } from "./account.js";
+import { tellTrouble } from "./optimistic.js";
 
 /** This phone's own day and zone: a check-in belongs to its author's day. */
 export const phoneDay = (now = new Date()) => localDay(now, phoneZone());
@@ -123,7 +124,10 @@ export function useSetToday() {
       });
       return { before };
     },
-    onError: (_error, _choice, context) => queryClient.setQueryData(key, context?.before),
+    onError: (_error, _choice, context) => {
+      queryClient.setQueryData(key, context?.before);
+      tellTrouble({ words: "that didn’t save" });
+    },
     onSuccess: (data, choice) => {
       queryClient.setQueryData(key, data);
       refreshWidgets().catch(() => {});
@@ -211,6 +215,23 @@ export function useSaveSpaceValue(kind) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body) => saveOwn(kind, body, ownItem(await read([kind], { sync: false }), kind)),
+    // request 445 A5: shown at once (the next hug's ticket, "together since"); undone if it didn't save.
+    onMutate: async (body) => {
+      await queryClient.cancelQueries({ queryKey: spaceValuesKey });
+      const before = queryClient.getQueryData(spaceValuesKey);
+      if (before?.items) {
+        const own = ownItem(before.items, kind);
+        const items = own
+          ? before.items.map((item) => (item === own ? { ...item, body } : item))
+          : [...before.items, { id: `local-${kind}`, kind, body, mine: true, state: "open", version: 1, createdAt: Math.floor(Date.now() / 1000) }];
+        queryClient.setQueryData(spaceValuesKey, { ...before, together: spaceValue(items, TOGETHER), meeting: spaceValue(items, MEETING), items });
+      }
+      return { before };
+    },
+    onError: (_error, body, context) => {
+      queryClient.setQueryData(spaceValuesKey, context?.before);
+      tellTrouble({ words: "that didn’t save" });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: spaceValuesKey });
       await queryClient.invalidateQueries({ queryKey: ["core", "widget"] });

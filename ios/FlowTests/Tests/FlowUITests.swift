@@ -281,6 +281,67 @@ final class FlowUITests: XCTestCase {
         tap("compare later")
     }
 
+    // MARK: lists/142 (request 445): build 14
+
+    /// A2: a fresh install, someone with an invite: "i have an invite" at the top left of the intro,
+    /// the sign-in that says what happens next, the development new person, 18 or over in one tap,
+    /// and the join screen, with no spare key and no name asked on the way.
+    func testInviteFirst() throws {
+        allowSystemAlerts()
+        let corner = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "i have an invite")).firstMatch
+        XCTAssertTrue(corner.waitForExistence(timeout: 120), "“i have an invite” on the first screen; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("intro")
+        corner.tap()
+        ready(showing: "new person (development)", timeout: 60)
+        waitForContaining("then you open their invite", timeout: 30)
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("sign-in")
+        tap("new person (development)")
+        ready(showing: "yes, i’m 18 or over", timeout: 120)
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("age")
+        tap("yes, i’m 18 or over")
+        let join = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "paste", "scan")).firstMatch
+        XCTAssertTrue(join.waitForExistence(timeout: 120), "the join screen; showing: \(onScreen())")
+        XCTAssertFalse(app.webViews.staticTexts["your spare key"].exists, "no spare key on the way in")
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("join")
+        report("FLOW-INVITE-FIRST yes")
+    }
+
+    /// A5: on the partner's shrine, "light a candle": how soon it shows and how soon the core has it
+    /// (ProfilePage's development readout, "FLOW-TIMING candle <visible ms>/<confirmed ms>").
+    func testShrineTiming() throws {
+        ready(showing: "light a candle")
+        tap("light a candle")
+        waitFor("1 lit today", timeout: 60)
+        let line = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "FLOW-TIMING candle")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 60), "the timing readout; showing: \(onScreen())")
+        report(line.label)
+    }
+
+    /// A1: settings → "sign out" → "Sign out"; the sign-in; FLOW_SIGNIN again (the same person); the
+    /// same space opens (the tab bar), with no "welcome back" and no pairing on the way.
+    func testSignOutIn() throws {
+        let signIn = try XCTUnwrap(settings["FLOW_SIGNIN"], "FLOW_SIGNIN")
+        ready(showing: "sign out", timeout: 90)
+        tapControl("sign out", exactly: true)
+        waitFor("sign out?", timeout: 30)
+        tapExactly("Sign out")
+        ready(showing: signIn, timeout: 120)
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("signed-out")
+        tap(signIn)
+        let space = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "chat")).firstMatch
+        XCTAssertTrue(space.waitForExistence(timeout: 120), "the space again; showing: \(onScreen())")
+        XCTAssertFalse(app.webViews.staticTexts["welcome back"].exists, "no welcome back")
+        XCTAssertFalse(app.webViews.staticTexts["now for your person"].exists, "no pairing")
+        Thread.sleep(forTimeInterval: 2)
+        snap("back-in")
+        report("FLOW-SIGNED-BACK-IN yes")
+    }
+
     // MARK: lists/125, the first run as one journey
 
     /// The first run from the sign-in, with its choices (testSignUp is the plain one): FLOW_SIGNIN the
@@ -309,7 +370,7 @@ final class FlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             return
         }
-        ready(showing: "a spare key, just in case", timeout: 90)
+        ready(showing: "your spare key", timeout: 90)
         atStep("spare-key")
         tap("keep my recovery code myself", timeout: 90)
         let alert = app.alerts["Your recovery code"]
@@ -1975,6 +2036,91 @@ final class FlowUITests: XCTestCase {
         tapControl("my answer is choice \(settings["FLOW_PICK"] ?? "1")")
         tapControl("send to")
         expectSeen()
+    }
+
+    /// #439 (mochi): a game played or made by taps: FLOW_TAPS ("|"-separated controls, each by the
+    /// start of its label, in turn), FLOW_TYPE typed into the screen's text field or area after
+    /// FLOW_TYPE_AFTER taps (default: after all of them), FLOW_SEND tapped last (optional), then
+    /// FLOW_EXPECT.
+    func testDuoTaps() throws {
+        ready(showing: "game menu")
+        pastHowTo()
+        let taps = (settings["FLOW_TAPS"] ?? "").split(separator: "|").map(String.init).filter { !$0.isEmpty }
+        let typeAfter = Int(settings["FLOW_TYPE_AFTER"] ?? "") ?? taps.count
+        for (i, label) in taps.enumerated() {
+            if i == typeAfter { typeAnywhere() }
+            tapControl(label, timeout: 60)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        if typeAfter >= taps.count { typeAnywhere() }
+        snap("made")
+        if let send = settings["FLOW_SEND"] { tapControl(send, timeout: 60) }
+        expectSeen()
+    }
+
+    private func typeAnywhere() {
+        guard let text = settings["FLOW_TYPE"] else { return }
+        let area = app.webViews.textViews.firstMatch
+        let target = area.waitForExistence(timeout: 5) ? area : app.webViews.textFields.firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 20), "a text field; showing: \(onScreen())")
+        reveal(target)
+        target.tap()
+        target.typeText(text)
+        // The keyboard put away first (FLOW_AWAY: a title on screen), or the next tap only closes it.
+        let done = app.toolbars.buttons["Done"]
+        if done.waitForExistence(timeout: 3) { done.tap() } else if let away = settings["FLOW_AWAY"] { element(startingWith: away).tap() }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// #439 (mochi): a flood: FLOW_TEXTS ("|"-separated) sent one straight after another.
+    func testChatBurst() throws {
+        let texts = (settings["FLOW_TEXTS"] ?? "").split(separator: "|").map(String.init)
+        ready(showing: "Message")
+        // Found once and kept focused, so each message goes about a second after the last.
+        let area = app.webViews.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Message")).firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 20), "the Message field; showing: \(onScreen())")
+        area.tap()
+        let send = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Send")).firstMatch
+        for text in texts {
+            area.typeText(text)
+            send.tap()
+        }
+        waitFor(texts.last ?? "", timeout: 60)
+        report("FLOW-CHAT-SENT \(texts.count)")
+    }
+
+    /// #439 (mochi): a sticker as one copied from another app (a small see-through picture) and
+    /// pasted into the chat's field with the field's own Paste, then sent.
+    func testPasteSticker() throws {
+        ready(showing: "Message")
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 160, height: 160), format: format).image { _ in
+            UIColor(red: 0.94, green: 0.56, blue: 0.71, alpha: 1).setFill()
+            let heart = UIBezierPath()
+            heart.move(to: CGPoint(x: 80, y: 136))
+            heart.addCurve(to: CGPoint(x: 80, y: 44), controlPoint1: CGPoint(x: -10, y: 80), controlPoint2: CGPoint(x: 40, y: 0))
+            heart.addCurve(to: CGPoint(x: 80, y: 136), controlPoint1: CGPoint(x: 120, y: 0), controlPoint2: CGPoint(x: 170, y: 80))
+            heart.fill()
+        }
+        UIPasteboard.general.setData(try XCTUnwrap(picture.pngData()), forPasteboardType: "public.png")
+        let area = app.webViews.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Message")).firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 20), "the Message field; showing: \(onScreen())")
+        area.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        let paste = app.menuItems["Paste"].exists ? app.menuItems["Paste"] : app.buttons["Paste"]
+        if !paste.waitForExistence(timeout: 3) {
+            area.press(forDuration: 1.2)
+        }
+        let item = app.menuItems["Paste"].waitForExistence(timeout: 6) ? app.menuItems["Paste"] : app.buttons["Paste"]
+        XCTAssertTrue(item.waitForExistence(timeout: 6), "Paste; showing: \(onScreen())")
+        item.tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        snap("pasted")
+        tapExactly("Send")
+        Thread.sleep(forTimeInterval: 3)
+        report("FLOW-STICKER-SENT yes")
     }
 
     /// A quiz that arrived: opened, FLOW_ANSWER (its words) picked, the answers sent; then FLOW_EXPECT.
