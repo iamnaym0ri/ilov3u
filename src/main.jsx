@@ -23,11 +23,13 @@ import { isNativeApp, isAppShell } from "./lib/native.js";
 import { startOpening } from "./shared/opening/index.js";
 import { startScheme } from "./lib/scheme.js";
 import { startStill } from "./lib/still.js";
+import { startKeyboardSlide } from "./lib/keyboardSlide.js";
 import AppEntry from "./shared/opening/AppEntry.jsx";
 
 // The UI tests' still mode (lib/still.js; only when the Debug app was started for them), before
 // anything asks about motion.
 startStill();
+startKeyboardSlide();
 // Light, or the dark preview this phone chose (lib/scheme.js), before the first paint.
 startScheme();
 

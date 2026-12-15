@@ -87,6 +87,19 @@ function Dots({ at, says }) {
   );
 }
 
+/** Back, as on the slideshow: a round button. */
+export function Back(props) {
+  return (
+    <button type="button" className="jy-back" aria-label="back" {...props}>
+      <i>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M14.500 5.500 8 12l6.500 6.500" />
+        </svg>
+      </i>
+    </button>
+  );
+}
+
 /**
  * request 445 A2: "i have an invite", at the top left of every first-run screen until there's a space. The
  * screens around the steps say what a tap does (`{ onTap }`, or null for none: the invite itself).
@@ -97,7 +110,7 @@ export function InviteCorner({ busy = false }) {
   const corner = useContext(InviteCornerContext);
   if (!corner) return null;
   return (
-    <button type="button" className="jy-invite" disabled={busy} onClick={corner.onTap} data-testid="invite-corner">
+    <button type="button" className="jy-corner" disabled={busy} onClick={corner.onTap} data-testid="invite-corner">
       i have an invite
     </button>
   );
@@ -106,14 +119,26 @@ export function InviteCorner({ busy = false }) {
 /**
  * One step. `act` and `detail`: what happens on the stage (acts.js). `title` with its `[key word]` and
  * `how` it's written; `line` under it; `children` is what's asked; `foot` holds the main button and
- * whatever goes under it. `onBack` and `onSkip` sit in the top bar; `at` is how far along (0 to 5).
+ * whatever goes under it. `onSkip` sits in the top bar, across from "i have an invite"; `at` is how far
+ * along (0 to 5), just above the main button, with `onBack` at the left of it. (Away from the first run,
+ * in settings, there are no dots and no invite: back has its usual place at the top.)
+ * `corner={false}`: no "i have an invite" at the top, where the same button is one of the step's own.
  * `wait`: nothing to do, it moves on by itself (a short one is never shown, journey.js; a number: it's
  * a moment of its own, kept at least that many ms). `atSays`: the dots' words, when they aren't this journey's.
  * A component that shows another step of its own gives each one a `key`.
  */
-export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
+export function Step({ title, how = "pop", line, act = "still", detail, tall, at, atSays, corner = true, onBack, onSkip, skip = "not now", wait = false, busy = false, label, foot, children, className = "", role }) {
   const root = useRef(null);
-  const corner = useContext(InviteCornerContext);
+  const low = Boolean(useContext(InviteCornerContext)) || at !== undefined;
+  const back = onBack && (
+    <Back
+      disabled={busy}
+      onClick={() => {
+        goingBack();
+        onBack();
+      }}
+    />
+  );
   useLayoutEffect(() => enterStep(root.current, { act, detail, how, wait, tall }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const was = useRef(busy);
   useEffect(() => {
@@ -124,29 +149,9 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
   return (
     <div ref={root} className={`app-signin jy ${wait ? "jy--wait " : ""}${className}`.trim()} data-ready="true" data-act={act} data-opening-wait={wait ? "true" : undefined} aria-busy={busy || Boolean(wait) || undefined} aria-label={label} role={role}>
       <div className="jy__page">
-        <div className={`jy-top${onBack && corner ? " jy-top--crowded" : ""}`}>
-          <div className="jy-top__start">
-            {onBack && (
-              <button
-                type="button"
-                className="jy-back"
-                aria-label="back"
-                disabled={busy}
-                onClick={() => {
-                  goingBack();
-                  onBack();
-                }}
-              >
-                <i>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M14.500 5.500 8 12l6.500 6.500" />
-                  </svg>
-                </i>
-              </button>
-            )}
-            <InviteCorner busy={busy} />
-          </div>
-          {at !== undefined && <Dots at={at} says={atSays} />}
+        <div className="jy-top">
+          {!low && back}
+          {corner && <InviteCorner busy={busy} />}
           {onSkip && (
             <button type="button" className="jy-skip" onClick={onSkip} disabled={busy}>
               {skip}
@@ -162,6 +167,12 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
           {line && <p className="app-signin__line">{line}</p>}
         </div>
         <div className="jy-asks">{children}</div>
+        {low && (back || at !== undefined) && (
+          <div className="jy-nav">
+            {back}
+            {at !== undefined && <Dots at={at} says={atSays} />}
+          </div>
+        )}
         {foot && <div className="jy-foot">{foot}</div>}
       </div>
     </div>

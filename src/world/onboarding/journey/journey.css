@@ -17,14 +17,14 @@
   width: min(100%, 430px);
 }
 
-/* ---------- the top bar: back, how far, skip ---------- */
+/* ---------- the top bar: "i have an invite", skip ---------- */
+/* Two things only, on one line, each at its edge of the page (lists/146). */
 .jy-top {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: minmax(64px, 1fr) auto minmax(64px, 1fr);
   align-items: center;
+  justify-content: space-between;
   min-height: 44px;
-  margin: 0 -6px;
 }
 .jy-back,
 .jy-skip {
@@ -38,31 +38,40 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* (Its circle stands on the page's edge; the finger gets a little more.) */
 .jy-back {
-  justify-self: start;
+  flex: none;
   display: grid;
   place-items: center;
+  margin-left: -4px;
 }
-/* request 445 A2: back, and "i have an invite" beside it. */
-.jy-top__start {
-  grid-column: 1;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-.jy-top--crowded {
-  grid-template-columns: auto 1fr minmax(44px, auto);
-}
-.jy-top--crowded > .jy-dots {
-  justify-self: center;
-}
-.jy-invite {
+/* ---------- how far, just above the main button, and back at the left of it ---------- */
+.jy-nav {
+  position: relative;
   flex: none;
-  height: 30px;
-  margin-left: 6px;
-  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin: 4px 0 6px;
+}
+.jy-nav > .jy-back {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.jy-nav + .jy-foot {
+  margin-top: 0;
+}
+/* Nothing to press yet: the dots stay where they are above a button. */
+.jy-nav:last-child {
+  margin-bottom: 60px;
+}
+/* As wide as its words, always. (A name of its own: `.jy-invite` is the invite's card, below.) */
+.jy-corner {
+  position: relative;
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--surface-raised);
@@ -70,19 +79,22 @@
     0 0 0 1px var(--border),
     0 3px 10px -4px color-mix(in srgb, var(--primary-ink) 30%, transparent);
   color: var(--primary-ink);
-  font: 700 12.5px/1 var(--jy-type);
+  font: 700 13px/1 var(--jy-type);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 200ms var(--jy-spring);
 }
-.jy-back + .jy-invite {
-  margin-left: 0;
+/* (The finger gets 44 points.) */
+.jy-corner::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
-.jy-invite:active {
+.jy-corner:active {
   transform: scale(0.94);
 }
-.jy-invite:disabled {
+.jy-corner:disabled {
   opacity: 0.5;
 }
 .jy-back i {
@@ -108,16 +120,15 @@
   stroke-linejoin: round;
 }
 .jy-skip {
-  grid-column: 3;
-  justify-self: end;
-  padding: 0 6px;
+  flex: none;
+  margin-left: auto;
+  text-align: right;
 }
 .jy-skip:active {
   opacity: 0.6;
 }
 .jy-dots {
   position: relative;
-  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -191,6 +202,9 @@
 .jy--wait .jy__page::after {
   content: "";
   flex: 0.62 1 0;
+}
+.jy--wait :is(.jy-nav, .jy-foot) {
+  order: 1;
 }
 /* A tap on the stage is for whoever is on it. */
 .jy-slot__tap {
@@ -651,7 +665,7 @@ a.app-signin__passkey {
   order: 2;
   flex-basis: 110px;
 }
-.jy--code .jy-foot {
+.jy--code :is(.jy-nav, .jy-foot) {
   order: 4;
 }
 .jy--code .jy-asks {
@@ -694,7 +708,7 @@ a.app-signin__passkey {
   background: none;
   pointer-events: none;
 }
-.jy--going .jy-top,
+.jy--going :is(.jy-top, .jy-nav),
 .jy--unseen {
   visibility: hidden;
 }
@@ -741,6 +755,13 @@ a.app-signin__passkey {
   .jy-asks,
   .jy-foot {
     margin-top: 12px;
+  }
+  /* (Nothing at the top of this one: the room goes to the rest.) */
+  .jy-top:empty {
+    min-height: 8px;
+  }
+  .jy-nav {
+    margin: 0 0 4px;
   }
   .jy-facts li {
     font-size: 14.5px;

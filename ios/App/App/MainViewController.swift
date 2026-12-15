@@ -19,6 +19,7 @@ import WebKit
 /// - the iPhone keyboard's own stickers and Genmoji in the chat's field (iOS 18+): WebKit offers and
 ///   inserts them ("adaptive image glyphs") only when the web view allows it and the field is a
 ///   rich contenteditable (src/world/chat/RichField.jsx takes each one out as a picture).
+/// - the keyboard slides the page instead of making it smaller (KeyboardSlide.swift).
 /// - only the app's own page may speak to the native side: any
 ///   frame can post to WebKit's message handlers, so an embedded page (the YouTube player's frame)
 ///   could otherwise call the app's plugins. Capacitor's "bridge" handler is wrapped so messages
@@ -37,8 +38,19 @@ class MainViewController: CAPBridgeViewController {
         return configuration
     }
 
+    private var keyboardSlide: KeyboardSlide?
+
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        PageView(frame: frame, configuration: configuration)
+    }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        if let page = webView as? PageView {
+            let slide = KeyboardSlide(page)
+            page.configuration.userContentController.add(slide, name: KeyboardSlide.name)
+            keyboardSlide = slide
+        }
         if let handler = (bridge as? CapacitorBridge)?.webViewDelegationHandler {
             let controller = handler.contentController
             controller.removeScriptMessageHandler(forName: MainFrameOnly.bridgeName)
@@ -74,6 +86,7 @@ class MainViewController: CAPBridgeViewController {
 
     deinit {
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: SwipeBackSwitch.name)
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: KeyboardSlide.name)
     }
 }
 

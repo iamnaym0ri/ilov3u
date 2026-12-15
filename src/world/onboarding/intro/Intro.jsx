@@ -4,7 +4,7 @@
 // Here is only the markup. The words are in pages.js, the pictures in Scenes.jsx and how they build in
 // build.css; everything that moves with the finger is in pager.js, and "<" and "3" in cast.js.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Go, Heart, InviteCorner, Words } from "../journey/ui.jsx";
+import { Back, Go, Heart, InviteCorner, Words } from "../journey/ui.jsx";
 import { Glyph } from "./glyphs.jsx";
 import { SCENES } from "./Scenes.jsx";
 import { DOOR, PAGES } from "./pages.js";
@@ -88,17 +88,17 @@ export default function Intro({ pages, onReady, onSeen, onDone }) {
   }, [built]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={root} className="intro" data-opening-ready="true" data-opening-wait={all ? undefined : "true"}>
-      <div className="jy-top jy-top--crowded intro-top">
-        <div className="jy-top__start">
-          <button type="button" className="jy-back" aria-label="back" data-off={at === 0} disabled={at === 0} onClick={() => pager.current.back()}>
-            <i>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M14.5 5.5 8 12l6.5 6.5" />
-              </svg>
-            </i>
-          </button>
-          <InviteCorner />
-        </div>
+      <div className="jy-top intro-top">
+        <InviteCorner />
+        <button type="button" className="jy-skip" data-off={at === DOOR} disabled={at === DOOR} onClick={() => pager.current.skip()}>
+          skip
+        </button>
+      </div>
+      <div className="intro-pages">
+        <Pages built={built} />
+      </div>
+      <div className="jy-nav intro-nav">
+        <Back data-off={at === 0} disabled={at === 0} onClick={() => pager.current.back()} />
         <div className="jy-dots intro-dots" role="img" aria-label={at < DOOR ? `page ${at + 1} of ${DOOR}` : "the last page: sign in"}>
           {PAGES.map(({ id }) => (
             <i key={id} />
@@ -110,12 +110,6 @@ export default function Intro({ pages, onReady, onSeen, onDone }) {
             <b key={id} data-dot={n} style={{ left: `${n * 16 + (n ? 1 : -5)}px` }} />
           ))}
         </div>
-        <button type="button" className="jy-skip" data-off={at === DOOR} disabled={at === DOOR} onClick={() => pager.current.skip()}>
-          skip
-        </button>
-      </div>
-      <div className="intro-pages">
-        <Pages built={built} />
       </div>
       <div className="intro-foot">
         <Go onClick={() => pager.current.next()}>

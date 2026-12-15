@@ -25,7 +25,9 @@ html.app-shell {
   overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
 }
-html.app-shell body.keyboard-open {
+/* (Where the app slides its page for the keyboard, lib/keyboardSlide.js, only the chat makes room.) */
+html.app-shell:not(.kb-slides) body.keyboard-open,
+html.app-shell body.keyboard-open[data-page="chat"] {
   --app-bottom: 0px;
 }
 /* The page itself starts under the status bar (in-app.css does the same for the native app). */

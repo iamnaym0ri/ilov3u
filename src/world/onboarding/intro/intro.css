@@ -48,7 +48,7 @@
 .app-signin.jy--front :is(.jy-words, .jy-asks, .jy-foot) {
   pointer-events: auto;
 }
-.app-signin.jy--front .jy-top {
+.app-signin.jy--front :is(.jy-top, .jy-nav) {
   visibility: hidden;
 }
 .app-signin.jy--signin {
@@ -58,16 +58,17 @@
 .intro[data-at="door"] {
   visibility: hidden;
 }
-.intro .intro-top {
+.intro :is(.intro-top, .intro-nav) {
   z-index: 2;
-  width: min(100% + 12px, 442px);
-  margin: 0;
+  width: min(100%, 430px);
 }
-.intro .intro-top .jy-back,
-.intro .intro-top .jy-skip {
+.intro .intro-nav {
+  margin-top: 8px;
+}
+.intro :is(.jy-back, .jy-skip) {
   transition: opacity 200ms ease;
 }
-.intro .intro-top [data-off="true"] {
+.intro :is(.jy-back, .jy-skip)[data-off="true"] {
   opacity: 0;
   pointer-events: none;
 }
@@ -161,6 +162,11 @@
   text-wrap: balance;
   outline: none;
 }
+/* (Balanced, WebKit breaks this one in three, and the tallest words are what the pictures make room for.) */
+.intro-page[data-page="us"] .jy-title {
+  max-width: 250px;
+  text-wrap: wrap;
+}
 /* What follows the marked words without a space, a comma, stays on their line. */
 .intro .jy-keep {
   white-space: nowrap;
@@ -231,7 +237,6 @@
 .intro-foot {
   z-index: 2;
   width: min(100%, 430px);
-  margin-top: 16px;
   will-change: transform, opacity;
 }
 
@@ -656,9 +661,13 @@
   right: 6px;
   top: 104px;
   gap: 8px;
-  padding: 10px 8px 10px 9px;
+  padding: 15px 9px 9px;
   transform: scale(1.03);
   transform-origin: 50% 0;
+}
+/* ("now" has the line above the words to itself.) */
+.in1-note .intro-note__words small {
+  top: -11px;
 }
 .intro-note__words {
   position: relative;

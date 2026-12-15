@@ -240,6 +240,7 @@ export default function PairHome({ card, onPaired, joining = false }) {
       key="home"
       act="bench"
       at={5}
+      corner={false}
       title="now for [your person]"
       line="one of you makes an invite and sends it, the other opens it and joins. it takes a minute."
       busy={Boolean(busy)}

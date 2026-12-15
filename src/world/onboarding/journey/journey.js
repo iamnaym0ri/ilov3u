@@ -118,6 +118,7 @@ const measure = (node) => {
   node.under = node.el.querySelector(".onboard__under")?.getBoundingClientRect().top;
   // (After the slideshow the dots are full: the pill of the next ones sets off from their heart.)
   node.dots = node.el.querySelector(".jy-dots__pill, .jy-dots svg.is-done")?.getBoundingClientRect().left;
+  node.nav = part(node, "nav")?.getBoundingClientRect().top;
 };
 
 function goAway(node) {
@@ -201,6 +202,8 @@ function come(node, before, seated = true) {
       } else if (child.matches(".onboard__under") && before?.under !== undefined) slide(child, before.under - node.under);
       else rise(child, (back ? 60 : first + 220) + i * 50, { y: 16, ms: 400 });
     });
+    // The row they're in goes along with the button under it.
+    if (before?.nav !== undefined && node.nav !== undefined) slide(part(node, "nav"), before.nav - node.nav);
     const pill = el.querySelector(".jy-dots__pill");
     if (pill && before?.dots !== undefined && node.dots !== undefined && Math.abs(before.dots - node.dots) > 1) {
       const dx = before.dots - node.dots;
@@ -254,7 +257,7 @@ function watch(node) {
   const slot = part(node, "slot");
   if (slot) node.watcher.observe(slot);
 }
-const tops = (node) => new Map(["words", "asks", "foot"].map((name) => part(node, name)).filter(Boolean).map((piece) => [piece, piece.offsetTop - (node.el.scrollTop || 0)]));
+const tops = (node) => new Map(["words", "asks", "nav", "foot"].map((name) => part(node, name)).filter(Boolean).map((piece) => [piece, piece.offsetTop - (node.el.scrollTop || 0)]));
 
 /**
  * A step is on the page (ui.jsx, in a layout effect). Returns what to do when React takes it down.

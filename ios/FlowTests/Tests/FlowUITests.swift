@@ -310,6 +310,92 @@ final class FlowUITests: XCTestCase {
         report("FLOW-INVITE-FIRST yes")
     }
 
+    // MARK: lists/146: build 16 (the top bar; the keyboard slides the page)
+
+    /// A fresh install: the five pages by "next", each pictured, back once by its button, and the sign-in.
+    func testIntroTour() throws {
+        try testIntroShown()
+        for page in 1...5 {
+            waitFor("page \(page) of 5")
+            settle()
+            Thread.sleep(forTimeInterval: 1.5)
+            snap("\(page)")
+            let corner = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "i have an invite")).firstMatch
+            let skip = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "skip")).firstMatch
+            XCTAssertTrue(corner.isHittable && skip.isHittable, "both at the top of page \(page)")
+            XCTAssertEqual(corner.frame.midY, skip.frame.midY, accuracy: 1, "on one line")
+            if page == 2 {
+                app.webViews.buttons["back"].firstMatch.tap()
+                waitFor("page 1 of 5")
+                settle()
+                tap("next")
+                waitFor("page 2 of 5")
+                settle()
+            }
+            if page < 5 { tap("next") }
+        }
+        tap("continue")
+        waitFor("new person (development)", timeout: 60)
+        settle()
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("sign-in")
+    }
+
+    /// A field (FLOW_FIELD) on the screen that shows FLOW_SHOWING: pictured before, with the keyboard up, and
+    /// after it's gone. The field and FLOW_BUTTON stand above the keyboard; after, all is where it was.
+    /// FLOW_FIRST: tapped before, "|" between (a tab of the editor). FLOW_HEADING: tapped to put it away.
+    func testKeyboardSlides() throws {
+        let label = try XCTUnwrap(settings["FLOW_FIELD"], "FLOW_FIELD")
+        ready(showing: try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING"), timeout: 60)
+        for first in (settings["FLOW_FIRST"] ?? "").split(separator: "|") {
+            element(startingWith: String(first)).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let types = [XCUIElement.ElementType.textField, .textView, .searchField].map(\.rawValue)
+        let field = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND elementType IN %@", label, types)).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "the “\(label)” field; showing: \(onScreen())")
+        // (Still up from the step before.)
+        // The words themselves: a sheet is labelled by its title too, and its middle is a field.
+        let words = try XCTUnwrap(settings["FLOW_HEADING"], "FLOW_HEADING")
+        let text = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+        let heading = text.waitForExistence(timeout: 10) ? text : element(startingWith: words)
+        if app.keyboards.firstMatch.exists {
+            heading.tap()
+            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 10)
+        }
+        reveal(field)
+        settle()
+        Thread.sleep(forTimeInterval: 1.5)
+        let place = field.frame
+        snap("1-before")
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "the keyboard is up")
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("2-open")
+        let edge = keyboard.frame.minY
+        report("FLOW-SLIDE \(label.replacingOccurrences(of: " ", with: "_")) field=\(Int(place.minY))-\(Int(place.maxY))>\(Int(field.frame.minY))-\(Int(field.frame.maxY)) keyboard=\(Int(edge))")
+        XCTAssertTrue(field.isHittable, "the field in sight")
+        if settings["FLOW_TALL"] == nil { XCTAssertLessThanOrEqual(field.frame.maxY, edge + 1, "the field above the keyboard") }
+        if let name = settings["FLOW_BUTTON"] {
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(button.exists && button.frame.minY >= 0 && button.frame.maxY <= edge + 1, "“\(name)” in sight above the keyboard: \(button.frame)")
+        }
+        if let text = settings["FLOW_TEXT"] {
+            field.typeText(text)
+            Thread.sleep(forTimeInterval: 1)
+            snap("3-typed")
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count + 12))
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        heading.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10), "the keyboard is away")
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("4-after")
+        XCTAssertEqual(field.frame.minY, place.minY, accuracy: 1, "back where it was")
+        XCTAssertEqual(field.frame.height, place.height, accuracy: 1, "its size kept")
+    }
+
     /// A5: on the partner's shrine, "light a candle": how soon it shows and how soon the core has it
     /// (ProfilePage's development readout, "FLOW-TIMING candle <visible ms>/<confirmed ms>").
     func testShrineTiming() throws {

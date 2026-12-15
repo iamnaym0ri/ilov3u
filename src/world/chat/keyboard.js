@@ -10,6 +10,7 @@
 // Safari (the website, the Simulator) keeps following visualViewport, which is all it offers.
 import { useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
+import { pageSlides } from "../../lib/keyboardSlide.js";
 
 const SHOW_MS = 260;
 
@@ -101,8 +102,11 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
       root.dataset.kbNative = "1";
       import("@capacitor/keyboard").then(async ({ Keyboard }) => {
         if (done) return;
-        await Keyboard.setResizeMode({ mode: "none" }).catch(() => {});
-        const shown = await Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) => move(keyboardHeight));
+        // (From 1.0 (16) it's "none" everywhere: the app slides its page, lib/keyboardSlide.js.)
+        if (!pageSlides()) await Keyboard.setResizeMode({ mode: "none" }).catch(() => {});
+        // A field in a sheet over the chat: the whole page slides for that one, the chat with it.
+        const elsewhere = () => pageSlides() && document.activeElement?.matches("input, textarea, [contenteditable]") && !root.contains(document.activeElement);
+        const shown = await Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) => move(elsewhere() ? 0 : keyboardHeight));
         const hidden = await Keyboard.addListener("keyboardWillHide", () => move(0));
         // The page itself never scrolls while the chat is open (the chat moves for the keyboard on
         // its own). If iOS nudges it anyway to show the field, put it straight back.
@@ -116,7 +120,7 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
           shownDone.remove();
           hiddenDone.remove();
           window.removeEventListener("scroll", settle);
-          Keyboard.setResizeMode({ mode: "native" }).catch(() => {});
+          if (!pageSlides()) Keyboard.setResizeMode({ mode: "native" }).catch(() => {});
         };
         if (done) cleanup();
       });

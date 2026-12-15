@@ -41,7 +41,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
   const $ = (selector) => root.querySelector(selector);
   const pages = [...root.querySelectorAll(".intro-page")];
   const layers = pages.map((page) => ({ picture: page.querySelector(".intro-page__picture"), words: page.querySelector(".intro-page__words"), copy: page.querySelector(".intro-copy") }));
-  const field = $(".intro-pages"), foot = $(".intro-foot");
+  const field = $(".intro-pages"), foot = $(".intro-foot"), nav = $(".intro-nav");
   const dots = [...root.querySelectorAll(".intro-dots > i:not(.jy-dots__pill)")];
   const pill = $(".jy-dots__pill"), outline = $(".intro-dots__heart"), full = $(".intro-dots__full");
   const cast = makeCast($(".intro-cast"));
@@ -129,7 +129,10 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     const found = behindFront();
     if (!found?.box) return;
     const same = door && ["x", "y", "k"].every((key) => door.box[key] === found.box[key]);
-    door = found;
+    // How far up its dots are from these: they go there as the last page turns.
+    const theirs = found.el.querySelector(".jy-nav");
+    const up = theirs ? Math.round(theirs.getBoundingClientRect().top - root.getBoundingClientRect().top) - nav.offsetTop : 0;
+    door = { ...found, up };
     if (same) return;
     const heart = cast.heartAt(door.box);
     flights.set(LAST, 1, { html: HELD_HEART, first: heart, last: heart });
@@ -181,6 +184,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     outline.style.transform = heart;
     full.style.transform = `${heart} scale(${(0.6 + 0.4 * end).toFixed(3)})`;
     full.style.opacity = end.toFixed(3);
+    nav.style.transform = end && door?.up ? `translate3d(0, ${(end * door.up).toFixed(2)}px, 0)` : "";
     // The sign-in has its own buttons: this one steps aside as it comes.
     foot.style.transform = end ? `translate3d(0, ${(end * 18).toFixed(2)}px, 0)` : "";
     foot.style.opacity = end ? (1 - clamp(end * 1.5)).toFixed(3) : "";
