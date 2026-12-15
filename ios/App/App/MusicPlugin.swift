@@ -1,4 +1,4 @@
-import AVFoundation
+import AVFAudio
 import Capacitor
 import Ilov3uKit
 import MusicKit

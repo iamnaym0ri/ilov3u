@@ -264,6 +264,7 @@
 
 /* pearls: a string of pearls all round, a light running along it. */
 .shrine-portrait[data-frame="pearls"] .shrine-portrait__frame { --pearl: color-mix(in oklch, var(--mat-paper) 86%, var(--pal-soft)); --pearl-edge: color-mix(in oklch, var(--mat-paper-edge) 80%, var(--pal-line)); --frame-edge: var(--pearl-edge); }
+:root[data-scheme="dark"] .shrine-portrait[data-frame="pearls"] .shrine-portrait__frame { --pearl: color-mix(in oklch, var(--text) 80%, var(--pal-line)); --pearl-edge: color-mix(in oklch, var(--text) 46%, var(--pal-line)); }
 .fa-pearls {
   --pearl-art:
     radial-gradient(circle at 38% 34%, var(--surface) 0 1.4px, transparent 2.4px),

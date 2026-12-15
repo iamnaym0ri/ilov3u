@@ -89,7 +89,7 @@ const DECOR_COUNT = { "fairy-lights": 14 };
 
 /** An animated frame's moving parts (CSS draws and moves them: transform and opacity only). */
 function FrameDecor({ frame }) {
-  if (!ANIMATED.has(frame)) return null;
+  if (!ANIMATED.has(frame) || !DECOR_COUNT[frame]) return null;
   return (
     <span className="shrine-portrait__decor" aria-hidden="true">
       {Array.from({ length: DECOR_COUNT[frame] ?? 0 }, (_, i) => (
