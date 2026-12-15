@@ -59,10 +59,12 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard let song = try await request.response().items.first else { return call.resolve(["playing": false]) }
                 let player = ApplicationMusicPlayer.shared
                 player.queue = [song]
-                try await player.play()
+                // Prepared and placed before it plays, so the chosen part starts without a moment of the opening.
+                try await player.prepareToPlay()
                 if let start = call.getDouble("start"), start > 0, start < (song.duration ?? .infinity) {
                     player.playbackTime = start
                 }
+                try await player.play()
                 call.resolve(["playing": true])
             } catch {
                 call.resolve(["playing": false])
