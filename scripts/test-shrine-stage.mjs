@@ -232,7 +232,9 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
   for (const field of [/next\.name = plainLetters\(look\.name/, /plainLetters\(String\(line\)\)/, /plainLetters\(place/, /text: plainLetters\(pin\.text/, /plainLetters\(String\(text/, /const words = plainLetters\(text\)/]) assert.match(lib, field);
   const editor = read("../src/shrine/Decorate.jsx");
   assert.match(editor, /if \(hadFancyLetters\(raw\)\) \{\s*setHint\(true\);\s*setValue\(plainLetters\(raw\)\);/);
-  assert.equal((editor.match(/usePlainText\(/g) ?? []).length, 5, "the name, the caption, its place, a pin's words, and the hook itself");
+  // request 445 B1: the name and the caption keep their draft in the editor's one save (no place field now).
+  assert.equal((editor.match(/hadFancyLetters\(raw\) \? plainLetters\(raw\) : raw/g) ?? []).length, 2, "the name and the caption");
+  assert.equal((editor.match(/usePlainText\(/g) ?? []).length, 2, "a pin's words, and the hook itself");
   // The profile's name (the Us sheet, and signing up) is one too.
   for (const file of ["../src/world/me/us/HalfSheet.jsx", "../src/world/onboarding/AccountGate.jsx"]) {
     const code = read(file);

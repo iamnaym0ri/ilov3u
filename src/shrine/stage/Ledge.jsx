@@ -4,7 +4,7 @@
 // your own you see what they left and send a heart back (a thank-you, an offering accepted), or light
 // one back in theirs. A candle burns for 24 hours. Each gesture tells the other at once.
 import { useState } from "react";
-import { CANDLES, OFFERINGS } from "../../../shared/shrine.js";
+import { CANDLES, FRAME_SPOTS, OFFERINGS } from "../../../shared/shrine.js";
 import { candleAllowed, LIMITS_ON, PLUS_ON, shrineFree } from "../../../shared/limits.js";
 import { addToday, CANDLES as CANDLES_TODAY, countToday, dayOf } from "../../lib/dayCounts.js";
 import { openPaywall } from "../../world/plus/open.js";
@@ -14,11 +14,20 @@ import { Candle, Flame, Offering, PlusSparkle, RubyHeart } from "./art.jsx";
 /** The ledge holds this many things at once (the newest); the rest stay in the space. */
 const SHOWN = 7;
 
+/**
+ * The gifts hung by the frame (request 445 B2): the newest few left "by the frame"; older ones go back
+ * to the ledge, so nothing left is ever hidden.
+ */
+export function frameGifts(ledge) {
+  return (ledge?.offerings ?? []).filter((o) => o.spot === "frame").sort((a, b) => a.at - b.at).slice(-FRAME_SPOTS);
+}
+
 /** What sits on the shelf, oldest to newest; with fewer than three, a resting candle at each end. */
 export function ledgeRow(ledge) {
+  const hung = new Set(frameGifts(ledge).map((o) => o.id));
   const things = [
     ...(ledge?.candles ?? []).map((c) => ({ ...c, kind: "candle" })),
-    ...(ledge?.offerings ?? []).map((o) => ({ ...o, kind: "offering" })),
+    ...(ledge?.offerings ?? []).filter((o) => !hung.has(o.id)).map((o) => ({ ...o, kind: "offering" })),
   ].sort((a, b) => a.at - b.at);
   const recent = things.slice(-SHOWN);
   if (recent.length >= 3) return recent;
@@ -28,56 +37,101 @@ export function ledgeRow(ledge) {
 const offeringLabel = (key) => OFFERINGS.find((o) => o.key === key)?.label ?? "a little something";
 
 function Thing({ thing, own, onThank }) {
+  const [flare, setFlare] = useState(0);
   if (thing.kind === "candle") {
     const label = thing.resting ? null : `${thing.lit ? "a lit candle" : "a candle, burnt down"}${thing.thanked ? ", thanked" : ""}`;
     const candle = <Candle lit={Boolean(thing.lit)} candle={thing.candle ?? "cream"} tall={!thing.short} />;
     if (thing.resting) return <span className="shrine-ledge__thing" data-kind="candle">{candle}</span>;
-    return own && !thing.thanked ? (
-      <button type="button" className="shrine-ledge__thing" data-kind="candle" onClick={() => onThank(thing.id)} aria-label={`${label}. Say thank you`}>
-        {candle}
-      </button>
-    ) : (
-      <span className="shrine-ledge__thing" data-kind="candle" role="img" aria-label={label}>
+    // Every candle answers a tap (request 445 B2): its flame flares; on one's own shrine it says thank you.
+    return (
+      <button
+        key={flare}
+        type="button"
+        className="shrine-ledge__thing"
+        data-kind="candle"
+        data-flare={flare > 0 || undefined}
+        onClick={() => {
+          setFlare((n) => n + 1);
+          if (own && !thing.thanked) onThank(thing.id);
+        }}
+        aria-label={own && !thing.thanked ? `${label}. Say thank you` : label}
+      >
         {candle}
         {thing.thanked && <RubyHeart className="shrine-ledge__heart" />}
-      </span>
+      </button>
     );
   }
   const label = `${offeringLabel(thing.offering)}${thing.text ? `: ${thing.text}` : ""}${thing.accepted ? ", accepted" : ""}`;
   const art = <Offering offering={thing.offering} />;
-  return own && !thing.accepted ? (
-    <button type="button" className="shrine-ledge__thing" data-kind="offering" onClick={() => onThank(thing.id)} aria-label={`${label}. Accept it`}>
-      {art}
-    </button>
-  ) : (
-    <span className="shrine-ledge__thing" data-kind="offering" role="img" aria-label={label}>
+  // A gift answers a tap too: a little wiggle (and on one's own shrine, accepting it).
+  return (
+    <button
+      key={flare}
+      type="button"
+      className="shrine-ledge__thing"
+      data-kind="offering"
+      data-wiggle={flare > 0 || undefined}
+      onClick={() => {
+        setFlare((n) => n + 1);
+        if (own && !thing.accepted) onThank(thing.id);
+      }}
+      aria-label={own && !thing.accepted ? `${label}. Accept it` : label}
+    >
       {art}
       {thing.accepted && <RubyHeart className="shrine-ledge__heart" />}
-    </span>
+    </button>
   );
 }
 
-/** The few offerings to choose from, each drawn, plus ones marked with the gold sparkle. */
-export function OfferingPicker({ onLeave, onClose }) {
+/**
+ * What to leave (request 445 B2: more to give): a candle of three kinds, or a gift (flowers, a note,
+ * stickers, small charms), on the ledge or hung by the frame. Plus ones carry the gold sparkle.
+ */
+export function OfferingPicker({ onLeave, onLight, onClose }) {
   const [note, setNote] = useState(null);
+  const [spot, setSpot] = useState("ledge");
+  const plusMark = (what, key) => PLUS_ON && !shrineFree(what, key);
   return (
-    <div className="shrine-offer" role="dialog" aria-label="Leave an offering">
+    <div className="shrine-offer" role="dialog" aria-label="Leave something">
       {note === null ? (
-        <div className="shrine-offer__grid">
-          {OFFERINGS.filter((o) => !o.season || o.season === season()).map((o) => (
-            <button key={o.key} type="button" onClick={() => (o.key === "note" ? setNote("") : onLeave({ offering: o.key }))} aria-label={`${o.label}${!PLUS_ON || shrineFree("offering", o.key) ? "" : ", with plus"}`}>
-              <Offering offering={o.key} />
-              <span>{o.label}</span>
-              {PLUS_ON && !shrineFree("offering", o.key) && <PlusSparkle className="shrine-plus" />}
-            </button>
-          ))}
-        </div>
+        <>
+          <p className="shrine-offer__head">light a candle</p>
+          <div className="shrine-offer__row">
+            {CANDLES.map((c) => (
+              <button key={c.key} type="button" onClick={() => onLight({ candle: c.key })} aria-label={`${c.label}${plusMark("candle", c.key) ? ", with plus" : ""}`}>
+                <Candle lit candle={c.key} tall />
+                <span>{c.key === "cream" ? "cream" : c.label}</span>
+                {plusMark("candle", c.key) && <PlusSparkle className="shrine-plus" />}
+              </button>
+            ))}
+          </div>
+          <div className="shrine-offer__where" role="radiogroup" aria-label="Where it goes">
+            <p className="shrine-offer__head">leave a little gift</p>
+            {[
+              ["ledge", "on the ledge"],
+              ["frame", "by the frame"],
+            ].map(([key, words]) => (
+              <button key={key} type="button" role="radio" aria-checked={spot === key} onClick={() => setSpot(key)}>
+                {words}
+              </button>
+            ))}
+          </div>
+          <div className="shrine-offer__grid">
+            {OFFERINGS.filter((o) => !o.season || o.season === season()).map((o) => (
+              <button key={o.key} type="button" onClick={() => (o.key === "note" ? setNote("") : onLeave({ offering: o.key, spot }))} aria-label={`${o.label}${plusMark("offering", o.key) ? ", with plus" : ""}`}>
+                <Offering offering={o.key} />
+                <span>{o.label}</span>
+                {plusMark("offering", o.key) && <PlusSparkle className="shrine-plus" />}
+              </button>
+            ))}
+          </div>
+        </>
       ) : (
         <form
           className="shrine-offer__note"
           onSubmit={(event) => {
             event.preventDefault();
-            onLeave({ offering: "note", text: note });
+            onLeave({ offering: "note", text: note, spot });
           }}
         >
           <label>
@@ -121,11 +175,12 @@ export function Ledge({ ledge, own, name, partner, actions }) {
   };
   const lit = ledge?.litToday ?? 0;
   // lists/83: a candle a day without plus, the lock screen's "light one back" included (limits on only).
-  const light = run(async () => {
+  const light = run(async (choice) => {
+    setOffering(false);
     const today = dayOf();
     const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && lit > 0) ? today : null;
     if (!candleAllowed({ candleDay, today, paid })) return void openPaywall("candle");
-    await actions.lightCandle({ candle: CANDLES[0].key });
+    await actions.lightCandle({ candle: choice?.candle ?? CANDLES[0].key });
     if (LIMITS_ON && !paid) addToday(CANDLES_TODAY);
   });
   const leave = run(async (choice) => {
@@ -142,7 +197,7 @@ export function Ledge({ ledge, own, name, partner, actions }) {
         ))}
       </div>
       <div className="shrine-ledge__actions">
-        <button type="button" className="shrine-pill" onClick={light} disabled={busy}>
+        <button type="button" className="shrine-pill" onClick={() => light()} disabled={busy}>
           <Flame />
           {own ? "light one back" : "light a candle"}
         </button>
@@ -153,7 +208,7 @@ export function Ledge({ ledge, own, name, partner, actions }) {
         )}
         {lit > 0 && <span className="shrine-ledge__count">{`${lit} lit today`}</span>}
       </div>
-      {offering && <OfferingPicker onLeave={leave} onClose={() => setOffering(false)} />}
+      {offering && <OfferingPicker onLeave={leave} onLight={light} onClose={() => setOffering(false)} />}
     </section>
   );
 }

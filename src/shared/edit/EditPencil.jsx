@@ -232,6 +232,9 @@ export function EditSheet({
   doneOnly = false,
   // #354: a question only its own buttons answer: no "Cancel" or "Done", no swipe, no tap outside.
   fixed = false,
+  // request 445 B1 (the shrine editor): the title at the start, no "Cancel" (a swipe down closes it,
+  // asking first if something changed), and save on the right, greyed until something changes.
+  titleStart = false,
 }) {
   const titleId = useId();
   const sheet = useRef(null);
@@ -387,8 +390,8 @@ export function EditSheet({
       <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="edit-sheet__grab-zone">
           <div className="edit-sheet__grabber" aria-hidden="true" />
-          <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}`}>
-            {fixed ? null : doneOnly ? (
+          <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}${titleStart ? " edit-sheet__head--start" : ""}`}>
+            {fixed || titleStart ? null : doneOnly ? (
               <span className="edit-sheet__cancel" aria-hidden="true" />
             ) : (
               <button type="button" className="edit-sheet__cancel" onClick={() => (dirty && !busy ? setAsking("discard") : close())} disabled={busy}>

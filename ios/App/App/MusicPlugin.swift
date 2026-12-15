@@ -1,3 +1,4 @@
+import AVFoundation
 import Capacitor
 import Ilov3uKit
 import MusicKit
@@ -8,8 +9,10 @@ import UIKit
 /// - authorize(): the system's Apple Music prompt (once), then the same answer;
 /// - search({ term, limit }): `{ songs: [{ id, title, artist, album, artwork, preview, url, duration }] }`
 ///   from the catalogue (artwork and 30-second previews for everyone);
-/// - play({ id }): the whole song inside the app, for an Apple Music subscriber only: `{ playing }`;
-/// - pause().
+/// - play({ id, start }): the whole song inside the app, for an Apple Music subscriber only, from
+///   `start` seconds (request 445 B1: the shrine's chosen part): `{ playing }`;
+/// - pause();
+/// - otherAudio(): `{ playing }`, whether another app is playing sound (the shrine's song then waits).
 /// MusicKit needs the MusicKit App Service turned on for the app's App ID (the owner's step, in the
 /// developer portal); until then search refuses and the page plays previews from its own lookup.
 /// What the page may ask and what it's told live in Ilov3uKit (MusicBridge, tested with a stub).
@@ -17,7 +20,7 @@ import UIKit
 public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MusicPlugin"
     public let jsName = "Music"
-    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "play", "pause"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "play", "pause", "otherAudio"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private let catalog = AppleMusicCatalog()
 
@@ -57,11 +60,18 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 let player = ApplicationMusicPlayer.shared
                 player.queue = [song]
                 try await player.play()
+                if let start = call.getDouble("start"), start > 0, start < (song.duration ?? .infinity) {
+                    player.playbackTime = start
+                }
                 call.resolve(["playing": true])
             } catch {
                 call.resolve(["playing": false])
             }
         }
+    }
+
+    @objc func otherAudio(_ call: CAPPluginCall) {
+        call.resolve(["playing": AVAudioSession.sharedInstance().isOtherAudioPlaying])
     }
 
     @objc func pause(_ call: CAPPluginCall) {

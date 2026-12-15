@@ -32,11 +32,11 @@ test("The look and the bio: the newest wins; unknown choices fall back", () => {
     item("shrine_look", { background: "cream", font: "???", setAt: 5 }),
     item("shrine_bio", { lines: ["two little moons", "", "x".repeat(500)], setAt: 7 }),
   ]);
-  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", name: null, colour: "rose", animation: "hearts", by: "partner" });
+  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", name: null, colour: "rose", backdrop: null, animation: "hearts", by: "partner" });
   assert.equal(shrine.bio.lines.length, 2);
   assert.equal(shrine.bio.lines[1].length, 120);
   // lists/71: the default is the script (Allura since request 417); 5b's "default" font reads as it.
-  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "flourish", name: null, colour: "plum", animation: "none", by: null });
+  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "flourish", name: null, colour: "plum", backdrop: null, animation: "none", by: null });
 });
 
 test("Pins: each its own item, on the board in order; a doodle kept off the board is in the gallery only", () => {

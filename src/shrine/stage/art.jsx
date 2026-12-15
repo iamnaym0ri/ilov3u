@@ -117,6 +117,77 @@ export function Offering({ offering = "flower", className = "" }) {
         <ellipse className="art-blush" cx="27.6" cy="35.4" rx="1.6" ry="1" />
       </>
     ),
+    // request 445 B2: more to give. A rose in a bud vase.
+    rose: (
+      <>
+        <path className="art-stem" d="M21 27c0-6-.4-9 .4-13" />
+        <path className="art-leaf" d="M21 22c2.6-2 5.4-2 6.6-.4-2.4 1.6-4.6 1.8-6.6.4Z" />
+        <path className="art-ruby" d="M21 4.6c4.4 0 6.4 2.8 6.4 5.6 0 3.4-2.8 5.6-6.4 5.6s-6.4-2.2-6.4-5.6c0-2.8 2-5.6 6.4-5.6Z" />
+        <path className="art-ink-thin" d="M17.6 9.4c1.6-1.8 5.2-1.8 6.4.4-1 1.8-3.6 2.4-5.2 1.2M21 6.4c-1.4 1-1.6 2.6-.6 3.6" />
+        <path className="art-glass" d="M18.2 27h5.6l.6 13.2a2 2 0 0 1-2 2h-2.8a2 2 0 0 1-2-2Z" />
+      </>
+    ),
+    // Three tulips, tied with a ribbon.
+    tulips: (
+      <>
+        <path className="art-stem" d="M21 42V20M21 42l-6-18M21 42l6-18" />
+        <path className="art-petal" d="M17.4 12.4c0 4 1.6 6.6 3.6 6.6s3.6-2.6 3.6-6.6l-1.8 1.8L21 11l-1.8 3.2Z" />
+        <path className="art-petal" d="M10.6 17.4c.4 3.8 2.2 6 4.2 5.8s3.2-3 2.6-6.6l-1.6 2-2-3-1.4 3.2Z" />
+        <path className="art-gold" d="M31.4 17.4c-.4 3.8-2.2 6-4.2 5.8s-3.2-3-2.6-6.6l1.6 2 2-3 1.4 3.2Z" />
+        <path className="art-ruby" d="M17.6 34.6h6.8l-1 2.4h-4.8Z" />
+      </>
+    ),
+    // A puffy heart sticker with its white edge.
+    heart: (
+      <>
+        <path className="art-paper" d="M21 40C11 32.6 6.6 27.6 6.6 22c0-4.2 3.2-7.4 7-7.4 3 0 5.6 1.6 7.4 4.2 1.8-2.6 4.4-4.2 7.4-4.2 3.8 0 7 3.2 7 7.4 0 5.6-4.4 10.6-14.4 18Z" />
+        <path className="art-ruby" d="M21 36.4c-7.6-5.8-11-9.8-11-14 0-2.6 2-4.6 4.2-4.6 2.6 0 4.6 1.8 6.8 4.6 2.2-2.8 4.2-4.6 6.8-4.6 2.2 0 4.2 2 4.2 4.6 0 4.2-3.4 8.2-11 14Z" />
+        <path className="art-shine" d="M13.4 22.6c.2-1.6 1.2-2.6 2.6-2.8" />
+      </>
+    ),
+    // A cherry charm on its little gold ring.
+    cherry: (
+      <>
+        <circle className="art-gold-ring" cx="21" cy="7" r="3" />
+        <path className="art-stem" d="M21 10c0 6-3 11-6.6 17M21 10c1 6 4 11 7.4 15.6" />
+        <path className="art-leaf" d="M21 12.4c3-2.2 6.4-2 7.6 0-2.6 1.8-5.4 2-7.6 0Z" />
+        <circle className="art-ruby" cx="14.4" cy="31" r="5.4" />
+        <circle className="art-ruby" cx="28" cy="29.6" r="5.4" />
+        <path className="art-shine" d="M12 29.4c.4-1.2 1.2-1.8 2.2-2M25.6 28c.4-1.2 1.2-1.8 2.2-2" />
+      </>
+    ),
+    // A crescent moon charm, with a tiny star.
+    moon: (
+      <>
+        <circle className="art-gold-ring" cx="21" cy="7" r="3" />
+        <path className="art-ink-thin" d="M21 10v4" />
+        <path className="art-gold" d="M25.6 15.4a12 12 0 1 0 6.2 20.4 10 10 0 0 1-6.2-20.4Z" />
+        <path className="art-gold" d="m30.6 20 .9 2.2 2.3.2-1.8 1.5.6 2.3-2-1.3-2 1.3.6-2.3-1.8-1.5 2.3-.2Z" />
+      </>
+    ),
+    // A scallop shell.
+    shell: (
+      <>
+        <path className="art-cream" d="M21 16c-8 0-13 6.4-13 13.6 0 3 2 5.4 5 6.4l2.4 2.4h11.2L29 36c3-1 5-3.4 5-6.4C34 22.4 29 16 21 16Z" />
+        <path className="art-ink-thin" d="M21 17v20M21 17l-6.4 19M21 17l6.4 19M21 17 10 32M21 17l11 15" />
+        <path className="art-petal" d="M17.6 38.4h6.8v2.4h-6.8Z" />
+      </>
+    ),
+    // A little gold key, with a heart bow.
+    key: (
+      <>
+        <path className="art-gold" d="M21 22c-5.4-4.2-8.6-7-8.6-10.2 0-2.4 1.8-4.2 4-4.2 1.8 0 3.4 1 4.6 2.6 1.2-1.6 2.8-2.6 4.6-2.6 2.2 0 4 1.8 4 4.2 0 3.2-3.2 6-8.6 10.2Z" />
+        <path className="art-gold-ink" d="M21 21v20M21 34.6h5M21 39.4h4" />
+      </>
+    ),
+    // A satin bow.
+    bow: (
+      <>
+        <path className="art-satin" d="M21 24c-6-6.4-13-8.4-14-4.6-.8 3.4 1 8.4 4 9.4 3 1 6.6-1.4 10-4.8Zm0 0c6-6.4 13-8.4 14-4.6.8 3.4-1 8.4-4 9.4-3 1-6.6-1.4-10-4.8Z" />
+        <path className="art-satin" d="m19.4 26-4.4 13 3.6-1.6 1.8 3.4L21 27Zm3.2 0 4.4 13-3.6-1.6-1.8 3.4L21 27Z" />
+        <circle className="art-satin-knot" cx="21" cy="24.6" r="2.8" />
+      </>
+    ),
     snowflake: <path className="art-ink" d="M21 18v22M11.5 23.5l19 11M11.5 34.5l19-11M17.6 19.6 21 22.4l3.4-2.8M17.6 38.4 21 35.6l3.4 2.8" />,
     pumpkin: (
       <>

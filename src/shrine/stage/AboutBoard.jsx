@@ -200,6 +200,29 @@ function PaperList({ pin, name, title, wishes = [], designer, own, actions }) {
   );
 }
 
+/** "our firsts" (request 445 B1, the eighth pin): little ticket stubs, one per first; a tap flips one over. */
+function Firsts({ pin }) {
+  const [open, setOpen] = useState(null);
+  const firsts = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
+  if (!firsts.length) return null;
+  return (
+    <section className="shrine-pin shrine-pin--firsts" aria-label="our firsts">
+      <Washi tone="gold" />
+      <span className="shrine-pin__label">our firsts</span>
+      <ul>
+        {firsts.map((line, i) => (
+          <li key={i}>
+            <button type="button" className="shrine-ticket" data-open={open === i || undefined} onClick={() => setOpen(open === i ? null : i)} style={{ "--tilt": `${i % 2 ? 1.5 : -1.5}deg` }}>
+              <span className="shrine-ticket__no" aria-hidden="true">{`no. ${i + 1}`}</span>
+              <span className="shrine-ticket__text">{line}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** An older generic pin (5b): a plain paper note, so nothing pinned before goes missing. */
 function OldNote({ pin }) {
   if (!pin.text) return null;
@@ -210,8 +233,22 @@ function OldNote({ pin }) {
   );
 }
 
-/** One pin, by what it's about. */
-function Pin({ pin, name, designer, own, wishes, actions }) {
+/**
+ * One pin, by what it's about. Just placed (still this phone's own copy, request 445 A5), it settles
+ * onto the board with a little bounce (request 445 B1); `display: contents` keeps the board's layout.
+ */
+function Pin(props) {
+  const fresh = typeof props.pin.id === "string" && props.pin.id.startsWith("local-");
+  return fresh ? (
+    <div className="shrine-pin-new" style={{ display: "contents" }}>
+      <PinBody {...props} />
+    </div>
+  ) : (
+    <PinBody {...props} />
+  );
+}
+
+function PinBody({ pin, name, designer, own, wishes, actions }) {
   if (pin.type === "photo") return <Polaroid pin={pin} name={name} />;
   switch (pin.about) {
     case "reasons":
@@ -224,6 +261,8 @@ function Pin({ pin, name, designer, own, wishes, actions }) {
       return <Says pin={pin} name={name} />;
     case "cheer":
       return <PaperList pin={pin} name={name} title={`how to cheer ${name} up`} designer={designer} actions={actions} />;
+    case "firsts":
+      return <Firsts pin={pin} />;
     case "wishlist":
       return <PaperList pin={pin} name={name} title={`${possessive(name)} little wishlist`} wishes={wishes} designer={designer} own={own} actions={actions} />;
     default:
@@ -248,7 +287,7 @@ export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd }
       <header className="shrine-board__head">
         <h2 id="shrine-board-title">{`about ${name}`}</h2>
         {count > 0 && <span className="shrine-board__count">{count === 1 ? "1 pin" : `${count} pins`}</span>}
-        {designer && (
+        {designer && onAdd && (
           <button type="button" className="shrine-board__add" onClick={onAdd} aria-label={`Pin something about ${name}`}>
             <Plus />
           </button>
@@ -256,9 +295,7 @@ export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd }
       </header>
       {count === 0 && !wishOnly ? (
         designer ? (
-          <button type="button" className="shrine-board__empty" onClick={onAdd}>
-            {`pin something about ${name}: a reason you love them, their favourites, what they’re amazing at`}
-          </button>
+          <p className="shrine-board__empty">{`reasons you love ${name}, their favourites, their wishes: the pencil, top left, pins them here`}</p>
         ) : (
           <p className="shrine-board__empty">nothing pinned yet</p>
         )

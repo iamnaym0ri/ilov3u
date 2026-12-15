@@ -2,7 +2,7 @@
 // the two of them on sealed space items, and the parts it was built from. The source app's public
 // page for visitors (its profile card, interests, door and splash) stays here as parts: a public copy
 // waits for phase 11, so no public route exists and nothing here calls one.
-export { default as ProfilePage } from "./ProfilePage.jsx";
+export { default as ProfilePage, storyDays } from "./ProfilePage.jsx";
 export { default as ProfileCard } from "./ProfileCard.jsx";
 export { default as InterestTiles } from "./InterestTiles.jsx";
 export { default as EnterSplash } from "./EnterSplash.jsx";
@@ -13,8 +13,8 @@ export { default as Decorate } from "./Decorate.jsx";
 export { default as InterestIcon, INTEREST_LABELS } from "./InterestIcon.jsx";
 export { IntroSplash, PinBoard, ProfileBio, ProfileLinks, ProfileLoves, TodayCard, ViewCount, useIntroSong } from "./PublicStatus.jsx";
 // lists/69, 71, 72, 74, 75: the centre stage (each person's shrine, made by their partner) and its editor.
-export { Caption, EditButton, FrameSample, Portrait, PortraitFrame, ShrineName, WhoseSwitch, nameSize, placeLine } from "./stage/Stage.jsx";
-export { Ledge, ledgeRow, season } from "./stage/Ledge.jsx";
+export { Caption, EditButton, FrameCharms, FrameSample, Portrait, PortraitFrame, ShrineName, StoryLine, WhoseSwitch, leanOf, nameSize, placeLine } from "./stage/Stage.jsx";
+export { Ledge, OfferingPicker, frameGifts, ledgeRow, season } from "./stage/Ledge.jsx";
 export { AboutBoard, boardOrder } from "./stage/AboutBoard.jsx";
 export { SongCard as StageSong, providerOf } from "./stage/SongCard.jsx";
 export { EqBars } from "./stage/art.jsx";

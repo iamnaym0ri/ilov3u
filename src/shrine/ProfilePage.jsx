@@ -6,13 +6,19 @@ import { timings, useTimings } from "../lib/optimistic.js";
 import GlanceCard from "../world/home/GlanceCard.jsx";
 import Decorate from "./Decorate.jsx";
 import { Caption, EditButton, Portrait, ShrineName, WhoseSwitch } from "./stage/Stage.jsx";
-import { Ledge } from "./stage/Ledge.jsx";
+import { Ledge, frameGifts } from "./stage/Ledge.jsx";
 import { AboutBoard } from "./stage/AboutBoard.jsx";
-import { SongCard } from "./stage/SongCard.jsx";
+import { MuteButton, SongCard } from "./stage/SongCard.jsx";
+import { useShrineSong } from "./stage/useShrineSong.js";
+import { setMuted } from "../lib/shrineAudio.js";
+import { mediaUrl } from "../lib/media.js";
+import { paletteVars, usePhotoPalette } from "../lib/palette.js";
+import { phoneDay, useSpaceValues } from "../lib/days.js";
 import "../world/home/home.css";
 import "./ProfilePage.css";
 import "./shrine.css";
 import "./stage/stage.css";
+import "./stage/frames.css";
 
 // The shrine (lists/69, 71, 72, 74, 75; refs v7 shrine-portrait.png): the app's home page. Each person
 // has a shrine made for them by their partner; the tab opens on your partner's (the one you design),
@@ -25,6 +31,22 @@ import "./stage/stage.css";
 // itself in and the candles flicker on, all inside 1.2 s; with Reduce Motion it's simply there.
 
 const OPENING_MS = 1_200;
+
+/** Days since "together since" (day 1 is the first day), for the story line; null without one. */
+export function storyDays(since, today = phoneDay()) {
+  if (typeof since !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(since) || since > today) return null;
+  return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${since}T12:00:00Z`)) / 86_400_000) + 1;
+}
+
+/** Their own backdrop behind the page: a photo, or a short video, muted and looping. */
+function OwnBackdrop({ backdrop }) {
+  const src = mediaUrl(backdrop.media, "full");
+  return (
+    <div className="shrine-own-backdrop" aria-hidden="true">
+      {backdrop.kind === "video" ? <video src={src} muted loop autoPlay playsInline /> : <img src={src} alt="" decoding="async" />}
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const names = useNames();
@@ -49,15 +71,20 @@ export default function ProfilePage() {
   // `?at=ledge|board|song`: opened at that part (NOTIFICATIONS.md 1: "a tap opens the shrine at the
   // thing that changed"), once the shrine has its items.
   const at = params.get("at");
+  const together = useSpaceValues({ enabled: available }).data?.together;
   const [tab, setTab] = useState(null);
   const [opening, setOpening] = useState(true);
   useEffect(() => {
     document.title = "the shrine ♡";
     const timer = setTimeout(() => setOpening(false), OPENING_MS);
+    // iOS shows :active (a pin's press) only once the page listens for touches.
+    const touch = () => {};
+    document.addEventListener("touchstart", touch, { passive: true });
     // Leaving the shrine ends the decorating session: the partner hears of it now.
     return () => {
       clearTimeout(timer);
       flushShrineNotices();
+      document.removeEventListener("touchstart", touch);
     };
   }, []);
 
@@ -67,6 +94,14 @@ export default function ProfilePage() {
     if (!at || query.isPending) return;
     document.getElementById(`shrine-${at}`)?.scrollIntoView({ block: "start" });
   }, [at, query.isPending, key]);
+
+  const shown = available ? (whose === "mine" ? query.mine : query.theirs) : null;
+  const hero = shown?.hero ?? null;
+  const backdropPhoto = shown?.look?.background === "custom" && shown.look.backdrop?.kind === "photo" ? shown.look.backdrop : null;
+  const palette = usePhotoPalette(hero ? { key: hero.photo, src: mediaUrl(hero.photo, "full") } : null, backdropPhoto ? { key: backdropPhoto.media, src: mediaUrl(backdropPhoto.media, "full") } : null);
+  // The song plays by itself while the shrine is open, never while the editor is (it plays its own).
+  const song = useShrineSong(shown?.songs?.[0] ?? null, { enabled: available && !tab });
+  const player = { ...song, setMuted };
 
   if (!available) {
     return (
@@ -92,6 +127,7 @@ export default function ProfilePage() {
   const designer = !own;
   const edit = (to) => () => setTab(to);
   const empty = !view.hero && !view.bio && !view.pins.length && !view.songs.length && !view.ledge.candles.length && !view.ledge.offerings.length;
+  const ownBackdrop = view.look.background === "custom" && view.look.backdrop ? view.look.backdrop : null;
 
   return (
     // data-opening-wait: the app's opening animation stays up until the shrine has its items (capped).
@@ -104,19 +140,33 @@ export default function ProfilePage() {
       data-font={view.look.font}
       data-colour={view.look.colour}
       data-empty={empty || undefined}
+      data-pal={palette ? true : undefined}
+      style={palette ? paletteVars(palette) : undefined}
     >
+      {ownBackdrop && <OwnBackdrop backdrop={ownBackdrop} />}
+      <div className="shrine-aura" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <b />
+        <b />
+        <b />
+        <b />
+        <b />
+      </div>
       <div className="app-section__body home__body shrine-stage">
         <div className="shrine-top" id="shrine-top">
           <WhoseSwitch whose={whose} partner={partner} onChange={setWhose} />
           {designer && <EditButton name={partner} onClick={edit("photo")} />}
+          {song.kind === "loop" && <MuteButton muted={song.muted} onToggle={() => setMuted(!song.muted)} />}
         </div>
-        <ShrineName name={name} by={empty ? null : by} />
-        <Portrait hero={view.hero} name={name} canEdit={designer} onEdit={edit("photo")} />
-        <Caption bio={view.bio} name={name} canEdit={designer} onEdit={edit("caption")} />
+        <ShrineName name={name} by={empty ? null : by} days={storyDays(together?.since)} />
+        <Portrait hero={view.hero} name={name} canEdit={designer} charms={frameGifts(view.ledge)} own={own} onThank={(id) => actions.thank(id, true)} />
+        <Caption bio={view.bio} name={name} canEdit={designer} />
         {own && empty && <p className="shrine-waiting">{`${partner} hasn’t decorated your shrine yet. it’s coming ♡`}</p>}
         <Ledge ledge={view.ledge} own={own} name={name} partner={partner} actions={actions} />
-        <AboutBoard pins={view.pins} wishes={view.wishes} name={name} designer={designer} own={own} actions={actions} onAdd={edit("pins")} />
-        <SongCard songs={view.songs} name={name} designer={designer} onAdd={edit("song")} />
+        <AboutBoard pins={view.pins} wishes={view.wishes} name={name} designer={designer} own={own} actions={actions} />
+        <SongCard songs={view.songs} name={name} designer={designer} player={player} />
         {query.isError && (
           <button type="button" className="quiet-button profile-retry" onClick={() => query.refetch()}>
             The shrine couldn’t open · try again

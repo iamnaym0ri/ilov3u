@@ -1,0 +1,499 @@
+/* The shrine editor, reworked (request 445 B1): sections that open softly, the photo as the shrine shows
+   it, the name's wheel and colour, the song's clip. Theme tokens only. */
+
+/* ---------- sections ---------- */
+.shrine-editor--sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 calc(env(safe-area-inset-bottom) + 24px);
+}
+.editor-section {
+  border-radius: 22px;
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--border), 0 10px 22px -18px color-mix(in srgb, var(--primary-ink) 50%, transparent);
+  overflow: hidden;
+  transition: box-shadow 260ms ease;
+}
+.editor-section[data-open] {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, var(--border)), 0 14px 28px -18px color-mix(in srgb, var(--primary-ink) 60%, transparent);
+}
+.editor-section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font: 750 16.5px/1.2 var(--font-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+.editor-section__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.editor-section__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+  animation: editor-dot 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes editor-dot {
+  from { transform: scale(0); }
+  to { transform: none; }
+}
+.editor-section__summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  color: var(--text-muted);
+  font: 600 13.5px/1.3 var(--font-ui);
+}
+.editor-section__chev {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 300ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.editor-section[data-open] .editor-section__chev {
+  transform: rotate(180deg);
+}
+.editor-section__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 340ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.editor-section[data-open] .editor-section__body {
+  grid-template-rows: 1fr;
+}
+.editor-section__inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.editor-section[data-open] .editor-section__inner {
+  opacity: 1;
+  transition-delay: 80ms;
+}
+.editor-section__inner > .shrine-editor__tab {
+  padding: 2px 16px 18px;
+}
+
+/* ---------- the photo, as the shrine shows it ---------- */
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.photo-crop .shrine-portrait {
+  width: min(78%, 300px);
+  margin: 10px auto 4px;
+}
+.photo-crop__window {
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.photo-crop__window[data-empty] {
+  cursor: pointer;
+}
+.photo-crop__under {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.photo-crop__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font: 600 12.5px/1.3 var(--font-ui);
+}
+.frame-strip {
+  display: flex;
+  gap: 10px;
+  margin: 4px -16px 0;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.frame-strip::-webkit-scrollbar {
+  display: none;
+}
+.frame-strip > button {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 78px;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 650 11.5px/1.2 var(--font-ui);
+  scroll-snap-align: start;
+  transition: background 200ms ease, transform 200ms ease;
+}
+.frame-strip > button[aria-checked="true"] {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+.frame-strip > button:active {
+  transform: scale(0.96);
+}
+
+/* ---------- the name ---------- */
+.name-preview {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  margin: 6px 0 10px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  overflow: hidden;
+}
+.name-preview .shrine-name {
+  margin: 0;
+}
+.font-wheel {
+  position: relative;
+  height: calc(var(--row) * 3);
+  margin: 10px 0 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--text) 4%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.font-wheel__window {
+  position: absolute;
+  inset: var(--row) 8px auto;
+  height: var(--row);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 50%, transparent), 0 6px 14px -10px color-mix(in srgb, var(--primary-ink) 60%, transparent);
+  pointer-events: none;
+}
+.font-wheel__rows {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+  mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+}
+.font-wheel__rows::-webkit-scrollbar {
+  display: none;
+}
+.font-wheel__pad {
+  height: var(--row);
+}
+.font-wheel__row {
+  display: grid;
+  place-items: center;
+  height: var(--row);
+  padding: 0 12px;
+  color: var(--shrine-ink, var(--text));
+  font-size: 26px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  scroll-snap-align: center;
+  opacity: 0.45;
+  transform: scale(0.88);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.font-wheel__row[aria-selected="true"] {
+  opacity: 1;
+  transform: none;
+}
+.font-wheel__row[data-near] {
+  opacity: 0.7;
+}
+.font-wheel__row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.colour-picker {
+  display: grid;
+  gap: 12px;
+}
+.colour-picker__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.colour-picker__quick button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 3px solid var(--surface-raised);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.colour-picker__quick button[aria-checked="true"] {
+  box-shadow: 0 0 0 2.5px var(--primary);
+}
+.colour-picker__square {
+  position: relative;
+  height: 150px;
+  border-radius: 16px;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue));
+  touch-action: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 8%, transparent);
+}
+.colour-picker__strip {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  touch-action: none;
+}
+.colour-picker__knob {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, #000 30%, transparent);
+  pointer-events: none;
+}
+.colour-picker__knob--strip {
+  top: 50%;
+}
+.colour-picker__hex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-muted);
+  font: 650 14px/1 var(--font-ui);
+}
+.colour-picker__hex input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 700 16px/1 ui-monospace, Menlo, monospace;
+  outline: none;
+}
+.colour-picker__chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
+}
+
+/* ---------- the caption's preview ---------- */
+.caption-preview {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 12px;
+  padding: 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.caption-preview__photo {
+  width: 64px;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+}
+.caption-preview__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.caption-preview__name {
+  margin: 0;
+  color: var(--shrine-ink, var(--text));
+  font-size: 26px;
+  line-height: 1.1;
+}
+.caption-preview__line {
+  margin: 4px 0 0;
+  color: var(--text);
+  font: 600 15px/1.35 var(--font-hand, var(--font-ui));
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the song's clip ---------- */
+.clip-chooser {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.clip-chooser__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.clip-chooser__play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+.clip-chooser__play svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.clip-chooser__time {
+  font: 700 14px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.clip-chooser__lengths {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.clip-chooser__lengths button {
+  min-width: 40px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 700 12.5px/1 var(--font-ui);
+}
+.clip-chooser__lengths button[aria-checked="true"] {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+.clip-chooser__lengths button:disabled {
+  opacity: 0.35;
+}
+.clip-chooser__track {
+  position: relative;
+  height: 64px;
+  touch-action: none;
+  cursor: grab;
+}
+.clip-chooser__wave {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.clip-chooser__wave i {
+  flex: 1;
+  height: calc(var(--h) * 100%);
+  min-height: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--primary-ink) calc(28% + var(--lit) * 60%), transparent);
+  transition: background 160ms ease;
+}
+.clip-chooser__box {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2.5px var(--primary), 0 6px 14px -8px color-mix(in srgb, var(--primary-ink) 70%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  pointer-events: none;
+  transition: left 90ms linear;
+}
+.clip-chooser__note,
+.clip-chooser__none {
+  margin: 0;
+  color: var(--text-muted);
+  font: 600 12.5px/1.35 var(--font-ui);
+}
+.clip-chooser__whole {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 650 14px/1.2 var(--font-ui);
+}
+.clip-chooser__whole input {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- the song search, results as they type ---------- */
+.song-search__results {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.song-search__results li {
+  animation: song-in 260ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+@keyframes song-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-section__body,
+  .editor-section__inner,
+  .editor-section__chev,
+  .font-wheel__row,
+  .clip-chooser__box {
+    transition: none;
+  }
+  .editor-section__dot,
+  .song-search__results li {
+    animation: none;
+  }
+}

@@ -19,7 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
-import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanPin, foldShrine } from "../../shared/shrine.js";
+import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanCrop, cleanPin, focusOf, foldShrine } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
 import { createOptimistic, keyOf } from "./optimistic.js";
 import { countShrine } from "../../shared/limits.js";
@@ -227,20 +227,25 @@ export function useShrineActions({ core = defaultCore() } = {}) {
   const mineById = (id) => items().find((item) => item.id === id && item.mine) ?? o.base().find((item) => item.id === id && item.mine);
 
   return {
-    /** A new hero photo (a File) in `frame`, or just a new frame for the photo shown now. */
-    setHero({ file, photo, frame, focus = "center", size } = {}) {
+    /**
+     * A new hero photo (a File) in `frame`, or just a new frame or crop for the photo shown now. `crop`
+     * (request 445 B1): where it sits, dragged and pinched; `focus` goes with it for older phones.
+     */
+    setHero({ file, photo, frame, focus, crop, size } = {}) {
       if (!file && !photo) return Promise.reject(new Error("Choose a photo first."));
+      const placed = cleanCrop(crop, focus ?? "center");
+      const where = { crop: placed, focus: focusOf(placed) };
       const shown = file ? localPhoto(file) : photo;
-      const body = { photo: shown, frame, focus, setAt: now() };
+      const body = { photo: shown, frame, ...where, setAt: now() };
       return o.act({
         what: "photo",
-        key: file ? null : keyOf(HERO, { photo, frame, focus }),
+        key: file ? null : keyOf(HERO, { photo, frame, ...where }),
         failWords: file ? "couldn’t save the photo, try again" : "that didn’t save",
         apply: setOwnNow(HERO, body),
         work: async () => {
           const ref = file ? await sendFile(file, { body: {}, ...(size ?? {}) }) : photo;
           letGo(file && shown);
-          const { id, before } = await setOwn(HERO, { photo: ref, frame, focus, setAt: body.setAt });
+          const { id, before } = await setOwn(HERO, { photo: ref, frame, ...where, setAt: body.setAt });
           if (before.photo && before.photo !== ref) await o.refresh().then(() => dropPhoto(before.photo));
           if (before.photo !== ref) notice("hero", "swapped", id, "photo");
           if (before.frame !== frame && before.photo) notice("hero", "framed", id, "frame");
@@ -264,7 +269,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     },
     setLook(look) {
       const current = foldShrine(items(), { whose: "theirs" }).look;
-      const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, ...look };
+      const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, ...(current.backdrop ? { backdrop: current.backdrop } : {}), ...look };
+      if (!next.backdrop) delete next.backdrop;
       // The name as the designer writes it: plain letters only (lists/71: fancy letters are fonts).
       if ("name" in look) next.name = plainLetters(look.name ?? "").trim().slice(0, 40) || null;
       else if (current.name) next.name = current.name;
@@ -360,10 +366,50 @@ export function useShrineActions({ core = defaultCore() } = {}) {
         },
       });
     },
+    /**
+     * Their own backdrop (request 445 B1): a photo or a short video, sealed like any photo, then the look
+     * pointing at it. Shown at once from this phone's copy while it goes up.
+     */
+    setBackdrop({ file, kind, size } = {}) {
+      if (!file) return Promise.reject(new Error("Choose a photo or a video first."));
+      const shown = localPhoto(file);
+      const current = foldShrine(items(), { whose: "theirs" }).look;
+      const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.name ? { name: current.name } : {}), backdrop: { media: shown, kind }, setAt: now() };
+      return o.act({
+        what: "backdrop",
+        failWords: kind === "video" ? "couldn’t save the video, try again" : "couldn’t save the photo, try again",
+        apply: setOwnNow(SHRINE_LOOK, body),
+        work: async () => {
+          const ref = await sendFile(file, { body: {}, ...(size ?? {}) });
+          letGo(shown);
+          const { id, before } = await setOwn(SHRINE_LOOK, { ...body, backdrop: { media: ref, kind } });
+          if (before.backdrop?.media && before.backdrop.media !== ref) await o.refresh().then(() => dropPhoto(before.backdrop.media));
+          notice("look", "changed", id, "background");
+          return id;
+        },
+      });
+    },
+    /** Which part of a song plays on the shrine (request 445 B1). */
+    setSongClip(id, clip) {
+      const song = mineById(id);
+      if (!song) return Promise.reject(new Error("Only who added it can change it."));
+      const body = { ...song.body, setAt: now() };
+      if (clip) body.clip = clip;
+      else delete body.clip;
+      return o.act({
+        what: "song-clip",
+        key: `clip:${id}:${keyOf(SONG, body)}`,
+        apply: editItem(id, body),
+        work: async (real) => {
+          await core.edit(real(id), body);
+          return real(id);
+        },
+      });
+    },
     /** A song (a looked-up link or a catalogue pick): the newest plays; more make the playlist. */
     addSong(song) {
       const body = { url: song.url, setAt: now() };
-      for (const key of ["title", "artist", "cover", "preview", "catalogId"]) if (song[key]) body[key] = song[key];
+      for (const key of ["title", "artist", "cover", "preview", "catalogId", "duration", "clip"]) if (song[key]) body[key] = song[key];
       return o.act({
         what: "song",
         key: keyOf(SONG, body),
@@ -409,8 +455,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       });
     },
     /** Leave an offering on the partner's ledge (a folded note carries a few words). At once, too. */
-    leaveOffering({ offering = "flower", text = "" } = {}) {
-      const body = { type: "note", ledge: "offering", offering, board: false, setAt: now() };
+    leaveOffering({ offering = "flower", text = "", spot = "ledge" } = {}) {
+      const body = { type: "note", ledge: "offering", offering, board: false, ...(spot === "frame" ? { spot: "frame" } : {}), setAt: now() };
       const words = plainLetters(text).trim().slice(0, 140);
       if (offering === "note" && words) body.text = words;
       return o.act({

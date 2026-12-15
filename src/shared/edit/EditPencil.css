@@ -112,6 +112,9 @@
   border-bottom: 1px dashed var(--theme-line);
 }
 .edit-sheet__titles { min-width: 0; text-align: center; }
+/* request 445 B1: the title at the start, the save at the end, nothing else. */
+.edit-sheet__head--start { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px 8px; }
+.edit-sheet__head--start .edit-sheet__titles { text-align: start; }
 /* #354: a question only its own buttons answer (EditSheet `fixed`): the title has the whole row. */
 .edit-sheet__head--fixed { grid-template-columns: minmax(0, 1fr); padding-inline: 20px; }
 /* Its question is read whole: it wraps (two balanced lines on a phone) instead of trailing off. */

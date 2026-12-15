@@ -65,8 +65,8 @@ export const COMMENT_MAX = 300;
  *   wishlist    "their little wishlist": the designer's list; the person in the frame adds wishes
  *               of their own (a `wish` pin of theirs), which the designer ticks with a ✓ reaction
  */
-export const PIN_ABOUT = Object.freeze(["reasons", "favourites", "amazing", "says", "cheer", "wishlist"]);
-export const ABOUT_LABELS = Object.freeze({ reasons: "reasons i love you", favourites: "favourites", amazing: "amazing at", says: "things they say", cheer: "how to cheer them up", wishlist: "little wishlist", photo: "polaroid" });
+export const PIN_ABOUT = Object.freeze(["reasons", "favourites", "amazing", "says", "cheer", "wishlist", "firsts"]);
+export const ABOUT_LABELS = Object.freeze({ reasons: "reasons i love you", favourites: "favourites", amazing: "amazing at", says: "things they say", cheer: "how to cheer them up", wishlist: "little wishlist", firsts: "our firsts", photo: "polaroid" });
 /** A wish the person in the frame adds to their own board's wishlist. */
 export const WISH = "wish";
 export const ABOUT_ITEMS_MAX = 24;
@@ -94,9 +94,22 @@ export const OFFERINGS = Object.freeze([
   { key: "cake", label: "a slice of cake" },
   { key: "star", label: "a little star" },
   { key: "mochi", label: "a sweet" },
+  // request 445 B2 (lists/144 note 4): more to give: flowers, stickers and small charms, each drawn here.
+  { key: "rose", label: "a rose" },
+  { key: "tulips", label: "tulips" },
+  { key: "heart", label: "a heart sticker" },
+  { key: "cherry", label: "a cherry charm" },
+  { key: "moon", label: "a moon charm" },
+  { key: "shell", label: "a shell" },
+  { key: "key", label: "a little key" },
+  { key: "bow", label: "a bow" },
   { key: "snowflake", label: "a snowflake", season: "winter" },
   { key: "pumpkin", label: "a tiny pumpkin", season: "autumn" },
 ]);
+/** Where a gift sits (request 445 B2): on the ledge, or by the frame, hung around the portrait. */
+export const SPOTS = Object.freeze(["ledge", "frame"]);
+/** How many sit by the frame at once (the newest; the rest go back to the ledge). */
+export const FRAME_SPOTS = 6;
 
 /**
  * The portrait's frames (lists/71 section 3): the plain one is the default (a paper mat, a stitched
@@ -105,20 +118,22 @@ export const OFFERINGS = Object.freeze([
  * at the same -2° tilt (lists/75). `animated` marks the ones that move.
  */
 export const FRAMES = Object.freeze([
-  { key: "plain", label: "plain", free: true },
+  // request 445 B2 (lists/144 note 2): the frames are the jewellery, each with its own art and its own
+  // gentle idle motion (stage/frames.css). The keys stay as they were saved; the labels say what they are.
+  { key: "plain", label: "simple", free: true },
   { key: "crochet", label: "crochet", free: true },
-  { key: "ribbon", label: "ribbon", free: true },
+  { key: "ribbon", label: "satin ribbon", free: true },
+  { key: "candle-lace", label: "lace", animated: true },
+  { key: "gold-foil", label: "gold filigree", animated: true },
+  { key: "vine", label: "flower wreath", animated: true },
+  { key: "starry", label: "drifting stars", animated: true },
+  { key: "hearts", label: "rising hearts", animated: true },
+  { key: "pearls", label: "pearls", animated: true },
   { key: "fairy-lights", label: "fairy lights", animated: true },
   { key: "petals", label: "drifting petals", animated: true },
-  { key: "candle-lace", label: "candle-glow lace", animated: true },
-  { key: "hearts", label: "floating hearts", animated: true },
-  { key: "gold-foil", label: "gold foil", animated: true },
-  { key: "vine", label: "blooming vine", animated: true },
-  { key: "starry", label: "starry night", animated: true },
-  { key: "flutter", label: "fluttering ribbon", animated: true },
 ]);
 /** 5b's frames, each read as the nearest new one (an older phone's hero keeps a frame). */
-export const OLD_FRAMES = Object.freeze({ paper: "plain", polaroid: "plain", lace: "crochet", scallop: "plain", heart: "hearts", film: "plain", gilded: "gold-foil" });
+export const OLD_FRAMES = Object.freeze({ paper: "plain", polaroid: "plain", lace: "crochet", scallop: "plain", heart: "hearts", film: "plain", gilded: "gold-foil", flutter: "ribbon" });
 /** The portrait's resting tilt, every frame (lists/75: -1.5° barely read, -2.5° looked careless). */
 export const FRAME_TILT = -2;
 const frameKey = (key) => (FRAMES.some((f) => f.key === key) ? key : OLD_FRAMES[key] ?? "plain");
@@ -127,13 +142,27 @@ const frameKey = (key) => (FRAMES.some((f) => f.key === key) ? key : OLD_FRAMES[
 export const BACKGROUNDS = Object.freeze([
   { key: "lilac", label: "blush", free: true },
   { key: "cream", label: "cream paper", free: true },
+  // request 445 B1: more of them, every one drawn here (CSS gradients and shapes, nothing borrowed).
+  { key: "peach", label: "peach fizz" },
+  { key: "mint", label: "mint milk" },
   { key: "dots", label: "sky dots" },
   { key: "gingham", label: "gingham" },
   { key: "stars", label: "starry night" },
   { key: "petals", label: "petals" },
   { key: "clouds", label: "clouds" },
   { key: "sunset", label: "sunset" },
+  { key: "hearts", label: "little hearts" },
+  { key: "confetti", label: "confetti" },
+  { key: "bubbles", label: "bubbles" },
+  { key: "waves", label: "soft waves" },
+  { key: "meadow", label: "meadow" },
+  { key: "aurora", label: "aurora" },
+  { key: "candy", label: "candy stripes" },
+  { key: "moon", label: "moonlit" },
+  { key: "custom", label: "your own" },
 ]);
+/** A backdrop of their own (request 445 B1): a photo, or a video of at most 15 s (muted, looped). */
+export const BACKDROP_VIDEO_SECONDS = 15;
 
 /**
  * The name's fonts (lists/71 section 2): a readable script by default and two more free; plus has the
@@ -148,6 +177,11 @@ export const FONTS = Object.freeze([
   { key: "rounded", label: "rounded", free: true },
   { key: "pixel", label: "pixel" },
   { key: "blackletter", label: "blackletter" },
+  // request 445 B1: iPhone's own faces (every iPhone has them; elsewhere a near one stands in).
+  { key: "roundhand", label: "soft cursive" },
+  { key: "notebook", label: "notebook" },
+  { key: "chalk", label: "chalk" },
+  { key: "elegant", label: "elegant" },
 ]);
 /** 5b's name fonts, read as the new ones ("default" was the plain sans: now the default script, Allura). */
 const OLD_FONTS = Object.freeze({ default: "flourish" });
@@ -169,6 +203,30 @@ export const ANIMATIONS = Object.freeze([
   { key: "petals", label: "falling petals" },
   { key: "bubbles", label: "bubbles" },
 ]);
+
+/** The named inks as colours, for the full picker's quick row (request 445 B1). */
+export const COLOUR_HEX = Object.freeze({ plum: "#6b2a57", rose: "#c43c6a", sage: "#5c8a6e", ocean: "#3f6f9c", honey: "#b98a2e" });
+export const isHexColour = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
+/**
+ * Where the photo sits in its frame (request 445 B1: dragged and pinched in the editor): `x` and `y`
+ * from 0 to 100 (the CSS object-position, so 50 50 is the middle), `zoom` from 1 to 3 around that
+ * point. A hero from before has only its `focus` (top, middle, bottom).
+ */
+export const CROP_DEFAULT = Object.freeze({ x: 50, y: 50, zoom: 1 });
+const FOCUS_Y = { top: 18, center: 50, bottom: 82 };
+export function cleanCrop(crop, focus = "center") {
+  const n = (value, low, high, fallback) => (Number.isFinite(Number(value)) ? Math.min(high, Math.max(low, Number(value))) : fallback);
+  if (!crop || typeof crop !== "object") return { ...CROP_DEFAULT, y: FOCUS_Y[focus] ?? 50 };
+  return { x: Math.round(n(crop.x, 0, 100, 50) * 10) / 10, y: Math.round(n(crop.y, 0, 100, 50) * 10) / 10, zoom: Math.round(n(crop.zoom, 1, 3, 1) * 100) / 100 };
+}
+/** The crop as the photo's style, the same on the shrine and in the editor. */
+export function cropStyle(crop = CROP_DEFAULT) {
+  const at = `${crop.x}% ${crop.y}%`;
+  return { objectPosition: at, transformOrigin: at, transform: crop.zoom > 1 ? `scale(${crop.zoom})` : "none" };
+}
+/** The nearest old focus, for a phone that only knows that. */
+export const focusOf = (crop) => (crop.y < 34 ? "top" : crop.y > 66 ? "bottom" : "center");
 
 export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none" });
 
@@ -204,6 +262,7 @@ export function cleanPin(body = {}) {
     ledge: body.ledge === "candle" || body.ledge === "offering" ? body.ledge : null,
     offering: OFFERINGS.some((o) => o.key === body.offering) ? body.offering : body.ledge === "offering" ? "flower" : null,
     candle: CANDLES.some((c) => c.key === body.candle) ? body.candle : body.ledge === "candle" ? "cream" : null,
+    spot: body.ledge === "offering" && body.spot === "frame" ? "frame" : null,
   };
 }
 
@@ -256,7 +315,10 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   const heroBody = bodyOf(heroItem);
   const hero =
     heroItem && !heroBody.cleared && typeof heroBody.photo === "string"
-      ? { id: heroItem.id, photo: heroBody.photo, frame: frameKey(heroBody.frame), focus: ["top", "center", "bottom"].includes(heroBody.focus) ? heroBody.focus : "center", mine: heroItem.mine }
+      ? (() => {
+          const focus = ["top", "center", "bottom"].includes(heroBody.focus) ? heroBody.focus : "center";
+          return { id: heroItem.id, photo: heroBody.photo, frame: frameKey(heroBody.frame), focus, crop: cleanCrop(heroBody.crop, focus), mine: heroItem.mine };
+        })()
       : null;
 
   const lookItem = newest(open, SHRINE_LOOK);
@@ -266,7 +328,12 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
     font: known(FONTS, OLD_FONTS[lookBody.font] ?? lookBody.font, SHRINE_DEFAULTS.font),
     // The name as the designer wrote it (a nickname), plain letters only; else the person's own.
     name: typeof lookBody.name === "string" && plainLetters(lookBody.name).trim() ? plainLetters(lookBody.name).trim().slice(0, 40) : null,
-    colour: known(COLOURS, lookBody.colour, SHRINE_DEFAULTS.colour),
+    colour: isHexColour(lookBody.colour) ? lookBody.colour.toLowerCase() : known(COLOURS, lookBody.colour, SHRINE_DEFAULTS.colour),
+    // Their own backdrop: a sealed photo or a short video (its media ref), shown when background is "custom".
+    backdrop:
+      lookBody.backdrop && typeof lookBody.backdrop.media === "string" && ["photo", "video"].includes(lookBody.backdrop.kind)
+        ? { media: lookBody.backdrop.media, kind: lookBody.backdrop.kind }
+        : null,
     animation: known(ANIMATIONS, lookBody.animation, SHRINE_DEFAULTS.animation),
     by: lookItem ? (lookItem.mine ? "me" : "partner") : null,
   };
@@ -298,7 +365,7 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   const offerings = ledgeItems
     .filter((pin) => pin.ledge === "offering")
     .sort((a, b) => a.at - b.at)
-    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin) }));
+    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin), ...(pin.spot ? { spot: pin.spot } : {}) }));
   const today = startOfDay(now);
   const ledge = { candles, offerings, lit: candles.filter((c) => c.lit).length, litToday: candles.filter((c) => c.at >= today).length };
 
@@ -307,7 +374,8 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
     .sort(newer)
     .map((item) => {
       const b = bodyOf(item);
-      return { id: item.id, url: b.url, title: b.title ?? null, artist: b.artist ?? null, cover: b.cover ?? null, preview: b.preview ?? null, mine: item.mine };
+      const clip = b.clip && typeof b.clip === "object" && Number.isFinite(Number(b.clip.start)) && [15, 30, 45, 60].includes(Number(b.clip.length)) ? { start: Math.max(0, Math.round(Number(b.clip.start))), length: Number(b.clip.length), ...(b.clip.whole === true ? { whole: true } : {}) } : null;
+      return { id: item.id, url: b.url, title: b.title ?? null, artist: b.artist ?? null, cover: b.cover ?? null, preview: b.preview ?? null, catalogId: b.catalogId ?? null, duration: Number.isFinite(b.duration) ? b.duration : null, clip, mine: item.mine };
     });
 
   const notices = open

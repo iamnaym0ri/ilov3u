@@ -69,6 +69,7 @@ test("theme v5's feelings: every feeling's glow is its mood colour, and every pa
 // Where the old lilac may stay, and why. Everything else in the app, the site and the iPhone code
 // is checked. A `lines` pattern limits an exception to the lines it matches.
 const EXCEPTIONS = [
+  { files: /^src\/shrine\/editor\/editor\.css$/, lines: /linear-gradient\(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00\)/, why: "request 445 B1: the full colour picker's hue strip is every hue, by definition" },
   { files: /^src\/world\/play\/(games|together\/games)\/.*\.jsx?$/, why: "game art and game data (2j: game art untouched; game chrome, the CSS, is recoloured)" },
   { files: /^src\/world\/play\/(GamePieces\.jsx|palette\.js)$/, why: "game pieces and the paint palette" },
   { files: /^shared\/duo\/(drawing|colour-club)\.js$/, why: "the duo games' paint colours (colour club's six paints, 7b)" },

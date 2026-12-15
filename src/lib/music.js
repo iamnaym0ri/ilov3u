@@ -72,7 +72,7 @@ export async function searchCatalog(term, { limit = 12 } = {}) {
 }
 
 /** A catalogue result as a song item's body. */
-export const songFromCatalog = (song) => ({ url: song.url, title: song.title ?? null, artist: song.artist ?? null, cover: song.artwork ?? null, preview: song.preview ?? null, catalogId: song.id ?? null });
+export const songFromCatalog = (song) => ({ url: song.url, title: song.title ?? null, artist: song.artist ?? null, cover: song.artwork ?? null, preview: song.preview ?? null, catalogId: song.id ?? null, ...(Number.isFinite(song.duration) && song.duration > 0 ? { duration: Math.round(song.duration) } : {}) });
 
 /** The Apple Music catalogue id in a link (`…?i=<id>` or `/song/<name>/<id>`), or null. */
 export function appleSongId(url) {
@@ -86,8 +86,20 @@ export async function playFull(song) {
   const id = song?.catalogId ?? appleSongId(song?.url);
   if (!kit || !id) return false;
   try {
-    const { playing } = await kit.play({ id });
+    // request 445 B1: `start` (seconds) plays the whole song from there (the shrine's chosen part).
+    const { playing } = await kit.play({ id, ...(Number.isFinite(song?.start) && song.start > 0 ? { start: song.start } : {}) });
     return Boolean(playing);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether something else is playing on the phone (another app's music): the shrine stays quiet then. */
+export async function otherAudioPlaying() {
+  const kit = musicKit();
+  if (!kit?.otherAudio) return false;
+  try {
+    return Boolean((await kit.otherAudio()).playing);
   } catch {
     return false;
   }

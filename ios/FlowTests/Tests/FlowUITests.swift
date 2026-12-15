@@ -1571,6 +1571,53 @@ final class FlowUITests: XCTestCase {
     }
 
     /// In the partner's shrine: a candle lit, and an offering (FLOW_OFFERING, "a flower") left.
+    /// request 445 B1 + B2 (build 15): the editor as one sheet: the photo placed in its frame and a frame
+    /// from the strip, the name, the caption, a pin, each section's dot, one save; then a gift hung by the
+    /// frame (FLOW_GIFT) and a candle that flares when tapped.
+    func testDecorateShrine15() throws {
+        let partner = try XCTUnwrap(settings["FLOW_PARTNER"], "FLOW_PARTNER")
+        let name = try XCTUnwrap(settings["FLOW_NAME"], "FLOW_NAME")
+        let caption = try XCTUnwrap(settings["FLOW_TEXT"], "FLOW_TEXT")
+        let frame = settings["FLOW_FRAME"] ?? "pearls"
+        let gift = settings["FLOW_GIFT"] ?? "a moon charm"
+        ready(showing: "light a candle")
+        tap("Decorate \(partner)’s shrine")
+        try pickPhoto(opening: "choose a photo of \(partner)")
+        tapControl(frame, exactly: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("editor-photo")
+        element(startingWith: "name").tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        type("what you call \(partner)", name)
+        putKeyboardAway(near: "what you call")
+        Thread.sleep(forTimeInterval: 1)
+        snap("editor-name")
+        element(startingWith: "caption").tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        typeArea("a line under \(name)’s portrait", caption)
+        putKeyboardAway(near: "a line under")
+        element(startingWith: "pins").tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        tapControl("reasons i love you")
+        typeArea("reasons i love you", settings["FLOW_REASONS"]?.replacingOccurrences(of: "|", with: "\n") ?? "your laugh")
+        putKeyboardAway(near: "reasons i love you")
+        tap("add to the board")
+        Thread.sleep(forTimeInterval: 1)
+        snap("editor-dots")
+        tapControl("save", exactly: true)
+        let portrait = app.webViews.images.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        XCTAssertTrue(portrait.waitForExistence(timeout: 120), "the portrait; showing: \(onScreen())")
+        waitFor(caption, timeout: 60)
+        tap("leave something")
+        tapControl("by the frame", exactly: true)
+        tapControl(gift)
+        waitFor(gift, timeout: 60)
+        tap("light a candle")
+        Thread.sleep(forTimeInterval: 2.5)
+        snap("shrine")
+        report("FLOW-SHRINE-15 yes")
+    }
+
     func testShrineGestures() throws {
         let offering = settings["FLOW_OFFERING"] ?? "a flower"
         ready(showing: "light a candle")
