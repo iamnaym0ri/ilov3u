@@ -167,10 +167,13 @@ export function loadAllowlist(root) {
     }
     if (entry.split !== undefined && typeof entry.split !== "boolean") throw new Error(`${ALLOWLIST}[${i}] "split" must be true or false`);
     if (entry.section !== undefined) {
-      // lists/100: one section's name, or a list of them (the count covers them all).
-      const names = Array.isArray(entry.section) ? entry.section : [entry.section];
+      // lists/100: one section's name, or a list of them (the count covers them all). lists/148: or each
+      // section with its own hard count ({ "__DWARF,__apple_names": 2, … }), and `count` is their sum.
+      const each = entry.section && typeof entry.section === "object" && !Array.isArray(entry.section) ? entry.section : null;
+      const names = each ? Object.keys(each) : [].concat(entry.section);
       if (!names.length || names.some((name) => typeof name !== "string" || !/^(__[A-Za-z0-9_]+,)?__[A-Za-z0-9_]+$/.test(name))) throw new Error(`${ALLOWLIST}[${i}] "section" must be a Mach-O section's name (__debug_info, or __DWARF,__debug_info), or a list of them`);
       if (!Number.isInteger(entry.count)) throw new Error(`${ALLOWLIST}[${i}] a "section" entry needs a whole-number "count"`);
+      if (each && (Object.values(each).some((n) => !Number.isInteger(n) || n < 1) || Object.values(each).reduce((a, b) => a + b, 0) !== entry.count)) throw new Error(`${ALLOWLIST}[${i}] each "section" needs its own whole-number count, and "count" is their sum`);
     }
     return { ...entry, match: globToRegex(entry.file), names, split: entry.split === true, section: entry.section ?? null, dsym: /\.dSYM\//.test(entry.file), used: 0 };
   });
@@ -256,6 +259,13 @@ export function machoSections(buf) {
           // Zero-fill sections (no bytes in the file) have no offset.
           if (offset && base + offset + length <= end) out.push({ name: `${segment},${section}`, section, from: base + offset, to: base + offset + length });
         }
+      }
+      // LC_SYMTAB: the symbol table's records alone (numbers: an offset into the string table, a type, an
+      // address). The string table beside it holds the names: it's no section here, so never allowed.
+      if (cmd === 0x2 && size >= 24) {
+        const from = base + buf.readUInt32LE(at + 8);
+        const to = from + buf.readUInt32LE(at + 12) * (wide ? 16 : 12);
+        if (to > from && to <= end) out.push({ name: "__LINKEDIT,__symtab", section: "__symtab", from, to });
       }
       at += size;
     }
@@ -564,9 +574,11 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
         // (the bytes as they are), in the entry's shape (plain unless `split`), and its count is a
         // hard limit on the matches, a dSYM's too: one more, or one anywhere else, is a leak.
         sections ??= buf ? machoSections(buf) : [];
-        const named = [].concat(allowed.section);
-        const ranges = sections.filter((s) => named.includes(s.name) || named.includes(s.section));
-        const inside = (offset) => ranges.some((r) => offset >= r.from && offset < r.to);
+        const each = typeof allowed.section === "object" && !Array.isArray(allowed.section) ? allowed.section : null;
+        const named = each ? Object.keys(each) : [].concat(allowed.section);
+        const rangesOf = (names) => sections.filter((s) => names.includes(s.name) || names.includes(s.section));
+        const within = (ranges) => (offset) => ranges.some((r) => offset >= r.from && offset < r.to);
+        const inside = within(rangesOf(named));
         // A hit of the hashed phrases has no offsets: never fits.
         const fits = (hit) =>
           Boolean(hit.split) === allowed.split &&
@@ -577,7 +589,10 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
         for (const { line } of misfits) leaks.push(`${where}:${line} ${label} (not where the allowlist's shape allows it)`);
         const fitting = labelHits.filter(fits);
         const matches = fitting.reduce((n, hit) => n + hit.offsets.length, 0);
-        if (matches > allowed.count) for (const { line } of fitting) leaks.push(`${where}:${line} ${label} (over the allowlisted count: ${matches} in the section, the allowlist says ${allowed.count})`);
+        // lists/148: a section with its own count holds to it, whatever the others have left over.
+        const over = each && named.map((name) => [name, fitting.flatMap((hit) => hit.offsets).filter(within(rangesOf([name]))).length]).find(([name, n]) => n > each[name]);
+        if (over) for (const { line } of fitting) leaks.push(`${where}:${line} ${label} (over the allowlisted count: ${over[1]} in ${over[0]}, the allowlist says ${each[over[0]]})`);
+        else if (matches > allowed.count) for (const { line } of fitting) leaks.push(`${where}:${line} ${label} (over the allowlisted count: ${matches} in the section, the allowlist says ${allowed.count})`);
         else allowed.used += fitting.length;
       } else if (allowed && (allowed.names || allowed.split)) {
         // lists/66 U6: a shape entry lets a hit through only where it sits in names of that shape

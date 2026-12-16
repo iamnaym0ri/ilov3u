@@ -237,8 +237,11 @@
   {
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
-    "count": 1,
-    "section": "__DWARF,__apple_names",
-    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83): one place in __apple_names, the name table of hashes and offsets (its names live in __debug_str, which is never allowed), where three bytes of the table's binary data match a short case-insensitive pattern (masked context checked: table data on both sides). Not text. A second match, or one in any other section, fails the archive."
+    "count": 3,
+    "section": {
+      "__DWARF,__apple_names": 2,
+      "__LINKEDIT,__symtab": 1
+    },
+    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83), looked at again for build 16: places in its two tables of numbers, __apple_names (hashes and offsets; its names live in __debug_str) and the symbol table's records (offsets into the string table), where three bytes match a short case-insensitive pattern (masked context checked: numbers on both sides). Build 16 (#461, the coordinator's yes in #462): exactly 2 in __apple_names and 1 in the symbol table's records, each a hard count of its own. Not text. The names themselves (__debug_str, the string table) are never allowed, and one more match in either table, or one anywhere else, fails the archive."
   }
 ]

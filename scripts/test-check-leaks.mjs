@@ -520,6 +520,43 @@ function dwarfFile(parts) {
   return buf;
 }
 
+test("build 16: the symbol table's records can be named like a section; the string table beside them can't", async (t) => {
+  const { machoSections } = await import("./check-leaks.mjs");
+  const file = "out/x.dSYM/Contents/Resources/DWARF/x";
+  // LC_SYMTAB after the segment: 3 records of 16 bytes at 510, the string table right after them at 558.
+  const withSymtab = (parts) => {
+    const buf = Buffer.concat([dwarfFile([]), Buffer.alloc(100, 1)]);
+    buf.writeUInt32LE(2, 16);
+    [0x2, 24, 510, 3, 558, 40].forEach((value, i) => buf.writeUInt32LE(value, 264 + i * 4));
+    for (const [at, text] of parts) buf.write(text, at, "latin1");
+    return buf;
+  };
+  assert.deepEqual(machoSections(withSymtab([])).filter((s) => s.section === "__symtab"), [{ name: "__LINKEDIT,__symtab", section: "__symtab", from: 510, to: 558 }]);
+  const r = repo();
+  t.after(r.cleanup);
+  r.write("scripts/leak-allowlist.json", JSON.stringify([{ file, label: "<personal-1>", count: 1, section: ["__DWARF,__debug_info", "__LINKEDIT,__symtab"], reason: "test" }]));
+  r.write(file, withSymtab([[520, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  r.write(file, withSymtab([[565, "zebracorn"]]));
+  assert.equal(r.check(["--path", "out"]).leaks.length, 1);
+  // lists/148: each table with its own hard count: two and one pass, and neither can use the other's.
+  const own = (section, count) => r.write("scripts/leak-allowlist.json", JSON.stringify([{ file, label: "<personal-1>", count, section, reason: "test" }]));
+  own({ "__DWARF,__debug_info": 2, "__LINKEDIT,__symtab": 1 }, 3);
+  r.write(file, withSymtab([[310, "zebracorn"], [350, "zebracorn"], [520, "zebracorn"]]));
+  assert.deepEqual(r.check(["--path", "out"]).leaks, []);
+  r.write(file, withSymtab([[310, "zebracorn"], [520, "zebracorn"], [540, "zebracorn"]]));
+  assert.match(r.check(["--path", "out"]).leaks.join(), /2 in __LINKEDIT,__symtab, the allowlist says 1/);
+  r.write(file, withSymtab([[310, "zebracorn"], [330, "zebracorn"], [350, "zebracorn"]]));
+  assert.match(r.check(["--path", "out"]).leaks.join(), /3 in __DWARF,__debug_info, the allowlist says 2/);
+  r.write(file, withSymtab([[310, "zebracorn"], [565, "zebracorn"]]));
+  assert.ok(r.check(["--path", "out"]).leaks.length > 0, "the string table: a leak");
+  // The counts are whole numbers and `count` is their sum.
+  for (const [section, count] of [[{ __debug_info: 2, __symtab: 1 }, 4], [{ __debug_info: "any" }, 1], [{ __debug_info: 0, __symtab: 1 }, 1], [{}, 1]]) {
+    own(section, count);
+    assert.throws(() => r.check(["--path", "out"]), /its own whole-number count|Mach-O section/);
+  }
+});
+
 test("#299 B2 a section entry allows matches only inside its Mach-O section, plain, and its count is a hard limit", async (t) => {
   const { machoSections } = await import("./check-leaks.mjs");
   const file = "out/x.dSYM/Contents/Resources/DWARF/x";

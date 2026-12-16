@@ -24,6 +24,7 @@ final class KeyboardSlide: NSObject, WKScriptMessageHandler {
     /// Where the page is scrolled to as a field takes the keyboard, and until when it's kept there.
     private var still = CGPoint.zero
     private var stillUntil = Date.distantPast
+    private var putting = false
     private var watch: NSKeyValueObservation?
 
     init(_ page: PageView) {
@@ -38,11 +39,14 @@ final class KeyboardSlide: NSObject, WKScriptMessageHandler {
     /// WebKit scrolls the page towards a field that takes the keyboard, even under a sheet that stays put,
     /// and then draws the cursor that much off its field. The page slides instead: it isn't scrolled too.
     private func keepStill(_ scroll: UIScrollView) {
-        guard Date() < stillUntil, scroll.contentOffset != still else { return }
+        guard !putting, Date() < stillUntil, scroll.contentOffset != still else { return }
         // (Their own finger scrolls it: that's theirs.)
         if scroll.isTracking || scroll.isDragging || scroll.isDecelerating { return stillUntil = .distantPast }
         guard still.y <= max(0, scroll.contentSize.height - scroll.bounds.height) else { return }
+        // (Once: if WebKit keeps another place than the one it's given, that's where it stays.)
+        putting = true
         scroll.contentOffset = still
+        putting = false
     }
 
     private func holdStill() {
