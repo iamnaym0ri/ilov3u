@@ -4,6 +4,7 @@
 // server holds no birthday and greets nobody.
 import { useQuery } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
+import { fromStore } from "./fromStore.js";
 import { readCard } from "./account.js";
 import { phoneDay } from "./days.js";
 import { birthdayWords, birthdaysFromItems, cleanBirthday } from "../../shared/birthday.js";
@@ -21,8 +22,7 @@ export function useBirthdayWords({ core = defaultCore } = {}) {
   const items = useQuery({
     queryKey: birthdaysKey,
     enabled: coreAvailable(),
-    meta: { persist: false },
-    staleTime: 60_000,
+    ...fromStore([PROFILE]),
     queryFn: async () => birthdaysFromItems(await core().items({ kinds: [PROFILE] }).catch(() => [])),
   });
   const birthdays = { mine: items.data?.mine ?? cleanBirthday(readCard()?.birthday), theirs: items.data?.theirs ?? null };

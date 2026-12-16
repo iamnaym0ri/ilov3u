@@ -2,6 +2,7 @@
 // the paywall's words, and who has plus. Shared by the app (the paywall, settings) and the server (the
 // RevenueCat webhook, GET /me/plus). Prices, periods and trials always come from the store, already in
 // the buyer's currency: nothing here types a price in.
+import { dateFormat } from "./dateFormat.js";
 
 export const ENTITLEMENT = "plus";
 export const OFFERING = "default";
@@ -181,6 +182,6 @@ export const trialReminderDue = (row, now = new Date()) =>
 
 /** The reminder's words (the payer only), on their own phone's day names. */
 export function trialReminderWords(row, tz = "UTC") {
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: tz }).format(new Date(row.expiresAt)).toLowerCase();
+  const day = dateFormat("en-GB", { weekday: "long", timeZone: tz }).format(new Date(row.expiresAt)).toLowerCase();
   return { title: "your free week of plus", body: `your free week of plus ends ${day}. after that it renews as you chose. manage it any time in settings ♡` };
 }

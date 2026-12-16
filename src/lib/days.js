@@ -17,6 +17,7 @@ import { phoneZone } from "../../shared/timeZone.js";
 import { MEETING, TOGETHER, WIDGET_KINDS, ownItem, spaceValue } from "../world/me/widgetValues.js";
 import { feelingNotes, todayState } from "./feelingNotes.js";
 import { readCard, useCoreIsTheirs } from "./account.js";
+import { fromStore } from "./fromStore.js";
 import { tellTrouble } from "./optimistic.js";
 
 /** This phone's own day and zone: a check-in belongs to its author's day. */
@@ -28,11 +29,7 @@ export const spaceValuesKey = ["core", "space-values"];
 export const distanceKey = ["core", "distance"];
 export const statsKey = ["core", "stats"];
 
-const read = async (kinds, { sync = true } = {}) => {
-  const core = defaultCore();
-  if (sync) await core.sync().catch(() => null);
-  return core.items({ kinds: [...kinds] });
-};
+const read = (kinds) => defaultCore().items({ kinds: [...kinds] });
 
 /** Edits this person's own item when there is one (`existing`), else sends a first one. */
 async function saveOwn(kind, body, existing) {
@@ -57,13 +54,12 @@ export function useCheckin(whose = "mine", { enabled = true } = {}) {
   return useQuery({
     queryKey: [...checkinKey, whose],
     enabled: enabled && coreAvailable() && theirs,
-    meta: { persist: false },
+    // A new day is a new check-in.
+    ...fromStore(CHECKIN_KINDS, { byTime: true }),
     queryFn: async () => {
       const items = await read(CHECKIN_KINDS);
       return checkinFrom(whose === "mine" ? await tidy(items) : items, phoneDay(), whose);
     },
-    staleTime: 20_000,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -72,14 +68,14 @@ export function useSetMood() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (choice) => {
-      const items = await tidy(await read(CHECKIN_KINDS, { sync: false }));
+      const items = await tidy(await read(CHECKIN_KINDS));
       const day = phoneDay();
       const today = moodOfDay(items, day, "mine");
       const status = latestStatus(items, "mine");
       const bodies = checkinBodies(choice, { day, zone: phoneZone(), status: status?.body ?? null, previous: today?.body ?? null });
       await saveOwn(MOOD, bodies.mood, today);
       if (bodies.status) await saveOwn(STATUS, bodies.status, status);
-      return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
+      return checkinFrom(await read(CHECKIN_KINDS), day, "mine");
     },
     onSuccess: (data) => {
       queryClient.setQueryData([...checkinKey, "mine"], data);
@@ -98,14 +94,14 @@ export function useSetToday() {
   const key = [...checkinKey, "mine"];
   return useMutation({
     mutationFn: async (choice) => {
-      const items = await tidy(await read(CHECKIN_KINDS, { sync: false }));
+      const items = await tidy(await read(CHECKIN_KINDS));
       const day = phoneDay();
       const today = moodOfDay(items, day, "mine");
       const body = todayBody(choice, { day, zone: phoneZone(), previous: today?.body ?? null });
       await saveOwn(MOOD, body, today);
       // The partner hears of it once it settles (the Us v2 SPEC section 7, src/lib/feelingNotes.js).
       tellPartner().changed(todayState(today?.body), todayState(body));
-      return checkinFrom(await read(CHECKIN_KINDS, { sync: false }), day, "mine");
+      return checkinFrom(await read(CHECKIN_KINDS), day, "mine");
     },
     onMutate: async (choice) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -142,7 +138,7 @@ const tellPartner = () =>
   feelingNotes({
     core: defaultCore,
     readCard,
-    partnerStatus: async () => latestStatus(await read([STATUS], { sync: false }), "theirs")?.body ?? null,
+    partnerStatus: async () => latestStatus(await read([STATUS]), "theirs")?.body ?? null,
   });
 
 // ---------- settings (the old person_state prefs) ----------
@@ -154,10 +150,8 @@ export function usePrefs({ enabled = true } = {}) {
   return useQuery({
     queryKey: prefsKey,
     enabled: enabled && coreAvailable() && theirs,
-    meta: { persist: false },
+    ...fromStore([STATUS]),
     queryFn: async () => resolvePrefs(latestStatus(await read([STATUS]), "mine")?.body ?? {}),
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -166,7 +160,7 @@ export function useSetPrefs() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (patch) => {
-      const status = latestStatus(await read([STATUS], { sync: false }), "mine");
+      const status = latestStatus(await read([STATUS]), "mine");
       const body = patchStatus(status?.body ?? null, patch);
       await saveOwn(STATUS, body, status);
       return resolvePrefs(body);
@@ -200,13 +194,11 @@ export function useSpaceValues({ enabled = true } = {}) {
   return useQuery({
     queryKey: spaceValuesKey,
     enabled: enabled && coreAvailable(),
-    meta: { persist: false },
+    ...fromStore(WIDGET_KINDS),
     queryFn: async () => {
       const items = await read(WIDGET_KINDS);
       return { together: spaceValue(items, TOGETHER), meeting: spaceValue(items, MEETING), items };
     },
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -214,7 +206,7 @@ export function useSpaceValues({ enabled = true } = {}) {
 export function useSaveSpaceValue(kind) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body) => saveOwn(kind, body, ownItem(await read([kind], { sync: false }), kind)),
+    mutationFn: async (body) => saveOwn(kind, body, ownItem(await read([kind]), kind)),
     // request 445 A5: shown at once (the next hug's ticket, "together since"); undone if it didn't save.
     onMutate: async (body) => {
       await queryClient.cancelQueries({ queryKey: spaceValuesKey });
@@ -251,15 +243,13 @@ export function useDistance({ enabled = true } = {}) {
   return useQuery({
     queryKey: distanceKey,
     enabled: enabled && coreAvailable(),
-    meta: { persist: false },
+    // A location is a day's (the core drops an older one).
+    ...fromStore([DISTANCE], { byTime: true }),
     queryFn: async () => {
       const core = defaultCore();
-      await core.sync().catch(() => null);
       const [state, region, items] = await Promise.all([core.distance(), regionState(), core.items({ kinds: [DISTANCE] }).catch(() => [])]);
       return { ...state, allowed: region.distanceAllowed, theirsRegionOff: offForRegion(items, "theirs") };
     },
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
   });
 }
 
@@ -297,7 +287,7 @@ export function useDistanceSwitch() {
           throw error;
         }
       }
-      const mine = ownItem(await read([DISTANCE], { sync: false }), DISTANCE);
+      const mine = ownItem(await read([DISTANCE]), DISTANCE);
       await saveOwn(DISTANCE, distanceBody(on), mine);
       if (on) await shareLocationNow();
       else await core.forgetLocations();
@@ -370,13 +360,7 @@ export function useStats({ enabled = true } = {}) {
   return useQuery({
     queryKey: statsKey,
     enabled: enabled && coreAvailable(),
-    meta: { persist: false },
-    queryFn: async () => {
-      const core = defaultCore();
-      await core.sync().catch(() => null);
-      return core.stats(phoneDay(), -new Date().getTimezoneOffset());
-    },
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
+    ...fromStore(null, { byTime: true, calm: true }),
+    queryFn: () => defaultCore().stats(phoneDay(), -new Date().getTimezoneOffset()),
   });
 }

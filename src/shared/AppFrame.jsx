@@ -191,6 +191,10 @@ export function useKeyboardClass() {
   }, []);
 }
 
+/** The page on screen: the other tabs' pages stay in #world-main, hidden (world/KeptTabs.jsx). */
+const pageShown = (content) => [...(content?.children ?? [])].find((node) => node.style?.display !== "none") ?? content;
+const partOf = (page, selector) => (page?.matches?.(selector) ? page : page?.querySelector(selector));
+
 /**
  * The small frosted bar at the top of the screen. It stays out of sight while a section's large
  * title (or home's wordmark) is on screen and fades in once that scrolls under the status bar,
@@ -208,11 +212,11 @@ export function AppTopBar() {
       frame = 0;
       // The strip behind the status bar is exactly the safe-area inset tall.
       safeTop ??= document.querySelector(".app-topbar-strip")?.getBoundingClientRect().height ?? 0;
-      const content = document.getElementById("world-main");
+      const page = pageShown(document.getElementById("world-main"));
       const mast = document.querySelector(".world > .world-mast");
-      const screen = content?.querySelector(".app-screen");
+      const screen = partOf(page, ".app-screen");
       // A page without a large title can name one element for the bar (the shrine's name, lists/101 B2).
-      const heading = (screen ?? content)?.querySelector(".app-section__title, [data-bar-title]");
+      const heading = (screen ?? page)?.querySelector(".app-section__title, [data-bar-title]");
       const anchor = heading ?? (mast && getComputedStyle(mast).display !== "none" ? mast : null);
       const barBottom = safeTop + 44;
       const shown = anchor ? anchor.getBoundingClientRect().bottom < barBottom : window.scrollY > 40;
@@ -251,7 +255,7 @@ export function AppTopBar() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   };
-  const goBack = () => document.querySelector("#world-main .app-screen .app-screen__back")?.click();
+  const goBack = () => partOf(pageShown(document.getElementById("world-main")), ".app-screen")?.querySelector(".app-screen__back")?.click();
 
   return (
     <>

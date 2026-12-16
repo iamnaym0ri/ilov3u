@@ -166,7 +166,7 @@ test("the app asks first: before the age step and the core, and the start never 
   const start = account.slice(account.indexOf("export function startCore("), account.indexOf("/** The core's refusal to open a store kept for another account"));
   assert.match(start, /if \(isOtherPersonsStore\(error\)\) return \{ state: "someone_else", status: null, created: false \};/);
   assert.doesNotMatch(codeOf(start), /wipe|eraseSomeoneElsesStore/, "the start erases nothing");
-  assert.match(account, /export const useKeptForSomeoneElse = \(userId, \{ enabled = true \} = \{\}\) =>\s*useQuery\(\{ queryKey: keptKeyFor\(userId\), enabled: enabled && Boolean\(userId\), meta: \{ persist: false \}, staleTime: Infinity, queryFn: \(\) => storeKeptForSomeoneElse\(userId\) \}\);/);
+  assert.match(account, /export const useKeptForSomeoneElse = \(userId, \{ enabled = true \} = \{\}\) =>\s*useQuery\(\{ queryKey: keptKeyFor\(userId\), enabled: enabled && Boolean\(userId\), meta: \{ persist: false, kinds: \[\] \}, staleTime: Infinity, queryFn: \(\) => storeKeptForSomeoneElse\(userId\) \}\);/);
   // Nothing reads (and so syncs) the core for the new person before the answer: the two reads that
   // run outside the gate (the app's settings and the check-in: DailyStyle and PlayfulWorld wrap the
   // whole app) wait for it too. The run on the simulator found them syncing with the new person's

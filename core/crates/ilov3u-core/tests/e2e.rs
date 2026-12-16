@@ -55,6 +55,8 @@ fn start_server() -> Option<Server> {
         .env_remove("DATABASE_URL")
         // Content pushes go to a stand-in for Apple's gateway; GET /__test/pushes lists them.
         .env("ILOV3U_FAKE_APNS", "1")
+        // What it says on the live channel is kept too: GET /__test/live (events()).
+        .env("ILOV3U_FAKE_LIVE", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -461,7 +463,7 @@ fn pair_then_send_edit_delete_and_view_once() {
     let big = a1.send("letter", json!({ "text": long }));
     let log = b1.sync();
     // Phase 5b: fetched in a batch (POST /items/fetch), unless the item changes opened it first.
-    assert!(log.iter().any(|(m, p, s)| ((m == "POST" && p == "/items/fetch") || (m == "GET" && p.starts_with("/items/changes"))) && *s == 200), "{log:?}");
+    assert!(log.iter().any(|(m, p, s)| m == "POST" && (p == "/items/fetch" || p == "/mls/sync") && *s == 200), "{log:?}");
     assert!(!log.iter().any(|(m, p, _)| m == "GET" && p == &format!("/items/{big}")), "never one by one: {log:?}");
     assert_eq!(b1.text(&big).map(|t| t.len()), Some(5000));
 
@@ -1194,7 +1196,7 @@ fn a_widget_signal_goes_through_the_core_in_the_widget_process() {
         }
     }
     eprintln!("the widget's signal went in {:?}: {sent:?}", started.elapsed());
-    assert_eq!(sent, [format!("PUT /items/{id} 200"), "POST /mls/messages 200".to_owned()]);
+    assert_eq!(sent, ["POST /mls/send 200"]);
     // The extension key still opens nothing else of the app's.
     assert_eq!(http(server.port, "POST", "/mls/commits", Some("{}"), &key, Some(&a1.device)).0, 401);
     assert_eq!(http(server.port, "GET", "/items/backups", None, &key, Some(&a1.device)).0, 401);
@@ -1216,7 +1218,7 @@ fn a_widget_signal_goes_through_the_core_in_the_widget_process() {
     assert_eq!(mine["fromMe"]["signal"], "hug");
     a1.engine.sync().unwrap();
     let log = a1.drive();
-    assert!(log.iter().any(|(m, p, s)| m == "PUT" && p == "/items/backups" && *s == 200), "{log:?}");
+    assert!(log.iter().any(|(m, p, s)| m == "POST" && p == "/mls/sync" && *s == 200), "{log:?}");
     let (_, backups) = a1.get("/items/backups");
     assert!(backups["backups"].as_array().unwrap().iter().any(|b| b["itemId"] == json!(id)), "the widget's signal backed up: {backups}");
     assert!(a1.warnings().is_empty(), "{:?}", a1.warnings());
@@ -1530,10 +1532,10 @@ fn a_card_in_a_notification_draws_and_opens_through_the_core() {
     let opened = pulled["openedId"].as_str().expect("a first draw's opened mark").to_owned();
     let mut sent = run_for_item(server.port, &key, &device, &mut card, &opened);
     sent.extend(run_for_item(server.port, &key, &device, &mut card, &note));
-    assert_eq!(sent, [format!("PUT /items/{opened} 200"), "POST /mls/messages 200".to_owned(), format!("POST /jars/pulls/{note} 200")]);
+    assert_eq!(sent, ["POST /mls/send 200".to_owned(), format!("POST /jars/pulls/{note} 200")]);
     // "Open letter": its mark, once.
     let mark = card.mark_opened(&letter).unwrap().expect("an opened mark");
-    assert_eq!(run_for_item(server.port, &key, &device, &mut card, &mark), [format!("PUT /items/{mark} 200"), "POST /mls/messages 200".to_owned()]);
+    assert_eq!(run_for_item(server.port, &key, &device, &mut card, &mark), ["POST /mls/send 200"]);
     assert!(card.mark_opened(&letter).unwrap().is_none());
 
     // The writer hears both; the server has the draw.
@@ -1570,7 +1572,7 @@ fn a_card_in_a_notification_draws_and_opens_through_the_core() {
     b1.engine.sync().unwrap();
     let log = b1.drive();
     assert!(!log.iter().any(|(m, p, _)| m == "POST" && p.starts_with("/jars/pulls/")), "{log:?}");
-    assert!(!log.iter().any(|(m, p, _)| m == "PUT" && (p == &format!("/items/{opened}") || p == &format!("/items/{mark}"))), "{log:?}");
+    assert!(!log.iter().any(|(_, p, _)| p == "/mls/send" || p == "/mls/messages"), "{log:?}");
     for phone in [&a1, &b1] {
         assert!(phone.warnings().is_empty(), "{}: {:?}", phone.name, phone.warnings());
     }
@@ -1957,9 +1959,9 @@ fn chat_goes_both_ways_with_files_replies_spoilers_reactions_edits_and_deletes()
     assert_eq!(open_file(&server, &b1, &dir.0, &got[0]).as_deref(), Some(photo_bytes.as_slice()), "byte for byte");
     assert_eq!(open_file(&server, &b1, &dir.0, &got[1]).as_deref(), Some(thumb_bytes.as_slice()));
     // A message's files are its own: another item can't claim them.
-    let stolen = a1.engine.send("chat", &json!({ "type": "image", "album": [{ "type": "image", "part": 0 }] }).to_string(), Some(&json!({ "files": [files[0].clone()] }).to_string()), None, false).unwrap();
+    a1.engine.send("chat", &json!({ "type": "image", "album": [{ "type": "image", "part": 0 }] }).to_string(), Some(&json!({ "files": [files[0].clone()] }).to_string()), None, false).unwrap();
     let log = a1.drive();
-    assert!(log.iter().any(|(m, p, s)| m == "PUT" && p == &format!("/items/{stolen}") && *s == 409), "{log:?}");
+    assert!(log.iter().any(|(m, p, s)| m == "POST" && p == "/mls/send" && *s == 409), "{log:?}");
 
     // A voice note from B.
     let voice_bytes = noise(48_000, 3);
@@ -2695,7 +2697,7 @@ fn send_gif(server: &Server, from: &mut Phone, dir: &Path, seed: u32) -> (String
     let body = json!({ "type": "gif", "gif": { "part": 0, "mime": "video/mp4", "width": 480, "height": 270, "alt": "a cat waving" } });
     let id = from.engine.send("chat", &body.to_string(), Some(&json!({ "files": [file] }).to_string()), None, false).unwrap();
     let log = from.drive();
-    assert!(log.iter().any(|(m, p, s)| m == "PUT" && p == &format!("/items/{id}") && *s == 200), "{log:?}");
+    assert!(log.iter().any(|(m, p, s)| m == "POST" && p == "/mls/send" && *s == 200), "{log:?}");
     (id, bytes)
 }
 
@@ -3913,4 +3915,293 @@ fn the_secret_word_and_whisper_grid_are_played_to_the_end_without_a_letter_on_th
     for text in [word, "quaver", note].iter().chain(whispers.iter()) {
         assert!(!tables.contains(text), "the server never sees {text:?}");
     }
+}
+
+// ---------- Request 470: one request per message, and the live event itself ----------
+
+/// What the server said on the live channel so far.
+fn events(server: &Server) -> Vec<Value> {
+    let (status, body) = http_at(server.port, "GET", "/__test/live", None, "", None);
+    assert_eq!(status, 200);
+    let all = serde_json::from_slice::<Value>(&body).unwrap()["published"].as_array().cloned().unwrap_or_default();
+    all.into_iter().filter(|e| e["name"] == "sync").map(|e| e["data"].clone()).collect()
+}
+
+/// The events since the first `from`, once at least `n` came (they go out after the answer).
+fn heard(server: &Server, from: usize, n: usize) -> Vec<Value> {
+    for _ in 0..100 {
+        let all = events(server);
+        if all.len() >= from + n {
+            return all[from..].to_vec();
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    panic!("fewer than {n} events");
+}
+
+impl Phone {
+    fn hear(&mut self, event: &Value) -> ilov3u_core::LiveResult {
+        self.engine.handle_live(event.to_string().as_bytes()).unwrap()
+    }
+
+    /// Sends and nothing else: what the app does after a tap.
+    fn drive_now(&mut self) -> Vec<(String, String, u16)> {
+        let mut log = Vec::new();
+        loop {
+            let requests = self.engine.next_requests_now().unwrap();
+            if requests.is_empty() {
+                return log;
+            }
+            for r in requests {
+                let (status, body) = http(self.port, &r.method, &r.path, r.body.as_deref(), &self.token, Some(&self.device));
+                log.push((r.method.clone(), r.path.clone(), status));
+                self.engine.handle_response(r.id, status, &body).unwrap();
+            }
+        }
+    }
+
+    fn say(&mut self, text: &str) -> String {
+        self.engine.send("chat", &json!({ "type": "text", "text": text }).to_string(), None, None, false).unwrap()
+    }
+
+    /// The chat's words in the order this phone learned them.
+    fn words(&self) -> Vec<String> {
+        let filter = ilov3u_core::ItemFilter { kinds: vec!["chat".into()], ..Default::default() };
+        let mut items = self.engine.items_where(&filter).unwrap();
+        items.sort_by_key(|i| i.place);
+        items.iter().filter_map(|i| serde_json::from_str::<Value>(i.body.as_deref()?).ok()?["text"].as_str().map(str::to_owned)).collect()
+    }
+}
+
+/// Two phones, in step, with nothing waiting.
+fn two_in_step() -> Option<(Server, Phone, Phone)> {
+    let server = start_server()?;
+    let (mut a, mut b) = (Phone::sign_up(&server, "A1"), Phone::sign_up(&server, "B1"));
+    pair(&mut a, &mut b);
+    a.sync();
+    b.sync();
+    a.sync();
+    a.engine.take_changed().unwrap();
+    b.engine.take_changed().unwrap();
+    Some((server, a, b))
+}
+
+#[test]
+fn a_message_is_one_request_and_its_event_is_the_message() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    let from = events(&server).len();
+    let mut requests = 0;
+    for n in 0..20 {
+        let (from_phone, to_phone) = if n % 3 == 2 { (&mut b, &mut a) } else { (&mut a, &mut b) };
+        let id = from_phone.say(&format!("message {n}"));
+        assert_eq!(from_phone.engine.sending().unwrap().len(), 1, "on its way");
+        let log = from_phone.drive_now();
+        assert_eq!(log, [("POST".to_owned(), "/mls/send".to_owned(), 200)]);
+        assert!(from_phone.engine.sending().unwrap().is_empty(), "sent");
+        requests += 1;
+        let event = heard(&server, from + n, 1).remove(0);
+        assert_eq!(to_phone.hear(&event), ilov3u_core::LiveResult { applied: true, waits: false, gap: false });
+        assert!(to_phone.engine.next_requests_now().unwrap().is_empty(), "the event was all it needed");
+        assert_eq!(to_phone.text(&id), Some(format!("message {n}")));
+        // The sender's own echo, and the same event twice: nothing.
+        assert_eq!(from_phone.hear(&event), Default::default());
+        assert_eq!(to_phone.hear(&event), Default::default());
+    }
+    assert_eq!(requests, 20);
+    assert_eq!(a.words(), (0..20).map(|n| format!("message {n}")).collect::<Vec<_>>());
+    assert_eq!(a.words(), b.words());
+    // A reaction, a receipt, an edit and a delete go the same way, one request each.
+    let last = b.engine.items().unwrap().into_iter().filter(|i| i.mine).max_by_key(|i| i.place).unwrap().id;
+    let mut at = from + 20;
+    let steps: [Box<dyn Fn(&mut Phone)>; 2] = [Box::new(|p| drop(p.engine.react(&last, Some("heart")).unwrap())), Box::new(|p| drop(p.engine.mark_read(&last).unwrap()))];
+    for step in steps {
+        step(&mut a);
+        assert_eq!(a.drive_now().len(), 1);
+        assert!(b.hear(&heard(&server, at, 1)[0]).applied);
+        at += 1;
+    }
+    assert_eq!(children(&b, &last).iter().filter(|c| c.0 == "reaction").count(), 1);
+    b.engine.edit(&last, &json!({ "type": "text", "text": "edited" }).to_string(), None).unwrap();
+    b.drive_now();
+    assert!(a.hear(&heard(&server, at, 1)[0]).applied);
+    assert_eq!(a.text(&last).as_deref(), Some("edited"));
+    b.engine.delete(&last).unwrap();
+    assert_eq!(b.drive_now(), [("POST".to_owned(), "/mls/send".to_owned(), 200)]);
+    assert!(a.hear(&heard(&server, at + 1, 1)[0]).applied);
+    assert_eq!(a.state(&last).as_deref(), Some("deleted"));
+    // A's own reaction goes with it: one more request, and B hears it.
+    assert_eq!(a.drive_now(), [("POST".to_owned(), "/mls/send".to_owned(), 200)]);
+    assert!(b.hear(&heard(&server, at + 2, 1)[0]).applied);
+    // Later, one catch-up takes the acks and key backups along, and brings nothing new.
+    assert!(b.engine.chores_wait().unwrap());
+    a.engine.take_changed().unwrap();
+    b.engine.take_changed().unwrap();
+    for phone in [&mut a, &mut b] {
+        phone.engine.sync().unwrap();
+        assert_eq!(phone.drive_now(), [("POST".to_owned(), "/mls/sync".to_owned(), 200)], "{}", phone.name);
+        assert!(!phone.engine.chores_wait().unwrap());
+        assert_eq!(phone.engine.take_changed().unwrap(), Default::default(), "{}: no change, no redraw", phone.name);
+        assert_eq!(phone.get("/mls/inbox").1["messages"], json!([]));
+        assert!(phone.warnings().is_empty(), "{:?}", phone.warnings());
+    }
+    let (mine, theirs) = (a.get("/items/backups").1, b.get("/items/backups").1);
+    assert!(mine["backups"].as_array().unwrap().len() >= 19 && theirs["backups"].as_array().unwrap().len() >= 19, "every key is backed up for both");
+}
+
+#[test]
+fn a_gap_in_the_numbers_is_seen_waited_for_and_caught_up() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    let from = events(&server).len();
+    for n in 0..5 {
+        a.say(&format!("{n}"));
+        a.drive_now();
+    }
+    let e = heard(&server, from, 5);
+    // The second before the first: it waits, and goes in right after it.
+    assert_eq!(b.hear(&e[1]), ilov3u_core::LiveResult { applied: false, waits: true, gap: false });
+    assert!(b.engine.live_waits() && b.words().is_empty());
+    assert_eq!(b.hear(&e[0]), ilov3u_core::LiveResult { applied: true, waits: false, gap: false });
+    assert_eq!(b.words(), ["0", "1"]);
+    // The third never comes: the fourth and fifth wait, and one catch-up brings all three.
+    assert!(b.hear(&e[3]).waits && b.hear(&e[4]).waits && b.engine.live_waits());
+    b.engine.sync().unwrap();
+    assert_eq!(b.drive_now(), [("POST".to_owned(), "/mls/sync".to_owned(), 200)]);
+    assert_eq!(b.words(), ["0", "1", "2", "3", "4"]);
+    assert!(!b.engine.live_waits());
+    // Late after all: nothing twice.
+    for event in &e {
+        assert_eq!(b.hear(event), Default::default());
+    }
+    assert_eq!(b.words().len(), 5);
+    // Without the sealed part (the switch off, or too big): the numbers alone say "catch up", once.
+    a.say("numbers only");
+    a.drive_now();
+    let mut bare = heard(&server, from + 5, 1).remove(0);
+    for name in ["message", "item"] {
+        bare.as_object_mut().unwrap().remove(name);
+    }
+    assert!(b.hear(&bare).gap);
+    b.engine.sync().unwrap();
+    b.drive_now();
+    assert_eq!(b.words().last().map(String::as_str), Some("numbers only"));
+    assert_eq!(b.hear(&bare), Default::default(), "already here");
+    // An event that says nothing (a commit, a sweep, an older server) is a catch-up too.
+    assert!(b.hear(&json!({})).gap);
+    assert!(b.warnings().is_empty(), "{:?}", b.warnings());
+}
+
+#[test]
+fn offline_and_back_keeps_the_order_and_sends_each_once() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    let from = events(&server).len();
+    let mut ids = Vec::new();
+    for n in 0..4 {
+        ids.push(a.say(&format!("{n}")));
+        // No connection: the first waits, and holds the ones after it.
+        for r in a.engine.next_requests_now().unwrap() {
+            a.engine.handle_response(r.id, 0, b"").unwrap();
+        }
+    }
+    let waiting = a.engine.sending().unwrap();
+    assert_eq!(waiting.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), ids);
+    assert!(waiting[0].failed && waiting[1..].iter().all(|s| !s.failed));
+    // Changed and deleted before they ever went: one goes as it reads now, one never goes.
+    a.engine.edit(&ids[1], &json!({ "type": "text", "text": "1, better" }).to_string(), None).unwrap();
+    a.engine.delete(&ids[2]).unwrap();
+    // Meanwhile the group moved on (the partner's phone renewed its leaf): what was sealed offline
+    // is sealed again for the group as it is now.
+    b.engine.update_keys().unwrap();
+    b.drive();
+    let pushed = pushes(&server).len();
+    a.engine.sync().unwrap();
+    let log = a.drive_now();
+    assert!(log.iter().all(|(_, _, s)| *s == 200), "{log:?}");
+    assert!(a.engine.sending().unwrap().is_empty());
+    for e in heard(&server, from, 4) {
+        b.hear(&e);
+    }
+    b.sync();
+    assert_eq!(b.words(), ["0", "1, better", "3"]);
+    assert_eq!(a.words(), b.words());
+    assert_eq!(pushes_to(&server, &b.device, pushed).len(), 3, "each new one asked for its push, once");
+    for phone in [&a, &b] {
+        assert!(phone.warnings().is_empty(), "{}: {:?}", phone.name, phone.warnings());
+    }
+}
+
+#[test]
+fn killed_while_sending_the_message_goes_once() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    // Killed before the request left, then killed after the server had it but before the answer.
+    for reached in [false, true] {
+        let text = format!("reached: {reached}");
+        a.say(&text);
+        let r = a.engine.next_requests_now().unwrap().remove(0);
+        if reached {
+            assert_eq!(http(a.port, &r.method, &r.path, r.body.as_deref(), &a.token, Some(&a.device)).0, 200);
+        }
+        let secrets = a.engine.account_secrets().unwrap();
+        a.engine = Engine::open(&a._dir.0, &a.store_key).unwrap();
+        a.engine.unlock(&a.account, secrets).unwrap();
+        assert!(a.engine.next_requests_now().unwrap().is_empty(), "still held for the process that died");
+        a.engine.release_leases().unwrap();
+        assert_eq!(a.drive_now(), [("POST".to_owned(), "/mls/send".to_owned(), 200)]);
+        b.sync();
+        assert_eq!(b.words().iter().filter(|w| **w == text).count(), 1, "{text}");
+        assert!(a.engine.sending().unwrap().is_empty());
+    }
+    assert_eq!(b.words().len(), 2);
+    let told: Vec<_> = pushes_to(&server, &b.device, 0);
+    assert_eq!(told.len(), 2, "one push each");
+}
+
+#[test]
+fn both_at_the_same_moment_end_the_same() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    let from = events(&server).len();
+    for n in 0..6 {
+        a.say(&format!("a{n}"));
+        b.say(&format!("b{n}"));
+        std::thread::scope(|s| {
+            s.spawn(|| a.drive_now());
+            s.spawn(|| b.drive_now());
+        });
+    }
+    let all = heard(&server, from, 12);
+    for event in &all {
+        for phone in [&mut a, &mut b] {
+            if phone.hear(event).gap {
+                phone.engine.sync().unwrap();
+                phone.drive_now();
+            }
+        }
+    }
+    for phone in [&mut a, &mut b] {
+        phone.sync();
+        let mut words = phone.words();
+        words.sort();
+        let mut want: Vec<String> = (0..6).flat_map(|n| [format!("a{n}"), format!("b{n}")]).collect();
+        want.sort();
+        assert_eq!(words, want, "{}", phone.name);
+        assert!(phone.warnings().is_empty(), "{:?}", phone.warnings());
+    }
+}
+
+#[test]
+fn a_refused_send_says_so_and_goes_when_asked_again() {
+    let Some((server, mut a, mut b)) = two_in_step() else { return };
+    let id = a.say("try me");
+    let r = a.engine.next_requests_now().unwrap().remove(0);
+    a.engine.handle_response(r.id, 400, b"{}").unwrap();
+    assert_eq!(a.engine.sending().unwrap(), [ilov3u_core::Sending { id: id.clone(), failed: true }]);
+    // The ones after it aren't held up by it.
+    a.say("after");
+    assert_eq!(a.drive_now().len(), 1);
+    a.engine.send_again(&id).unwrap();
+    assert!(!a.engine.sending().unwrap()[0].failed);
+    a.drive_now();
+    assert!(a.engine.sending().unwrap().is_empty());
+    b.sync();
+    assert_eq!(b.text(&id).as_deref(), Some("try me"));
+    drop(server);
 }

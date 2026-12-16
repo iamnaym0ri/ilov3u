@@ -10,10 +10,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const migrationsFolder = path.join(here, "migrations");
 
 
+// How long a connection lives (seconds). It stays open while it's idle (request 470): a new one costs
+// four trips and the pooler's log-in lookup, and postgres-js asks about each statement's types again
+// on it (one more trip per statement). The old 20 idle seconds threw all that away between two
+// messages. A serverless instance still lets go.
+const LIVES_SECONDS = 3 * 60 * 60;
+
 /**
- * Plain Postgres, possibly through a pooler: one short-lived connection per serverless instance,
- * no prepared statements (the transaction pooler can't keep them), and a time limit on every
- * connection so a request can never hang forever.
+ * Plain Postgres, possibly through a pooler: a few connections that stay open, no prepared
+ * statements (the transaction pooler can't keep them), and a time limit on connecting so a request
+ * can never hang forever.
  */
 export async function postgresDb(url, { max = process.env.VERCEL ? 1 : 4 } = {}) {
   const { default: postgres } = await import("postgres");
@@ -23,7 +29,7 @@ export async function postgresDb(url, { max = process.env.VERCEL ? 1 : 4 } = {})
   // poolers can hang on pipelined queries (several sent before the first answers),
   // which postgres-js does by default whenever more queries run at once than it has connections
   // (the source app learned this from a stalled worker).
-  const client = postgres(url, { prepare: false, max, max_pipeline: 1, idle_timeout: 20, connect_timeout: 10, ssl: local ? false : "require", onnotice: () => {} });
+  const client = postgres(url, { prepare: false, max, max_pipeline: 1, ...(process.env.VERCEL ? { idle_timeout: 20 } : { max_lifetime: LIVES_SECONDS }), connect_timeout: 10, ssl: local ? false : "require", onnotice: () => {} });
   // Development fails loudly on a query that reaches a space's data without db.forSpace (space.js).
   return { db: drizzle({ client, schema, ...(env.devTools ? { logger: spaceGuard() } : {}) }), client };
 }

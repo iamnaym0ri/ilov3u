@@ -843,6 +843,19 @@
   letter-spacing: 0.01em;
   color: var(--chat-meta);
 }
+/* a message on its way says nothing for a moment: almost every one is there before that */
+.msg__status[data-way="sending"] {
+  animation: chat-still-sending 1.5s linear both;
+}
+@keyframes chat-still-sending {
+  0%,
+  85% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
 .msg__status button {
   position: relative;
   min-height: 32px;

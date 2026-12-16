@@ -152,6 +152,30 @@ impl AccountKeys {
 }
 
 /// What the app shows about the engine.
+/// What a live event did (ilov3u-core fast.rs): taken, waiting for the one before it, or a gap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CoreLive {
+    pub applied: bool,
+    pub waits: bool,
+    pub gap: bool,
+}
+
+/// What changed in the store since the last look: `all`, or these items (`kinds`: "" for one not
+/// opened yet).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CoreChanged {
+    pub all: bool,
+    pub ids: Vec<String>,
+    pub kinds: Vec<String>,
+}
+
+/// An item of this person's that hasn't reached the server; `failed`: it was tried and didn't go.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CoreSending {
+    pub id: String,
+    pub failed: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct CoreStatus {
     pub account_id: Option<String>,
@@ -465,6 +489,56 @@ impl Core {
             .into_iter()
             .map(|r| CoreRequest { id: r.id, method: r.method, path: r.path, body: r.body })
             .collect())
+    }
+
+    /// As `next_requests`, but acks and key backups stay for the next catch-up.
+    pub fn next_requests_now(&self) -> Result<Vec<CoreRequest>, CoreError> {
+        Ok(self
+            .engine()
+            .next_requests_now()?
+            .into_iter()
+            .map(|r| CoreRequest { id: r.id, method: r.method, path: r.path, body: r.body })
+            .collect())
+    }
+
+    /// A live event's data (the channel's "sync"), as JSON. Never waits on the network.
+    pub fn handle_live(&self, event: String) -> Result<CoreLive, CoreError> {
+        let r = self.engine().handle_live(event.as_bytes())?;
+        Ok(CoreLive { applied: r.applied, waits: r.waits, gap: r.gap })
+    }
+
+    /// Whether an event still waits for the one before it.
+    pub fn live_waits(&self) -> bool {
+        self.engine().live_waits()
+    }
+
+    /// What changed since the last call; the list starts over.
+    pub fn take_changed(&self) -> Result<CoreChanged, CoreError> {
+        let c = self.engine().take_changed()?;
+        let mut kinds: Vec<String> = c.items.iter().map(|i| i.kind.clone().unwrap_or_default()).collect();
+        kinds.sort();
+        kinds.dedup();
+        Ok(CoreChanged { all: c.all, ids: c.items.into_iter().map(|i| i.id).collect(), kinds })
+    }
+
+    /// This person's items still on their way, oldest first.
+    pub fn sending(&self) -> Result<Vec<CoreSending>, CoreError> {
+        Ok(self.engine().sending()?.into_iter().map(|s| CoreSending { id: s.id, failed: s.failed }).collect())
+    }
+
+    /// "Try again" for an item that didn't go; the host then runs the requests.
+    pub fn send_again(&self, id: String) -> Result<(), CoreError> {
+        Ok(self.engine().send_again(&id)?)
+    }
+
+    /// Whether acks or key backups wait for a quiet moment's catch-up.
+    pub fn chores_wait(&self) -> Result<bool, CoreError> {
+        Ok(self.engine().chores_wait()?)
+    }
+
+    /// Once, as the app starts: what a killed app was sending is free to go again.
+    pub fn release_leases(&self) -> Result<(), CoreError> {
+        Ok(self.engine().release_leases()?)
     }
 
     /// A request's answer; `status` 0 when it never reached the server.

@@ -2,8 +2,10 @@
 // channel ("space:<id>", server/lib/realtime.js), opened once while the app is open in a space, that
 // wakes everything that reads the core: the chat, the cards, the widgets and the shrine. The phone
 // only listens and is present there; whatever is said comes from the server:
-//   sync     something changed for the core: sync it (inbox, then item changes), then every screen
-//            that reads the core reads again
+//   sync     something changed for the core: the event names it (its numbers, and the sealed message
+//            itself when it carries one; request 470), and the core takes it from there
+//   back     said here, not on the channel: the phone has (re)joined it. { resumed }: nothing was
+//            missed; otherwise what was said in the last 2 minutes comes again (lib/realtime.js)
 //   typing   { from, stop? } the partner typing in the chat
 //   look     the chat's look changed      space   the space's life (pairing, closing, reopening)
 //   duo, here, live   play together (src/world/play/together/live.js listens through here)
@@ -21,6 +23,20 @@ let users = 0;
 let connected = false;
 let closeTimer = 0;
 let here = [];
+let joinedAt = 0;
+
+// What's only true for a moment: not listened to while the channel says the last 2 minutes again.
+const PASSING = new Set(["typing", "live", "here"]);
+const AGAIN_MS = 1000;
+
+const tell = (name, data, clientId = null) => listeners.forEach((listener) => listener(name, data, clientId));
+
+/** On the channel (again): what's said now is heard. */
+function joined({ resumed = false } = {}) {
+  if (!resumed) joinedAt = Date.now();
+  setConnected(true);
+  tell("back", { resumed });
+}
 
 function setConnected(value) {
   if (connected === value) return;
@@ -39,10 +55,18 @@ function refreshPresence() {
     .catch(() => {});
 }
 
+const AGAIN_AFTER = [5_000, 15_000, 60_000];
+let failures = 0;
+let againTimer = 0;
+let openedAt = 0;
+const WAKE_AFTER = 10_000;
+
 function open() {
   clearTimeout(closeTimer);
+  clearTimeout(againTimer);
   if (client) return;
   client = "opening";
+  openedAt = Date.now();
   openSpaceChannel()
     .then((opened) => {
       if (users === 0) {
@@ -50,21 +74,37 @@ function open() {
         client = null;
         return;
       }
-      client = opened.client;
+      failures = 0;
+      const mine = opened.client;
+      client = mine;
       channel = opened.channel;
       people = opened.people ?? {};
-      channel.subscribe((message) => listeners.forEach((listener) => listener(message.name, message.data, message.clientId))).catch(() => {});
+      const current = (fn) => (value) => client === mine && fn(value);
+      // Attached, and told so again ("update") if Ably lost count of what it was saying.
+      channel.on("attached", current(joined));
+      channel.on("update", current(joined));
+      channel
+        .subscribe(
+          current((message) => {
+            if (PASSING.has(message.name) && Date.now() - joinedAt < AGAIN_MS) return;
+            tell(message.name, message.data, message.clientId);
+          }),
+        )
+        .catch(() => {});
       channel.presence.subscribe(refreshPresence).catch(() => {});
       channel.presence.enter().then(refreshPresence).catch(() => {});
-      client.connection.on("connected", () => {
-        setConnected(true);
-        // Whatever was said while the connection was down: one sync catches it.
-        listeners.forEach((listener) => listener("sync", {}, null));
-      });
-      client.connection.on(["disconnected", "suspended", "failed", "closed"], () => setConnected(false));
+      // Back within Ably's own 2 minutes the channel never left: it says so ("update" or "attached",
+      // resumed); this is for the connection's own sign.
+      client.connection.on("connected", current(() => channel?.state === "attached" && setConnected(true)));
+      client.connection.on(["disconnected", "suspended", "failed", "closed"], current(() => setConnected(false)));
     })
     .catch(() => {
+      // No connection, or none set up: the screens ask every few seconds meanwhile, and this is tried
+      // again by itself.
       client = null;
+      clearTimeout(againTimer);
+      againTimer = setTimeout(() => users > 0 && open(), AGAIN_AFTER[Math.min(failures, AGAIN_AFTER.length - 1)]);
+      failures += 1;
     });
 }
 
@@ -108,6 +148,25 @@ export function joinLive({ onEvent, onStatus, onPresence } = {}) {
       closeSoon();
     }
   };
+}
+
+/**
+ * The app is back after a while: iOS let the old connection die, and Ably would take its time to
+ * notice. A new one joins the channel afresh, so what was said meanwhile comes with it.
+ */
+export function renewLive() {
+  if (client === "opening") return;
+  client?.close();
+  client = null;
+  channel = null;
+  here = [];
+  setConnected(false);
+  if (users > 0) open();
+}
+
+/** The server answered just now: a connection still waiting for its next try needn't wait longer. */
+export function wakeLive() {
+  if (!client && users > 0 && Date.now() - openedAt >= WAKE_AFTER) open();
 }
 
 /** Whether the live connection is up right now. */

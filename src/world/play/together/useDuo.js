@@ -10,6 +10,10 @@ import { coreAvailable } from "../../../lib/core.js";
 import { haptic } from "../../../lib/native.js";
 import { joinDuoLive, sendDuoLive } from "./live.js";
 import { sealKey } from "../../../lib/gameSeal.js";
+import { duoSummaryKey } from "../../../lib/comeBack.js";
+import { keptCurrent, staleAfter } from "../../../lib/firstFrame.js";
+import { liveConnected } from "../../../lib/live.js";
+import { duoSaid, hereSaid } from "./summary.js";
 
 /**
  * Sealed parts a game's start carries (phase 7a): meet in the middle's key, which both phones open
@@ -19,7 +23,7 @@ const START_PARTS = {
   "meet-in-the-middle": async (options) => ({ ...options, key: (await sealKey("meet-in-the-middle")).id }),
 };
 
-export const duoSummaryKey = ["me", "duo"];
+export { duoSummaryKey };
 // How many games are open right now: while one is, the list under it isn't fetched on every move or
 // event (it's marked stale and refreshes when the game closes).
 let openGames = 0;
@@ -43,9 +47,12 @@ export function failureText(failure, fallback = "that didn’t go through, try a
   return failure.message || fallback;
 }
 
-/** The play-together list: every game's live match and scores (kept fresh by live events while shown). */
+// The summary comes with the one catch-up (lib/comeBack.js), and what's said on the channel keeps it
+// current (useDuoTurns); only without a connection is it asked for (request 470).
+const asksItself = () => !(keptCurrent() && liveConnected());
+
+/** The play-together list: every game's live match and scores (kept fresh by live events). */
 export function useDuoSummary({ enabled = true } = {}) {
-  const queryClient = useQueryClient();
   // The partner's own name from their sealed profile item (phase 4c), over the server's placeholder.
   const { partner } = useNames();
   const select = useCallback(
@@ -55,24 +62,33 @@ export function useDuoSummary({ enabled = true } = {}) {
     },
     [partner],
   );
-  // Always asked again when the play tab shows: the copy kept on the phone may predate their move.
-  const query = useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: 15_000, refetchOnMount: "always", refetchOnWindowFocus: true, select });
+  return useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: staleAfter(15_000), refetchOnMount: () => (asksItself() ? "always" : true), refetchOnWindowFocus: () => !keptCurrent(), select });
+}
+
+/**
+ * How many games are waiting on this person's move (the play tab's count). It's on screen all the
+ * time, so it listens for the summary too: a move changes its line there from what was said, and
+ * only a match that began or ended is asked for.
+ */
+export function useDuoTurns({ enabled = true } = {}) {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: staleAfter(30_000), refetchInterval: () => (asksItself() ? 120_000 : false), refetchOnWindowFocus: () => !keptCurrent() });
   const live = Boolean(query.data?.live);
   useEffect(() => {
     if (!enabled || !live) return undefined;
     return joinDuoLive({
-      onEvent: (name) => {
-        if (name === "duo" || name === "here") queryClient.invalidateQueries({ queryKey: duoSummaryKey, exact: true, refetchType: listRefetch() });
+      onEvent: (name, said) => {
+        if (name === "here") queryClient.setQueryData(duoSummaryKey, (old) => hereSaid(old, said));
+        if (name !== "duo") return;
+        const next = duoSaid(queryClient.getQueryData(duoSummaryKey), said);
+        if (next) queryClient.setQueryData(duoSummaryKey, next);
+        else {
+          queryClient.invalidateQueries({ queryKey: duoSummaryKey, exact: true, refetchType: listRefetch() });
+          queryClient.invalidateQueries({ queryKey: ["me", "duo-results"] });
+        }
       },
     });
   }, [enabled, live, queryClient]);
-  return query;
-}
-
-/** How many games are waiting on this person's move (the play tab's count). Light: every 2 min and on focus. */
-export function useDuoTurns({ enabled = true } = {}) {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: 30_000, refetchInterval: 120_000, refetchOnWindowFocus: true });
   // A game's notification arriving while the app is open (src/lib/native.js): refresh at once.
   useEffect(() => {
     if (!enabled) return undefined;

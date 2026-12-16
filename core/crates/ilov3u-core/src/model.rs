@@ -185,7 +185,27 @@ pub enum Purpose {
     /// Several key backup records at once (`PUT /items/backups`, at most
     /// [`crate::BACKUP_BATCH`]; phase 5b), answered one by one like `Backup`.
     BackupMany { n: u32 },
-    /// An item version was stored; its key goes out next.
+    /// An item version, its key message and this person's own key backup in one request (request
+    /// 470, crate::fast). `epoch`: the group's when the message inside was made.
+    Send {
+        id: String,
+        version: u32,
+        inline: bool,
+        push: bool,
+        #[serde(default)]
+        epoch: Option<u64>,
+    },
+    /// An item's delete and the message that says so, in one request.
+    Remove {
+        id: String,
+        #[serde(default)]
+        epoch: Option<u64>,
+    },
+    /// The whole catch-up in one request: acks and backups out; the inbox, the changes, the key
+    /// package count and the account keys back.
+    Sync,
+    /// An item version was stored; its key goes out next. (Build 16's way: what its outbox still
+    /// holds after an update goes out like this.)
     PutItem { id: String, version: u32, inline: bool },
     /// The vault, for a recovery.
     Vault,

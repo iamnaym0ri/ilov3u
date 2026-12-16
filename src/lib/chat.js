@@ -5,20 +5,23 @@
 // `place` (where this phone learned it), so 500 messages sent in the same second page without a gap
 // (MIGRATION-MAP §6). Sends show at once (optimistic, matched back by their clientId); a message's
 // files are sealed and uploaded first, outside the core's queue, and the item names them itself.
-// The app's one live connection (lib/live.js, lib/appLive.js) says "sync" when something changed;
-// typing and "here now" come through it too, and without it an open chat polls.
+// Everything here reads this phone's own store and never waits for the network (request 470): a
+// message is in it, and on the screen, before it goes out, and one that arrives is in it before the
+// screen hears ("changed", lib/appLive.js). `way` on a message of mine says how far it got: "sending",
+// "failed" (it tries again by itself; "try again" does it now), or nothing once the server has it.
+// Typing and "here now" come through the live connection (lib/live.js); without it an open chat polls.
 // Nothing here is persisted: these are the opened words (keys under ["core"]; lib/persist.js
 // leaves them out), and nothing is kept on the phone but the core's own store.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { replaceEqualDeep, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fileBytes, itemFileUrl, uploadFile } from "./media.js";
 import { gifFile } from "./gifs.js";
-import { joinLive } from "./live.js";
+import { fromStore } from "./fromStore.js";
+import { joinLive, wakeLive } from "./live.js";
 import { sessionKey } from "./session.js";
 import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody } from "./chatItems.js";
-import { lookKey } from "./chatLook.js";
 
 export { ALBUM_MAX };
 export const chatKey = ["core", "chat", "messages"];
@@ -28,8 +31,11 @@ export const signalsKey = ["core", "chat", "signals"];
 /** What the screen reads beside the messages: reactions, memories, read receipts, named signals. */
 const SIDE_KINDS = Object.freeze(["reaction", "memory", "read", "signal_kind"]);
 const POLL_MS = 4000;
+/** Read receipts go at most this often; the newest always goes. */
+const READ_EVERY_MS = 1000;
 const TYPING_EVERY_MS = 2500;
 const TYPING_SHOWN_MS = 6000;
+const TYPING_LATE_MS = 700;
 const UPLOADS_AT_ONCE = 3;
 
 export const newClientId = () => `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 13)}`;
@@ -69,15 +75,79 @@ function keepLocal(saved, local) {
 
 // ---------- reading ----------
 
-/** One page of chat items (the newest, or the one before `before`) and every side item. */
+const waysOf = (sending) => new Map((sending ?? []).map((s) => [s.id, s.failed ? "failed" : "sending"]));
+
+/**
+ * What's loaded, as the core gave it: the chat items of the loaded pages in order, and every side item.
+ * A change then costs a read of what changed, not of all of it again. In memory only, and gone with
+ * the session.
+ */
+let raw = null;
+globalThis.window?.addEventListener?.("ilov3u:locked", () => (raw = null));
+
+const chatItems = async (options) => (await core().items({ kinds: [...CHAT_KINDS], ...options })).slice().sort(byPlace);
+const sideItems = () => core().items({ kinds: [...SIDE_KINDS] });
+const waysNow = () =>
+  core()
+    .sending()
+    .then(waysOf, () => new Map());
+
+/** One page of chat items (the newest, or the one before `before`), every side item, and what's still on its way. */
 async function readItems({ before, limit = PAGE } = {}) {
-  const [page, side] = await Promise.all([core().items({ kinds: [...CHAT_KINDS], limit, ...(before != null ? { before } : {}) }), core().items({ kinds: [...SIDE_KINDS] })]);
-  return { page: page.slice().sort(byPlace), side };
+  const older = before != null && raw;
+  const [page, side, ways] = await Promise.all([chatItems({ limit, ...(before != null ? { before } : {}) }), older ? raw.side : sideItems(), waysNow()]);
+  if (!older) raw = { page, side };
+  else raw.page = [...page.filter((item) => item.place < (raw.page[0]?.place ?? Infinity)), ...raw.page];
+  return { page, side, ways };
+}
+
+/** How many of the newest messages a change reads first: more than that at once, and it's all read again. */
+const FEW = 12;
+
+/**
+ * The loaded items after `news` (the core's "changed"): new messages join the end. Anything else (an
+ * edit, a delete, one that was still waiting, more than a few) is null: read it all.
+ */
+async function joined(news) {
+  if (!raw || !news || news.all || !news.ids.length || news.kinds.some((kind) => !kind)) return null;
+  const loaded = new Set(raw.page.map((item) => item.id));
+  const chat = news.kinds.some((kind) => CHAT_KINDS.includes(kind));
+  if (chat && news.ids.some((id) => loaded.has(id))) return null;
+  const newest = raw.page.at(-1)?.place ?? -1;
+  const [latest, side, ways] = await Promise.all([chat ? chatItems({ limit: FEW }) : [], news.kinds.some((kind) => SIDE_KINDS.includes(kind)) ? sideItems() : raw.side, waysNow()]);
+  if (latest.length === FEW && latest[0].place > newest) return null;
+  return { page: [...raw.page, ...latest.filter((item) => item.place > newest)], side, ways };
+}
+
+const withWay = (message, way) => {
+  if ((message.way ?? undefined) === way) return message;
+  const { way: _way, ...rest } = message; // eslint-disable-line no-unused-vars
+  return way ? { ...rest, way } : rest;
+};
+
+/** What's on its way changed (the core's "sending"): only the messages it touches are drawn again. */
+export function showSending(queryClient, sending) {
+  const ways = waysOf(sending);
+  queryClient.setQueryData(chatKey, (data) => {
+    if (!data?.pages?.length) return data;
+    let touched = false;
+    const pages = data.pages.map((page) => {
+      let mine = false;
+      const messages = page.messages.map((m) => {
+        const next = m.pending ? m : withWay(m, ways.get(m.id));
+        mine ||= next !== m;
+        return next;
+      });
+      touched ||= mine;
+      return mine ? { ...page, messages } : page;
+    });
+    return touched ? { ...data, pages } : data;
+  });
 }
 
 /** A page as the screen keeps it: its messages (oldest first), the cursor to the one before, and the chat's marks. */
-function pageOf(page, side, people, { more }) {
-  const messages = chatPage(page, side, people, { fileUrl });
+function pageOf(page, side, people, { more, ways = new Map() }) {
+  const messages = chatPage(page, side, people, { fileUrl }).map((m) => withWay(m, ways.get(m.id)));
   const myRead = side.find((item) => item.kind === "read" && item.mine && item.state === "open");
   return {
     messages,
@@ -93,102 +163,102 @@ function pageOf(page, side, people, { more }) {
 /** Oldest first, across every loaded page (page 0 is the newest). */
 export const flatten = (data) => (data?.pages ?? []).slice().reverse().flatMap((page) => page.messages);
 
+const chatPages = (queryClient) => ({
+  queryKey: chatKey,
+  queryFn: async ({ pageParam }) => {
+    const { page, side, ways } = await readItems({ before: pageParam ?? undefined });
+    const people = peopleOf(queryClient);
+    if (pageParam == null) rememberSide(queryClient, side);
+    return pageOf(page, side, people, { more: page.length >= PAGE, ways });
+  },
+  initialPageParam: null,
+  getNextPageParam: (page) => page.cursor ?? undefined,
+  staleTime: Infinity,
+  meta: { persist: false, kinds: [...CHAT_KINDS, ...SIDE_KINDS] },
+});
+
+/**
+ * The chat's loaded pages, from this phone. What's in memory from an earlier visit is already the
+ * newest: the store's news folds in whether the chat is open or not (lib/appLive.js reread).
+ */
 export function useChatMessages() {
   const queryClient = useQueryClient();
-  // What's already in memory (an earlier visit) shows at once and is brought up to date quietly.
-  const hadData = useRef(Boolean(queryClient.getQueryData(chatKey)));
-  useEffect(() => {
-    if (hadData.current) refreshLatest(queryClient).catch(() => {});
-  }, [queryClient]);
-  return useInfiniteQuery({
-    queryKey: chatKey,
-    enabled: coreAvailable(),
-    queryFn: async ({ pageParam }) => {
-      if (pageParam == null) await core().sync().catch(() => null);
-      const { page, side } = await readItems({ before: pageParam ?? undefined });
-      const people = peopleOf(queryClient);
-      if (pageParam == null) rememberSide(queryClient, side);
-      return pageOf(page, side, people, { more: page.length >= PAGE });
-    },
-    initialPageParam: null,
-    getNextPageParam: (page) => page.cursor ?? undefined,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    meta: { persist: false },
-  });
+  return useInfiniteQuery({ ...chatPages(queryClient), enabled: coreAvailable(), refetchOnMount: false });
 }
+
+/** The page before what's loaded, once a change being folded in is done. */
+export const loadOlder = (query) => Promise.resolve(refreshing).then(() => query.fetchNextPage());
+
+/** The newest page, read before the chat is opened (lib/ahead.js). */
+export const prefetchChat = (queryClient) => queryClient.prefetchInfiniteQuery(chatPages(queryClient));
 
 /** Whether this build can open the chat (the iPhone app; the website once its core lands). */
 export const chatAvailable = () => coreAvailable();
 
 function rememberSide(queryClient, side) {
-  queryClient.setQueryData(savedMessagesKey, new Set(memoriesByParent(side).keys()));
+  const saved = new Set(memoriesByParent(side).keys());
+  queryClient.setQueryData(savedMessagesKey, (was) => (was?.size === saved.size && [...saved].every((id) => was.has(id)) ? was : saved));
   queryClient.setQueryData(signalsKey, namedSignals(side));
 }
 
 let refreshing = null;
-let refreshAgain = false;
+let refreshNews = null;
+/** Two pieces of news as one. Without any (after an edit, a pull): everything. */
+const both = (a, b) => (!a ? b : a.all || b.all ? { all: true, ids: [], kinds: [] } : { all: false, ids: [...a.ids, ...b.ids], kinds: [...new Set([...a.kinds, ...b.kinds])] });
 /**
  * What's loaded, read again from the core (after a sync, a send, an edit): new messages join, edits,
  * deletions, reactions and reads follow, and messages still sending stay. One at a time; asked
- * again meanwhile, it runs once more after.
+ * again meanwhile, it runs once more after. `news`: what changed (the core's "changed"), so only that
+ * is read.
  */
-export function refreshLatest(queryClient) {
-  if (refreshing) {
-    refreshAgain = true;
-    return refreshing;
-  }
+export function refreshLatest(queryClient, news = { all: true, ids: [], kinds: [] }) {
+  refreshNews = both(refreshNews, news);
+  if (refreshing) return refreshing;
   refreshing = (async () => {
-    do {
-      refreshAgain = false;
-      await refreshOnce(queryClient);
-    } while (refreshAgain);
+    while (refreshNews) {
+      // An older page being read joins first: the two never write over each other (see `older`).
+      const pages = queryClient.getQueryCache().find({ queryKey: chatKey, exact: true });
+      if (pages?.state.fetchStatus === "fetching") await Promise.resolve(pages.promise).catch(() => {});
+      const now = refreshNews;
+      refreshNews = null;
+      await refreshOnce(queryClient, now);
+    }
   })().finally(() => {
     refreshing = null;
   });
   return refreshing;
 }
 
-async function refreshOnce(queryClient) {
+async function refreshOnce(queryClient, news) {
   if (!coreAvailable()) return;
   const data = queryClient.getQueryData(chatKey);
   if (!data?.pages?.length) return;
   const loaded = flatten(data).filter((m) => !m.pending);
   const oldest = loaded.reduce((min, m) => Math.min(min, m.place ?? Infinity), Infinity);
   const limit = data.pages.reduce((sum, page) => sum + (page.count ?? page.messages.length), 0) + PAGE;
-  const { page, side } = await readItems({ limit });
-  const all = page.length < limit;
+  const few = await joined(news);
+  // What was read again reaches back a page further than what's shown; what joined is all shown.
+  const { page, side, ways } = few ?? (await readItems({ limit }));
+  const all = !few && page.length < limit;
   // The read reaches back to what was loaded: keep exactly that much. More arrived than a page
   // holds since: the newest ones replace the rest (older pages load again on scrolling up).
   const reaches = all || !Number.isFinite(oldest) || (page[0]?.place ?? Infinity) <= oldest;
   const keep = reaches && Number.isFinite(oldest) ? page.filter((item) => item.place >= oldest) : page;
   const olderLoaded = data.pages.at(-1)?.cursor != null;
   const more = !reaches ? true : keep.length < page.length || (!all && olderLoaded);
-  const fresh = pageOf(keep, side, peopleOf(queryClient), { more });
+  raw = { page: keep, side };
+  const fresh = pageOf(keep, side, peopleOf(queryClient), { more, ways });
   rememberSide(queryClient, side);
   queryClient.setQueryData(chatKey, (current) => {
     if (!current?.pages?.length) return current;
     const before = flatten(current);
     const local = new Map(before.map((m) => [m.clientId, m]));
-    const messages = fresh.messages.map((m) => (local.has(m.clientId) ? keepLocal(m, local.get(m.clientId)) : m));
+    // A message that says the same stays the same object: its row isn't drawn again.
+    const messages = fresh.messages.map((m) => (local.has(m.clientId) ? replaceEqualDeep(local.get(m.clientId), keepLocal(m, local.get(m.clientId))) : m));
     const arrived = new Set(messages.map((m) => m.clientId));
     const waiting = before.filter((m) => m.pending && !arrived.has(m.clientId));
     return { pages: [{ ...fresh, messages: [...messages, ...waiting] }], pageParams: [null] };
   });
-}
-
-/**
- * Sync (inbox, item changes) and read again: the chat, its summary and both looks (the partner's
- * look item comes with the same sync: without a live connection, nothing else would read it again
- * while the chat stays open; the 5b flow's own-look step showed their bubbles still the old way).
- */
-export async function catchUpChat(queryClient, { fresh = true } = {}) {
-  if (!coreAvailable()) return;
-  await core()
-    .sync({ fresh })
-    .catch(() => null);
-  await refreshLatest(queryClient).catch(() => {});
-  await Promise.all([queryClient.invalidateQueries({ queryKey: chatSummaryKey }), queryClient.invalidateQueries({ queryKey: lookKey })]);
 }
 
 export function updateMessage(queryClient, id, change) {
@@ -212,22 +282,31 @@ const gone = (m) => ({ ...m, kind: "deleted", body: "", media: null, reactions: 
 // ---------- live: typing, "here now", and polling without it ----------
 
 /**
- * Keeps an open chat live. The app's one connection (lib/live.js) brings "sync" (lib/appLive.js
- * reads everything again), the partner's typing (said by the server) and who is here (Ably
- * presence). While it isn't connected, the chat catches up every few seconds instead.
+ * Keeps an open chat live. The app's one connection (lib/live.js) brings the messages (lib/appLive.js),
+ * the partner's typing (said by the server) and who is here (Ably presence). While it isn't
+ * connected, the chat catches up every few seconds instead.
  * `theirNewest`: the id of the partner's newest message; when it changes their "typing…" ends.
  */
 export function useChatLive({ me, enabled = true, theirNewest = null }) {
-  const queryClient = useQueryClient();
   const [typing, setTyping] = useState(false);
   const [here, setHere] = useState([]);
   const [connected, setConnected] = useState(false);
   const typingTimer = useRef(null);
   const lastTypingSent = useRef(0);
   const typingOn = useRef(false);
+  const theirsAt = useRef(0);
 
-  const catchUp = useCallback(() => catchUpChat(queryClient), [queryClient]);
+  // One request; what it brings comes back as the store's news.
+  const catchUp = useCallback(
+    () =>
+      core()
+        .sync({ fresh: true })
+        .then(wakeLive, () => null),
+    [],
+  );
   const showTyping = useCallback((on = true) => {
+    // Said just before their message went, heard just after it came: they're done.
+    if (on && performance.now() - theirsAt.current < TYPING_LATE_MS) return;
     clearTimeout(typingTimer.current);
     setTyping(on);
     if (on) typingTimer.current = setTimeout(() => setTyping(false), TYPING_SHOWN_MS);
@@ -249,7 +328,9 @@ export function useChatLive({ me, enabled = true, theirNewest = null }) {
 
   // Their message arriving ends their "typing…".
   useEffect(() => {
-    if (theirNewest) showTyping(false);
+    if (!theirNewest) return;
+    theirsAt.current = performance.now();
+    showTyping(false);
   }, [theirNewest, showTyping]);
 
   // No live connection (local development, or it dropped): catch up while the chat is visible.
@@ -257,24 +338,22 @@ export function useChatLive({ me, enabled = true, theirNewest = null }) {
     if (!enabled || connected) return undefined;
     const tick = () => document.visibilityState === "visible" && catchUp();
     const poll = setInterval(tick, POLL_MS);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(poll);
-      document.removeEventListener("visibilitychange", tick);
-    };
+    return () => clearInterval(poll);
   }, [enabled, connected, catchUp]);
 
   /**
    * Call with the field's text on every change: "typing" goes out at most every 2.5 s while there
    * are words, and "stopped" goes out once when the field empties (or on send/blur, with "").
    */
-  const notifyTyping = useCallback((text = "x") => {
+  const notifyTyping = useCallback((text = "x", { sent = false } = {}) => {
     const now = Date.now();
     const on = Boolean(text.trim());
     if (on && now - lastTypingSent.current < TYPING_EVERY_MS) return;
     if (!on && !typingOn.current) return;
     lastTypingSent.current = on ? now : 0;
     typingOn.current = on;
+    // The message itself ends it on the other phone: sending costs no second request.
+    if (sent) return;
     // Through the server: phones only listen on the space's channel (their token can't publish).
     api("/space/typing", { method: "POST", body: on ? {} : { stop: true } }).catch(() => {});
   }, []);
@@ -426,10 +505,8 @@ export function useSendMessage(me) {
         createdAt: new Date().toISOString(),
       });
     },
-    onSuccess: () => {
-      refreshLatest(queryClient).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: chatSummaryKey });
-    },
+    // In this phone's store: the store's news puts the real one in this one's place (lib/appLive.js),
+    // and the core sends it.
     onError: (error, message) => updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, failed: true, failure: error?.code === "too_big" || error?.status === 413 ? "too_big" : "failed" })),
   });
 }
@@ -465,6 +542,9 @@ export async function openOnceMessage(queryClient, message, show) {
   }
   return { ...message, media: null, openedAt: new Date().toISOString() };
 }
+
+/** "Try again" for a message that's in this phone's store and didn't get through (`way` "failed"). */
+export const sendMessageAgain = (message) => core().sendAgain(message.id);
 
 /** Whether a failed message still has its files on this phone (so "try again" can work). */
 export const canRetry = (message) => !(mediaItems(message).some((item) => item.localUrl) || message.media?.localUrl) || outbox.has(message.clientId);
@@ -577,9 +657,9 @@ export function useReact() {
 }
 
 /**
- * Marks everything read while the chat is open and visible (at most every few seconds): this
- * person's one read receipt moves forward to the partner's newest message. The partner sees it,
- * and the badge (local unread counts) follows.
+ * Marks everything read while the chat is open and visible: this person's one read receipt moves
+ * forward to the partner's newest message, at once, and again at most every second while more come.
+ * The partner sees it, and the badge (local unread counts) follows.
  */
 export function useMarkRead({ data, me, enabled }) {
   const queryClient = useQueryClient();
@@ -587,17 +667,26 @@ export function useMarkRead({ data, me, enabled }) {
   const newestFromThem = flatten(data).filter((m) => m.sender !== me && !m.pending).at(-1)?.id;
   const through = data?.pages?.[0]?.readThrough ?? null;
   useEffect(() => {
-    if (!enabled || !newestFromThem || through === newestFromThem) return;
-    if (document.visibilityState !== "visible" || Date.now() - last.current < 3000) return;
-    last.current = Date.now();
-    core()
-      .markRead(newestFromThem)
-      .then(() => {
-        queryClient.setQueryData(chatKey, (current) => current?.pages?.length && { ...current, pages: [{ ...current.pages[0], readThrough: newestFromThem }, ...current.pages.slice(1)] });
-        queryClient.setQueryData(chatSummaryKey, (summary) => summary && { ...summary, unread: 0 });
-        window.dispatchEvent(new Event("ilov3u:badge"));
-      })
-      .catch(() => {});
+    if (!enabled || !newestFromThem || through === newestFromThem) return undefined;
+    const mark = () => {
+      if (document.visibilityState !== "visible") return;
+      last.current = Date.now();
+      core()
+        .markRead(newestFromThem)
+        .then(() => {
+          queryClient.setQueryData(chatKey, (current) => current?.pages?.length && { ...current, pages: [{ ...current.pages[0], readThrough: newestFromThem }, ...current.pages.slice(1)] });
+          queryClient.setQueryData(chatSummaryKey, (summary) => summary && { ...summary, unread: 0 });
+          window.dispatchEvent(new Event("ilov3u:badge"));
+        })
+        .catch(() => {});
+    };
+    const wait = setTimeout(mark, Math.max(0, READ_EVERY_MS - (Date.now() - last.current)));
+    // Hidden as it was due: seen when they're back.
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      clearTimeout(wait);
+      document.removeEventListener("visibilitychange", mark);
+    };
   }, [enabled, newestFromThem, through, queryClient]);
 }
 
@@ -606,23 +695,17 @@ export function useMarkRead({ data, me, enabled }) {
 // ---------- the summary: the tab bar's count, home's glance ----------
 
 /** { me, partner, unread, last }: unread from the core's local counts (the badge's too), last the newest message. */
-export function useChatSummary({ enabled = true, every } = {}) {
+export function useChatSummary({ enabled = true } = {}) {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: chatSummaryKey,
     enabled: enabled && coreAvailable(),
     queryFn: async () => {
-      await core()
-        .sync()
-        .catch(() => null);
       const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 1 })]);
       const people = peopleOf(queryClient);
       return { me: people.me, partner: people.partner, unread, last: chatPage(newest, [], people, { fileUrl })[0] ?? null };
     },
-    staleTime: 30_000,
-    refetchInterval: every ?? 60_000,
-    // Its latest message is opened words: not for the app's general cache.
-    meta: { persist: false },
+    ...fromStore([...CHAT_KINDS, "read"]),
   });
 }
 
@@ -653,8 +736,7 @@ export function useSavedMessages({ enabled = true } = {}) {
     queryKey: savedMessagesKey,
     queryFn: async () => new Set(memoriesByParent(await core().items({ kinds: ["memory"] })).keys()),
     enabled: enabled && coreAvailable(),
-    staleTime: 30_000,
-    meta: { persist: false },
+    ...fromStore(["memory"]),
   });
 }
 
@@ -666,8 +748,7 @@ export function useNamedSignals({ enabled = true } = {}) {
     queryKey: signalsKey,
     queryFn: async () => namedSignals(await core().items({ kinds: ["signal_kind"] })),
     enabled: enabled && coreAvailable(),
-    staleTime: 60_000,
-    meta: { persist: false },
+    ...fromStore(["signal_kind"]),
   });
 }
 

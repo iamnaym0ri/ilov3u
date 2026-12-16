@@ -37,7 +37,8 @@ export function bearerToken(c) {
 // item), drawing from the jar, and the widgets' push token. Since 5c the Shortcut's plain check-in
 // routes (GET /widget, /widget/menu, PUT /widget/status) are gone. Its PUT /items only creates
 // (lib/delivery.js putItem refuses an id that exists), and a download link only for an item it may
-// read (lib/mediaObjects.js downloadLink). Paths are under /api. A widget's signal through the core
+// read (lib/mediaObjects.js downloadLink). POST /mls/send, the one-request way (lib/send.js), only
+// creates for it too. Paths are under /api. A widget's signal through the core
 // (ENCRYPTION.md §6) stores its sealed item and sends its key message; commits, devices, backups,
 // locations and the vault stay with the app's session.
 const EXTENSION_ROUTES = [
@@ -46,7 +47,7 @@ const EXTENSION_ROUTES = [
   ["GET", /^\/api\/media\/[A-Za-z0-9_-]{22}$/],
   ["GET", /^\/api\/mls\/(inbox|space)$/],
   ["POST", /^\/api\/mls\/inbox\/ack$/],
-  ["POST", /^\/api\/mls\/messages$/],
+  ["POST", /^\/api\/mls\/(messages|send)$/],
   ["PUT", /^\/api\/items\/[0-9a-f-]{36}$/],
   ["GET", /^\/api\/items\/(changes|[0-9a-f-]{36})$/],
   ["POST", /^\/api\/items\/[0-9a-f-]{36}\/viewed$/],
@@ -54,9 +55,9 @@ const EXTENSION_ROUTES = [
 ];
 export const extensionMayCall = (method, path) => EXTENSION_ROUTES.some(([m, re]) => m === method && re.test(path));
 
-// What still works in a closed space's 7 days, besides reading (the delivery inbox's ack only
-// deletes what this device has already read).
-const READ_ONLY_WRITES = [["POST", /^\/api\/mls\/inbox\/ack$/]];
+// What still works in a closed space's 7 days, besides reading (the delivery inbox's ack, also as
+// part of a catch-up, only deletes what this device has already read).
+const READ_ONLY_WRITES = [["POST", /^\/api\/mls\/(inbox\/ack|sync)$/]];
 const writeAllowedWhenClosed = (method, path) => READ_ONLY_WRITES.some(([m, re]) => m === method && re.test(path));
 
 /** The request's credential: { userId, deviceId, extension? }, or null. Checked once per request. */
@@ -66,7 +67,14 @@ export async function readAuth(c) {
   // The Authorization header only: an extension key in a URL's query would land in access logs (QC F7).
   const value = bearerToken(c);
   const db = await getDb();
-  const auth = !value ? null : value.startsWith("ilu_") ? await verifyExtensionKey(db, value) : await verifyAccess(db, value);
+  if (value && !value.startsWith("ilu_")) {
+    // The app's session: who, whether an adult, and their space, in one trip.
+    const found = await verifyAccess(db, value);
+    c.set("auth", found?.auth ?? null);
+    if (found) c.set("known", { adult: found.adult, space: found.space });
+    return found?.auth ?? null;
+  }
+  const auth = value ? await verifyExtensionKey(db, value) : null;
   c.set("auth", auth);
   return auth;
 }
@@ -76,7 +84,7 @@ export async function readSession(c) {
   const known = c.get("appSession");
   if (known !== undefined) return known;
   const auth = await readAuth(c);
-  const space = auth ? await currentSpaceOf(await getDb(), auth.userId) : null;
+  const space = auth ? (c.get("known")?.space ?? (await currentSpaceOf(await getDb(), auth.userId))) : null;
   const session = auth && space ? { ...space, deviceId: auth.deviceId, extension: Boolean(auth.extension) } : null;
   c.set("appSession", session);
   return session;
@@ -98,7 +106,9 @@ const signedOut = (c) => c.json({ error: "signed_out", message: "Sign in again t
 const noSpace = (c) => c.json({ error: "no_space", message: "This opens once you and your partner are paired." }, 403);
 const ageFirst = (c) => c.json({ error: "age_required", message: "Confirm your age first." }, 403);
 
-async function isAdult(userId) {
+async function isAdult(c, userId) {
+  const known = c.get("known");
+  if (known) return known.adult;
   const [row] = await (await getDb()).select({ at: schema.users.ageConfirmedAt }).from(schema.users).where(eq(schema.users.id, userId));
   return Boolean(row?.at);
 }
@@ -109,7 +119,7 @@ export function requireAccount({ adult = true } = {}) {
     const auth = await readAuth(c);
     if (!auth || auth.extension) return signedOut(c);
     if (overLimit(auth)) return tooMany(c);
-    if (adult && !(await isAdult(auth.userId))) return ageFirst(c);
+    if (adult && !(await isAdult(c, auth.userId))) return ageFirst(c);
     c.set("account", { userId: auth.userId, deviceId: auth.deviceId });
     c.header("Cache-Control", "private, no-store");
     await next();
@@ -123,7 +133,7 @@ export function requireMember() {
     if (!auth) return signedOut(c);
     if (auth.extension && !extensionMayCall(c.req.method, c.req.path)) return signedOut(c);
     if (overLimit(auth)) return tooMany(c);
-    if (!auth.extension && !(await isAdult(auth.userId))) return ageFirst(c);
+    if (!auth.extension && !(await isAdult(c, auth.userId))) return ageFirst(c);
     const session = await readSession(c);
     if (!session) return noSpace(c);
     const writing = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);

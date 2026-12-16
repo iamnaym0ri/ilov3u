@@ -4,11 +4,13 @@
 // and shapes them as the screens always drew them (mailItems.js). Writing, changing, deleting,
 // reacting and opening go through the core too; the server only learns the item's id, author,
 // size and `visibleAt`, and for a jar note that it's a jar note.
-import { useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { dropMailItem, editMailItem, jarKey, newMailItem, useCoreItems, useMailOverlay, useRefreshItems } from "../../lib/coreItems.js";
+import { caughtUpWithin, comeBack, useComingBack } from "../../lib/comeBack.js";
+import { fromStore } from "../../lib/fromStore.js";
 import { keyOf } from "../../lib/optimistic.js";
 import { useOpenNote, useReactToNote } from "../../lib/notes.js";
 import { useSession } from "../../lib/session.js";
@@ -49,14 +51,24 @@ export function useMail() {
   // How each of them signs: their sealed profile items (phase 4c).
   const names = useNames();
   const mascot = useMascotLetter();
+  // Something a link names that this phone hasn't got yet: one catch-up, then the store again.
+  const queryClient = useQueryClient();
+  const comingBack = useComingBack();
+  const [asking, setAsking] = useState(false);
+  const again = useCallback(async () => {
+    setAsking(true);
+    if (!caughtUpWithin(5_000)) await comeBack(queryClient);
+    await Promise.all([items.refetch(), names.refetch()]).catch(() => {});
+    setAsking(false);
+  }, [queryClient, items.refetch, names.refetch]);
   const view = useMemo(() => mailOf(items.data ?? []), [items.data]);
   const limits = useMemo(() => countLimits(items.data ?? []), [items.data]);
   return {
     available: items.available,
     pending: !session.data || (items.available && items.isPending),
-    fetching: items.isFetching,
+    fetching: comingBack || asking,
     error: items.isError,
-    refetch: () => Promise.all([items.refetch(), names.refetch()]),
+    refetch: again,
     signature: nameOf(names.signature),
     mySignature: nameOf(names.mySignature, "you"),
     letters: view.letters,
@@ -86,20 +98,19 @@ export const useReactToLetter = useReactToNote;
  * from the core's items (the draw happens here, never on the server).
  */
 export function useJarSummary({ enabled = true, feeling = null, energy = 2 } = {}) {
-  const items = useCoreItems({ enabled });
   const signature = nameOf(useNames().signature);
   return useQuery({
-    queryKey: [...jarKey, items.dataUpdatedAt, feeling, energy, signature],
-    enabled: enabled && items.available && items.isSuccess,
-    meta: { persist: false },
+    queryKey: [...jarKey, feeling, energy, signature],
+    enabled: enabled && coreAvailable(),
+    // A jar note joins at its morning, and "fresh today" ends with the day.
+    ...fromStore(["jar", "opened"], { byTime: true }),
     queryFn: async () => {
       const core = defaultCore();
       const [summary, peek] = await Promise.all([core.jarSummary(localDay()), core.jarPeek({ feeling, energy })]);
-      const item = peek && (items.data ?? []).find((i) => i.id === peek.noteId);
+      const item = peek && (await core.open(peek.noteId).catch(() => null));
       return { ...summary, next: item ? { note: jarNoteOf(item, signature), fresh: peek.fresh, revisited: peek.revisited } : null };
     },
     placeholderData: (previous) => previous,
-    staleTime: Infinity,
   });
 }
 

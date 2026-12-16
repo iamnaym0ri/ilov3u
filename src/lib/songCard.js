@@ -64,6 +64,6 @@ export function useSongPreview(link) {
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
-    meta: { persist: false },
+    meta: { persist: false, kinds: [] },
   });
 }

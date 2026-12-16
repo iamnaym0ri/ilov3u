@@ -18,7 +18,7 @@
 // Every function takes `db`, a db.forSpace handle (server/db/space.js), and `me`, the signed-in
 // person (auth/session.js), plus `deviceId` where a device acts.
 
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, max, ne, or, sql } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { env } from "../env.js";
 import { attachObjects, releaseItemObjects, removeObjects } from "./mediaObjects.js";
@@ -238,7 +238,7 @@ export async function claimKeyPackage(db, targetDeviceId) {
 
 // The advisory lock class for a space's seq order (pg_advisory_xact_lock's first key; the second is
 // the space id's hash). Two spaces whose ids share a hash only wait for each other now and then.
-const SEQ_LOCK = 0x11fe;
+export const SEQ_LOCK = 0x11fe;
 
 /**
  * Takes the space's seq lock for the rest of the transaction `tx` (released when it commits or rolls
@@ -259,6 +259,18 @@ export function seqTransaction(db, run) {
     await lockSeq(tx);
     return run(tx);
   });
+}
+
+/**
+ * An application message for every other live device, as the live event names it: each device's new
+ * number and the one before it still in its inbox ({ deviceId: [seq, after] }; lib/send.js).
+ */
+export async function deliverIn(tx, deviceId, body) {
+  const ids = (await spaceDevices(tx)).map((d) => d.id).filter((id) => id !== deviceId);
+  if (!ids.length) return {};
+  const before = await tx.select({ deviceId: mlsInbox.deviceId, last: max(mlsInbox.seq) }).from(mlsInbox).where(inArray(mlsInbox.deviceId, ids)).groupBy(mlsInbox.deviceId);
+  const rows = await tx.insert(mlsInbox).values(ids.map((id) => ({ deviceId: id, kind: "message", body }))).returning({ deviceId: mlsInbox.deviceId, seq: mlsInbox.seq });
+  return Object.fromEntries(rows.map((r) => [r.deviceId, [Number(r.seq), Number(before.find((b) => b.deviceId === r.deviceId)?.last ?? 0)]]));
 }
 
 /**
@@ -407,7 +419,7 @@ async function itemRow(db, id) {
 }
 
 /** How an item looks to one person's device: whole, held back (a stub), or a tombstone. */
-function itemView(row, me, now = new Date()) {
+export function itemView(row, me, now = new Date()) {
   if (row.deletedAt) return { id: row.id, version: row.version, deleted: true, deletedAt: row.deletedAt, seq: Number(row.seq) };
   const base = {
     id: row.id,
@@ -431,37 +443,57 @@ function itemView(row, me, now = new Date()) {
  * go with it; files an earlier version named and this one doesn't are removed.
  */
 export async function putItem(db, me, deviceId, id, input) {
+  const { row, dropped } = await seqTransaction(db, async (tx) => {
+    const out = await putItemIn(tx, me, deviceId, id, input);
+    if (out.again) fail(409, "stale_version", { version: out.row.version });
+    return out;
+  });
+  await removeObjects(db, dropped);
+  return { id, version: input.version, seq: Number(row.seq), visibleAt: row.visibleAt?.toISOString() ?? null };
+}
+
+/** Whether `me` may write `version` of an item that reads `existing` now (null: a new one); else a refusal. */
+export function checkWrite(existing, me, version) {
+  if (!existing) return;
+  if (existing.deletedAt) fail(410, "deleted");
+  if (existing.authorUserId !== me.userId) fail(403, "not_author");
+  if (version <= existing.version) fail(409, "stale_version", { version: existing.version });
+  // An extension key (widgets, Siri, the notification cards) only creates (phase 4c, QC F9): new
+  // versions of letters and notes are the app's. (A retried create still gets the 409 above.)
+  if (me.extension) fail(403, "create_only");
+}
+
+/**
+ * Inside a transaction that holds the seq lock: the write itself. { row, after, dropped, created },
+ * where `after` is the space's newest change before it, or { again: true, row } when this very version is
+ * already there. `push` (lib/send.js): its key message goes in the same transaction, so its push is
+ * claimed with it, as push/content.js claimForPush does for the two-request way.
+ */
+export async function putItemIn(tx, me, deviceId, id, input, { push = false } = {}) {
   // The time is the writer's phone's (phase 5a, the owner's call A7): a scheduled note or a surprise
   // comes already moved past the partner's quiet hours (shared/quietHours.js sendAtFor), and a dated
   // letter keeps its midnight and arrives silently (push/content.js hushes it). Nothing moves here.
   const visibleAt = input.visibleAt ? new Date(input.visibleAt) : null;
-  const { result, dropped } = await seqTransaction(db, async (tx) => {
-    const existing = await itemRow(tx, id);
-    if (existing?.deletedAt) fail(410, "deleted");
-    if (existing && existing.authorUserId !== me.userId) fail(403, "not_author");
-    if (existing && input.version <= existing.version) fail(409, "stale_version", { version: existing.version });
-    // An extension key (widgets, Siri, the notification cards) only creates (phase 4c, QC F9): new
-    // versions of letters and notes are the app's. (A retried create still gets the 409 above.)
-    if (existing && me.extension) fail(403, "create_only");
-    const values = {
-      version: input.version,
-      authorDeviceId: deviceId,
-      paddedSize: input.paddedSize,
-      ciphertext: input.ciphertext,
-      commitment: input.commitment,
-      visibleAt,
-      viewOnce: Boolean(input.viewOnce),
-      viewedAt: null,
-      updatedAt: new Date(),
-    };
-    const [row] = existing
-      ? await tx.update(sealedItems).set({ ...values, seq: nextSeq }).where(eq(sealedItems.id, id)).returning({ seq: sealedItems.seq })
-      : await tx.insert(sealedItems).values({ id, authorUserId: me.userId, ...values }).returning({ seq: sealedItems.seq });
-    const dropped = await attachObjects(tx, me, id, input.media ?? []);
-    return { result: { id, version: input.version, seq: Number(row.seq), visibleAt: visibleAt?.toISOString() ?? null }, dropped };
-  });
-  await removeObjects(db, dropped);
-  return result;
+  const existing = await itemRow(tx, id);
+  if (existing && !existing.deletedAt && existing.authorUserId === me.userId && existing.version === input.version && existing.commitment === input.commitment) return { again: true, row: existing, dropped: [] };
+  checkWrite(existing, me, input.version);
+  const [last] = await tx.select({ seq: max(sealedItems.seq) }).from(sealedItems);
+  const values = {
+    version: input.version,
+    authorDeviceId: deviceId,
+    paddedSize: input.paddedSize,
+    ciphertext: input.ciphertext,
+    commitment: input.commitment,
+    visibleAt,
+    viewOnce: Boolean(input.viewOnce),
+    viewedAt: null,
+    updatedAt: new Date(),
+  };
+  const [row] = existing
+    ? await tx.update(sealedItems).set({ ...values, seq: nextSeq }).where(eq(sealedItems.id, id)).returning()
+    : await tx.insert(sealedItems).values({ id, authorUserId: me.userId, ...values, ...(push ? { pushState: visibleAt && visibleAt > new Date() ? "waiting" : "sent" } : {}) }).returning();
+  const dropped = await attachObjects(tx, me, id, input.media ?? []);
+  return { row, after: Number(last?.seq ?? 0), dropped, created: !existing };
 }
 
 /** One item as this person's device may see it. */

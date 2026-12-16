@@ -2,13 +2,14 @@
 // (the notes & letters section, the tab bar's count, home's glance, the website's notes and
 // letters pages); another screen asks for its own kinds (`kinds`, its own key under
 // ["core", "items"]). The core reads only those kinds through its per-kind index (phase 4c), so a
-// screen never opens every item. Each read syncs first (the inbox, item changes). Never persisted:
-// these are the opened words (`meta.persist: false`; lib/persist.js leaves them out).
+// screen never opens every item. Reads are this phone's own store and nothing else (lib/fromStore.js).
+// Never persisted: these are the opened words (lib/persist.js leaves them out).
 //
 // Without the core (the website, until the WebAssembly core) the query stays off and `available`
 // is false: the screens say these open in the app.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
+import { fromStore } from "./fromStore.js";
 import { createOptimistic } from "./optimistic.js";
 
 export const itemsKey = ["core", "items"];
@@ -48,25 +49,9 @@ export function useCoreItems({ enabled = true, kinds = MAIL_KINDS } = {}) {
   const query = useQuery({
     queryKey: kinds === MAIL_KINDS ? itemsKey : [...itemsKey, ...kinds],
     enabled: enabled && available,
-    meta: { persist: false },
-    queryFn: async () => {
-      const core = defaultCore();
-      if (kinds !== MAIL_KINDS) {
-        await core.sync().catch(() => null);
-        return core.items({ kinds: [...kinds] });
-      }
-      // request 445 A5: the notes and letters this phone has, at once; the sync goes behind.
-      const local = await mailOverlay.read();
-      core
-        .sync()
-        .then(() => mailOverlay.read())
-        .then((fresh) => mailClient?.setQueryData(itemsKey, fresh))
-        .catch(() => {});
-      return local;
-    },
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
+    // A letter or a note opens at its time, without anything arriving.
+    ...fromStore(kinds, { byTime: kinds === MAIL_KINDS }),
+    queryFn: () => (kinds === MAIL_KINDS ? mailOverlay.read() : defaultCore().items({ kinds: [...kinds] })),
   });
   return { ...query, available };
 }

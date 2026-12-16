@@ -6,6 +6,7 @@
 //   writes a scheduled note or a surprise moves it past the partner's quiet hours itself
 //   (`sendAtFor`); a dated letter keeps its midnight and arrives silently; a jar note's morning is
 //   worked out by the server's jar (server/lib/jars.js), which may move it.
+import { dateFormat } from "./dateFormat.js";
 import { DEFAULT_TZ } from "./timeZone.js";
 
 const minutes = (hhmm) => {
@@ -16,7 +17,7 @@ const minutes = (hhmm) => {
 /** The local wall clock (minutes since midnight, and the second) of `date` in `tz`. */
 function localClock(date, tz) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: tz || DEFAULT_TZ, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    dateFormat("en-GB", { timeZone: tz || DEFAULT_TZ, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" })
       .formatToParts(date)
       .map((p) => [p.type, p.value]),
   );

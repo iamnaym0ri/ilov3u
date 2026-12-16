@@ -1,22 +1,33 @@
 import { randomUUID } from "node:crypto";
 import { createHttpClient } from "@ably/pubsub-server";
 
-// Live delivery through Ably (free tier). Only tiny events pass through Ably, never words or item
-// ids; the chat itself is sealed items (lib/delivery.js). Without ABLY_API_KEY the phones fall back
-// to polling.
+// Live delivery through Ably (free tier). Ably never gets words: what passes through it is numbers
+// and the same sealed bytes the server relays, which neither can open (SEALED_LIVE). The
+// chat itself is sealed items (lib/delivery.js). Without ABLY_API_KEY the phones fall back to polling.
 // Ably's own packages since 2026-11 (its MAU pricing refuses the old `ably` one with error 40168):
 // @ably/pubsub-server here, signing with the API key, and @ably/pubsub-device on the phones.
 //
 // One live connection per phone, on one channel per space, "space:<space id>" (phase 5a): it wakes
 // chat, cards, widgets and the shrine. What's said there, always by the server, which knows who is
 // saying it:
-//   sync     something changed for the core (routes/delivery.js): the phones sync, nothing else in it
+//   sync     something changed for the core (routes/delivery.js). A send or a delete says its numbers
+//            (lib/send.js liveOf), and with SEALED_LIVE its sealed message too, so the other phone
+//            needs no request; anything else is empty and the phones catch up once. Builds up to 16
+//            read nothing in it and sync, as before.
 //   typing   { from: user id, stop? } (routes/space.js POST /space/typing)
 //   space    { status, ... } pairing, closing, reopening (lib/invites.js, lib/spaceLife.js)
 //   duo, here, live   play together (lib/duo.js, routes/space.js POST /space/live)
 // and presence: each phone enters with its device id as the client id ("here now"; the token maps
 // devices to people). A phone's token may only listen and be present there, for 15 minutes (a
 // revoked device's token lapses that soon; QC F7): it can't publish.
+
+/**
+ * Whether the live event carries the sealed message itself (the owner's yes, request 474; the privacy
+ * policy says so, section 9). Nothing here asks Ably to keep it past its own two minutes. Off
+ * (ILOV3U_SEALED_LIVE=0, no release needed), the event carries numbers only and the phone makes one
+ * small request.
+ */
+export const SEALED_LIVE = process.env.ILOV3U_SEALED_LIVE !== "0";
 
 export const spaceChannel = (spaceId) => `space:${spaceId}`;
 export const TOKEN_TTL_MS = 15 * 60 * 1000;

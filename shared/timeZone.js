@@ -6,9 +6,18 @@ export const DEFAULT_TZ = "UTC";
 
 /** This phone's own time zone (the system's), or the fallback when it can't say. */
 export function phoneZone() {
+  // Asking Intl is slow, and a list asks for every row: the answer holds for a second (or until the
+  // clock's offset changes: the phone travelled).
+  const at = Date.now();
+  const offset = new Date(at).getTimezoneOffset();
+  if (read && offset === read.offset && at >= read.at && at - read.at < 1000) return read.zone;
+  let zone = DEFAULT_TZ;
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ;
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ;
   } catch {
-    return DEFAULT_TZ;
+    // No Intl: the fallback.
   }
+  read = { zone, at, offset };
+  return zone;
 }
+let read = null;

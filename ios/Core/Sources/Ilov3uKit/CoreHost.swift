@@ -208,12 +208,22 @@ public enum CoreHostError: Error, Equatable {
 public final class CoreHost {
     public let core: Core
     public let storeDirectory: URL
-    /// The session token (the app's sign-in); requests go without one until it's set.
-    public var token: String?
+    /// The session token (the app's sign-in); requests go without one until it's set. Read and
+    /// written from the store's and the network's queues (CoreTraffic), as `deviceId` is.
+    public var token: String? {
+        get { lock.withLock { heldToken } }
+        set { lock.withLock { heldToken = newValue } }
+    }
     let config: CoreHostConfig
     private let session: URLSession
+    private let lock = NSLock()
+    private var heldToken: String?
     /// The device the core's requests go as (kept past a sign-out for its last requests).
-    private var deviceId: String?
+    private var heldDevice: String?
+    private var deviceId: String? {
+        get { lock.withLock { heldDevice } }
+        set { lock.withLock { heldDevice = newValue } }
+    }
 
     public init(config: CoreHostConfig, session: URLSession = .shared) throws {
         self.config = config
@@ -389,10 +399,13 @@ public final class CoreHost {
     /// ask for a sync before it has handed over its token and API root (CorePlugin.configure). Then
     /// every request would be refused, or go to the built-in root and wait out its timeout, holding
     /// the core's queue. They stay in the core's outbox for the first drive with a token.
-    public func drive(limit: Int = 200) throws {
-        guard token != nil else { return }
+    ///
+    /// `chores` false: acks and key backups stay for the next catch-up (CoreTraffic). `app` hears the
+    /// page's part of a catch-up's answer when it was asked for.
+    public func drive(limit: Int = 200, chores: Bool = true, app: (([String: Any]) -> Void)? = nil) throws {
         for _ in 0..<limit {
-            let requests = try core.nextRequests()
+            guard token != nil else { return }
+            let requests = chores ? try core.nextRequests() : try core.nextRequestsNow()
             if requests.isEmpty {
                 if let keys = core.accountKeys(), let accountId = try core.status().accountId, try accountKeys(for: accountId) == nil {
                     try saveAccountKeys(keys, for: accountId)
@@ -404,8 +417,11 @@ public final class CoreHost {
             if let current = try core.status().deviceId { deviceId = current }
             let device = deviceId
             for r in requests {
-                let (status, body) = perform(r, device: device)
+                let asked = app != nil && r.path == "/mls/sync"
+                let sent = asked ? CoreRequest(id: r.id, method: r.method, path: r.path + "?app=1", body: r.body) : r
+                let (status, body) = perform(sent, device: device)
                 try core.handleResponse(id: r.id, status: status, body: body)
+                if asked, status == 200, let answer = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let part = answer["app"] as? [String: Any] { app?(part) }
             }
         }
         throw CoreHostError.stalled
@@ -481,13 +497,13 @@ public final class CoreHost {
     }
 
     /// A send from an extension (a widget's signal button), in its own process with the device's
-    /// extension key as `token`: the core seals the item, and only that item's requests go out
-    /// (its store, then its key message, which asks for the partner's push). Whatever else waits
+    /// extension key as `token`: the core seals the item, and only that item's request goes out
+    /// (it stores the item, sends its key and asks for the partner's push). Whatever else waits
     /// in the outbox stays for the app. Returns the item's id once both went through.
     @discardableResult
     public func sendFromExtension(kind: String, json: String, timeout: TimeInterval = 15) throws -> String {
         let id = try core.send(kind: kind, json: json, media: nil, visibleAt: nil, viewOnce: false)
-        guard try sendQueued(itemId: id, timeout: timeout).contains("/mls/messages") else { throw CoreHostError.stalled }
+        guard try sendQueued(itemId: id, timeout: timeout).contains("/mls/send") else { throw CoreHostError.stalled }
         return id
     }
 
@@ -564,10 +580,14 @@ public final class CoreHost {
         }
     }
 
-    /// A sync: the inbox, item changes and anything waiting, run to the end.
-    public func sync() throws {
+    /// A catch-up: the inbox, item changes and anything waiting, run to the end, in one request when
+    /// nothing is new. `app`: with what the page asks when it opens or comes back, which is returned.
+    @discardableResult
+    public func sync(app: Bool = false) throws -> [String: Any]? {
         try core.sync()
-        try drive()
+        var part: [String: Any]?
+        try drive(chores: false, app: app ? { part = $0 } : nil)
+        return part
     }
 
     /// Signs this device out of the space: it leaves the group, the server forgets it, and the

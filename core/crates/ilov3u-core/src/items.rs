@@ -29,8 +29,8 @@ use std::collections::HashSet;
 
 use serde_json::{json, Value};
 
-use crate::model::{AppMessage, Identity, ItemRecord, ItemState, JarPull, JarState, Op, Purpose};
-use crate::{forget, item, load_or, newest_first, now, push_op, queue, random, records_of, save, tombstone, CoreError, Result};
+use crate::model::{Identity, ItemRecord, ItemState, JarPull, JarState, Purpose};
+use crate::{forget, item, load_or, newest_first, now, queue, random, records_of, save, tombstone, CoreError, Result};
 
 pub const REACTION: &str = "reaction";
 pub const OPENED: &str = "opened";
@@ -200,8 +200,7 @@ fn alive(record: &ItemRecord) -> bool {
 /// Deletes a child this person wrote, on the server and on every device.
 fn delete_own(p: &ilov3u_store::Provider, record: &mut ItemRecord) -> Result<()> {
     tombstone(p, record, ItemState::Deleted)?;
-    queue(p, "DELETE", format!("/items/{}", record.id), None, Purpose::Plain)?;
-    push_op(p, Op::Notice { message: AppMessage::Delete { id: record.id.clone() } }, false)
+    crate::fast::queue_remove(p, &record.id)
 }
 
 /// The parent `parent_id` is gone: its children go too, here; the ones this person wrote go

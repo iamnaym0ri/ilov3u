@@ -281,6 +281,33 @@ content back, never a key. Today's chat passes its key from JavaScript to the Ke
 - **Old epochs:** a device keeps its last 5 epochs' secrets to read late messages, then deletes them
   (forward secrecy).
 
+### The fast way (one request for a message, one for a catch-up)
+
+Since build 17 a message is one request, and so is everything a phone asks when it opens. What's
+sealed, and how, is unchanged: these only carry the same bytes in fewer trips.
+
+- **`POST /mls/send`** stores the sealed item, puts its MLS message in the other devices' inboxes
+  and takes the writer's own wrapped key record, all or nothing (`server/lib/send.js`). Asked again
+  with the same version and commitment, it changes nothing, so a lost answer never sends twice.
+- **`POST /mls/sync`** takes what the phone has read and its key records, and answers with the
+  inbox, the item changes, the key package count and the account keys. `?app=1` (opening, coming
+  back) adds what the page asks then: the session, the account, the space, the games' summary and a
+  token to listen on the live channel (`server/lib/comingBack.js`).
+- **The live event says what it was about.** `sync { v, from, to: { device: [seq, before] }, change:
+  [seq, before] }`: each device's own inbox number and the change number, each with the one before
+  it. A phone that has the one before knows nothing is missing. A phone that doesn't, or that hears
+  nothing more for 0.25 s, asks once (`handle_live` in `fast.rs`).
+- **The sealed message is inside the event** (`message`, and `item` when it's small): the same locked
+  bytes the server has, which Ably can't open either (the owner's yes, 16 Dec; the privacy policy,
+  section 9, says so). Ably keeps what's said for two minutes, its own default, and nothing asks for
+  longer. One switch turns it off without a release (`ILOV3U_SEALED_LIVE=0` on the server): the event
+  then carries only numbers, and the phone fetches the message itself.
+- **A phone takes each thing once.** Inbox numbers it has read and versions it has are passed over,
+  whichever way they come: the event, a push, a catch-up, or the last two minutes the channel
+  repeats to a phone that joins it.
+- **Without the live channel** an open screen of the two of them asks every 4 s, as before.
+- **Older builds** use the older routes, which stay.
+
 ### What the server (the delivery service) stores
 
 - **Per space:** the group id, the epoch number, the latest GroupInfo (public keys and certificates
@@ -810,8 +837,9 @@ the new phone goes through the vault instead.
     server says `typing { from: user id }` on the space's channel; nothing is stored, and Ably sees
     it. Presence is Ably's (the phones' device ids, mapped to people by the token's `people`).
   - **"sync":** after a commit, a message, a delete, a view-once opened or expired, the server says
-    `sync {}` on the space's channel, the phones' one live connection (`space:<id>`; their token may
-    only listen and be present). It carries nothing.
+    `sync` on the space's channel, the phones' one live connection (`space:<id>`; their token may
+    only listen and be present). It carries the devices' ids and inbox numbers, the change number and
+    the sealed message (section 2, "The fast way"), never a word.
   - **each person's chat look** is their own sealed `look` item since phase 5b (section 3); the
     plain `/me/looks` and its table are gone, and the server no longer says `look` on the channel.
   - **GIF searches go from the phone straight to KLIPY** (phase 6c, "direct mode"). The server
@@ -937,7 +965,7 @@ the new phone goes through the vault instead.
   items and tags; the quizzes and "us, in pieces" captions are still plain, above).
 
 **The same view** belongs to Railway (the server), Supabase (database and storage), Vercel (the web),
-Ably (live events: ids and timing only) and Apple (push timing and size).
+Ably (live events: ids, counters, timing and the sealed messages on their way) and Apple (push timing and size).
 
 ## 8. Break-up, account deletion and reports
 

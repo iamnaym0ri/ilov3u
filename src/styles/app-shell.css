@@ -48,7 +48,7 @@ html.app-shell .world-content {
   padding: 0 0 calc(var(--app-bottom) + 32px);
 }
 /* Pages that haven't moved to the section markup yet keep a gutter, so nothing touches the edges. */
-html.app-shell .world-content:not(:has(> .app-section, > .app-screen, > .app-bleed)) {
+html.app-shell .world-content:not(:has(> :is(.app-section, .app-screen, .app-bleed):not([style*="display: none"]))) {
   padding-inline: max(var(--app-gutter), env(safe-area-inset-left)) max(var(--app-gutter), env(safe-area-inset-right));
   padding-top: 12px;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { comeBack } from "../lib/comeBack.js";
 import { haptic } from "../lib/native.js";
 
 const THRESHOLD = 72;
@@ -48,7 +49,7 @@ export default function PullToRefresh({ enabled = true }) {
       setPull(0);
       if (!go) return;
       setBusy(true);
-      await queryClient.invalidateQueries({ queryKey: ["me"] }).catch(() => {});
+      await Promise.all([comeBack(queryClient), queryClient.invalidateQueries({ queryKey: ["me"] }).catch(() => {})]);
       setBusy(false);
     };
     window.addEventListener("touchstart", down, { passive: true });

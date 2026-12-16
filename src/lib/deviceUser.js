@@ -30,7 +30,7 @@ export function onDeviceUser(listener) {
 
 const prefixFor = (user) => `ilov3u@${user ?? "-"}/`;
 
-function scoped(storageOf) {
+function scoped(storageOf, whose = () => current) {
   const storage = () => {
     try {
       return storageOf() ?? null;
@@ -39,14 +39,14 @@ function scoped(storageOf) {
     }
   };
   return {
-    getItem: (key) => storage()?.getItem(prefixFor(current) + key) ?? null,
-    setItem: (key, value) => storage()?.setItem(prefixFor(current) + key, value),
-    removeItem: (key) => storage()?.removeItem(prefixFor(current) + key),
+    getItem: (key) => storage()?.getItem(prefixFor(whose()) + key) ?? null,
+    setItem: (key, value) => storage()?.setItem(prefixFor(whose()) + key, value),
+    removeItem: (key) => storage()?.removeItem(prefixFor(whose()) + key),
     /** This person's keys, without the prefix. */
     keys: () => {
       const store = storage();
       if (!store) return [];
-      const prefix = prefixFor(current);
+      const prefix = prefixFor(whose());
       return Object.keys(store).filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length));
     },
   };
@@ -54,6 +54,8 @@ function scoped(storageOf) {
 
 /** localStorage for the signed-in person (the same calls as localStorage; may throw like it). */
 export const localStore = scoped(() => globalThis.localStorage);
+/** The same for `user`, also before the session has said who that is (lib/firstFrame.js). */
+export const storeOf = (user) => scoped(() => globalThis.localStorage, () => user);
 /** sessionStorage for the signed-in person. */
 export const sessionStore = scoped(() => globalThis.sessionStorage);
 

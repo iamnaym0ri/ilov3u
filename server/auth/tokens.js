@@ -12,6 +12,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { schema } from "../db/client.js";
 
 const { devices, extensionKeys, sessions } = schema;
@@ -246,18 +247,42 @@ export async function refreshSession(db, refreshToken, now = new Date(), { fromB
   return { deviceId: row.deviceId, ...(await openSession(db, row.userId, row.deviceId, now)) };
 }
 
-/** Who an access token belongs to ({ userId, deviceId, sessionId }), or null. */
+const myPlace = alias(schema.spaceMembers, "my_place");
+const theirPlace = alias(schema.spaceMembers, "their_place");
+const them = alias(schema.users, "them");
+
+/**
+ * Who an access token belongs to, with what every request of someone in a space asks next, in the
+ * same trip (request 470: it was four): whether they said they're an adult, and their active space
+ * with its partner, as db/members.js membershipOf gives it. `space` is null without an active one
+ * (the caller then looks for a closing one). Returns { auth, adult, space }, or null for a token
+ * that doesn't work; `auth` is { userId, deviceId, sessionId }.
+ */
 export async function verifyAccess(db, accessToken, now = new Date()) {
   if (!isToken(accessToken, "a1")) return null;
+  const { users, spaces } = schema;
   const [row] = await db
-    .select({ id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, accessExpiresAt: sessions.accessExpiresAt, lastSeenAt: devices.lastSeenAt })
+    .select({
+      id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, accessExpiresAt: sessions.accessExpiresAt, lastSeenAt: devices.lastSeenAt,
+      ageConfirmedAt: users.ageConfirmedAt, tz: users.tz,
+      spaceId: myPlace.spaceId, seat: myPlace.seat, spaceStatus: spaces.status,
+      partnerId: theirPlace.userId, partnerSeat: theirPlace.seat, partnerTz: them.tz,
+    })
     .from(sessions)
     .innerJoin(devices, eq(devices.id, sessions.deviceId))
-    .innerJoin(schema.users, eq(schema.users.id, sessions.userId))
-    .where(and(eq(sessions.accessHash, sha256(accessToken)), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt), eq(schema.users.status, "active")));
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .leftJoin(myPlace, and(eq(myPlace.userId, sessions.userId), isNull(myPlace.leftAt)))
+    .leftJoin(spaces, eq(spaces.id, myPlace.spaceId))
+    .leftJoin(theirPlace, and(eq(theirPlace.spaceId, myPlace.spaceId), ne(theirPlace.userId, sessions.userId), isNull(theirPlace.leftAt)))
+    .leftJoin(them, eq(them.id, theirPlace.userId))
+    .where(and(eq(sessions.accessHash, sha256(accessToken)), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt), eq(users.status, "active")))
+    .limit(1);
   if (!row || row.accessExpiresAt <= now) return null;
   if (now - row.lastSeenAt > TOUCH_AFTER_MS) await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceId));
-  return { userId: row.userId, deviceId: row.deviceId, sessionId: row.id };
+  const space = row.spaceId && row.spaceStatus === "active"
+    ? { userId: row.userId, spaceId: row.spaceId, seat: row.seat, tz: row.tz, partnerId: row.partnerId, partnerSeat: row.partnerSeat, partnerTz: row.partnerTz, spaceStatus: "active", readOnly: false }
+    : null;
+  return { auth: { userId: row.userId, deviceId: row.deviceId, sessionId: row.id }, adult: Boolean(row.ageConfirmedAt), space };
 }
 
 /**

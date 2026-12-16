@@ -6,11 +6,16 @@ import { forgetThisPhone, isNativeApp } from "./native.js";
 import { deviceUser, setDeviceUser } from "./deviceUser.js";
 import { devSignIn } from "./auth.js";
 import { forgetCoreStart, signOutHere, storeKeptForSomeoneElse, wipeThisPhone } from "./account.js";
+import { dropAnswers, keepAnswer, keptCurrent, keptFirst, staleAfter } from "./firstFrame.js";
 import { NOBODY, makePeople } from "../../shared/people.js";
 import { zoneOf } from "../../shared/time.js";
 import { DEFAULT_HOURS } from "../../shared/surprise.js";
 
 export const sessionKey = ["session"];
+
+// The app in a space opens with the session as this phone last heard it (lib/firstFrame.js); the
+// catch-up right behind it brings the news, or ends it.
+const readSession = keptFirst("session", () => api("/session").then(sessionOnly));
 
 /**
  * The signed-in session: `me` ({ id, seat }), `partner` ({ id, seat } or null before they join) and
@@ -19,10 +24,11 @@ export const sessionKey = ["session"];
 export function useSession() {
   const query = useQuery({
     queryKey: sessionKey,
-    queryFn: () => api("/session").then(sessionOnly),
-    staleTime: 60_000,
-    // Coming back to the app is when a session is most likely to have ended elsewhere.
-    refetchOnWindowFocus: true,
+    queryFn: readSession,
+    staleTime: staleAfter(60_000),
+    // Coming back to the app is when a session is most likely to have ended elsewhere (in a space,
+    // the one catch-up asks: lib/comeBack.js).
+    refetchOnWindowFocus: () => !keptCurrent(),
   });
   // What this device keeps is kept per person (lib/deviceUser.js); a session restored from the
   // persisted cache names them before anything reads its stores.
@@ -33,7 +39,9 @@ export function useSession() {
 /** The session body to keep in the query cache: never the bearer token (the cache may be persisted). */
 export function sessionOnly({ me = null, partner = null, space = null } = {}) {
   setDeviceUser(me?.id ?? null);
-  return { me, partner, space };
+  const session = { me, partner, space };
+  if (me?.id) keepAnswer(me.id, "session", session);
+  return session;
 }
 
 /** Whether a session body is a signed-in person. */
@@ -109,6 +117,7 @@ async function forgetNow(queryClient) {
   // The copy kept for the screens goes; then the session's tokens, unless it's only paused.
   await clearPersistedCache();
   if (paused) return;
+  dropAnswers(user);
   await setSessionTokens(null, { reason });
   // A suspension with --erase ends the session the same way (act.mjs and the moderation guide say
   // so): the store goes; the account keys stay in this phone's Keychain. #354: only a store that's

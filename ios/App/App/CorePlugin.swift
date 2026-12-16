@@ -9,8 +9,12 @@ import UIKit
 /// over CoreHost (ios/Core/Sources/Ilov3uKit/CoreHost.swift), which keeps the keys in the
 /// Keychain, the store in the App Group and does the core's HTTP.
 ///
-/// - Every call runs on one serial queue, never the main thread; the core's own requests go out
-///   with the session token the page hands over in `configure` (kept in memory only).
+/// - Every call runs on one serial queue, never the main thread, and only touches the store: it
+///   answers at once. The network is CoreTraffic's (request 470): a send is in the store before it
+///   goes out, and "changed" and "sending" tell the page what followed. Pairing, restoring and
+///   leaving, which need the server's answer, wait for it on the network's queue instead.
+/// - The core's own requests go out with the session token the page hands over in `configure` (kept
+///   in memory only).
 /// - Nothing that leaves here is a key: items, statuses, the safety code, and the opaque pairing
 ///   and linking payloads (base64) that the page sends through /invites and /devices/link. The
 ///   recovery code is shown in a native alert and typed into a native sheet: it never passes
@@ -31,6 +35,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
+        "live", "sending", "sendAgain",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -40,9 +45,48 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         CorePlugin.current = self
         // lists/111 fix 3: a saved copy whose share sheet never closed (the app was closed first).
         exportQueue.async { CorePlugin.forgetExports() }
+        _ = traffic
+        // Leaving the screen: what was read and the keys' backups go now, not in 20 seconds.
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in self?.traffic.chores() }
     }
 
+    /// The network side (Ilov3uKit CoreTraffic.swift).
+    private lazy var traffic = CoreTraffic(
+        host: { [weak self] in self?.opening.withLock { self?.host } },
+        tell: { [weak self] host in self?.tell(host) },
+        stayAwake: {
+            var id = UIBackgroundTaskIdentifier.invalid
+            let end = { if id != .invalid { UIApplication.shared.endBackgroundTask(id); id = .invalid } }
+            id = UIApplication.shared.beginBackgroundTask(withName: "core", expirationHandler: end)
+            return { DispatchQueue.main.async(execute: end) }
+        }
+    )
+    private let told = NSLock()
+    private var lastSending = ""
+
+    /// What the store holds differently since the last time ("changed": { all, ids, kinds }, only when
+    /// something is), and this person's items still on their way ("sending": { items }), to the page.
+    private func tell(_ host: CoreHost) {
+        if let c = try? host.core.takeChanged(), c.all || !c.ids.isEmpty { notifyListeners("changed", data: ["all": c.all, "ids": c.ids, "kinds": c.kinds]) }
+        if let list = try? host.core.sending() {
+            let now = list.map { "\($0.id)\($0.failed)" }.joined()
+            let news = told.withLock { () -> Bool in
+                defer { lastSending = now }
+                return lastSending != now
+            }
+            if news { notifyListeners("sending", data: ["items": CorePlugin.sending(list)]) }
+        }
+        CorePlugin.forgetGone(host)
+    }
+
+    private static func sending(_ list: [CoreSending]) -> [[String: Any]] { list.map { ["id": $0.id, "failed": $0.failed] } }
+
+    /// What changes the store, in the order it was asked.
     private let queue = DispatchQueue(label: "love.ilov3u.core", qos: .userInitiated)
+    /// What a screen only reads (request 470): a message never waits behind it, nor it behind the network.
+    private let reading = DispatchQueue(label: "love.ilov3u.core.reading", qos: .userInitiated)
+    /// Guards the host, the token and the address: the sends' own queue asks for them too.
+    private let opening = NSRecursiveLock()
     private var host: CoreHost?
     private var apiBase = URL(string: "https://ilov3u.love/api")!
     private var token: String?
@@ -51,17 +95,57 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: plumbing
 
-    /// Runs `work` on the core's queue with the host (opened on first use) and resolves with its
-    /// answer, or rejects with the error's code.
-    private func run(_ call: CAPPluginCall, _ work: @escaping (CoreHost) throws -> [String: Any]) {
+    /// The host, opened on first use, with the session's token.
+    private func opened() throws -> CoreHost {
+        opening.lock()
+        defer { opening.unlock() }
+        if let host {
+            if host.token != token { host.token = token }
+            return host
+        }
+        let made = try CoreHost(config: .app(apiBase: apiBase))
+        made.token = token
+        // What this app was sending when it was last closed is free to go again.
+        try? made.core.releaseLeases()
+        host = made
+        return made
+    }
+
+    /// Runs `work` on the core's queue with the host and resolves with its answer, or rejects with
+    /// the error's code. `work` never waits for the network; `sends`: what it wrote goes out after.
+    private func run(_ call: CAPPluginCall, sends: Bool = false, _ work: @escaping (CoreHost) throws -> [String: Any]) {
         queue.async { [self] in
             do {
-                if host == nil { host = try CoreHost(config: .app(apiBase: apiBase)) }
-                guard let host else { return }
-                // Written only when it changes: uploads read it off this queue (phase 5a).
-                if host.token != token { host.token = token }
+                let host = try opened()
                 call.resolve(try work(host))
-                CorePlugin.forgetGone(host)
+                tell(host)
+                if sends { traffic.send() }
+            } catch {
+                let (code, message) = CorePlugin.describe(error)
+                call.reject(message, code)
+            }
+        }
+    }
+
+    /// Runs `work`, which only reads the store, beside what changes it.
+    private func read(_ call: CAPPluginCall, _ work: @escaping (CoreHost) throws -> [String: Any]) {
+        reading.async { [self] in
+            do {
+                call.resolve(try work(try opened()))
+            } catch {
+                let (code, message) = CorePlugin.describe(error)
+                call.reject(message, code)
+            }
+        }
+    }
+
+    /// Runs `work`, which needs the server's answers, on the network's queue.
+    private func runOnline(_ call: CAPPluginCall, _ work: @escaping (CoreHost) throws -> [String: Any]) {
+        traffic.alone { [self] in
+            do {
+                let host = try opened()
+                call.resolve(try work(host))
+                tell(host)
             } catch {
                 let (code, message) = CorePlugin.describe(error)
                 call.reject(message, code)
@@ -170,6 +254,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let device = call.getString("deviceId")
         queue.async { [self] in
             // A Release build talks to its listed host only, whatever the page says (phase 6a).
+            opening.lock()
+            defer { opening.unlock() }
             if let base, base != apiBase, RustCore.allowedApiHosts.map({ CoreHostConfig.allowedApiBase(base, hosts: $0) }) ?? true {
                 apiBase = base
                 host = nil
@@ -191,7 +277,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// `mayCreate` (default true): false for an account whose keys already exist elsewhere, which
     /// then rejects "needs_restore" on a phone without them.
     @objc func start(_ call: CAPPluginCall) {
-        run(call) { [self] host in
+        runOnline(call) { [self] host in
             CorePlugin.status(try host.start(accountId: try CorePlugin.string(call, "accountId"), deviceId: try sessionDevice(), mayCreate: call.getBool("mayCreate") ?? true))
         }
     }
@@ -208,6 +294,10 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func wipe(_ call: CAPPluginCall) {
         let accountId = call.getString("accountId")
         queue.async { [self] in
+            // Whatever still reads it finishes first, and nothing opens it again meanwhile.
+            reading.sync {}
+            opening.lock()
+            defer { opening.unlock() }
             host = nil
             token = nil
             deviceId = nil
@@ -224,16 +314,49 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         run(call) { host in CorePlugin.status(try host.core.status()) }
     }
 
+    /// One catch-up (CoreTraffic): the status after it. `app` true also brings what the page asks when
+    /// it opens or comes back, as `app`.
     @objc func sync(_ call: CAPPluginCall) {
-        run(call) { host in
-            try host.sync()
-            return CorePlugin.status(try host.core.status())
+        let app = call.getBool("app") ?? false
+        queue.async { [self] in
+            do { _ = try opened() } catch {
+                let (code, message) = CorePlugin.describe(error)
+                return call.reject(message, code)
+            }
+            traffic.catchUp(app: app) { [self] result in
+                run(call) { host in
+                    let part = try result.get()
+                    return CorePlugin.status(try host.core.status()).merging(app ? ["app": part ?? NSNull()] : [:]) { $1 }
+                }
+            }
+        }
+    }
+
+    /// A live event's data as the page heard it: taken here, or caught up (CoreTraffic.live).
+    @objc func live(_ call: CAPPluginCall) {
+        run(call) { [self] host in
+            let result = try traffic.live(try CorePlugin.json(call.getObject("event") ?? [:]), host: host)
+            return ["applied": result.applied, "waits": result.waits, "gap": result.gap]
+        }
+    }
+
+    /// This person's items still on their way: `{ items: [{ id, failed }] }`.
+    @objc func sending(_ call: CAPPluginCall) {
+        read(call) { host in ["items": CorePlugin.sending(try host.core.sending())] }
+    }
+
+    /// "Try again" for an item that didn't go (`id`), or for everything that waits.
+    @objc func sendAgain(_ call: CAPPluginCall) {
+        let id = call.getString("id")
+        run(call, sends: true) { host in
+            try host.core.sendAgain(id: id ?? "")
+            return [:]
         }
     }
 
     /// A fresh leaf for this phone in the space's group (an MLS Update commit, ENCRYPTION.md section 2).
     @objc func updateKeys(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.updateKeys()
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -247,7 +370,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// never had them). A send that fails leaves them for the page to try again or discard.
     @objc func send(_ call: CAPPluginCall) {
         let uploadIds = (call.getArray("uploads") as? [String]) ?? []
-        run(call) { [self] host in
+        run(call, sends: true) { [self] host in
             let body = try CorePlugin.json(call.getObject("body"))
             let visibleAt = call.getDouble("visibleAt").map { Int64($0) }
             let entries = try uploadsQueue.sync { () throws -> [[String: Any]] in
@@ -259,16 +382,16 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             let media = entries.isEmpty ? nil : String(decoding: try JSONSerialization.data(withJSONObject: ["files": entries]), as: UTF8.self)
             let id = try host.core.send(kind: try CorePlugin.string(call, "kind"), json: body, media: media, visibleAt: visibleAt, viewOnce: call.getBool("viewOnce") ?? false)
             uploadsQueue.sync { uploadIds.forEach { uploads[$0] = nil } }
-            try host.drive()
             return ["id": id]
         }
     }
 
     @objc func open(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call) { [self] host in
             guard let item = try host.core.openItem(id: try CorePlugin.string(call, "id")) else { return ["item": NSNull()] }
-            if item.state == "waiting" { try host.drive() }
-            return ["item": CorePlugin.item(try host.core.openItem(id: item.id) ?? item)]
+            // Its words are still on the server: asked for now, and "changed" says when they're here.
+            if item.state == "waiting" { traffic.send() }
+            return ["item": CorePlugin.item(item)]
         }
     }
 
@@ -276,7 +399,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// or after), `limit` (the last ones learned), `before` (phase 5a: only those learned before
     /// that place, the page before); in the order this phone learned them.
     @objc func items(_ call: CAPPluginCall) {
-        run(call) { host in
+        read(call) { host in
             let kinds = (call.getArray("kinds") as? [String]) ?? []
             let since = call.getDouble("since").map { Int64($0) }
             let limit = call.getInt("limit").map { UInt32(max(0, $0)) }
@@ -289,39 +412,36 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Hides the partner's item on this person's phones ("hide for me"); its children go with it.
     @objc func hide(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             try host.core.hide(id: try CorePlugin.string(call, "id"))
-            try host.drive()
             return [:]
         }
     }
 
     /// This person's read receipt moves forward to `through`: `{ id }` of the receipt, or null.
     @objc func markRead(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let id = try host.core.markRead(through: try CorePlugin.string(call, "through"))
-            try host.drive()
             return ["id": id ?? NSNull()]
         }
     }
 
     /// Keeps `parent` in our memories (`keep` false lets it go): `{ id }` of the memory, or null.
     @objc func remember(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let id = try host.core.remember(parent: try CorePlugin.string(call, "parent"), keep: call.getBool("keep") ?? true)
-            try host.drive()
             return ["id": id ?? NSNull()]
         }
     }
 
     /// The partner's chat messages and signals since this person's read receipt (99 at most).
     @objc func unread(_ call: CAPPluginCall) {
-        run(call) { host in ["count": Int(try host.core.unread())] }
+        read(call) { host in ["count": Int(try host.core.unread())] }
     }
 
     /// The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes.
     @objc func badge(_ call: CAPPluginCall) {
-        run(call) { host in ["count": Int(try host.core.badge(day: try CorePlugin.string(call, "day")))] }
+        read(call) { host in ["count": Int(try host.core.badge(day: try CorePlugin.string(call, "day")))] }
     }
 
     // ---------- Distance and stats (phase 5c; ilov3u-core location.rs, stats.rs) ----------
@@ -329,40 +449,37 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// This device's reduced-accuracy location `{ lat, lon }` (LocationPlugin's fix): rounded,
     /// sealed, the server's one row for this device replaced, its key sent to the space.
     @objc func shareLocation(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             guard let lat = call.getDouble("lat"), let lon = call.getDouble("lon") else { throw CoreHostError.badInput("lat and lon") }
             try host.core.shareLocation(jsonBody: try CorePlugin.json(["lat": lat, "lon": lon]))
-            try host.drive()
             return [:]
         }
     }
 
     /// Fetches the partner's newest locations.
     @objc func refreshLocations(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             try host.core.refreshLocations()
-            try host.drive()
             return [:]
         }
     }
 
     /// Distance turned off: this person's locations go, here and on the server.
     @objc func forgetLocations(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             try host.core.forgetLocations()
-            try host.drive()
             return [:]
         }
     }
 
     /// `{ mine, theirs, km, mineAt, theirsAt }` as JSON text.
     @objc func distance(_ call: CAPPluginCall) {
-        run(call) { host in ["distance": try host.core.distance()] }
+        read(call) { host in ["distance": try host.core.distance()] }
     }
 
     /// The stats on `today` (YYYY-MM-DD) at `offsetMinutes` from UTC, as JSON text.
     @objc func stats(_ call: CAPPluginCall) {
-        run(call) { host in
+        read(call) { host in
             let offset = Int32(call.getInt("offsetMinutes") ?? 0)
             return ["stats": try host.core.stats(today: try CorePlugin.string(call, "today"), offsetMinutes: offset)]
         }
@@ -370,28 +487,25 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// A new version; `visibleAt` (seconds) moves its release time (0 or past: now), left out it stays.
     @objc func edit(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let visibleAt = call.getDouble("visibleAt").map { Int64($0) }
             try host.core.edit(id: try CorePlugin.string(call, "id"), json: try CorePlugin.json(call.getObject("body")), visibleAt: visibleAt)
-            try host.drive()
             return [:]
         }
     }
 
     /// A heart or one emoji on an item (none takes it back): `{ id }` of the reaction, or null.
     @objc func react(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let id = try host.core.react(parent: try CorePlugin.string(call, "parent"), reaction: call.getString("reaction"))
-            try host.drive()
             return ["id": id ?? NSNull()]
         }
     }
 
     /// Marks the partner's item opened, once: `{ id }` of the mark when one was sent now.
     @objc func markOpened(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let id = try host.core.markOpened(parent: try CorePlugin.string(call, "parent"))
-            try host.drive()
             return ["id": id ?? NSNull()]
         }
     }
@@ -405,20 +519,19 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func jarSummary(_ call: CAPPluginCall) {
-        run(call) { host in ["summary": try host.core.jarSummary(day: try CorePlugin.string(call, "day"))] }
+        read(call) { host in ["summary": try host.core.jarSummary(day: try CorePlugin.string(call, "day"))] }
     }
 
     @objc func jarPull(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             let pull = try host.core.jarPull(requestId: try CorePlugin.string(call, "requestId"), day: try CorePlugin.string(call, "day"),
                                              feeling: call.getString("feeling"), energy: CorePlugin.energy(call), prefer: call.getString("prefer"))
-            try host.drive()
             return ["pull": pull ?? NSNull()]
         }
     }
 
     @objc func jarHistory(_ call: CAPPluginCall) {
-        run(call) { host in
+        read(call) { host in
             let before = call.getInt("before").map { UInt32(clamping: max($0, 0)) }
             return ["history": try host.core.jarHistory(before: before, savedOnly: call.getBool("savedOnly") ?? false)]
         }
@@ -431,17 +544,15 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func delete(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             try host.core.delete(id: try CorePlugin.string(call, "id"))
-            try host.drive()
             return [:]
         }
     }
 
     @objc func markViewed(_ call: CAPPluginCall) {
-        run(call) { host in
+        run(call, sends: true) { host in
             try host.core.markViewed(id: try CorePlugin.string(call, "id"))
-            try host.drive()
             return [:]
         }
     }
@@ -467,7 +578,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func acceptInvite(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             let reply = try host.core.acceptInvite(link: try CorePlugin.string(call, "link"), offer: try CorePlugin.bytes(call, "offer"))
             try host.drive()
             return ["reply": reply.base64EncodedString()]
@@ -475,7 +586,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func finishPairing(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.finishPairing(reply: try CorePlugin.bytes(call, "reply"))
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -499,7 +610,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func linkFinish(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.linkFinish(sealed: try CorePlugin.bytes(call, "sealed"), deviceId: try self.sessionDevice())
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -507,7 +618,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func addDevice(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.addDevice(deviceId: try CorePlugin.string(call, "deviceId"))
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -515,7 +626,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func removeDevice(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.removeDevice(deviceId: try CorePlugin.string(call, "deviceId"))
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -539,7 +650,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func verifyScan(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             let result = try host.core.verifyScan(qr: try CorePlugin.bytes(call, "qr"))
             try host.drive()
             switch result {
@@ -553,7 +664,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func setUpRecovery(_ call: CAPPluginCall) {
         let keepMyself = call.getBool("keepMyself") ?? false
-        run(call) { [weak self] host in
+        runOnline(call) { [weak self] host in
             let code = try host.setUpRecovery(keepMyself: keepMyself)
             self?.show(code: code)
             return ["synced": !keepMyself]
@@ -586,7 +697,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         guard call.getValue("code") == nil else {
             return call.reject("The recovery code is typed into the app's own sheet, never the page", "bad_input")
         }
-        run(call) { host in
+        runOnline(call) { host in
             CorePlugin.status(try host.restore(accountId: try CorePlugin.string(call, "accountId"), deviceId: try self.sessionDevice(), code: nil))
         }
     }
@@ -621,7 +732,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             sheet.addAction(UIAlertAction(title: "Restore", style: .default) { [weak self, weak sheet] _ in
                 let typed = CorePlugin.recoveryCode(from: sheet?.textFields?.first?.text ?? "")
                 guard let self else { return call.reject("Cancelled", "cancelled") }
-                self.run(call) { host in
+                self.runOnline(call) { host in
                     CorePlugin.status(try host.restore(accountId: accountId, deviceId: try self.sessionDevice(), code: typed))
                 }
             })
@@ -637,14 +748,14 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Starting over without the recovery key (ENCRYPTION.md §4): new keys on this phone, the
     /// partner restores the space after the two check each other's safety codes again.
     @objc func startOver(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             CorePlugin.status(try host.startOver(accountId: try CorePlugin.string(call, "accountId"), deviceId: try self.sessionDevice()))
         }
     }
 
     /// The partner started over and their new safety code was checked here: restore their space.
     @objc func helpRestore(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.core.helpRestore()
             try host.drive()
             return CorePlugin.status(try host.core.status())
@@ -716,7 +827,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: this device
 
     @objc func signOut(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.signOut()
             PartnerAvatarStore.shared?.forget()
             CorePlugin.forgetExports()
@@ -728,7 +839,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Leaves the space for both (`block`: the partner can't invite again).
     @objc func leave(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.leave(block: call.getBool("block") ?? false)
             PartnerAvatarStore.shared?.forget()
             return CorePlugin.status(try host.core.status())
@@ -736,7 +847,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func reopen(_ call: CAPPluginCall) {
-        run(call) { host in
+        runOnline(call) { host in
             try host.reopen()
             return CorePlugin.status(try host.core.status())
         }
@@ -861,9 +972,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 // The item list on the core's queue; the files after it (MediaScheme takes that queue itself).
                 let items: [CoreItem] = try queue.sync {
-                    if host == nil { host = try CoreHost(config: .app(apiBase: apiBase)) }
-                    guard let host else { throw CoreHostError.notSignedIn }
-                    return try host.core.items().filter { $0.state == "open" || $0.state == "viewed" }
+                    try opened().core.items().filter { $0.state == "open" || $0.state == "viewed" }
                 }
                 let protected: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
                 try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: protected)
@@ -964,14 +1073,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// their references: never handed to the page).
     private var uploads: [String: [[String: Any]]] = [:]
 
-    /// The host for work off the core's queue (opened on the core's queue the first time).
+    /// The host for work off the core's queue: uploads and downloads (opened on that queue the first time).
     private func hostForUploads() throws -> CoreHost {
-        try queue.sync {
-            if host == nil { host = try CoreHost(config: .app(apiBase: apiBase)) }
-            guard let host else { throw CoreHostError.noStore }
-            if host.token != token { host.token = token }
-            return host
-        }
+        try opened()
     }
 
     /// The files one staged file becomes: itself (role, part, mime, size) and, for a picture or a
@@ -1093,22 +1197,18 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// core has it (a chat message can come in ahead of the item's key message): then the core syncs
     /// once and looks again.
     func mediaFile(item id: String, role: String, part: Int = 0) throws -> (MediaFile, Bool) {
-        try queue.sync {
-            if host == nil { host = try CoreHost(config: .app(apiBase: apiBase)) }
-            guard let host else { throw MediaError.noFile }
-            if host.token != token { host.token = token }
-            var found = try host.core.openItem(id: id)
-            if found?.state != "open" {
-                try? host.sync()
-                found = try host.core.openItem(id: id)
-            }
-            guard let item = found, item.state == "open" else { throw MediaError.noFile }
-            let files = CoreHost.mediaFiles(item.media)
-            // A message's own files (phase 5a) by part; an item with one file has only part 0.
-            let ofPart = files.filter { $0.part == part }
-            guard let file = ofPart.first(where: { $0.role == role }) ?? ofPart.first(where: { $0.role == "full" }) else { throw MediaError.noFile }
-            return (file, item.viewOnce)
+        let look = { [self] in try queue.sync { try opened().core.openItem(id: id) } }
+        var found = try look()
+        if found?.state != "open" {
+            traffic.catchUpNow()
+            found = try look()
         }
+        guard let item = found, item.state == "open" else { throw MediaError.noFile }
+        let files = CoreHost.mediaFiles(item.media)
+        // A message's own files (phase 5a) by part; an item with one file has only part 0.
+        let ofPart = files.filter { $0.part == part }
+        guard let file = ofPart.first(where: { $0.role == role }) ?? ofPart.first(where: { $0.role == "full" }) else { throw MediaError.noFile }
+        return (file, item.viewOnce)
     }
 
     /// Whether an item was written on this person's devices (a received file is the partner's).
@@ -1153,13 +1253,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// For MediaScheme: downloads and opens one file, off the core's queue (a video may take a while).
     func download(_ file: MediaFile, to output: URL) throws {
-        let opened: CoreHost = try queue.sync {
-            if self.host == nil { self.host = try CoreHost(config: .app(apiBase: apiBase)) }
-            guard let host = self.host else { throw CoreHostError.noStore }
-            if host.token != token { host.token = token }
-            return host
-        }
-        try opened.downloadMedia(file, to: output)
+        try hostForUploads().downloadMedia(file, to: output)
     }
 }
 

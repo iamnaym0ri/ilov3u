@@ -162,7 +162,7 @@ if (fakeLive) {
 }
 
 /** GET /__test/live/stream?key=: one phone's stream (server-sent events) on its token's channels. */
-function liveStream(key) {
+function liveStream(key, { rewind = false } = {}) {
   const token = liveKeys.get(key);
   if (!token) return Response.json({ error: "unknown key" }, { status: 403, headers: { "Access-Control-Allow-Origin": "*" } });
   let controller = null;
@@ -205,6 +205,8 @@ function liveStream(key) {
         const present = livePresent.get(channel);
         present.set(token.clientId, (present.get(token.clientId) ?? 0) + 1);
         sayOn(channel, "presence", { members: hereOn(channel) });
+        // As Ably's `rewind: "2m"`: what was said in the last 2 minutes, to this phone only.
+        if (rewind) for (const said of published) if (said.channel === channel && Date.now() - Date.parse(said.at) < 120_000) stream.enqueue(sse("message", { name: said.name, data: said.data, clientId: null }));
       }
       ping = setInterval(() => {
         try {
@@ -425,7 +427,7 @@ async function withTestRoutes(request, ...rest) {
     return rows.length ? Response.json({ user: rows[0].id, tz, quietHours: rows[0].quiet_start !== null }) : Response.json({ error: "not_found" }, { status: 404 });
   }
   if (fakeLive && pathname === "/__test/live") return Response.json({ published, revoked: liveRevoked, here: Object.fromEntries([...livePresent.keys()].map((channel) => [channel, hereOn(channel)])) });
-  if (streamLive && request.method === "GET" && pathname === "/__test/live/stream") return liveStream(new URL(request.url).searchParams.get("key") ?? "");
+  if (streamLive && request.method === "GET" && pathname === "/__test/live/stream") return liveStream(new URL(request.url).searchParams.get("key") ?? "", { rewind: new URL(request.url).searchParams.get("rewind") === "1" });
   if (fakeLive && !streamLive && pathname === "/api/realtime/token")
     return Response.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, { status: 503 });
   if (fakePushes && pathname === "/__test/pushes") {

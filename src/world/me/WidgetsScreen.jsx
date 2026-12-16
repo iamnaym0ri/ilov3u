@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
+import { fromStore } from "../../lib/fromStore.js";
 import { itemsKey, useCoreItems } from "../../lib/coreItems.js";
 import { haptic, isNativeApp, refreshWidgets } from "../../lib/native.js";
 import { SIGNALS as TAPS } from "../../../shared/taps.js";
@@ -47,14 +48,12 @@ function useWidgetSnapshot() {
   return useQuery({
     queryKey: widgetKey,
     enabled,
-    meta: { persist: false },
+    ...fromStore(null, { byTime: true }),
     queryFn: async () => {
       const core = defaultCore();
-      await core.sync().catch(() => null);
       const [snapshot, jar] = await Promise.all([core.widgetSnapshot(), core.jarSummary(localDay()).catch(() => null)]);
       return { ...(snapshot ?? {}), jarFresh: jar?.fresh ?? 0 };
     },
-    refetchOnWindowFocus: true,
   });
 }
 

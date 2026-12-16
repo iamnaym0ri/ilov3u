@@ -11,6 +11,7 @@
 //     of the letter's own; the voice with its seconds), a song ({ url, title, artist, cover }).
 // A little note: { kind: "note" | "update" | "surprise", title, text, colour? } (colour: a paper).
 
+import { dateFormat } from "./dateFormat.js";
 import { clockText } from "./phoneUnits.js";
 
 // ---------- papers, seals, flowers, fonts ----------
@@ -256,7 +257,7 @@ export function ritual(state, event) {
 
 // ---------- read receipts ----------
 
-const dayShort = (date, tz) => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: tz }).format(date).toLowerCase();
+const dayShort = (date, tz) => dateFormat("en-GB", { weekday: "short", timeZone: tz }).format(date).toLowerCase();
 // The clock as the phone has it (12 or 24 hours; shared/phoneUnits.js).
 const time = (date, tz) => clockText(date, { timeZone: tz });
 
@@ -268,9 +269,9 @@ export function openedLine(openedAt, { now = new Date(), tz } = {}) {
   if (!openedAt) return null;
   const at = new Date(openedAt);
   if (Number.isNaN(at.getTime())) return null;
-  const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(at) === new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(now);
+  const sameDay = dateFormat("en-CA", { timeZone: tz }).format(at) === dateFormat("en-CA", { timeZone: tz }).format(now);
   const days = (now - at) / 86_400_000;
-  const day = sameDay ? "today" : days < 6.5 ? dayShort(at, tz) : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: tz }).format(at).toLowerCase();
+  const day = sameDay ? "today" : days < 6.5 ? dayShort(at, tz) : dateFormat("en-GB", { day: "numeric", month: "short", timeZone: tz }).format(at).toLowerCase();
   return `opened ${day} ${time(at, tz)} ♡`;
 }
 
@@ -296,7 +297,7 @@ export function countdown(at, now = new Date()) {
 /** A ticket's stub: the day ("today", "tomorrow", "mon") and the time ("8:00"). */
 export function ticketStub(at, { now = new Date(), tz } = {}) {
   const when = new Date(at);
-  const key = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
+  const key = (d) => dateFormat("en-CA", { timeZone: tz }).format(d);
   const tomorrow = new Date(now.getTime() + 86_400_000);
   const day = key(when) === key(now) ? "today" : key(when) === key(tomorrow) ? "tomorrow" : dayShort(when, tz);
   return { day, time: time(when, tz) };
@@ -307,8 +308,8 @@ export const editable = (note, now = Date.now()) => Boolean(note?.at) && new Dat
 
 // ---------- the keepsake letterbox ----------
 
-const monthKey = (iso, tz) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: tz }).format(new Date(iso)).slice(0, 7);
-const monthName = (iso, tz) => new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: tz }).format(new Date(iso)).toLowerCase();
+const monthKey = (iso, tz) => dateFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: tz }).format(new Date(iso)).slice(0, 7);
+const monthName = (iso, tz) => dateFormat("en-GB", { month: "long", timeZone: tz }).format(new Date(iso)).toLowerCase();
 
 /** A month's stamp on its envelopes: one small drawing per month of the year. */
 export const STAMPS = Object.freeze(["snowflake", "heart", "tulip", "raindrop", "daisy", "sun", "shell", "peach", "leaf", "acorn", "moon", "star"]);
@@ -370,7 +371,7 @@ export function searchLetters(letters = [], query = "", { names = {}, tz } = {})
  * year, the most years ago first, each with how many years (`{ letter, years }`).
  */
 export function anniversaries(letters = [], { now = new Date(), tz } = {}) {
-  const day = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(d));
+  const day = (d) => dateFormat("en-CA", { timeZone: tz }).format(new Date(d));
   const today = day(now);
   const out = [];
   for (const letter of letters) {

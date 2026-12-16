@@ -1,3 +1,4 @@
+import { dateFormat } from "./dateFormat.js";
 import { DEFAULT_TZ } from "./timeZone.js";
 
 // Every "today" goes through here (the server's, and since phase 4c the phone's for its partner),
@@ -7,8 +8,9 @@ import { DEFAULT_TZ } from "./timeZone.js";
 const formatters = new Map();
 const known = (tz) => {
   if (typeof tz !== "string" || !tz || tz.length > 64) return false;
+  if (formatters.has(tz)) return true;
   try {
-    new Intl.DateTimeFormat("en", { timeZone: tz });
+    dateFormat("en", { timeZone: tz });
     return true;
   } catch {
     return false;

@@ -3,8 +3,8 @@ import { z } from "zod";
 import { getDb } from "../db/client.js";
 import { currentSpaceOf } from "../db/members.js";
 import { accountOf } from "../auth/session.js";
-import { SpaceError, acceptReopen, declineReopen, leaveSpace, requestReopen, spaceView } from "../lib/spaceLife.js";
-import { pendingPairing } from "../lib/invites.js";
+import { SpaceError, acceptReopen, declineReopen, leaveSpace, requestReopen } from "../lib/spaceLife.js";
+import { spaceLife } from "../lib/comingBack.js";
 
 // The space itself (lib/spaceLife.js), behind requireAccount (app.js): someone between spaces gets
 // `{ space: null }`, and a closed space's people still reach it here in its 7 days.
@@ -42,10 +42,7 @@ const noSpace = () => {
 };
 
 spaceLifeRoutes.get("/", (c) =>
-  run(c, async (db, me) => {
-    if (!me) return { space: null };
-    return { space: await spaceView(db, me), pairing: me.readOnly ? null : await pendingPairing(db, me) };
-  }),
+  run(c, spaceLife),
 );
 
 spaceLifeRoutes.post("/leave", async (c) => {

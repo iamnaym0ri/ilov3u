@@ -3,9 +3,9 @@
 // what partner A sends rises into place at once (it's sent in the background), what arrives eases in,
 // and the rest of the conversation glides up to make room; a deleted message folds away and the
 // ones around it close the gap.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageScroller, useMessageScroller } from "@shadcn/react/message-scroller";
 import {
@@ -26,7 +26,9 @@ import {
   useSaveMemory,
   useSavedMessages,
   useSendMessage,
+  loadOlder,
   openOnceMessage,
+  sendMessageAgain,
 } from "../../lib/chat.js";
 import { withQuotes } from "../../lib/chatItems.js";
 import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
@@ -85,6 +87,51 @@ function glide(root, before, { skip } = {}) {
     node.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], { duration: 300, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" });
   });
 }
+
+/** Whether two messages next to each other read as one go: the same person, close in time, the same day. */
+const joins = (a, b) => Boolean(a && b) && a.sender === b.sender && a.kind !== "tap" && b.kind !== "tap" && Math.abs(Date.parse(b.createdAt) - Date.parse(a.createdAt)) <= GROUP_GAP_MS && dayKey(a.createdAt) === dayKey(b.createdAt);
+
+/**
+ * The messages themselves, drawn again only when one of them, or something they show, changed
+ * (request 470): typing, a scroll or a toast leaves them alone, and in a change each message that says
+ * the same keeps its own row as it is (Message is memoized, and its object stays the same one).
+ */
+const Rows = memo(function Rows({ visible, me, names, readThrough, arriving, designs, actions, flashId, respondId, answered, saved, myLast }) {
+  return visible.map((message, i) => {
+    const previous = visible[i - 1];
+    const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+    const key = keyOf(message);
+    const mine = message.sender === me;
+    return (
+      <MessageScroller.Item key={key} messageId={message.id}>
+        {newDay && (
+          <p className="chat__day">
+            <span>{dayLabel(message.createdAt)}</span>
+          </p>
+        )}
+        <Message
+          message={message}
+          me={me}
+          names={names}
+          first={newDay || !joins(previous, message)}
+          last={!joins(message, visible[i + 1])}
+          showStatus={message.id === myLast}
+          readByThem={Boolean(readThrough && readThrough >= message.createdAt)}
+          arrive={arriving.current.has(key) ? (mine ? "mine" : "theirs") : null}
+          flash={flashId === message.id}
+          leaving={Boolean(message.leaving)}
+          canRetry={message.failed ? canRetry(message) : false}
+          actions={actions}
+          design={mine ? designs.mine : designs.theirs}
+          quoteDesign={message.replyTo?.sender ? (message.replyTo.sender === me ? designs.mine : designs.theirs) : undefined}
+          responding={respondId === message.id}
+          answered={message.kind === "tap" && answered.has(message.id)}
+          saved={Boolean(saved?.has(message.id))}
+        />
+      </MessageScroller.Item>
+    );
+  });
+});
 
 function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef }) {
   const { scrollToMessage, scrollToEnd } = useMessageScroller();
@@ -258,7 +305,8 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
   const openedAt = useRef(performance.now());
   const onScroll = (event) => {
     if (performance.now() - openedAt.current < 900) return;
-    if (hasOlder && !loadingOlder && event.currentTarget.scrollTop < 400) onOlder();
+    // Read from this phone, well ahead of the thumb.
+    if (hasOlder && !loadingOlder && event.currentTarget.scrollTop < Math.max(1400, event.currentTarget.clientHeight * 3)) onOlder();
   };
   return (
     <MessageScroller.Root className="chat__scroller">
@@ -279,41 +327,20 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
               <p className="chat__empty">say hi ♡ everything you two send stays right here.</p>
             </div>
           )}
-          {visible.map((message, i) => {
-            const previous = visible[i - 1];
-            const next = visible[i + 1];
-            const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
-            const joins = (a, b) => a && b && a.sender === b.sender && a.kind !== "tap" && b.kind !== "tap" && Math.abs(Date.parse(b.createdAt) - Date.parse(a.createdAt)) <= GROUP_GAP_MS && dayKey(a.createdAt) === dayKey(b.createdAt);
-            const key = keyOf(message);
-            return (
-              <MessageScroller.Item key={key} messageId={message.id}>
-                {newDay && (
-                  <p className="chat__day">
-                    <span>{dayLabel(message.createdAt)}</span>
-                  </p>
-                )}
-                <Message
-                  message={message}
-                  me={me}
-                  names={names}
-                  first={!joins(previous, message) || newDay}
-                  last={!joins(message, next)}
-                  showStatus={message.id === myLast}
-                  readByThem={Boolean(reads?.[other] && reads[other] >= message.createdAt)}
-                  arrive={arriving.current.has(key) ? (message.sender === me ? "mine" : "theirs") : null}
-                  flash={flashId === message.id}
-                  leaving={Boolean(message.leaving)}
-                  canRetry={message.failed ? canRetry(message) : false}
-                  actions={actions}
-                  design={message.sender === me ? designs.mine : designs.theirs}
-                  quoteDesign={message.replyTo?.sender ? (message.replyTo.sender === me ? designs.mine : designs.theirs) : undefined}
-                  responding={respondId === message.id}
-                  answered={message.kind === "tap" && answered.has(message.id)}
-                  saved={Boolean(saved?.has(message.id))}
-                />
-              </MessageScroller.Item>
-            );
-          })}
+          <Rows
+            visible={visible}
+            me={me}
+            names={names}
+            readThrough={reads?.[other] ?? null}
+            arriving={arriving}
+            designs={designs}
+            actions={actions}
+            flashId={flashId}
+            respondId={respondId}
+            answered={answered}
+            saved={saved}
+            myLast={myLast}
+          />
           {typing && (
             <div className="typing-row">
               <TypingIndicator style={typingStyle} name={names[other]} />
@@ -547,7 +574,7 @@ function ChatRoom() {
     navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
   }, [respondId, list]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = useRef({});
-  latest.current = { list, me, send, messages, react, queryClient, named, say };
+  latest.current = { list, me, send, messages, react, remove, queryClient, named, say };
   const actions = useMemo(
     () => ({
       hold: (message, element) => {
@@ -622,6 +649,11 @@ function ChatRoom() {
           ...(message.answers ? { answers: message.answers, answering: message.answering } : {}),
         }),
       discard: (message) => discard(message),
+      again: (message) => {
+        haptic("light");
+        sendMessageAgain(message).catch(() => {});
+      },
+      drop: (message) => latest.current.remove.mutate(message),
     }),
     [discard, say],
   );
@@ -694,7 +726,7 @@ function ChatRoom() {
           designs={room.designs}
           hasOlder={messages.hasNextPage}
           loadingOlder={messages.isFetchingNextPage}
-          onOlder={() => messages.fetchNextPage()}
+          onOlder={() => loadOlder(messages)}
           actions={actions}
           flashId={flashId}
           respondId={respondId}

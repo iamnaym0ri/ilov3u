@@ -336,16 +336,26 @@ export function unreadIn(messages, me, readAt) {
  * in here from what's loaded (its sender, kind, words and pictures). Deleted: shown as gone. Not
  * loaded yet (further back): "an earlier message", and tapping it scrolls back to find it.
  */
+const quotes = new WeakMap();
 export function withQuotes(messages) {
   const byId = new Map(messages.map((m) => [m.id, m]));
   return messages.map((m) => {
     const id = m.replyTo?.id;
     if (!id) return m;
-    const quoted = byId.get(id);
-    if (!quoted) return { ...m, replyTo: { id, kind: "text", body: "an earlier message", sender: null, far: true } };
-    const { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, signal } = quoted;
-    return { ...m, replyTo: { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, ...(signal ? { signal } : {}) } };
+    const quoted = byId.get(id) ?? null;
+    // The same reply to the same words: the same object, so its row isn't drawn again.
+    const made = quotes.get(m);
+    if (made && made.quoted === quoted) return made.reply;
+    const reply = quote(m, id, quoted);
+    quotes.set(m, { quoted, reply });
+    return reply;
   });
+}
+
+function quote(m, id, quoted) {
+  if (!quoted) return { ...m, replyTo: { id, kind: "text", body: "an earlier message", sender: null, far: true } };
+  const { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, signal } = quoted;
+  return { ...m, replyTo: { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, ...(signal ? { signal } : {}) } };
 }
 
 /** The photos and videos of a message (an album). */

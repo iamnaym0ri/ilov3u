@@ -456,13 +456,14 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   }
 
   function clearAfterSend() {
+    // Words alone are with them in a moment, and end "typing…" there; photos take longer to go up.
+    notifyTyping("", { sent: !attachments.length });
     setText("");
     if (rich) setFieldText(field.current, "");
     setAttachments([]);
     setHidePhotos(false);
     setHideWords(false);
     setOnce(false);
-    notifyTyping("");
   }
 
   function send() {

@@ -5,6 +5,7 @@
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
+import { fromStore } from "./fromStore.js";
 import { mediaUrl, sendFile } from "./media.js";
 import { EMOJI_FOR, emojiName, foldEmoji, goneOwnEmoji, nameProblem } from "../../shared/emoji.js";
 
@@ -26,8 +27,7 @@ export function useOurEmoji({ enabled = true } = {}) {
     queryKey: emojiKey,
     queryFn: readEmoji,
     enabled: enabled && coreAvailable(),
-    staleTime: 30_000,
-    meta: { persist: false },
+    ...fromStore(["media", "comment"]),
   });
   const gone = query.data?.gone ?? [];
   useEffect(() => {

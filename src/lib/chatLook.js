@@ -15,6 +15,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
+import { fromStore } from "./fromStore.js";
 import { itemOf } from "./media.js";
 import { LOOK } from "../../shared/shrine.js";
 import { countLook } from "../../shared/limits.js";
@@ -78,10 +79,8 @@ export function useChatPrefs() {
   const query = useQuery({
     queryKey: lookKey,
     enabled: coreAvailable(),
-    meta: { persist: false },
+    ...fromStore([LOOK]),
     queryFn: () => readLooks(),
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
   });
   const data = useMemo(() => prefsFrom(foldLooks(query.data ?? []), readLocalLock()), [query.data]);
   const counts = useMemo(() => countLook({ ...data, wallpaper: data.backgroundUrl }), [data]);

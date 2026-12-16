@@ -11,6 +11,7 @@ import AccountNotice from "./legal/AccountNotice.jsx";
 import TermsSheet from "./legal/TermsSheet.jsx";
 import PlusHost from "./plus/PlusHost.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
+import KeptTabs from "./KeptTabs.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
 import { tabOf } from "../lib/appLinks.js";
@@ -30,8 +31,9 @@ const TABS = [
 // and settings have nothing to fetch).
 const PULL_TO_REFRESH = new Set(["home", "mail"]);
 
-export default function WorldShell() {
-  return isAppShell() ? <AppShell /> : <WebsiteShell />;
+/** `pages`: the app's routes, kept tab by tab (KeptTabs.jsx); the website draws its one through the Outlet. */
+export default function WorldShell({ pages }) {
+  return isAppShell() ? <AppShell pages={pages} /> : <WebsiteShell />;
 }
 
 /** The website: exactly as it was. */
@@ -166,7 +168,7 @@ function WebsiteShell() {
  * switch into partner A's settings. Every other tab starts with its own large title, and a small
  * frosted bar takes over once that scrolls away. No footer: Art & credits live in the last tab.
  */
-function AppShell() {
+function AppShell({ pages }) {
   const location = useLocation();
   const redirecting = useAppNavigation();
   useKeyboardClass();
@@ -198,7 +200,7 @@ function AppShell() {
         <SafetyBanner />
         <FinishSetup />
         <main className="world-content" id="world-main">
-          {!redirecting && <Outlet />}
+          <KeptTabs pages={pages} hold={redirecting} />
         </main>
         <CompanionHost />
         {/* lists/100 A4: "a message from ilov3u", once (a warning, a change to the pages, a breach). */}

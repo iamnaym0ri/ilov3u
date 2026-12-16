@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { useStats } from "../../lib/days.js";
+import { keptCurrent, staleAfter } from "../../lib/firstFrame.js";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 import { coreAvailable } from "../../lib/core.js";
 import { SIGNALS } from "../../../shared/taps.js";
@@ -66,7 +67,7 @@ function BySignal({ counts }) {
 
 /** Every finished match's outcome, for the games group (counted by gameTotals on this phone). */
 function useGameResults() {
-  return useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: 60_000, refetchOnWindowFocus: true });
+  return useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: staleAfter(60_000), refetchOnWindowFocus: () => !keptCurrent() });
 }
 
 function Games({ results, weekStart, span }) {

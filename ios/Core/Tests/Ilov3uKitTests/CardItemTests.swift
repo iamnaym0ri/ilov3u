@@ -78,7 +78,7 @@ extension CoreHostTests {
 
         // "Open letter" on the card: its opened mark, and only its own requests.
         let mark = try XCTUnwrap(try x.core.markOpened(parent: letter))
-        XCTAssertEqual(try x.sendQueued(itemId: mark), ["/items/\(mark)", "/mls/messages"])
+        XCTAssertEqual(try x.sendQueued(itemId: mark), ["/mls/send"])
         XCTAssertNil(try x.core.markOpened(parent: letter), "once")
 
         // A jar note, drawn on the card: the note, its opened mark, the server's record of the draw.
@@ -92,7 +92,7 @@ extension CoreHostTests {
         XCTAssertEqual(jarCard.text, "for the heavy days")
         XCTAssertEqual(jarCard.jarLabel, "for the heavy days")
         let opened = try XCTUnwrap(draw["openedId"] as? String)
-        XCTAssertEqual(try x.sendQueued(itemId: opened), ["/items/\(opened)", "/mls/messages"])
+        XCTAssertEqual(try x.sendQueued(itemId: opened), ["/mls/send"])
         XCTAssertEqual(try x.sendQueued(itemId: jar), ["/jars/pulls/\(jar)"])
         // Drawn again: the same note, no longer new, and nothing more to tell anyone.
         let again = try XCTUnwrap(try x.core.jarPull(requestId: UUID().uuidString, day: "2026-12-09", feeling: nil, energy: 2, prefer: nil))

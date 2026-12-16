@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { setNativePrivacy } from "../../../lib/appChat.js";
 import { useChatLook } from "../theme/useChatLook.js";
 import "../theme/index.js";
@@ -19,8 +19,9 @@ export function useChatRoom(prefs) {
   const [open, setOpen] = useState(() => !lockOn || stillOpen(lock.after));
 
   // The lock was turned on (on this phone, in the look sheet): lock now unless it counts as opened
-  // (turning it on in the design sheet does, lockState.turnedOnHere).
-  useEffect(() => {
+  // (turning it on in the design sheet does, lockState.turnedOnHere). Coming back to the chat's tab asks
+  // the same, before a word of it is drawn: the tab is kept as it was (world/KeptTabs.jsx).
+  useLayoutEffect(() => {
     if (prefs?.lock) rememberLockLocally(prefs.lock);
     if (lockOn && open && !stillOpen(lock.after)) setOpen(false);
   }, [lockOn, open, lock.after, prefs?.lock]);
@@ -58,7 +59,9 @@ export function useChatRoom(prefs) {
   const screen = lockOn && !open ? <LockScreen onOpen={unlock} /> : null;
   // Each person's bubbles are drawn their way on both phones, and "typing…" in the style
   // the person typing chose.
-  const designs = { mine: prefs?.bubble ?? "lilac", theirs: prefs?.theirs?.bubble ?? "lilac" };
+  const mine = prefs?.bubble ?? "lilac";
+  const theirs = prefs?.theirs?.bubble ?? "lilac";
+  const designs = useMemo(() => ({ mine, theirs }), [mine, theirs]);
   const theirTyping = prefs?.theirs?.typing ?? "hearts";
   return { look, screen, designs, theirTyping, lock: relock };
 }

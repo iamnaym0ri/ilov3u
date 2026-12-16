@@ -63,25 +63,44 @@ export function createCore(backend, { request = appApi } = {}) {
   };
   const status = (s) => s && { ...s, epoch: s.epoch ?? null, startOverReauth: Boolean(s.startOverReauth) };
   const parse = (text) => (typeof text === "string" ? JSON.parse(text) : (text ?? null));
-  // One sync at a time for the whole app (phase 5a): screens that read the core ask for one
-  // before reading, and share whichever is running or just finished. `fresh` (a live "sync", a
-  // poll, a pull to refresh) always gets one that started after it asked.
+  // One sync at a time for the whole app (phase 5a): whoever asks shares whichever is running or
+  // just finished. `fresh` (a poll, a pull to refresh) always gets one that started after it asked,
+  // and so does `app` (opening, coming back: request 470), whose answer also carries what the page
+  // itself asks then (the server's lib/comingBack.js) as `app`.
   let running = null;
   let queued = null;
+  let queuedApp = false;
   let lastAt = 0;
   let last = null;
-  const runSync = () => {
-    running = call("sync")
+  const runSync = (app = false) => {
+    running = call("sync", app ? { app: true } : {})
       .then(status)
       .then((s) => {
         lastAt = Date.now();
-        last = s;
+        const { app: _app, ...rest } = s ?? {}; // eslint-disable-line no-unused-vars
+        last = s && rest;
         return s;
       })
       .finally(() => {
         running = null;
       });
     return running;
+  };
+  // The app's own news (CorePlugin `tell`): called with each until the returned function is.
+  const listen = (event, fn) => {
+    let handle = null;
+    let off = false;
+    Promise.resolve()
+      .then(() => backend.addListener?.(event, fn))
+      .then((added) => {
+        if (off) added?.remove?.();
+        else handle = added;
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+      handle?.remove?.();
+    };
   };
   return {
     /** The API root, the session's access token and its device; again whenever the token is refreshed. */
@@ -100,26 +119,47 @@ export function createCore(backend, { request = appApi } = {}) {
     /** A fresh leaf for this phone in the space's group (an MLS Update commit); the status after it. */
     updateKeys: async () => status(await call("updateKeys")),
     /**
-     * The inbox, item changes and anything waiting, sent and handled. Shared: one running (or done
-     * within the last 2 s) answers everyone; `fresh` waits for one that starts after the ask.
+     * One catch-up: the inbox, item changes and anything waiting, in one request. Shared: one running
+     * (or done within the last 2 s) answers everyone; `fresh` waits for one that starts after the ask.
+     * `app`: with what the page asks when it opens or comes back, as the status's `app`.
      */
-    sync: ({ fresh = false } = {}) => {
+    sync: ({ fresh = false, app = false } = {}) => {
       if (running) {
-        if (!fresh) return running;
+        if (!fresh && !app) return running;
+        queuedApp ||= app;
         queued ??= running
           .catch(() => {})
           .then(() => {
+            const withApp = queuedApp;
             queued = null;
-            return runSync();
+            queuedApp = false;
+            return runSync(withApp);
           });
         return queued;
       }
-      if (!fresh && last && Date.now() - lastAt < 2000) return Promise.resolve(last);
-      return runSync();
+      if (!fresh && !app && last && Date.now() - lastAt < 2000) return Promise.resolve(last);
+      return runSync(app);
     },
 
+    // The phone first (request 470; CorePlugin and ios/Core CoreTraffic.swift). Reads and writes
+    // answer from the phone's own store; what goes out and what comes in is the app's, behind them.
     /**
-     * Seals and sends an item; resolves with its id. `visibleAt` is a Date or seconds since 1970.
+     * A live event's data as it was heard ("sync", lib/live.js): the store has it once this
+     * resolves ({ applied, waits, gap }); a gap is caught up by the app itself.
+     */
+    live: (event) => call("live", { event: event ?? {} }),
+    /** What changed in the store: `fn({ all, ids, kinds })`; a kind is "" for an item not opened yet. */
+    onChanged: (fn) => listen("changed", (news) => fn({ all: Boolean(news?.all), ids: news?.ids ?? [], kinds: news?.kinds ?? [] })),
+    /** This person's items still on their way, each time that changes: `fn([{ id, failed }])`. */
+    onSending: (fn) => listen("sending", (news) => fn(news?.items ?? [])),
+    /** The same list now. */
+    sending: async () => (await call("sending")).items ?? [],
+    /** "Try again" for an item that didn't go, or (without an id) for everything that waits. */
+    sendAgain: (id) => call("sendAgain", id ? { id } : {}),
+
+    /**
+     * Seals an item into the store and sends it: resolves with its id as soon as this phone has it
+     * (request 470; `onSending` says when it's gone). `visibleAt` is a Date or seconds since 1970.
      * `uploads`: files already sealed and uploaded with `upload` (phase 5a): the item names them
      * itself (a chat photo, an album, a voice note), and the app adds their references.
      */

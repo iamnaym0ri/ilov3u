@@ -21,6 +21,7 @@
 
 pub mod b64;
 mod error;
+mod fast;
 mod feelings;
 pub mod items;
 mod location;
@@ -49,6 +50,7 @@ use zeroize::Zeroizing;
 
 pub use b64::Bytes;
 pub use error::CoreError;
+pub use fast::{Changed, ChangedItem, LiveResult, Sending};
 pub use model::*;
 pub use notify::{present, Presentation, FALLBACK};
 pub use time::{iso8601, parse_iso8601};
@@ -281,6 +283,8 @@ struct Mem {
     link_channel: Option<LinkChannel>,
     recovery: Option<Recovery>,
     parked: HashSet<u64>,
+    /// Live events that came before the one they follow: (number, the one before, the event).
+    early: Vec<(u64, u64, Value)>,
 }
 
 struct Recovery {
@@ -549,6 +553,7 @@ fn put_item(p: &Provider, record: &ItemRecord) -> Result<()> {
     };
     record.place = Some(place);
     p.store().put_item(&record.id, &Zeroizing::new(serde_json::to_vec(&record)?))?;
+    fast::note_changed(p, existing.as_ref(), &record)?;
     let before = if known.is_some() { existing.as_ref().map(listings).unwrap_or_default() } else { Vec::new() };
     let mut after = listings(&record);
     if listed_kind(&record).is_none() {
@@ -1213,7 +1218,7 @@ fn pump(p: &Provider) -> Result<()> {
     let mut commit_waiting = queued(p, |x| matches!(x, Purpose::Commit { .. }))?;
     // A commit waits for an inbox fetch already queued (after a 409, the winner is in there), so
     // it's made on the latest epoch.
-    let inbox_waiting = queued(p, |x| matches!(x, Purpose::Inbox))?;
+    let inbox_waiting = queued(p, |x| matches!(x, Purpose::Inbox | Purpose::Sync))?;
     let mut keep = Vec::new();
     for op in ops {
         let mut push_item: Option<String> = None;
@@ -1239,29 +1244,14 @@ fn pump(p: &Provider) -> Result<()> {
             Op::SendKey { id, version, inline, push } => {
                 let Some(record) = item(p, id)? else { continue };
                 key_for = Some(id.clone());
-                let (Some(key), Some(h)) = (&record.key, &record.ct_hash) else { continue };
                 if record.version != *version {
                     continue;
                 }
+                let Some(message) = fast::key_message(&record, inline.clone()) else { continue };
                 if *push {
                     push_item = Some(id.clone());
                 }
-                // A dated letter shows the partner its sealed envelope and date (owner, 9 Dec).
-                let te = match (record.kind.as_deref(), record.visible_at) {
-                    (Some(items::LETTER), Some(at)) if at > now() => Some(Teaser { kind: items::LETTER.into(), opens_at: at }),
-                    _ => None,
-                };
-                AppMessage::Key {
-                    id: id.clone(),
-                    v: *version,
-                    k: key.clone(),
-                    h: h.clone(),
-                    va: record.visible_at,
-                    vo: record.view_once,
-                    te,
-                    cm: inline.as_ref().map(|_| Bytes(commitment(&key32(key).unwrap_or_default(), id).to_vec())),
-                    ct: inline.clone(),
-                }
+                message
             }
         };
         let s = space.as_mut().expect("checked above");
@@ -1736,6 +1726,105 @@ fn apply_view(p: &Provider, sm: &SpaceMeta, me: &Identity, view: &Value) -> Resu
     Ok(())
 }
 
+/// One page of the inbox (`GET /mls/inbox`, or a catch-up's). `later`: its acks go with the next
+/// catch-up instead of a request of their own.
+fn read_inbox(p: &Provider, mem: &Mem, value: &Value, later: bool) -> Result<()> {
+    let mut sm = space_meta(p)?;
+    // The exact entries read (phase 5d, QC F1): the server deletes those and only those, so
+    // an entry it hadn't committed yet when this page was read stays for the next one.
+    let mut read = Vec::new();
+    for m in value.get("messages").and_then(Value::as_array).cloned().unwrap_or_default() {
+        let seq = m.get("seq").and_then(Value::as_u64).unwrap_or(0);
+        if seq > 0 {
+            read.push(seq);
+        }
+        if seq <= sm.last_seq {
+            continue;
+        }
+        let kind = str_field(&m, "kind").unwrap_or_default();
+        match b64_field(&m, "body") {
+            Ok(body) => process_entry(p, mem, &mut sm, &kind, &body)?,
+            Err(_) => note(p, true, "a malformed inbox entry".into())?,
+        }
+        sm = SpaceMeta { last_seq: seq, ..space_meta(p)? };
+        save(p, "space", &sm)?;
+        if sm.removed {
+            break;
+        }
+    }
+    if later {
+        fast::ack_later(p, &read)?;
+    } else if !read.is_empty() {
+        queue(p, "POST", "/mls/inbox/ack".into(), Some(json!({ "seqs": read })), Purpose::Plain)?;
+    }
+    if value.get("more") == Some(&Value::Bool(true)) {
+        queue(p, "GET", "/mls/inbox".into(), None, Purpose::Inbox)?;
+    } else {
+        // Read to the end (phase 6a, §12.3). The server's epoch was read before its entries,
+        // so every commit that moved the space there has now been through here: a device
+        // still behind it missed one (lost, refused, or dropped after 30 days) and rejoins.
+        let mut sm = space_meta(p)?;
+        sm.inbox_read_at = now();
+        let space = load_space(p, &sm)?;
+        let settled = !sm.closed && !sm.removed && !sm.restoring && sm.group_id.is_some() && !group_busy(p, &space)?;
+        if let (true, Some(server)) = (settled, value.get("epoch").and_then(Value::as_u64)) {
+            match &space {
+                Some(s) if s.epoch() >= server => {
+                    if !sm.heal_due {
+                        sm.in_step_at = now();
+                    }
+                }
+                _ if server > 0 => sm.heal_due = true,
+                _ => {}
+            }
+        }
+        // The weekly Update of this device's own leaf (phase 6b), once it's in step.
+        let leaf_due = match &space {
+            Some(s) if settled && !sm.heal_due && s.epoch() >= value.get("epoch").and_then(Value::as_u64).unwrap_or(0) => leaf_update_due(&mut sm, s),
+            _ => false,
+        };
+        save(p, "space", &sm)?;
+        if sm.heal_due && settled {
+            start_heal(p, &mut sm)?;
+        } else if leaf_due && !load_or::<Vec<Op>>(p, "ops")?.iter().any(|o| matches!(o, Op::Commit { .. })) {
+            push_op(p, Op::Commit { op: CommitOp::Update }, false)?;
+        }
+    }
+    Ok(())
+}
+
+/// One page of item changes (`GET /items/changes`, or a catch-up's).
+fn read_changes(p: &Provider, value: &Value) -> Result<()> {
+    let me = identity(p)?;
+    let mut sm = space_meta(p)?;
+    for view in value.get("items").and_then(Value::as_array).cloned().unwrap_or_default() {
+        apply_view(p, &sm, &me, &view)?;
+    }
+    // A live event or an answer may have moved it on meanwhile: never back, except to zero, which a
+    // restore asks for before it reads from the start.
+    let cursor = value.get("cursor").and_then(Value::as_u64).unwrap_or(sm.items_cursor);
+    sm.items_cursor = cursor.max(sm.items_cursor);
+    save(p, "space", &sm)?;
+    if value.get("more") == Some(&Value::Bool(true)) {
+        queue(p, "GET", format!("/items/changes?since={cursor}"), None, Purpose::Changes)?;
+    }
+    Ok(())
+}
+
+/// The server has `count` of this device's one-time key packages left: more go when they run low.
+fn top_up_key_packages(p: &Provider, count: u64) -> Result<()> {
+    if count >= KEY_PACKAGES_LOW {
+        return Ok(());
+    }
+    let (_, device) = device(p)?;
+    let mut kps = Vec::new();
+    for _ in count..ilov3u_mls::KEY_PACKAGE_COUNT as u64 {
+        kps.push(b64::encode(&device.key_package(p)?.tls_serialize_detached().map_err(|_| CoreError::Format("key package".into()))?));
+    }
+    queue(p, "POST", "/mls/key-packages".into(), Some(json!({ "keyPackages": kps })), Purpose::Plain)?;
+    Ok(())
+}
+
 fn json_body(body: &[u8]) -> Value {
     serde_json::from_slice(body).unwrap_or(Value::Null)
 }
@@ -2049,66 +2138,10 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
             if !ok {
                 return note(p, true, format!("the inbox answered {status}"));
             }
-            let mut sm = space_meta(p)?;
-            // The exact entries read (phase 5d, QC F1): the server deletes those and only those, so
-            // an entry it hadn't committed yet when this page was read stays for the next one.
-            let mut read = Vec::new();
-            for m in value.get("messages").and_then(Value::as_array).cloned().unwrap_or_default() {
-                let seq = m.get("seq").and_then(Value::as_u64).unwrap_or(0);
-                if seq > 0 {
-                    read.push(seq);
-                }
-                if seq <= sm.last_seq {
-                    continue;
-                }
-                let kind = str_field(&m, "kind").unwrap_or_default();
-                match b64_field(&m, "body") {
-                    Ok(body) => process_entry(p, mem, &mut sm, &kind, &body)?,
-                    Err(_) => note(p, true, "a malformed inbox entry".into())?,
-                }
-                sm = SpaceMeta { last_seq: seq, ..space_meta(p)? };
-                save(p, "space", &sm)?;
-                if sm.removed {
-                    break;
-                }
-            }
-            if !read.is_empty() {
-                queue(p, "POST", "/mls/inbox/ack".into(), Some(json!({ "seqs": read })), Purpose::Plain)?;
-            }
-            if value.get("more") == Some(&Value::Bool(true)) {
-                queue(p, "GET", "/mls/inbox".into(), None, Purpose::Inbox)?;
-            } else {
-                // Read to the end (phase 6a, §12.3). The server's epoch was read before its entries,
-                // so every commit that moved the space there has now been through here: a device
-                // still behind it missed one (lost, refused, or dropped after 30 days) and rejoins.
-                let mut sm = space_meta(p)?;
-                sm.inbox_read_at = now();
-                let space = load_space(p, &sm)?;
-                let settled = !sm.closed && !sm.removed && !sm.restoring && sm.group_id.is_some() && !group_busy(p, &space)?;
-                if let (true, Some(server)) = (settled, value.get("epoch").and_then(Value::as_u64)) {
-                    match &space {
-                        Some(s) if s.epoch() >= server => {
-                            if !sm.heal_due {
-                                sm.in_step_at = now();
-                            }
-                        }
-                        _ if server > 0 => sm.heal_due = true,
-                        _ => {}
-                    }
-                }
-                // The weekly Update of this device's own leaf (phase 6b), once it's in step.
-                let leaf_due = match &space {
-                    Some(s) if settled && !sm.heal_due && s.epoch() >= value.get("epoch").and_then(Value::as_u64).unwrap_or(0) => leaf_update_due(&mut sm, s),
-                    _ => false,
-                };
-                save(p, "space", &sm)?;
-                if sm.heal_due && settled {
-                    start_heal(p, &mut sm)?;
-                } else if leaf_due && !load_or::<Vec<Op>>(p, "ops")?.iter().any(|o| matches!(o, Op::Commit { .. })) {
-                    push_op(p, Op::Commit { op: CommitOp::Update }, false)?;
-                }
-            }
+            read_inbox(p, mem, &value, false)?;
         }
+        Purpose::Send { .. } | Purpose::Remove { .. } => fast::sent(p, mem, &entry, status, &value)?,
+        Purpose::Sync => fast::synced(p, mem, &entry, status, &value)?,
         Purpose::Locations => {
             if !ok {
                 return note(p, true, format!("locations answered {status}"));
@@ -2161,16 +2194,7 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
             if !ok {
                 return note(p, true, format!("item changes answered {status}"));
             }
-            let me = identity(p)?;
-            let mut sm = space_meta(p)?;
-            for view in value.get("items").and_then(Value::as_array).cloned().unwrap_or_default() {
-                apply_view(p, &sm, &me, &view)?;
-            }
-            sm.items_cursor = value.get("cursor").and_then(Value::as_u64).unwrap_or(sm.items_cursor);
-            save(p, "space", &sm)?;
-            if value.get("more") == Some(&Value::Bool(true)) {
-                queue(p, "GET", format!("/items/changes?since={}", sm.items_cursor), None, Purpose::Changes)?;
-            }
+            read_changes(p, &value)?;
         }
         Purpose::Fetch { id } => {
             let me = identity(p)?;
@@ -2304,14 +2328,8 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
             queue(p, "GET", "/items/changes?since=0".into(), None, Purpose::Changes)?;
         }
         Purpose::KeyPackageCount => {
-            let count = value.get("count").and_then(Value::as_u64).unwrap_or(u64::MAX);
-            if ok && count < KEY_PACKAGES_LOW {
-                let (_, device) = device(p)?;
-                let mut kps = Vec::new();
-                for _ in count..ilov3u_mls::KEY_PACKAGE_COUNT as u64 {
-                    kps.push(b64::encode(&device.key_package(p)?.tls_serialize_detached().map_err(|_| CoreError::Format("key package".into()))?));
-                }
-                queue(p, "POST", "/mls/key-packages".into(), Some(json!({ "keyPackages": kps })), Purpose::Plain)?;
+            if let (true, Some(count)) = (ok, value.get("count").and_then(Value::as_u64)) {
+                top_up_key_packages(p, count)?;
             }
         }
     }
@@ -2471,7 +2489,9 @@ fn item_plaintext(kind: &str, body: &Value, media: &Option<Value>, at: i64) -> R
     Ok(Zeroizing::new(serde_json::to_vec(&value)?))
 }
 
-fn queue_put(p: &Provider, id: &str, version: u32, ct: &[u8], cm: &[u8; 32], visible_at: Option<i64>, view_once: bool, media: &Option<Value>) -> Result<()> {
+/// Queues an item version (fast::queue_send). `push`: the partner hears of it (items::asks_for_push).
+#[allow(clippy::too_many_arguments)]
+fn queue_put(p: &Provider, id: &str, version: u32, ct: &[u8], cm: &[u8; 32], visible_at: Option<i64>, view_once: bool, media: &Option<Value>, push: bool) -> Result<()> {
     let mut body = json!({
         "version": version,
         "ciphertext": b64::encode(ct),
@@ -2493,8 +2513,7 @@ fn queue_put(p: &Provider, id: &str, version: u32, ct: &[u8], cm: &[u8; 32], vis
         }
     }
     let inline = visible_at.is_none() && ct.len() <= INLINE_MAX;
-    queue(p, "PUT", format!("/items/{id}"), Some(body), Purpose::PutItem { id: id.into(), version, inline })?;
-    Ok(())
+    fast::queue_send(p, id, version, body, inline, push)
 }
 
 /// The shape checks of the kinds that have one (phase 5a): a chat message, a named signal, and a
@@ -2550,7 +2569,8 @@ fn send_item(p: &Provider, kind: &str, body: &Value, media: &Option<Value>, visi
             place: None,
         },
     )?;
-    queue_put(p, &id, 1, &sealed.ciphertext, &sealed.commitment, visible_at, view_once, media)?;
+    let push = items::asks_for_push(Some(kind), body);
+    queue_put(p, &id, 1, &sealed.ciphertext, &sealed.commitment, visible_at, view_once, media, push)?;
     Ok(id)
 }
 
@@ -2583,7 +2603,7 @@ fn edit_item(p: &Provider, id: &str, body: &Value, visible_at: Option<i64>) -> R
     r.state = ItemState::Open;
     r.updated_at = now();
     put_item(p, &r)?;
-    queue_put(p, id, version, &sealed.ciphertext, &sealed.commitment, r.visible_at, r.view_once, &media)
+    queue_put(p, id, version, &sealed.ciphertext, &sealed.commitment, r.visible_at, r.view_once, &media, false)
 }
 
 fn delete_item(p: &Provider, id: &str) -> Result<()> {
@@ -2593,8 +2613,7 @@ fn delete_item(p: &Provider, id: &str) -> Result<()> {
         return Err(CoreError::NotAllowed("only the author deletes an item; the partner hides it"));
     }
     items::delete_here(p, &me, &mut r)?;
-    queue(p, "DELETE", format!("/items/{id}"), None, Purpose::Plain)?;
-    push_op(p, Op::Notice { message: AppMessage::Delete { id: id.into() } }, false)
+    fast::queue_remove(p, id)
 }
 
 /// What a modified client could do, for the tests (`test-hooks`, never in the app's build).
@@ -3003,11 +3022,13 @@ impl Engine {
                     queue(p, "GET", "/items/backups".into(), None, Purpose::Backups)?;
                 }
             }
-            if !queued(p, |x| matches!(x, Purpose::Inbox))? {
-                queue(p, "GET", "/mls/inbox".into(), None, Purpose::Inbox)?;
+            // In a space: one request for all of it (crate::fast).
+            let together = sm.group_id.is_some() && sm.space_id.is_some();
+            if together && !queued(p, |x| matches!(x, Purpose::Sync))? {
+                queue(p, "POST", "/mls/sync".into(), None, Purpose::Sync)?;
             }
             if sm.group_id.is_some() {
-                if !queued(p, |x| matches!(x, Purpose::Changes))? {
+                if !together && !queued(p, |x| matches!(x, Purpose::Changes))? {
                     queue(p, "GET", format!("/items/changes?since={}", sm.items_cursor), None, Purpose::Changes)?;
                 }
                 let t = now();
@@ -3018,12 +3039,17 @@ impl Engine {
                     }
                 }
             }
-            if !queued(p, |x| matches!(x, Purpose::KeyPackageCount))? {
-                queue(p, "GET", "/mls/key-packages/count".into(), None, Purpose::KeyPackageCount)?;
-            }
-            // The space's account keys: a partner who started over shows here first.
-            if (sm.group_id.is_some() || sm.restoring) && !sm.closed && !queued(p, |x| matches!(x, Purpose::Space { .. }))? {
-                queue(p, "GET", "/mls/space".into(), None, Purpose::Space { then: SpaceThen::Refresh })?;
+            if !together {
+                if !queued(p, |x| matches!(x, Purpose::Inbox))? {
+                    queue(p, "GET", "/mls/inbox".into(), None, Purpose::Inbox)?;
+                }
+                if !queued(p, |x| matches!(x, Purpose::KeyPackageCount))? {
+                    queue(p, "GET", "/mls/key-packages/count".into(), None, Purpose::KeyPackageCount)?;
+                }
+                // The space's account keys: a partner who started over shows here first.
+                if (sm.group_id.is_some() || sm.restoring) && !sm.closed && !queued(p, |x| matches!(x, Purpose::Space { .. }))? {
+                    queue(p, "GET", "/mls/space".into(), None, Purpose::Space { then: SpaceThen::Refresh })?;
+                }
             }
             flush_backlog(p, mem)?;
             pump(p)
@@ -3032,29 +3058,60 @@ impl Engine {
 
     /// The requests to run now, in order. Each is leased to this process for a minute.
     pub fn next_requests(&mut self) -> Result<Vec<HttpRequest>> {
+        self.lease(true)
+    }
+
+    /// `chores`: acks and key backups too, as requests of their own when no catch-up takes them.
+    fn lease(&mut self, chores: bool) -> Result<Vec<HttpRequest>> {
         let Engine { provider, mem } = self;
         tx(provider, |p| {
             pump(p)?;
+            if chores {
+                fast::queue_acks(p)?;
+            }
             let mut outbox: Outbox = load_or(p, "outbox")?;
             let t = now();
-            let pruned = prune_fetches(p, &mut outbox, t)?;
+            let mut changed = prune_fetches(p, &mut outbox, t)?;
             let mut out = Vec::new();
-            for e in outbox.entries.iter_mut() {
+            // Sends keep their order: one at a time, and none past one that waits (crate::fast).
+            let mut held = false;
+            for id in outbox.entries.iter().map(|e| e.id).collect::<Vec<_>>() {
+                let Some(i) = outbox.entries.iter().position(|e| e.id == id) else { continue };
+                let e = &outbox.entries[i];
                 // What follows a start over's new account key needs it: it waits until that's done.
                 let gate = matches!(e.purpose, Purpose::AccountKey { start_over: true });
+                let send = fast::is_send(&e.purpose);
                 if e.lease_until > t || mem.parked.contains(&e.id) {
+                    held |= send;
                     if gate {
                         break;
                     }
                     continue;
                 }
+                if (send && held) || (!chores && matches!(e.purpose, Purpose::BackupMany { .. })) {
+                    continue;
+                }
+                match fast::ready(p, mem, &mut outbox, i)? {
+                    fast::Ready::Go => {}
+                    fast::Ready::Wait => {
+                        held |= send;
+                        continue;
+                    }
+                    fast::Ready::Drop => {
+                        outbox.entries.retain(|e| e.id != id);
+                        changed = true;
+                        continue;
+                    }
+                }
+                held |= send;
+                let Some(e) = outbox.entries.iter_mut().find(|e| e.id == id) else { continue };
                 e.lease_until = t + LEASE_SECS;
                 out.push(HttpRequest { id: e.id, method: e.method.clone(), path: e.path.clone(), body: e.body.clone() });
                 if gate {
                     break;
                 }
             }
-            if !out.is_empty() || pruned {
+            if !out.is_empty() || changed {
                 save(p, "outbox", &outbox)?;
             }
             Ok(out)
@@ -3252,6 +3309,16 @@ impl Engine {
             let item_path = format!("/items/{item_id}");
             let jar_pull_path = format!("/jars/pulls/{item_id}");
             let mut out = Vec::new();
+            // The one request a new item is now (crate::fast), completed just before it goes.
+            for i in 0..outbox.entries.len() {
+                let e = &outbox.entries[i];
+                let its = matches!(&e.purpose, Purpose::Send { id, .. } if id == item_id) && e.lease_until <= t && !mem.parked.contains(&e.id);
+                if its && fast::ready(p, mem, &mut outbox, i)? == fast::Ready::Go {
+                    let e = &mut outbox.entries[i];
+                    e.lease_until = t + LEASE_SECS;
+                    out.push(HttpRequest { id: e.id, method: e.method.clone(), path: e.path.clone(), body: e.body.clone() });
+                }
+            }
             for e in outbox.entries.iter_mut() {
                 if e.lease_until > t || mem.parked.contains(&e.id) {
                     continue;

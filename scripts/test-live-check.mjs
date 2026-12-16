@@ -15,6 +15,7 @@ globalThis.fetch = () => {
   throw new Error("External network is disabled in these tests");
 };
 
+process.env.ILOV3U_ENV ??= "test";
 const { checkLive, endLive, failureCode, logFailure, publish, setRealtimeClient, LIVE_CHECK_CHANNEL } = await import("../server/lib/realtime.js");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

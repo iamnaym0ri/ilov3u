@@ -12,7 +12,7 @@ step needs one, it says where the value comes from and where it goes.
 | The daily job | **Railway**, a second service (cron) | `node scripts/cron-daily.mjs` at 04:00 UTC: calls `POST /api/jobs/daily` with the cron secret |
 | Database | **Supabase** (ilov3u's own project) | Postgres. The server connects as the tables' owner |
 | Sealed files | **Supabase Storage**, the private bucket `media` | Ciphertext only: `spaces/<space id>/<object>` and `reports/<object>` |
-| Live events | **Ably** | Ids and timing only. Each phone gets a 15-minute token to listen on its own space |
+| Live events | **Ably** | Ids, counters, timing, and sealed messages on their way (`ILOV3U_SEALED_LIVE=0` leaves those out). Each phone gets a 15-minute token to listen on its own space |
 | Pushes | **Apple** (APNs) | Token auth from the server |
 | Reports | **The owner's laptop** | `scripts/moderation/` with the moderation private key |
 | App updates | **The signing Mac** | `scripts/sign-app-bundle.mjs` with the signing key |

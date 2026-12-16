@@ -695,6 +695,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func certifyDevice(deviceId: String) throws 
     
     /**
+     * Whether acks or key backups wait for a quiet moment's catch-up.
+     */
+    func choresWait() throws  -> Bool
+    
+    /**
      * Leaves the space for both (with `block`, the partner can't invite again).
      */
     func close(block: Bool) throws 
@@ -725,6 +730,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
      * Distance turned off: this person's locations go, here and on the server.
      */
     func forgetLocations() throws 
+    
+    /**
+     * A live event's data (the channel's "sync"), as JSON. Never waits on the network.
+     */
+    func handleLive(event: String) throws  -> CoreLive
     
     /**
      * A content push, in the notification service extension (ENCRYPTION.md §6).
@@ -790,6 +800,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func linkSendKeys(reply: Data) throws  -> Data
     
     /**
+     * Whether an event still waits for the one before it.
+     */
+    func liveWaits()  -> Bool
+    
+    /**
      * Whether locked notifications are on.
      */
     func lockedNotifications() throws  -> Bool
@@ -810,6 +825,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func nextRequests() throws  -> [CoreRequest]
     
     /**
+     * As `next_requests`, but acks and key backups stay for the next catch-up.
+     */
+    func nextRequestsNow() throws  -> [CoreRequest]
+    
+    /**
      * What the extension showed lately, newest last.
      */
     func notified() throws  -> [CoreNotified]
@@ -827,6 +847,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
      * Fetches the partner's newest locations.
      */
     func refreshLocations() throws 
+    
+    /**
+     * Once, as the app starts: what a killed app was sending is free to go again.
+     */
+    func releaseLeases() throws 
     
     /**
      * Keeps an item in "our memories", or lets this person's memory of it go; the memory's id.
@@ -854,10 +879,20 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func send(kind: String, json: String, media: String?, visibleAt: Int64?, viewOnce: Bool) throws  -> String
     
     /**
+     * "Try again" for an item that didn't go; the host then runs the requests.
+     */
+    func sendAgain(id: String) throws 
+    
+    /**
      * The requests the extension makes for a push: the inbox, its ack, the pushed item.
      * A widget's send: only the requests of `item_id` (its store, then its key message).
      */
     func sendRequests(itemId: String) throws  -> [CoreRequest]
+    
+    /**
+     * This person's items still on their way, oldest first.
+     */
+    func sending() throws  -> [CoreSending]
     
     /**
      * Locked notifications on or off.
@@ -895,6 +930,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func status() throws  -> CoreStatus
     
     func sync() throws 
+    
+    /**
+     * What changed since the last call; the list starts over.
+     */
+    func takeChanged() throws  -> CoreChanged
     
     /**
      * lists/100 A2: the items gone since the last call (deleted, seen once, hidden) and their
@@ -1045,6 +1085,18 @@ open func certifyDevice(deviceId: String)throws   {try rustCallWithError(FfiConv
 }
     
     /**
+     * Whether acks or key backups wait for a quiet moment's catch-up.
+     */
+open func choresWait()throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_chores_wait(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Leaves the space for both (with `block`, the partner can't invite again).
      */
 open func close(block: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -1132,6 +1184,19 @@ open func forgetLocations()throws   {try rustCallWithError(FfiConverterTypeCoreE
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * A live event's data (the channel's "sync"), as JSON. Never waits on the network.
+     */
+open func handleLive(event: String)throws  -> CoreLive  {
+    return try  FfiConverterTypeCoreLive_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_handle_live(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(event),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1341,6 +1406,18 @@ open func linkSendKeys(reply: Data)throws  -> Data  {
 }
     
     /**
+     * Whether an event still waits for the one before it.
+     */
+open func liveWaits() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_live_waits(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Whether locked notifications are on.
      */
 open func lockedNotifications()throws  -> Bool  {
@@ -1398,6 +1475,18 @@ open func nextRequests()throws  -> [CoreRequest]  {
 }
     
     /**
+     * As `next_requests`, but acks and key backups stay for the next catch-up.
+     */
+open func nextRequestsNow()throws  -> [CoreRequest]  {
+    return try  FfiConverterSequenceTypeCoreRequest.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_next_requests_now(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * What the extension showed lately, newest last.
      */
 open func notified()throws  -> [CoreNotified]  {
@@ -1449,6 +1538,17 @@ open func react(parent: String, reaction: String?)throws  -> String?  {
 open func refreshLocations()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_ilov3u_ffi_fn_method_core_refresh_locations(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Once, as the app starts: what a killed app was sending is free to go again.
+     */
+open func releaseLeases()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_release_leases(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -1543,6 +1643,18 @@ open func send(kind: String, json: String, media: String?, visibleAt: Int64?, vi
 }
     
     /**
+     * "Try again" for an item that didn't go; the host then runs the requests.
+     */
+open func sendAgain(id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_send_again(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
      * The requests the extension makes for a push: the inbox, its ack, the pushed item.
      * A widget's send: only the requests of `item_id` (its store, then its key message).
      */
@@ -1552,6 +1664,18 @@ open func sendRequests(itemId: String)throws  -> [CoreRequest]  {
     uniffi_ilov3u_ffi_fn_method_core_send_requests(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(itemId),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * This person's items still on their way, oldest first.
+     */
+open func sending()throws  -> [CoreSending]  {
+    return try  FfiConverterSequenceTypeCoreSending.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_sending(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -1649,6 +1773,18 @@ open func sync()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) 
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * What changed since the last call; the list starts over.
+     */
+open func takeChanged()throws  -> CoreChanged  {
+    return try  FfiConverterTypeCoreChanged_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_take_changed(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1819,6 +1955,68 @@ public func FfiConverterTypeAccountKeys_lift(_ buf: RustBuffer) throws -> Accoun
 #endif
 @Sendable public func FfiConverterTypeAccountKeys_lower(_ value: AccountKeys) -> RustBuffer {
     return FfiConverterTypeAccountKeys.lower(value)
+}
+
+
+/**
+ * What changed in the store since the last look: `all`, or these items (`kinds`: "" for one not
+ * opened yet).
+ */
+public struct CoreChanged: Equatable, Hashable {
+    public var all: Bool
+    public var ids: [String]
+    public var kinds: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(all: Bool, ids: [String], kinds: [String]) {
+        self.all = all
+        self.ids = ids
+        self.kinds = kinds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreChanged: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreChanged: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreChanged {
+        return
+            try CoreChanged(
+                all: FfiConverterBool.read(from: &buf), 
+                ids: FfiConverterSequenceString.read(from: &buf), 
+                kinds: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreChanged, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.all, into: &buf)
+        FfiConverterSequenceString.write(value.ids, into: &buf)
+        FfiConverterSequenceString.write(value.kinds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreChanged_lift(_ buf: RustBuffer) throws -> CoreChanged {
+    return try FfiConverterTypeCoreChanged.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCoreChanged_lower(_ value: CoreChanged) -> RustBuffer {
+    return FfiConverterTypeCoreChanged.lower(value)
 }
 
 
@@ -2128,6 +2326,68 @@ public func FfiConverterTypeCoreItem_lift(_ buf: RustBuffer) throws -> CoreItem 
 
 
 /**
+ * What the app shows about the engine.
+ * What a live event did (ilov3u-core fast.rs): taken, waiting for the one before it, or a gap.
+ */
+public struct CoreLive: Equatable, Hashable {
+    public var applied: Bool
+    public var waits: Bool
+    public var gap: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(applied: Bool, waits: Bool, gap: Bool) {
+        self.applied = applied
+        self.waits = waits
+        self.gap = gap
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreLive: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreLive: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreLive {
+        return
+            try CoreLive(
+                applied: FfiConverterBool.read(from: &buf), 
+                waits: FfiConverterBool.read(from: &buf), 
+                gap: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreLive, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.applied, into: &buf)
+        FfiConverterBool.write(value.waits, into: &buf)
+        FfiConverterBool.write(value.gap, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreLive_lift(_ buf: RustBuffer) throws -> CoreLive {
+    return try FfiConverterTypeCoreLive.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCoreLive_lower(_ value: CoreLive) -> RustBuffer {
+    return FfiConverterTypeCoreLive.lower(value)
+}
+
+
+/**
  * One notification the extension showed lately.
  */
 public struct CoreNotified: Equatable, Hashable {
@@ -2266,8 +2526,62 @@ public func FfiConverterTypeCoreRequest_lift(_ buf: RustBuffer) throws -> CoreRe
 
 
 /**
- * What the app shows about the engine.
+ * An item of this person's that hasn't reached the server; `failed`: it was tried and didn't go.
  */
+public struct CoreSending: Equatable, Hashable {
+    public var id: String
+    public var failed: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, failed: Bool) {
+        self.id = id
+        self.failed = failed
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreSending: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreSending: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreSending {
+        return
+            try CoreSending(
+                id: FfiConverterString.read(from: &buf), 
+                failed: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreSending, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterBool.write(value.failed, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreSending_lift(_ buf: RustBuffer) throws -> CoreSending {
+    return try FfiConverterTypeCoreSending.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCoreSending_lower(_ value: CoreSending) -> RustBuffer {
+    return FfiConverterTypeCoreSending.lower(value)
+}
+
+
 public struct CoreStatus: Equatable, Hashable {
     public var accountId: String?
     public var deviceId: String?
@@ -3238,6 +3552,31 @@ fileprivate struct FfiConverterSequenceTypeCoreRequest: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCoreSending: FfiConverterRustBuffer {
+    typealias SwiftType = [CoreSending]
+
+    public static func write(_ value: [CoreSending], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCoreSending.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreSending] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CoreSending]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCoreSending.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeReportItem: FfiConverterRustBuffer {
     typealias SwiftType = [ReportItem]
 
@@ -3496,6 +3835,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ilov3u_ffi_checksum_method_core_certify_device() != 17648) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_ilov3u_ffi_checksum_method_core_chores_wait() != 48786) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ilov3u_ffi_checksum_method_core_close() != 29794) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3518,6 +3860,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_forget_locations() != 53194) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_handle_live() != 15172) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_handle_push() != 7539) {
@@ -3571,6 +3916,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ilov3u_ffi_checksum_method_core_link_send_keys() != 64394) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_ilov3u_ffi_checksum_method_core_live_waits() != 32923) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ilov3u_ffi_checksum_method_core_locked_notifications() != 31991) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3586,6 +3934,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ilov3u_ffi_checksum_method_core_next_requests() != 44613) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_ilov3u_ffi_checksum_method_core_next_requests_now() != 1319) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ilov3u_ffi_checksum_method_core_notified() != 16584) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3599,6 +3950,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_refresh_locations() != 37847) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_release_leases() != 16793) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_remember() != 46451) {
@@ -3625,7 +3979,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ilov3u_ffi_checksum_method_core_send() != 38428) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_ilov3u_ffi_checksum_method_core_send_again() != 21698) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ilov3u_ffi_checksum_method_core_send_requests() != 5592) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_sending() != 31403) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_set_locked_notifications() != 27373) {
@@ -3650,6 +4010,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_sync() != 30487) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_take_changed() != 1334) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_take_gone() != 1354) {

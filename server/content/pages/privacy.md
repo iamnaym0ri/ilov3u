@@ -384,7 +384,8 @@ These companies handle information for us, or receive it from your phone when yo
   storage, so it sees your phone's IP address then.
 - **Ably** runs the live connection while the app is open. It sees your phone's IP address, the
   numbers for your space, account and device, when you're in the app or typing, which game you're
-  playing and whose turn it is, and the quick signals in section 3. It never gets what you write.
+  playing and whose turn it is, and the quick signals in section 3. It also carries locked copies of
+  what you send each other on their way to the other phone. It can't open them.
 - **Apple** delivers notifications, signs you in, tells us whether you're an adult if you let it, keeps
   your recovery code in your iCloud Keychain if you choose that (Apple can't open it), and provides song
   details, previews and Apple Music.

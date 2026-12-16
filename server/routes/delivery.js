@@ -7,7 +7,9 @@ import { accountOf, meOf, spaceDb } from "../auth/session.js";
 import * as ds from "../lib/delivery.js";
 import { MediaError } from "../lib/mediaObjects.js";
 import { claimForPush, later, pushItem } from "../push/content.js";
-import { publish } from "../lib/realtime.js";
+import { SEALED_LIVE, publish } from "../lib/realtime.js";
+import { catchUp, liveOf, removeItem, sendItem } from "../lib/send.js";
+import { comingBack } from "../lib/comingBack.js";
 import { ID } from "../lib/ids.js";
 import { useChallenge } from "../auth/challenges.js";
 import { START_OVER } from "../auth/reauth.js";
@@ -21,11 +23,15 @@ import { START_OVER } from "../auth/reauth.js";
 //   /api/items  sealed items, key backups, locations
 //
 // The live connection (phase 5a, lib/realtime.js): after a commit, a message, a delete or a view,
-// the space's channel hears "sync", with nothing in it: its phones sync their core (the inbox, then
-// item changes). Chat, cards, widgets and the shrine all read from the core.
+// the space's channel hears "sync". From /mls/send it says what changed (lib/send.js liveOf), and the
+// other phones take it as it is; from the rest it's nearly empty, and they catch up once. Chat, cards,
+// widgets and the shrine all read from the core.
 
-/** Wakes the space's phones; never fails the request (a missed one is caught by the next sync). */
-const wake = (c) => later(publish(meOf(c)?.spaceId, "sync", {}));
+/**
+ * Wakes the space's phones; never fails the request (a missed one is caught by the next catch-up).
+ * `from` is the device that did it, which already knows.
+ */
+const wake = (c, event = { v: 1, from: deviceOf(c) ?? null }) => later(publish(meOf(c)?.spaceId, "sync", event));
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KIB = 1024;
@@ -123,6 +129,8 @@ mlsRoutes.use("/key-packages", requireDevice());
 mlsRoutes.use("/key-packages/*", requireDevice());
 mlsRoutes.use("/commits", requireDevice());
 mlsRoutes.use("/messages", requireDevice());
+mlsRoutes.use("/send", requireDevice());
+mlsRoutes.use("/sync", requireDevice());
 mlsRoutes.use("/inbox", requireDevice());
 mlsRoutes.use("/inbox/*", requireDevice());
 mlsRoutes.use("/group-info", requireDevice());
@@ -190,6 +198,64 @@ mlsRoutes.post("/messages", async (c) => {
   });
 });
 
+const itemBody = z
+  .object({
+    version: z.number().int().min(1),
+    ciphertext: b64(512 * KIB),
+    commitment: b64(32),
+    paddedSize: z.number().int().min(0),
+    visibleAt: z.string().datetime({ offset: true }).optional(),
+    viewOnce: z.boolean().optional(),
+    // The sealed files (media objects) the item carries; their keys are inside the ciphertext.
+    media: z.array(z.string().regex(/^[A-Za-z0-9_-]{22}$/)).max(20).optional(),
+  })
+  .strict();
+
+// One message, one request (request 470; lib/send.js): an item version and the MLS message with its key,
+// or a delete and the message that says so. The old way (PUT /items/:id, then POST /mls/messages,
+// then PUT /items/backups) stays for build 16 and the sends its outbox still holds.
+const sendBody = z.union([
+  z.object({ id: uuid, item: itemBody, message: b64(256 * KIB), push: z.boolean().optional(), inline: z.boolean().optional(), backup: b64(128).optional() }).strict(),
+  z.object({ remove: uuid, message: b64(256 * KIB) }).strict(),
+]);
+mlsRoutes.post("/send", async (c) => {
+  const body = await parse(c, sendBody);
+  if (!body) return bad(c);
+  return run(c, async () => {
+    const [db, me, device] = [await spaceDb(c), meOf(c), deviceOf(c)];
+    if (body.remove) {
+      // An extension key only creates (QC F9).
+      if (me.extension) throw new ds.DeliveryError(403, "create_only");
+      const out = await removeItem(db, me, device, { id: body.remove, message: body.message });
+      if (out.live) wake(c, liveOf(device, out.live, { sealed: SEALED_LIVE }));
+      return out.result;
+    }
+    const out = await sendItem(db, me, device, { item: { id: body.id, ...body.item }, message: body.message, push: body.push, backup: body.backup });
+    if (out.live) wake(c, liveOf(device, out.live, { sealed: SEALED_LIVE, inline: Boolean(body.inline) }));
+    if (out.push) later(pushItem(db, { itemId: body.id }));
+    return out.result;
+  });
+});
+
+// One request for opening, coming back and a gap (lib/send.js catchUp). `app`: also what the page
+// asks when it opens or comes back (the session, the space's life, the games: lib/comingBack.js).
+const syncBody = z
+  .object({
+    since: z.number().int().min(0).nullable().optional(),
+    acks: z.array(z.number().int().min(1)).max(1000).optional(),
+    backups: z.array(z.object({ id: uuid, version: z.number().int().min(1), record: b64(128) }).strict()).max(ds.BACKUP_BATCH).optional(),
+  })
+  .strict();
+mlsRoutes.post("/sync", async (c) => {
+  const body = await parse(c, syncBody);
+  if (!body) return bad(c);
+  return run(c, async () => {
+    const db = await spaceDb(c);
+    const [core, app] = await Promise.all([catchUp(db, meOf(c), deviceOf(c), body), c.req.query("app") === "1" ? comingBack(await getDb(), meOf(c)) : null]);
+    return app ? { ...core, app } : core;
+  });
+});
+
 mlsRoutes.get("/group-info", async (c) => run(c, async () => ds.groupInfo(await spaceDb(c))));
 
 mlsRoutes.get("/inbox", async (c) => {
@@ -241,18 +307,6 @@ itemRoutes.get("/changes", async (c) => {
   return run(c, async () => ds.itemChanges(await spaceDb(c), meOf(c), since));
 });
 
-const itemBody = z
-  .object({
-    version: z.number().int().min(1),
-    ciphertext: b64(512 * KIB),
-    commitment: b64(32),
-    paddedSize: z.number().int().min(0),
-    visibleAt: z.string().datetime({ offset: true }).optional(),
-    viewOnce: z.boolean().optional(),
-    // The sealed files (media objects) the item carries; their keys are inside the ciphertext.
-    media: z.array(z.string().regex(/^[A-Za-z0-9_-]{22}$/)).max(20).optional(),
-  })
-  .strict();
 itemRoutes.put(`/${ID}`, async (c) => {
   const id = c.req.param("id");
   const body = await parse(c, itemBody);

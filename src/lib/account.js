@@ -17,13 +17,20 @@ import { coreAvailable, defaultCore } from "./core.js";
 import { deviceUser, localStore, wipeDeviceUser } from "./deviceUser.js";
 import { keepExtensionKey } from "./auth.js";
 import { keptForSomeoneElse } from "./keptStore.js";
+import { keptCurrent, keptFirst, staleAfter } from "./firstFrame.js";
+import { fromStore } from "./fromStore.js";
 import { cleanBirthday } from "../../shared/birthday.js";
 
 export const accountKey = ["account"];
 export const spaceLifeKey = ["space-life"];
 
+// In a space the app opens with what this phone last heard (lib/firstFrame.js), and the one catch-up
+// keeps both current (lib/comeBack.js).
+const readAccount = keptFirst("account", () => api("/account"));
+const readSpaceLife = keptFirst("space-life", () => api("/space"));
+
 /** GET /account: time zone, quiet hours, the age answer, how one signs in, whether keys exist. */
-export const useAccount = ({ enabled = true } = {}) => useQuery({ queryKey: accountKey, queryFn: () => api("/account"), enabled, staleTime: 30_000, meta: { persist: false } });
+export const useAccount = ({ enabled = true } = {}) => useQuery({ queryKey: accountKey, queryFn: readAccount, enabled, staleTime: staleAfter(30_000), meta: { persist: false } });
 
 /**
  * GET /space: the space (null between spaces), its closing state, and a pairing to finish. The
@@ -34,11 +41,11 @@ export const useAccount = ({ enabled = true } = {}) => useQuery({ queryKey: acco
 export const useSpaceLife = ({ enabled = true, poll = false } = {}) =>
   useQuery({
     queryKey: spaceLifeKey,
-    queryFn: () => api("/space"),
+    queryFn: readSpaceLife,
     enabled,
-    staleTime: 5_000,
+    staleTime: staleAfter(5_000),
     refetchInterval: poll === true ? 3_000 : poll || false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: () => !keptCurrent(),
     meta: { persist: false },
   });
 
@@ -95,6 +102,9 @@ export function startCore({ userId, hasKeys, inSpace = false }) {
   return promise;
 }
 
+/** Once the core's start for this sign-in is over, however it went (nothing is started here). */
+export const coreStarted = () => Promise.resolve(started?.promise).catch(() => null);
+
 /** The core's refusal to open a store kept for another account (core lib.rs unlock). */
 export const isOtherPersonsStore = (error) => error?.code === "not_allowed" && /belongs to another account/.test(String(error?.message ?? ""));
 
@@ -116,7 +126,7 @@ export const keptKeyFor = (userId) => ["core", "kept-for-someone-else", userId ?
  * false (useCoreIsTheirs), so another person's kept store never hears their token.
  */
 export const useKeptForSomeoneElse = (userId, { enabled = true } = {}) =>
-  useQuery({ queryKey: keptKeyFor(userId), enabled: enabled && Boolean(userId), meta: { persist: false }, staleTime: Infinity, queryFn: () => storeKeptForSomeoneElse(userId) });
+  useQuery({ queryKey: keptKeyFor(userId), enabled: enabled && Boolean(userId), meta: { persist: false, kinds: [] }, staleTime: Infinity, queryFn: () => storeKeptForSomeoneElse(userId) });
 
 /**
  * #354: whether the core may be read now (each read syncs first) for whoever is signed in: nobody
@@ -318,7 +328,7 @@ export async function forgetPartnerPhoto() {
 export const partnerCardKey = ["core", "partner-card"];
 /** The partner's card (name, picture…) for the chat header's photo (#270); not persisted (a picture). */
 export function usePartnerCard() {
-  return useQuery({ queryKey: partnerCardKey, enabled: coreAvailable(), meta: { persist: false }, staleTime: 60_000, queryFn: () => partnerCard() });
+  return useQuery({ queryKey: partnerCardKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: () => partnerCard() });
 }
 
 export const namesKey = ["core", "names"];
@@ -328,7 +338,7 @@ export const namesKey = ["core", "names"];
  * they sign, else their name), and this person's own `myName` and `mySignature` ("you" until set).
  */
 export function useNames() {
-  const partner = useQuery({ queryKey: namesKey, enabled: coreAvailable(), meta: { persist: false }, staleTime: 60_000, queryFn: async () => (await partnerCard().catch(() => null)) ?? null });
+  const partner = useQuery({ queryKey: namesKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: async () => (await partnerCard().catch(() => null)) ?? null });
   const own = readCard();
   return {
     partner: partner.data?.name ?? "your partner",

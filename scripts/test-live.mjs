@@ -134,7 +134,7 @@ try {
     }
   });
 
-  await test("The server wakes the space when its items change: \"sync\", with nothing in it", async () => {
+  await test("The server wakes the space when its items change: \"sync\", with no more in it than the phone that did it", async () => {
     const { schema } = await import("../server/db/client.js");
     const { expireViewOnce } = await import("../server/lib/delivery.js");
     const old = new Date(Date.now() - 20 * 86_400_000);
@@ -149,7 +149,7 @@ try {
     await settlePushes();
     assert.equal(await expireViewOnce(db), 1, "an unopened view-once photo goes after 14 days");
     assert.deepEqual(said, [
-      { channel: `space:${SEEDED_SPACE_ID}`, name: "sync", data: {} },
+      { channel: `space:${SEEDED_SPACE_ID}`, name: "sync", data: { v: 1, from: people.a.deviceId } },
       { channel: `space:${SEEDED_SPACE_ID}`, name: "sync", data: {} },
     ]);
     const [row] = await db.select().from(schema.sealedItems).where((await import("drizzle-orm")).eq(schema.sealedItems.id, ids.once));

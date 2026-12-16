@@ -21,15 +21,14 @@ import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
 import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanCrop, cleanPin, focusOf, foldShrine } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
+import { fromStore, useSame } from "./fromStore.js";
 import { createOptimistic, keyOf } from "./optimistic.js";
 import { countShrine } from "../../shared/limits.js";
 
 export const shrineKey = ["core", "shrine"];
+const NONE = Object.freeze([]);
 
-async function readShrine(core = defaultCore(), { sync = true } = {}) {
-  if (sync) await core.sync().catch(() => null);
-  return core.items({ kinds: [...SHRINE_KINDS] });
-}
+const readShrine = (core = defaultCore()) => core.items({ kinds: [...SHRINE_KINDS] });
 
 // request 445 A5: the shrine's list is the core's last read with this phone's changes still on their way
 // laid over it (lib/optimistic.js): one per core, whichever screen made the change.
@@ -38,7 +37,7 @@ function overlayFor(core, queryClient) {
   let o = overlays.get(core);
   if (!o) {
     o = createOptimistic({
-      read: () => readShrine(core, { sync: false }),
+      read: () => readShrine(core),
       put: (list) => o.queryClient?.setQueryData(shrineKey, list),
       current: () => o.queryClient?.getQueryData(shrineKey) ?? null,
       words: "that didn’t save",
@@ -49,38 +48,30 @@ function overlayFor(core, queryClient) {
   return o;
 }
 
-/** The shrine (`foldShrine`'s result) plus its counts against the free plan, and the raw items. */
+/**
+ * The shrine (`foldShrine`'s result) plus its counts against the free plan, and the raw items. Read
+ * from this phone and nowhere else (request 470): opening it again asks for nothing, and as long as
+ * nothing in it changed every part stays the same object, so nothing on the page is drawn again.
+ */
 export function useShrine({ enabled = true } = {}) {
   const available = coreAvailable();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: shrineKey,
     enabled: enabled && available,
-    meta: { persist: false },
-    // request 445 A5: what this phone has, at once (the core's own store), with what's on its way laid
-    // over it; the sync goes behind and the shrine follows quietly when it brings something.
-    queryFn: async () => {
-      const o = overlayFor(defaultCore(), queryClient);
-      const local = await o.read();
-      defaultCore()
-        .sync()
-        .then(() => o.read())
-        .then((fresh) => queryClient.setQueryData(shrineKey, fresh))
-        .catch(() => {});
-      return local;
-    },
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
+    ...fromStore(SHRINE_KINDS),
+    // request 445 A5: with what's on its way laid over it.
+    queryFn: () => overlayFor(defaultCore(), queryClient).read(),
   });
-  const shrine = useMemo(() => foldShrine(query.data ?? []), [query.data]);
+  const items = query.data ?? NONE;
+  const shrine = useSame(useMemo(() => foldShrine(items), [items]));
   // lists/72: the partner's shrine (this phone designs it) and this person's own (the partner's gift).
   // A minute's clock is enough for a candle's 24 hours.
   const minute = Math.floor(Date.now() / 60_000);
-  const theirs = useMemo(() => foldShrine(query.data ?? [], { whose: "theirs" }), [query.data, minute]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mine = useMemo(() => foldShrine(query.data ?? [], { whose: "mine" }), [query.data, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const theirs = useSame(useMemo(() => foldShrine(items, { whose: "theirs" }), [items, minute])); // eslint-disable-line react-hooks/exhaustive-deps
+  const mine = useSame(useMemo(() => foldShrine(items, { whose: "mine" }), [items, minute])); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = useMemo(() => countShrine(theirs), [theirs]);
-  return { ...query, shrine, theirs, mine, counts, items: query.data ?? [], available };
+  return { ...query, shrine, theirs, mine, counts, items, available };
 }
 
 const now = () => Date.now();

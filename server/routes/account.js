@@ -6,7 +6,8 @@ import { AuthError } from "../auth/tokens.js";
 import { authenticationOptions } from "../auth/passkeys.js";
 import { freshSignIn, freshSignInBody, grantStartOver } from "../auth/reauth.js";
 import { accountView, agreeToTerms, appleSubsOf, confirmAge, deleteAccount, exportAccount, updateAccount } from "../lib/account.js";
-import { noticeSeen, unseenNotices } from "../lib/moderation.js";
+import { accountNow } from "../lib/comingBack.js";
+import { noticeSeen } from "../lib/moderation.js";
 import { uuidParam } from "../lib/ids.js";
 
 // Your account (ACCOUNTS.md sections 5, 7 and 8), behind requireAccount({ adult: false }) (app.js):
@@ -27,10 +28,7 @@ export const accountRoutes = new Hono();
 const bad = (c) => c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
 
 accountRoutes.get("/", async (c) => {
-  const db = await getDb();
-  const { userId } = accountOf(c);
-  // "a message from ilov3u" (lists/100 A4, gap 9): the notices not seen yet, oldest first.
-  return c.json({ ...(await accountView(db, userId)), notices: await unseenNotices(db, userId) });
+  return c.json(await accountNow(await getDb(), accountOf(c).userId));
 });
 
 /** A notice was shown: it isn't sent again (lists/100 A4). */

@@ -7,7 +7,7 @@ export const TEST_LIVE = "ilov3u-test-live";
 
 /** { client, channel, people } like openSpaceChannel's, from the token route's answer; `origin` is the API's (lib/api.js API_ORIGIN). */
 export function openTestChannel(first, { EventSourceImpl = globalThis.EventSource, origin = "" } = {}) {
-  const url = `${String(origin).replace(/\/+$/, "")}/__test/live/stream?key=${encodeURIComponent(first.tokenRequest.key)}`;
+  const url = `${String(origin).replace(/\/+$/, "")}/__test/live/stream?rewind=1&key=${encodeURIComponent(first.tokenRequest.key)}`;
   const onMessage = new Set();
   const onPresence = new Set();
   const onUp = new Set();
@@ -49,6 +49,16 @@ export function openTestChannel(first, { EventSourceImpl = globalThis.EventSourc
     },
   };
   const channel = {
+    get state() {
+      return open ? "attached" : "attaching";
+    },
+    // As Ably's: attached (never resumed here), with the last 2 minutes said again (`rewind`).
+    on(event, listener) {
+      if (event !== "attached") return;
+      const attached = () => listener({ resumed: false });
+      onUp.add(attached);
+      if (open) queueMicrotask(attached);
+    },
     subscribe: async (listener) => void onMessage.add(listener),
     presence: {
       // Present while the stream is open: entering is the stream itself.

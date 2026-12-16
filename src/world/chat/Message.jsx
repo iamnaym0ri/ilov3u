@@ -411,8 +411,29 @@ function Status({ message, readByThem, actions, canRetry }) {
       </div>
     );
   }
+  // It's in this phone's store and didn't get through (no connection): it goes by itself later.
+  if (message.way === "failed")
+    return (
+      <div className="msg__status" data-failed role="status">
+        {"not sent yet · "}
+        <button type="button" onClick={(event) => (event.stopPropagation(), actions.again(message))}>
+          try again
+        </button>
+        {" · "}
+        <button type="button" onClick={(event) => (event.stopPropagation(), actions.drop(message))}>
+          remove
+        </button>
+      </div>
+    );
   const uploading = mediaItems(message).some((item) => typeof item.progress === "number" && item.progress < 100);
-  return <div className="msg__status">{message.pending ? (uploading ? "sending your photos…" : "sending…") : readByThem ? "read ♡" : "sent <3"}</div>;
+  // "sending…" comes in only when it takes longer than a moment (Chat.css [data-way]).
+  if (message.pending || message.way === "sending")
+    return (
+      <div className="msg__status" data-way="sending">
+        {uploading ? "sending your photos…" : "sending…"}
+      </div>
+    );
+  return <div className="msg__status">{readByThem ? "read ♡" : "sent <3"}</div>;
 }
 
 /** In our memories: the save mark with its star, on the message's top right corner. */
@@ -437,7 +458,8 @@ function SentAt({ message }) {
 /**
  * One message. `actions` is one stable object: { hold(message, element), reply(message),
  * jump(id), open(slides, index), heart(message), tapBack(key, answers), closeRespond(), retry(message),
- * discard(message) }.
+ * discard(message), again(message), drop(message) }: the last two for one in this phone's store that
+ * didn't get through (`way` "failed").
  */
 export const Message = memo(function Message({ message, me, names, first, last, showStatus, readByThem, arrive, flash, leaving, canRetry, actions, design, quoteDesign, responding, answered, saved }) {
   const mine = message.sender === me;
@@ -691,7 +713,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
         <ChatIcon name="reply" size={18} />
       </span>
       <SentAt message={message} />
-      {mine && (showStatus || message.failed || message.pending) && <Status message={message} readByThem={readByThem} actions={actions} canRetry={canRetry} />}
+      {mine && (showStatus || message.failed || message.pending || message.way === "failed") && <Status message={message} readByThem={readByThem} actions={actions} canRetry={canRetry} />}
     </div>
     </>
   );

@@ -361,7 +361,7 @@ test("#352: the phone keeps its token and store while paused, hides the couple's
   assert.match(read("src/lib/session.js"), /forgetting \?\?= forgetNow\(queryClient\)\.finally/);
   assert.match(read("src/main.jsx"), /window\.addEventListener\("ilov3u:session-ended", \(\) => forgetSession\(queryClient\)\);/);
   const session = read("src/lib/session.js");
-  assert.match(session, /await clearPersistedCache\(\);\s*if \(paused\) return;\s*await setSessionTokens\(null, \{ reason \}\);/);
+  assert.match(session, /await clearPersistedCache\(\);\s*if \(paused\) return;\s*dropAnswers\(user\);\s*await setSessionTokens\(null, \{ reason \}\);/);
   // #354: only a store that's the person's own (scripts/test-kept-store.mjs).
   assert.match(session, /if \(reason === "revoked" \|\| reason === "suspended"\) await wipeThisPhone\(user, \{ coreStore: !\(await storeKeptForSomeoneElse\(user\)\) \}\);/);
   // Nothing of the couple's outside the app: the extension key (widgets, Siri, controls), delivered

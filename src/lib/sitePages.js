@@ -15,9 +15,9 @@ export function usePagesPublished() {
   const pages = useQuery({
     queryKey: ["site", "pages"],
     queryFn: () => api("/pages"),
-    staleTime: 5 * 60_000,
+    // They're published once and stay: kept on the phone, asked again twice a day.
+    staleTime: 12 * 3600_000,
     retry: false,
-    meta: { persist: false },
   });
   const published = pages.data?.published ?? {};
   return { privacy: published.privacy === true, terms: published.terms === true, support: published.support === true };

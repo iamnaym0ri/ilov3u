@@ -6,6 +6,7 @@ import { readCard, usePartnerCard } from "../../../lib/account.js";
 import { useCheckin, useDistance, useSpaceValues, useStats, phoneDay } from "../../../lib/days.js";
 import { useNotes } from "../../../lib/notes.js";
 import { useSession } from "../../../lib/session.js";
+import { keptCurrent, staleAfter } from "../../../lib/firstFrame.js";
 import { haptic } from "../../../lib/native.js";
 import { useLiveOrPoll } from "../../../lib/appLive.js";
 import { daysBetween } from "../../../../shared/time.js";
@@ -116,7 +117,7 @@ export function togetherDays(since, today = phoneDay()) {
 }
 
 function useGames() {
-  const results = useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: 60_000, refetchOnWindowFocus: true });
+  const results = useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: staleAfter(60_000), refetchOnWindowFocus: () => !keptCurrent() });
   const stats = useStats();
   if (!results.data) return null;
   return gameTotals(results.data.results, results.data.me, { weekStart: stats.data?.weekStart, zone: phoneZone() }).allTime?.played ?? 0;

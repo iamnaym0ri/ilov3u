@@ -4,6 +4,7 @@
 // memory items, then each kept item opened. Never persisted (opened words: ["core"] keys).
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "../../../lib/core.js";
+import { fromStore } from "../../../lib/fromStore.js";
 import { itemFileUrl } from "../../../lib/media.js";
 import { sessionKey } from "../../../lib/session.js";
 import { messageOf } from "../../../lib/chatItems.js";
@@ -70,8 +71,7 @@ export function useMemoryShelf(shelf) {
     },
     initialPageParam: null,
     getNextPageParam: () => undefined,
-    staleTime: 30_000,
-    meta: { persist: false },
+    ...fromStore(["memory", "chat", "signal", "letter", "note", "jar"]),
   });
 }
 

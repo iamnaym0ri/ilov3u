@@ -92,12 +92,10 @@
   {
     "file": "ios/Core/Ilov3uCore.xcframework/*/dSYMs/Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
     "label": "<personal-5>",
-    "count": 3,
-    "section": [
-      "__DWARF,__debug_info",
-      "__DWARF,__apple_names"
-    ],
-    "reason": "The Rust core’s dSYM in the xcframework (the device slice of the core rebuilt 13 Dec for PushOutcome.subtitle, #292): two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern, with non-symbol bytes on both sides and the same record layout around each (masked context check). Not text. Listed before the xcframework entry. Since #299 B2 it names its section: a third match, or one outside __debug_info, is a leak, not a count warning. It changes together with the archive's entry for the same file (below; #363), whenever the core is rebuilt. lists/100 (core rebuilt for the size floor and the gone list): one match moved into __apple_names, whose entries are 32-bit offsets: three low bytes of one offset, its high byte zero, spell the pattern (masked context checked: an array of offsets on both sides). Not text. The entry names both sections; 3 is the most seen across them (2 in __debug_info before, 1 + 1 now)."
+    "count": 1,
+    "section": "__DWARF,__debug_info",
+    "reason": "The Rust core's dSYM (the xcframework's device slice), the core rebuilt 15 Dec for request 467: exactly 1 place in __debug_info, the binary records and not the string table, where three bytes with zero bytes between them spell a short case-insensitive pattern (masked context checked: numbers on both sides). Not text. It replaces the entry for the core before it. One more, the plain shape, or any other section fails. It changes together with the other copy's entry, whenever the core is rebuilt.",
+    "split": true
   },
   {
     "file": "ios/Core/Ilov3uCore.xcframework/**/Ilov3uCore",
@@ -220,12 +218,10 @@
   {
     "file": "Ilov3uCore.framework.dSYM/Contents/Resources/DWARF/Ilov3uCore",
     "label": "<personal-5>",
-    "count": 2,
-    "section": [
-      "__DWARF,__debug_info",
-      "__DWARF,__apple_names"
-    ],
-    "reason": "The archive's copy of the Rust core's dSYM (build 4 on, the core rebuilt 13 Dec for PushOutcome.subtitle, #292; the same bytes as the xcframework's device slice above): the same two places in its __debug_info section, the binary DIE records and not the string table, where three bytes of attribute data spell a short case-insensitive pattern. Not text. The coordinator's yes (#299 B2): that file, plain shape, count 2; a third match, or one in any other section, fails the archive (a section entry's count is a hard limit, dSYM or not). It replaces build 3's split entry (one match across two C strings in the old core's __debug_info), whose bytes went with that core. Build 7 (#362, the coordinator's yes in #363): the core rebuilt for lists/100 moved one of the two into __apple_names, the name table of hashes and offsets (its names live in __debug_str, which is never allowed): a 4-byte-aligned 32-bit offset in the table's data, its high byte zero, whose three low bytes spell the pattern. Not text. Still count 2 across the two sections; the archive's dSYM had the same sha256 as the xcframework's device slice (eb265605…03ca). When the core is rebuilt, this entry and the xcframework's dSYM entry above change together, and if the two files ever differ, the archive stops to ask."
+    "count": 1,
+    "section": "__DWARF,__debug_info",
+    "reason": "The Rust core's dSYM (the archive's copy, the same bytes as the xcframework's device slice), the core rebuilt 15 Dec for request 467: exactly 1 place in __debug_info, the binary records and not the string table, where three bytes with zero bytes between them spell a short case-insensitive pattern (masked context checked: numbers on both sides). Not text. It replaces the entry for the core before it. One more, the plain shape, or any other section fails. It changes together with the other copy's entry, whenever the core is rebuilt.",
+    "split": true
   },
   {
     "file": "App.app/App",
@@ -238,10 +234,7 @@
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
     "count": 3,
-    "section": {
-      "__DWARF,__apple_names": 2,
-      "__LINKEDIT,__symtab": 1
-    },
-    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83), looked at again for build 16: places in its two tables of numbers, __apple_names (hashes and offsets; its names live in __debug_str) and the symbol table's records (offsets into the string table), where three bytes match a short case-insensitive pattern (masked context checked: numbers on both sides). Build 16 (#461, the coordinator's yes in #462): exactly 2 in __apple_names and 1 in the symbol table's records, each a hard count of its own. Not text. The names themselves (__debug_str, the string table) are never allowed, and one more match in either table, or one anywhere else, fails the archive."
+    "section": "__DWARF,__apple_names",
+    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83), looked at again for build 17 (request 470): exactly 3 places in __apple_names, its table of numbers (hashes and offsets; its names live in __debug_str), where three bytes match a short case-insensitive pattern (masked context checked: numbers on both sides). Not text. Build 16 had 2 there and 1 in the symbol table's records; build 17 has none there. One more, or one anywhere else, fails the archive."
   }
 ]

@@ -239,7 +239,7 @@ test("#281 A5 the flow server's live stand-in: presence and what the server says
   }
   const first = { tokenRequest: { test: TEST_LIVE, key: "k/1", clientId: "dev-a" }, people: { "dev-a": "user-a", "dev-b": "user-b" } };
   const { client, channel, people } = openTestChannel(first, { EventSourceImpl: FakeSource, origin: "http://127.0.0.1:9/" });
-  assert.equal(made[0].url, "http://127.0.0.1:9/__test/live/stream?key=k%2F1");
+  assert.equal(made[0].url, "http://127.0.0.1:9/__test/live/stream?rewind=1&key=k%2F1");
   assert.deepEqual(people, first.people);
   let up = 0;
   client.connection.on("connected", () => up++);

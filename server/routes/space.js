@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { meOf, peopleIds } from "../auth/session.js";
-import { ablyConfigured, publish, rateLimiter, realtimeToken } from "../lib/realtime.js";
-import { and, inArray, isNull } from "drizzle-orm";
-import { getDb, schema } from "../db/client.js";
+import { meOf } from "../auth/session.js";
+import { ablyConfigured, publish, rateLimiter } from "../lib/realtime.js";
+import { liveToken } from "../lib/comingBack.js";
+import { later } from "../push/content.js";
+import { getDb } from "../db/client.js";
 
 // The space's live channel (lib/realtime.js). Phones only listen there; what they say goes
 // through these routes, which put the speaker's own id or seat on it.
@@ -13,14 +14,8 @@ export const realtimeRoutes = new Hono();
 // The token and the channel it opens ("space:<space id>"): the phone reads the name from here.
 realtimeRoutes.get("/token", async (c) => {
   c.header("Cache-Control", "private, no-store");
-  if (!ablyConfigured()) return c.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, 503);
-  const me = meOf(c);
-  // Every live device of the two (certified for MLS or not yet), so presence maps to people.
-  const devices = await (await getDb())
-    .select({ id: schema.devices.id, userId: schema.devices.userId })
-    .from(schema.devices)
-    .where(and(inArray(schema.devices.userId, peopleIds(me)), isNull(schema.devices.revokedAt)));
-  return c.json(await realtimeToken(me, devices));
+  const token = await liveToken(await getDb(), meOf(c));
+  return token ? c.json(token) : c.json({ error: "not_configured", message: "Live updates aren’t set up; the app checks every few seconds instead." }, 503);
 });
 
 export const spaceRoutes = new Hono();
@@ -38,7 +33,9 @@ spaceRoutes.post("/typing", async (c) => {
   const me = meOf(c);
   if (!typingAllowed(me.userId)) return slowDown(c);
   const stop = Boolean(body.data.stop);
-  const sent = ablyConfigured() ? await publish(me.spaceId, "typing", { from: me.userId, ...(stop ? { stop: true } : {}) }) : false;
+  // Said without waiting for Ably's answer (request 470): the typist's phone has no use for it.
+  const sent = ablyConfigured();
+  if (sent) later(publish(me.spaceId, "typing", { from: me.userId, ...(stop ? { stop: true } : {}) }));
   return c.json({ ok: true, sent });
 });
 
@@ -62,6 +59,7 @@ spaceRoutes.post("/live", async (c) => {
   const me = meOf(c);
   if (!liveAllowed(me.userId)) return slowDown(c);
   // Dropped quietly without Ably: these signals are only ever a nicety.
-  const sent = ablyConfigured() ? await publish(me.spaceId, "live", { game: body.data.game, from: me.seat, kind: body.data.kind, data: body.data.data ?? null }) : false;
+  const sent = ablyConfigured();
+  if (sent) later(publish(me.spaceId, "live", { game: body.data.game, from: me.seat, kind: body.data.kind, data: body.data.data ?? null }));
   return c.json({ ok: true, sent });
 });

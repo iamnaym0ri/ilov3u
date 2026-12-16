@@ -5,6 +5,7 @@
 //   Today · Yesterday · the weekday for the rest of the last week ("Saturday") · then the date,
 //   "Nov 26 Saturday" (with the year when it isn't this one: "Nov 26 Saturday, 2025").
 import { phoneZone } from "../../../shared/timeZone.js";
+import { dateFormat } from "../../../shared/dateFormat.js";
 import { clockText } from "../../../shared/phoneUnits.js";
 
 /** The phone's zone, read each time (it changes when the phone travels). */
@@ -12,7 +13,13 @@ export const chatZone = () => phoneZone();
 const DAY_MS = 86_400_000;
 
 /** The calendar day (YYYY-MM-DD) a moment falls on, in the chat's time zone. */
-export const dayKey = (iso, timeZone = chatZone()) => new Date(iso).toLocaleDateString("en-CA", { timeZone });
+export function dayKey(iso, timeZone) {
+  const date = new Date(iso);
+  if (timeZone) return dateFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  // The phone's own day straight from its clock: the list asks for every message each time it's drawn.
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+const two = (n) => String(n).padStart(2, "0");
 
 /** The label above a day's messages. */
 export function dayLabel(iso, now = Date.now()) {
@@ -22,9 +29,9 @@ export function dayLabel(iso, now = Date.now()) {
   if (daysAgo <= 0) return "Today";
   if (daysAgo === 1) return "Yesterday";
   const date = new Date(iso);
-  const weekday = date.toLocaleDateString("en-US", { weekday: "long", timeZone: chatZone() });
+  const weekday = dateFormat("en-US", { weekday: "long", timeZone: chatZone() }).format(date);
   if (daysAgo < 7) return weekday;
-  const monthDay = date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: chatZone() });
+  const monthDay = dateFormat("en-US", { month: "short", day: "numeric", timeZone: chatZone() }).format(date);
   const year = day.slice(0, 4) !== today.slice(0, 4) ? `, ${day.slice(0, 4)}` : "";
   return `${monthDay} ${weekday}${year}`;
 }
