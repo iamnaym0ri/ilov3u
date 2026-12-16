@@ -1,214 +1,446 @@
-// The candle and offering ledge under the caption (lists/72 "Candles" and "Offerings"; refs v7: a
-// slim shelf, cream candles with a gold flame, a flower in a glass vase, a cup of tea, a "light a
-// candle" pill and "1 lit today"). In the partner's shrine you light candles and leave offerings; in
-// your own you see what they left and send a heart back (a thank-you, an offering accepted), or light
-// one back in theirs. A candle burns for 24 hours. Each gesture tells the other at once.
-import { useState } from "react";
-import { CANDLES, FRAME_SPOTS, OFFERINGS } from "../../../shared/shrine.js";
-import { candleAllowed, LIMITS_ON, PLUS_ON, shrineFree } from "../../../shared/limits.js";
+// The ledge under the caption (lists/72 "Candles" and "Offerings"): a small painted shelf with what they
+// left each other. In the partner's shrine you light candles and leave gifts; in your own you see what
+// they left, and a tap sends a heart back (a thank-you, a gift accepted), or you light one back in
+// theirs. A candle burns down over 24 hours and lights whatever stands beside it, the shelf and, through
+// --candlelight on the shrine, the portrait above.
+// Its drawings, places and moments live in stage/items/; its looks in stage/items.css.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CANDLES } from "../../../shared/shrine.js";
+import { candleAllowed, LIMITS_ON, shrineFree } from "../../../shared/limits.js";
 import { addToday, CANDLES as CANDLES_TODAY, countToday, dayOf } from "../../lib/dayCounts.js";
+import { haptic } from "../../lib/native.js";
 import { openPaywall } from "../../world/plus/open.js";
 import { usePaid } from "../../world/plus/usePlus.js";
-import { Candle, Flame, Offering, PlusSparkle, RubyHeart } from "./art.jsx";
+import { RubyHeart } from "./art.jsx";
+import { GiftPicker } from "./GiftPicker.jsx";
+import { wickAt } from "./items/candles.jsx";
+import { Item, offsetOf } from "./items/gifts.jsx";
+import { ItemCard, candleLabel, giftLabel, untilWords } from "./items/ItemCard.jsx";
+import { answer, land, liftAway, makeRoom, still } from "./items/motion.js";
+import { bestFramePlace, bestLedgePlace, burnsUntil, candleLeft, frameGifts, LEDGE_PLACES, layFrame, layLedge, ledgeThings, thingKey } from "./items/places.js";
+import { InHand, Place } from "./items/Placing.jsx";
+import { aboutThing, addSeen, forget, readSeen, remember, sceneNow, setScene, slotOf, useScene } from "./items/scene.js";
+import { Match, Shelf } from "./items/Shelf.jsx";
+import "./items.css";
 
-/** The ledge holds this many things at once (the newest); the rest stay in the space. */
-const SHOWN = 7;
+export { frameGifts, season } from "./items/places.js";
+/** What stands on the ledge, oldest to newest. */
+export const ledgeRow = ledgeThings;
 
-/**
- * The gifts hung by the frame (request 445 B2): the newest few left "by the frame"; older ones go back
- * to the ledge, so nothing left is ever hidden.
- */
-export function frameGifts(ledge) {
-  return (ledge?.offerings ?? []).filter((o) => o.spot === "frame").sort((a, b) => a.at - b.at).slice(-FRAME_SPOTS);
+/** The match reaches the wick this long after the candle was set down (items.css "the match"). */
+const MATCH_MS = 1420;
+const MATCH_GONE_MS = 2700;
+/** How much of a candle's light reaches a thing one, two, three places away. */
+const REACH = [0, 0.82, 0.42, 0.18];
+
+/** Stops everything on the ledge while it isn't on the screen; tells once it's been seen. */
+function useOnScreen(ref) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === "undefined") return setOn(true);
+    const watcher = new IntersectionObserver(([entry]) => setOn(entry.isIntersecting), { rootMargin: "40px" });
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [ref]);
+  return on;
 }
 
-/** What sits on the shelf, oldest to newest; with fewer than three, a resting candle at each end. */
-export function ledgeRow(ledge) {
-  const hung = new Set(frameGifts(ledge).map((o) => o.id));
-  const things = [
-    ...(ledge?.candles ?? []).map((c) => ({ ...c, kind: "candle" })),
-    ...(ledge?.offerings ?? []).filter((o) => !hung.has(o.id)).map((o) => ({ ...o, kind: "offering" })),
-  ].sort((a, b) => a.at - b.at);
-  const recent = things.slice(-SHOWN);
-  if (recent.length >= 3) return recent;
-  return [{ id: "rest-1", kind: "candle", resting: true }, ...recent, { id: "rest-2", kind: "candle", resting: true, short: true }];
+/** Looks again when the next candle burns down, and every two hours while one burns. */
+function useCandleClock(candles) {
+  const [now, setNow] = useState(() => Date.now());
+  const next = Math.min(...candles.filter((c) => burnsUntil(c.at) > now).flatMap((c) => [burnsUntil(c.at), c.at + Math.ceil((now - c.at + 1) / 7_200_000) * 7_200_000]));
+  useEffect(() => {
+    if (!Number.isFinite(next)) return undefined;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(2_147_000_000, Math.max(250, next - Date.now() + 50)));
+    const back = () => document.visibilityState === "visible" && setNow(Date.now());
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [next]);
+  return now;
 }
 
-const offeringLabel = (key) => OFFERINGS.find((o) => o.key === key)?.label ?? "a little something";
-
-function Thing({ thing, own, onThank }) {
-  const [flare, setFlare] = useState(0);
-  if (thing.kind === "candle") {
-    const label = thing.resting ? null : `${thing.lit ? "a lit candle" : "a candle, burnt down"}${thing.thanked ? ", thanked" : ""}`;
-    const candle = <Candle lit={Boolean(thing.lit)} candle={thing.candle ?? "cream"} tall={!thing.short} />;
-    if (thing.resting) return <span className="shrine-ledge__thing" data-kind="candle">{candle}</span>;
-    // Every candle answers a tap (request 445 B2): its flame flares; on one's own shrine it says thank you.
-    return (
-      <button
-        key={flare}
-        type="button"
-        className="shrine-ledge__thing"
-        data-kind="candle"
-        data-flare={flare > 0 || undefined}
-        onClick={() => {
-          setFlare((n) => n + 1);
-          if (own && !thing.thanked) onThank(thing.id);
-        }}
-        aria-label={own && !thing.thanked ? `${label}. Say thank you` : label}
-      >
-        {candle}
-        {thing.thanked && <RubyHeart className="shrine-ledge__heart" />}
-      </button>
-    );
-  }
-  const label = `${offeringLabel(thing.offering)}${thing.text ? `: ${thing.text}` : ""}${thing.accepted ? ", accepted" : ""}`;
-  const art = <Offering offering={thing.offering} />;
-  // A gift answers a tap too: a little wiggle (and on one's own shrine, accepting it).
+/** One thing in its place: a button that answers, with the heart it was thanked with. */
+function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden, giving, demo, onTap, onArrive }) {
+  const ref = useRef(null);
+  const arrive = demo ? null : aboutThing(thing)?.arrive;
+  useLayoutEffect(() => {
+    if (!arrive) return;
+    forget(thing, "arrive");
+    onArrive(thing, place, arrive, ref.current);
+  });
+  const candle = thing.kind === "candle";
+  const thanked = candle ? thing.thanked : thing.accepted;
+  const before = useRef(thanked); // a heart from earlier is simply there; a new one arrives
+  const left = candle ? candleLeft(thing.at, now) : 1;
+  const label = candle ? `${candleLabel(thing.candle)}, ${thing.lit ? `burns until ${untilWords(thing.at, now)}` : "burnt down"}` : `${giftLabel(thing.offering)}${thing.offering === "note" && thing.text ? `: ${thing.text}` : ""}`;
+  const said = thanked ? (own ? ", you sent a heart back" : `, ${name} sent a heart back`) : own ? ". send a heart back" : "";
+  const wick = candle ? wickAt(thing.candle, left) : null;
   return (
-    <button
-      key={flare}
-      type="button"
-      className="shrine-ledge__thing"
-      data-kind="offering"
-      data-wiggle={flare > 0 || undefined}
-      onClick={() => {
-        setFlare((n) => n + 1);
-        if (own && !thing.accepted) onThank(thing.id);
-      }}
-      aria-label={own && !thing.accepted ? `${label}. Accept it` : label}
-    >
-      {art}
-      {thing.accepted && <RubyHeart className="shrine-ledge__heart" />}
-    </button>
-  );
-}
-
-/**
- * What to leave (request 445 B2: more to give): a candle of three kinds, or a gift (flowers, a note,
- * stickers, small charms), on the ledge or hung by the frame. Plus ones carry the gold sparkle.
- */
-export function OfferingPicker({ onLeave, onLight, onClose }) {
-  const [note, setNote] = useState(null);
-  const [spot, setSpot] = useState("ledge");
-  const plusMark = (what, key) => PLUS_ON && !shrineFree(what, key);
-  return (
-    <div className="shrine-offer" role="dialog" aria-label="Leave something">
-      {note === null ? (
-        <>
-          <p className="shrine-offer__head">light a candle</p>
-          <div className="shrine-offer__row">
-            {CANDLES.map((c) => (
-              <button key={c.key} type="button" onClick={() => onLight({ candle: c.key })} aria-label={`${c.label}${plusMark("candle", c.key) ? ", with plus" : ""}`}>
-                <Candle lit candle={c.key} tall />
-                <span>{c.key === "cream" ? "cream" : c.label}</span>
-                {plusMark("candle", c.key) && <PlusSparkle className="shrine-plus" />}
-              </button>
-            ))}
-          </div>
-          <div className="shrine-offer__where" role="radiogroup" aria-label="Where it goes">
-            <p className="shrine-offer__head">leave a little gift</p>
-            {[
-              ["ledge", "on the ledge"],
-              ["frame", "by the frame"],
-            ].map(([key, words]) => (
-              <button key={key} type="button" role="radio" aria-checked={spot === key} onClick={() => setSpot(key)}>
-                {words}
-              </button>
-            ))}
-          </div>
-          <div className="shrine-offer__grid">
-            {OFFERINGS.filter((o) => !o.season || o.season === season()).map((o) => (
-              <button key={o.key} type="button" onClick={() => (o.key === "note" ? setNote("") : onLeave({ offering: o.key, spot }))} aria-label={`${o.label}${plusMark("offering", o.key) ? ", with plus" : ""}`}>
-                <Offering offering={o.key} />
-                <span>{o.label}</span>
-                {plusMark("offering", o.key) && <PlusSparkle className="shrine-plus" />}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <form
-          className="shrine-offer__note"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onLeave({ offering: "note", text: note, spot });
-          }}
-        >
-          <label>
-            <span>a few words, folded</span>
-            <input value={note} maxLength={140} onChange={(event) => setNote(event.target.value)} autoFocus />
-          </label>
-          <button type="submit" className="shrine-pill">
-            leave it
-          </button>
-        </form>
-      )}
-      <button type="button" className="shrine-offer__close" onClick={onClose}>
-        not now
+    <div className="ledge-thing" data-front={place % 2 === 1 || undefined} data-hidden={hidden || undefined} data-lighting={match || undefined} data-giving={giving || undefined} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES) }}>
+      <button type="button" className="ledge-thing__tap" onClick={() => onTap(thing, ref.current)} aria-label={`${label}${said}`} tabIndex={demo ? -1 : undefined}>
+        <span className="ledge-thing__act" ref={ref}>
+          <Item
+            gift={candle ? undefined : thing.offering}
+            candle={candle ? thing.candle : undefined}
+            lit={candle && thing.lit && fire !== "wait" && fire !== "match"}
+            catching={fire === "catch"}
+            left={left}
+            smoke={smoke}
+            warmLeft={warm.left}
+            warmRight={warm.right}
+            offset={offsetOf(thingKey(thing))}
+          />
+          {match && <Match x={wick.x} y={wick.y} />}
+        </span>
+        {thanked && <RubyHeart className={`ledge-thing__heart${before.current ? "" : " is-new"}`} />}
       </button>
     </div>
   );
 }
 
-/** The season's offering (one at a time): from the phone's own month. */
-export function season(now = new Date()) {
-  const m = now.getMonth();
-  return m === 11 || m <= 1 ? "winter" : m >= 8 && m <= 10 ? "autumn" : null;
-}
+const NOTHING = {};
+/** No real actions: none at all, or the editor's stand-in, which answers to any name whatever. */
+const onlyShows = (actions) => typeof actions.lightCandle !== "function" || typeof actions.notAnAction === "function";
 
 /**
- * The ledge. `own`: this is your shrine (thank-yous, and "light one back" in theirs); otherwise
- * you're the one lighting candles and leaving offerings here.
+ * The ledge. `own`: this is your shrine (hearts back, and "light one back" in theirs); otherwise you're
+ * the one lighting candles and leaving gifts here. Without real `actions` it only shows (the editor's
+ * live copy): no id, no events, nothing saved, nothing shared with the page behind it.
  */
-export function Ledge({ ledge, own, name, partner, actions }) {
+export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
+  const demo = onlyShows(actions);
   const paid = usePaid();
-  const [offering, setOffering] = useState(false);
+  const root = useRef(null);
+  const kept = useRef(new Map());
+  const keptFrame = useRef(new Map());
+  const timers = useRef(new Set());
+  const onScreen = useOnScreen(root);
+  const now = useCandleClock(ledge?.candles ?? []);
+  const scene = useScene();
+  const placing = demo || own ? null : scene.placing;
+  const card = demo ? null : scene.card;
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const run = (fn) => async (...args) => {
+  const [fires, setFires] = useState({});
+  const [said, setSaid] = useState(null);
+  const after = useCallback((ms, fn) => {
+    const timer = setTimeout(() => {
+      timers.current.delete(timer);
+      fn();
+    }, ms);
+    timers.current.add(timer);
+  }, []);
+  useEffect(() => {
+    const all = timers.current;
+    return () => {
+      all.forEach(clearTimeout);
+      if (!demo) setScene({ placing: null, card: null });
+    };
+  }, [demo]);
+
+  const things = useMemo(() => ledgeThings(ledge, now), [ledge, now]);
+  const hung = useMemo(() => frameGifts(ledge), [ledge]);
+  const row = layLedge(things, slotOf, kept.current);
+  const around = layFrame(hung, slotOf, keptFrame.current);
+
+  // ---------- the light ----------
+  // On your own shrine, a candle they lit catches before your eyes, once: the first time you see it.
+  const seen = useRef(null);
+  if (seen.current === null) seen.current = demo || still() ? new Set() : readSeen();
+  const fireOf = (thing) => {
+    const key = thingKey(thing);
+    if (fires[key]) return fires[key];
+    if (demo || thing.kind !== "candle" || !thing.lit || still()) return null;
+    if (["match", "catch"].includes(aboutThing(thing)?.arrive)) return "wait";
+    return own && !seen.current.has(key) ? "wait" : null;
+  };
+  const setFire = useCallback((key, fire) => setFires((f) => ({ ...f, [key]: fire })), []);
+  const catchFire = useCallback(
+    (key) => {
+      setFire(key, "catch");
+      haptic("medium");
+      root.current?.dispatchEvent(new CustomEvent("shrine:candle-lit", { bubbles: true }));
+      after(1300, () => setFire(key, "lit"));
+    },
+    [after, setFire],
+  );
+  const waiting = own && !demo ? things.filter((thing) => thing.kind === "candle" && thing.lit && !seen.current.has(thingKey(thing))).map(thingKey).join("|") : "";
+  useEffect(() => {
+    if (!waiting || !onScreen || document.visibilityState === "hidden") return;
+    const keys = waiting.split("|");
+    addSeen(keys);
+    keys.forEach((key, i) => {
+      after(700 + i * 460, () => {
+        seen.current.add(key);
+        catchFire(key);
+      });
+    });
+    // each key once: they're remembered on this phone, and here as soon as they catch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, onScreen]);
+
+  const burningAt = [...row.taken].filter(([, thing]) => thing.kind === "candle" && thing.lit && !["wait", "match"].includes(fireOf(thing))).map(([n]) => n);
+  const light = burningAt.length ? Math.min(1, 0.34 + burningAt.length * 0.22) : 0;
+  useLayoutEffect(() => {
+    const stage = root.current?.closest(".shrine--stage");
+    if (!stage || stage.style.getPropertyValue("--candlelight") === String(light)) return;
+    stage.style.setProperty("--candlelight", String(light));
+  }, [light]);
+  const warmAt = (place) => {
+    const from = (side) => Math.max(0, ...burningAt.filter((n) => Math.sign(n - place) === side).map((n) => REACH[Math.abs(n - place)] ?? 0));
+    return { left: from(-1), right: from(1) };
+  };
+
+  // ---------- arriving ----------
+  const thingNode = (place) => root.current?.querySelector(`[data-n="${place}"] .ledge-thing__act`);
+  const onArrive = (thing, place, how, node) => {
+    setScene((s) => (s.placing?.leaving ? { placing: null } : {}));
+    land(node);
+    after(250, () => {
+      haptic("light");
+      makeRoom(thingNode(place - 1), -1);
+      makeRoom(thingNode(place + 1), 1);
+    });
+    if (how !== "match" || !thing.lit) return;
+    const key = thingKey(thing);
+    if (still()) {
+      root.current?.dispatchEvent(new CustomEvent("shrine:candle-lit", { bubbles: true }));
+      return setSaid(thing);
+    }
+    setFire(key, "match");
+    setScene({ match: key });
+    after(MATCH_MS, () => {
+      catchFire(key);
+      setSaid(thing);
+    });
+    after(MATCH_GONE_MS, () => setScene((s) => (s.match === key ? { match: null } : {})));
+  };
+  useEffect(() => {
+    if (!said) return undefined;
+    const timer = setTimeout(() => setSaid(null), 5200);
+    return () => clearTimeout(timer);
+  }, [said]);
+  // The space has its place now: this phone needn't remember it any more.
+  useEffect(() => {
+    if (demo || own) return;
+    for (const thing of [...(ledge?.candles ?? []).map((c) => ({ ...c, kind: "candle" })), ...(ledge?.offerings ?? [])]) {
+      const about = aboutThing(thing);
+      if (about && about.slot !== undefined && thing.slot === about.slot) forget(thing, "slot");
+    }
+  }, [ledge, demo, own]);
+
+  // ---------- lighting and leaving ----------
+  const candleOk = () => {
+    // lists/83: a candle a day without plus, the lock screen's "light one back" included (limits on only).
+    const today = dayOf();
+    const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && (ledge?.litToday ?? 0) > 0) ? today : null;
+    return candleAllowed({ candleDay, today, paid });
+  };
+  const lightCandle = async (candle, slot) => {
     if (busy) return;
+    if (!candleOk()) return void openPaywall("candle");
     setBusy(true);
     try {
-      await fn(...args);
+      const place = own ? undefined : (slot ?? bestLedgePlace(row.taken) ?? oldest("candle") ?? undefined);
+      const id = await actions.lightCandle({ candle, slot: place });
+      if (!own && id) remember(id, { slot: place, arrive: "match" });
+      if (LIMITS_ON && !paid) addToday(CANDLES_TODAY);
+      if (own) {
+        haptic("success");
+        setSaid({ back: true });
+      }
     } finally {
       setBusy(false);
     }
   };
+  /** The place of what makes way when the ledge is full: the oldest gift, or the oldest candle for a candle too many. */
+  const oldest = (kind) => {
+    const byAge = [...row.taken].filter(([, t]) => thingKey(t) !== (placing?.moving && thingKey(placing.moving))).sort(([, a], [, b]) => a.at - b.at);
+    return (byAge.find(([, t]) => t.kind !== "candle" || !t.lit) ?? (kind === "candle" ? byAge[0] : null))?.[0] ?? null;
+  };
+  const without = (taken, thing) => new Map([...taken].filter(([, t]) => !thing || thingKey(t) !== thingKey(thing)));
+
+  /** Takes a thing in the hand: a new one from the picker, or one that already stands somewhere. */
+  const pickUp = (what) => {
+    if (what.kind === "candle" && !what.moving && !candleOk()) return void openPaywall("candle");
+    if (what.gift && !what.moving && LIMITS_ON && !paid && !shrineFree("offering", what.gift)) return void openPaywall("offering");
+    const rowFree = without(row.taken, what.moving);
+    const aroundFree = without(around.taken, what.moving);
+    const here = what.moving && (what.moving.hung ? { where: "frame", n: around.at.get(thingKey(what.moving)) } : { where: "ledge", n: row.at.get(thingKey(what.moving)) });
+    const onLedge = bestLedgePlace(rowFree);
+    const byFrame = what.kind === "candle" ? null : bestFramePlace(aroundFree);
+    const spot = here ?? (onLedge !== null ? { where: "ledge", n: onLedge } : byFrame !== null ? { where: "frame", n: byFrame } : { where: "ledge", n: oldest(what.kind) ?? 3 });
+    // the whole shelf and its buttons have to be in sight, above the tab bar (items.css scroll-margin)
+    root.current.scrollIntoView({ block: "nearest", behavior: "instant" });
+    setScene({ card: null, placing: { ...what, spot, start: spot } });
+    after(260, () => root.current?.querySelector(".ledge__acts")?.focus({ preventScroll: true }));
+  };
+  const putDown = async () => {
+    const { placing: held } = sceneNow();
+    if (!held || held.leaving) return;
+    const { spot, moving } = held;
+    const arrive = spot.where === "frame" ? "hang" : "land";
+    if (moving) {
+      const key = thingKey(moving);
+      const about = aboutThing(moving);
+      remember(key, { slot: spot.n, arrive, moves: (about?.moves ?? 0) + 1 });
+      setScene({ placing: { ...held, leaving: true } });
+      after(700, () => setScene((s) => (s.placing?.leaving ? { placing: null } : {})));
+      await Promise.resolve(actions.editPin(moving.id, { slot: spot.n, since: moving.at, ...(moving.kind === "candle" ? {} : { spot: spot.where }) })).catch(() => {});
+      return;
+    }
+    setScene({ placing: { ...held, leaving: true } });
+    after(900, () => setScene((s) => (s.placing?.leaving ? { placing: null } : {})));
+    if (held.kind === "candle") return void lightCandle(held.candle, spot.n);
+    const id = await actions.leaveOffering({ offering: held.gift, text: held.text ?? "", spot: spot.where, slot: spot.n });
+    if (id) remember(id, { slot: spot.n, arrive });
+  };
+  const notNow = () => {
+    const { placing: held } = sceneNow();
+    if (!held) return;
+    if (!held.moving) return setScene({ placing: null });
+    setScene({ placing: { ...held, spot: held.start, leaving: true } });
+    after(still() ? 0 : 390, () => setScene({ placing: null }));
+  };
+  useEffect(() => {
+    if (!placing) return undefined;
+    const key = (event) => event.key === "Escape" && notNow();
+    window.addEventListener("keydown", key);
+    document.documentElement.classList.add("item-placing");
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.documentElement.classList.remove("item-placing");
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(placing)]);
+
+  const tap = (thing, node) => {
+    if (demo || placing) return;
+    answer(node, thing.kind === "candle" ? (thing.lit ? "candle" : "stub") : thing.offering);
+    haptic("light");
+    if (own && !(thing.kind === "candle" ? thing.thanked : thing.accepted)) actions.thank?.(thing.id, true);
+    const rect = node.getBoundingClientRect();
+    setScene({ card: { thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
+  };
+  const move = (thing, rect) =>
+    pickUp({
+      kind: thing.kind === "candle" ? "candle" : "gift",
+      candle: thing.kind === "candle" ? thing.candle : undefined,
+      gift: thing.kind === "candle" ? undefined : thing.offering,
+      left: thing.kind === "candle" ? candleLeft(thing.at) : 1,
+      moving: thing,
+      from: rect,
+    });
+  const takeBack = (thing) => {
+    setScene({ card: null });
+    const node = document.querySelector(`.shrine--stage:not(.live-shrine) [data-thing="${CSS.escape(thingKey(thing))}"] :is(.ledge-thing__act, .frame-gift__act)`);
+    haptic("light");
+    liftAway(node).then(() => Promise.resolve(actions.removePin?.(thing.id)).catch(() => {}));
+  };
+
+  // ---------- the free places, while something is in the hand ----------
+  const free = [];
+  let full = false;
+  if (placing && !placing.leaving) {
+    const taken = without(row.taken, placing.moving);
+    for (let n = 0; n < LEDGE_PLACES; n += 1) if (!taken.has(n)) free.push(n);
+    full = !free.length;
+    if (full) free.push(oldest(placing.kind) ?? 3);
+  }
+  const movingKey = placing?.moving ? thingKey(placing.moving) : null;
   const lit = ledge?.litToday ?? 0;
-  // lists/83: a candle a day without plus, the lock screen's "light one back" included (limits on only).
-  const light = run(async (choice) => {
-    setOffering(false);
-    const today = dayOf();
-    const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && lit > 0) ? today : null;
-    if (!candleAllowed({ candleDay, today, paid })) return void openPaywall("candle");
-    await actions.lightCandle({ candle: choice?.candle ?? CANDLES[0].key });
-    if (LIMITS_ON && !paid) addToday(CANDLES_TODAY);
-  });
-  const leave = run(async (choice) => {
-    setOffering(false);
-    if (LIMITS_ON && !paid && choice?.offering && !shrineFree("offering", choice.offering)) return void openPaywall("offering");
-    await actions.leaveOffering(choice);
-  });
-  const thank = run((id) => actions.thank(id, true));
+  let line = lit > 0 ? `${lit} lit today` : null;
+  if (said) line = said.back ? `lit on ${partner}’s shrine` : `burns until ${untilWords(said.at)}`;
+  if (placing) line = full ? (placing.kind === "candle" ? "the ledge is full: the oldest makes way" : "the ledge is full: hang it by the frame, or the oldest makes way") : placing.kind === "candle" ? "tap a glowing place, or drag it there" : "tap a glowing place: the ledge, or by the frame";
+
+  const empty = !things.length;
   return (
-    <section className="shrine-ledge" id="shrine-ledge" aria-label={own ? `What ${partner} left for you` : `Candles and offerings for ${name}`}>
-      <div className="shrine-ledge__shelf">
-        {ledgeRow(ledge).map((thing) => (
-          <Thing key={thing.id} thing={thing} own={own} onThank={thank} />
-        ))}
-      </div>
-      <div className="shrine-ledge__actions">
-        <button type="button" className="shrine-pill" onClick={() => light()} disabled={busy}>
-          <Flame />
-          {own ? "light one back" : "light a candle"}
-        </button>
-        {!own && (
-          <button type="button" className="shrine-pill shrine-pill--quiet" onClick={() => setOffering(true)} disabled={busy}>
-            leave something
-          </button>
+    <section ref={root} className="ledge" id={demo ? undefined : "shrine-ledge"} data-still={!onScreen || undefined} data-placing={placing ? true : undefined} data-few={things.length <= 3 ? "3" : things.length <= 5 ? "5" : undefined} aria-label={own ? `What ${partner} left for you` : `Candles and gifts for ${name}`}>
+      <div className="ledge__scene">
+        <div className="ledge__row ledge__row--light" aria-hidden="true">
+          {things
+            .filter((thing) => thing.kind === "candle" || thing.offering === "fireflies")
+            .map((thing) => {
+              const place = row.at.get(thingKey(thing));
+              const candle = thing.kind === "candle";
+              const y = candle ? wickAt(thing.candle, candleLeft(thing.at, now)).y : 74;
+              const on = !candle || burningAt.includes(place);
+              return <i key={thingKey(thing)} className="ledge-halo" data-on={on || undefined} data-kind={candle ? "candle" : "fireflies"} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES), "--wick": (112 - y) / 96, "--off": offsetOf(thingKey(thing)) }} />;
+            })}
+        </div>
+        <Shelf />
+        <div className="ledge__pools" aria-hidden="true">
+          <div className="ledge__row">
+          {things
+            .filter((thing) => thing.kind === "candle")
+            .map((thing) => {
+              const place = row.at.get(thingKey(thing));
+              return <i key={thingKey(thing)} className="ledge-pool" data-on={burningAt.includes(place) || undefined} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES) }} />;
+            })}
+          </div>
+        </div>
+        <div className="ledge__row">
+          {empty && (
+            <div className="ledge-thing ledge-thing--rest" data-front style={{ "--x": 50 }}>
+              <Item candle="cream" />
+            </div>
+          )}
+          {things.map((thing) => {
+            const key = thingKey(thing);
+            const place = row.at.get(key);
+            const fire = thing.kind === "candle" ? fireOf(thing) : null;
+            return (
+              <div key={`${key}:${aboutThing(thing)?.moves ?? 0}`} data-thing={key} data-n={place} className="ledge__slot" data-front={place % 2 === 1 || undefined}>
+                <Thing thing={thing} place={place} now={now} warm={warmAt(place)} fire={fire} match={!demo && scene.match === key} smoke={thing.kind === "candle" && !thing.lit && now - burnsUntil(thing.at) < 120_000} own={own} name={name} hidden={key === movingKey} giving={full && placing.spot.where === "ledge" && placing.spot.n === place} demo={demo} onTap={tap} onArrive={onArrive} />
+              </div>
+            );
+          })}
+        </div>
+        {free.length > 0 && (
+          <div className="ledge__row ledge__row--places" role="group" aria-label="Where it goes, on the ledge">
+            {free.map((n) => (
+              <Place key={n} where="ledge" n={n} makesWay={full} chosen={placing.spot.where === "ledge" && placing.spot.n === n} style={{ "--x": (n + 0.5) * (100 / LEDGE_PLACES) }} />
+            ))}
+          </div>
         )}
-        {lit > 0 && <span className="shrine-ledge__count">{`${lit} lit today`}</span>}
       </div>
-      {offering && <OfferingPicker onLeave={leave} onLight={light} onClose={() => setOffering(false)} />}
+      <div className="ledge__acts" role="group" tabIndex={-1} aria-label={placing ? "Choose where it goes" : undefined}>
+        {placing ? (
+          <>
+            <button type="button" className="ledge-pill ledge-pill--first" onClick={putDown} disabled={placing.leaving}>
+              {placing.moving ? "put it here" : placing.kind === "candle" ? "light it here" : "leave it here"}
+            </button>
+            <button type="button" className="ledge-pill" onClick={notNow} disabled={placing.leaving}>
+              not now
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="ledge-pill ledge-pill--first" onClick={() => !demo && lightCandle(CANDLES[0].key)} disabled={busy} tabIndex={demo ? -1 : undefined}>
+              <i className="ledge-pill__flame" aria-hidden="true" />
+              {own ? "light one back" : "light a candle"}
+            </button>
+            {!own && (
+              <button type="button" className="ledge-pill" onClick={() => !demo && setPicking(true)} disabled={busy} tabIndex={demo ? -1 : undefined}>
+                leave something
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      <p className="ledge__line" aria-live={demo ? undefined : "polite"}>
+        {line && (
+          <span key={line} data-new={said || placing ? true : undefined}>
+            {line}
+          </span>
+        )}
+      </p>
+      {picking && <GiftPicker name={name} onChoose={pickUp} onClose={() => setPicking(false)} />}
+      {placing && <InHand placing={placing} />}
+      {card && <ItemCard card={card} own={own} name={name} partner={partner} onMove={move} onTakeBack={takeBack} />}
     </section>
   );
 }

@@ -791,7 +791,7 @@ final class FlowUITests: XCTestCase {
     /// The chat's photo button (or `opening`, words on screen that open a photo input: the shrine's
     /// "choose our photo"), then the library's newest photo (the one the script added) in the
     /// system picker, into the composer's tray (or the input).
-    private func pickPhoto(opening: String? = nil) throws {
+    private func pickPhoto(opening: String? = nil, kind: String = "Photo") throws {
         if let opening {
             element(startingWith: opening).tap()
         } else {
@@ -802,7 +802,7 @@ final class FlowUITests: XCTestCase {
         let library = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Photo Library")).firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 15), "Photo Library; \(String(app.debugDescription.prefix(5000)))")
         library.tap()
-        let photo = app.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d AND label BEGINSWITH %@", XCUIElement.ElementType.image.rawValue, "Photo")).firstMatch
+        let photo = app.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d AND label BEGINSWITH %@", XCUIElement.ElementType.image.rawValue, kind)).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30), "a photo in the picker; \(String(app.debugDescription.prefix(5000)))")
         // The picker's cells say they aren't hittable; tapped where they sit. The library's newest
         // photo (the one the script added) comes first.
@@ -1702,6 +1702,194 @@ final class FlowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.5)
         snap("shrine")
         report("FLOW-SHRINE-15 yes")
+    }
+
+    // MARK: lists/152, the new shrine (ILOV3U_FLOW_B18)
+
+    /// One of a sideways list's choices (a frame, a backdrop, a pin's kind): slid into sight, then tapped.
+    private func slideTo(_ label: String) {
+        let one = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(one.waitForExistence(timeout: 20), "“\(label)”; showing: \(onScreen())")
+        let screen = app.windows.firstMatch.frame
+        var slid = 0
+        while slid < 16 && (one.frame.midX < 24 || one.frame.midX > screen.width - 24) {
+            let y = one.frame.midY / screen.height
+            let left = one.frame.midX > screen.midX
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.8 : 0.2, dy: y))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.35 : 0.65, dy: y)))
+            slid += 1
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        // (The chosen one slides to the middle; a tap that met a neighbour is followed by another.)
+        for _ in 0..<4 {
+            one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 1.6)
+            if abs(one.frame.midX - screen.midX) < 30 { break }
+        }
+    }
+
+    /// One of the editor's six parts ("photo, changed" once it holds a change).
+    private func openPart(_ part: String) {
+        // (The keyboard lies over the parts: the field's own tick puts it away.)
+        let typed = app.webViews.buttons["Done typing"]
+        if typed.exists { typed.tap(); Thread.sleep(forTimeInterval: 1) }
+        let tab = app.webViews.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", part, "\(part), changed")).firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 15), "the part “\(part)”; showing: \(onScreen())")
+        tab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// The pencil, or the editor already open.
+    private func openEditor() {
+        let save = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "save")).firstMatch
+        if !save.exists { tap("Decorate ") }
+        XCTAssertTrue(save.waitForExistence(timeout: 20), "the editor; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// FLOW_PHOTO=1: the newest photo chosen; FLOW_FRAMES ("|"-separated): each worn and pictured;
+    /// FLOW_BACKDROPS the same; FLOW_OWN=1: the newest photo or video as the backdrop; FLOW_SAVE=1: saved.
+    func testShrineV3Looks() throws {
+        let list = { (key: String) in (self.settings[key] ?? "").split(separator: "|").map(String.init) }
+        ready(showing: "light a candle")
+        openEditor()
+        if settings["FLOW_PHOTO"] == "1" { try pickPhoto(opening: "choose a photo") }
+        if !list("FLOW_FRAMES").isEmpty { openPart("photo") }
+        for frame in list("FLOW_FRAMES") {
+            slideTo(frame)
+            snap("frame-\(frame.replacingOccurrences(of: " ", with: "-"))")
+        }
+        if !list("FLOW_BACKDROPS").isEmpty || settings["FLOW_OWN"] == "1" { openPart("backdrop") }
+        for backdrop in list("FLOW_BACKDROPS") {
+            slideTo(backdrop)
+            snap("bg-\(backdrop.replacingOccurrences(of: " ", with: "-"))")
+        }
+        if settings["FLOW_OWN"] == "1" {
+            try pickPhoto(opening: "your own photo or video", kind: "Video")
+            Thread.sleep(forTimeInterval: 4)
+            snap("bg-own")
+        }
+        if settings["FLOW_SAVE"] == "1" {
+            tapExactly("save")
+            ready(showing: "light a candle", timeout: 60)
+            Thread.sleep(forTimeInterval: 3)
+            snap("saved")
+        }
+        report("FLOW-V3-LOOKS yes")
+    }
+
+    /// The name, the caption and a pin, each pictured with the keyboard up; saved.
+    func testShrineV3Words() throws {
+        ready(showing: "light a candle")
+        openEditor()
+        openPart("name")
+        typeField(startingWith: "The name on the shrine", settings["FLOW_NAME"] ?? "mochi", timeout: 20)
+        Thread.sleep(forTimeInterval: 1)
+        snap("name-keyboard")
+        app.typeText("\n")
+        Thread.sleep(forTimeInterval: 1)
+        snap("name")
+        openPart("caption")
+        typeArea("caption", settings["FLOW_TEXT"] ?? "the calmest blue in every room")
+        Thread.sleep(forTimeInterval: 1)
+        snap("caption-keyboard")
+        openPart("pins")
+        Thread.sleep(forTimeInterval: 1)
+        slideTo("Pin: amazing at")
+        typeArea("amazing at", "making pancakes")
+        Thread.sleep(forTimeInterval: 1)
+        snap("pins-keyboard")
+        tapExactly("save")
+        waitFor(settings["FLOW_TEXT"] ?? "the calmest blue in every room", timeout: 60)
+        Thread.sleep(forTimeInterval: 2)
+        snap("saved")
+        report("FLOW-V3-WORDS yes")
+    }
+
+    /// A song: FLOW_TERM looked for, the first one picked, its part slid along and heard; saved.
+    func testShrineV3Song() throws {
+        ready(showing: "light a candle")
+        openEditor()
+        openPart("song")
+        Thread.sleep(forTimeInterval: 1)
+        snap("song-empty")
+        tap("find a song")
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("song-search")
+        let field = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND elementType IN %@", "a song", [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.searchField.rawValue])).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the search field; showing: \(onScreen())")
+        field.tap()
+        field.typeText(settings["FLOW_TERM"] ?? "clair de lune")
+        allowSystemAlerts()
+        Thread.sleep(forTimeInterval: 5)
+        snap("song-found")
+        tap("Use ", timeout: 20)
+        Thread.sleep(forTimeInterval: 4)
+        snap("song-part")
+        let strip = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "where the song starts")).firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 10), "the part's strip; showing: \(onScreen())")
+        strip.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)).press(forDuration: 0.05, thenDragTo: strip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)))
+        Thread.sleep(forTimeInterval: 2)
+        snap("song-part-moved")
+        tapExactly("save")
+        element(startingWith: "plays ", timeout: 60)
+        report("FLOW-V3-SONG yes")
+    }
+
+    /// A thing on the ledge, by where it stands (its accessibility box reaches further than its drawing).
+    private func tapThing(_ label: String) {
+        let thing = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        XCTAssertTrue(thing.waitForExistence(timeout: 30), "“\(label)” on the ledge; showing: \(onScreen())")
+        let from = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        from.withOffset(CGVector(dx: thing.frame.minX + 34, dy: thing.frame.maxY - 34)).tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// FLOW_GIFT left where the ledge offers, its card read, then hung by the frame; a rose candle
+    /// chosen in the picker and lit.
+    func testShrineV3Gifts() throws {
+        let gift = settings["FLOW_GIFT"] ?? "a rose"
+        ready(showing: "light a candle")
+        // (FLOW_LEFT=1: it already stands there.)
+        if settings["FLOW_LEFT"] != "1" {
+            tap("leave something")
+            Thread.sleep(forTimeInterval: 1.5)
+            snap("picker")
+            tapControl(gift, exactly: true)
+            Thread.sleep(forTimeInterval: 1)
+            snap("picker-big")
+            tap("leave this for")
+            Thread.sleep(forTimeInterval: 1.5)
+            snap("placing")
+            tap("leave it here")
+            Thread.sleep(forTimeInterval: 3)
+            snap("left")
+        }
+        tapThing(gift)
+        snap("card")
+        tapExactly("move")
+        Thread.sleep(forTimeInterval: 1)
+        report("FLOW-V3-PLACES \(onScreen().replacingOccurrences(of: " ", with: "_"))")
+        snap("moving")
+        let place = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", settings["FLOW_PLACE"] ?? "by the frame, left, middle")).firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: 10), "a free place by the frame; showing: \(onScreen())")
+        place.tap()
+        Thread.sleep(forTimeInterval: 1)
+        snap("moving-frame")
+        tap("put it here")
+        Thread.sleep(forTimeInterval: 3)
+        snap("moved")
+        tap("leave something")
+        Thread.sleep(forTimeInterval: 1.5)
+        tapControl("a rose candle", exactly: true)
+        Thread.sleep(forTimeInterval: 1)
+        snap("candle-big")
+        tap("light this for")
+        Thread.sleep(forTimeInterval: 1.5)
+        tap("light it here")
+        Thread.sleep(forTimeInterval: 5)
+        snap("lit")
+        report("FLOW-V3-GIFTS yes")
     }
 
     func testShrineGestures() throws {

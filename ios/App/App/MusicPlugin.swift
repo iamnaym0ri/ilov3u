@@ -9,6 +9,7 @@ import UIKit
 /// - authorize(): the system's Apple Music prompt (once), then the same answer;
 /// - search({ term, limit }): `{ songs: [{ id, title, artist, album, artwork, preview, url, duration }] }`
 ///   from the catalogue (artwork and 30-second previews for everyone);
+/// - charts({ limit }): `{ songs }`, Apple's most played songs here (the editor's suggestions); never asks;
 /// - play({ id, start }): the whole song inside the app, for an Apple Music subscriber only, from
 ///   `start` seconds (request 445 B1: the shrine's chosen part): `{ playing }`;
 /// - pause();
@@ -20,7 +21,7 @@ import UIKit
 public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MusicPlugin"
     public let jsName = "Music"
-    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "play", "pause", "otherAudio"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "charts", "play", "pause", "otherAudio"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private let catalog = AppleMusicCatalog()
 
@@ -46,6 +47,19 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("Apple Music isn't allowed for ilov3u", "not_authorized")
             } catch {
                 call.reject("Apple Music search didn't answer", "failed")
+            }
+        }
+    }
+
+    @objc func charts(_ call: CAPPluginCall) {
+        let limit = call.getInt("limit")
+        Task {
+            do {
+                call.resolve(try await MusicBridge.charts(catalog, limit: limit))
+            } catch MusicBridgeError.notAuthorized {
+                call.reject("Apple Music isn't allowed for ilov3u", "not_authorized")
+            } catch {
+                call.reject("Apple Music's chart didn't answer", "failed")
             }
         }
     }
@@ -101,17 +115,26 @@ struct AppleMusicCatalog: MusicCatalog {
         var request = MusicCatalogSearchRequest(term: term, types: [Song.self])
         request.limit = limit
         let response = try await request.response()
-        return response.songs.map { song in
-            CatalogSong(
-                id: song.id.rawValue,
-                title: song.title,
-                artist: song.artistName,
-                album: song.albumTitle,
-                artwork: song.artwork?.url(width: 300, height: 300),
-                preview: song.previewAssets?.first?.url,
-                url: song.url,
-                duration: song.duration
-            )
-        }
+        return response.songs.map(Self.song)
+    }
+
+    func mostPlayed(limit: Int) async throws -> [CatalogSong] {
+        var request = MusicCatalogChartsRequest(kinds: [.mostPlayed], types: [Song.self])
+        request.limit = limit
+        let response = try await request.response()
+        return (response.songCharts.first?.items ?? []).map(Self.song)
+    }
+
+    private static func song(_ song: Song) -> CatalogSong {
+        CatalogSong(
+            id: song.id.rawValue,
+            title: song.title,
+            artist: song.artistName,
+            album: song.albumTitle,
+            artwork: song.artwork?.url(width: 300, height: 300),
+            preview: song.previewAssets?.first?.url,
+            url: song.url,
+            duration: song.duration
+        )
     }
 }

@@ -57,6 +57,15 @@ const BINS = 12;
 export const PALETTE_DEFAULT = Object.freeze({ main: { h: 350, c: 0.11 }, accent: { h: 300, c: 0.09 }, neutral: true });
 
 /**
+ * Where a pastel, an ink or an evening of a hue turns drab. Skin, wood and lamplight (20 to 112, most
+ * photos of people) would give beige ribbons and a brown page, so they lend their warmth to a rose or
+ * an apricot instead; olive (112 to 150) goes to mint. Every other hue stays itself.
+ */
+export const dyeHue = (h) => (h >= 20 && h < 112 ? Math.round(2 + (h - 20) * 0.36) : h >= 112 && h < 150 ? 156 : h);
+/** Two hues mixed the short way round. */
+const between = (a, b, t) => (a + (((b - a + 540) % 360) - 180) * t + 360) % 360;
+
+/**
  * The main and accent colours of a picture's pixels (RGBA, `width` x `height`): hues are pooled in
  * twelve slices, each weighted by how colourful it is; the middle of the picture (where a face
  * usually is) counts a third, so the backdrop and the clothes set the mood, not skin.
@@ -64,12 +73,18 @@ export const PALETTE_DEFAULT = Object.freeze({ main: { h: 350, c: 0.11 }, accent
 export function paletteFromPixels(data, width, height) {
   const bins = Array.from({ length: BINS }, () => ({ w: 0, a: 0, b: 0 }));
   let total = 0;
+  let light = 0;
+  let lights = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * width + x) * 4;
       if (data[i + 3] < 128) continue;
       const [L, a, b] = oklab(data[i], data[i + 1], data[i + 2]);
       const C = Math.hypot(a, b);
+      if (y < height * 0.36) {
+        light += L;
+        lights += 1;
+      }
       if (C < 0.03 || L < 0.18 || L > 0.97) continue;
       const centre = x > width * 0.25 && x < width * 0.75 && y > height * 0.2 && y < height * 0.7;
       const w = C * (centre ? 0.33 : 1);
@@ -81,7 +96,9 @@ export function paletteFromPixels(data, width, height) {
       total += w;
     }
   }
-  if (total < width * height * 0.004) return PALETTE_DEFAULT;
+  // How light the picture is where the words sit (its top third): the shrine's side, when it's their backdrop.
+  const tone = Math.round((light / Math.max(1, lights)) * 100) / 100;
+  if (total < width * height * 0.004) return { ...PALETTE_DEFAULT, tone };
   const colour = (bin) => {
     const a = bin.a / bin.w;
     const b = bin.b / bin.w;
@@ -91,7 +108,7 @@ export function paletteFromPixels(data, width, height) {
   const main = colour(ranked[0]);
   const other = ranked.slice(1).find((bin) => bin.w > ranked[0].w * 0.12 && hueGap(colour(bin).h, main.h) >= 40);
   const accent = other ? colour(other) : { h: (main.h + 40) % 360, c: main.c };
-  return { main, accent };
+  return { main, accent, tone };
 }
 
 /** The picture's backdrop, when it's their own, lends the accent: the page holds the two together. */
@@ -106,23 +123,36 @@ export function blendPalettes(photo, backdrop) {
  * the scheme). Inks sit at a fixed lightness, so they read on the page's paper in either scheme.
  */
 export function paletteVars(palette = PALETTE_DEFAULT) {
-  const { main, accent } = palette;
+  const main = { ...palette.main, h: dyeHue(palette.main.h) };
+  const accent = { ...palette.accent, h: dyeHue(palette.accent.h) };
+  // Sparks are gold or the accent itself, never drab.
+  const spark = palette.accent.h > 40 && palette.accent.h < 112 ? 76 : accent.h;
   const c = (most) => Math.min(main.c, most);
   const ca = (most) => Math.min(accent.c, most);
   const rgba = (hex, alpha) => `rgb(${parseInt(hex.slice(1, 3), 16)} ${parseInt(hex.slice(3, 5), 16)} ${parseInt(hex.slice(5, 7), 16)} / ${alpha})`;
   return {
-    "--pal-ink-l": hexOf(0.5, c(0.15), main.h),
+    "--pal-ink-l": hexOf(0.5, clamp(main.c, 0.09, 0.15), main.h),
     "--pal-ink-d": hexOf(0.84, c(0.1), main.h),
     "--pal-glow-l": rgba(hexOf(0.8, c(0.13), main.h), 0.55),
     "--pal-glow-d": rgba(hexOf(0.62, c(0.13), main.h), 0.45),
     "--pal-soft-l": hexOf(0.955, 0.028, main.h),
-    "--pal-soft-d": hexOf(0.27, 0.04, main.h),
+    "--pal-soft-d": hexOf(0.27, 0.04, between(main.h, 340, main.h < 60 || main.h > 320 ? 0.5 : 0)),
     "--pal-line-l": hexOf(0.86, c(0.07), main.h),
     "--pal-line-d": hexOf(0.42, c(0.07), main.h),
-    "--pal-spark-l": hexOf(0.8, ca(0.14), accent.h),
-    "--pal-spark-d": hexOf(0.84, ca(0.12), accent.h),
-    "--pal-accent-l": hexOf(0.56, ca(0.15), accent.h),
-    "--pal-accent-d": hexOf(0.8, ca(0.11), accent.h),
+    "--pal-spark-l": hexOf(0.82, clamp(palette.accent.c, 0.12, 0.14), spark),
+    "--pal-spark-d": hexOf(0.86, clamp(palette.accent.c, 0.09, 0.12), spark),
+    "--pal-accent-l": hexOf(0.58, clamp(accent.c, 0.12, 0.16), accent.h),
+    "--pal-accent-d": hexOf(0.8, clamp(accent.c, 0.08, 0.11), accent.h),
+    // A heart stays a heart: rose to ruby, whatever the photo.
+    "--pal-heart-l": hexOf(0.6, 0.16, accent.h > 300 || accent.h < 24 ? accent.h : 8),
+    "--pal-heart-d": hexOf(0.8, 0.1, accent.h > 300 || accent.h < 24 ? accent.h : 8),
+    // What dyed things wear (frames.css --dye), the scene's light and its shadow (scene.css --light, --shade).
+    "--dye-l": hexOf(0.85, clamp(accent.c, 0.07, 0.09), accent.h),
+    "--dye-d": hexOf(0.8, clamp(accent.c, 0.07, 0.09), accent.h),
+    "--light-l": hexOf(0.975, 0.026, between(main.h, 62, 0.6)),
+    "--light-d": hexOf(0.86, 0.075, between(main.h, 62, 0.6)),
+    "--shade-l": hexOf(0.4, 0.07, between(main.h, 350, 0.6)),
+    "--shade-d": hexOf(0.13, 0.03, between(main.h, 340, 0.6)),
   };
 }
 
@@ -132,8 +162,9 @@ const remembered = (key) => {
   if (known.has(key)) return known.get(key);
   try {
     const kept = JSON.parse(globalThis.localStorage?.getItem(STORE + key) ?? "null");
-    if (kept?.main) known.set(key, kept);
-    return kept?.main ? kept : null;
+    // Kept before the tone was read: read once more.
+    if (kept?.main && Number.isFinite(kept.tone)) known.set(key, kept);
+    return known.get(key) ?? null;
   } catch {
     return null;
   }
@@ -192,3 +223,6 @@ export function usePhotoPalette(photo, backdrop) {
   }, [photo?.key, photo?.src, backdrop?.key, backdrop?.src]); // eslint-disable-line react-hooks/exhaustive-deps
   return palette;
 }
+
+/** A backdrop photo's own tone (0 dark to 1 light), once it's been read; null before. */
+export const toneOf = (key) => remembered(key)?.tone ?? null;

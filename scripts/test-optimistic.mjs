@@ -3,7 +3,7 @@
 // undone and told with a retry; a read mid-way never takes a change back.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOptimistic, isTemp, keyOf, tellTrouble, timings } from "../src/lib/optimistic.js";
+import { createOptimistic, isTemp, keyOf, tellTrouble, timings, troubleNow } from "../src/lib/optimistic.js";
 import { readFileSync } from "node:fs";
 
 function harness(seed = []) {
@@ -82,6 +82,21 @@ test("changes go in order: an edit of something just made waits for it, and name
   h.gates.shift()();
   await h.o.settled();
   assert.deepEqual(edits, ["real-list"]);
+});
+
+test("several saves fail at once: one note, and \"try again\" tries them all (lists/152)", () => {
+  const tried = [];
+  tellTrouble(null);
+  tellTrouble({ words: "that didn’t save", retry: () => tried.push("photo") });
+  tellTrouble({ words: "that didn’t save", retry: () => tried.push("name") });
+  const note = troubleNow();
+  note.retry();
+  assert.deepEqual(tried, ["photo", "name"]);
+  tellTrouble(null);
+  tellTrouble({ words: "that didn’t save", retry: () => tried.push("song") });
+  troubleNow().retry();
+  assert.deepEqual(tried, ["photo", "name", "song"], "answered or put away, the old ones are gone");
+  tellTrouble(null);
 });
 
 test("the shrine's changes are made this way, and the app shows what didn't save", () => {

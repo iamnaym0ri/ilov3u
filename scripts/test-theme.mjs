@@ -74,6 +74,8 @@ const EXCEPTIONS = [
   { files: /^src\/world\/play\/(GamePieces\.jsx|palette\.js)$/, why: "game pieces and the paint palette" },
   { files: /^shared\/duo\/(drawing|colour-club)\.js$/, why: "the duo games' paint colours (colour club's six paints, 7b)" },
   { files: /^src\/world\/(companions\/(characters\/|engine\/.*\.jsx?$)|mascot\/|me\/CharacterScreen\.jsx$)/, why: "character art" },
+  { files: /^src\/shrine\/stage\/backdrops\.css$/, why: "lists/152: the shrine's backdrops are drawings (night sky, moon, lilac paper), each with its own colours" },
+  { files: /^src\/shrine\/stage\/scene\.css$/, lines: /#c3aebf|rgb\(20 10 18/, why: "lists/152: the scene's twinkles and the night's shade, part of the same drawings" },
   { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
   { files: /^src\/world\/chat\/(signals|Composer|Message)\.jsx$/, why: "each signal's own colour (the iPhone's notification and widget code draw the same ones)" },
@@ -185,6 +187,8 @@ test("the iPhone side: the page colour behind overscroll, dark status-bar text, 
 test("no button is filled with a deep rose or plum (the README: buttons are pink with plum ink)", () => {
   // The base .button-plum rules (world-design.css, strawpage.css) are overridden by daily-style.css,
   // which loads after them and makes it the palette's primary button.
+  // lists/152: the editor's little switch in the dark: card paper with 17 % of the words' light colour in it.
+  const paper = /^src\/shrine\/editor\/editor\.css: :root\[data-scheme="dark"\] \.tool-switch button/;
   const overridden = /^(src\/styles\/(world-design|strawpage)\.css): (:root )?\.button-plum(:hover)?$/;
   const deepVar = /var\(--(theme-accent|primary-ink|lead|theme-deep|text|colead|plum|reveal-accent)\b/;
   const found = [];
@@ -200,7 +204,7 @@ test("no button is filled with a deep rose or plum (the README: buttons are pink
         const { L, C, H } = oklch(c.rgb);
         return L < 0.62 && C > 0.05 && H > 300;
       });
-      if (deep && !overridden.test(`${file}: ${selector}`)) found.push(`${file}: ${selector}`);
+      if (deep && !overridden.test(`${file}: ${selector}`) && !paper.test(`${file}: ${selector}`)) found.push(`${file}: ${selector}`);
     }
   }
   assert.deepEqual(found, []);

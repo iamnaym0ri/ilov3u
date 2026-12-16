@@ -75,6 +75,8 @@ export function useShrine({ enabled = true } = {}) {
 }
 
 const now = () => Date.now();
+/** A ledge thing's chosen place, saved with it the first time: one item, one notice. */
+const placeOf = (slot) => (Number.isInteger(slot) ? { slot } : {});
 
 /** A session ends after this long with no change (NOTIFICATIONS.md section 1). */
 export const SHRINE_IDLE_MS = 3 * 60_000;
@@ -432,8 +434,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
      * lists/72: light a candle in the partner's shrine. It flickers for 24 hours; the partner hears
      * at once ("{name} lit a candle for you", worded by their phone; the server sees a push).
      */
-    lightCandle({ candle = "cream" } = {}) {
-      const body = { type: "note", ledge: "candle", candle, board: false, setAt: now() };
+    lightCandle({ candle = "cream", slot } = {}) {
+      const body = { type: "note", ledge: "candle", candle, board: false, ...placeOf(slot), setAt: now() };
       return o.act({
         what: "candle",
         apply: addItem(PIN, body),
@@ -446,8 +448,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       });
     },
     /** Leave an offering on the partner's ledge (a folded note carries a few words). At once, too. */
-    leaveOffering({ offering = "flower", text = "", spot = "ledge" } = {}) {
-      const body = { type: "note", ledge: "offering", offering, board: false, ...(spot === "frame" ? { spot: "frame" } : {}), setAt: now() };
+    leaveOffering({ offering = "flower", text = "", spot = "ledge", slot } = {}) {
+      const body = { type: "note", ledge: "offering", offering, board: false, ...(spot === "frame" ? { spot: "frame" } : {}), ...placeOf(slot), setAt: now() };
       const words = plainLetters(text).trim().slice(0, 140);
       if (offering === "note" && words) body.text = words;
       return o.act({

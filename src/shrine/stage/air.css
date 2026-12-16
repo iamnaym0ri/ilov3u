@@ -1,0 +1,32 @@
+/*
+  The air (Air.jsx). Eighteen flakes, each one small layer with two animations: `translate` falls at an even
+  pace (it never eases, so nothing ever hangs), `transform` sways and turns on its own clock. They start
+  part-way through their fall, so the air is full from the first moment.
+*/
+.shrine-air { --fall: 20s; --dye: var(--air, #f0a3bc); position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.shrine-air[data-where="front"] { z-index: 2; }
+.shrine--stage { --air: color-mix(in oklab, var(--dye) 52%, #ee86a6); }
+:root[data-scheme="dark"] .shrine--stage,
+.shrine--stage[data-side="dark"] { --air: color-mix(in oklab, var(--dye) 46%, #fff3ea); }
+.shrine-air i {
+  position: absolute;
+  top: -48px;
+  display: block;
+  will-change: transform;
+  animation: air-fall calc(var(--fall) * var(--pace)) linear infinite, air-sway var(--time) ease-in-out infinite alternate;
+  animation-delay: calc(var(--fall) * var(--pace) * var(--done) * -1), calc(var(--time) * var(--done) * -2);
+}
+.shrine-air i[data-depth="far"] { opacity: .78; }
+.shrine-air i[data-depth="middle"] { opacity: .92; }
+.shrine-air i[data-depth="near"] { opacity: .96; }
+.shrine-air i:nth-child(3n + 2) .mote[data-kind="spark"],
+.shrine-air i .mote:is([data-kind="star"], [data-kind="spark"]) { --dye: color-mix(in oklab, var(--pal-spark, #f0b96a) 78%, #ffe2a0); }
+.shrine-air[data-rise] i { animation-direction: reverse, alternate; }
+@keyframes air-fall { from { translate: 0 0; } to { translate: 0 calc(100vh + 96px); } }
+@keyframes air-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(calc(var(--lean) * -26deg)); } to { transform: translateX(var(--sway)) rotate(calc(var(--lean) * 30deg)); } }
+/* The day's mood sets the pace, as it does for the app's own charms. */
+:root[data-feeling="happy"] .shrine-air { --fall: 18s; }
+:root[data-feeling="excited"] .shrine-air { --fall: 14s; }
+:root[data-feeling="peaceful"] .shrine-air { --fall: 24s; }
+:root[data-feeling="stressed"] .shrine-air { --fall: 26s; }
+:root[data-feeling="stressed"] .shrine-air i:nth-child(odd) { display: none; }

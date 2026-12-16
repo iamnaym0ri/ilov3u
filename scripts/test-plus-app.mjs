@@ -98,7 +98,7 @@ test("the gate: with plus off nothing opens, and every plus-thing tap goes throu
   assert.equal(openPaywall("candle"), false);
   assert.equal(heard, 0);
   delete globalThis.window;
-  const taps = { "src/world/chat/Composer.jsx": "signal:", "src/shrine/stage/Ledge.jsx": '"candle"', "src/shrine/Decorate.jsx": "shrine:", "src/world/chat/ChatLook.jsx": '"look"', "src/world/me/us/HalfSheet.jsx": '"ring"' };
+  const taps = { "src/world/chat/Composer.jsx": "signal:", "src/shrine/stage/Ledge.jsx": '"candle"', "src/shrine/editor/gate.jsx": "shrine:", "src/world/chat/ChatLook.jsx": '"look"', "src/world/me/us/HalfSheet.jsx": '"ring"' };
   for (const [file, reason] of Object.entries(taps)) assert.ok(read(file).includes(`openPaywall(${reason.startsWith('"') ? reason : "`" + reason}`), `${file} opens the paywall`);
   // Never after the intro: the intro has no plan page, and nothing in it opens the paywall.
   assert.doesNotMatch(read("src/world/onboarding/intro/Intro.jsx") + read("src/shared/opening/AppEntry.jsx"), /openPaywall|PlusHost|Paywall/);

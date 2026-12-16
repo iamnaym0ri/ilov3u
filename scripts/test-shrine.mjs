@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { oklch, parse, wcagContrast } from "culori";
@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FEELINGS } from "../shared/moods.js";
 
 // The shrine (src/shrine/): the app's home page since phase 5b (ProfilePage, decorated by the two of
@@ -169,23 +170,29 @@ test("Every frame, background, font and colour the shrine offers is drawn in its
   const { FRAMES, BACKGROUNDS, FONTS, COLOURS } = await import("../shared/shrine.js");
   // request 445 B2: the frames' jewellery, the palette and the new backdrops live in frames.css.
   const stage = source("stage/stage.css") + source("stage/frames.css");
+  // lists/152: each frame is drawn in pictures of our own (stage/frameArt.js, public/frames), each backdrop
+  // in stage/backdrops.css over public/backdrops; both are drawings, so their colours are their own.
+  const art = source("stage/frameArt.js");
+  const backdrops = source("stage/backdrops.css");
   // "plain" and "lilac" and "plum" are the stage's own defaults (no attribute rule of their own).
-  for (const { key } of FRAMES.filter((f) => f.key !== "plain")) assert.match(stage, new RegExp(`data-frame="${key}"`), `frame ${key}`);
-  for (const { key } of BACKGROUNDS.filter((b) => b.key !== "lilac")) assert.match(stage, new RegExp(`data-bg="${key}"`), `background ${key}`);
+  for (const { key } of FRAMES) assert.match(art, new RegExp(`^  "?${key}"?: \\{`, "m"), `frame ${key}`);
+  for (const { key } of BACKGROUNDS.filter((b) => b.key !== "lilac")) assert.match(backdrops, new RegExp(`data-bg="${key}"`), `background ${key}`);
+  for (const [, file] of (art + stage + backdrops).matchAll(/["(](\/(?:frames|backdrops)\/[\w-]+\.(?:webp|svg))/g)) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
   for (const { key } of FONTS) assert.match(stage, new RegExp(`data-font="${key}"`), `font ${key}`);
   for (const { key } of COLOURS.filter((c) => c.key !== "plum")) assert.match(stage, new RegExp(`data-colour="${key}"`), `colour ${key}`);
   // CUTE AND CLEAN: theme and material tokens only, no colour of its own; no outside art (a font file isn't art).
   const rules = stage.replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(rules, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
+  // (The frames are drawings since lists/152: their light and their dyes are their own.)
+  assert.doesNotMatch(source("stage/stage.css").replace(/\/\*[\s\S]*?\*\//g, ""), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
   assert.doesNotMatch(rules.replace(/url\("\/fonts\/[a-z0-9-]+\.woff2"\)/g, ""), /url\((?!"data:)/, "every frame and background is drawn here");
   // The frames move with transform and opacity only (lists/71): no animated layout or paint.
-  for (const [, name, body] of rules.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\}\s*(?=@keyframes|\/\*|@media|$)/g)) {
+  for (const [, name, body] of rules.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
     const props = [...body.matchAll(/([a-z-]+):/g)].map(([, prop]) => prop);
     const allowed = name === "stage-write" ? ["clip-path"] : name === "stage-draw" ? ["stroke-dashoffset"] : ["opacity", "translate", "rotate", "scale", "transform"];
     for (const prop of props) assert.ok(allowed.includes(prop), `${name} animates ${prop}`);
   }
-  // Reduce Motion: everything rests, the frame keeps its tilt.
-  assert.match(stage, /prefers-reduced-motion: reduce\) \{\s*\.shrine--stage \*,[\s\S]*animation: none !important[\s\S]*\.shrine-portrait__frame \{ rotate: -2deg; \}/);
+  // Reduce Motion: everything rests.
+  assert.match(stage, /prefers-reduced-motion: reduce\) \{\s*\.shrine--stage \*,[\s\S]*animation: none !important[\s\S]*\.shrine-portrait \* \{ animation: none !important; transition: none !important; \}/);
 });
 
 test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait, the caption, the ledge, the board, the song", async () => {
@@ -207,18 +214,14 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   const photo = html(shrine.Portrait, { hero: { photo: "media:0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70", frame: "fairy-lights", focus: "top" }, name: "mochi" });
   assert.match(photo, /data-frame="fairy-lights"/);
   assert.match(photo, /data-loading="true"/);
-  assert.equal((photo.match(/<i style="--i:\d+"><\/i>/g) ?? []).length, 14, "the garland's bulbs");
-  // request 445 B2: the little things drifting near it, behind the frame (never over the face).
-  assert.match(photo, /class="shrine-particles" data-kind="glint"[\s\S]*class="shrine-portrait__frame"/);
-  assert.match(photo, /class="shrine-portrait__halo"/);
+  // lists/152: the frame is its own pictures, over the photo's edge, and says nothing to VoiceOver.
+  assert.match(photo, /class="shrine-portrait__window"[\s\S]*class="fr-layer fr-front" aria-hidden="true"[\s\S]*src="\/frames\/fairy-lights\.webp" alt=""/);
+  assert.match(photo, /class="fr-bulbs"/, "the garland's bulbs");
   assert.doesNotMatch(photo, /media:/);
   // request 445 B1: the editor opens only from the pencil; an empty portrait says where it is.
   assert.match(html(shrine.Portrait, { hero: null, name: "mochi", canEdit: true }), /the pencil, top left, puts mochi’s photo here/);
   assert.doesNotMatch(html(shrine.Portrait, { hero: null, name: "mochi", canEdit: true }), /<button/);
   assert.match(html(shrine.Portrait, { hero: null, name: "you" }), /your portrait goes here/);
-  const sample = html(shrine.FrameSample, { frame: "crochet" });
-  assert.match(sample, /data-frame="crochet"[^>]*data-sample="true"/);
-  assert.doesNotMatch(sample, /halo/, "a sample is the frame alone");
   // The caption, its place and date; lines take turns.
   assert.equal(shrine.placeLine({ place: "The Little Bakery", date: "2025-06-14" }), "the little bakery · 14 june 2025");
   const caption = html(shrine.Caption, { bio: { lines: ["my favourite person"], place: "since the day by the lake", date: "2025-06-14" }, name: "mochi" });
@@ -231,17 +234,17 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   const lit = [{ id: "c1", kind: "pin", mine: true, state: "open", createdAt: 1, place: 1, body: { type: "note", ledge: "candle", candle: "cream", board: false, setAt: now - 60_000 } }];
   const theirs = foldShrine(lit, { whose: "theirs" });
   const ledge = html(shrine.Ledge, { ledge: theirs.ledge, own: false, name: "mochi", partner: "mochi", actions });
-  assert.match(ledge, /aria-label="a lit candle"/);
+  assert.match(ledge, /aria-label="a cream candle, burns until [^"]+"/);
   assert.match(ledge, /light a candle/);
   assert.match(ledge, /leave something/);
   assert.match(ledge, /1 lit today/);
   const received = foldShrine(lit.map((i) => ({ ...i, mine: false })), { whose: "mine" });
   const own = html(shrine.Ledge, { ledge: received.ledge, own: true, name: "you", partner: "bun", actions });
-  assert.match(own, /aria-label="a lit candle\. Say thank you"/);
+  assert.match(own, /aria-label="a cream candle, burns until [^"]+\. send a heart back"/);
   assert.match(own, /light one back/);
   assert.doesNotMatch(own, /leave something/);
   const bare = shrine.ledgeRow({ candles: [], offerings: [] });
-  assert.deepEqual(bare.map((t) => [t.kind, t.resting]), [["candle", true], ["candle", true]], "two resting candles on a bare shelf");
+  assert.deepEqual(bare, [], "a bare shelf is bare");
   // The board about the person.
   const pins = foldShrine(
     [
@@ -302,25 +305,37 @@ test("The editor: six tabs in the stage's order; the frames are the real frames;
   const theirs = foldShrine([], { whose: "theirs" });
   const props = { setTab: () => {}, shrine: theirs, name: "mochi", counts: countShrine(theirs), actions: {}, onClose: () => {} };
   assert.deepEqual(shrine.EDITOR_TABS.map(([key]) => key), ["photo", "name", "caption", "pins", "song", "backdrop"]);
+  // Its keyboard and its scheme read the page; its names are the session's.
+  const html = (component, more) => {
+    const had = globalThis.document;
+    globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
+    globalThis.window = { innerWidth: 414, innerHeight: 896 };
+    globalThis.document = { body: { classList: { contains: () => false } }, documentElement: { dataset: {}, classList: { contains: () => false } }, getElementById: () => ({}) };
+    try {
+      return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(component, more)));
+    } finally {
+      globalThis.document = had;
+      delete globalThis.getComputedStyle;
+      delete globalThis.window;
+    }
+  };
   const photo = html(shrine.DecoratePanel, { ...props, tab: "photo" });
-  assert.equal((photo.match(/data-sample="true"/g) ?? []).length, 11);
   assert.equal((photo.match(/, with plus"|shrine-plus/g) ?? []).length, 0, "the animated frames carry no plus mark");
-  assert.match(photo, /aria-label="flower wreath"/);
-  assert.match(photo, /choose a photo of mochi/);
+  for (const label of ["simple", "crochet", "satin ribbon", "lace", "gold filigree", "flower wreath", "drifting stars", "rising hearts", "pearls", "fairy lights", "drifting petals"]) assert.match(photo, new RegExp(`aria-label="${label}"`), label);
+  assert.match(photo, /aria-label="Choose a photo of mochi"/);
+  // lists/152: the shrine itself, live, above the tools; it's only a picture (no taps, nothing for VoiceOver).
+  assert.match(photo, /class="live" data-part="photo" aria-hidden="true"[\s\S]*live-shrine"[^>]*inert=""/);
   const name = html(shrine.DecoratePanel, { ...props, tab: "name" });
-  assert.match(name, /what you call mochi/);
-  assert.equal((name.match(/class="font-wheel__row shrine-editor__font" data-font="/g) ?? []).length, 10, "the wheel: every face");
-  assert.match(name, /aria-label="pixel"/);
-  assert.match(name, /aria-label="script"/);
+  for (const font of ["flourish", "script", "handwritten", "rounded", "pixel", "blackletter", "soft cursive", "notebook", "chalk", "elegant"]) assert.match(name, new RegExp(`aria-label="${font}"`), font);
   const pins = html(shrine.DecoratePanel, { ...props, tab: "pins" });
-  assert.match(pins, /0 of 8 free pins/);
-  assert.match(pins, /aria-label="amazing at"/);
-  assert.match(pins, /aria-label="reasons i love you"/);
-  // request 445 B1: no "when" or "where" any more (folded into the caption); the field moved up.
+  assert.equal((pins.match(/aria-label="Pin: /g) ?? []).length, 8, "eight kinds of pin");
+  assert.match(pins, /aria-label="Pin: amazing at"/);
+  // request 445 B1: no "when" or "where" any more (folded into the caption).
   const caption = html(shrine.DecoratePanel, { ...props, tab: "caption" });
   assert.match(caption, /<textarea/);
   assert.doesNotMatch(caption, /type="date"/);
-  assert.match(html(shrine.DecoratePanel, { ...props, tab: "backdrop" }), /data-bg="cream"/);
+  assert.match(html(shrine.DecoratePanel, { ...props, tab: "song" }), /it plays softly whenever mochi opens the shrine/);
+  assert.match(html(shrine.DecoratePanel, { ...props, tab: "backdrop" }), /aria-label="cream paper"/);
 });
 
 test("eleven frames with their own art; gifts by the frame; the story line's days; the drag's lean", async () => {
@@ -346,11 +361,9 @@ test("eleven frames with their own art; gifts by the frame; the story line's day
   // The story line, its number a sticker; the picker: candles first, then where a gift goes.
   assert.match(html(shrine.ShrineName, { name: "mochi", by: "bun", days: 412 }), /my favourite person<\/span> for <button type="button" class="shrine-story__days"[^>]*>412<\/button> days/);
   assert.doesNotMatch(html(shrine.ShrineName, { name: "mochi", by: "bun" }), /shrine-story__days/);
-  const picker = html(shrine.OfferingPicker, { onLeave() {}, onLight() {}, onClose() {} });
-  assert.match(picker, /light a candle[\s\S]*role="radio" aria-checked="true">on the ledge[\s\S]*by the frame[\s\S]*a cherry charm/);
-  const charms = html(shrine.FrameCharms, { charms: hung, own: true });
-  assert.equal((charms.match(/class="shrine-charm"/g) ?? []).length, FRAME_SPOTS);
-  assert.match(charms, /aria-label="a moon charm. Accept it"/);
+  const charms = html(shrine.FrameGifts, { gifts: hung, own: true });
+  assert.equal((charms.match(/class="frame-gift"/g) ?? []).length, FRAME_SPOTS);
+  assert.match(charms, /aria-label="a moon charm[^"]*send a heart back"/);
 });
 
 test("No part logs React's list-key warning (phase 5b)", () => {

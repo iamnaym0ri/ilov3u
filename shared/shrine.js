@@ -103,6 +103,11 @@ export const OFFERINGS = Object.freeze([
   { key: "shell", label: "a shell" },
   { key: "key", label: "a little key" },
   { key: "bow", label: "a bow" },
+  // shrine v3: four keepsakes.
+  { key: "crane", label: "a paper crane" },
+  { key: "fireflies", label: "a jar of fireflies" },
+  { key: "bunny", label: "a little bunny" },
+  { key: "globe", label: "a snow globe" },
   { key: "snowflake", label: "a snowflake", season: "winter" },
   { key: "pumpkin", label: "a tiny pumpkin", season: "autumn" },
 ]);
@@ -263,11 +268,18 @@ export function cleanPin(body = {}) {
     offering: OFFERINGS.some((o) => o.key === body.offering) ? body.offering : body.ledge === "offering" ? "flower" : null,
     candle: CANDLES.some((c) => c.key === body.candle) ? body.candle : body.ledge === "candle" ? "cream" : null,
     spot: body.ledge === "offering" && body.spot === "frame" ? "frame" : null,
+    // shrine v3: its chosen place (0 to 6 along the ledge; by the frame 0 to 2 down the left, 3 to 5 the right).
+    slot: body.ledge && Number.isInteger(body.slot) && body.slot >= 0 && body.slot < 7 ? body.slot : null,
   };
 }
 
 /** When an item was made, in ms: the writer's clock (`setAt`), else when the space took it. */
-const madeAt = (item) => Number(bodyOf(item).setAt) || (item.createdAt ?? 0) * 1000;
+const madeAt = (item) => {
+  const { since, setAt } = bodyOf(item);
+  const edited = Number(setAt) || (item.createdAt ?? 0) * 1000;
+  // shrine v3: moving a thing to another place is an edit (a new `setAt`); `since` keeps when it was lit or left.
+  return Number(since) > 0 ? Math.min(Number(since), edited) : edited;
+};
 const startOfDay = (ms) => {
   const day = new Date(ms);
   day.setHours(0, 0, 0, 0);
@@ -361,11 +373,11 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   const candles = ledgeItems
     .filter((pin) => pin.ledge === "candle")
     .sort((a, b) => a.at - b.at)
-    .map((pin) => ({ id: pin.id, candle: pin.candle, at: pin.at, mine: pin.mine, lit: now - pin.at < CANDLE_HOURS * 3_600_000 && pin.at <= now + 60_000, thanked: thanked(pin) }));
+    .map((pin) => ({ id: pin.id, candle: pin.candle, at: pin.at, mine: pin.mine, lit: now - pin.at < CANDLE_HOURS * 3_600_000 && pin.at <= now + 60_000, thanked: thanked(pin), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
   const offerings = ledgeItems
     .filter((pin) => pin.ledge === "offering")
     .sort((a, b) => a.at - b.at)
-    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin), ...(pin.spot ? { spot: pin.spot } : {}) }));
+    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin), ...(pin.spot ? { spot: pin.spot } : {}), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
   const today = startOfDay(now);
   const ledge = { candles, offerings, lit: candles.filter((c) => c.lit).length, litToday: candles.filter((c) => c.at >= today).length };
 

@@ -2,6 +2,7 @@
 // globalThis.__push = { receive, answer, asked, registered } is the phone: what iOS says now, what it
 // answers when asked, and what the app did.
 export const Capacitor = { isNativePlatform: () => true, isPluginAvailable: () => true };
+export const SystemBars = { setStyle: async () => {} };
 export const PushNotifications = {
   checkPermissions: async () => ({ receive: globalThis.__push.receive }),
   requestPermissions: async () => {

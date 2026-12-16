@@ -1,0 +1,112 @@
+/*
+  The scene behind the shrine (Scene.jsx): the backdrop, one light from above left, and the page's palette.
+  Everything still is painted into one layer, once; only the glow's and the stars' opacity ever change.
+  `--scene-top` and `--scene-low` are a backdrop's first and last colour (the bars take them); the pictures
+  themselves are in backdrops.css. `html` carries the same data-bg and data-side while a shrine is open.
+*/
+@property --pulse { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --breath { syntax: "<number>"; inherits: true; initial-value: .5; }
+
+/* ---------- the palette (lib/palette.js), the scheme picks a side ---------- */
+.shrine.shrine--stage,
+html[data-shrine] {
+  --pal-ink: var(--pal-ink-l, var(--primary-ink));
+  --pal-accent: var(--pal-accent-l, var(--mat-ruby));
+  --pal-glow: var(--pal-glow-l, rgb(255 214 168 / .5));
+  --pal-soft: var(--pal-soft-l, #fdeef2);
+  --pal-line: var(--pal-line-l, #f2cbd7);
+  --pal-spark: var(--pal-spark-l, #f0b96a);
+  --dye: var(--dye-l, #f6bac8);
+  --light: var(--light-l, #fff4ea);
+  --shade: var(--shade-l, #6b3550);
+  --own-ground: #fff6f4;
+}
+:root[data-scheme="dark"] .shrine.shrine--stage,
+:root[data-scheme="dark"][data-shrine] {
+  --pal-ink: var(--pal-ink-d, var(--primary-ink));
+  --pal-accent: var(--pal-accent-d, #f3a3b8);
+  --pal-glow: var(--pal-glow-d, rgb(214 138 152 / .4));
+  --pal-soft: var(--pal-soft-d, #33232d);
+  --pal-line: var(--pal-line-d, #63424f);
+  --pal-spark: var(--pal-spark-d, #f2cd92);
+  --dye: var(--dye-d, #e3a9bd);
+  --light: var(--light-d, #f0cba4);
+  --shade: var(--shade-d, #140a11);
+  --own-ground: #1d1219;
+}
+.shrine.shrine--stage[data-side="dark"],
+html[data-shrine][data-side="dark"] { --own-ground: #1d1219; --pal-line: var(--pal-line-d, #63424f); --light: var(--light-d, #f0cba4); --shade: var(--shade-d, #140a11); }
+.shrine--stage .shrine-name__swash { color: var(--pal-ink); }
+.shrine--stage .shrine-name__swash .art-ruby { fill: var(--pal-heart-l, #d4587a); stroke: none; }
+:root[data-scheme="dark"] .shrine--stage .shrine-name__swash .art-ruby,
+.shrine--stage[data-side="dark"] .shrine-name__swash { color: var(--pal-ink-d, #f2c4d0); }
+.shrine--stage[data-side="dark"] .shrine-name__swash .art-ruby { fill: var(--pal-heart-d, #f3a3b8); }
+/* (The line that waits for a caption, readable on a night scene too.) */
+.shrine--stage[data-side="dark"] .shrine-caption--empty { color: var(--pal-ink-d, #f2c4d0); text-decoration-color: color-mix(in oklch, var(--pal-ink-d, #f2c4d0) 45%, transparent); }
+.shrine--stage .shrine-stage { position: relative; z-index: 1; }
+
+/* ---------- the layers ---------- */
+html:root .shrine.shrine--stage.shrine--stage::before { content: none; }
+.scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+/* Reaches past every edge: a page pulled down or up never shows where it ends. */
+.scene__paper { position: absolute; inset: -140px 0; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, var(--scene-top) 50%, var(--scene-low) 50%); }
+.scene__ground { position: absolute; inset: 140px 0; background: var(--backdrop); }
+.scene__own { position: absolute; left: 0; top: 140px; width: 100%; height: calc(100% - 280px); object-fit: cover; }
+/* One light, above and a little left: it brightens what is there (the pattern stays whole), and the far
+   corner falls off into the scene's own dark. */
+.scene__light { position: absolute; inset: 0; mix-blend-mode: soft-light; background: radial-gradient(150% 74% at 40% 2%, rgb(255 255 255 / .62), rgb(255 255 255 / .3) 44%, transparent 80%), linear-gradient(160deg, transparent 55%, color-mix(in oklab, var(--shade) 46%, transparent) 118%); }
+.scene__tint { position: absolute; inset: 0; background: radial-gradient(116% 56% at 40% 2%, color-mix(in oklab, var(--light) 26%, transparent), color-mix(in oklab, var(--light) 9%, transparent) 50%, transparent 86%); }
+:root[data-scheme="dark"] .scene__light,
+.shrine[data-side="dark"] .scene__light { opacity: .55; }
+:root[data-scheme="dark"] .scene__tint,
+.shrine[data-side="dark"] .scene__tint { background: radial-gradient(116% 62% at 40% 0%, color-mix(in oklab, var(--light) 12%, transparent), color-mix(in oklab, var(--light) 4%, transparent) 50%, transparent 86%); }
+/* Over their own picture: no wash, only a soft ground at the top, where the name sits. */
+.scene[data-own] .scene__light { display: none; }
+.scene[data-own] .scene__tint { background: linear-gradient(180deg, color-mix(in oklab, var(--own-ground) 52%, transparent) 120px, color-mix(in oklab, var(--own-ground) 24%, transparent) 26%, transparent 42%); }
+:root[data-scheme="dark"] .scene[data-own] .scene__paper::after { content: ""; position: absolute; inset: 0; background: rgb(20 10 18 / .34); }
+/* The glow behind the person: it breathes, and swells with the song. Its edge is nowhere. */
+.scene__glow { position: absolute; left: -30%; right: -30%; top: -6%; height: 96%; background: radial-gradient(50% 50% at 48% 46%, color-mix(in oklab, var(--light) 74%, transparent), color-mix(in oklab, var(--light) 30%, transparent) 46%, transparent); opacity: calc(.24 + .56 * var(--pulse, 0)); transition: opacity .25s linear; }
+:root[data-scheme="dark"] .scene__glow,
+.shrine[data-side="dark"] .scene__glow { opacity: calc(.07 + .25 * var(--pulse, 0)); }
+/* The song starts: light opens from behind the portrait, once, and settles. */
+.scene__wake { position: absolute; left: 50%; top: 44%; width: 150vw; height: 150vw; margin: -75vw; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgb(255 252 248 / .6), rgb(255 251 246 / .84) 46%, rgb(255 244 222 / .5) 64%, transparent); }
+:root[data-scheme="dark"] .scene__wake,
+.shrine[data-side="dark"] .scene__wake { background: radial-gradient(closest-side, color-mix(in oklab, var(--light) 60%, transparent), color-mix(in oklab, var(--light) 76%, transparent) 46%, color-mix(in oklab, var(--pal-spark) 30%, transparent) 64%, transparent); }
+.shrine[data-playing="true"] .scene__wake { animation: scene-wake 3.2s cubic-bezier(.16, .7, .3, 1) both; }
+@keyframes scene-wake { 0% { opacity: 0; transform: scale(.36); } 22% { opacity: .85; } 100% { opacity: 0; transform: scale(1.34); } }
+.scene__twinkles i { position: absolute; width: 14px; height: 14px; translate: -50% -50%; opacity: 0; animation: scene-twinkle 6s ease-in-out infinite; }
+.scene__twinkles svg { display: block; width: 100%; height: 100%; fill: var(--pal-spark); }
+.shrine[data-side="dark"] .scene__twinkles svg { fill: #ffe9bd; }
+@keyframes scene-twinkle { 0%, 100% { opacity: 0; scale: .5; } 45%, 55% { opacity: .85; scale: 1; } }
+
+/* ---------- the opening: once, when the app first shows a shrine ---------- */
+.shrine--stage[data-opening] .shrine-portrait__frame { animation: scene-settle .9s cubic-bezier(.3, 1.3, .5, 1) both; }
+.shrine--stage[data-opening] .scene__glow { animation: scene-fade .9s ease-out both; }
+@keyframes scene-settle { from { rotate: -.4deg; scale: .965; translate: 0 10px; opacity: 0; } 35% { opacity: 1; } to { rotate: -2deg; scale: 1; translate: 0 0; opacity: 1; } }
+@keyframes scene-fade { from { opacity: 0; } }
+
+/* ---------- words straight on a dark scene, in the light scheme ---------- */
+:root:not([data-scheme="dark"]) .shrine.shrine--stage[data-side="dark"] { --stage-ink: #fbeef0; --stage-muted: #d9c4d0; --stage-name: #fff1e2; }
+/* On their own picture: a breath of ground round the words, and the caption on a slip of its own. */
+.shrine--stage[data-own] :is(.shrine-name, .shrine-story, .shrine-board__head) { text-shadow: 0 0 10px var(--own-ground), 0 0 22px var(--own-ground), 0 1px 2px var(--own-ground); }
+.shrine--stage[data-own] .shrine-caption { width: fit-content; max-width: 92%; padding: 3px 18px 5px; border-radius: 16px; background: color-mix(in oklab, var(--own-ground) 80%, transparent); box-shadow: 0 2px 8px -3px color-mix(in oklab, var(--shade) 40%, transparent); }
+
+/* ---------- the bars belong to the scene ---------- */
+html[data-shrine] .ambient-charms { display: none; }
+html[data-shrine] .app-tabs { --tab-bar-bg: var(--scene-low) !important; }
+html[data-shrine][data-bg="custom"] { --scene-top: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); --scene-low: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); }
+html[data-shrine][data-bg="custom"] .app-tabs { background: color-mix(in srgb, var(--scene-low) 74%, transparent); }
+html[data-shrine] .app-topbar-strip[data-scrolled] { background: color-mix(in srgb, var(--scene-top) 90%, transparent); }
+html[data-shrine] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 92%, #fff); }
+:root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-tabs { --tab-active: #ffd9e2; --tab-inactive: #c3aebf; --divider: rgb(255 255 255 / .12); }
+:root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 88%, #fff); --theme-ink: #fbeef0; --text: #fbeef0; color: #fbeef0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene__glow { opacity: .5; transition: none; }
+  .scene__wake, .shrine-air { display: none; }
+  .scene__twinkles i:nth-child(odd) { opacity: .7; }
+  .scene *, .shrine--stage[data-opening] * { animation: none !important; }
+}
+html[data-little-motion="off"] :is(.scene__wake, .shrine-air) { display: none; }
+html[data-little-motion="off"] .scene__twinkles i:nth-child(odd) { opacity: .7; }
+html[data-little-motion="off"] .scene *, html[data-little-motion="off"] .shrine--stage[data-opening] * { animation: none !important; }

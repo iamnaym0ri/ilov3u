@@ -1,6 +1,6 @@
 // The name's ink (request 445 B1): any colour, dragged to on a soft square (how light and how strong)
-// and a hue strip under it, with its hex to type or paste. The few dots it replaces stay as the first
-// row of quick picks.
+// and a hue strip under it, with its hex to type or paste beside the quick picks (shrine v3: all of it fits
+// where the keyboard comes, so the name stays in sight).
 import { useEffect, useRef, useState } from "react";
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -50,7 +50,7 @@ export default function ColourPicker({ value, onChange, quick = [] }) {
   // Picked elsewhere (a quick dot): the square and the strip follow.
   useEffect(() => {
     if (!isHex(value)) return;
-    if (hsvToHex(hsv).toLowerCase() !== value.toLowerCase()) setHsv(hexToHsv(value));
+    if (hsvToHex(hsv).toLowerCase() !== value.toLowerCase()) setHsv((was) => { const next = hexToHsv(value); return next.s ? next : { ...next, h: was.h }; });
     setTyped(value);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const square = useRef(null);
@@ -64,15 +64,46 @@ export default function ColourPicker({ value, onChange, quick = [] }) {
   const onSquare = useDrag(square, (x, y) => set({ ...hsv, s: x, v: 1 - y }));
   const onStrip = useDrag(strip, (x) => set({ ...hsv, h: x * 359.9 }));
   const hex = hsvToHex(hsv);
+  const nudge = (change) => set({ h: (hsv.h + (change.h ?? 0) + 360) % 360, s: clamp(hsv.s + (change.s ?? 0)), v: clamp(hsv.v + (change.v ?? 0)) });
+  const keys = (map) => (event) => {
+    if (!map[event.key]) return;
+    event.preventDefault();
+    nudge(map[event.key]);
+  };
   return (
-    <div className="colour-picker">
-      {quick.length > 0 && (
+    <div className="colour-picker" data-sheet-no-drag>
+      <div className="colour-picker__top">
+        {/* A quick one keeps its own name (`pick`): it has a light and a dark ink of its own. */}
         <div className="colour-picker__quick" role="radiogroup" aria-label="quick colours">
           {quick.map((q) => (
-            <button key={q.hex} type="button" role="radio" aria-checked={hex.toLowerCase() === q.hex.toLowerCase()} aria-label={q.label} style={{ "--swatch": q.hex }} onClick={() => onChange(q.hex)} />
+            <button key={q.hex} type="button" role="radio" aria-checked={q.on ?? hex.toLowerCase() === q.hex.toLowerCase()} aria-label={q.label} style={{ "--swatch": q.hex }} onClick={() => (q.pick ? q.pick() : onChange(q.hex))} />
           ))}
         </div>
-      )}
+        <label className="colour-picker__hex">
+          <span className="colour-picker__chip" style={{ "--swatch": hex }} aria-hidden="true" />
+          <input
+            value={typed}
+            placeholder={hex}
+            onChange={(event) => {
+              const next = event.target.value.trim().replace(/^([^#])/, "#$1").slice(0, 7);
+              setTyped(next);
+              if (isHex(next)) {
+                setHsv(hexToHsv(next));
+                onChange(next.toLowerCase());
+              }
+            }}
+            onBlur={() => setTyped(hex)}
+            onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+            inputMode="text"
+            enterKeyHint="done"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={7}
+            aria-label="the colour’s hex"
+          />
+        </label>
+      </div>
       <div
         ref={square}
         className="colour-picker__square"
@@ -81,34 +112,14 @@ export default function ColourPicker({ value, onChange, quick = [] }) {
         aria-label="how light and how strong"
         aria-valuetext={hex}
         tabIndex={0}
+        onKeyDown={keys({ ArrowRight: { s: 0.05 }, ArrowLeft: { s: -0.05 }, ArrowUp: { v: 0.05 }, ArrowDown: { v: -0.05 } })}
         {...onSquare}
       >
         <span className="colour-picker__knob" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, "--swatch": hex }} />
       </div>
-      <div ref={strip} className="colour-picker__strip" role="slider" aria-label="colour" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(hsv.h)} tabIndex={0} {...onStrip}>
+      <div ref={strip} className="colour-picker__strip" role="slider" aria-label="colour" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(hsv.h)} tabIndex={0} onKeyDown={keys({ ArrowRight: { h: 6 }, ArrowLeft: { h: -6 } })} {...onStrip}>
         <span className="colour-picker__knob colour-picker__knob--strip" style={{ left: `${(hsv.h / 360) * 100}%`, "--swatch": `hsl(${hsv.h} 100% 50%)` }} />
       </div>
-      <label className="colour-picker__hex">
-        <span className="colour-picker__chip" style={{ "--swatch": hex }} aria-hidden="true" />
-        <span>hex</span>
-        <input
-          value={typed}
-          onChange={(event) => {
-            const next = event.target.value.trim().replace(/^([^#])/, "#$1").slice(0, 7);
-            setTyped(next);
-            if (isHex(next)) {
-              setHsv(hexToHsv(next));
-              onChange(next.toLowerCase());
-            }
-          }}
-          inputMode="text"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={7}
-          aria-label="the colour’s hex"
-        />
-      </label>
     </div>
   );
 }

@@ -30,8 +30,8 @@ export function MuteButton({ muted, onToggle }) {
 
 /**
  * The song card belongs to the page (request 445 B2, lists/144 note 5): the song's artwork as the label
- * of a spinning record, the card tinted by the page's palette, and a thin line that runs through the
- * chosen part while it plays (`round`, from useShrineSong). Spotify and YouTube keep "listen", which
+ * of a turning record, a brass arm laid on it while it plays, the card in the page's softest colour, and
+ * a pearl that travels along a thread through the chosen part (`round`, from useShrineSong). Spotify and YouTube keep "listen", which
  * opens their app: nothing of theirs can play inside this one.
  */
 export function SongCard({ songs, name, designer, player }) {
@@ -48,7 +48,7 @@ export function SongCard({ songs, name, designer, player }) {
         <span className="shrine-song__disc">
           <span className="shrine-song__label">{song.cover ? <SongArtwork song={song} eager /> : <Vinyl />}</span>
         </span>
-        <span className="shrine-song__arm" />
+        <img className="shrine-song__arm" src="/frames/song-arm.webp" alt="" draggable={false} />
       </span>
       <span className="shrine-song__words">
         <span className="shrine-song__for">

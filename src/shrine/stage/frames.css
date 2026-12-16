@@ -1,524 +1,191 @@
 /*
-  request 445 B2 (lists/144): an order of magnitude more. One palette from the photo (lib/palette.js sets
-  --pal-*-l and --pal-*-d on the page; the scheme picks one), the frames as jewellery with their own
-  idle motion, the person in the light, more to place, the song card on a spinning record. Theme and
-  material tokens only; transform and opacity only for anything that moves; Reduce Motion stills it.
+  The frames (frames.jsx, frameArt.js, public/frames). Each is drawn already: here it is only put in place,
+  dyed, lit and moved. The mount is 352 x 426 units, the photo's window 28 in from every edge, the pictures
+  reach 40 past it; all of it in percent, so a frame is the same at 336 px and at 60.
+  One clock: a breath of 6 s. Slow things take two or three of them, neighbours start apart, and only
+  transform and opacity ever move.
 */
 
-/* ---------- the palette ---------- */
-.shrine.shrine--stage {
-  --pal-ink: var(--primary-ink);
-  --pal-accent: var(--mat-ruby);
-  --pal-glow: color-mix(in oklch, var(--mat-gold) 46%, transparent);
-  --pal-soft: var(--surface);
-  --pal-line: var(--border);
-  --pal-spark: var(--mat-gold);
+/* ---------- the portrait ---------- */
+.shrine-portrait {
+  --dye: var(--dye-l, #f6bac8);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: 12px auto 18px;
 }
-.shrine.shrine--stage[data-pal] {
-  --pal-ink: var(--pal-ink-l);
-  --pal-accent: var(--pal-accent-l);
-  --pal-glow: var(--pal-glow-l);
-  --pal-soft: var(--pal-soft-l);
-  --pal-line: var(--pal-line-l);
-  --pal-spark: var(--pal-spark-l);
-}
-:root[data-scheme="dark"] .shrine.shrine--stage[data-pal] {
-  --pal-ink: var(--pal-ink-d);
-  --pal-accent: var(--pal-accent-d);
-  --pal-glow: var(--pal-glow-d);
-  --pal-soft: var(--pal-soft-d);
-  --pal-line: var(--pal-line-d);
-  --pal-spark: var(--pal-spark-d);
-}
-.shrine--stage .shrine-name__swash { color: var(--pal-ink); }
-.shrine--stage .shrine-name__swash .art-ruby { fill: var(--pal-accent); stroke: none; }
-.shrine--stage[data-pal] .art-candle__glow { fill: var(--pal-spark); opacity: .4; }
-.shrine--stage .shrine-stage { position: relative; z-index: 1; }
-
-/* The backdrop's soft shapes, in the page's colours, breathing. */
-.shrine-aura {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.shrine-aura i {
-  position: absolute;
-  width: 70vw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--pal-glow), transparent);
-  opacity: .7;
-  animation: pal-breathe 14s ease-in-out infinite alternate;
-}
-.shrine-aura i:nth-child(1) { left: -22vw; top: 8vh; }
-.shrine-aura i:nth-child(2) { right: -26vw; top: 38vh; background: radial-gradient(closest-side, color-mix(in oklch, var(--pal-spark) 42%, transparent), transparent); animation-delay: -5s; }
-.shrine-aura i:nth-child(3) { left: -10vw; bottom: -18vw; animation-delay: -9s; }
-.shrine-aura b {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  background: var(--pal-spark);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  opacity: .7;
-  animation: stage-twinkle 6s ease-in-out infinite;
-}
-.shrine-aura b:nth-of-type(1) { left: 9%; top: 24%; }
-.shrine-aura b:nth-of-type(2) { right: 8%; top: 18%; animation-delay: -2s; }
-.shrine-aura b:nth-of-type(3) { left: 6%; top: 58%; animation-delay: -4s; scale: .7; }
-.shrine-aura b:nth-of-type(4) { right: 7%; top: 66%; animation-delay: -1s; }
-.shrine-aura b:nth-of-type(5) { left: 48%; top: 9%; animation-delay: -3s; scale: .6; }
-
-/* Their own backdrop (request 445 B1): the picture under a soft wash, so the page still reads. */
-.shrine-own-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.shrine-own-backdrop img,
-.shrine-own-backdrop video { width: 100%; height: 100%; object-fit: cover; }
-.shrine-own-backdrop::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklch, var(--bg) 42%, transparent); }
-
-/* ---------- the person in the light ---------- */
+:root[data-scheme="dark"] .shrine-portrait { --dye: var(--dye-d, #e3a9bd); }
 .shrine-portrait__frame {
+  position: relative;
   z-index: 1;
-  width: min(88%, 380px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - 338px) * .8 + 46px));
+  container-type: inline-size;
+  /* As wide as the page allows, yet low enough that the caption, the ledge (152 px) and its buttons sit
+     whole above the tab bar at rest: 396 px of the screen's height are everything but the frame. */
+  width: max(56%, min(86%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - 396px) * .8263)));
+  aspect-ratio: 352 / 426;
+  rotate: -2deg;
   transform: perspective(900px) rotateY(var(--lean-x, 0deg)) rotateX(var(--lean-y, 0deg));
   transition: transform .75s cubic-bezier(.3, 1.6, .5, 1);
   touch-action: pan-y;
 }
 .shrine-portrait[data-dragging] .shrine-portrait__frame { transition: transform .1s ease-out; }
-.shrine-portrait__window img { -webkit-user-drag: none; user-select: none; }
-.shrine-portrait__light {
+.shrine-portrait__window {
   position: absolute;
-  left: 50%;
-  top: -34%;
-  width: 130%;
-  height: 120%;
-  translate: -50% 0;
-  background: radial-gradient(42% 80% at 50% 0%, var(--pal-glow), transparent 74%);
-  pointer-events: none;
-  animation: pal-breathe 10s ease-in-out infinite alternate;
+  inset: 6.573% 7.955%;
+  overflow: hidden;
+  border-radius: 2.9cqw;
+  background: color-mix(in oklch, var(--dye) 34%, var(--mat-paper, #fff8f4));
 }
-.shrine-portrait__halo { background: radial-gradient(closest-side, var(--pal-glow), color-mix(in oklch, var(--pal-spark) 22%, transparent) 64%, transparent); }
-
-/* What drifts near it: behind the frame, in the margins, slowly. */
-.shrine-particles { position: absolute; inset: -4% -7% 0; pointer-events: none; }
-.shrine-particles i {
-  position: absolute;
-  top: calc(8% + var(--i) * 9.5%);
-  width: 12px;
-  height: 12px;
-  opacity: 0;
-  animation: pal-drift calc(9s + var(--i) * 1.4s) ease-in-out calc(var(--i) * -2.3s) infinite;
-}
-.shrine-particles i:nth-child(odd) { left: 0; }
-.shrine-particles i:nth-child(even) { right: 0; --drift: -8px; }
-.shrine-particles i:nth-child(3n) { width: 9px; height: 9px; }
-.shrine-particles svg { display: block; width: 100%; height: 100%; fill: var(--pal-spark); }
-.shrine-particles[data-kind="heart"] svg { fill: color-mix(in oklch, var(--pal-accent) 70%, transparent); }
-.shrine-particles[data-kind="petal"] svg { fill: color-mix(in oklch, var(--mat-satin) 70%, var(--pal-spark)); }
-.shrine-particles .fa-vein { fill: none; stroke: var(--mat-satin-line); stroke-width: 1; }
-
-/* A tap's answer: hearts float up from the frame's top edge. */
-.shrine-burst { position: absolute; left: 50%; top: 0; z-index: 4; pointer-events: none; }
-.shrine-burst i {
-  position: absolute;
-  left: calc((var(--i) - 2.5) * 26px - 8px);
-  top: -6px;
-  width: 16px;
-  height: 16px;
-  opacity: 0;
-  animation: pal-burst 1.3s ease-out calc(var(--i) * 60ms) both;
-}
-.shrine-burst svg { display: block; width: 100%; height: 100%; fill: var(--pal-accent); }
-
-/* ---------- the frames are the jewellery ---------- */
-.frame-art { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; }
-.frame-art > i { position: absolute; display: block; }
-.frame-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
-/* No dashed line: only crochet keeps its running stitch; the bow is for simple, crochet and ribbon. */
-.shrine-portrait:not([data-frame="crochet"]) .shrine-portrait__stitch { display: none; }
-.shrine-portrait:not([data-frame="plain"], [data-frame="crochet"], [data-frame="ribbon"]) .shrine-portrait__bow { display: none; }
-.shrine-portrait[data-frame="plain"] .shrine-portrait__frame { --frame-edge: var(--pal-line); }
-
-/* crochet: its bow sways. */
-.shrine-portrait:is([data-frame="crochet"], [data-frame="plain"]) .shrine-portrait__bow { transform-origin: 62% 38%; animation: pal-sway 5.5s ease-in-out infinite alternate; }
-
-/* lace: a scalloped edge with eyelets, and a slow shimmer passing over it. */
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__frame { --lace: color-mix(in oklch, var(--mat-paper) 82%, var(--pal-soft)); --frame-edge: var(--pal-line); }
-.fa-lace { --c: var(--lace); filter: drop-shadow(0 1.5px 1.5px var(--shadow)); }
-.fa-lace::after { content: ""; position: absolute; inset: 0; --c: color-mix(in oklch, var(--surface) 70%, var(--pal-spark)); opacity: 0; animation: pal-lace 10s ease-in-out calc(var(--i) * 2.5s) infinite; }
-.fa-lace,
-.fa-lace::after {
-  --scallop-y: radial-gradient(circle at 50% 100%, var(--c) 0 6px, transparent 6.6px);
-  --eyelet: radial-gradient(circle, transparent 0 1.7px, var(--c) 2.2px);
-  --scallop-x: radial-gradient(circle at 100% 50%, var(--c) 0 6px, transparent 6.6px);
-}
-.fa-lace:is([data-side="top"], [data-side="bottom"]),
-.fa-lace:is([data-side="top"], [data-side="bottom"])::after { background: var(--scallop-y) 0 0 / 14px 8px round no-repeat, var(--eyelet) 0 8px / 14px 8px round no-repeat; }
-.fa-lace:is([data-side="left"], [data-side="right"]),
-.fa-lace:is([data-side="left"], [data-side="right"])::after { background: var(--scallop-x) 0 0 / 8px 14px no-repeat round, var(--eyelet) 8px 0 / 8px 14px no-repeat round; }
-.fa-lace[data-side="top"] { left: 22px; right: 22px; top: -12px; height: 16px; }
-.fa-lace[data-side="bottom"] { left: 16px; right: 16px; bottom: -12px; height: 16px; scale: 1 -1; }
-.fa-lace[data-side="left"] { top: 24px; bottom: 16px; left: -12px; width: 16px; }
-.fa-lace[data-side="right"] { top: 24px; bottom: 16px; right: -12px; width: 16px; scale: -1 1; }
-.fa-lace-rose {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--pal-spark) 0 2.4px, transparent 2.8px), radial-gradient(circle, transparent 0 5px, var(--lace) 5.5px 7.5px, transparent 8px), radial-gradient(circle, var(--lace) 0 10.4px, transparent 11px);
-  filter: drop-shadow(0 1.5px 1.5px var(--shadow));
-}
-.fa-lace-rose[data-at="tl"] { left: -12px; top: -12px; }
-.fa-lace-rose[data-at="tr"] { right: -12px; top: -12px; }
-.fa-lace-rose[data-at="bl"] { left: -12px; bottom: -12px; }
-.fa-lace-rose[data-at="br"] { right: -12px; bottom: -12px; }
-
-/* drifting petals: petals resting on the edges, each swaying a little. */
-.fa-petal { width: 14px; height: 14px; transform-origin: 50% 90%; animation: pal-sway calc(5s + var(--i) * .7s) ease-in-out calc(var(--i) * -1.1s) infinite alternate; }
-.fa-petal svg { fill: color-mix(in oklch, var(--mat-satin) 72%, var(--pal-spark)); }
-.fa-petal .fa-vein { fill: none; stroke: var(--mat-satin-line); stroke-width: 1; }
-.fa-petal:nth-child(1) { left: -9px; top: -8px; rotate: -30deg; width: 18px; height: 18px; }
-.fa-petal:nth-child(2) { left: 30%; top: -10px; rotate: 20deg; }
-.fa-petal:nth-child(3) { right: 18%; top: -9px; rotate: 70deg; width: 11px; height: 11px; }
-.fa-petal:nth-child(4) { right: -9px; top: 30%; rotate: 110deg; }
-.fa-petal:nth-child(5) { right: -8px; bottom: 12%; rotate: 150deg; width: 18px; height: 18px; }
-.fa-petal:nth-child(6) { left: 40%; bottom: -10px; rotate: 200deg; }
-.fa-petal:nth-child(7) { left: -9px; bottom: 30%; rotate: 250deg; width: 11px; height: 11px; }
-.fa-petal:nth-child(8) { left: -8px; top: 44%; rotate: 290deg; }
-
-/* gold filigree: scrolls at the corners, glints that catch the light in turn. */
-.shrine-portrait[data-frame="gold-foil"] .shrine-portrait__frame { --frame-edge: var(--mat-gold); }
-.fa-scroll { width: 74px; height: 74px; }
-.fa-scroll[data-at="tl"] { left: -16px; top: -16px; }
-.fa-scroll[data-at="tr"] { right: -16px; top: -16px; scale: -1 1; }
-.fa-scroll[data-at="bl"] { left: -16px; bottom: -16px; scale: 1 -1; }
-.fa-scroll[data-at="br"] { right: -16px; bottom: -16px; scale: -1 -1; }
-.fa-gold-line { fill: none; stroke: var(--mat-gold-line); stroke-width: 2.6; stroke-linecap: round; }
-.fa-gold-line--thin { stroke-width: 1.5; }
-.fa-gold-dot { fill: var(--mat-gold); stroke: var(--mat-gold-line); stroke-width: .8; }
-.fa-glint { width: 16px; height: 16px; opacity: 0; animation: pal-glint 7s ease-in-out calc(var(--i) * 1.4s) infinite; }
-.fa-glint svg { fill: var(--mat-gold); }
-.fa-glint:nth-of-type(5) { left: 8px; top: 30px; }
-.fa-glint:nth-of-type(6) { right: 6px; top: 6px; }
-.fa-glint:nth-of-type(7) { right: 28px; bottom: 4px; }
-.fa-glint:nth-of-type(8) { left: 30px; bottom: 10px; }
-.fa-glint:nth-of-type(9) { left: 48%; top: -8px; }
-
-/* the flower wreath: leaves all round, flowers that bloom now and then. */
-.shrine-portrait[data-frame="vine"] .shrine-portrait__frame { --leaf: color-mix(in oklch, var(--success) 62%, var(--pal-ink)); --frame-edge: color-mix(in oklch, var(--success) 40%, var(--mat-paper-edge)); }
-.fa-leaves {
-  --leaves:
-    radial-gradient(ellipse 5.4px 2.6px at 30% 34%, var(--leaf) 92%, transparent),
-    radial-gradient(ellipse 5.4px 2.6px at 72% 66%, var(--leaf) 92%, transparent),
-    linear-gradient(var(--leaf), var(--leaf)) center / 100% 1.4px no-repeat;
-  opacity: .9;
-}
-.fa-leaves[data-side="top"] { left: 26px; right: 26px; top: -9px; height: 14px; background: var(--leaves); background-size: 16px 14px, 16px 14px, 100% 1.4px; background-repeat: round no-repeat; }
-.fa-leaves[data-side="bottom"] { left: 26px; right: 26px; bottom: -9px; height: 14px; background: var(--leaves); background-size: 16px 14px, 16px 14px, 100% 1.4px; background-repeat: round no-repeat; scale: 1 -1; }
-.fa-leaves[data-side="left"],
-.fa-leaves[data-side="right"] {
-  top: 26px;
-  bottom: 26px;
-  width: 14px;
-  background:
-    radial-gradient(ellipse 2.6px 5.4px at 34% 30%, var(--leaf) 92%, transparent),
-    radial-gradient(ellipse 2.6px 5.4px at 66% 72%, var(--leaf) 92%, transparent),
-    linear-gradient(var(--leaf), var(--leaf)) center / 1.4px 100% no-repeat;
-  background-size: 14px 16px, 14px 16px, 1.4px 100%;
-  background-repeat: no-repeat round;
-}
-.fa-leaves[data-side="left"] { left: -9px; }
-.fa-leaves[data-side="right"] { right: -9px; }
-.fa-bloom { width: 24px; height: 24px; transform-origin: center; animation: pal-bloom 11s ease-in-out calc(var(--i) * -1.6s) infinite; }
-.fa-bloom:nth-of-type(5) { left: -14px; top: -14px; width: 30px; height: 30px; }
-.fa-bloom:nth-of-type(6) { right: -12px; top: -12px; }
-.fa-bloom:nth-of-type(7) { left: -12px; bottom: -12px; }
-.fa-bloom:nth-of-type(8) { right: -14px; bottom: -14px; width: 30px; height: 30px; }
-.fa-bloom:nth-of-type(9) { left: calc(50% - 12px); top: -15px; }
-.fa-bloom:nth-of-type(10) { left: -15px; top: 48%; width: 20px; height: 20px; }
-.fa-bloom:nth-of-type(11) { right: -15px; top: 56%; width: 20px; height: 20px; }
-.fa-bloom__petal { fill: color-mix(in oklch, var(--mat-satin) 64%, var(--pal-spark)); stroke: var(--mat-satin-line); stroke-width: .6; }
-.fa-bloom:nth-of-type(even) .fa-bloom__petal { fill: var(--mat-paper); }
-.fa-bloom__heart { fill: var(--mat-gold); }
-
-/* drifting stars: a few stars that wander slowly round the frame. */
-.shrine-portrait[data-frame="starry"] .shrine-portrait__frame { --frame-edge: color-mix(in oklch, var(--mat-vinyl-ink) 38%, var(--pal-line)); border-color: var(--frame-edge); }
-.fa-star { width: 14px; height: 14px; animation: pal-wander calc(12s + var(--i) * 1.7s) ease-in-out calc(var(--i) * -2s) infinite alternate, stage-twinkle calc(4s + var(--i) * .6s) ease-in-out infinite; }
-.fa-star svg { fill: var(--pal-spark); filter: drop-shadow(0 0 3px var(--pal-glow)); }
-.fa-star:nth-child(1) { left: -10px; top: 12%; }
-.fa-star:nth-child(2) { right: -9px; top: 6%; width: 10px; height: 10px; }
-.fa-star:nth-child(3) { left: 30%; top: -11px; }
-.fa-star:nth-child(4) { right: 22%; top: -9px; width: 9px; height: 9px; }
-.fa-star:nth-child(5) { left: -9px; top: 64%; width: 10px; height: 10px; }
-.fa-star:nth-child(6) { right: -10px; top: 52%; }
-.fa-star:nth-child(7) { left: 18%; bottom: -10px; width: 10px; height: 10px; }
-.fa-star:nth-child(8) { right: 30%; bottom: -11px; }
-
-/* rising hearts: hearts that rise along the sides and fade. */
-.shrine-portrait[data-frame="hearts"] .shrine-portrait__frame { --frame-edge: color-mix(in oklch, var(--mat-satin-line) 70%, var(--pal-accent)); }
-.fa-heart-edge { inset: 5px; border-radius: 24px 28px 6px 6px; border: 1.5px solid color-mix(in oklch, var(--pal-accent) 40%, transparent); }
-.fa-rise { bottom: 6%; width: 13px; height: 13px; opacity: 0; animation: pal-rise calc(8s + var(--i) * 1.2s) ease-in calc(var(--i) * -1.9s) infinite; }
-.fa-rise:nth-child(even) { left: -14px; }
-.fa-rise:nth-child(odd) { right: -14px; }
-.fa-rise:nth-child(3n) { width: 9px; height: 9px; }
-.fa-rise svg { fill: color-mix(in oklch, var(--pal-accent) 80%, var(--mat-satin)); }
-
-/* pearls: a string of pearls all round, a light running along it. */
-.shrine-portrait[data-frame="pearls"] .shrine-portrait__frame { --pearl: color-mix(in oklch, var(--mat-paper) 86%, var(--pal-soft)); --pearl-edge: color-mix(in oklch, var(--mat-paper-edge) 80%, var(--pal-line)); --frame-edge: var(--pearl-edge); }
-:root[data-scheme="dark"] .shrine-portrait[data-frame="pearls"] .shrine-portrait__frame { --pearl: color-mix(in oklch, var(--text) 80%, var(--pal-line)); --pearl-edge: color-mix(in oklch, var(--text) 46%, var(--pal-line)); }
-.fa-pearls {
-  --pearl-art:
-    radial-gradient(circle at 38% 34%, var(--surface) 0 1.4px, transparent 2.4px),
-    radial-gradient(circle, var(--pearl) 0 4.4px, var(--pearl-edge) 5.2px, transparent 5.8px);
-  filter: drop-shadow(0 1px 1.5px var(--shadow));
-}
-.fa-pearls[data-side="top"],
-.fa-pearls[data-side="bottom"] { left: 18px; right: 18px; height: 12px; background: var(--pearl-art); background-size: 12px 12px; background-repeat: round no-repeat; }
-.fa-pearls[data-side="top"] { top: -11px; }
-.fa-pearls[data-side="bottom"] { bottom: -11px; }
-.fa-pearls[data-side="left"],
-.fa-pearls[data-side="right"] { top: 18px; bottom: 18px; width: 12px; background: var(--pearl-art); background-size: 12px 12px; background-repeat: no-repeat round; }
-.fa-pearls[data-side="left"] { left: -11px; }
-.fa-pearls[data-side="right"] { right: -11px; }
-.fa-pearl-glint { left: 18px; right: 18px; top: -13px; height: 16px; overflow: hidden; }
-.fa-pearl-glint::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 36px;
-  background: radial-gradient(closest-side, color-mix(in oklch, var(--surface) 90%, transparent), transparent);
-  animation: pal-run 6.5s ease-in-out infinite;
-}
-.fa-pearl-drop { left: calc(50% - 7px); bottom: -24px; width: 14px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 38% 34%, var(--surface) 0 2px, var(--pearl) 3px, var(--pearl-edge)); transform-origin: 50% -10px; animation: pal-sway 6s ease-in-out infinite alternate; }
-
-/* satin ribbon: the big bow's two tails, swaying. */
-.fa-tail { top: -4px; width: 16px; height: 48px; transform-origin: 50% 0; animation: stage-flutter 4.6s ease-in-out infinite alternate; }
-.fa-tail[data-at="l"] { left: calc(50% - 20px); rotate: 14deg; }
-.fa-tail[data-at="r"] { left: calc(50% + 4px); rotate: -14deg; animation-delay: -2.3s; }
-.fa-satin { fill: var(--mat-satin); stroke: var(--mat-satin-line); stroke-width: 1; }
-.fa-satin-shine { fill: none; stroke: color-mix(in oklch, var(--surface) 70%, transparent); stroke-width: 1.4; stroke-linecap: round; }
-.shrine-portrait[data-frame="ribbon"] .shrine-portrait__bow { z-index: 3; transform-origin: 50% 60%; animation: pal-sway 6s ease-in-out infinite alternate; }
-
-/* ---------- more to place: gifts hung by the frame ---------- */
-.shrine-charms { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.shrine-charm {
-  position: absolute;
-  width: 34px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  background: none;
-  pointer-events: auto;
-  transform-origin: 50% 0;
-  animation: pal-swing 6s ease-in-out calc(var(--i) * -1.3s) infinite alternate;
-  filter: drop-shadow(0 2px 2px var(--shadow));
-}
-.shrine-charm[data-side="left"] { left: -14px; top: var(--at); }
-.shrine-charm[data-side="right"] { right: -14px; top: var(--at); }
-.shrine-charm[data-side="bottom"] { bottom: -20px; left: var(--at); }
-.shrine-charm .art-offering { width: 100%; height: 100%; }
-.shrine-charm[data-wiggle] { animation: pal-wiggle .7s ease-out; }
-.shrine-charm__heart { position: absolute; right: -2px; top: -2px; width: 12px; height: 12px; }
-.shrine-ledge__thing[data-wiggle] { animation: pal-wiggle .7s ease-out; }
-.shrine-ledge__thing[data-flare] .art-candle__flame,
-.shrine-ledge__thing[data-flare] .art-candle__glow { transform-box: fill-box; transform-origin: 50% 90%; animation: pal-flare .9s ease-out; }
-button.shrine-ledge__thing { padding: 0; border: 0; background: none; }
-.art-offering .art-shine { fill: none; stroke: var(--mat-paper); stroke-width: 1.3; stroke-linecap: round; opacity: .85; }
-.art-offering .art-gold-ring { fill: none; stroke: var(--mat-gold-line); stroke-width: 1.4; }
-.art-offering[data-offering="key"] .art-gold-ink { fill: none; stroke: var(--mat-gold-line); stroke-width: 2.6; stroke-linecap: round; }
-
-/* The picker: candles first, then where a gift goes, then the gifts. */
-.shrine-offer__head { margin: 0 0 6px; color: var(--text-muted); font: 600 12px/1 var(--font-ui); letter-spacing: .04em; }
-.shrine-offer__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-.shrine-offer__row button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 8px 4px;
-  border: 1px solid var(--mat-paper-edge);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--mat-paper-ink);
-  font: 500 12px/1.1 var(--font-ui);
-}
-.shrine-offer__row .art-candle { width: 22px; height: 44px; }
-.shrine-offer__where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-.shrine-offer__where .shrine-offer__head { flex: 1 0 100%; }
-.shrine-offer__where button {
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font: 600 13px/1 var(--font-ui);
-}
-.shrine-offer__where button[aria-checked="true"] { background: var(--primary-soft); color: var(--on-primary-soft); border-color: transparent; }
-
-/* ---------- the pins (request 445 B1): a settle when placed, and every pin answers a press ---------- */
-.shrine-pin-new > .shrine-pin { animation: pal-pin-in .7s cubic-bezier(.3, 1.6, .5, 1) both; }
-.shrine-pin { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
-.shrine-pin:active { scale: .97; }
-.shrine-sticker { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1), rotate .3s cubic-bezier(.3, 1.6, .5, 1); }
-.shrine-sticker:active { scale: 1.1; rotate: 0deg; }
-
-/* ---------- one line of their story ---------- */
-.shrine-story { margin: 4px 0 0; color: var(--stage-muted); font: 400 18px/1.25 var(--font-hand); }
-.shrine-story__days {
-  display: inline-block;
-  margin: 0 3px;
-  padding: 1px 10px 3px;
-  border: 1.5px solid var(--pal-line);
-  border-radius: var(--r-pill);
-  background: var(--pal-soft);
-  color: var(--pal-ink);
-  box-shadow: 0 2px 0 var(--pal-line), 0 6px 14px -8px var(--pal-glow);
-  font: 700 15px/1.3 var(--font-ui);
-  rotate: -3deg;
-}
-.shrine-story__days[data-hop] { animation: pal-hop .6s ease-out; }
-
-/* ---------- the song card belongs to the page ---------- */
-.shrine-song { grid-template-columns: 68px 1fr 48px; background: color-mix(in oklch, var(--pal-soft) 72%, var(--surface)); border-color: var(--pal-line); box-shadow: 0 10px 26px -14px var(--pal-glow), 0 2px 0 var(--pal-line); }
-.shrine-song__record { position: relative; display: block; width: 68px; height: 64px; }
-.shrine-song__disc {
-  position: absolute;
-  left: 0;
-  top: 0;
+.shrine-portrait__window img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; transition: opacity .35s ease; }
+.shrine-portrait[data-focus="top"] .shrine-portrait__window img { object-position: 50% 18%; }
+.shrine-portrait[data-focus="bottom"] .shrine-portrait__window img { object-position: 50% 82%; }
+.shrine-portrait__window[data-loading] img { opacity: 0; }
+/* While the sealed photo opens on this phone: the empty paper breathes. */
+.shrine-portrait__window[data-loading]::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 24%, color-mix(in oklch, var(--mat-paper, #fff8f4) 75%, transparent), transparent 70%); animation: fr-wait 1.8s ease-in-out infinite alternate; }
+.shrine-portrait__empty {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, transparent 0 30%, color-mix(in oklch, var(--pal-ink) 24%, transparent) 31% 32%, transparent 33% 44%, color-mix(in oklch, var(--pal-ink) 18%, transparent) 45% 46%, transparent 47%),
-    color-mix(in oklch, var(--mat-vinyl-ink) 88%, var(--pal-ink));
-  box-shadow: 0 4px 10px -4px var(--shadow);
-}
-.shrine-song__label { display: block; width: 30px; height: 30px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px var(--pal-spark); }
-.shrine-song__label > * { width: 100%; height: 100%; object-fit: cover; }
-.shrine-song__disc::after { content: ""; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--mat-paper); }
-.shrine-song[data-playing] .shrine-song__disc { animation: stage-spin 5s linear infinite; }
-.shrine-song__arm {
-  position: absolute;
-  right: -2px;
-  top: 2px;
-  width: 3px;
-  height: 34px;
-  border-radius: 2px;
-  background: var(--pal-spark);
-  transform-origin: 50% 2px;
-  rotate: 8deg;
-  transition: rotate .5s ease;
-}
-.shrine-song[data-playing] .shrine-song__arm { rotate: 26deg; }
-.shrine-song__for { color: var(--pal-ink); }
-.shrine-song__part { display: block; margin-top: 4px; }
-.shrine-song__track { position: relative; display: block; height: 3px; overflow: hidden; border-radius: 2px; background: var(--pal-line); }
-.shrine-song__progress { position: absolute; inset: 0; background: var(--pal-accent); transform-origin: 0 50%; animation: pal-progress var(--length, 15s) linear both; }
-.shrine-song__play { background: var(--pal-ink); color: var(--pal-soft); }
-.shrine-song__listen { justify-self: end; text-decoration: none; }
-.shrine-song--empty { display: block; color: var(--text-muted); font: 400 18px/1.25 var(--font-hand); text-align: center; }
-
-/* The pencil at the top left, the mute at the top right (request 445 B1). */
-.shrine-top .shrine-edit { left: 2px; right: auto; }
-.shrine-mute {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--pal-ink);
-  box-shadow: 0 2px 8px var(--shadow);
-}
-.shrine-mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.shrine-mute__speaker { fill: currentColor; }
-.shrine-mute:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-
-/* ---------- the eighth pin: our firsts, ticket stubs ---------- */
-.shrine-pin--firsts ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.shrine-ticket {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   width: 100%;
-  padding: 8px 12px;
-  border: 1px dashed var(--mat-gold-line);
-  border-radius: 10px;
-  background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat;
-  color: var(--mat-paper-ink);
-  text-align: start;
-  rotate: var(--tilt, 0deg);
-  transition: rotate .4s cubic-bezier(.3, 1.6, .5, 1), scale .4s cubic-bezier(.3, 1.6, .5, 1);
+  height: 100%;
+  padding: 12%;
+  border: 0;
+  background: radial-gradient(90% 70% at 40% 20%, color-mix(in oklch, var(--mat-paper, #fff8f4) 60%, transparent), transparent 72%);
+  color: var(--mat-paper-ink, #6b4a58);
+  font: 400 21px/1.2 var(--font-hand);
+  text-align: center;
 }
-.shrine-ticket[data-open] { rotate: 0deg; scale: 1.04; }
-.shrine-ticket__no { flex: none; color: var(--mat-gold-line); font: 700 11px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
-.shrine-ticket__text { font: 400 17px/1.2 var(--font-hand); }
 
-/* The name's iPhone faces (request 445 B1): every iPhone has them; elsewhere a near one stands in. */
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="roundhand"] { --shrine-names: "Snell Roundhand", "Allura", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="notebook"] { --shrine-names: "Noteworthy", "Gaegu", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="chalk"] { --shrine-names: "Chalkboard SE", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="elegant"] { --shrine-names: "Didot", "Bodoni 72", Georgia, serif; }
+/* ---------- the layers, from the wall forward ---------- */
+.fr-layer { position: absolute; inset: 0; pointer-events: none; }
+.fr-body,
+.fr-shade,
+.fr-lip { position: absolute; left: -11.364%; top: -9.39%; width: 122.727%; height: 118.779%; pointer-events: none; }
+.fr-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; -webkit-user-drag: none; user-select: none; }
+/* A grey relief over the photo's colour: half grey is the colour itself, light and shade either side of it. */
+.fr-dyed,
+.mote {
+  background: var(--relief) 0 0 / 100% 100% no-repeat var(--dye, #f6bac8);
+  background-blend-mode: hard-light;
+  -webkit-mask: var(--relief) 0 0 / 100% 100% no-repeat;
+  mask: var(--relief) 0 0 / 100% 100% no-repeat;
+}
+/* The frame's own shadow: on the wall, then again on the photo, inside the window only. */
+.fr-shade,
+.fr-lip { background: var(--shade, #6b3550); opacity: .6; -webkit-mask: var(--cast) 0 0 / 100% 100% no-repeat; mask: var(--cast) 0 0 / 100% 100% no-repeat; }
+.fr-lip { opacity: .66; clip-path: inset(13.439% 15.741% round 2.3%); }
+:root[data-scheme="dark"] .fr-shade { opacity: .85; }
+.shrine-portrait[data-frame="candle-lace"] .fr-shade { opacity: .7; }
+/* What stands up from the frame stays clear of the line above it. */
+.shrine-portrait[data-frame="ribbon"] { margin-top: 22px; }
+.shrine-portrait:is([data-frame="gold-foil"], [data-frame="crochet"], [data-frame="candle-lace"], [data-frame="petals"]) { margin-top: 18px; }
+/* Light on the wall around it, stronger with the breath and with the song. */
+.fr-halo {
+  position: absolute;
+  inset: -15% -22%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--light, #fff3e6) 92%, transparent) 52%, color-mix(in oklab, var(--light, #fff3e6) 34%, transparent) 74%, transparent);
+  opacity: calc(.4 + .5 * var(--pulse, 0));
+  transition: opacity .25s linear;
+  pointer-events: none;
+}
+:root[data-scheme="dark"] .fr-halo,
+[data-side="dark"] .fr-halo { opacity: calc(.1 + .3 * var(--pulse, 0)); }
+/* The song starts: the frame takes one breath with the light behind it. */
+.shrine[data-playing="true"] .shrine-portrait { animation: fr-breath 2.8s ease-in-out .15s; }
+@keyframes fr-breath { 0%, 100% { scale: 1; } 38% { scale: 1.018; } }
+.shrine-portrait[data-open="false"] .fr-layer { opacity: 0; }
 
-/* ---------- more backdrops, all drawn here (request 445 B1) ---------- */
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="peach"] { --backdrop: radial-gradient(90% 50% at 20% 10%, color-mix(in oklch, var(--mat-butter) 70%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in oklch, var(--mat-satin) 40%, var(--bg)), var(--mat-cream)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="mint"] { --backdrop: radial-gradient(90% 50% at 80% 12%, color-mix(in oklch, var(--success) 22%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in oklch, var(--success) 12%, var(--bg)), var(--bg)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="hearts"] { --backdrop: radial-gradient(circle at 30% 40%, color-mix(in oklch, var(--mat-satin) 60%, transparent) 0 3px, transparent 3.6px) 0 0 / 34px 34px, radial-gradient(circle at 70% 40%, color-mix(in oklch, var(--mat-satin) 60%, transparent) 0 3px, transparent 3.6px) 0 0 / 34px 34px, linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="confetti"] { --backdrop: radial-gradient(circle, color-mix(in oklch, var(--mat-gold) 60%, transparent) 0 2px, transparent 2.6px) 0 0 / 46px 52px, radial-gradient(circle, color-mix(in oklch, var(--mat-satin-line) 50%, transparent) 0 2px, transparent 2.6px) 23px 26px / 46px 52px, radial-gradient(circle, color-mix(in oklch, var(--success) 40%, transparent) 0 1.6px, transparent 2.2px) 12px 38px / 46px 52px, linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="bubbles"] { --backdrop: radial-gradient(circle at 30% 30%, transparent 0 9px, color-mix(in oklch, var(--mat-glass-line) 40%, transparent) 10px 11px, transparent 12px) 0 0 / 70px 80px, radial-gradient(circle at 70% 75%, transparent 0 5px, color-mix(in oklch, var(--mat-glass-line) 34%, transparent) 6px 7px, transparent 8px) 0 0 / 70px 80px, linear-gradient(180deg, color-mix(in oklch, var(--mat-glass-line) 14%, var(--bg)), var(--bg)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="waves"] { --backdrop: radial-gradient(60px 18px at 50% 100%, transparent 70%, color-mix(in oklch, var(--mat-satin) 36%, transparent) 72% 82%, transparent 84%) 0 0 / 60px 36px, linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="meadow"] { --backdrop: radial-gradient(120% 40% at 50% 100%, color-mix(in oklch, var(--success) 30%, transparent), transparent 70%), radial-gradient(circle, color-mix(in oklch, var(--mat-paper) 90%, transparent) 0 2.4px, transparent 3px) 0 0 / 40px 44px, linear-gradient(180deg, color-mix(in oklch, var(--mat-glass-line) 16%, var(--bg)), color-mix(in oklch, var(--success) 14%, var(--bg))); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="aurora"] { --backdrop: radial-gradient(70% 40% at 20% 20%, color-mix(in oklch, var(--success) 26%, transparent), transparent 70%), radial-gradient(70% 40% at 80% 34%, color-mix(in oklch, var(--mat-satin) 40%, transparent), transparent 70%), radial-gradient(70% 40% at 40% 60%, color-mix(in oklch, var(--mat-glass-line) 30%, transparent), transparent 70%), linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="candy"] { --backdrop: repeating-linear-gradient(135deg, color-mix(in oklch, var(--mat-satin) 30%, transparent) 0 14px, transparent 14px 34px), linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="moon"] { --backdrop: radial-gradient(circle at 82% 12%, var(--mat-gold) 0 22px, color-mix(in oklch, var(--mat-gold) 30%, transparent) 23px 46px, transparent 70px), radial-gradient(circle, color-mix(in oklch, var(--mat-paper) 80%, transparent) 0 1.2px, transparent 1.8px) 0 0 / 38px 42px, linear-gradient(180deg, color-mix(in oklch, var(--mat-vinyl-ink) 84%, var(--bg)), color-mix(in oklch, var(--mat-vinyl-ink) 60%, var(--bg))); }
-.shrine.shrine--stage[data-bg="moon"] { --stage-ink: var(--mat-vinyl-ink); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="custom"] { --backdrop: linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom)); }
+/* ---------- moving pieces ---------- */
+.fr-part { position: absolute; display: block; transform-origin: var(--pivot); }
+.fr-idle { position: absolute; inset: 0; display: block; transform-origin: var(--pivot); animation: var(--idle, none); animation-delay: var(--from, 0s); }
+@keyframes fr-swing { from { rotate: calc(var(--by, 3deg) * -1); } to { rotate: var(--by, 3deg); } }
+@keyframes fr-bow { from { rotate: -.7deg; scale: 1; } to { rotate: .7deg; scale: 1.014; } }
+@keyframes fr-open { 0%, 12% { scale: .9; rotate: -7deg; } 46%, 60% { scale: 1.05; rotate: 4deg; } 100% { scale: .9; rotate: -7deg; } }
+@keyframes fr-nod { from { rotate: -5deg; translate: -.6% 0; } to { rotate: 6deg; translate: .8% 1.6%; } }
+@keyframes fr-float { 0% { rotate: -4.5deg; translate: 0 0; } 50% { rotate: 5deg; translate: 0 -2%; } 100% { rotate: -4.5deg; translate: 0 0; } }
+@keyframes fr-turn { 0% { rotate: -4deg; } 50% { rotate: 4deg; } 100% { rotate: -4deg; } }
+@keyframes fr-wait { from { opacity: .25; } to { opacity: 1; } }
 
-@keyframes pal-breathe { from { opacity: .72; scale: .97; } to { opacity: 1; scale: 1.04; } }
-@keyframes pal-drift { 0% { opacity: 0; translate: 0 14px; } 20% { opacity: .85; } 80% { opacity: .6; } 100% { opacity: 0; translate: var(--drift, 8px) -46px; rotate: 30deg; } }
-@keyframes pal-burst { 0% { opacity: 0; translate: 0 0; scale: .4; } 20% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -70px; scale: .8; } }
-@keyframes pal-sway { from { rotate: -5deg; } to { rotate: 5deg; } }
-@keyframes pal-lace { 0%, 55%, 100% { opacity: 0; } 75% { opacity: .9; } }
-@keyframes pal-glint { 0%, 74%, 100% { opacity: 0; scale: .2; rotate: 0deg; } 84% { opacity: 1; scale: 1; rotate: 45deg; } 92% { opacity: 0; scale: .4; rotate: 90deg; } }
-@keyframes pal-bloom { 0%, 70%, 100% { scale: 1; rotate: 0deg; } 80% { scale: .72; rotate: -18deg; } 90% { scale: 1.1; rotate: 8deg; } }
-@keyframes pal-wander { from { translate: 0 0; } 50% { translate: 6px -5px; } to { translate: -4px 6px; } }
-@keyframes pal-rise { 0% { opacity: 0; translate: 0 0; scale: .6; } 15% { opacity: .9; scale: 1; } 100% { opacity: 0; translate: 4px -60cqw; scale: .8; } }
-@keyframes pal-run { 0%, 20% { translate: -40px 0; } 100% { translate: 110cqw 0; } }
-@keyframes pal-swing { from { rotate: -6deg; } to { rotate: 6deg; } }
-@keyframes pal-wiggle { 0% { rotate: 0deg; scale: 1; } 25% { rotate: -14deg; scale: 1.15; } 55% { rotate: 10deg; } 80% { rotate: -4deg; } 100% { rotate: 0deg; scale: 1; } }
-@keyframes pal-flare { 0% { scale: 1; } 35% { scale: 1.5 1.7; opacity: 1; } 100% { scale: 1; } }
-@keyframes pal-hop { 0% { translate: 0 0; } 40% { translate: 0 -7px; rotate: 3deg; } 70% { translate: 0 1px; } 100% { translate: 0 0; } }
-@keyframes pal-pin-in { from { opacity: 0; scale: .6; rotate: -8deg; translate: 0 -16px; } 60% { opacity: 1; } to { opacity: 1; scale: 1; rotate: 0deg; translate: 0 0; } }
-@keyframes pal-progress { from { scale: 0 1; } to { scale: 1 1; } }
+.fr-part[data-part^="tail"] { --idle: fr-swing 3s ease-in-out infinite alternate; --by: 2.2deg; }
+.fr-part[data-part="tail-b"] { --from: -1.1s; --by: 2.8deg; }
+.fr-part[data-part="bow"] { --idle: fr-bow 3s ease-in-out infinite alternate; --from: -.5s; }
+.shrine-portrait[data-frame="ribbon"] .fr-part[data-part^="tail"] { --by: 1.6deg; }
+.fr-part[data-part="heart"] { --idle: fr-swing 3s ease-in-out infinite alternate; --by: 4.5deg; }
+.fr-part[data-part="end"] { --idle: fr-swing 3s ease-in-out infinite alternate; --by: 3.5deg; --from: -1.4s; }
+.fr-part[data-part="drop"] { --idle: fr-swing 3s ease-in-out infinite alternate; --by: 5deg; }
+.fr-part[data-part^="bloom"] { --idle: fr-open 12s ease-in-out infinite; }
+.fr-part[data-part="bloom-1"] { --from: -4s; }
+.fr-part[data-part="bloom-2"] { --from: -7s; }
+.fr-part[data-part="bloom-3"] { --from: -10s; }
+.shrine-portrait[data-frame="petals"] .fr-part[data-part^="bloom"] { --idle: fr-nod 3s ease-in-out infinite alternate; }
+.shrine-portrait[data-frame="petals"] .fr-part[data-part="bloom-1"] { --from: -1.2s; }
+.shrine-portrait[data-frame="petals"] .fr-part[data-part="bloom-2"] { --from: -2.3s; }
+.fr-part[data-part^="balloon"] { --idle: fr-float 6s ease-in-out infinite; }
+.fr-part[data-part="balloon-b"] { --from: -2.1s; }
+.fr-part[data-part="balloon-c"] { --from: -3.7s; }
+.fr-part[data-part^="star"] { --idle: fr-turn 6s ease-in-out infinite; }
+.fr-part[data-part="star-b"] { --from: -1.7s; }
+.fr-part[data-part="star-c"] { --from: -3.9s; }
 
+/* ---------- light on them ---------- */
+/* Glints: caught one after another, never two at once. */
+.fr-glints i { position: absolute; display: block; aspect-ratio: 1; translate: -50% -50%; }
+.fr-glints svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fffaf0; opacity: 0; transform-origin: 50% 50%; animation: fr-glint 12s ease-in-out infinite; animation-delay: calc(var(--i) / var(--n) * 12s - 12s); }
+@keyframes fr-glint { 0%, 100% { opacity: 0; scale: .2; rotate: 0deg; } 5% { opacity: 1; scale: 1; rotate: 24deg; } 11% { opacity: 0; scale: .3; rotate: 48deg; } }
+/* A soft light that runs along the top edge and down. */
+.fr-runner { position: absolute; left: 0; top: 0; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .9), rgb(255 250 240 / .34) 38%, transparent); opacity: 0; animation: fr-run 12s ease-in-out infinite; }
+@keyframes fr-run {
+  0%, 4% { transform: translate(8cqw, 3.6cqw); opacity: 0; }
+  12% { opacity: .9; }
+  36% { transform: translate(96.2cqw, 3.6cqw); opacity: .8; }
+  58% { opacity: .6; }
+  70%, 100% { transform: translate(96.2cqw, 112cqw); opacity: 0; }
+}
+/* Candlelight through the lace. */
+.fr-lamp { opacity: .6; position: absolute; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 140 / .62), rgb(255 196 120 / .2) 52%, transparent); animation: fr-lamp 6s ease-in-out infinite; animation-delay: var(--from, 0s); }
+@keyframes fr-lamp { 0%, 100% { opacity: .3; } 18% { opacity: .5; } 31% { opacity: .4; } 54% { opacity: .68; } 72% { opacity: .5; } 84% { opacity: .58; } }
+/* The bulbs: five strings of them, each warming up after the one before. */
+.fr-bulbs { position: absolute; inset: 0; animation: fr-bulbs 6s ease-in-out infinite; animation-delay: calc(var(--i) * -1.2s); }
+.fr-bulbs i { position: absolute; width: 23%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #fff6d4 0 6%, rgb(255 219 130 / .85) 13%, rgb(255 196 104 / .34) 34%, rgb(255 186 100 / .1) 62%, transparent); }
+@keyframes fr-bulbs { 0%, 100% { opacity: .34; } 46% { opacity: 1; } 60% { opacity: .92; } }
+/* A rare shooting star, across the top corner. */
+.fr-shoot { position: absolute; left: 58%; top: -6%; width: 26%; height: 1.1cqw; border-radius: 50%; rotate: 155deg; background: linear-gradient(90deg, transparent, rgb(255 244 214 / .2) 30%, #fff6dc 96%); opacity: 0; animation: fr-shoot 18s ease-in infinite 4s; }
+@keyframes fr-shoot { 0%, 93.5% { opacity: 0; transform: translateX(-120%); } 95% { opacity: 1; } 98% { opacity: .9; } 100% { opacity: 0; transform: translateX(170%); } }
+/* A candle burning on the ledge lights the frame's foot (--candlelight, Ledge.jsx). */
+.fr-hearth { position: absolute; inset: 44% -16% -30%; background: radial-gradient(closest-side, rgb(255 190 110 / .46), rgb(255 190 110 / .2) 48%, rgb(255 190 110 / .05) 78%, transparent); opacity: calc(var(--candlelight, 0) * .62); transition: opacity 1.6s; }
+
+/* ---------- a tap's answer ---------- */
+.shrine-burst { position: absolute; inset: 0; pointer-events: none; }
+.shrine-burst i { position: absolute; width: 8.4%; aspect-ratio: 1; margin: -4%; opacity: 0; animation: fr-leave 1.9s cubic-bezier(.16, .7, .4, 1) calc(var(--i) * 45ms) both; }
+.shrine-burst i:nth-child(3n) { width: 5.8%; }
+.shrine-burst i:nth-child(4n + 1) { width: 10.5%; }
+@keyframes fr-leave { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 14% { opacity: 1; } 62% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--out) * 11cqw), -21cqw) rotate(calc(var(--out) * 74deg)) scale(1); } }
+.mote { display: block; width: 100%; height: 100%; }
+
+/* ---------- small and still: the editor's strip ---------- */
+.shrine-portrait[data-sample] { margin: 0; width: 100%; }
+.shrine-portrait[data-sample] .shrine-portrait__frame { width: 100%; rotate: 0deg; transform: none; transition: none; }
+.shrine-portrait[data-sample] :is(.fr-idle, .fr-glints svg, .fr-bulbs, .fr-lamp) { animation: none; }
+.frame-thumb { display: grid; place-items: center; width: var(--thumb, 84px); height: calc(var(--thumb, 84px) * 1.25); }
+.frame-thumb > .shrine-portrait { width: 82%; }
+.frame-thumb .shrine-portrait__window { display: block; }
+.frame-thumb .shrine-portrait__window[data-empty] { background: radial-gradient(90% 80% at 34% 18%, #fffaf6, transparent 78%), color-mix(in oklab, var(--dye) 46%, #fff6f2); }
+
+/* Out of sight, nothing moves. */
+.shrine-portrait[data-away] * { animation-play-state: paused !important; }
+
+/* Reduce Motion, on the phone or in the app: the prettiest still. */
 @media (prefers-reduced-motion: reduce) {
-  .shrine-aura i,
-  .shrine-aura b,
-  .shrine-portrait__light,
-  .shrine-portrait__bow,
-  .fa-lace::after,
-  .fa-petal,
-  .fa-glint,
-  .fa-bloom,
-  .fa-star,
-  .fa-pearl-glint::before,
-  .fa-pearl-drop,
-  .fa-tail,
-  .shrine-charm,
-  .shrine-song__disc,
-  .shrine-story__days,
-  .shrine-ledge__thing { animation: none !important; }
-  .shrine-particles,
-  .fa-rise,
+  .shrine-portrait :is(.fr-idle, .fr-glints svg, .fr-runner, .fr-lamp, .fr-bulbs, .fr-shoot, .shrine-portrait__window)::after,
+  .shrine-portrait,
+  .shrine-portrait * { animation: none !important; transition: none !important; }
+  .shrine-portrait__frame { transform: none; }
+  .fr-glints i:nth-child(3n + 1) svg { opacity: .9; scale: .8; }
+  .fr-lamp { opacity: .75; }
+  .fr-bulbs { opacity: .86; }
   .shrine-burst { display: none; }
-  .fa-glint:nth-of-type(5), .fa-glint:nth-of-type(7) { opacity: .8; scale: .8; }
-  .shrine-portrait__frame { transition: none; transform: none; }
-  .shrine-song__progress { animation: none; scale: 1 1; opacity: .5; }
 }
+html[data-little-motion="off"] :is(.shrine-portrait, .shrine-portrait *) { animation: none !important; transition: none !important; }
+html[data-little-motion="off"] .fr-glints i:nth-child(3n + 1) svg { opacity: .9; scale: .8; }
+html[data-little-motion="off"] .fr-lamp { opacity: .75; }
+html[data-little-motion="off"] .fr-bulbs { opacity: .86; }
+html[data-little-motion="off"] .shrine-burst { display: none; }

@@ -230,11 +230,15 @@ export function EditSheet({
   variant = null,
   // A sheet only for reading (lists/100 B: the legal pages): "Done" alone, no "Cancel" beside it.
   doneOnly = false,
-  // #354: a question only its own buttons answer: no "Cancel" or "Done", no swipe, no tap outside.
+  // request 354: a question only its own buttons answer: no "Cancel" or "Done", no swipe, no tap outside.
   fixed = false,
   // request 445 B1 (the shrine editor): the title at the start, no "Cancel" (a swipe down closes it,
   // asking first if something changed), and save on the right, greyed until something changes.
   titleStart = false,
+  // shrine v3 (the shrine editor): `fill`: the sheet stands at its full height and its contents lay themselves
+  // out in it (no padding, no scrolling of its own); `beside`: something small to the left of save.
+  fill = false,
+  beside = null,
 }) {
   const titleId = useId();
   const sheet = useRef(null);
@@ -387,7 +391,7 @@ export function EditSheet({
       role="presentation"
       onClick={(event) => event.target === event.currentTarget && requestClose()}
     >
-      <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${fill ? " edit-sheet--fill" : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="edit-sheet__grab-zone">
           <div className="edit-sheet__grabber" aria-hidden="true" />
           <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}${titleStart ? " edit-sheet__head--start" : ""}`}>
@@ -402,6 +406,7 @@ export function EditSheet({
               <h2 id={titleId}>{title}</h2>
               {subtitle && <p>{subtitle}</p>}
             </div>
+            {beside && <div className="edit-sheet__beside">{beside}</div>}
             {fixed ? null : onSave ? (
               <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled}>
                 {busy ? <span className="edit-sheet__saving">Saving…</span> : saveLabel}

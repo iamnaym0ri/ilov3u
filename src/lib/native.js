@@ -3,7 +3,7 @@
 // reached. Plugins load on demand, so browsers never download them, and each one is checked with
 // isPluginAvailable first, so an older app build without a plugin simply skips that feature.
 import { setScheme } from "./scheme.js";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, SystemBars } from "@capacitor/core";
 import { API_ORIGIN, api, onSessionPaused, sessionDevice } from "./api.js";
 import { keepExtensionKey } from "./auth.js";
 import { BRAND } from "../../shared/brand.js";
@@ -182,6 +182,11 @@ export async function haptic(kind = "light") {
 }
 
 const has = (plugin) => isNativeApp() && Capacitor.isPluginAvailable(plugin);
+
+/** The status bar's words for what's behind them: white on a "dark" page, dark on a "light" one. */
+export function setBarText(side) {
+  if (has("SystemBars")) SystemBars.setStyle({ style: side === "dark" ? "DARK" : "LIGHT" }).catch(() => {});
+}
 
 // ---------- widgets, notification buttons, Siri (the App Group the Swift side reads) ----------
 

@@ -22,7 +22,10 @@ test("the photo's main colour comes from its backdrop and clothes, not the face;
   const ginger = paletteFromPixels(picture([230, 150, 70], [250, 220, 200]), 40, 50);
   assert.ok(hueGap(ginger.main.h, 60) < 30, `ginger main ${ginger.main.h}`);
   assert.ok(hueGap(blue.main.h, ginger.main.h) > 120, "two very different photos, two different pages");
-  assert.equal(paletteFromPixels(picture([128, 128, 128]), 40, 50), PALETTE_DEFAULT);
+  // lists/152: `tone`, how light the photo's top is, comes along for the scene's side.
+  const { tone, ...grey } = paletteFromPixels(picture([128, 128, 128]), 40, 50);
+  assert.deepEqual(grey, PALETTE_DEFAULT);
+  assert.ok(tone > 0.5 && tone < 0.7, `mid grey ${tone}`);
   // Their own backdrop lends the accent.
   assert.equal(blendPalettes(blue, ginger).accent, ginger.main);
   assert.equal(blendPalettes(null, ginger), ginger);

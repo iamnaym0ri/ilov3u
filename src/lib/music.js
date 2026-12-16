@@ -14,6 +14,7 @@ import { registerPlugin } from "@capacitor/core";
 import { isNativeApp } from "./native.js";
 import { parseSongUrl } from "../../shared/songLinks.js";
 import { songPreview } from "./songCard.js";
+import { noteWhole } from "./shrineAudio.js";
 
 /** The links a song item may hold (an https link to one of these). */
 export const SONG_PROVIDERS = Object.freeze(["apple", "spotify", "youtube", "soundcloud"]);
@@ -71,6 +72,21 @@ export async function searchCatalog(term, { limit = 12 } = {}) {
   return Array.isArray(songs) ? songs : [];
 }
 
+/**
+ * What's played most on Apple Music in this phone's country today (its own chart), in `searchCatalog`'s
+ * shape. Empty outside the app, before the app has the plugin's `charts` (an older build), and when it fails.
+ */
+export async function popularSongs({ limit = 20 } = {}) {
+  const kit = musicKit();
+  if (!kit) return [];
+  try {
+    const { songs } = await kit.charts({ limit });
+    return Array.isArray(songs) ? songs : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A catalogue result as a song item's body. */
 export const songFromCatalog = (song) => ({ url: song.url, title: song.title ?? null, artist: song.artist ?? null, cover: song.artwork ?? null, preview: song.preview ?? null, catalogId: song.id ?? null, ...(Number.isFinite(song.duration) && song.duration > 0 ? { duration: Math.round(song.duration) } : {}) });
 
@@ -88,6 +104,7 @@ export async function playFull(song) {
   try {
     // request 445 B1: `start` (seconds) plays the whole song from there (the shrine's chosen part).
     const { playing } = await kit.play({ id, ...(Number.isFinite(song?.start) && song.start > 0 ? { start: song.start } : {}) });
+    noteWhole(playing);
     return Boolean(playing);
   } catch {
     return false;
@@ -106,6 +123,7 @@ export async function otherAudioPlaying() {
 }
 
 export async function pauseFull() {
+  noteWhole(false);
   await musicKit()?.pause().catch(() => {});
 }
 

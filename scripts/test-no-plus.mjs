@@ -39,11 +39,15 @@ const on = await screensWith([plusOn]);
 function render(screens) {
   // A sheet names document.body as its place; drawn in place, it only needs to exist.
   const draw = (component, props) => {
-    globalThis.document = { body: {} };
+    globalThis.document = { body: { classList: { contains: () => false } }, documentElement: { dataset: {}, classList: { contains: () => false } }, getElementById: () => ({}) };
+    globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
+    globalThis.window = { innerWidth: 414, innerHeight: 896 };
     try {
       return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(MemoryRouter, null, createElement(component, props))));
     } finally {
       delete globalThis.document;
+      delete globalThis.getComputedStyle;
+      delete globalThis.window;
     }
   };
   const me = { name: "bun", picture: null, ring: "plain" };
@@ -52,7 +56,7 @@ function render(screens) {
   const out = {
     "us, your half open": draw(screens.UsView, { paired: true, me, partner, myToday: {}, theirToday: {}, together: null, meeting: null, km: null, numbers: { streak: 1, notes: 0, letters: 0, games: 0 }, sheet: "mine", still: true }),
     settings: draw(screens.SettingsHome, {}),
-    "the shrine's offerings": draw(screens.OfferingPicker, { onLeave: () => {}, onClose: () => {} }),
+    "the shrine's gifts": draw(screens.GiftPicker, { name: "mochi", onPick: () => {}, onClose: () => {} }),
   };
   for (const tab of ["theme", "background", "bubbles", "words", "privacy"]) out[`chat look, ${tab}`] = draw(screens.ChatLook, { prefs: {}, name: "mochi", onClose: () => {}, tab });
   for (const [tab] of screens.EDITOR_TABS) out[`shrine editor, ${tab}`] = draw(screens.DecoratePanel, { tab, setTab: () => {}, shrine, name: "mochi", counts: screens.countShrine(shrine), actions: {}, onClose: () => {} });
@@ -77,7 +81,8 @@ test("with plus off, no screen says plus: Us's settings row and photo rings, the
 
 test("the test reaches every place: with plus on, each of those screens names it", () => {
   const screens = render(on);
-  const named = ["us, your half open", "settings", "the shrine's offerings", "chat look, theme", "chat look, bubbles", "shrine editor, photo", "shrine editor, name"];
+  const named = ["us, your half open", "settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles"];
+  // (The shrine's editor since lists/152 says it only once a plus choice is tapped: editor/gate.jsx.)
   for (const name of named) assert.ok(plusIn(screens[name]).length > 0, `${name} names plus when it's on`);
   assert.match(seen(screens["us, your half open"]), /notifications, privacy, theme, plus/);
 });

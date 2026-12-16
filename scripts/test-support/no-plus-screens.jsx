@@ -5,6 +5,6 @@ export { UsView } from "../../src/world/me/us/UsHome.jsx";
 export { SettingsHome } from "../../src/world/me/MeHome.jsx";
 export { default as ChatLook } from "../../src/world/chat/ChatLook.jsx";
 export { DecoratePanel, TABS as EDITOR_TABS } from "../../src/shrine/Decorate.jsx";
-export { OfferingPicker } from "../../src/shrine/stage/Ledge.jsx";
+export { GiftPicker } from "../../src/shrine/stage/GiftPicker.jsx";
 export { foldShrine } from "../../shared/shrine.js";
 export { countShrine, LIMITS_ON, PLUS_ON } from "../../shared/limits.js";

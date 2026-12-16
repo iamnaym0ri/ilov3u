@@ -14,15 +14,20 @@ const clock = () => (typeof performance !== "undefined" ? performance.now() : Da
 
 let trouble = null;
 const troubleListeners = new Set();
-/** Says that a change didn't save (it's undone already): `words`, and `retry` to try it again. */
+/**
+ * Says that a change didn't save (it's undone already): `words`, and `retry` to try it again. Several at
+ * once (the shrine's editor saves up to six things): one note, and "try again" tries them all.
+ */
 export function tellTrouble(next) {
-  trouble = next ? { ...next, at: Date.now() } : null;
+  const before = next?.retry ? trouble?.retry : null;
+  trouble = next ? { ...next, ...(before ? { retry: () => (before(), next.retry()) } : {}), at: Date.now() } : null;
   troubleListeners.forEach((listener) => listener());
 }
 const subscribeTrouble = (listener) => {
   troubleListeners.add(listener);
   return () => troubleListeners.delete(listener);
 };
+export const troubleNow = () => trouble;
 export const useTrouble = () => useSyncExternalStore(subscribeTrouble, () => trouble, () => trouble);
 
 // ---------- tap-to-visible, measured (development builds and the flow runs read it) ----------

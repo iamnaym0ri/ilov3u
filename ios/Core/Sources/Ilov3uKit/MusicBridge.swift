@@ -50,6 +50,12 @@ public protocol MusicCatalog: Sendable {
     func access() async -> MusicAccess
     func requestAccess() async -> MusicAccess
     func search(term: String, limit: Int) async throws -> [CatalogSong]
+    /// Apple's most played songs in this phone's country, most played first.
+    func mostPlayed(limit: Int) async throws -> [CatalogSong]
+}
+
+public extension MusicCatalog {
+    func mostPlayed(limit: Int) async throws -> [CatalogSong] { [] }
 }
 
 public enum MusicBridgeError: Error, Equatable {
@@ -110,6 +116,14 @@ public enum MusicBridge {
         if !access.authorized { access = await catalog.requestAccess() }
         guard access.authorized else { throw MusicBridgeError.notAuthorized }
         let songs = try await catalog.search(term: words, limit: limit(rawLimit))
+        return ["songs": songs.prefix(limit(rawLimit)).compactMap(json)]
+    }
+
+    /// `charts({ limit })`: `{ songs: [...] }`, the most played songs, for the shrine's suggestions before
+    /// anything is typed. Never asks for access: not allowed yet, it throws `notAuthorized`.
+    public static func charts(_ catalog: MusicCatalog, limit rawLimit: Int?) async throws -> [String: Any] {
+        guard await catalog.access().authorized else { throw MusicBridgeError.notAuthorized }
+        let songs = try await catalog.mostPlayed(limit: limit(rawLimit))
         return ["songs": songs.prefix(limit(rawLimit)).compactMap(json)]
     }
 }

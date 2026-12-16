@@ -15,17 +15,21 @@ function Washi({ tone = "satin" }) {
   return <span className="shrine-washi" data-tone={tone} aria-hidden="true" />;
 }
 
-/** "reasons i love you": one at a time, "1 of 24", a tap for the next. */
-function Reasons({ pin }) {
-  const [at, setAt] = useState(0);
+/** Where the editor's live board finds a pin (shrine v3), and whether it's still only an example. */
+const spot = (pin) => ({ "data-pin": pin?.id, "data-ghost": pin?.ghost || undefined });
+
+/** "reasons i love you": one at a time, "1 of 24", a tap for the next. `line`: the one being written (the editor). */
+function Reasons({ pin, line = null }) {
+  const [turn, setAt] = useState(0);
   const reasons = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
   if (!reasons.length) return null;
+  const at = Math.min(line ?? turn, reasons.length - 1);
   const next = () => setAt((i) => (i + 1) % reasons.length);
   return (
-    <button type="button" className="shrine-pin shrine-pin--reasons" onClick={next} aria-label={`reasons i love you, ${at + 1} of ${reasons.length}: ${reasons[at]}. Show the next`}>
+    <button type="button" className="shrine-pin shrine-pin--reasons" {...spot(pin)} onClick={next} aria-label={`reasons i love you, ${at + 1} of ${reasons.length}: ${reasons[at]}. Show the next`}>
       <Washi />
       <span className="shrine-pin__label">reasons i love you</span>
-      <span key={at} className="shrine-pin__reason">
+      <span key={line === null ? at : "written"} className="shrine-pin__reason">
         {reasons[at]}
       </span>
       {reasons.length > 1 && (
@@ -41,7 +45,7 @@ function Polaroid({ pin, name }) {
   const [failed, setFailed] = useState(false);
   const src = pin.photo ? mediaUrl(pin.photo, "thumb") : null;
   return (
-    <figure className="shrine-pin shrine-pin--polaroid" style={{ "--tilt": `${pin.tilt ?? 0}deg` }}>
+    <figure className="shrine-pin shrine-pin--polaroid" {...spot(pin)} style={{ "--tilt": `${pin.tilt ?? 0}deg` }}>
       <PinHead className="shrine-pin__pinhead" />
       <span className="shrine-pin__photo">{src && !failed ? <img src={src} alt={pin.text || `${name}`} onError={() => setFailed(true)} /> : null}</span>
       {pin.text && <figcaption>{pin.text}</figcaption>}
@@ -51,7 +55,7 @@ function Polaroid({ pin, name }) {
 
 function Favourites({ pin, name }) {
   return (
-    <section className="shrine-pin shrine-pin--favourites" aria-label={`${possessive(name)} favourites`}>
+    <section className="shrine-pin shrine-pin--favourites" {...spot(pin)} aria-label={`${possessive(name)} favourites`}>
       <Washi tone="gingham" />
       <h3>{possessive(name)} favourites</h3>
       <ul>
@@ -88,24 +92,30 @@ function Scallop() {
   );
 }
 
-/** A line fits a round sticker on two short lines at most; a longer one is a pill (refs v7). */
+/** A line fits a round sticker on two short lines at most; a longer one is a pill (refs v7). A long word is set a
+    little smaller, so "pancakes" stays in one piece. */
 export const stickerShape = (line) => {
   const text = String(line ?? "").trim();
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => [...word].length));
   return [...text].length <= 18 && longest <= 9 ? "round" : "pill";
 };
 
+const stickerSize = (line) => {
+  const longest = Math.max(0, ...String(line).split(/\s+/).map((word) => [...word].length));
+  return longest > 7 ? { fontSize: longest > 8 ? 12 : 13.5, paddingInline: 10 } : {};
+};
+
 /** "amazing at": round scalloped stickers, paper with a ruby heart and gold foil with a star. */
 function Amazing({ pin }) {
   return (
-    <section className="shrine-pin shrine-pin--amazing" aria-label="amazing at">
+    <section className="shrine-pin shrine-pin--amazing" {...spot(pin)} aria-label="amazing at">
       <span className="shrine-pin__label">amazing at</span>
       <ul>
         {pin.items.map((line, i) => {
           const foil = i % 2 === 1;
           const shape = stickerShape(line);
           return (
-            <li key={i} className="shrine-sticker" data-foil={foil || undefined} data-shape={shape} style={{ "--tilt": `${i % 2 ? 7 : -6}deg` }}>
+            <li key={i} className="shrine-sticker" data-foil={foil || undefined} data-shape={shape} style={{ "--tilt": `${i % 2 ? 7 : -6}deg`, ...(shape === "round" ? stickerSize(line) : {}) }}>
               {shape === "round" && <Scallop />}
               {foil ? <Star className="shrine-sticker__mark" /> : <RubyHeart className="shrine-sticker__mark" />}
               <span className="shrine-sticker__text">{line}</span>
@@ -120,7 +130,7 @@ function Amazing({ pin }) {
 function Says({ pin, name }) {
   const lines = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
   return (
-    <section className="shrine-pin shrine-pin--says" aria-label={`things ${name} says`}>
+    <section className="shrine-pin shrine-pin--says" {...spot(pin)} aria-label={`things ${name} says`}>
       <span className="shrine-pin__label">{`things ${name} says`}</span>
       {lines.map((line, i) => (
         <blockquote key={i}>{line}</blockquote>
@@ -161,7 +171,7 @@ function PaperList({ pin, name, title, wishes = [], designer, own, actions }) {
   const [wish, setWish] = useState(null);
   const done = new Set(pin?.done ?? []);
   return (
-    <section className="shrine-pin shrine-pin--list" aria-label={title}>
+    <section className="shrine-pin shrine-pin--list" {...spot(pin)} aria-label={title}>
       <Washi />
       <h3>{title}</h3>
       <ol>
@@ -206,7 +216,7 @@ function Firsts({ pin }) {
   const firsts = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
   if (!firsts.length) return null;
   return (
-    <section className="shrine-pin shrine-pin--firsts" aria-label="our firsts">
+    <section className="shrine-pin shrine-pin--firsts" {...spot(pin)} aria-label="our firsts">
       <Washi tone="gold" />
       <span className="shrine-pin__label">our firsts</span>
       <ul>
@@ -227,7 +237,7 @@ function Firsts({ pin }) {
 function OldNote({ pin }) {
   if (!pin.text) return null;
   return (
-    <section className="shrine-pin shrine-pin--note">
+    <section className="shrine-pin shrine-pin--note" {...spot(pin)}>
       <p>{pin.text}</p>
     </section>
   );
@@ -248,11 +258,11 @@ function Pin(props) {
   );
 }
 
-function PinBody({ pin, name, designer, own, wishes, actions }) {
+function PinBody({ pin, name, designer, own, wishes, actions, focus }) {
   if (pin.type === "photo") return <Polaroid pin={pin} name={name} />;
   switch (pin.about) {
     case "reasons":
-      return <Reasons pin={pin} />;
+      return <Reasons pin={pin} line={focus?.id === pin.id ? focus.line : null} />;
     case "favourites":
       return <Favourites pin={pin} name={name} />;
     case "amazing":
@@ -276,12 +286,13 @@ export function boardOrder(pins) {
   return { strip: reasons, rest: pins.filter((p) => p.about !== "reasons") };
 }
 
-export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd }) {
+/** The editor's live board only: `editing`, and `focus`, the pin being changed there (`{ id, line }`). */
+export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, editing = false, focus = null }) {
   const { strip, rest } = boardOrder(pins);
   const hasWishlist = pins.some((p) => p.about === "wishlist");
   // The person's own wishes need a list to sit on: theirs makes one when the designer hasn't.
   const wishOnly = !hasWishlist && (wishes.length > 0 || own);
-  const count = pins.length;
+  const count = pins.filter((pin) => !pin.ghost).length;
   return (
     <section className="shrine-board" id="shrine-board" aria-labelledby="shrine-board-title">
       <header className="shrine-board__head">
@@ -293,16 +304,16 @@ export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd }
           </button>
         )}
       </header>
-      {count === 0 && !wishOnly ? (
+      {pins.length === 0 && !wishOnly ? (
         designer ? (
-          <p className="shrine-board__empty">{`reasons you love ${name}, their favourites, their wishes: the pencil, top left, pins them here`}</p>
+          <p className="shrine-board__empty">{`reasons you love ${name}, their favourites, their wishes${editing ? "" : ": the pencil, top left, pins them here"}`}</p>
         ) : (
           <p className="shrine-board__empty">nothing pinned yet</p>
         )
       ) : (
         <>
           {strip.map((pin) => (
-            <Pin key={pin.id} pin={pin} name={name} designer={designer} own={own} wishes={wishes} actions={actions} />
+            <Pin key={pin.id} pin={pin} name={name} designer={designer} own={own} wishes={wishes} actions={actions} focus={focus} />
           ))}
           <div className="shrine-board__grid">
             {rest.map((pin) => (

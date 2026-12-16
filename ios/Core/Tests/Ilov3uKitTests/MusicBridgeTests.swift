@@ -29,6 +29,10 @@ final class MusicBridgeTests: XCTestCase {
             if let failure { throw failure }
             return songs
         }
+        func mostPlayed(limit: Int) async throws -> [CatalogSong] {
+            if let failure { throw failure }
+            return songs
+        }
     }
 
     private let sample = CatalogSong(
@@ -63,6 +67,23 @@ final class MusicBridgeTests: XCTestCase {
         XCTAssertEqual(asked, 0, "Already allowed: nobody is asked again")
         // The answer is JSON the bridge can hand the page.
         XCTAssertTrue(JSONSerialization.isValidJSONObject(answer))
+    }
+
+    /// lists/152: the shrine's suggestions before anything is typed; they never ask for access.
+    func testChartsAnswerTheSameSongsAndNeverAsk() async throws {
+        let allowed = StubCatalog(now: MusicAccess(authorized: true, subscriber: false), afterAsking: .none, songs: [sample, sample, sample])
+        let answer = try await MusicBridge.charts(allowed, limit: 2)
+        let songs = try XCTUnwrap(answer["songs"] as? [[String: Any]])
+        XCTAssertEqual(songs.map { $0["id"] as? String }, ["1440833098", "1440833098"])
+        let notYet = StubCatalog(now: .none, afterAsking: MusicAccess(authorized: true, subscriber: false), songs: [sample])
+        do {
+            _ = try await MusicBridge.charts(notYet, limit: nil)
+            XCTFail("Not allowed yet: no songs")
+        } catch {
+            XCTAssertEqual(error as? MusicBridgeError, .notAuthorized)
+        }
+        let asked = await notYet.calls.asked
+        XCTAssertEqual(asked, 0, "Suggestions never put up Apple's question")
     }
 
     func testOnlyHttpsLinksAndRealIdsReachThePage() async throws {

@@ -11,6 +11,14 @@
 // The page's audio session is "ambient" where WebKit offers it (navigator.audioSession): it follows
 // the silent switch and never stops what else is playing; and the loop doesn't start at all while
 // something else plays (MusicPlugin otherAudio). The mute is remembered on this phone.
+//
+// shrine v3: `readSong` gives the chooser a preview with its loudness and good spots (lib/songSpots.js), and
+// `songLevel` says how loud the song is right now, so the shrine can move with it. Both are worked out once
+// a song, in memory only: nothing of a song is kept on the phone's disk.
+import { RATE, goodSpots, levelAt, loudnessOf } from "./songSpots.js";
+
+/** `false`: a song is only played, never measured. Even bars, no good spots, and `songLevel` can't say. */
+export const MEASURES_SOUND = true;
 
 const MUTE_KEY = "ilov3u:shrine-muted";
 const listeners = new Set();
@@ -68,22 +76,72 @@ export function audioContext() {
   return context;
 }
 
+// A decoded preview is about 10 MB, so only the last few stay (someone listening down a long list would
+// fill an older iPhone's memory); their loudness tables are tiny and all stay while the app runs.
+const DECODED_KEPT = 3;
 const decoded = new Map();
 /** A song's preview, fetched and decoded once (an AudioBuffer). */
 export function loadPreview(url) {
   if (!url) return Promise.reject(new Error("no preview"));
-  if (!decoded.has(url)) {
+  let job = decoded.get(url);
+  if (job) decoded.delete(url); // put back at the end: the one used last goes last
+  else {
     const ctx = audioContext();
-    const job = fetch(url)
+    if (!ctx) return Promise.reject(new Error("no sound here"));
+    job = fetch(url)
       .then((response) => {
         if (!response.ok) throw new Error(`preview ${response.status}`);
         return response.arrayBuffer();
       })
       .then((bytes) => new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject)));
     job.catch(() => decoded.delete(url));
-    decoded.set(url, job);
   }
-  return decoded.get(url);
+  decoded.set(url, job);
+  for (const old of [...decoded.keys()].slice(0, -DECODED_KEPT)) decoded.delete(old);
+  return job;
+}
+
+const tables = new WeakMap(); // by buffer: what's playing looks here
+const songs = new Map(); // by address: { seconds, table, spots }
+const tableOf = (buffer) => {
+  if (!tables.has(buffer)) tables.set(buffer, loudnessOf(buffer));
+  return tables.get(buffer);
+};
+/** What's known of a song's preview already, or null: `{ seconds, table, spots }`. */
+export const knownSong = (url) => songs.get(url) ?? null;
+/** A preview ready to play and to draw: `{ buffer, seconds, table, spots }`. */
+export async function readSong(url) {
+  const buffer = await loadPreview(url);
+  if (!songs.has(url)) {
+    const table = MEASURES_SOUND ? tableOf(buffer) : { level: new Float32Array(Math.ceil(buffer.duration * RATE)).fill(0.45) };
+    songs.set(url, { seconds: buffer.duration, table, spots: MEASURES_SOUND ? goodSpots(table) : [] });
+  }
+  return { buffer, ...songs.get(url) };
+}
+
+// ---------- how loud it is now ----------
+let sounding = null; // the part playing: { buffer, from, span, at, fade }
+let whole = false; // MusicKit plays the whole song: it sounds, but no app may read it
+let smooth = { value: 0, at: 0 };
+/** lib/music.js says when a whole song starts and stops. */
+export const noteWhole = (on) => (whole = Boolean(on));
+/**
+ * How loud the shrine's song is right now, 0 to 1, smoothed (quick to rise, slow to fall). 0: nothing sounds.
+ * null: a whole song plays through Apple Music, which can't be read. Cheap enough for every frame.
+ */
+export function songLevel() {
+  if (whole || (!MEASURES_SOUND && sounding)) return null;
+  const now = globalThis.performance?.now?.() ?? Date.now();
+  let target = 0;
+  if (sounding && context?.state === "running") {
+    const { buffer, from, span, at, fade } = sounding;
+    const into = context.currentTime - at;
+    if (into >= 0 && into <= span) target = levelAt(tableOf(buffer), from + into) * Math.min(1, into / fade, (span - into) / fade);
+  }
+  const passed = Math.min(400, now - smooth.at);
+  const pull = 1 - Math.exp(-passed / (target > smooth.value ? 70 : 260));
+  smooth = { value: smooth.value + (target - smooth.value) * pull, at: now };
+  return smooth.value < 0.004 ? 0 : smooth.value;
 }
 
 /** The waveform: `bars` heights from 0 to 1 (the loudest moment in each slice, softened). */
@@ -103,47 +161,61 @@ export function peaksOf(buffer, bars = 90) {
 
 /**
  * Plays `buffer` from `start` for `length` seconds, over and over: each time it fades in and out.
- * Returns { stop() } (a soft fade out, then silence). `loop: false` plays the part once (the editor's
- * "hear it").
+ * Returns { stop(), duck(on) }: a soft fade out, then silence; and quieter while a finger moves the part.
+ * `loop: false` plays the part once. `fade`: the first fade in, in seconds (the chooser starts at once; the
+ * rounds after it fade as on the shrine).
  */
-export function playPart(buffer, { start = 0, length = 15, loop = true, volume = 0.9, onEnd, onLoop } = {}) {
+export function playPart(buffer, { start = 0, length = 15, loop = true, volume = 0.9, fade: first, onEnd, onLoop } = {}) {
   const ctx = audioContext();
-  if (!ctx || !buffer) return { stop() {} };
+  if (!ctx || !buffer) return { stop() {}, duck() {} };
   ctx.resume?.().catch?.(() => {});
   const gain = ctx.createGain();
+  const soft = ctx.createGain();
   gain.gain.value = 0.0001;
-  gain.connect(ctx.destination);
+  gain.connect(soft);
+  soft.connect(ctx.destination);
   const from = Math.max(0, Math.min(start, buffer.duration - 1));
   const span = Math.max(1, Math.min(length, buffer.duration - from));
-  const fade = Math.min(FADE, span / 4);
+  const usual = Math.min(FADE, span / 4);
   let source = null;
   let timer = 0;
   let stopped = false;
+  let round = 0;
+  let mine = null;
   const once = () => {
     if (stopped) return;
     const at = ctx.currentTime + 0.02;
+    const fade = round++ === 0 ? Math.min(first ?? usual, usual) : usual;
     source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(gain);
     gain.gain.cancelScheduledValues(at);
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(volume, at + fade);
-    gain.gain.setValueAtTime(volume, at + span - fade);
+    gain.gain.setValueAtTime(volume, at + span - usual);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + span);
     source.start(at, from, span);
+    mine = sounding = { buffer, from, span, at, fade: usual };
     onLoop?.({ start: from, length: span });
-    timer = setTimeout(() => (loop ? once() : (stopped = true, onEnd?.())), span * 1000 + 40);
+    timer = setTimeout(() => (loop ? once() : (stopped = true, quiet(), onEnd?.())), span * 1000 + 40);
+  };
+  const quiet = () => {
+    if (sounding === mine) sounding = null;
   };
   once();
   return {
-    stop() {
+    duck(on) {
+      soft.gain.setTargetAtTime(on ? 0.3 : 1, ctx.currentTime, 0.08);
+    },
+    stop(over = 0.35) {
       if (stopped) return;
       stopped = true;
+      quiet();
       clearTimeout(timer);
       const at = ctx.currentTime;
       gain.gain.cancelScheduledValues(at);
       gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), at);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + over);
       const last = source;
       setTimeout(() => {
         try {
@@ -152,7 +224,8 @@ export function playPart(buffer, { start = 0, length = 15, loop = true, volume =
           // Already ended.
         }
         gain.disconnect();
-      }, 400);
+        soft.disconnect();
+      }, over * 1000 + 50);
     },
   };
 }

@@ -204,6 +204,29 @@ test("the wishlist: the person adds wishes to their own shrine, the designer tic
   assert.deepEqual(foldShrine(otherPhone([list, wish, tick]), { whose: "mine" }).wishes.map((w) => [w.mine, w.ticked]), [[true, true]]);
 });
 
+test("lists/152: a gift's place is saved with it the first time: one item, one notice; moving it keeps its hour and tells nobody", async () => {
+  const core = fakeCore();
+  const actions = actionsFor(core);
+  await actions.leaveOffering({ offering: "globe", spot: "frame", slot: 4 });
+  await actions.lightCandle({ candle: "cream", slot: 0 });
+  await actions.settled();
+  assert.deepEqual(core.sent.map((s) => [s.op, s.kind]), [["send", PIN], ["send", NOTICE], ["send", PIN], ["send", NOTICE]], "nothing is saved twice");
+  assert.deepEqual([core.sent[0].body.slot, core.sent[0].body.spot, core.sent[2].body.slot], [4, "frame", 0]);
+  const at = NOON - HOUR;
+  const candle = item(PIN, { type: "note", ledge: "candle", candle: "cream", board: false, setAt: at });
+  const other = fakeCore([candle]);
+  const there = actionsFor(other);
+  await there.editPin(candle.id, { slot: 5, since: at });
+  await there.settled();
+  await flushShrineNotices();
+  assert.deepEqual(other.sent.map((s) => s.op), ["edit"], "no notice");
+  const moved = foldShrine([{ ...candle, body: { ...other.sent[0].body, setAt: NOON } }], { whose: "theirs", now: NOON + 1000 }).ledge.candles[0];
+  assert.deepEqual([moved.slot, moved.at], [5, at], "`since` is when it was lit");
+  // A place that isn't one, and the four new keepsakes.
+  assert.equal("slot" in foldShrine([item(PIN, { type: "note", ledge: "candle", candle: "cream", slot: 7, setAt: at })], { whose: "theirs", now: NOON }).ledge.candles[0], false);
+  for (const key of ["crane", "fireflies", "bunny", "globe"]) assert.equal(foldShrine([item(PIN, { type: "note", ledge: "offering", offering: key, setAt: at })], { whose: "theirs", now: NOON }).ledge.offerings[0].offering, key);
+});
+
 test("plain letters in the design fields (lists/71): fancy letters out; accents, every script, emoji and flags kept", () => {
   const overlay = (word, mark) => [...word].map((c) => c + cp(mark)).join("");
   const fancy = [
@@ -230,11 +253,11 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
   // Where it applies: the name, the caption and its place, a pin's words, a wish, a note's words.
   const lib = read("../src/lib/shrine.js");
   for (const field of [/next\.name = plainLetters\(look\.name/, /plainLetters\(String\(line\)\)/, /plainLetters\(place/, /text: plainLetters\(pin\.text/, /plainLetters\(String\(text/, /const words = plainLetters\(text\)/]) assert.match(lib, field);
-  const editor = read("../src/shrine/Decorate.jsx");
-  assert.match(editor, /if \(hadFancyLetters\(raw\)\) \{\s*setHint\(true\);\s*setValue\(plainLetters\(raw\)\);/);
-  // request 445 B1: the name and the caption keep their draft in the editor's one save (no place field now).
-  assert.equal((editor.match(/hadFancyLetters\(raw\) \? plainLetters\(raw\) : raw/g) ?? []).length, 2, "the name and the caption");
-  assert.equal((editor.match(/usePlainText\(/g) ?? []).length, 2, "a pin's words, and the hook itself");
+  // lists/152: the editor's fields: the name, every line (the caption's and a pin's), a photo's words.
+  const editor = read("../src/shrine/editor/WordTools.jsx");
+  assert.match(editor, /hadFancyLetters\(raw\) \? \{ name: plainLetters\(raw\)/);
+  assert.match(editor, /text: plainLetters\(event\.target\.value\)/);
+  assert.match(read("../src/shrine/editor/LineComposer.jsx"), /const fancy = hadFancyLetters\(raw\);\s*const parts = \(fancy \? plainLetters\(raw\) : raw\)/);
   // The profile's name (the Us sheet, and signing up) is one too.
   for (const file of ["../src/world/me/us/HalfSheet.jsx", "../src/world/onboarding/AccountGate.jsx"]) {
     const code = read(file);
@@ -262,7 +285,7 @@ test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the 
     assert.equal(shrineAllows(shrine, "font", font, { on: true, paid: true }), true, `${font}, plus`);
     assert.equal(shrineAllows(shrine, "font", font), true, `${font}, while off`);
   }
-  assert.match(read("../src/shrine/Decorate.jsx"), /if \(!shrineAllows\(shrine, what, item\.key, \{ paid \}\)\) \{\n\s+setGated\(item\.key\);\n\s+return void openPaywall\(`shrine:\$\{what\}`\);/);
+  assert.match(read("../src/shrine/editor/gate.jsx"), /const ok = shrineAllows\(shrine, what, item\?\.key \?\? "custom", \{ paid \}\);\s*setGated\(!ok\);\s*if \(ok\) onPick\(\);\s*else openPaywall\(`shrine:\$\{what\}`\);/);
 });
 
 test("a frame switch edits the hero forward, keeps the photo, and tells the partner the frame changed", async () => {
@@ -311,7 +334,7 @@ test("lists/101: a candle's and an offering's notification carry 'light one back
   assert.match(core, /kind: "pin", json: try json\(\["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at\]\)/);
   assert.match(core, /kind: "shrine_notice", json: try json\(\["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at\]\)/);
   const web = read("../src/lib/shrine.js");
-  assert.match(web, /lightCandle\(\{ candle = "cream" \} = \{\}\) \{\s*const body = \{ type: "note", ledge: "candle", candle, board: false, setAt: now\(\) \};[\s\S]*?core\.send\(PIN, body\)/, "the same candle the ledge lights");
+  assert.match(web, /lightCandle\(\{ candle = "cream", slot \} = \{\}\) \{\s*const body = \{ type: "note", ledge: "candle", candle, board: false, \.\.\.placeOf\(slot\), setAt: now\(\) \};[\s\S]*?core\.send\(PIN, body\)/, "the same candle the ledge lights");
   assert.match(web, /core\.send\(NOTICE, \{ part: "pin", action: "lit", ref: id, type: "candle", setAt: now\(\) \}\)/);
 });
 
@@ -345,12 +368,10 @@ test("the portrait shows a photo the page already holds, and the ledge's heart k
   const stage = read("../src/shrine/stage/Stage.jsx");
   const portrait = stage.slice(stage.indexOf("export function Portrait("), stage.indexOf("const dayIndex"));
   // A flag reset in an effect after mount would hide a photo that loaded first (WebKit's memory cache).
-  assert.doesNotMatch(portrait, /useEffect\(/);
+  assert.doesNotMatch(portrait, /setLoadedSrc\(null\)/);
   assert.match(portrait, /const loaded = src !== null && loadedSrc === src;/);
   assert.match(portrait, /img\?\.complete && img\.naturalWidth > 0/);
   // The thing's art size is for its own drawing only: the thank-you heart beside it stays small.
-  const css = read("../src/shrine/stage/stage.css");
-  assert.doesNotMatch(css, /\.shrine-ledge__thing\[data-kind="(candle|offering)"\] \.art \{/);
-  assert.match(css, /\.shrine-ledge__thing\[data-kind="offering"\] > \.art:not\(\.art-heart\) \{/);
-  assert.match(css, /\.shrine-ledge__heart \{[^}]*width: 13px; height: 12px;/);
+  const css = read("../src/shrine/stage/items.css");
+  assert.match(css, /\.ledge-thing__heart\.ledge-thing__heart \{[^}]*width: 1\dpx/);
 });

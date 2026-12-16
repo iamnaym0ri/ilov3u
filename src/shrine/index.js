@@ -13,8 +13,10 @@ export { default as Decorate } from "./Decorate.jsx";
 export { default as InterestIcon, INTEREST_LABELS } from "./InterestIcon.jsx";
 export { IntroSplash, PinBoard, ProfileBio, ProfileLinks, ProfileLoves, TodayCard, ViewCount, useIntroSong } from "./PublicStatus.jsx";
 // lists/69, 71, 72, 74, 75: the centre stage (each person's shrine, made by their partner) and its editor.
-export { Caption, EditButton, FrameCharms, FrameSample, Portrait, PortraitFrame, ShrineName, StoryLine, WhoseSwitch, leanOf, nameSize, placeLine } from "./stage/Stage.jsx";
-export { Ledge, OfferingPicker, frameGifts, ledgeRow, season } from "./stage/Ledge.jsx";
+export { Caption, EditButton, Portrait, PortraitFrame, ShrineName, StoryLine, WhoseSwitch, leanOf, nameSize, placeLine } from "./stage/Stage.jsx";
+export { Ledge, frameGifts, ledgeRow, season } from "./stage/Ledge.jsx";
+export { FrameGifts } from "./stage/FrameGifts.jsx";
+export { GiftPicker } from "./stage/GiftPicker.jsx";
 export { AboutBoard, boardOrder } from "./stage/AboutBoard.jsx";
 export { SongCard as StageSong, providerOf } from "./stage/SongCard.jsx";
 export { EqBars } from "./stage/art.jsx";

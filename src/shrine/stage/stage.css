@@ -20,16 +20,14 @@
   --stage-muted: var(--text-muted);
   /* lists/101 B9: the name is in the text's own ink unless the designer picked a colour. */
   --stage-name: var(--text);
-  /* B6: the source app's offset frame shadow, kept, as faint as it was there (not a solid slab). */
-  --stage-shadow: color-mix(in oklch, var(--primary) 16%, transparent);
   --shrine-names: "Allura", var(--font-ui), sans-serif;
   color: var(--stage-ink);
 }
 /* The accent: the name's ink and the frame's shadow. */
-:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="rose"] { --stage-name: var(--mat-ruby); --stage-shadow: color-mix(in oklch, var(--mat-ruby) 26%, transparent); }
-:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="sage"] { --stage-name: var(--success); --stage-shadow: color-mix(in oklch, var(--success) 22%, transparent); }
-:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="ocean"] { --stage-name: var(--mat-glass-ink); --stage-shadow: color-mix(in oklch, var(--mat-glass-line) 34%, transparent); }
-:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="honey"] { --stage-name: var(--mat-gold-line); --stage-shadow: color-mix(in oklch, var(--mat-gold) 46%, transparent); }
+:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="rose"] { --stage-name: var(--mat-ruby); }
+:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="sage"] { --stage-name: var(--success); }
+:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="ocean"] { --stage-name: var(--mat-glass-ink); }
+:is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="honey"] { --stage-name: var(--mat-gold-line); }
 
 /* The name's fonts (lists/71): a readable script by default; another script's letters use the system's. */
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="script"] { --shrine-names: "Parisienne", var(--font-ui), sans-serif; }
@@ -38,58 +36,6 @@
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="flourish"] { --shrine-names: "Allura", var(--font-ui), sans-serif; }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="pixel"] { --shrine-names: var(--font-pixel); }
 :is(.shrine.shrine--stage, .shrine-editor__font)[data-font="blackletter"] { --shrine-names: var(--font-mark); }
-
-/* ---------- backdrops (lists/72: two free) ---------- */
-.shrine.shrine--stage,
-.shrine-editor__bg {
-  --backdrop:
-    radial-gradient(120% 60% at 50% 18%, var(--bg-blush), transparent 70%),
-    linear-gradient(180deg, var(--bg), var(--bg-gradient-bottom));
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="cream"] {
-  --backdrop:
-    radial-gradient(circle at 1px 1px, var(--mat-cream-edge) 1px, transparent 1.6px) 0 0 / 14px 14px,
-    var(--mat-cream);
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="dots"] {
-  --backdrop:
-    radial-gradient(circle, color-mix(in oklch, var(--mat-glass-line) 36%, transparent) 2.4px, transparent 3px) 0 0 / 26px 26px,
-    var(--mat-glass);
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="gingham"] {
-  --backdrop:
-    linear-gradient(90deg, color-mix(in oklch, var(--mat-satin) 38%, transparent) 50%, transparent 0) 0 0 / 28px 28px,
-    linear-gradient(0deg, color-mix(in oklch, var(--mat-satin) 38%, transparent) 50%, transparent 0) 0 0 / 28px 28px,
-    var(--mat-paper);
-}
-.shrine.shrine--stage[data-bg="stars"] { --stage-ink: var(--mat-vinyl-ink); --stage-muted: color-mix(in oklch, var(--mat-vinyl-ink) 74%, transparent); --stage-name: var(--mat-gold); }
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="stars"] {
-  --backdrop:
-    radial-gradient(circle, var(--mat-gold) 1px, transparent 1.6px) 0 0 / 44px 52px,
-    radial-gradient(circle, color-mix(in oklch, var(--mat-vinyl-ink) 70%, transparent) .8px, transparent 1.4px) 22px 26px / 38px 46px,
-    linear-gradient(180deg, var(--mat-vinyl), color-mix(in oklch, var(--mat-vinyl), var(--primary-ink) 22%));
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="petals"] {
-  --backdrop:
-    radial-gradient(60% 40% at 20% 30%, color-mix(in oklch, var(--mat-satin) 50%, transparent) 4px, transparent 5px) 0 0 / 60px 70px,
-    radial-gradient(60% 40% at 70% 70%, color-mix(in oklch, var(--mat-satin) 40%, transparent) 3px, transparent 4px) 0 0 / 46px 54px,
-    var(--mat-yarn);
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="clouds"] {
-  --backdrop:
-    radial-gradient(40% 18% at 24% 16%, var(--mat-paper), transparent 72%),
-    radial-gradient(34% 14% at 76% 34%, var(--mat-paper), transparent 72%),
-    radial-gradient(44% 16% at 30% 62%, var(--mat-paper), transparent 72%),
-    linear-gradient(180deg, var(--mat-glass), var(--bg));
-}
-:is(.shrine.shrine--stage, .shrine-editor__bg)[data-bg="sunset"] {
-  --backdrop: linear-gradient(180deg, var(--mat-satin) 0%, var(--mat-yarn) 38%, var(--mat-butter) 72%, var(--mat-cream));
-}
-
-/* Over shrine.css (5b), dark included: the backdrop is the stage's own. build 6 fix 1: it reaches up behind
-   the clock too, so at rest one colour runs from the screen's top edge (no strip, no step, and the
-   pull-down band's edge stays out of sight above it). */
-html:root .shrine.shrine--stage.shrine--stage::before { background: var(--backdrop); top: calc(-1 * var(--app-safe-top, 0px)); }
 
 /* ---------- the stage ---------- */
 html.app-shell .app-section--home .shrine-stage {
@@ -189,7 +135,7 @@ html.app-shell .app-section--home .shrine-stage {
 .shrine-name {
   display: grid;
   justify-items: center;
-  margin: 0 auto 8px;
+  margin: 0 auto 2px;
   color: var(--stage-name);
   text-align: center;
 }
@@ -212,255 +158,6 @@ html.app-shell .app-section--home .shrine-stage {
   font: 500 13px/1 var(--font-ui);
   letter-spacing: .04em;
 }
-
-/* ---------- the portrait ---------- */
-.shrine-portrait {
-  position: relative;
-  margin: 0 auto 16px;
-  display: grid;
-  justify-items: center;
-}
-.shrine-portrait__halo {
-  position: absolute;
-  inset: -6% 2% -4%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in oklch, var(--mat-gold) 46%, transparent), color-mix(in oklch, var(--primary) 26%, transparent) 62%, transparent);
-  filter: blur(6px);
-  pointer-events: none;
-  animation: stage-halo 7s ease-in-out 1.2s infinite alternate;
-}
-.shrine-portrait__frame {
-  --frame-paper: var(--mat-paper);
-  --frame-dot: var(--mat-paper-edge);
-  --frame-edge: var(--mat-paper-edge);
-  --frame-stitch: var(--mat-paper-line);
-  position: relative;
-  container-type: inline-size;
-  /* lists/101 B2, build 6 fix 2: small enough that the caption, the ledge's shelf and its candle pills sit
-     whole above the tab bar at rest (about 338 px of the screen are the switch, the name, the
-     caption, the shelf and the pills). Where 85% of the width is smaller (an iPhone 17 Pro), the
-     tighter gaps above and below the portrait leave the pills whole too. */
-  width: min(85%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - 338px) * .8 + 34px));
-  padding: 12px;
-  border: 5px double var(--frame-edge);
-  border-radius: 30px 34px 10px 10px;
-  background: var(--frame-paper);
-  box-shadow: 6px 8px 0 var(--stage-shadow), 0 14px 35px var(--shadow);
-  rotate: -2deg;
-}
-.shrine-portrait__mat {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at 1px 1px, var(--frame-dot) 1px, transparent 1.6px) 0 0 / 9px 9px;
-  pointer-events: none;
-}
-.shrine-portrait__window {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 22px 26px 4px 4px;
-  background: var(--surface-sunken);
-}
-.shrine-portrait__window img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.shrine-portrait[data-focus="top"] img { object-position: 50% 18%; }
-.shrine-portrait[data-focus="bottom"] img { object-position: 50% 82%; }
-/* A soft shimmer while the sealed photo opens on this phone. */
-.shrine-portrait__window[data-loading]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--mat-paper) 64%, transparent) 50%, transparent 70%);
-  animation: stage-shimmer 1.4s linear infinite;
-}
-.shrine-portrait__window[data-loading] img { opacity: 0; }
-.shrine-portrait__window img { transition: opacity .35s ease; }
-.shrine-portrait__empty {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 24px;
-  border: 0;
-  /* The surface itself, then the soft glow over it (split so the dark-ink check reads the surface). */
-  background-color: var(--surface-sunken);
-  background-image: radial-gradient(circle at 50% 42%, color-mix(in oklch, var(--primary) 30%, transparent), transparent 60%);
-  color: var(--text-muted);
-  font: 400 21px/1.2 var(--font-hand);
-  text-align: center;
-}
-button.shrine-portrait__empty { cursor: pointer; color: var(--primary-ink); }
-.shrine-portrait__stitch {
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed color-mix(in oklch, var(--frame-stitch) 60%, transparent);
-  border-radius: 26px 30px 7px 7px;
-  pointer-events: none;
-}
-.shrine-portrait__bow {
-  position: absolute;
-  left: -20px;
-  top: -16px;
-  width: 58px;
-  height: auto;
-  rotate: -22deg;
-  filter: drop-shadow(0 2px 2px var(--shadow));
-}
-.shrine-portrait__decor { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
-.shrine-portrait__decor i { position: absolute; display: block; }
-
-/* crochet: a yarn mat with little loops, a running stitch. Still. */
-.shrine-portrait[data-frame="crochet"] .shrine-portrait__frame {
-  --frame-paper: var(--mat-yarn);
-  --frame-edge: var(--mat-yarn-line);
-  --frame-stitch: var(--mat-yarn-line);
-  border-style: dotted;
-  border-width: 4px;
-}
-.shrine-portrait[data-frame="crochet"] .shrine-portrait__mat {
-  background:
-    radial-gradient(circle, transparent 2.2px, color-mix(in oklch, var(--mat-yarn-line) 50%, transparent) 2.6px, transparent 3.4px) 0 0 / 11px 11px;
-}
-.shrine-portrait[data-frame="crochet"] .shrine-portrait__stitch { border-style: dotted; border-width: 2.5px; }
-/* ribbon: cream paper, a satin band across two corners. Still. */
-.shrine-portrait[data-frame="ribbon"] .shrine-portrait__frame { --frame-paper: var(--mat-cream); --frame-edge: var(--mat-cream-edge); --frame-dot: transparent; }
-.shrine-portrait[data-frame="ribbon"] .shrine-portrait__mat {
-  background:
-    linear-gradient(135deg, transparent 8%, var(--mat-satin) 8% 13%, transparent 13%),
-    linear-gradient(135deg, transparent 87%, var(--mat-satin) 87% 92%, transparent 92%);
-}
-.shrine-portrait[data-frame="ribbon"] .shrine-portrait__bow { left: 50%; top: -22px; translate: -50% 0; rotate: 0deg; width: 66px; }
-
-/* The animated frames (plus): each frame's few moving things, transform and opacity only. */
-/* fairy lights: a garland draped over the top, each bulb twinkling in turn. */
-.shrine-portrait[data-frame="fairy-lights"] .shrine-portrait__frame { --frame-paper: var(--mat-paper); }
-.shrine-portrait[data-frame="fairy-lights"] .shrine-portrait__decor::before {
-  content: "";
-  position: absolute;
-  left: -2%;
-  right: -2%;
-  top: -10px;
-  height: 46px;
-  border-bottom: 1.5px solid var(--mat-gold-line);
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  opacity: .7;
-}
-.shrine-portrait[data-frame="fairy-lights"] .shrine-portrait__decor i {
-  --t: calc(var(--i) / 13);
-  left: calc(-2% + var(--t) * 104% - 4px);
-  top: calc(-12px + 44px * (1 - (2 * var(--t) - 1) * (2 * var(--t) - 1)));
-  width: 8px;
-  height: 11px;
-  border-radius: 50% 50% 46% 46%;
-  background: var(--mat-gold);
-  box-shadow: 0 0 9px 2px color-mix(in oklch, var(--mat-gold) 70%, transparent);
-  animation: stage-twinkle 2.6s ease-in-out calc(var(--i) * -.37s) infinite;
-}
-.shrine-portrait[data-frame="fairy-lights"] .shrine-portrait__decor i:nth-child(3n + 1) { background: var(--mat-satin); box-shadow: 0 0 9px 2px color-mix(in oklch, var(--mat-satin) 70%, transparent); }
-/* petals: a few drifting down across the frame. */
-.shrine-portrait[data-frame="petals"] .shrine-portrait__frame { --frame-paper: var(--mat-yarn); --frame-edge: var(--mat-satin-line); }
-.shrine-portrait[data-frame="petals"] .shrine-portrait__decor { overflow: hidden; }
-.shrine-portrait[data-frame="petals"] .shrine-portrait__decor i {
-  left: calc(6% + var(--i) * 13%);
-  top: -14px;
-  width: 11px;
-  height: 9px;
-  border-radius: 70% 0 70% 0;
-  background: var(--mat-satin);
-  border: 1px solid var(--mat-satin-line);
-  opacity: 0;
-  animation: stage-petal 9s linear calc(var(--i) * -1.3s) infinite;
-}
-/* candle-glow lace: a scalloped lace edge, four little glows that breathe like flames. */
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__frame { --frame-paper: var(--mat-cream); --frame-edge: var(--mat-cream-edge); --frame-dot: transparent; }
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__mat {
-  background:
-    radial-gradient(circle at 50% 0, var(--mat-paper) 4px, var(--mat-cream-line) 4.6px, transparent 5.4px) 0 0 / 12px 10px repeat-x,
-    radial-gradient(circle at 50% 100%, var(--mat-paper) 4px, var(--mat-cream-line) 4.6px, transparent 5.4px) 0 100% / 12px 10px repeat-x;
-}
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__decor i {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--mat-gold), color-mix(in oklch, var(--mat-gold) 30%, transparent) 55%, transparent);
-  animation: stage-glow 3.2s ease-in-out calc(var(--i) * -.8s) infinite alternate;
-}
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__decor i:nth-child(1) { left: -14px; top: -14px; }
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__decor i:nth-child(2) { right: -14px; top: -14px; }
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__decor i:nth-child(3) { left: -14px; bottom: -14px; }
-.shrine-portrait[data-frame="candle-lace"] .shrine-portrait__decor i:nth-child(4) { right: -14px; bottom: -14px; }
-/* floating hearts: small ruby hearts rising past the frame's edges. */
-.shrine-portrait[data-frame="hearts"] .shrine-portrait__frame { --frame-paper: var(--mat-paper); --frame-edge: var(--mat-satin-line); }
-.shrine-portrait[data-frame="hearts"] .shrine-portrait__decor i {
-  left: calc(var(--i) * 19% - 6%);
-  bottom: 4%;
-  width: 14px;
-  height: 13px;
-  background: var(--mat-ruby);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 4.2C11.6 1.4 16.6 1.6 17 5.4c.3 3.4-3.6 6.4-7 9.2-3.4-2.8-7.3-5.8-7-9.2.4-3.8 5.4-4 7-1.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  opacity: 0;
-  animation: stage-rise 6.4s ease-in calc(var(--i) * -1.1s) infinite;
-}
-.shrine-portrait[data-frame="hearts"] .shrine-portrait__decor i:nth-child(odd) { left: calc(100% - var(--i) * 15% - 4%); width: 10px; height: 9px; }
-/* gold foil: a gold edge with a sheen that passes over it now and then. */
-.shrine-portrait[data-frame="gold-foil"] .shrine-portrait__frame {
-  --frame-paper: var(--mat-gold);
-  --frame-edge: var(--mat-gold-line);
-  --frame-stitch: var(--mat-gold-ink);
-  --frame-dot: color-mix(in oklch, var(--mat-gold-line) 40%, transparent);
-}
-.shrine-portrait[data-frame="gold-foil"] .shrine-portrait__decor { overflow: hidden; }
-.shrine-portrait[data-frame="gold-foil"] .shrine-portrait__decor i {
-  inset: -10% auto -10% 0;
-  width: 36%;
-  background: linear-gradient(100deg, transparent, color-mix(in oklch, var(--mat-paper) 70%, transparent) 50%, transparent);
-  translate: -120% 0;
-  animation: stage-sheen 5.6s ease-in-out 1.2s infinite;
-}
-/* blooming vine: leaves and blossoms along two edges, opening, then swaying a little. */
-.shrine-portrait[data-frame="vine"] .shrine-portrait__frame { --frame-paper: var(--mat-paper); --frame-edge: color-mix(in oklch, var(--success) 40%, var(--mat-paper)); }
-.shrine-portrait[data-frame="vine"] .shrine-portrait__decor i {
-  width: 16px;
-  height: 16px;
-  background: color-mix(in oklch, var(--success) 62%, var(--mat-paper));
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 11C1 5 5 1 11 1c0 6-4 10-10 10Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  transform-origin: 0 100%;
-  animation: stage-sway 4.8s ease-in-out calc(var(--i) * -.7s) infinite alternate;
-}
-.shrine-portrait[data-frame="vine"] .shrine-portrait__decor i:nth-child(-n + 3) { left: -9px; top: calc(16% + var(--i) * 26%); }
-.shrine-portrait[data-frame="vine"] .shrine-portrait__decor i:nth-child(n + 4) { bottom: -9px; left: calc(14% + (var(--i) - 3) * 28%); }
-.shrine-portrait[data-frame="vine"] .shrine-portrait__decor i:nth-child(even) { background: var(--mat-satin); mask-image: none; border-radius: 50%; width: 12px; height: 12px; border: 2px solid var(--mat-satin-line); }
-/* starry night: a dark mat, gold stars twinkling round its edge. */
-.shrine-portrait[data-frame="starry"] .shrine-portrait__frame {
-  --frame-paper: var(--mat-vinyl);
-  --frame-edge: var(--mat-vinyl-line);
-  --frame-stitch: var(--mat-gold);
-  --frame-dot: color-mix(in oklch, var(--mat-vinyl-ink) 22%, transparent);
-}
-.shrine-portrait[data-frame="starry"] .shrine-portrait__decor i {
-  left: calc(mod(var(--i) * 41, 96) * 1%);
-  top: -6px;
-  width: 12px;
-  height: 12px;
-  background: var(--mat-gold);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0c.6 4.4 2.6 6.6 8 8-5.4 1.4-7.4 3.6-8 8-.6-4.4-2.6-6.6-8-8 5.4-1.4 7.4-3.6 8-8Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  animation: stage-twinkle 3.4s ease-in-out calc(var(--i) * -.61s) infinite;
-}
-.shrine-portrait[data-frame="starry"] .shrine-portrait__decor i:nth-child(even) { top: auto; bottom: -6px; width: 9px; height: 9px; }
-.shrine-portrait[data-frame="starry"] .shrine-portrait__decor i:nth-child(3n) { top: calc(20% + var(--i) * 6%); left: -7px; }
-/* fluttering ribbon: two satin tails hanging from the bow, moving in a breeze. */
-.shrine-portrait[data-frame="flutter"] .shrine-portrait__frame { --frame-paper: var(--mat-paper); --frame-edge: var(--mat-satin-line); }
-.shrine-portrait[data-frame="flutter"] .shrine-portrait__decor i {
-  left: 6px;
-  top: 8px;
-  width: 9px;
-  height: 46px;
-  border-radius: 2px 2px 1px 6px;
-  background: linear-gradient(180deg, var(--mat-satin), color-mix(in oklch, var(--mat-satin), var(--mat-satin-line) 30%));
-  transform-origin: 50% 0;
-  animation: stage-flutter 2.8s ease-in-out calc(var(--i) * -.9s) infinite alternate;
-}
-.shrine-portrait[data-frame="flutter"] .shrine-portrait__decor i:nth-child(2) { left: 18px; top: 4px; height: 38px; }
 
 /* ---------- the caption ---------- */
 .shrine-caption {
@@ -522,41 +219,6 @@ button.shrine-caption { cursor: pointer; }
 .shrine-plus { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; }
 
 /* ---------- the ledge ---------- */
-.shrine-ledge { margin: 0 auto 24px; padding: 0 8px; }
-.shrine-ledge__shelf {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 14px;
-  min-height: 60px;
-  padding: 0 22px;
-  margin-bottom: 14px;
-}
-.shrine-ledge__shelf::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -8px;
-  height: 9px;
-  border-radius: 3px 3px 7px 7px;
-  background: linear-gradient(180deg, var(--mat-kraft), var(--mat-kraft-edge));
-  border: 1px solid var(--mat-kraft-line);
-  box-shadow: 0 6px 12px -4px var(--shadow);
-}
-.shrine-ledge__thing {
-  position: relative;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mat-cream-line);
-}
-button.shrine-ledge__thing { cursor: pointer; }
-.shrine-ledge__thing[data-kind="candle"] > .art:not(.art-heart) { width: 24px; height: 48px; }
-.shrine-ledge__thing[data-kind="offering"] > .art:not(.art-heart) { width: 46px; height: 48px; color: var(--mat-paper-line); }
-.shrine-ledge__heart { position: absolute; right: -6px; top: 2px; width: 13px; height: 12px; }
 .art-candle[data-lit] .art-candle__flame,
 .art-candle[data-lit] .art-candle__core {
   transform-box: fill-box;
@@ -564,43 +226,10 @@ button.shrine-ledge__thing { cursor: pointer; }
   animation: stage-flicker 1.9s ease-in-out infinite alternate;
 }
 .art-candle[data-lit] .art-candle__glow { animation: stage-glow 2.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-.shrine-ledge__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-.shrine-ledge__count { color: var(--stage-muted); font: 500 13px/1 var(--font-ui); }
-
-.shrine-offer {
-  margin: 14px auto 0;
-  padding: 14px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--mat-paper-edge);
-  background: var(--mat-paper);
-  color: var(--mat-paper-ink);
-  box-shadow: var(--shadow-3, 0 10px 30px var(--shadow));
-}
-.shrine-offer__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.shrine-offer__grid button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-height: 76px;
-  padding: 8px 4px;
-  border: 1px solid var(--mat-paper-edge);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--mat-paper-line);
-  font: 500 12px/1.1 var(--font-ui);
-}
-.shrine-offer__grid button > span { color: var(--mat-paper-ink); }
-.shrine-offer__grid .art-offering { width: 38px; height: 40px; }
-.shrine-offer__note { display: grid; gap: 10px; }
-.shrine-offer__note label { display: grid; gap: 6px; font: 400 18px/1.2 var(--font-hand); }
-.shrine-offer__note input,
+.art-offering .art-shine { fill: none; stroke: var(--mat-paper); stroke-width: 1.3; stroke-linecap: round; opacity: .85; }
+.art-offering .art-gold-ring { fill: none; stroke: var(--mat-gold-line); stroke-width: 1.4; }
+.art-offering[data-offering="key"] .art-gold-ink { fill: none; stroke: var(--mat-gold-line); stroke-width: 2.6; stroke-linecap: round; }
+.shrine--stage[data-pal] .art-candle__glow { fill: var(--pal-spark); opacity: .4; }
 .shrine-pin__wish-form input {
   min-height: 44px;
   padding: 0 12px;
@@ -609,16 +238,6 @@ button.shrine-ledge__thing { cursor: pointer; }
   background: var(--input-bg);
   color: var(--text);
   font: 400 16px/1 var(--font-ui);
-}
-.shrine-offer__close {
-  display: block;
-  margin: 10px auto 0;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  background: none;
-  color: var(--mat-paper-line);
-  font: 500 13px/1 var(--font-ui);
 }
 
 /* ---------- the board ---------- */
@@ -828,186 +447,32 @@ button.shrine-ledge__thing { cursor: pointer; }
 .shrine-pin__wish-form input { min-width: 0; }
 .shrine-pin--note p { margin: 0; font: 400 17px/1.25 var(--font-hand); }
 
-/* ---------- the song card ---------- */
-.shrine-song {
-  display: grid;
-  grid-template-columns: 64px 1fr 48px;
-  align-items: center;
-  gap: 12px;
-  margin: 0 auto 12px;
-  padding: 12px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 8px 22px -12px var(--shadow);
-}
-.shrine-song__cover { display: block; width: 64px; height: 64px; overflow: hidden; border-radius: var(--r-sm); }
-.shrine-song__cover > * { width: 100%; height: 100%; object-fit: cover; }
-.shrine-song[data-playing] .shrine-song__cover .art-vinyl { animation: stage-spin 6s linear infinite; }
-.shrine-song__words { display: grid; gap: 3px; min-width: 0; }
-.shrine-song__for { display: inline-flex; align-items: center; gap: 6px; color: var(--primary-ink); font: 600 12px/1 var(--font-ui); }
-.shrine-song__words strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.25 var(--font-ui); }
-.shrine-song__words small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: 400 13px/1.25 var(--font-ui); }
-.shrine-song__words small a { color: inherit; }
-.shrine-song__play {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--mat-ruby);
-  color: var(--mat-ruby-ink);
-}
-.shrine-song__play svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.shrine-song--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 64px;
-  border-style: dashed;
-  color: var(--primary-ink);
-  font: 400 19px/1.2 var(--font-hand);
-}
-.shrine-song--empty .art-vinyl { width: 34px; height: 34px; }
-.shrine-song--empty .art-plus { width: 18px; height: 18px; }
-.art-eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; }
-.art-eq i { flex: 1; height: 100%; border-radius: 1px; background: currentColor; transform-origin: 50% 100%; scale: 1 .3; }
-.art-eq i:nth-child(2) { scale: 1 .55; }
-.art-eq i:nth-child(3) { scale: 1 .4; }
-.art-eq[data-playing] i { animation: stage-eq .9s ease-in-out infinite alternate; }
-.art-eq[data-playing] i:nth-child(2) { animation-delay: -.3s; }
-.art-eq[data-playing] i:nth-child(3) { animation-delay: -.55s; }
-.art-eq[data-playing] i:nth-child(4) { animation-delay: -.15s; }
+/* ---------- the opening (lists/72, 4: all of it inside 1.2 s) ---------- */
+.shrine--stage[data-opening] .shrine-name h1 { animation: stage-write .75s ease-out .15s both; }
+.shrine--stage[data-opening] .shrine-name__swash .art-swash__line { stroke-dasharray: 1; animation: stage-draw .5s ease-out .6s both; }
+.shrine--stage[data-opening] .shrine-name__swash .art-ruby { transform-box: fill-box; transform-origin: center; animation: stage-pop .3s ease-out .9s both; }
+.shrine--stage[data-opening] .shrine-caption__line { animation-delay: .5s; }
 
-/* ---------- the opening (lists/72 #4: all of it inside 1.2 s) ---------- */
-.shrine--stage .shrine-stage::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(70% 45% at 50% 32%, color-mix(in oklch, var(--mat-gold) 22%, transparent), transparent 70%);
-  opacity: 0;
-  animation: stage-light 1.2s ease-out both;
-}
-.shrine--stage .shrine-portrait__frame { animation: stage-settle .8s cubic-bezier(.3, 1.4, .5, 1) .1s both; }
-.shrine--stage .shrine-portrait__halo { animation: stage-fade .6s ease-out both, stage-halo 7s ease-in-out 1.2s infinite alternate; }
-.shrine--stage .shrine-name h1 { animation: stage-write .75s ease-out .15s both; }
-.shrine--stage .shrine-name__swash .art-swash__line { stroke-dasharray: 1; animation: stage-draw .5s ease-out .6s both; }
-.shrine--stage .shrine-name__swash .art-ruby { transform-box: fill-box; transform-origin: center; animation: stage-pop .3s ease-out .9s both; }
-.shrine--stage .shrine-caption__line { animation-delay: .5s; }
-.shrine--stage .shrine-ledge__shelf .art-candle__flame { animation: stage-flame-on .35s ease-out .8s both, stage-flicker 1.9s ease-in-out 1.15s infinite alternate; }
-.shrine--stage .shrine-ledge__thing:nth-child(2n) .art-candle__flame { animation-duration: .35s, 2.4s; }
-
-@keyframes stage-light { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: .55; } }
-@keyframes stage-settle { from { rotate: 0deg; scale: .97; opacity: 0; } 30% { opacity: 1; } to { rotate: -2deg; scale: 1; opacity: 1; } }
-@keyframes stage-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stage-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes stage-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes stage-pop { from { scale: 0; } 70% { scale: 1.2; } to { scale: 1; } }
+@keyframes stage-glow { from { opacity: .55; scale: .9; } to { opacity: 1; scale: 1.08; } }
 @keyframes stage-flame-on { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
 @keyframes stage-caption { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
-@keyframes stage-halo { from { opacity: .75; scale: .97; } to { opacity: 1; scale: 1.03; } }
-@keyframes stage-shimmer { from { translate: -100% 0; } to { translate: 100% 0; } }
-@keyframes stage-twinkle { 0%, 100% { opacity: .45; scale: .8; } 50% { opacity: 1; scale: 1; } }
-@keyframes stage-petal {
-  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
-  10% { opacity: .9; }
-  50% { translate: 14px 65cqw; }
-  85% { opacity: .9; }
-  100% { opacity: 0; translate: -10px 135cqw; rotate: 260deg; }
-}
-@keyframes stage-glow { from { opacity: .55; scale: .9; } to { opacity: 1; scale: 1.08; } }
-@keyframes stage-rise { 0% { opacity: 0; translate: 0 0; } 15% { opacity: .9; } 100% { opacity: 0; translate: 6px -120cqw; } }
-@keyframes stage-sheen { 0%, 55% { translate: -120% 0; } 100% { translate: 320% 0; } }
-@keyframes stage-sway { from { rotate: -6deg; } to { rotate: 6deg; } }
-@keyframes stage-flutter { from { rotate: 4deg; } to { rotate: -10deg; } }
 @keyframes stage-flicker { 0% { scale: 1 1; opacity: 1; } 40% { scale: .92 1.06; } 70% { scale: 1.04 .95; opacity: .9; } 100% { scale: .97 1.03; opacity: 1; } }
 @keyframes stage-eq { from { scale: 1 .25; } to { scale: 1 1; } }
-@keyframes stage-spin { to { rotate: 360deg; } }
 
 /* Reduce Motion: everything rests where it ends; the frame shows its tilt. */
 @media (prefers-reduced-motion: reduce) {
   .shrine--stage *,
   .shrine--stage *::before,
   .shrine--stage *::after { animation: none !important; transition: none !important; }
-  .shrine--stage .shrine-stage::before { opacity: .55; }
-  .shrine-portrait__frame { rotate: -2deg; }
-  .shrine-portrait[data-frame="petals"] .shrine-portrait__decor i,
-  .shrine-portrait[data-frame="hearts"] .shrine-portrait__decor i { opacity: .8; }
-  .shrine-portrait[data-frame="hearts"] .shrine-portrait__decor i { translate: 0 calc(var(--i) * -12cqw); }
-  .shrine-portrait[data-frame="petals"] .shrine-portrait__decor i { translate: 0 calc(var(--i) * 15cqw + 20cqw); }
-  .shrine-portrait[data-frame="gold-foil"] .shrine-portrait__decor i { display: none; }
 }
-
-/* Dark: the materials turn themselves; the stage's glow and shadow soften. */
-:root[data-scheme="dark"] .shrine.shrine--stage { --stage-shadow: color-mix(in oklch, var(--primary) 18%, transparent); }
-:root[data-scheme="dark"] .shrine.shrine--stage[data-colour="rose"],
-:root[data-scheme="dark"] .shrine.shrine--stage[data-colour="sage"],
-:root[data-scheme="dark"] .shrine.shrine--stage[data-colour="ocean"],
-:root[data-scheme="dark"] .shrine.shrine--stage[data-colour="honey"] { --stage-shadow: color-mix(in oklch, var(--stage-name) 18%, transparent); }
-:root[data-scheme="dark"] .shrine-portrait__halo { opacity: .6; }
 
 :root[data-scheme="dark"] .shrine--stage .shrine-board__add { background: color-mix(in oklch, var(--mat-paper) 60%, transparent); color: var(--mat-kraft-ink); }
 
 /* ---------- the editor (Decorate.jsx) ---------- */
 .shrine-editor { display: grid; gap: 14px; }
-.shrine-editor__tabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  margin: 0 -4px;
-  padding: 2px 4px 4px;
-  scrollbar-width: none;
-}
-.shrine-editor__tabs button,
-.shrine-editor__segments button {
-  flex: none;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font: 600 14px/1 var(--font-ui);
-}
-.shrine-editor__tabs button[aria-selected="true"],
-.shrine-editor__segments button[aria-checked="true"] {
-  border-color: transparent;
-  background: var(--primary-soft);
-  color: var(--on-primary-soft);
-}
-.shrine-editor__segments { display: flex; gap: 6px; }
-.shrine-editor__tab { display: grid; gap: 14px; }
-.shrine-editor__choices { margin: 0; padding: 0; border: 0; min-width: 0; }
-.shrine-editor__choices legend { margin-bottom: 8px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); letter-spacing: .04em; }
-.shrine-editor__choices [role="radiogroup"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-.shrine-editor__choices[data-what="font"] [role="radiogroup"] { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
-.shrine-editor__choices button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  min-height: 44px;
-  padding: 10px 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface-sunken);
-  color: var(--text);
-}
-.shrine-editor__choices button[aria-checked="true"] { border-color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary-ink); background: var(--surface); }
-.shrine-editor__choice-label { font: 500 12px/1.15 var(--font-ui); text-align: center; }
-.shrine-editor__gate,
-.shrine-editor__hint { margin: 6px 0 0; color: var(--mat-gold-ink); background: color-mix(in oklch, var(--mat-gold) 30%, var(--surface)); padding: 6px 10px; border-radius: var(--r-sm); font: 500 13px/1.3 var(--font-ui); }
-/* The frame sample is the real frame, small. */
-.shrine-editor__frame { display: block; width: 62px; height: 80px; }
-.shrine-editor__frame .shrine-portrait { zoom: .2; width: 330px; margin: 6px 0 0 18px; }
-.shrine-editor__frame .shrine-portrait__window { display: block; background: linear-gradient(160deg, var(--primary-soft), var(--surface-sunken)); }
 .shrine-editor__font {
   display: block;
   max-width: 100%;
@@ -1018,66 +483,83 @@ button.shrine-ledge__thing { cursor: pointer; }
   font: 400 28px/44px var(--shrine-names, var(--font-ui));
 }
 .shrine-editor__font:is([data-font="pixel"], [data-font="blackletter"], [data-font="rounded"]) { font-size: 22px; }
-.shrine-editor__colour { --stage-name: var(--primary-ink); display: block; width: 34px; height: 34px; border-radius: 50%; background: var(--stage-name); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--border); }
 .shrine-editor__bg { display: block; width: 56px; height: 56px; border-radius: var(--r-sm); background: var(--backdrop); border: 1px solid var(--border); }
-.shrine-editor__pin { display: block; width: 46px; height: 40px; border-radius: 3px; background: var(--mat-paper); border: 1px solid var(--mat-paper-edge); box-shadow: 0 2px 4px var(--shadow); }
-.shrine-editor__pin[data-kind="reasons"] { height: 22px; margin-block: 9px; background: linear-gradient(90deg, var(--mat-satin) 0 8px, var(--mat-paper) 8px); }
-.shrine-editor__pin[data-kind="favourites"] { background: var(--mat-butter); border-color: var(--mat-butter-edge); rotate: 3deg; }
-.shrine-editor__pin[data-kind="amazing"] { height: 22px; margin-block: 9px; border-radius: var(--r-pill); background: linear-gradient(120deg, var(--mat-gold), var(--mat-paper) 50%, var(--mat-gold)); border-color: var(--mat-gold-line); }
-.shrine-editor__pin[data-kind="says"] { border-radius: 10px 10px 10px 2px; }
-.shrine-editor__pin:is([data-kind="cheer"], [data-kind="wishlist"]) { background: repeating-linear-gradient(180deg, var(--mat-paper) 0 7px, var(--mat-paper-edge) 7px 8px); rotate: -2deg; }
-.shrine-editor__pin[data-kind="wishlist"] { border-top: 5px solid var(--mat-satin); }
-.shrine-editor__pin[data-kind="photo"] { width: 38px; height: 44px; padding: 4px 4px 10px; background: linear-gradient(160deg, var(--primary-soft), var(--mat-satin)) content-box, var(--mat-paper); rotate: -3deg; }
-.shrine-editor__field { display: grid; gap: 6px; }
-.shrine-editor__field label { color: var(--text-muted); font: 600 13px/1.3 var(--font-ui); }
-.shrine-editor__input {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: var(--input-bg);
-  color: var(--text);
-  font: 400 16px/1.35 var(--font-ui);
-}
-textarea.shrine-editor__input { resize: vertical; }
-.shrine-editor__help { margin: 0; color: var(--text-muted); font: 400 12px/1.35 var(--font-ui); }
-.shrine-editor__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.shrine-editor__row { display: flex; gap: 8px; }
-.shrine-editor__file {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 64px;
-  padding: 10px;
-  border: 1.5px dashed var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface-sunken);
-  color: var(--primary-ink);
-  font: 400 19px/1.2 var(--font-hand);
-  text-align: center;
-}
 /* The label opens the picker; the input stays out of the way (its words are what VoiceOver and a tap reach). */
-.shrine-editor__file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.shrine-editor__count { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-sunken); color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-.shrine-editor__count[data-over] { background: color-mix(in oklch, var(--mat-gold) 26%, var(--surface)); color: var(--mat-gold-ink); }
-.shrine-editor__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.shrine-editor__save { justify-self: start; }
-.shrine-editor__quiet { min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--text-muted); font: 500 13px/1 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; }
-.shrine-editor__error { margin: 0; color: var(--danger); font: 500 13px/1.3 var(--font-ui); }
-.shrine-editor__busy { margin: 0; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-.shrine-editor__mine h3 { margin: 0 0 6px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); letter-spacing: .04em; }
-.shrine-editor__mine ul,
-.shrine-editor__results { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.shrine-editor__mine li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
-.shrine-editor__mine li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/1.25 var(--font-ui); }
-.shrine-editor__mine button { min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: var(--surface-sunken); color: var(--text); font: 500 13px/1 var(--font-ui); }
-.shrine-editor__results button { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; width: 100%; padding: 6px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); text-align: left; }
-.shrine-editor__results img,
-.shrine-editor__results .song-artwork { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
-.shrine-editor__results small { display: block; color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) {
   .shrine-editor *,
   .shrine-editor *::before,
   .shrine-editor *::after { animation: none !important; }
 }
+
+/* ---------- the pins (request 445 B1): a settle when placed, and every pin answers a press ---------- */
+.shrine-pin-new > .shrine-pin { animation: pal-pin-in .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.shrine-pin { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.shrine-pin:active { scale: .97; }
+.shrine-sticker { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1), rotate .3s cubic-bezier(.3, 1.6, .5, 1); }
+.shrine-sticker:active { scale: 1.1; rotate: 0deg; }
+
+/* ---------- one line of their story ---------- */
+.shrine-story { margin: 4px 0 0; color: var(--stage-muted); font: 400 18px/1.25 var(--font-hand); }
+.shrine-story__days {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 1px 10px 3px;
+  border: 1.5px solid var(--pal-line);
+  border-radius: var(--r-pill);
+  background: var(--pal-soft);
+  color: var(--pal-ink);
+  box-shadow: 0 2px 0 var(--pal-line), 0 6px 14px -8px var(--pal-glow);
+  font: 700 15px/1.3 var(--font-ui);
+  rotate: -3deg;
+}
+.shrine-story__days[data-hop] { animation: pal-hop .6s ease-out; }
+
+/* The pencil at the top left, the mute at the top right (request 445 B1). */
+.shrine-top .shrine-edit { left: 2px; right: auto; }
+.shrine-mute {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--pal-ink);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.shrine-mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shrine-mute__speaker { fill: currentColor; }
+.shrine-mute:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ---------- the eighth pin: our firsts, ticket stubs ---------- */
+.shrine-pin--firsts ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.shrine-ticket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px dashed var(--mat-gold-line);
+  border-radius: 10px;
+  background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat;
+  color: var(--mat-paper-ink);
+  text-align: start;
+  rotate: var(--tilt, 0deg);
+  transition: rotate .4s cubic-bezier(.3, 1.6, .5, 1), scale .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.shrine-ticket[data-open] { rotate: 0deg; scale: 1.04; }
+.shrine-ticket__no { flex: none; color: var(--mat-gold-line); font: 700 11px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.shrine-ticket__text { font: 400 17px/1.2 var(--font-hand); }
+
+/* The name's iPhone faces (request 445 B1): every iPhone has them; elsewhere a near one stands in. */
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="roundhand"] { --shrine-names: "Snell Roundhand", "Allura", var(--font-ui), sans-serif; }
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="notebook"] { --shrine-names: "Noteworthy", "Gaegu", var(--font-ui), sans-serif; }
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="chalk"] { --shrine-names: "Chalkboard SE", var(--font-ui), sans-serif; }
+:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="elegant"] { --shrine-names: "Didot", "Bodoni 72", Georgia, serif; }
+
+@keyframes pal-hop { 0% { translate: 0 0; } 40% { translate: 0 -7px; rotate: 3deg; } 70% { translate: 0 1px; } 100% { translate: 0 0; } }
+@keyframes pal-pin-in { from { opacity: 0; scale: .6; rotate: -8deg; translate: 0 -16px; } 60% { opacity: 1; } to { opacity: 1; scale: 1; rotate: 0deg; translate: 0 0; } }
