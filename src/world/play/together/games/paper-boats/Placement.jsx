@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { boatCells, fleetProblem, randomFleet } from "../../../../../../shared/duo/paper-boats.js";
 import { haptic } from "../../../../../lib/native.js";
 import { Pond, boatBox, coveredBy } from "./Pond.jsx";
-import { sessionStore } from "../../../../../lib/deviceUser.js";
+import { localStore } from "../../../../../lib/deviceUser.js";
 
 // Folding the boats: both do it at the same time. Press a boat and slide it (it lifts and follows
 // your finger; the squares it would land on light up), tap it to turn it, "shuffle" for a new tidy
@@ -10,10 +10,11 @@ import { sessionStore } from "../../../../../lib/deviceUser.js";
 // reload doesn't lose it); the server only ever learns the final one.
 
 const DRAG_START_PX = 6;
-const draftKey = (id) => `pb-draft:${id}`;
+const DRAFT = "ilov3u-duo:paper-boats:kept:boats";
 function loadDraft(id, fleet, size) {
   try {
-    const boats = JSON.parse(sessionStore.getItem(draftKey(id)) ?? "null");
+    const kept = JSON.parse(localStore.getItem(DRAFT) ?? "null");
+    const boats = kept?.id === id ? kept.boats : null;
     return boats && !fleetProblem(boats, fleet, size) ? boats : null;
   } catch {
     return null;
@@ -21,8 +22,8 @@ function loadDraft(id, fleet, size) {
 }
 function saveDraft(id, boats) {
   try {
-    if (boats) sessionStore.setItem(draftKey(id), JSON.stringify(boats));
-    else sessionStore.removeItem(draftKey(id));
+    if (boats) localStore.setItem(DRAFT, JSON.stringify({ id, boats }));
+    else localStore.removeItem(DRAFT);
   } catch {
     // No storage: the layout just won't survive a reload.
   }
@@ -39,8 +40,6 @@ export default function Placement({ duo, view }) {
   const [hop, setHop] = useState(0);
   const pond = useRef(null);
   const gesture = useRef(null);
-  const duoRef = useRef(duo);
-  duoRef.current = duo;
   const theyReady = view.ready[duo.them];
 
   useEffect(() => saveDraft(matchId, boats), [matchId, boats]);
@@ -146,19 +145,8 @@ export default function Placement({ duo, view }) {
   const ready = async () => {
     const problem = fleetProblem(boats, fleet, size);
     if (problem) return duo.showError(problem);
-    // Both pressing "ready" at once: the second meets a newer board (a 409 brings it back) and tries
-    // once more. A slow try that timed out may have landed: then the board isn't replaced yet (the
-    // frame is fetching it), so no second try and no "the board changed" for nothing.
-    const move = { type: "ready", boats };
-    const before = duoRef.current.match;
-    let next = await duo.move(move, { quiet: true });
-    if (!next) {
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-      const now = duoRef.current;
-      const fresh = now.match && now.match !== before;
-      if (fresh && !now.view?.ready?.[now.me]) next = await duo.move(move);
-    }
-    if (next) {
+    // Both pressing "ready" at once: the second meets a newer board and goes again (outbox.js).
+    if (await duo.move({ type: "ready", boats })) {
       saveDraft(matchId, null);
       haptic("success");
     }

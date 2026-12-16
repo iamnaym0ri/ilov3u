@@ -2,6 +2,7 @@ import { buzz } from "../_kit/feel.js";
 import { createParticles } from "../_kit/particles.js";
 import { ease } from "../_kit/random.js";
 import { makeSounds, pentatonicRate } from "../_kit/sound.js";
+import { packState, unpackState } from "../_kit/round.js";
 import { drawSprite, paintedCanvas, svgSprites } from "../_kit/sprites.js";
 import { FLAVOUR_FILLS, SOUNDS, SPRITES, paintSky, paintTable } from "./art.js";
 import { PLATE_GAP, cameraHeight, createTower, dropPiece, layoutTower, stepTower, swayOffset } from "./logic.js";
@@ -77,6 +78,15 @@ export function createEngine({ ctx, hud, end }) {
 
   return {
     ready,
+    // The round as it is, to keep on the phone; null once it's over (its end is on its way).
+    snapshot: () => (state.over || overIn >= 0 ? null : packState(state)),
+    restore(kept) {
+      unpackState(state, kept);
+      layoutTower(state, width, height);
+      cam = cameraHeight(state);
+      state.eventCount = 0;
+      updateHud();
+    },
     debug: () => ({ ...state, xs: Array.from(state.xs.slice(0, state.floors)), topX: state.floors ? state.xs[state.floors - 1] + swayOffset(state, state.floors - 1) : 0 }),
     resize(w, h) {
       width = w;

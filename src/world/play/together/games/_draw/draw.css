@@ -278,22 +278,23 @@
 
 /* The game's main button at the end of the kit row (send, fold & pass). */
 .ink-send {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  /* A long name for the partner: the button gives way, not the row. */
+  flex: 0 1 auto;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0 18px;
   border: 0;
   border-radius: 99px;
   background: var(--owner, #ec5f95);
   color: #fff;
-  font: 700 15px/1 var(--font-ui);
+  font: 700 15px/44px var(--font-ui);
   box-shadow: 0 2px 0 var(--owner-ink, #a3305f);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 120ms ease, opacity 160ms ease;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ink-send:active:not(:disabled) {
   transform: translateY(1px) scale(0.97);

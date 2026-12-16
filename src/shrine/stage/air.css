@@ -13,12 +13,14 @@
   top: -48px;
   display: block;
   will-change: transform;
+  transition: opacity .35s ease;
   animation: air-fall calc(var(--fall) * var(--pace)) linear infinite, air-sway var(--time) ease-in-out infinite alternate;
   animation-delay: calc(var(--fall) * var(--pace) * var(--done) * -1), calc(var(--time) * var(--done) * -2);
 }
 .shrine-air i[data-depth="far"] { opacity: .78; }
 .shrine-air i[data-depth="middle"] { opacity: .92; }
 .shrine-air i[data-depth="near"] { opacity: .96; }
+.shrine-air i[data-away="true"] { opacity: 0; transition-duration: .2s; }
 .shrine-air i:nth-child(3n + 2) .mote[data-kind="spark"],
 .shrine-air i .mote:is([data-kind="star"], [data-kind="spark"]) { --dye: color-mix(in oklab, var(--pal-spark, #f0b96a) 78%, #ffe2a0); }
 .shrine-air[data-rise] i { animation-direction: reverse, alternate; }

@@ -1,6 +1,7 @@
 import { buzz } from "../_kit/feel.js";
 import { createParticles } from "../_kit/particles.js";
 import { audioContext, makeSounds, masterOut } from "../_kit/sound.js";
+import { packState, unpackState } from "../_kit/round.js";
 import { drawSprite, paintedCanvas, svgSprites, line } from "../_kit/sprites.js";
 import { readNumber } from "../_kit/storage.js";
 import { LANES, buildChart, grade } from "./chart.js";
@@ -119,6 +120,8 @@ export function createEngine({ ctx, hud, end }) {
   const particles = createParticles(48);
   const sounds = makeSounds(SOUNDS);
   let title = "";
+  let level = "gentle";
+  let waiting = false; // a kept round, put back and not yet playing
 
   const ready = svgSprites(SPRITES).then((loaded) => {
     sprites = loaded;
@@ -195,6 +198,16 @@ export function createEngine({ ctx, hud, end }) {
 
   return {
     ready,
+    // The round as it is, to keep on the phone: the song, how far in, and every note's mark.
+    snapshot: () => (ended || !song || !(running || waiting) ? null : { song: song.id, level, calm, now, run: packState(run) }),
+    restore(kept) {
+      if (!song || kept.song !== song.id || kept.level !== level || kept.calm !== calm) return false;
+      unpackState(run, kept.run);
+      now = kept.now;
+      waiting = true;
+      updateHud();
+      return true;
+    },
     debug: () => ({ now, lead, hitY, length, offset, first: run.first, count: run.count, times: Array.from(run.times.slice(run.first, run.first + 12)), lanes: Array.from(run.lanes.slice(run.first, run.first + 12)), perfect: run.perfect, great: run.great, good: run.good, miss: run.miss, combo: run.combo, maxCombo: run.maxCombo, score: run.score }),
     resize(w, h) {
       width = w;
@@ -207,6 +220,8 @@ export function createEngine({ ctx, hud, end }) {
       song = settings.song ?? null;
       calm = !!settings.calm;
       const difficulty = calm ? "gentle" : settings.difficulty ?? "gentle";
+      level = difficulty;
+      waiting = false;
       run = createRun(song ? buildChart(song, difficulty) : []);
       lead = (difficulty === "lively" ? 1.35 : 1.7) * (calm ? 1.2 : 1);
       length = song ? songLength(song) : 60;
@@ -341,8 +356,22 @@ export function createEngine({ ctx, hud, end }) {
     pause() {
       if (bridge.buddy) bridge.buddy.dataset.pose = "idle";
     },
-    resume() {
+    resume(settings) {
       lastActual = -1;
+      if (!waiting) return;
+      const audio = audioContext();
+      if (!audio || !settings?.buffer) return;
+      // The song goes on from where it was, after a breath.
+      waiting = false;
+      sounds.warm();
+      source = audio.createBufferSource();
+      source.buffer = settings.buffer;
+      source.connect(masterOut());
+      const at = Math.max(0, now + offset);
+      const begin = audio.currentTime + 0.8;
+      source.start(begin, at);
+      songStart = begin - at;
+      running = true;
     },
     destroy() {
       stopSong();

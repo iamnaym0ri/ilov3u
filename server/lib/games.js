@@ -15,6 +15,8 @@ const fail = (message, status = 400) => Object.assign(new Error(message), { stat
 
 /** A play is counted into `game_stats` at most this often per person and game. */
 export const COUNT_GAP_MS = 15_000;
+/** How many of a person's last reports (their keys) a game remembers. */
+const REPORTS_KEPT = 24;
 /** "Popular" looks back this many weeks. */
 export const POPULAR_WEEKS = 4;
 
@@ -91,9 +93,11 @@ export const progressView = (data = {}) => ({ finished: data.finished ?? 0, best
 /**
  * A finished solo game (`POST /me/games/:game/finish { result }`): the report is checked against the
  * game's fields and ranges, counted, kept as the best when it is one, and the stickers it earns are
- * given. Returns { progress, rewards } (rewards: the cards of stickers given just now).
+ * given. Returns { progress, rewards } (rewards: the cards of stickers given just now). `key` (request
+ * 481 A): the phone's own name for this report, which it keeps and sends again until it's answered;
+ * one already counted is never counted again.
  */
-export async function finishGame(db, me, game, input, { now = new Date() } = {}) {
+export async function finishGame(db, me, game, input, { now = new Date(), key = null } = {}) {
   const entry = gameEntry(game);
   if (!entry || entry.kind !== "solo") throw fail("that game isn’t here ♡", 404);
   let result;
@@ -108,7 +112,10 @@ export async function finishGame(db, me, game, input, { now = new Date() } = {})
     me.userId,
     game,
     (data) => {
+      const sent = Array.isArray(data.sent) ? data.sent : [];
+      if (key && sent.includes(key)) return { result: { data, granted: [], countIt: false } };
       const counted = countFinished(game, result, data);
+      if (key) counted.data.sent = [...sent, key].slice(-REPORTS_KEPT);
       const last = Date.parse(data.countedAt ?? 0);
       const countIt = !(now - last < COUNT_GAP_MS);
       if (countIt) counted.data.countedAt = now.toISOString();

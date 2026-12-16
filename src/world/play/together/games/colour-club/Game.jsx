@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DROPS_MAX, PAINTS, TRIES, mixDrops } from "../../../../../../shared/duo/colour-club.js";
 import { textOf, useSealedParts } from "../../sealedParts.js";
+import { useKept } from "../_kept/useKept.js";
 import { MakerFrame, Sent } from "../_made/Made.jsx";
 import { sealMade } from "../_made/send.js";
 import "./colour.css";
@@ -50,7 +51,7 @@ export default function Game({ duo }) {
   const { view, done } = duo;
   const body = useSealedParts([view?.item]);
   const name = view?.item ? textOf(body(view.item)) : null;
-  const [drops, setDrops] = useState(EMPTY);
+  const [drops, setDrops] = useKept("colour-club", `${duo.making ? "maker" : "match"}:${duo.match?.id ?? "first"}`, duo.making ? "recipe" : "drops", EMPTY, (kept) => kept.length === EMPTY.length);
   const [title, setTitle] = useState("");
   const mixed = drops.some(Boolean) ? mixDrops(drops) : "#ffffff";
   if (duo.making) {

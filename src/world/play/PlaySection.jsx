@@ -11,7 +11,8 @@ import { StickerMoment } from "./Stickers.jsx";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
 import DuoStage from "./together/DuoStage.jsx";
 import { duoGameById } from "./together/registry.js";
-import { useFinishGame, useMarkPlayed, usePlayState, usePopularGames } from "./playState.js";
+import { onLateStickers } from "./together/kept.js";
+import { finishGame, useMarkPlayed, usePlayState, usePopularGames } from "./playState.js";
 import { similarGames } from "../../../shared/games/catalogue.js";
 import "./PlaySection.css";
 
@@ -33,7 +34,6 @@ export default function PlaySection() {
   const navigate = useNavigate();
   const state = usePlayState();
   const markPlayed = useMarkPlayed();
-  const finish = useFinishGame();
   // Sticker moments wait their turn: a game can give two at once (a first word, found in two
   // tries), and each gets its own few seconds.
   const [moments, setMoments] = useState([]);
@@ -129,17 +129,16 @@ export default function PlaySection() {
   // it earned. Games the server referees itself (the capsule machine, the fortune slip, the golden
   // lantern, the secret word) hand over the cards their own routes gave (`onSticker`).
   // Answers with the server's answer (a game's own end card can show what the round earned).
-  const finishAsync = finish.mutateAsync;
   const onFinish = useCallback(
     (game, result) =>
-      finishAsync({ game, result })
-        .then((answer) => {
-          (answer?.rewards ?? []).forEach(celebrate);
-          return answer;
-        })
-        .catch(() => null),
-    [finishAsync, celebrate],
+      finishGame(game, result).then((answer) => {
+        (answer?.rewards ?? []).forEach(celebrate);
+        return answer;
+      }),
+    [celebrate],
   );
+  // A round finished in flight mode: its stickers come when its report gets through.
+  useEffect(() => onLateStickers((cards) => cards.forEach(celebrate)), [celebrate]);
   const onSticker = useCallback(
     (card) => {
       celebrate(card);

@@ -14,6 +14,9 @@ import { duoSummaryKey } from "../../../lib/comeBack.js";
 import { keptCurrent, staleAfter } from "../../../lib/firstFrame.js";
 import { liveConnected } from "../../../lib/live.js";
 import { duoSaid, hereSaid } from "./summary.js";
+import { outbox } from "./outbox.js";
+import { previewMove, withQueued } from "./preview.js";
+import { duoKey, keepBoard, newest, putBackBoard, startGames, takeBoard, timeout, useQueued, withMovesMade } from "./kept.js";
 
 /**
  * Sealed parts a game's start carries (phase 7a): meet in the middle's key, which both phones open
@@ -23,16 +26,20 @@ const START_PARTS = {
   "meet-in-the-middle": async (options) => ({ ...options, key: (await sealKey("meet-in-the-middle")).id }),
 };
 
-export { duoSummaryKey };
+export { duoKey, duoSummaryKey };
+
+/**
+ * The games whose moves only make sense now (both of them live, or a round against the server's
+ * clock): those go straight to the server and keep what's unsent themselves. Every other move is
+ * kept on the phone first and goes out from there (outbox.js, request 481 A).
+ */
+const LIVE_GAMES = new Set(["hush", "one-in-common", "letter-garden"]);
+
 // How many games are open right now: while one is, the list under it isn't fetched on every move or
 // event (it's marked stale and refreshes when the game closes).
 let openGames = 0;
 const listRefetch = () => (openGames > 0 ? "none" : "active");
-export const duoKey = (game) => ["me", "duo", game];
 const POLL_MS = 2500;
-/** A move, start or end that hasn't answered in this long is given up on (buttons come back). */
-const WRITE_TIMEOUT_MS = 15_000;
-const timeout = () => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(WRITE_TIMEOUT_MS) : undefined);
 // Every 8 s (a live game counts someone as away after 20 s, so one lost beat never matters).
 const BEAT_MS = 8_000;
 /** Quick signals (a finger dragging, a stroke drawn) at most this often per kind. */
@@ -55,12 +62,14 @@ const asksItself = () => !(keptCurrent() && liveConnected());
 export function useDuoSummary({ enabled = true } = {}) {
   // The partner's own name from their sealed profile item (phase 4c), over the server's placeholder.
   const { partner } = useNames();
+  const { entries } = useQueued();
   const select = useCallback(
-    (data) => {
+    (given) => {
+      const data = withMovesMade(given, entries);
       const them = data?.me ? other(data.me) : null;
       return them && coreAvailable() ? { ...data, names: { ...data.names, [them]: partner } } : data;
     },
-    [partner],
+    [partner, entries],
   );
   return useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: staleAfter(15_000), refetchOnMount: () => (asksItself() ? "always" : true), refetchOnWindowFocus: () => !keptCurrent(), select });
 }
@@ -74,6 +83,9 @@ export function useDuoTurns({ enabled = true } = {}) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: duoSummaryKey, queryFn: () => api("/me/duo"), enabled, staleTime: staleAfter(30_000), refetchInterval: () => (asksItself() ? 120_000 : false), refetchOnWindowFocus: () => !keptCurrent() });
   const live = Boolean(query.data?.live);
+  // The tab bar is always there, so what this phone kept goes out from here (request 481 A).
+  useEffect(() => startGames(queryClient), [queryClient]);
+  const { entries } = useQueued();
   useEffect(() => {
     if (!enabled || !live) return undefined;
     return joinDuoLive({
@@ -99,7 +111,7 @@ export function useDuoTurns({ enabled = true } = {}) {
     window.addEventListener("app:push", onPush);
     return () => window.removeEventListener("app:push", onPush);
   }, [enabled, queryClient]);
-  const games = query.data?.games ?? {};
+  const games = withMovesMade(query.data, entries)?.games ?? {};
   return Object.values(games).filter((game) => game.live?.yourTurn).length;
 }
 
@@ -109,21 +121,19 @@ export function useDuoTurns({ enabled = true } = {}) {
 let pendingLeave = 0;
 const LEAVE_DELAY_MS = 300;
 
-/** Never let an older copy of the same match (a slow poll) replace a newer one we already have. */
-function newest(current, next) {
-  if (current && next && current.id === next.id && next.version < current.version) return current;
-  return next;
-}
-
 /**
  * One game, open on screen. Returns:
  * - `match` (null before the first one), `view` (the rules' view for this person), `me`, `them`,
  *   `names` ({ a, b }: by seat), `myTurn`, `theirTurn`, `done`, `result`, `stats`, `here` (the
  *   other one has this game open right now);
  * - `move(m, { quiet, onFailure })` → the new match, or null if it was turned away (then `error` says why,
- *   briefly, unless `quiet`: a race game's "too slow" needn't be an error). One at a time: a second
- *   call while one is on its way returns null at once. `onFailure({ status, sent, message, match })`
- *   says why it came back null: a 4xx with `match` was turned away, status 0 had no answer;
+ *   briefly, unless `quiet`: a race game's "too slow" needn't be an error). The move is kept on this
+ *   phone first and sent from there, so without a connection it simply waits (`unsent`), also while
+ *   the app is closed. A move this phone can play out itself shows at once and answers at once
+ *   (preview.js); one only the server can (a pebble, a guess) answers when the server has. One at a
+ *   time: a second call while one is on its way returns null at once.
+ *   `onFailure({ status, sent, message, match })` says why it came back null: a 4xx with `match` was
+ *   turned away, status 0 had no answer (the live games only);
  * - `start(options)`, `end()`, `nudge()`;
  * - `signal(kind, data)` / `onSignal(kind, fn)`: quick unsaved signals between the phones while both
  *   are here (only with the live connection; at most ~10 a second per kind, the latest one wins;
@@ -134,6 +144,7 @@ function newest(current, next) {
 export function useDuo(game, { enabled = true } = {}) {
   const queryClient = useQueryClient();
   const key = useMemo(() => duoKey(game), [game]);
+  useState(() => enabled && game && putBackBoard(queryClient, game));
   // When this phone last changed the match (a move, "again ♡", giving up): a read that set off
   // before then may carry the board from before it, so the match we already have wins.
   const lastWrite = useRef(0);
@@ -159,8 +170,9 @@ export function useDuo(game, { enabled = true } = {}) {
       const next = await api(`/me/duo/games/${game}`, { signal });
       learnClock(next.serverNow, asked);
       const current = queryClient.getQueryData(key)?.match ?? null;
-      if (asked < lastWrite.current) return { ...next, match: current };
-      return { ...next, match: newest(current, next.match) };
+      const board = { ...next, match: asked < lastWrite.current ? current : newest(current, next.match) };
+      keepBoard(game, board);
+      return board;
     },
     [game, key, queryClient, learnClock],
   );
@@ -187,10 +199,10 @@ export function useDuo(game, { enabled = true } = {}) {
   }, [enabled, game, queryClient]);
   const setMatch = useCallback(
     (match) => {
-      queryClient.setQueryData(key, (old) => (old ? { ...old, match: newest(old.match, match) } : old));
+      takeBoard(queryClient, game, match);
       refreshList();
     },
-    [queryClient, key, refreshList],
+    [queryClient, game, refreshList],
   );
   const showError = useCallback((message) => {
     clearTimeout(errorTimer.current);
@@ -287,9 +299,15 @@ export function useDuo(game, { enabled = true } = {}) {
     return () => clearInterval(timer);
   }, [enabled, game, connected, query.isSuccess, pulse]);
 
-  const match = data?.match ?? null;
+  // What the server last said, with this phone's own unsent moves on it. Read from the cache itself:
+  // an answer is there the moment the move leaves the queue, a tick before this query hears of it.
+  const { entries: queued, waiting: unsent } = useQueued(game);
+  const said = (data && queryClient.getQueryData(key)?.match) || (data?.match ?? null);
+  const { match, waiting } = useMemo(() => withQueued(said, queued, me), [said, queued, me]);
   const matchRef = useRef(match);
   matchRef.current = match;
+  const waitingRef = useRef(waiting);
+  waitingRef.current = waiting;
 
   // Whenever the match moves on (theirs or ours), the list's turn marks follow.
   const seenVersion = useRef(null);
@@ -302,10 +320,38 @@ export function useDuo(game, { enabled = true } = {}) {
   const move = useCallback(
     async (value, { quiet = false, onFailure = null } = {}) => {
       const current = matchRef.current;
-      if (!current || current.status !== "active" || inFlight.current) {
+      if (!current || current.status !== "active" || inFlight.current || waitingRef.current) {
         // Not sent at all (another move is on its way, or the match is over): nothing was refused.
         onFailure?.({ status: 0, sent: false, message: null, match: null });
         return null;
+      }
+      if (!LIVE_GAMES.has(game)) {
+        const version = queryClient.getQueryData(key)?.match?.version ?? current.version;
+        const shown = previewMove(current, { version, move: value, at: Date.now() }, me, { version });
+        const { done } = outbox.add({ kind: "move", game, match: current.id, version, move: value, both: current.turn === "both", passes: shown ? !shown.yourTurn : true });
+        const answered = done.then(({ state, answer, failure }) => {
+          if (state === "ok") {
+            lastWrite.current = Date.now();
+            showError(null);
+            return answer;
+          }
+          if (!quiet) {
+            showError(failureText(failure));
+            haptic("warning");
+          }
+          onFailure?.({ status: failure?.status ?? 0, sent: true, message: failureText(failure), match: failure?.body?.match ?? null });
+          return null;
+        });
+        if (shown) {
+          matchRef.current = shown;
+          return shown;
+        }
+        inFlight.current = true;
+        setPending(true);
+        return answered.finally(() => {
+          inFlight.current = false;
+          setPending(false);
+        });
       }
       inFlight.current = true;
       setPending(true);
@@ -341,7 +387,7 @@ export function useDuo(game, { enabled = true } = {}) {
         setPending(false);
       }
     },
-    [key, queryClient, setMatch, showError, refresh, learnClock],
+    [game, me, key, queryClient, setMatch, showError, refresh, learnClock],
   );
 
   const start = useCallback(
@@ -351,12 +397,15 @@ export function useDuo(game, { enabled = true } = {}) {
       setPending(true);
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       try {
+        // The last game's final move goes first, if it's still here.
+        await outbox.flush();
         // A game whose start carries a sealed part seals it first (meet in the middle's key).
         const prepare = START_PARTS[game];
         const sent = prepare ? await prepare(options ?? {}) : options;
         const next = await api(`/me/duo/games/${game}/start`, { method: "POST", body: sent ? { options: sent } : {}, signal: timeout() });
         lastWrite.current = Date.now();
         queryClient.setQueryData(key, next);
+        keepBoard(game, next);
         refreshList();
         haptic("light");
         return next.match;
@@ -376,11 +425,13 @@ export function useDuo(game, { enabled = true } = {}) {
     if (!current || current.status !== "active") return null;
     await queryClient.cancelQueries({ queryKey: key, exact: true });
     try {
+      await outbox.flush();
       const next = await api(`/me/duo/matches/${current.id}/end`, { method: "POST", body: {}, signal: timeout() });
       lastWrite.current = Date.now();
       if (next?.result?.ended === "abandoned") {
         // Nobody had moved: a fresh start (the lobby), not the last finished one.
         queryClient.setQueryData(key, (old) => (old ? { ...old, match: null } : old));
+        keepBoard(game, null);
         refreshList();
       } else {
         setMatch(next);
@@ -391,7 +442,7 @@ export function useDuo(game, { enabled = true } = {}) {
       showError(failureText(failure));
       return null;
     }
-  }, [key, queryClient, setMatch, showError, refresh, refreshList]);
+  }, [game, key, queryClient, setMatch, showError, refresh, refreshList]);
 
   const nudge = useCallback(async () => {
     const current = matchRef.current;
@@ -408,12 +459,12 @@ export function useDuo(game, { enabled = true } = {}) {
   }, [key, queryClient, showError]);
 
   // Quick signals: the latest per kind, at most every SIGNAL_MS (a drag can fire 60 times a second).
-  const outbox = useRef(new Map());
+  const signalsOut = useRef(new Map());
   const signal = useCallback(
     (kind, value) => {
       if (!me) return false;
-      const slot = outbox.current.get(kind) ?? { at: 0, timer: 0, value: undefined };
-      outbox.current.set(kind, slot);
+      const slot = signalsOut.current.get(kind) ?? { at: 0, timer: 0, value: undefined };
+      signalsOut.current.set(kind, slot);
       slot.value = value;
       const flush = () => {
         slot.at = Date.now();
@@ -429,7 +480,7 @@ export function useDuo(game, { enabled = true } = {}) {
   );
   useEffect(
     () => () => {
-      for (const slot of outbox.current.values()) clearTimeout(slot.timer);
+      for (const slot of signalsOut.current.values()) clearTimeout(slot.timer);
     },
     [],
   );
@@ -450,7 +501,7 @@ export function useDuo(game, { enabled = true } = {}) {
   return {
     game,
     loading: query.isPending,
-    failed: query.isError,
+    failed: query.isError && !data,
     retry: refresh,
     me,
     them,
@@ -468,11 +519,16 @@ export function useDuo(game, { enabled = true } = {}) {
     stats: data?.stats ?? null,
     // The last finished match, when a new one is already under way (so its ending isn't lost).
     last: data?.last ?? null,
-    // False until this screen has heard from the server once (what's kept on the phone may be old).
-    fresh: query.isFetchedAfterMount,
+    // False until this screen has heard from the server once (what's kept on the phone may be old),
+    // or has found there's no reaching it: then what's kept is what there is.
+    fresh: query.isFetchedAfterMount || query.failureCount > 0 || query.fetchStatus === "paused",
     here: Boolean(data?.them?.here) && query.isFetchedAfterMount,
     live: connected,
-    pending,
+    pending: pending || Boolean(waiting),
+    // This phone's move that's waiting for the server to play it out, and whether any of its moves
+    // are kept here until there's a connection ("it goes out when you're back online").
+    waiting,
+    unsent,
     error,
     showError,
     move,

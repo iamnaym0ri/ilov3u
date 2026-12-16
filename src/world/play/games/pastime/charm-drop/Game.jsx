@@ -124,6 +124,7 @@ export default function CharmDrop({ onFinish }) {
     }
     if (kind === "rotate") play("tap");
     game.current = after;
+    save(GAME, { game: after, best });
     sync();
   }
   const actRef = useRef(act);

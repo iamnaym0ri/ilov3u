@@ -3,6 +3,7 @@ import { ConfettiCanvas, LuckStage, StatusBar } from "../_kit/parts.jsx";
 import { haptic, useLuck, useReducedMotion } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
 import { celebrate } from "../_kit/celebrate.js";
+import { keepRound, keptRound } from "../_kit/keep.js";
 import { MILESTONES, chances, guessTurn, newDeck, newGame } from "./logic.js";
 import "./cards.css";
 
@@ -71,7 +72,7 @@ export default function CardsGame({ onFinish }) {
   const luck = useLuck();
   const reduced = useReducedMotion();
   const confettiRef = useRef(null);
-  const [game, setGame] = useState(() => newGame());
+  const [game, setGame] = useState(() => keptRound("cards", (kept) => Array.isArray(kept.deck) && kept.current?.id && Number.isInteger(kept.streak)) ?? newGame());
   const [pending, setPending] = useState(null);
   const [phase, setPhase] = useState("guess"); // guess | flip | result
   const [line, setLine] = useState("will the next card be higher or lower?");
@@ -97,6 +98,8 @@ export default function CardsGame({ onFinish }) {
   const guess = async (choice) => {
     if (phase !== "guess") return;
     const next = guessTurn(game, choice);
+    // Kept as it lands, before the card turns: closed now, it comes back after this guess.
+    keepRound("cards", next);
     setPending(next);
     setPhase("flip");
     setLine("");

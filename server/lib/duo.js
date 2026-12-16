@@ -536,9 +536,19 @@ export async function startDuo(db, me, game, input = {}, { now = new Date(), rng
   return duoGame(db, me, game, { now });
 }
 
+/** A move's own key, made on the phone (request 481 A): the same one again is the same move. */
+const MOVE_KEY = /^[A-Za-z0-9_-]{8,64}$/;
+export const keyOfMove = (value) => (typeof value === "string" && MOVE_KEY.test(value) ? value : null);
+/** How many of each player's last keys a match remembers (a phone resends only what's unanswered). */
+const KEYS_KEPT = 24;
+const sentSlot = (seat) => `sent:${seat}`;
+const sentKeys = (row, seat) => (Array.isArray(row.notified?.[sentSlot(seat)]) ? row.notified[sentSlot(seat)] : []);
+
 /**
  * A move. `version` is the version of the board the player was looking at; if anything changed
  * since, the move is turned away (409) with the latest board, so nothing is ever overwritten.
+ * `key`: the phone's own name for this move (it keeps unanswered moves and sends them again, also
+ * after it was closed): one already played is answered with the board as it is, never played twice.
  */
 export async function moveDuo(db, me, id, input = {}, { now = new Date(), rng = secureRng, send = sendToSubscribers, after = (task) => task() } = {}) {
   const seat = me.seat;
@@ -548,9 +558,11 @@ export async function moveDuo(db, me, id, input = {}, { now = new Date(), rng = 
   const rules = mustRules(row.game);
   if (rules.presence) await stillHere(db, me, row.game, { now });
   const latest = async () => (await duoGame(db, me, row.game, { now })).match;
+  const key = keyOfMove(input?.key);
   // Games whose two players act on their own corners at the same time (`concurrent: true`, e.g.
   // each playing their own round) take a move against any board; the rules check it still fits.
   for (let attempt = 0; ; attempt += 1) {
+    if (key && sentKeys(row, seat).includes(key)) return shape(row, me, rules);
     if (row.status !== "active") throw fail("that game has finished ♡", 409, { match: await latest() });
     if (input?.version !== row.version && !rules.concurrent) throw fail("the board changed, have a look ♡", 409, { match: await latest() });
     if (attempt === 0) {
@@ -571,12 +583,15 @@ export async function moveDuo(db, me, id, input = {}, { now = new Date(), rng = 
     const [saved] = await db
       .update(m)
       // Their move clears their notification slot: the next "your turn" to them always goes.
-      .set({ state, turn, version: row.version + 1, updatedAt: now, lastBy: seat, notified: sql`${m.notified} - ${seat}`, expiresAt: done ? null : expiryFrom(row.game, now), remindedAt: null, ...(done ? { status: "done", result, finishedAt: now } : {}) })
+      .set({ state, turn, version: row.version + 1, updatedAt: now, lastBy: seat, notified: key ? sql`(${m.notified} - ${seat}) || ${JSON.stringify({ [sentSlot(seat)]: [...sentKeys(row, seat), key].slice(-KEYS_KEPT) })}::jsonb` : sql`${m.notified} - ${seat}`, expiresAt: done ? null : expiryFrom(row.game, now), remindedAt: null, ...(done ? { status: "done", result, finishedAt: now } : {}) })
       .where(and(eq(m.id, id), eq(m.version, row.version), eq(m.status, "active")))
       .returning();
     if (!saved) {
-      if (!rules.concurrent || attempt >= 4) throw fail("the board changed, have a look ♡", 409, { match: await latest() });
       [row] = await db.select().from(m).where(eq(m.id, id));
+      if (!row) throw fail("that game isn’t here any more ♡", 404);
+      // The same move landed a moment ago, from this phone's other try.
+      if (key && sentKeys(row, seat).includes(key)) return shape(row, me, rules);
+      if (!rules.concurrent || attempt >= 4) throw fail("the board changed, have a look ♡", 409, { match: await latest() });
       continue;
     }
     const previous = row;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TRIAL_CARDS } from "../../../../../../shared/duo/one-in-common.js";
 import { haptic } from "../../../../../lib/native.js";
 import Waiting from "../_live/Waiting.jsx";
+import { readKept, writeKept } from "../_kept/useKept.js";
 import { useMoment, useReached, useToLocal } from "../_live/live.js";
 import { Clock, Countdown } from "./Bits.jsx";
 import Card from "./Card.jsx";
@@ -15,6 +16,18 @@ import Results from "./Results.jsx";
 
 const secs = (ms) => `${(Math.max(0, ms) / 1000).toFixed(1)} s`;
 
+/** Where the run is on this phone: the server's place, with the taps it doesn't have yet. */
+function playedOn(run, taps) {
+  const now = { step: run.step, misses: run.misses, finishedAt: null };
+  for (const tap of Array.isArray(taps) ? taps : []) {
+    if (!Number.isInteger(tap?.n) || tap.n < run.taps || tap.step !== now.step) continue;
+    const [mine, middle] = [run.run?.[now.step], run.run?.[now.step + 1]];
+    if (mine?.symbols.includes(tap.symbol) && middle?.symbols.includes(tap.symbol)) now.step += 1;
+    else now.misses += 1;
+  }
+  return now;
+}
+
 export default function Trial({ duo }) {
   const { view, me, them, names, here, showError, serverNow } = duo;
   const move = duo.move;
@@ -27,13 +40,19 @@ export default function Trial({ duo }) {
   const finishedOnServer = run.doneAt != null;
 
   // This phone runs ahead of the server: its own step and slips, and the taps still to send.
-  const [local, setLocal] = useState(() => ({ step: run.step, misses: run.misses, finishedAt: null }));
+  const [local, setLocal] = useState(() => playedOn(run, readKept("one-in-common", duo.match.id, "taps")));
   const localRef = useRef(local);
   localRef.current = local;
-  const queue = useRef([]);
+  // Kept on the phone until the server has them: closed mid-run, they still count (request 481 A).
+  const runId = duo.match.id;
+  const queue = useRef(null);
+  if (queue.current === null) queue.current = (readKept("one-in-common", runId, "taps") ?? []).filter((tap) => Number.isInteger(tap?.n) && tap.n >= run.taps);
+  const keepQueue = () => writeKept("one-in-common", runId, "taps", queue.current.length ? queue.current : null);
   const inflight = useRef(false);
   const failures = useRef(0);
-  const nextN = useRef(run.taps);
+  const offline = useRef(false);
+  const flushRef = useRef(null);
+  const nextN = useRef(queue.current.length ? queue.current.at(-1).n + 1 : run.taps);
   const viewRef = useRef(view);
   viewRef.current = view;
   useEffect(() => {
@@ -46,12 +65,14 @@ export default function Trial({ duo }) {
     if (inflight.current || !queue.current.length) return;
     inflight.current = true;
     const batch = queue.current.slice(0, 40);
-    const next = await move({ type: "taps", taps: batch }, { quiet: true });
+    const next = await move({ type: "taps", taps: batch }, { quiet: true, onFailure: ({ status }) => (offline.current = !status) });
     inflight.current = false;
     if (next) {
+      offline.current = false;
       failures.current = 0;
       const confirmed = next.view?.me?.taps ?? 0;
       queue.current = queue.current.filter((tap) => tap.n >= confirmed);
+      keepQueue();
       flush();
       return;
     }
@@ -62,8 +83,16 @@ export default function Trial({ duo }) {
       const server = viewRef.current?.me;
       if (!server) return;
       queue.current = queue.current.filter((tap) => tap.n >= server.taps);
+      keepQueue();
+      // No connection: nothing was lost, the taps wait here and go when there's one again.
+      if (offline.current) {
+        failures.current = 0;
+        setTimeout(() => flushRef.current?.(), 2500);
+        return;
+      }
       if (failures.current >= 4) {
         queue.current = [];
+        keepQueue();
         nextN.current = server.taps;
         failures.current = 0;
         setLocal({ step: server.step, misses: server.misses, finishedAt: null });
@@ -73,6 +102,11 @@ export default function Trial({ duo }) {
       flush();
     }, 400);
   }, [move, showError]);
+  flushRef.current = flush;
+  // Taps from before the app was closed go as soon as it's back.
+  useEffect(() => {
+    if (queue.current.length) flush();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Leaving mid-run: send what's waiting.
   useEffect(() => {
     const onHide = () => document.visibilityState === "hidden" && flush();
@@ -93,6 +127,7 @@ export default function Trial({ duo }) {
     // When it was, on this phone, by the server's clock (the server keeps it within its own measure).
     const at = Math.max(0, Math.round((serverNow?.() ?? Date.now()) - run.startsAt));
     queue.current.push({ n: nextN.current, step: current.step, symbol, at });
+    keepQueue();
     nextN.current += 1;
     if (right) {
       const step = current.step + 1;

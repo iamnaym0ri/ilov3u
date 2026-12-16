@@ -4,6 +4,7 @@
 // and stay in the margins, so nothing ever crosses a face. They enter and leave the screen whole.
 // It stands in for the app's own drifting charms while a shrine is open (scene.css hides those) and
 // keeps the day's mood: its pace comes from the same html[data-feeling].
+import { useEffect, useRef } from "react";
 import { FRAME_AIR, Mote } from "./frames.jsx";
 
 // [x % of the width, size px, share of a fall already done, share of the fall's time, sway px, sway s]
@@ -19,11 +20,42 @@ function Flakes({ list, kinds, depth, from }) {
   ));
 }
 
+/** The words nothing drifts over: the name, and the name of each part. */
+const HEADINGS = ".shrine-name h1, .shrine-switch, .shrine-stage h2";
+const LOOK_MS = 220;
+/** A flake this near a heading is already on its way out (it falls about 10 px between two looks). */
+const NEAR_PX = 22;
+
+/** Flakes fade out before they reach a heading and come back below it. */
+function useClearHeadings(ref) {
+  useEffect(() => {
+    const air = ref.current;
+    const stage = air?.closest(".shrine");
+    if (!stage || matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const flakes = [...air.children];
+    const look = () => {
+      if (document.visibilityState === "hidden") return;
+      const words = [...stage.querySelectorAll(HEADINGS)].map((node) => node.getBoundingClientRect()).filter((box) => box.width && box.bottom > -40 && box.top < window.innerHeight + 40);
+      const boxes = words.length ? flakes.map((flake) => flake.getBoundingClientRect()) : [];
+      flakes.forEach((flake, i) => {
+        const at = boxes[i];
+        const near = Boolean(at) && words.some((word) => at.right > word.left - 6 && at.left < word.right + 6 && at.bottom > word.top - NEAR_PX && at.top < word.bottom + NEAR_PX);
+        if ((flake.dataset.away === "true") !== near) flake.dataset.away = String(near);
+      });
+    };
+    const timer = setInterval(look, LOOK_MS);
+    look();
+    return () => clearInterval(timer);
+  }, [ref]);
+}
+
 /** `where`: "behind" (the far and middle ones) or "front" (the near ones, in the margins). */
 export function Air({ frame = "plain", where = "behind" }) {
   const kinds = FRAME_AIR[frame] ?? FRAME_AIR.plain;
+  const air = useRef(null);
+  useClearHeadings(air);
   return (
-    <div className="shrine-air" data-where={where} data-rise={frame === "hearts" || undefined} aria-hidden="true">
+    <div ref={air} className="shrine-air" data-where={where} data-rise={frame === "hearts" || undefined} aria-hidden="true">
       {where === "front" ? (
         <Flakes list={NEAR} kinds={kinds} depth="near" from={0} />
       ) : (

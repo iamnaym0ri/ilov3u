@@ -90,7 +90,13 @@ export default function Battle({ duo, view }) {
     setFocusState(value);
   }, []);
   const [aim, setAim] = useState(null);
-  const [flying, setFlying] = useState(null);
+  // A pebble thrown before the app was closed, still waiting for its splash (request 481 A).
+  const waitingAt = duo.waiting?.move?.type === "shoot" ? duo.waiting.move.at : null;
+  const [flying, setFlying] = useState(waitingAt);
+  const thrownHere = useRef(false);
+  useEffect(() => {
+    if (waitingAt == null && !thrownHere.current) setFlying(null);
+  }, [waitingAt]);
   const [held, setHeld] = useState(() => (unseen ? theirShots.at(-1)?.at ?? null : null));
   const [fx, setFx] = useState([]);
   const [fresh, setFresh] = useState(() => new Set());
@@ -200,11 +206,13 @@ export default function Battle({ duo, view }) {
     }
     setAim(null);
     signalAim(null);
+    thrownHere.current = true;
     setFlying(at);
     haptic("light");
     fly(at);
     const [next] = await Promise.all([duo.move({ type: "shoot", at }), wait(reduced ? 0 : ARC_MS)]);
     if (!alive.current) return;
+    thrownHere.current = false;
     setFlying(null);
     flight.current?.cancel();
     flight.current = null;

@@ -64,6 +64,13 @@ html:root .shrine.shrine--stage.shrine--stage::before { content: none; }
 .scene[data-own] .scene__light { display: none; }
 .scene[data-own] .scene__tint { background: linear-gradient(180deg, color-mix(in oklab, var(--own-ground) 52%, transparent) 120px, color-mix(in oklab, var(--own-ground) 24%, transparent) 26%, transparent 42%); }
 :root[data-scheme="dark"] .scene[data-own] .scene__paper::after { content: ""; position: absolute; inset: 0; background: rgb(20 10 18 / .34); }
+/* The top edge, above the page: the scene again, whole behind the clock and gone just under it, so what
+   scrolls up fades into it. The same size and place as the scene itself, or the pattern would jump. */
+/* (On the body, under the bars, so a card above the shrine fades there too; only on the shrine's tab.) */
+html:not([data-shrine]) .scene-top { display: none; }
+.scene-top { position: fixed; inset: 0 0 auto; z-index: 108; height: calc(var(--app-safe-top, 0px) + 6px); overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(#000 52%, rgb(0 0 0 / .72) 68%, rgb(0 0 0 / .28) 84%, transparent); mask: linear-gradient(#000 52%, rgb(0 0 0 / .72) 68%, rgb(0 0 0 / .28) 84%, transparent); }
+.scene-top .scene { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+.scene-top[data-video] { background: color-mix(in oklab, var(--own-ground) 78%, transparent); }
 /* The glow behind the person: it breathes, and swells with the song. Its edge is nowhere. */
 .scene__glow { position: absolute; left: -30%; right: -30%; top: -6%; height: 96%; background: radial-gradient(50% 50% at 48% 46%, color-mix(in oklab, var(--light) 74%, transparent), color-mix(in oklab, var(--light) 30%, transparent) 46%, transparent); opacity: calc(.24 + .56 * var(--pulse, 0)); transition: opacity .25s linear; }
 :root[data-scheme="dark"] .scene__glow,
@@ -96,8 +103,11 @@ html[data-shrine] .ambient-charms { display: none; }
 html[data-shrine] .app-tabs { --tab-bar-bg: var(--scene-low) !important; }
 html[data-shrine][data-bg="custom"] { --scene-top: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); --scene-low: color-mix(in oklab, var(--own-ground) 80%, var(--pal-line)); }
 html[data-shrine][data-bg="custom"] .app-tabs { background: color-mix(in srgb, var(--scene-low) 74%, transparent); }
-html[data-shrine] .app-topbar-strip[data-scrolled] { background: color-mix(in srgb, var(--scene-top) 90%, transparent); }
-html[data-shrine] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 92%, #fff); }
+/* (The scene has its own top edge: .scene-top.) */
+html[data-shrine] .app-topbar-strip[data-scrolled] { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-shrine] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 92%, #fff); border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The bar with the name fades out under it too: no edge across the scene. */
+html[data-shrine] .app-topbar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -18px; background: var(--theme-paper); -webkit-mask: linear-gradient(#000 calc(100% - 34px), rgb(0 0 0 / .7) calc(100% - 20px), transparent); mask: linear-gradient(#000 calc(100% - 34px), rgb(0 0 0 / .7) calc(100% - 20px), transparent); pointer-events: none; }
 :root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-tabs { --tab-active: #ffd9e2; --tab-inactive: #c3aebf; --divider: rgb(255 255 255 / .12); }
 :root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 88%, #fff); --theme-ink: #fbeef0; --text: #fbeef0; color: #fbeef0; }
 

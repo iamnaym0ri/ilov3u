@@ -2,6 +2,7 @@
 // light from above left, the glow behind the person, a few stars that come and go. It fills the screen
 // edge to edge, past the clock and under the tab bar, so it has no border at any scroll position.
 // Beside it, `useSceneOnBars` lends the scene to the app's bars while a shrine is open.
+import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import { setBarText } from "../../lib/native.js";
 import { mediaUrl } from "../../lib/media.js";
@@ -22,8 +23,41 @@ export function sceneSide({ look, scheme = "light", tone = null }) {
   return ownOf(look) && tone !== null && tone < 0.56 ? "dark" : "light";
 }
 
-/** Where a star comes and goes, off the words and the face: [x %, y %, scale, start]. */
-const STARS = [[7, 25, 1, 0], [94, 21, 0.8, -1.4], [4, 57, 0.7, -2.7], [96, 63, 1, -4.1], [88, 8.5, 0.62, -5.2]];
+/** Where a star comes and goes, in the page's own margins, so none ever sits on a word as the page
+ * scrolls past: [x %, y %, scale, start]. */
+const STARS = [[2, 25, 1, 0], [98, 21, 0.8, -1.4], [2.2, 57, 0.7, -2.7], [98, 63, 1, -4.1], [97.8, 11, 0.62, -5.2]];
+
+/** The backdrop itself, with its light. */
+function Paper({ own, src }) {
+  return (
+    <div className="scene__paper">
+      {own ? own.kind === "video" ? <video key={src} className="scene__own" src={src} muted loop autoPlay playsInline /> : <img key={src} className="scene__own" src={src} alt="" decoding="async" /> : <span className="scene__ground" />}
+      <span className="scene__light" />
+      <span className="scene__tint" />
+    </div>
+  );
+}
+
+/**
+ * The scene's own top edge, once more above the page: the same picture at the same place, fading out
+ * just under the clock. What scrolls up dissolves into the scene there, with no band and no edge. (Over
+ * a video of their own there is no second copy to keep in step: a breath of its ground instead.)
+ */
+export function SceneTop({ look }) {
+  const own = ownOf(look);
+  const video = own?.kind === "video";
+  return createPortal(
+    <div className="scene-top" data-video={video || undefined} aria-hidden="true">
+      {!video && (
+        <div className="scene" data-own={own ? true : undefined}>
+          <Paper own={own} src={own ? mediaUrl(own.media, "full") : null} />
+          {!own && <span className="scene__glow" />}
+        </div>
+      )}
+    </div>,
+    document.body,
+  );
+}
 
 /**
  * The scene. `look` (foldShrine's) says which backdrop; it fills its positioned parent, or the screen.
@@ -34,16 +68,12 @@ export function Scene({ look }) {
   const src = own ? mediaUrl(own.media, "full") : null;
   return (
     <div className="scene" data-own={own ? true : undefined} aria-hidden="true">
-      <div className="scene__paper">
-        {own ? own.kind === "video" ? <video key={src} className="scene__own" src={src} muted loop autoPlay playsInline /> : <img key={src} className="scene__own" src={src} alt="" decoding="async" /> : <span className="scene__ground" />}
-        <span className="scene__light" />
-        <span className="scene__tint" />
-      </div>
+      <Paper own={own} src={src} />
       {!own && <span className="scene__glow" />}
       <span className="scene__wake" />
       <span className="scene__twinkles">
         {STARS.map(([x, y, scale, from]) => (
-          <i key={x} style={{ left: `${x}%`, top: `${y}%`, width: 14 * scale, height: 14 * scale, animationDelay: `${from}s` }}>
+          <i key={`${x} ${y}`} style={{ left: `${x}%`, top: `${y}%`, width: 14 * scale, height: 14 * scale, animationDelay: `${from}s` }}>
             <Glint />
           </i>
         ))}

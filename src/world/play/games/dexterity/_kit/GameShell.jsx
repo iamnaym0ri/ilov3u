@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { buzz, calmByDefault, rememberCalm } from "./feel.js";
 import { pixelRatio } from "./sprites.js";
 import { setSoundOn, soundIsOn, suspendAudio, resumeAudio, unlockAudio } from "./sound.js";
-import { bestScore, saveBest } from "./storage.js";
+import { bestScore, saveBest, readText, writeText } from "./storage.js";
 import { withArt } from "./stickers.jsx";
 import "./shell.css";
 
@@ -23,6 +23,8 @@ import "./shell.css";
 // The engine calls `hud(name, text)` when a number changes and `end(result)` when the round is over.
 
 const FRAME_SAMPLES = 240;
+const KEEP_EVERY_MS = 2000;
+const ROUND_KEPT_MS = 14 * 24 * 3600_000;
 
 export default function GameShell({
   id,
@@ -67,13 +69,35 @@ export default function GameShell({
   calmRef.current = calm;
   settingsRef.current = settings;
 
+  // The round in progress, kept on the phone (round.js): every couple of seconds while it's played
+  // and whenever it's left. Over, or started over: gone.
+  const keepRound = useCallback(() => {
+    const at = phaseRef.current;
+    if (at !== "playing" && at !== "paused") return;
+    const round = engineRef.current?.snapshot?.() ?? null;
+    writeText(`${id}:round`, round ? JSON.stringify({ at: Date.now(), calm: calmRef.current, board: boardRef.current, round }) : null);
+  }, [id]);
+  const putBackRound = useCallback(
+    (engine) => {
+      try {
+        const kept = JSON.parse(readText(`${id}:round`, "null"));
+        if (!kept?.round || kept.board !== boardRef.current || Date.now() - kept.at > ROUND_KEPT_MS) return false;
+        engine.reset({ calm: kept.calm, ...settingsRef.current, preview: true });
+        return engine.restore?.(kept.round) !== false;
+      } catch {
+        return false;
+      }
+    },
+    [id],
+  );
+
   const setPhase = useCallback((next) => {
     phaseRef.current = next;
     setPhaseState(next);
   }, []);
 
   // ---------- the loop ----------
-  const loop = useRef({ raf: 0, last: 0, frames: new Float32Array(FRAME_SAMPLES), count: 0, long: 0 });
+  const loop = useRef({ raf: 0, last: 0, frames: new Float32Array(FRAME_SAMPLES), count: 0, long: 0, kept: 0 });
 
   const frame = useCallback((now) => {
     const state = loop.current;
@@ -89,8 +113,12 @@ export default function GameShell({
     if (gap > 25) state.long += 1;
     engine.update(Math.min(gap, 50) / 1000, now);
     engine.render();
+    if (now - state.kept > KEEP_EVERY_MS) {
+      state.kept = now;
+      keepRound();
+    }
     state.raf = requestAnimationFrame(frame);
-  }, []);
+  }, [keepRound]);
 
   const startLoop = useCallback(() => {
     const state = loop.current;
@@ -140,6 +168,7 @@ export default function GameShell({
     (outcome) => {
       if (phaseRef.current !== "playing") return;
       stopLoop();
+      writeText(`${id}:round`, null);
       const saved = saveBest(id, outcome.score, boardRef.current);
       setBest(saved.best);
       setResult({ ...outcome, isNewBest: saved.isNew, earned: [] });
@@ -196,18 +225,24 @@ export default function GameShell({
     let alive = true;
     Promise.resolve(engine.ready).then(() => {
       if (!alive) return;
+      if (putBackRound(engine)) {
+        engine.render();
+        setPhase("paused");
+        return;
+      }
       engine.reset({ calm: calmRef.current, ...settingsRef.current, preview: true });
       engine.render();
       setPhase("ready");
     });
     return () => {
       alive = false;
+      keepRound();
       observer.disconnect();
       stopLoop();
       engine.destroy?.();
       engineRef.current = null;
     };
-  }, [createEngine, hudSet, setPhase, stopLoop]);
+  }, [createEngine, hudSet, setPhase, stopLoop, keepRound, putBackRound]);
 
   // ---------- phases ----------
   const play = useCallback(() => {
@@ -232,16 +267,18 @@ export default function GameShell({
     engineRef.current?.pause?.();
     suspendAudio();
     setPhase("paused");
-  }, [setPhase, stopLoop]);
+    keepRound();
+  }, [setPhase, stopLoop, keepRound]);
 
   const resume = useCallback(() => {
     if (phaseRef.current !== "paused") return;
+    beforeStart?.();
     unlockAudio();
     resumeAudio();
-    engineRef.current?.resume?.();
+    engineRef.current?.resume?.(settingsRef.current);
     setPhase("playing");
     startLoop();
-  }, [setPhase, startLoop]);
+  }, [beforeStart, setPhase, startLoop]);
 
   // Pause whenever partner A leaves: another app, the lock button, a call, the app switcher.
   useEffect(() => {
@@ -402,9 +439,9 @@ export default function GameShell({
           <section className="dex__card dex__card--small" aria-labelledby={`${id}-paused`}>
             <h2 id={`${id}-paused`} className="dex__title">paused</h2>
             <p className="dex__howto">take your time ♡</p>
-            <button type="button" className="dex__play" onClick={resume}>keep going</button>
+            <button type="button" className="dex__play" onClick={resume} disabled={!canStart}>keep going</button>
             <div className="dex__row">
-              <button type="button" className="dex__quiet" onClick={play}>start over ↺</button>
+              <button type="button" className="dex__quiet" onClick={play} disabled={!canStart}>start over ↺</button>
               <button type="button" className="dex__quiet" onClick={onExit}>back to play</button>
             </div>
           </section>

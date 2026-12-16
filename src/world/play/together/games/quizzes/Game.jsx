@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CHOICES, CHOICE_MAX, QUESTIONS, QUESTION_MAX, answerMessage } from "../../../../../../shared/duo/quizzes.js";
 import { newKey, tagsOf } from "../../../../../lib/gameSeal.js";
 import { useSealedParts } from "../../sealedParts.js";
+import { useKept } from "../_kept/useKept.js";
 import { MakerFrame, Sent, Wrapped } from "../_made/Made.jsx";
 import { sealMade } from "../_made/send.js";
 import "./quiz.css";
@@ -10,7 +11,8 @@ import "./quiz.css";
 // other answers too, then both see where they matched. The questions and choices, with the round's
 // key, are one sealed `play` item (part "quiz"); each person's picks are a sealed item of their own
 // (part "answers"); beside them go HMAC tags of "q<n>:<choice>" under the round's key, which the
-// server compares without learning any choice. Nothing here is kept in web storage.
+// server compares without learning any choice. No word here is kept in web
+// storage (the receiver's picks so far are, as numbers).
 
 const IDEAS = [
   { text: "what would I order first?", choices: ["something sweet", "something salty", "whatever you’re having"] },
@@ -112,7 +114,7 @@ function Composer({ duo }) {
 }
 
 function Answer({ duo, quiz }) {
-  const [picks, setPicks] = useState(() => quiz.questions.map(() => null));
+  const [picks, setPicks] = useKept("quizzes", duo.match.id, "picks", () => quiz.questions.map(() => null), (kept) => kept.length === quiz.questions.length);
   const [busy, setBusy] = useState(false);
   const ready = picks.every((p) => p != null);
   return (

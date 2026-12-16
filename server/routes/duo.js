@@ -4,7 +4,7 @@
 //   GET  /me/duo/games/:game/history  its last finished matches
 //   GET  /me/duo/results            every finished match's outcome (no boards), counted on the phone
 //   POST /me/duo/games/:game/start  { options? } a new match (or the live one)
-//   POST /me/duo/matches/:id/move   { version, move }
+//   POST /me/duo/matches/:id/move   { version, move, key? } (`key`: the same one again plays once)
 //   POST /me/duo/matches/:id/end    stop early (head to head: the other one wins)
 //   POST /me/duo/matches/:id/nudge  "I'm waiting for you ♡"
 //   GET  /me/duo/matches/:id        { game, status }: which game a notification's match is (U5)

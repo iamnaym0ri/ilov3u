@@ -455,6 +455,14 @@ function Strip({ duo, card }) {
     return () => clearTimeout(timer);
   }, [match?.nudgedAt]);
   const themName = names[them] ?? "them";
+  // No connection: the moves made are safe here, and go out by themselves (request 481 A).
+  if (duo.unsent) {
+    return (
+      <div className="duo-strip">
+        <span className="duo-strip__line duo-strip__line--quiet" role="status">your move is kept ♡ it goes out when you’re back online</span>
+      </div>
+    );
+  }
   const here = (
     <span className="duo-strip__here">
       <span className="duo-strip__dot" aria-hidden="true" />

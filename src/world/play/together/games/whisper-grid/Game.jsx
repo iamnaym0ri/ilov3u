@@ -1,3 +1,4 @@
+import { useKept } from "../_kept/useKept.js";
 import { useEffect, useRef, useState } from "react";
 import { FAIR, FORMS, PARTS } from "../../../../../../shared/duo/_words/nouns.js";
 import { CLUE_MAX, COLUMNS, DEW, TOTAL_PAIRS, cleanClue, clueClash, clueShape } from "../../../../../../shared/duo/_words/whisper.js";
@@ -86,7 +87,7 @@ export default function Game({ duo: sealed }) {
   const duo = useOpened(sealed);
   const { view, me, names, pending } = duo;
   const them = other(me);
-  const [lifted, setLifted] = useState([]);
+  const [lifted, setLifted] = useKept("whisper-grid", `${duo.match?.id}:${view?.turns?.length ?? 0}`, "lifted", [], Array.isArray);
   const [theirLift, setTheirLift] = useState([]);
   const [said, setSaid] = useState("");
   const [fresh, setFresh] = useState(null);

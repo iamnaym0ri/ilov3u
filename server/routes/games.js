@@ -2,14 +2,16 @@
 //   GET  /me/games                  the sticker collection, the catalogue, the games opened, progress
 //   GET  /me/games/popular          plays per game over the last weeks, across every space (no space id)
 //   POST /me/games/:game/opened     the hub's "new" mark goes away
-//   POST /me/games/:game/finish     { result }: a finished solo game; the server counts it, keeps the
-//                                   best (per space, in range) and gives the stickers it earns
+//   POST /me/games/:game/finish     { result, key? }: a finished solo game; the server counts it (once per
+//                                   `key`), keeps the best (per space, in range) and gives the
+//                                   stickers it earns
 // Gone (answer 404): POST /me/stickers (it took a sticker id), GET /me/play, POST /me/play/played and
 // POST /me/games/luck/best (a best the phone reported, unchecked).
 import { Hono } from "hono";
 import { meOf, spaceDb } from "../auth/session.js";
 import { finishGame, gamesState, markOpened, popularGames } from "../lib/games.js";
 import { GAME } from "../lib/ids.js";
+import { keyOfMove } from "../lib/duo.js";
 
 export const gamesRoutes = new Hono();
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -53,8 +55,8 @@ gamesRoutes.post(`/${GAME}/finish`, async (c) => {
     } catch {
       return c.json({ error: "bad_request", message: "That result couldn’t be saved." }, 400);
     }
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "result")) return c.json({ error: "bad_request", message: "That result couldn’t be saved." }, 400);
-    return c.json(await finishGame(await spaceDb(c), meOf(c), game, body.result ?? {}));
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "result" && key !== "key")) return c.json({ error: "bad_request", message: "That result couldn’t be saved." }, 400);
+    return c.json(await finishGame(await spaceDb(c), meOf(c), game, body.result ?? {}, { key: keyOfMove(body.key) }));
   } catch (error) {
     return answer(c, error);
   }

@@ -1,6 +1,7 @@
 import { buzz } from "../_kit/feel.js";
 import { createParticles } from "../_kit/particles.js";
 import { makeSounds, pentatonicRate } from "../_kit/sound.js";
+import { packState, unpackState } from "../_kit/round.js";
 import { drawSprite, paintedCanvas, svgSprites } from "../_kit/sprites.js";
 import { SOUNDS, SPRITES, paintBlanket } from "./art.js";
 import { CELLS, boop, createBoop, stepBoop } from "./logic.js";
@@ -117,6 +118,13 @@ export function createEngine({ ctx, hud, end }) {
 
   return {
     ready,
+    // The round as it is, to keep on the phone; null once it's over (its end is on its way).
+    snapshot: () => (state.over || overIn >= 0 ? null : packState(state)),
+    restore(kept) {
+      unpackState(state, kept);
+      state.eventCount = 0;
+      updateHud();
+    },
     debug: () => ({ ...state, boxes }),
     resize(w, h) {
       width = w;

@@ -3,6 +3,7 @@ import { ConfettiCanvas, LuckStage, StatusBar } from "../_kit/parts.jsx";
 import { haptic, useLuck, useReducedMotion, useStageSize } from "../_kit/hooks.js";
 import { play } from "../_kit/sound.js";
 import { celebrate } from "../_kit/celebrate.js";
+import { keepRound, keptRound } from "../_kit/keep.js";
 import { LIVES, applySwaps, followCharm, planSwaps, roundSettings, swapDuration } from "./logic.js";
 import "./cups.css";
 
@@ -68,15 +69,16 @@ export default function CupsGame({ onFinish }) {
   const running = useRef([]);
   const alive = useRef(true);
 
-  const [round, setRound] = useState(1);
-  const [lives, setLives] = useState(LIVES);
+  const [kept] = useState(() => keptRound("cups", (was) => was.round >= 1 && was.lives >= 1 && was.lives <= LIVES && was.slotOf?.length === roundSettings(was.round).cups && was.charmCup < was.slotOf.length));
+  const [round, setRound] = useState(kept?.round ?? 1);
+  const [lives, setLives] = useState(kept?.lives ?? LIVES);
   const settings = roundSettings(round);
-  const [slotOf, setSlotOf] = useState(() => Array.from({ length: settings.cups }, (_, i) => i));
-  const [charmCup, setCharmCup] = useState(1);
+  const [slotOf, setSlotOf] = useState(() => kept?.slotOf ?? Array.from({ length: settings.cups }, (_, i) => i));
+  const [charmCup, setCharmCup] = useState(kept?.charmCup ?? 1);
   const [phase, setPhase] = useState("ready"); // ready | hiding | shuffling | pick | lifted | over
   const [lifted, setLifted] = useState([]);
   const [line, setLine] = useState("watch the little star, then follow its cup");
-  const [cleared, setCleared] = useState(0);
+  const [cleared, setCleared] = useState(kept?.cleared ?? 0);
   const best = luck.data?.best?.cups ?? 0;
   const knownBest = useRef(0);
   knownBest.current = Math.max(knownBest.current, best);
@@ -102,6 +104,13 @@ export default function CupsGame({ onFinish }) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  // The table as it stands between shuffles, kept on the phone: closed in the middle of one, the same
+  // round starts again from here. A wrong cup counts from the moment it's lifted.
+  useEffect(() => {
+    if (phase === "ready") keepRound("cups", { round, lives, cleared, slotOf, charmCup });
+    if (phase === "over") keepRound("cups", null);
+  }, [phase, round, lives, cleared, slotOf, charmCup]);
 
   const cups = slotOf.length;
   const width = table.width || 360;
@@ -190,6 +199,7 @@ export default function CupsGame({ onFinish }) {
     } else {
       haptic("warning");
       play("soft");
+      if (lives > 1) keepRound("cups", { round, lives: lives - 1, cleared, slotOf, charmCup });
       await wait(450);
       if (!alive.current) return;
       setLifted([cup, charmCup]);

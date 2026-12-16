@@ -7,6 +7,7 @@ import { deviceUser, setDeviceUser } from "./deviceUser.js";
 import { devSignIn } from "./auth.js";
 import { forgetCoreStart, signOutHere, storeKeptForSomeoneElse, wipeThisPhone } from "./account.js";
 import { dropAnswers, keepAnswer, keptCurrent, keptFirst, staleAfter } from "./firstFrame.js";
+import { forgetGames } from "./keptGames.js";
 import { NOBODY, makePeople } from "../../shared/people.js";
 import { zoneOf } from "../../shared/time.js";
 import { DEFAULT_HOURS } from "../../shared/surprise.js";
@@ -119,6 +120,8 @@ async function forgetNow(queryClient) {
   if (paused) return;
   dropAnswers(user);
   await setSessionTokens(null, { reason });
+  // Signed out on purpose: the games' unsent moves and rounds go (request 481 A).
+  if (reason === "signout") forgetGames(user);
   // A suspension with --erase ends the session the same way (act.mjs and the moderation guide say
   // so): the store goes; the account keys stay in this phone's Keychain. #354: only a store that's
   // this person's own: one kept for someone else (a new sign-in on their phone, still asked about)

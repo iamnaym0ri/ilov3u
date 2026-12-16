@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CUPS, PACES, SWAPS, charmAfter } from "../../../../../../shared/duo/teacup-shuffle.js";
 import { haptic } from "../../../../../lib/native.js";
+import { useKept } from "../_kept/useKept.js";
 import { MakerFrame, Sent } from "../_made/Made.jsx";
 import "./teacup.css";
 
@@ -68,8 +69,10 @@ function Table({ slots, charm, showCharm, lift = [], onPick, label }) {
 const STILL = [0, 1, 2];
 
 function Maker({ duo }) {
-  const [cup, setCup] = useState(null);
-  const [swaps, setSwaps] = useState([]);
+  // The last match this pair had, so a sent shuffle doesn't come back in the next one.
+  const after = duo.match?.id ?? "first";
+  const [cup, setCup] = useKept("teacup-shuffle", after, "cup", null);
+  const [swaps, setSwaps] = useKept("teacup-shuffle", after, "swaps", [], Array.isArray);
   const [first, setFirst] = useState(null);
   const [pace, setPace] = useState(PACES[0]);
   const enough = swaps.length >= SWAPS[0];

@@ -4,6 +4,7 @@ import { mediaRefOf, mediaUrl } from "../../../../../lib/media.js";
 import { shrinkImage, uploadFile } from "../../../../../lib/uploads.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useSealedParts } from "../../sealedParts.js";
+import { useKept } from "../_kept/useKept.js";
 import { MakerFrame, Sent, Wrapped } from "../_made/Made.jsx";
 import { sealMade } from "../_made/send.js";
 import "./pieces.css";
@@ -95,8 +96,10 @@ function Maker({ duo }) {
 
 function Play({ duo, src, caption }) {
   const start = useMemo(() => ({ n: duo.view.n, tiles: [...duo.view.tiles], moves: 0 }), [duo.view.n, duo.view.tiles]);
-  const [puzzle, setPuzzle] = useState(start);
-  const [slides, setSlides] = useState([]);
+  // Every slide so far is kept on this phone: the puzzle comes back as it was left.
+  const replay = (list) => list.reduce((now, at) => (canSlide(now, at) ? slide(now, at) : now), start);
+  const [slides, setSlides] = useKept("us-in-pieces", duo.match.id, "slides", [], Array.isArray);
+  const [puzzle, setPuzzle] = useState(() => replay(slides));
   const solved = isSolved(puzzle);
   function tap(at) {
     if (solved || !canSlide(puzzle, at)) return;

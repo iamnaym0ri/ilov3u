@@ -6,7 +6,7 @@ import { timings, useTimings } from "../lib/optimistic.js";
 import GlanceCard from "../world/home/GlanceCard.jsx";
 import Decorate from "./Decorate.jsx";
 import { Caption, EditButton, Portrait, ShrineName, WhoseSwitch } from "./stage/Stage.jsx";
-import { Scene, sceneSide, useSceneOnBars } from "./stage/Scene.jsx";
+import { Scene, SceneTop, sceneSide, useSceneOnBars } from "./stage/Scene.jsx";
 import { Air } from "./stage/Air.jsx";
 import { openFrame } from "./stage/frames.jsx";
 import { usePageScheme, useScenePulse } from "./stage/useScene.js";
@@ -185,6 +185,7 @@ export default function ProfilePage() {
         )}
       </div>
       <Air frame={frame} where="front" />
+      <SceneTop look={view.look} />
       {import.meta.env.DEV && <Timings />}
       {tab && designer && <Decorate tab={tab} setTab={setTab} shrine={query.theirs} name={partner} counts={query.counts} actions={actions} onClose={() => setTab(null)} />}
     </div>

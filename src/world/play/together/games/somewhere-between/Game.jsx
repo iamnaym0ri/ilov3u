@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BANDS, CHANGES, CLUE_MAX, IN_SYNC, MAX_POINTS, SIDE_MAX, cardProblem, clueProblem, tidyLine } from "../../../../../../shared/duo/somewhere-between.js";
 import { sealPart } from "../../../../../lib/gameSeal.js";
+import { useKept } from "../_kept/useKept.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useDuoSignal } from "../../useDuo.js";
@@ -186,7 +187,7 @@ function Round({ duo, view }) {
   const giverName = giving ? "you" : nameOf(names[view.giver]);
   const guesserName = nameOf(names[giving ? them : me]);
   const colors = colorsFor(view.round);
-  const [needle, setNeedle] = useState(50);
+  const [needle, setNeedle] = useKept("somewhere-between", `${duo.match.id}:${view.round}`, "needle", 50, Number.isFinite);
   const [ghost, setGhost] = useState(null);
   // Writing our own card: the dial shows the ends as they're typed (the old target steps aside).
   const [own, setOwn] = useState(null);

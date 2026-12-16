@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
+import { playKey, reportFinish } from "./together/kept.js";
 
 // The play hub's data (server/routes/games.js, phase 7a): the space's sticker collection, the
 // catalogue, the games whoever is signed in has opened (for the "new" marks), and each one's
 // progress (finished counts and bests, kept per space).
-export const playKey = ["me", "games"];
+export { playKey };
 export const popularKey = ["me", "games", "popular"];
 
 export function usePlayState() {
@@ -30,16 +31,8 @@ export function useMarkPlayed() {
 
 /**
  * A finished solo game: its report (`result`, the few fields shared/games/catalogue.js lists for
- * it). The server counts it, keeps the best, and answers with the stickers it earned (the phone
- * never names one): { progress, rewards: [card] }.
+ * it). It's kept on this phone and sent (together/kept.js), so a round finished without a connection
+ * counts too, once. The server keeps the best and answers with the stickers it earned (the phone
+ * never names one): { progress, rewards: [card] }, or null while it waits for a connection.
  */
-export function useFinishGame() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ game, result = {} }) => api(`/me/games/${encodeURIComponent(game)}/finish`, { method: "POST", body: { result } }),
-    onSuccess: (answer) => {
-      queryClient.invalidateQueries({ queryKey: playKey });
-      if (answer?.rewards?.length) queryClient.invalidateQueries({ queryKey: ["me", "stickers"] });
-    },
-  });
-}
+export const finishGame = reportFinish;
