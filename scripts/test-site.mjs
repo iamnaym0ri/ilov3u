@@ -42,9 +42,12 @@ test("The site: the association file as JSON, the page and the update manifest n
     const latest = await get("/app-bundle/latest.json");
     assert.equal(latest.headers.get("cache-control"), "no-cache");
     assert.equal(latest.headers.get("content-type"), "application/json");
+    // The app reads it from capacitor://localhost: without this WebKit hides the answer (request 487).
+    assert.equal(latest.headers.get("access-control-allow-origin"), "*");
     const asset = await get("/assets/index-abc123.js");
     assert.equal(asset.headers.get("cache-control"), "public, max-age=31536000, immutable");
     assert.equal(asset.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(asset.headers.get("access-control-allow-origin"), null);
     // An app route gets the page, uncached.
     for (const route of ["/pair", "/world/me"]) {
       const page = await get(route);

@@ -5,6 +5,9 @@
 //     from it; the file has no extension);
 //   - the page and /app-bundle/latest.json are never cached (a phone must see a new release), while
 //     /assets/* carry a content hash in their names and are cached for a year;
+//   - /app-bundle/latest.json may be read from any origin: the app reads it from capacitor://localhost,
+//     and WebKit hands a cross-origin answer to the page only with Access-Control-Allow-Origin. It is
+//     public and carries no cookies; without the header no phone ever saw an update (request 487);
 //   - nothing is served from outside the folder, and an unknown path gets the page (/pair and the
 //     app's other routes), unless it looks like a file that isn't ours (#366): 404 in plain text.
 import { readFile, stat } from "node:fs/promises";
@@ -22,7 +25,9 @@ const FRESH = new Set(["/index.html", "/app-bundle/latest.json", AASA]);
 export function siteHeaders(relative) {
   const type = relative === AASA ? "application/json" : (TYPES[path.extname(relative)] ?? "application/octet-stream");
   const cache = FRESH.has(relative) ? "no-cache" : relative.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=300";
-  return { "Content-Type": type, "Cache-Control": cache, "X-Content-Type-Options": "nosniff" };
+  const headers = { "Content-Type": type, "Cache-Control": cache, "X-Content-Type-Options": "nosniff" };
+  if (relative === "/app-bundle/latest.json") headers["Access-Control-Allow-Origin"] = "*";
+  return headers;
 }
 
 // The security headers on every response scripts/serve.mjs sends, the API's too (setup 2g; before
