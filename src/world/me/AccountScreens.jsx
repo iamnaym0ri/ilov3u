@@ -11,6 +11,7 @@ import { rememberAppLock } from "../../shared/AppLock.jsx";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
+import { zonePicked } from "../../lib/ownZone.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { share, toolsAvailable } from "../../lib/tools.js";
 import { makeZip, toBase64 } from "../../lib/zip.js";
@@ -194,7 +195,8 @@ export function YouScreen() {
 
   const patch = useMutation({
     mutationFn: (body) => api("/account", { method: "PATCH", body }),
-    onSuccess: (data) => {
+    onSuccess: (data, body) => {
+      if (body.tz) zonePicked();
       queryClient.setQueryData(accountKey, data);
       setNote("Saved.");
     },

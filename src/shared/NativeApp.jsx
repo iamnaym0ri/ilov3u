@@ -11,6 +11,7 @@ import { useDistanceRegion, useShareLocationOnOpen } from "../lib/days.js";
 import { appPath } from "../lib/appLinks.js";
 import { defaultCore } from "../lib/core.js";
 import { pushAtLaunch } from "../lib/pushQuestion.js";
+import { useOwnZone } from "../lib/ownZone.js";
 import { refreshPhoneUnits } from "../lib/region.js";
 import {
   ensureWidgetKey,
@@ -52,6 +53,8 @@ export default function NativeApp() {
   useShareLocationOnOpen(paired);
   // "Lock with Face ID" (Settings → privacy): the account's, so every phone of theirs follows.
   const account = useAccount({ enabled: open });
+  // Their time zone, saved by itself: quiet hours and "your day" go by it.
+  useOwnZone(me?.id ?? null, account.data);
   // Where a notification, widget, shortcut or link asked to go, held until someone is signed in.
   const [pending, setPending] = useState(null);
   const [newerBuild, setNewerBuild] = useState(null);

@@ -93,19 +93,19 @@ const pushesTo = (token, from = 0) => gateway.requests.slice(from).filter((r) =>
 try {
   await test("A note joins the partner's jar at their next 08:00, moved past their quiet hours when 08:00 falls inside them", async () => {
     // Perth (UTC+8, no daylight saving), 20:00 there.
-    const evening = new Date("2026-12-20T12:00:00Z");
+    const evening = new Date("2036-12-20T12:00:00Z");
     await quiet("b", null, null, "Australia/Perth");
-    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, evening)).toISOString(), "2026-12-21T00:00:00.000Z", "08:00 in Perth");
+    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, evening)).toISOString(), "2036-12-21T00:00:00.000Z", "08:00 in Perth");
     await quiet("b", "23:00", "09:00", "Australia/Perth");
-    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, evening)).toISOString(), "2026-12-21T01:00:00.000Z", "09:00, the end of their quiet hours");
+    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, evening)).toISOString(), "2036-12-21T01:00:00.000Z", "09:00, the end of their quiet hours");
     // Before 08:00 it's that same morning.
-    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, new Date("2026-12-20T22:30:00Z"))).toISOString(), "2026-12-21T01:00:00.000Z");
+    assert.equal((await jars.releaseTime(db, SEEDED_USERS.b, new Date("2036-12-20T22:30:00Z"))).toISOString(), "2036-12-21T01:00:00.000Z");
     // The phone asks for it (B's time zone and quiet hours stay on the server)...
     const asked = await ok(await a1.call("release/jar"));
     assert.ok(new Date(asked.releaseAt) > new Date());
     // ...and the server keeps the time the phone sends (phase 5a, A7: putItem moves no time).
-    const note = await fill(new Date("2026-12-21T00:00:00Z"));
-    assert.equal(note.visibleAt.toISOString(), "2026-12-21T00:00:00.000Z");
+    const note = await fill(new Date("2036-12-21T00:00:00Z"));
+    assert.equal(note.visibleAt.toISOString(), "2036-12-21T00:00:00.000Z");
     await quiet("b", null, null);
   });
 
@@ -116,15 +116,15 @@ try {
     await quiet("b", "22:00", "08:00", "UTC");
     const before = gateway.requests.length;
     const id = randomUUID();
-    const put = await ok(await a1.call(`items/${id}`, { method: "PUT", body: { version: 1, ...sealed(), visibleAt: "2026-12-19T00:00:00.000Z" } }));
-    assert.equal(put.visibleAt, "2026-12-19T00:00:00.000Z", "kept: the server moves no time");
+    const put = await ok(await a1.call(`items/${id}`, { method: "PUT", body: { version: 1, ...sealed(), visibleAt: "2036-12-19T00:00:00.000Z" } }));
+    assert.equal(put.visibleAt, "2036-12-19T00:00:00.000Z", "kept: the server moves no time");
     await ok(await a1.call("mls/messages", { method: "POST", body: { message: randomBytes(200).toString("base64"), itemId: id } }));
     await content.settlePushes();
     assert.equal(pushesTo("b1-token", before).length, 0, "held: no push when it's written");
     const stub = await ok(await b1.call(`items/${id}`), 403);
-    assert.deepEqual([stub.error, new Date(stub.visibleAt).toISOString()], ["held", "2026-12-19T00:00:00.000Z"]);
-    assert.ok(!(await held.pushDueItems(db, new Date("2026-12-18T23:59:59Z"))).some((s) => s.id === id), "not a second early");
-    const swept = await held.pushDueItems(db, new Date("2026-12-19T00:00:00Z"));
+    assert.deepEqual([stub.error, new Date(stub.visibleAt).toISOString()], ["held", "2036-12-19T00:00:00.000Z"]);
+    assert.ok(!(await held.pushDueItems(db, new Date("2036-12-18T23:59:59Z"))).some((s) => s.id === id), "not a second early");
+    const swept = await held.pushDueItems(db, new Date("2036-12-19T00:00:00Z"));
     assert.ok(swept.some((s) => s.id === id));
     await content.settlePushes();
     const pushed = pushesTo("b1-token", before);
@@ -134,58 +134,58 @@ try {
     assert.equal(pushed[0].payload.aps["interruption-level"], "passive", "silent: inside B's quiet hours");
     assert.equal(pushed[0].payload.aps.sound, undefined);
     assert.ok(!JSON.stringify(pushed[0].payload).includes("heavy days"));
-    assert.equal((await held.pushDueItems(db, new Date("2026-12-19T09:00:00Z"))).filter((s) => s.id === id).length, 0, "pushed once");
+    assert.equal((await held.pushDueItems(db, new Date("2036-12-19T09:00:00Z"))).filter((s) => s.id === id).length, 0, "pushed once");
     await quiet("b", null, null);
   });
 
   await test("The notes released together one morning make one content push; the next morning's make another", async () => {
     resetLimits();
-    await held.pushDueItems(db, new Date("2026-12-21T01:00:00Z"));
+    await held.pushDueItems(db, new Date("2036-12-21T01:00:00Z"));
     const before = gateway.requests.length;
-    const morning = new Date("2026-12-22T08:00:00Z");
+    const morning = new Date("2036-12-22T08:00:00Z");
     const first = await fill(morning);
     const second = await fill(morning);
     assert.equal(pushesTo("b1-token", before).length, 0, "nothing while they're held");
-    const swept = await held.pushDueItems(db, new Date("2026-12-22T08:00:30Z"));
+    const swept = await held.pushDueItems(db, new Date("2036-12-22T08:00:30Z"));
     assert.deepEqual(swept.map((s) => s.id).sort(), [first.id, second.id].sort());
     assert.equal(swept.filter((s) => s.skipped === "announced").length, 1, "the second note rides on the first one's push");
     assert.equal(pushesTo("b1-token", before).length, 1);
     const [jar] = await db.select().from(schema.jars).where(eq(schema.jars.ownerId, SEEDED_USERS.b));
-    assert.equal(jar.announcedAt.toISOString(), "2026-12-22T08:00:30.000Z");
-    const next = await fill(new Date("2026-12-23T08:00:00Z"));
-    const again = await held.pushDueItems(db, new Date("2026-12-23T08:00:10Z"));
+    assert.equal(jar.announcedAt.toISOString(), "2036-12-22T08:00:30.000Z");
+    const next = await fill(new Date("2036-12-23T08:00:00Z"));
+    const again = await held.pushDueItems(db, new Date("2036-12-23T08:00:10Z"));
     assert.deepEqual(again.map((s) => [s.id, s.skipped ?? "pushed"]), [[next.id, "pushed"]]);
     assert.equal(pushesTo("b1-token", before).length, 2);
   });
 
   await test("The evening reminder: once a day, from 19:00 in the owner's zone, while a note released that day is undrawn", async () => {
     resetLimits();
-    const day = new Date("2026-12-24T08:00:00Z");
+    const day = new Date("2036-12-24T08:00:00Z");
     const note = await fill(day);
-    await held.pushDueItems(db, new Date("2026-12-24T08:00:05Z"));
+    await held.pushDueItems(db, new Date("2036-12-24T08:00:05Z"));
     const before = gateway.requests.length;
-    assert.deepEqual(await held.remindDueJars(db, new Date("2026-12-24T18:30:00Z")), [], "not before 19:00");
-    const reminded = await held.remindDueJars(db, new Date("2026-12-24T19:30:00Z"));
+    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-24T18:30:00Z")), [], "not before 19:00");
+    const reminded = await held.remindDueJars(db, new Date("2036-12-24T19:30:00Z"));
     assert.deepEqual(reminded, [{ ownerId: SEEDED_USERS.b, itemId: note.id }]);
     assert.equal(pushesTo("b1-token", before).length, 1, "the undrawn note's own content push, again");
     assert.equal(pushesTo("b1-token", before)[0].payload.ilov3u.item, note.id);
-    assert.deepEqual(await held.remindDueJars(db, new Date("2026-12-24T21:00:00Z")), [], "once a day");
+    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-24T21:00:00Z")), [], "once a day");
     // The next day: drawn, so no reminder.
-    const drawn = await fill(new Date("2026-12-25T08:00:00Z"));
-    await held.pushDueItems(db, new Date("2026-12-25T08:00:05Z"));
+    const drawn = await fill(new Date("2036-12-25T08:00:00Z"));
+    await held.pushDueItems(db, new Date("2036-12-25T08:00:05Z"));
     await ok(await b1.call(`jars/pulls/${drawn.id}`, { method: "POST" }));
-    assert.deepEqual(await held.remindDueJars(db, new Date("2026-12-25T19:30:00Z")), []);
+    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-25T19:30:00Z")), []);
     // Quiet hours from 19:00: nothing, even with a note undrawn.
-    const late = await fill(new Date("2026-12-26T08:00:00Z"));
-    await held.pushDueItems(db, new Date("2026-12-26T08:00:05Z"));
+    const late = await fill(new Date("2036-12-26T08:00:00Z"));
+    await held.pushDueItems(db, new Date("2036-12-26T08:00:05Z"));
     await quiet("b", "19:00", "08:00");
-    assert.deepEqual(await held.remindDueJars(db, new Date("2026-12-26T19:30:00Z")), []);
+    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-26T19:30:00Z")), []);
     await quiet("b", null, null);
-    assert.deepEqual((await held.remindDueJars(db, new Date("2026-12-26T19:45:00Z"))).map((r) => r.itemId), [late.id]);
+    assert.deepEqual((await held.remindDueJars(db, new Date("2036-12-26T19:45:00Z"))).map((r) => r.itemId), [late.id]);
   });
 
   await test("A first draw is the owner's to record, once; the row goes with the note (bounded)", async () => {
-    const note = await fill(new Date("2026-12-27T08:00:00Z"));
+    const note = await fill(new Date("2036-12-27T08:00:00Z"));
     await ok(await a1.call(`jars/pulls/${note.id}`, { method: "POST" }), 403);
     const first = await ok(await b1.call(`jars/pulls/${note.id}`, { method: "POST" }));
     const again = await ok(await b1.call(`jars/pulls/${note.id}`, { method: "POST" }));

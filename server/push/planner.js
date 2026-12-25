@@ -40,6 +40,8 @@ export async function planDay(
   { now = new Date() } = {},
 ) {
   if (!person?.userId) return { planned: 0, reason: "nobody to surprise" };
+  // Their hours are only known with their zone: a guess would surprise them at night (request 498).
+  if (!person.tz) return { planned: 0, reason: "no time zone yet" };
   const mine = eq(schema.plannedPushes.userId, person.userId);
   const existing = await db
     .select()
@@ -176,6 +178,7 @@ export async function claimPush(
   ).length;
   if (
     !settings.enabled ||
+    !tz ||
     !isApprovedPush(candidate.payload) ||
     candidate.day !== localDay(now, tz) ||
     hour < settings.startHour ||

@@ -17,5 +17,5 @@ const answer = (c, when) => c.json({ releaseAt: when.toISOString() });
 releaseRoutes.get("/jar", async (c) => {
   const me = meOf(c);
   if (!me.partnerId) return c.json({ error: "no_partner" }, 409);
-  return answer(c, await releaseTime(await spaceDb(c), me.partnerId));
+  return answer(c, await releaseTime(await spaceDb(c), me.partnerId, new Date(), { writerTz: me.tz }));
 });

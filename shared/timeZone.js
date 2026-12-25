@@ -21,3 +21,18 @@ export function phoneZone() {
   return zone;
 }
 let read = null;
+
+/**
+ * What to do about the zone: `save`, the zone to save (or null), and `keep`, what this phone keeps as
+ * its last automatic save. `saved`: the account's (null when it has none); `last`: what this phone
+ * kept; `phone`: its own zone now.
+ */
+export function zoneStep({ saved = null, last = null, phone = null }) {
+  if (!phone) return { save: null, keep: last };
+  if (!saved) return { save: phone, keep: phone };
+  // The account already has it, and nobody here picked it: this phone follows from now on.
+  if (saved === phone) return { save: null, keep: last ?? phone };
+  // It has what this phone saved by itself, and the phone has moved since.
+  if (last && last === saved) return { save: phone, keep: phone };
+  return { save: null, keep: last };
+}

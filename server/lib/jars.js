@@ -41,11 +41,12 @@ export function nextRelease(now = new Date(), tz = undefined) {
 
 /**
  * When a note put in `ownerId`'s jar now joins it: their next 08:00, or the end of their quiet
- * hours when 08:00 falls inside them (2c Unresolved 5).
+ * hours when 08:00 falls inside them (2c Unresolved 5). Until their phone has said its zone, the
+ * writer's (`writerTz`) stands in: nearer than UTC (request 498).
  */
-export async function releaseTime(db, ownerId, now = new Date()) {
+export async function releaseTime(db, ownerId, now = new Date(), { writerTz = null } = {}) {
   const person = (await quietSettings(db, [ownerId]))[ownerId];
-  return afterQuietHours(person, nextRelease(now, person?.tz ?? undefined));
+  return afterQuietHours(person, nextRelease(now, person?.tz ?? writerTz ?? undefined));
 }
 
 /** A space's other member (the jar owner when `userId` writes). */
@@ -132,8 +133,9 @@ export async function remindJars(db, { now = new Date(), push } = {}) {
   const out = [];
   for (const jar of rows) {
     const person = people[jar.ownerId];
-    if (!person) continue;
-    const tz = person.tz ?? undefined;
+    // Without their zone there is no evening to remind them in (request 498).
+    if (!person?.tz) continue;
+    const { tz } = person;
     if (zonedParts(now, tz).hour < JAR_REMINDER_HOUR || inQuietHours(person, now)) continue;
     const today = localDay(now, tz);
     if (jar.remindedAt && localDay(jar.remindedAt, tz) === today) continue;

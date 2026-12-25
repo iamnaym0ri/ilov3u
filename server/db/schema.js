@@ -31,7 +31,8 @@ const at = (name) => timestamp(name, { withTimezone: true });
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   status: text("status").notNull().default("active"), // active | suspended | deleting | deleted
-  // The phone's IANA time zone; it sets "your day". Null means shared/timeZone.js DEFAULT_TZ.
+  // The phone's IANA time zone, which it saves by itself (src/lib/ownZone.js); it sets "your day".
+  // Null (not said yet): days go by shared/timeZone.js DEFAULT_TZ, and there are no quiet hours.
   tz: text("tz"),
   // Quiet hours in local time, "HH:MM"; both null means off.
   quietStart: text("quiet_start").default("22:00"),

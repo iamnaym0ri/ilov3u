@@ -240,7 +240,16 @@ try {
       assert.equal(request.payload.aps.sound, undefined);
       assert.equal(request.payload.aps.alert.body, "something new ♡", "it still arrives");
     }
-    await raw.update(schema.users).set({ quietStart: null, quietEnd: null }).where(eq(schema.users.id, SEEDED_USERS.b));
+    // No zone saved yet (request 498): the same hours hush nothing.
+    await raw.update(schema.users).set({ tz: null }).where(eq(schema.users.id, SEEDED_USERS.b));
+    clear();
+    await sendItem(a1);
+    assert.ok(production.requests.length > 0);
+    for (const request of production.requests) {
+      assert.equal(request.payload.aps.sound, "default");
+      assert.equal(request.payload.aps["interruption-level"], undefined);
+    }
+    await raw.update(schema.users).set({ tz: "UTC", quietStart: null, quietEnd: null }).where(eq(schema.users.id, SEEDED_USERS.b));
     resetLimits();
     clear();
     for (let i = 0; i < content.CONTENT_PUSH_CAP.limit + 2; i++) await sendItem(a1, { message: randomBytes(32).toString("base64") });

@@ -7,7 +7,7 @@
 //   (`sendAtFor`); a dated letter keeps its midnight and arrives silently; a jar note's morning is
 //   worked out by the server's jar (server/lib/jars.js), which may move it.
 import { dateFormat } from "./dateFormat.js";
-import { DEFAULT_TZ } from "./timeZone.js";
+import { zoneOf } from "./time.js";
 
 const minutes = (hhmm) => {
   const [h, m] = String(hhmm).split(":").map(Number);
@@ -17,16 +17,20 @@ const minutes = (hhmm) => {
 /** The local wall clock (minutes since midnight, and the second) of `date` in `tz`. */
 function localClock(date, tz) {
   const parts = Object.fromEntries(
-    dateFormat("en-GB", { timeZone: tz || DEFAULT_TZ, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    dateFormat("en-GB", { timeZone: zoneOf(tz), hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" })
       .formatToParts(date)
       .map((p) => [p.type, p.value]),
   );
   return { minute: Number(parts.hour) * 60 + Number(parts.minute), second: Number(parts.second) };
 }
 
-/** Whether `date` falls in this person's quiet hours ({ tz, quietStart, quietEnd }). */
+/**
+ * Whether `date` falls in this person's quiet hours ({ tz, quietStart, quietEnd }). Nobody's zone is
+ * guessed (request 498): until the phone has said it (src/lib/ownZone.js), 22:00 to 08:00 could be
+ * the middle of their day, so there are no quiet hours.
+ */
 export function inQuietHours(person, date = new Date()) {
-  if (!person?.quietStart || !person?.quietEnd) return false;
+  if (!person?.tz || !person.quietStart || !person.quietEnd) return false;
   const start = minutes(person.quietStart);
   const end = minutes(person.quietEnd);
   const now = localClock(date, person.tz).minute;
