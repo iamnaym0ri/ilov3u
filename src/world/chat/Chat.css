@@ -529,6 +529,33 @@
   transform: scale(0.7) translateY(8px);
   pointer-events: none;
 }
+/* Something new came while reading further up: the button becomes a little pill that says so. */
+.chat__jump[data-new] {
+  grid-auto-flow: column;
+  gap: 5px;
+  width: auto;
+  min-width: 44px;
+  padding: 0 13px 0 15px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--chat-accent);
+  color: var(--chat-accent-ink);
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--chat-accent) 75%, transparent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.chat__jump-new {
+  line-height: 1;
+  letter-spacing: 0.01em;
+  animation: chat-new-in 260ms var(--chat-ease) both;
+}
+@keyframes chat-new-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
 /* The chat's rows, fixed by name so optional ones (the "seal our messages" bar, an official
    wallpaper's credit) never push the others out of place: an absent row is simply 0 tall. */
 .chat:not(.chat--layer) {
@@ -876,6 +903,24 @@
 .msg[data-arrive="mine"] .msg__swipe {
   animation-name: msg-rise;
   transform-origin: 100% 100%;
+}
+/* What partner A sends lifts out of the field it was typed in (glide.js launch): a copy flies over the
+   composer while the bubble itself waits unseen, and it doesn't arrive a second time after. */
+[data-launching] .msg:not(.msg--quote) > .msg__swipe {
+  opacity: 0;
+}
+[data-launched] .msg[data-arrive] .msg__swipe {
+  animation: none;
+}
+.msg.chat__launch {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  pointer-events: none;
+}
+.chat__launch > .msg__swipe {
+  transform-origin: 0 100%;
+  will-change: transform;
 }
 /* leaving: folds away (then the rest close the gap) */
 .msg[data-leaving] {
@@ -2858,6 +2903,10 @@
   .chat .chat__scroller {
     animation: none !important;
     transition: none !important;
+  }
+  /* The moment before "sending…" is a wait, not a motion: without it every message would flash it. */
+  .chat .msg__status[data-way="sending"] {
+    animation: chat-still-sending 1.5s steps(1, end) both !important;
   }
 }
 [data-little-motion="off"] .chat *,

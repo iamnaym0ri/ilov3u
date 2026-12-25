@@ -1194,6 +1194,14 @@ final class FlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             snap("swiped")
         }
+        // FLOW_SWIPE_DOWN: that many swipes down (back up a long chat), left there.
+        if let swipes = settings["FLOW_SWIPE_DOWN"].flatMap({ Int($0) }), swipes > 0 {
+            for _ in 0..<swipes {
+                app.webViews.firstMatch.swipeDown()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            Thread.sleep(forTimeInterval: 1.5)
+        }
         if settings["FLOW_CLOSE"] == "1" { closeOverlays() }
     }
 

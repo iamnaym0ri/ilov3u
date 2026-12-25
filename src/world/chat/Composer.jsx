@@ -23,6 +23,7 @@ import { useOurs } from "./emoji/EmojiText.jsx";
 import { completeEmoji, emojiMapFor, suggestEmoji, typedQuery } from "../../../shared/emoji.js";
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
 import { ChatIcon } from "./parts.jsx";
+import { grow } from "./glide.js";
 import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
 import { LIMITS_ON, signalAllowed } from "../../../shared/limits.js";
 import { addToday, countToday, LOVES } from "../../lib/dayCounts.js";
@@ -337,6 +338,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [rich] = useState(richFieldWanted);
   const [focused, setFocused] = useState(false);
   const field = fieldRef ?? ownField;
+  const root = useRef(null);
   const picker = useRef(null);
   const chunks = useRef([]);
   const draft = useRef("");
@@ -607,10 +609,20 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     </div>
   );
   const replyName = replyTo ? (replyTo.sender === me ? "your message" : names?.[other]) : "";
+  // The reply bar and the photo tray open from nothing (glide.js grow), rather than popping in.
+  const hasContext = Boolean(replyTo || editing);
+  const hasTray = ready && !editing;
+  useLayoutEffect(() => {
+    if (hasContext) grow(root.current?.querySelector(".composer__context"), 0);
+  }, [hasContext]);
+  useLayoutEffect(() => {
+    if (hasTray) grow(root.current?.querySelector(".tray-wrap"), 0);
+  }, [hasTray]);
   const placeholder = editing?.kind === "image" ? "add a caption" : hideWords && !editing ? "secret ? (>ᴗ•)" : photosReady ? "add a caption…" : "say something…";
 
   return (
     <div
+      ref={root}
       className="composer"
       data-panel={panel || undefined}
       data-typing={typingNow || undefined}

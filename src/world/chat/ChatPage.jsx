@@ -52,6 +52,7 @@ import { ChatHeaderView } from "./header.jsx";
 import E2ESheet, { PromiseCard } from "./e2e.jsx";
 import { TypingIndicator } from "./theme/Typing.jsx";
 import { dayKey, dayLabel } from "./when.js";
+import { glide, launch, places } from "./glide.js";
 import { savePhotos } from "./savePhotos.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
@@ -67,25 +68,24 @@ const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(pr
 const REVEAL_MAX = 62;
 const keyOf = (message) => message.clientId ?? message.id;
 
-/** Where each message row is on screen right now (for gliding the others when one leaves). */
-function snapshot(root) {
-  const rects = new Map();
-  root?.querySelectorAll(".msg[data-id]").forEach((node) => {
-    const rect = node.getBoundingClientRect();
-    if (rect.bottom > -200 && rect.top < window.innerHeight + 200) rects.set(node.dataset.id, rect.top);
-  });
-  return rects;
+/** The row (the list's own child, with its day line) that holds the message `id`. */
+function rowOf(content, id) {
+  let node = content?.querySelector(`.msg[data-id="${CSS.escape(String(id))}"]`) ?? null;
+  while (node && node.parentElement !== content) node = node.parentElement;
+  return node;
 }
-function glide(root, before, { skip } = {}) {
-  if (!root || reducedMotion()) return;
-  root.querySelectorAll(".msg[data-id]").forEach((node) => {
-    if (skip?.has(node.dataset.id)) return;
-    const was = before.get(node.dataset.id);
-    if (was === undefined) return;
-    const delta = was - node.getBoundingClientRect().top;
-    if (Math.abs(delta) < 0.5) return;
-    node.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], { duration: 300, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" });
-  });
+
+/**
+ * Where what's being sent was typed (request 481 B): it lifts out of there into its place. A photo
+ * grows from its picture in the tray; words, stickers and GIFs come up from the field.
+ */
+function launchFrom(message, shell) {
+  const composer = shell?.querySelector(".composer");
+  if (!composer || message.kind === "tap") return null;
+  const photo = message.attachments?.length ? composer.querySelector('.tray__item:not([data-type="sticker"])') : null;
+  const box = (photo ?? composer.querySelector(".composer__field"))?.getBoundingClientRect();
+  if (!box?.width) return null;
+  return photo ? { left: box.left, bottom: box.bottom, width: box.width } : { left: box.left, bottom: box.bottom };
 }
 
 /** Whether two messages next to each other read as one go: the same person, close in time, the same day. */
@@ -133,10 +133,12 @@ const Rows = memo(function Rows({ visible, me, names, readThrough, arriving, des
   });
 });
 
-function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef }) {
+function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef, launches, host }) {
   const { scrollToMessage, scrollToEnd } = useMessageScroller();
   jumpRef.current = scrollToMessage;
   const content = useRef(null);
+  // What came from them while partner A was reading further up: the jump button says how much.
+  const [unseen, setUnseen] = useState(0);
 
   // Slide left anywhere in the conversation: the messages move over together (one CSS variable,
   // --reveal, so a frame is one style write) and their times come in from the right edge.
@@ -232,7 +234,7 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
       return next;
     });
     setTimeout(() => {
-      pendingGlide.current = snapshot(content.current);
+      pendingGlide.current = places(content.current);
       setGhosts((current) => {
         const next = new Map(current);
         newlyGone.forEach((m) => next.delete(m.id));
@@ -270,30 +272,37 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
     for (const m of visible) known.current.add(keyOf(m));
     newestAt.current = visible.reduce((latest, m) => (m.createdAt > latest ? m.createdAt : latest), newestAt.current);
     if (!fresh.length || !node) return;
-    const freshIds = new Set(visible.filter((m) => fresh.includes(keyOf(m))).map((m) => m.id));
-    const mineSent = visible.some((m) => freshIds.has(m.id) && m.sender === me);
+    const freshMessages = visible.filter((m) => fresh.includes(keyOf(m)));
+    const freshIds = new Set(freshMessages.map((m) => m.id));
+    const mineSent = freshMessages.some((m) => m.sender === me);
+    const theirsCame = freshMessages.filter((m) => m.sender !== me).length;
     // Was partner A reading at the bottom before these arrived? (Their own height doesn't count.)
     let freshHeight = 0;
     content.current?.querySelectorAll(".msg[data-id]").forEach((row) => freshIds.has(row.dataset.id) && (freshHeight += row.parentElement?.offsetHeight ?? row.offsetHeight));
     const wasAtBottom = node.scrollHeight - freshHeight - node.scrollTop - node.clientHeight < 24;
-    const top = node.scrollTop;
-    // The scroller follows the bottom right after this (before the screen is drawn); measure how far it moved.
+    // Where every row is on the screen now, mid-glide included (glide.js), but the new ones: they
+    // arrive on their own. Several in a row each take the others on from where they are.
+    const before = places(content.current);
+    for (const m of freshMessages) before.delete(rowOf(content.current, m.id));
+    const from = new Map();
+    for (const m of freshMessages) {
+      if (m.sender !== me || !launches.current.has(m.clientId)) continue;
+      from.set(m, launches.current.get(m.clientId));
+      launches.current.delete(m.clientId);
+    }
+    // The scroller follows the bottom right after this (before the screen is drawn).
     requestAnimationFrame(() => {
-      const delta = node.scrollTop - top;
       const away = node.scrollHeight - node.scrollTop - node.clientHeight > 4;
       // Something partner A just sent always comes into view, and so does what arrives while partner A is at the bottom.
       if (away && (mineSent || wasAtBottom)) {
         scrollToEnd({ behavior: reducedMotion() ? "auto" : "smooth" });
         return;
       }
-      if (delta <= 0 || reducedMotion()) return;
-      const skip = freshIds;
-      content.current?.querySelectorAll(".msg[data-id]").forEach((row) => {
-        if (skip.has(row.dataset.id)) return;
-        const rect = row.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-        row.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], { duration: 320, easing: "cubic-bezier(0.22, 0.9, 0.3, 1)" });
-      });
+      // Reading further up: a little "new" pill says so, rather than pulling the chat down.
+      if (away && theirsCame) setUnseen((n) => n + theirsCame);
+      glide(content.current, before);
+      // What partner A just sent lifts out of the field it was typed in.
+      for (const [m, at] of from) launch(rowOf(content.current, m.id), at, host.current);
     });
     setTimeout(() => fresh.forEach((key) => arriving.current.delete(key)), 600);
   }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -304,6 +313,8 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
   // Older pages come as partner A nears the top (not while the list is still settling at the bottom on open).
   const openedAt = useRef(performance.now());
   const onScroll = (event) => {
+    const box = event.currentTarget;
+    if (unseen && box.scrollHeight - box.scrollTop - box.clientHeight < 24) setUnseen(0);
     if (performance.now() - openedAt.current < 900) return;
     // Read from this phone, well ahead of the thumb.
     if (hasOlder && !loadingOlder && event.currentTarget.scrollTop < Math.max(1400, event.currentTarget.clientHeight * 3)) onOlder();
@@ -348,7 +359,13 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
           )}
         </MessageScroller.Content>
       </MessageScroller.Viewport>
-      <MessageScroller.Button className="chat__jump" direction="end" aria-label="Jump to the newest message">
+      <MessageScroller.Button
+        className="chat__jump"
+        direction="end"
+        data-new={unseen || undefined}
+        aria-label={unseen ? `${unseen === 1 ? "a new message" : `${unseen} new messages`} from ${names[other] || "your person"}: go to the newest` : "Jump to the newest message"}
+      >
+        {unseen > 0 && <span className="chat__jump-new">{unseen === 1 ? "new" : `${unseen > 99 ? "99+" : unseen} new`}</span>}
         <ChatIcon name="down" />
       </MessageScroller.Button>
     </MessageScroller.Root>
@@ -477,6 +494,8 @@ function ChatRoom() {
     setRespondId(id);
   }, [location.search]);
   const shell = useRef(null);
+  // Where each message being sent was typed, until its row is on the screen (Thread, glide.js).
+  const launches = useRef(new Map());
   const viewport = useRef(null);
   const field = useRef(null);
   const jumpRef = useRef(null);
@@ -556,6 +575,9 @@ function ChatRoom() {
       // The source app's 30 signals an hour, counted on this phone (shared/taps.js canSignal).
       if (message.kind === "tap" && !canSignal(latest.current.list, latest.current.me)) return Promise.resolve(say(SIGNAL_CAP_WORDS));
       setReplyTo(null);
+      const from = launchFrom(message, shell.current);
+      if (launches.current.size > 20) launches.current.clear();
+      if (from && message.clientId) launches.current.set(message.clientId, from);
       // Resolves once it's posted (or has failed), so a composer can keep several sends in order.
       return send.mutateAsync(message).catch(() => {});
     },
@@ -733,6 +755,8 @@ function ChatRoom() {
           saved={savedIds}
           viewport={viewport}
           jumpRef={jumpRef}
+          launches={launches}
+          host={shell}
         />
       </MessageScroller.Provider>
       {WALLPAPERS[background] && <p className="chat__credit">{WALLPAPERS[background].credit}</p>}

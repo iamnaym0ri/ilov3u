@@ -405,6 +405,11 @@ const B16 = Boolean(process.env.ILOV3U_FLOW_B16);
 // a video backdrop, and the real motion; the partner's own shrine on the iPad. To
 // ~/ilov3u-agent/reports/p2y-build18.
 const B18 = process.env.ILOV3U_FLOW_B18 === "1";
+// ILOV3U_FLOW_B487=1 (request 487: the chat refined, games kept): the pairing; a burst each way, light
+// and dark; the first phone back up the chat when one more comes (the "new" pill); then four in a
+// row: a move, the app killed and opened again, the game where it was, the partner's move, and one
+// more. To ~/ilov3u-agent/reports/p2z-487.
+const B487 = process.env.ILOV3U_FLOW_B487 === "1";
 // ILOV3U_FLOW_IPAD=1 (#429: before the owner's own test, an iPhone and an iPad): run it with
 // ILOV3U_FLOW_SIMS=<an iPhone>,<an iPad> (the same iPhone app, in its phone shape on the iPad). The
 // second phone (the iPad) goes through the intro by tapping; 1–4; then a message each way and a photo
@@ -425,7 +430,7 @@ const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 || B487 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -447,7 +452,7 @@ const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : B487 ? "p2z-487" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -470,7 +475,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -1480,6 +1485,47 @@ try {
       step("22-video-a", A, "testShrineV3Looks", { FLOW_FRAMES: "fairy lights", FLOW_OWN: "1", FLOW_SAVE: "1", ...snaps("22") }, soft);
       real("23-motion-video-a", "ilov3u://open/world");
     }
+    throw new SignInOnly();
+  }
+  if (B487) {
+    const chat = { open: "ilov3u://open/world/chat" };
+    const four = { open: "ilov3u://open/world/play?duo=four-in-a-row" };
+    const now = (name, sim) => results.push({ name, ok: true, file: shot(name, sim) });
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "status_bar", sim, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"]);
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst");
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    step("05-safety-code-a", A, "testSafetyCode");
+    step("05-safety-code-b", B, "testSafetyCode");
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    const burstA = "good morning|did you sleep okay?|i dreamt we had a tiny bakery|you made the cinnamon buns|and i ate all of them|sorry not sorry|what are you up to today?";
+    step("10-burst-a", A, "testChatBurst", { FLOW_TEXTS: burstA }, chat);
+    now("10-burst-a", A);
+    step("11-sees-b", B, "testSees", { FLOW_SHOWING: "sorry not sorry" }, chat);
+    step("12-burst-b", B, "testChatBurst", { FLOW_TEXTS: "morning sleepyhead|a bakery?? i love it|only if we call it buns & co|lunch together at one?" }, chat);
+    now("12-burst-b", B);
+    step("13-sees-a", A, "testSees", { FLOW_SHOWING: "lunch together at one?" }, chat);
+    now("13-sees-a", A);
+    darkShot("14-dark-a", A);
+    darkShot("14-dark-b", B);
+    // Further up the chat when one more comes: the pill says so, nothing pulls the chat down.
+    step("15-up-a", A, "testSees", { FLOW_SHOWING: "lunch together at one?", FLOW_SWIPE_DOWN: "3" }, chat);
+    step("15-one-more-b", B, "testChatBurst", { FLOW_TEXTS: "bring the good snacks" }, chat);
+    pause(2500);
+    now("15-pill-a", A);
+    // Four in a row: a move, then the app killed and opened again.
+    step("20-four-move-a", A, "testDuoColumn", { FLOW_START: "challenge", FLOW_COLUMN: "4" }, four);
+    quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+    pause(2000);
+    relaunch(A, "a");
+    step("21-four-after-kill-a", A, "testDuoOpen", { FLOW_EXPECT: "their turn|waiting|mochi’s turn" }, four);
+    now("21-four-after-kill-a", A);
+    step("22-four-move-b", B, "testDuoColumn", { FLOW_COLUMN: "3" }, four);
+    step("23-four-move-a", A, "testDuoColumn", { FLOW_COLUMN: "5" }, four);
+    now("23-four-continued-a", A);
     throw new SignInOnly();
   }
   if (B15) {
