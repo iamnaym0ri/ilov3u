@@ -231,6 +231,13 @@
     "reason": "The iPhone app's own binary since build 11 links RevenueCat (MIT, Swift packages from purchases-ios-spm, lists/83): in __TEXT,__swift5_typeref, the table of Swift mangled type references next to RevenueCat's types, three-byte mangling fragments between zero bytes match a short case-insensitive pattern (masked context checked: relative offsets and mangled names on both sides). Not text. A section entry: a tenth match, or one in any other section, fails the archive."
   },
   {
+    "file": "App.app/PlugIns/Widgets.appex/Widgets",
+    "label": "<personal-5>",
+    "count": 1,
+    "section": "__TEXT,__swift5_typeref",
+    "reason": "Request 491 (build 19): the Widgets extension's own binary, now with the Love note widget's types: exactly 1 place in __TEXT,__swift5_typeref, the table of Swift mangled type references, where three mangling letters right after a symbolic type reference (0x01 and a 4-byte relative offset ending 0xFF), before a zero byte, match a short case-insensitive pattern (masked context checked: compiler output, no text from the app's code). The same kind as App.app/App's above."
+  },
+  {
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
     "count": 3,
