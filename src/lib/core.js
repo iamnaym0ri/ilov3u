@@ -360,12 +360,17 @@ export function createCore(backend, { request = appApi } = {}) {
      * frame, comes with it as "thumb") or "thumb" for a poster the page made. Resolves with
      * `{ upload, files }`: the upload's id and its files as the page may know them (no key).
      */
-    upload: async (stage, { mime, width, height, duration, part = 0, role = "full" } = {}) =>
-      call("mediaUpload", { stage, mime, part, role, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}) }),
+    upload: async (stage, { mime, width, height, duration, part = 0, role = "full", thumbEdge } = {}) =>
+      call("mediaUpload", { stage, mime, part, role, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(duration ? { duration } : {}), ...(thumbEdge ? { thumbEdge } : {}) }),
     /** Lets go of an upload no item will name (the server sweeps its file within a day). */
     uploadDiscard: (upload) => call("mediaUploadDiscard", { upload }),
     /** Forgets this phone's opened copies of an item's files (a view-once photo once seen). */
     mediaForget: (id) => call("mediaForget", { id }),
+    /**
+     * The Love note widgets (request 491): after the store changed, the partner's newest drawing
+     * keeps its picture sealed for them, and they draw again when what they show changed.
+     */
+    loveNote: () => call("loveNote"),
     /**
      * lists/100 A7: everything this phone has opened as one zip, with its photos, videos and voice
      * notes, made natively and offered in the share sheet. Resolves `{ completed, files, missing }`.

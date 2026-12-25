@@ -316,7 +316,7 @@ function FieldDust() {
   return <canvas ref={canvas} className="composer__dust" aria-hidden="true" />;
 }
 
-export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [] }) {
+export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw }) {
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
@@ -752,6 +752,11 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                 <button type="button" className="composer__tool" aria-label={gifsOn ? "emoji and GIFs" : "emoji"} aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
                   <ChatIcon name="image" />
                 </button>
+                {onDraw && (
+                  <button type="button" className="composer__tool" aria-label="Draw a love note" onClick={() => { setPanel(null); onDraw(); }}>
+                    <ChatIcon name="draw" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="composer__tool composer__eye"

@@ -140,6 +140,18 @@ extension CoreHost {
     /// `output`, checking its size, padding and hash. Nothing is left at `output` on failure.
     public func downloadMedia(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120) throws {
         let fm = FileManager.default
+        let sealed = fm.temporaryDirectory.appendingPathComponent("open-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: sealed) }
+        try downloadSealed(file, to: sealed, timeout: timeout)
+        try? fm.removeItem(at: output)
+        try openFile(mediaRef: file.reference, input: sealed.path, output: output.path)
+    }
+
+    /// Downloads one object as it's stored, still sealed, to `output` (request 491: the love note's
+    /// widget picture is kept sealed on the phone and opened only to be shown). Its size is checked
+    /// when it's opened (`openFile` with the item's reference). Nothing is left at `output` on failure.
+    public func downloadSealed(_ file: MediaFile, to output: URL, timeout: TimeInterval = 120) throws {
+        let fm = FileManager.default
         let device = try core.status().deviceId
         let (status, body) = perform(CoreRequest(id: 0, method: "GET", path: "/media/\(file.object)", body: nil), device: device, timeout: min(timeout, 20))
         guard status == 200, let answer = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
@@ -147,22 +159,18 @@ extension CoreHost {
             throw status == 200 ? MediaError.noLink : MediaError.server(Int(status))
         }
         let done = DispatchSemaphore(value: 0)
-        var fetched: URL?
+        var fetched = false
         var code = 0
-        let sealed = fm.temporaryDirectory.appendingPathComponent("open-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: sealed) }
+        try? fm.removeItem(at: output)
         URLSession.shared.downloadTask(with: URLRequest(url: link, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)) { url, response, _ in
             code = (response as? HTTPURLResponse)?.statusCode ?? 0
             if let url, (200..<300).contains(code) {
-                try? fm.moveItem(at: url, to: sealed)
-                fetched = sealed
+                fetched = (try? fm.moveItem(at: url, to: output)) != nil
             }
             done.signal()
         }.resume()
         done.wait()
-        guard let fetched else { throw MediaError.server(code) }
-        try? fm.removeItem(at: output)
-        try openFile(mediaRef: file.reference, input: fetched.path, output: output.path)
+        guard fetched else { throw MediaError.server(code) }
     }
 
     /// The largest thumbnail a notification takes (a thumbnail is a few tens of KB; this bounds a

@@ -88,6 +88,17 @@ final class NotificationService: UNNotificationServiceExtension {
            let category = RustCore.ledgeCategory(noticeType: notice.type, opened: outcome.opened, locked: outcome.locked) {
             opened.ledge = (category, notice.ref)
         }
+        // request 491: a love note drawn by hand. Its picture is kept sealed for the Love note widgets
+        // (opened only while they draw), shown on the notification from that same download, and the
+        // widgets draw again now. With locked notifications nothing of it is kept or shown.
+        if outcome.category == "CHAT_DRAWING", !outcome.locked, let itemId = outcome.itemId,
+           let item = try? host.core.openItem(id: itemId), let note = LoveNotes.note(item) {
+            let kept = LoveNotes.keep(note, host: host, timeout: max(1, 20 - handled.seconds), open: !ChatPreviews.hidden)
+            opened.thumbnail = kept.opened
+            LoveNotes.remember(note.id + (kept.kept ? ":picture" : ""))
+            WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
+            return opened
+        }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
         if outcome.picture == "thumb", !outcome.locked, !ChatPreviews.hidden, let itemId = outcome.itemId {
             opened.thumbnail = host.pushThumbnail(itemId: itemId, timeout: max(1, 20 - handled.seconds))
@@ -102,6 +113,8 @@ final class NotificationService: UNNotificationServiceExtension {
     static func navigate(kind: String?, itemId: String?) -> String {
         switch kind {
         case "chat", "signal": return "/world/chat"
+        // request 491: a love note opens to its replay.
+        case "drawing": return itemId.map { "/world/draw?item=\($0.lowercased())" } ?? "/world/draw"
         case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
         // 2l: "{name} opened your letter" (the opened mark's id isn't a letter's): the section.
         case "opened": return "/world/mail"
@@ -156,7 +169,7 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         if let ref = opened.ledge?.ref { info["ref"] = ref }
         info["core"] = true
-        info["navigate"] = navigate(kind: outcome.kind, itemId: outcome.itemId)
+        info["navigate"] = navigate(kind: outcome.category == "CHAT_DRAWING" ? "drawing" : outcome.kind, itemId: outcome.itemId)
         content.userInfo = info
         if outcome.picture == "thumb" {
             if let thumbnail = opened.thumbnail, let attachment = try? UNNotificationAttachment(

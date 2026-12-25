@@ -28,6 +28,21 @@ class MainViewController: CAPBridgeViewController {
     /// The launch argument for the UI tests' still mode (Debug builds only).
     static let stillArgument = "--ui-test-still"
 
+    /// Opened cold by a love-note link (the widgets, the Control, `ilov3u://open/world/draw`): its
+    /// page, handed to the web page before it starts (window.__ILOV3U_LAUNCH__), so the canvas is the
+    /// first thing drawn, with no opening scene and no loading screen (src/main.jsx). Set by the scene
+    /// before this screen loads.
+    static var launchPath: String?
+
+    /// The page a link opens when it's a love-note link (the canvas or one drawing), else nil.
+    static func drawPath(_ url: URL?) -> String? {
+        guard let url, url.scheme == "ilov3u", url.host == "open", url.path == "/world/draw" else { return nil }
+        let query = url.query.map { "?" + $0 } ?? ""
+        // Only an item id, a time stamp (the run's tap-to-ink) or the look: nothing else reaches the page here.
+        guard query.range(of: "^(\\?([a-z]+=[A-Za-z0-9_.-]{1,64})(&[a-z]+=[A-Za-z0-9_.-]{1,64})*)?$", options: .regularExpression) != nil else { return "/world/draw" }
+        return "/world/draw" + query
+    }
+
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         // Sealed files, opened on the phone for the page (MediaScheme.swift).
@@ -68,6 +83,12 @@ class MainViewController: CAPBridgeViewController {
         // it starts, so the first screen has them; RegionPlugin `units` answers again on every return.
         webView?.configuration.userContentController.addUserScript(
             WKUserScript(source: PhoneUnits.pageScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let path = Self.launchPath, let json = try? JSONSerialization.data(withJSONObject: [path]) {
+            Self.launchPath = nil
+            let value = String(decoding: json, as: UTF8.self)
+            webView?.configuration.userContentController.addUserScript(
+                WKUserScript(source: "window.__ILOV3U_LAUNCH__ = \(value)[0];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         webView?.allowsBackForwardNavigationGestures = true
         webView?.configuration.userContentController.add(SwipeBackSwitch(owner: self), name: SwipeBackSwitch.name)
         #if DEBUG

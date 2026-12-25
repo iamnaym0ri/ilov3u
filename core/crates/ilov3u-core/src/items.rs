@@ -270,6 +270,8 @@ pub fn check_parent(p: &ilov3u_store::Provider, parent: &str) -> Result<ItemReco
 
 /// The longest words a chat message carries.
 pub const CHAT_TEXT_MAX: usize = 4000;
+/// A love note's strokes, as JSON.
+pub const DRAWING_MAX_BYTES: usize = 96 * 1024;
 /// What a message may be.
 pub const CHAT_TYPES: [&str; 6] = ["text", "image", "gif", "sticker", "voice", "song"];
 /// The sounds a named signal may play: the bundled ones (SignalsWidget-<sound>.caf).
@@ -293,6 +295,13 @@ pub fn check_chat(body: &Value) -> Result<()> {
     }
     if kind == "text" && chars(body, "text") == 0 {
         return Err(CoreError::Format("a message needs words".into()));
+    }
+    // A love note's strokes (src/world/draw/ink.js): an object with its strokes, on a picture.
+    if let Some(drawing) = body.get("drawing") {
+        let strokes = drawing.get("strokes").and_then(Value::as_array);
+        if kind != "image" || strokes.is_none_or(Vec::is_empty) || drawing.to_string().len() > DRAWING_MAX_BYTES {
+            return Err(CoreError::Format("a drawing is its strokes on a picture, 96 KB at most".into()));
+        }
     }
     if kind == "song" {
         let song = body.get("song").cloned().unwrap_or_default();

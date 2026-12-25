@@ -178,6 +178,8 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
     spoiler: body.spoiler === true,
     spoilerCaption: body.spoilerCaption === true,
     emoji: cleanEmojiMap(body.emoji),
+    // A love note drawn by hand (request 491): its photo shows as a note, and opens to its replay.
+    ...(kind === "image" && body.drawing && typeof body.drawing === "object" && Array.isArray(body.drawing.strokes) ? { drawing: true } : {}),
   };
 }
 
@@ -212,6 +214,8 @@ export function itemOfMessage(message, { uploads = [] } = {}) {
   if (type === "image" && message.spoilerCaption && !message.once) body.spoilerCaption = true;
   const media = message.media ?? {};
   if (type === "image") {
+    // A love note's strokes ride with its picture (world/draw/ink.js drawingBody).
+    if (message.drawing && typeof message.drawing === "object") body.drawing = message.drawing;
     body.album = (media.items ?? []).map((entry, part) => ({
       type: entry.type === "video" ? "video" : "image",
       part,

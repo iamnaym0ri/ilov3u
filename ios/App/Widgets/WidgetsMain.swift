@@ -5,7 +5,8 @@ import WidgetKit
 // Target membership: Widgets, plus ../Shared/*.swift. The little note is Notes/NotesWidget.swift
 // (same kind, "LittleNoteWidget", so a widget already placed carries on as the new one), and the next
 // con is Con/ConWidget.swift (kind "NextConWidget"), thinking of you is Signals/ (kind "ThinkingOfYouWidget"),
-// and our stats is Stats/StatsWidget.swift (kind "StatsWidget", phase 5c).
+// and our stats is Stats/StatsWidget.swift (kind "StatsWidget", phase 5c); the love note is LoveNote/
+// (kind "LoveNoteWidget", and the "LoveNoteControl" Control; request 491).
 
 @main
 struct WidgetsBundle: WidgetBundle {
@@ -15,6 +16,11 @@ struct WidgetsBundle: WidgetBundle {
         SignalsWidget()
         ConWidget()
         StatsWidget()
+        // request 491: the love note, on the Home Screen and the Lock Screen, and its Control.
+        LoveNoteWidget()
+        if #available(iOS 18.0, *) {
+            LoveNoteControl()
+        }
     }
 }
 

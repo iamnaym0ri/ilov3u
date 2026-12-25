@@ -78,6 +78,7 @@ const EXCEPTIONS = [
   { files: /^src\/shrine\/stage\/scene\.css$/, lines: /#c3aebf|rgb\(20 10 18/, why: "lists/152: the scene's twinkles and the night's shade, part of the same drawings" },
   { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
+  { files: /^ios\/App\/Shared\/LoveNote\.swift$/, lines: /static let inks/, why: "request 491: the love note's inks (src/world/draw/ink.js, the duo's paints), mirrored for the widget" },
   { files: /^src\/world\/chat\/(signals|Composer|Message)\.jsx$/, why: "each signal's own colour (the iPhone's notification and widget code draw the same ones)" },
   { files: /^src\/world\/onboarding\/intro\/intro\.css$/, lines: /\[data-signal="eat"\]/, why: "the intro's \"eat something\" tile, in that signal's own lilac" },
   { files: /^ios\/App\/(NotificationContent\/NoteCardView|Widgets\/Signals\/SignalsWidgetCatalog)\.swift$/, why: "each signal's own colour, as the app draws it" },

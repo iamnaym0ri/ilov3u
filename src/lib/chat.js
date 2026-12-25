@@ -375,7 +375,9 @@ function filesOf(message) {
   if (message.gif?.file) return [{ file: message.gif.file, mime: message.gif.mime, width: message.gif.width, height: message.gif.height }];
   if (message.sticker?.file) return [{ file: message.sticker.file, mime: message.sticker.file.type || "image/png", width: message.sticker.width, height: message.sticker.height }];
   if (message.voice?.file) return [{ file: message.voice.file, mime: message.voice.mime ?? message.voice.file.type, duration: message.voice.duration }];
-  return (message.attachments ?? []).map((a) => ({ file: a.file, mime: a.mime ?? a.file?.type, width: a.width, height: a.height, duration: a.type === "video" ? a.duration : undefined }));
+  // A love note's thumbnail is bigger than a photo's: it's the lock screen's and the widgets' picture.
+  const thumbEdge = message.drawing ? 720 : undefined;
+  return (message.attachments ?? []).map((a) => ({ file: a.file, mime: a.mime ?? a.file?.type, width: a.width, height: a.height, duration: a.type === "video" ? a.duration : undefined, thumbEdge }));
 }
 
 /** Seals and uploads a message's files (three at a time, outside the core's queue): their upload ids. */
@@ -394,6 +396,7 @@ async function uploadAll(files, onProgress) {
           part,
           ...(f.width ? { width: Math.round(f.width), height: Math.round(f.height) } : {}),
           ...(f.duration ? { duration: Math.round(f.duration * 10) / 10 } : {}),
+          ...(f.thumbEdge ? { thumbEdge: f.thumbEdge } : {}),
           onProgress: (pct) => {
             progress[part] = pct;
             onProgress?.(progress.slice());
@@ -470,7 +473,12 @@ function localMedia(message) {
  */
 export function useSendMessage(me) {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(sendMessageOptions(queryClient, me));
+}
+
+/** What `useSendMessage` runs, for a page that sends without the hook (a love note: world/draw). */
+export function sendMessageOptions(queryClient, me) {
+  return {
     mutationFn: async (message) => {
       // `after`: what was sent just before this in the same go (a sticker before the words); this
       // one goes only once that has, so both phones keep the order it was sent in.
@@ -508,7 +516,7 @@ export function useSendMessage(me) {
     // In this phone's store: the store's news puts the real one in this one's place (lib/appLive.js),
     // and the core sends it.
     onError: (error, message) => updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, failed: true, failure: error?.code === "too_big" || error?.status === 413 ? "too_big" : "failed" })),
-  });
+  };
 }
 
 /**

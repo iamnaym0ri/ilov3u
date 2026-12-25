@@ -5,6 +5,14 @@ import { useMediaUrl } from "../../lib/chatMedia.js";
 export function ChatIcon({ name, size = 22, stroke = 1.8 }) {
   const paths = {
     send: <path d="M4.5 12 20 4.5 14.5 20l-2.8-6.6L4.5 12Z" />,
+    // A love note (request 491): a pencil with a little heart where it's drawn.
+    draw: (
+      <>
+        <path d="M5.5 18.5l1-3.8 8.6-8.6a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4l-8.6 8.6z" />
+        <path d="M13.6 7.6l2.8 2.8" />
+        <path d="M17.6 15.4c.8-.9 2.4-.5 2.2.9-.2 1.1-2.2 2.4-2.2 2.4s-2-1.3-2.2-2.4c-.2-1.4 1.4-1.8 2.2-.9z" />
+      </>
+    ),
     flag: <path d="M6.5 20.5V4.5M6.5 5.5h10l-2.2 3.75 2.2 3.75h-10" />,
     up: <path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5" />,
     check: <path d="m5 12.5 4.5 4.5L19 7.5" />,

@@ -4,6 +4,7 @@
 // springs back); double-tap it for a red heart, again to take it back (like
 // Instagram). Its time waits just off the right edge for when the chat is slid left (ChatPage.jsx).
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { SIGNALS, answerMode, tapLine, tapWords } from "../../../shared/taps.js";
 import { haptic } from "../../lib/native.js";
 import { mediaItems } from "../../lib/chat.js";
@@ -321,11 +322,31 @@ function OnceMedia({ message, mine, onOpen }) {
   );
 }
 
+/** A love note drawn by hand (request 491): its picture on a little taped card; a tap replays it. */
+function LoveNote({ message, mine }) {
+  const navigate = useNavigate();
+  const picture = mediaItems(message)[0];
+  const ready = message.id && !message.pending && !String(message.id).startsWith("pending-");
+  return (
+    <button
+      type="button"
+      className="msg__lovenote"
+      aria-label={mine ? "your love note, tap to watch it again" : "a love note for you, tap to watch it"}
+      onClick={() => ready && navigate(`/world/draw?item=${encodeURIComponent(message.id)}`)}
+    >
+      <span className="msg__lovenote-card">{picture?.url ? <img src={picture.url} alt="" draggable="false" /> : null}</span>
+      <span className="msg__lovenote-tape" aria-hidden="true" />
+      <span className="msg__lovenote-words" aria-hidden="true">{message.failed ? "didn’t go yet ♡" : ready ? "tap to watch ♡" : "sending…"}</span>
+    </button>
+  );
+}
+
 function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
   // Only one to three of the couple's own emoji (request 409): big, as plain emoji are.
   const oursBig = useBigEmoji(message.kind === "text" && !spoiler.words ? message.body : "", message.emoji);
   if (message.locked) return <div className="bubble msg__locked">this one is still unlocking ♡</div>;
   if (message.kind === "image" && message.once) return <OnceMedia message={message} mine={mine} onOpen={onOpenOnce} />;
+  if (message.kind === "image" && message.drawing) return <LoveNote message={message} mine={mine} />;
   switch (message.kind) {
     case "image": {
       const items = mediaItems(message);

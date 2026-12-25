@@ -1,5 +1,5 @@
 {
   "//": "The iPhone app's native build numbers (CFBundleVersion) that the signed web-bundle updates check (src/lib/appUpdates.js, docs/phase-0.md). minBuild: the lowest build today's web code works with. Raise it when web code starts relying on native code that older builds don't have; those phones keep their current version until they install the new store build. appBuild: the newest build live in the store (null until there is one); an older app shows a short note to update from the App Store. Updates ship web code only: anything native needs a store build.",
-  "minBuild": 17,
+  "minBuild": 19,
   "appBuild": null
 }

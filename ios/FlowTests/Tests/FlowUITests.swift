@@ -693,6 +693,201 @@ final class FlowUITests: XCTestCase {
         report("FLOW-WIDGET-ADDED yes")
     }
 
+    // MARK: request 491: a love note
+
+    /// The canvas is up: how long from the link to ink, as the page itself read it (`?t=`).
+    func testInkReady() throws {
+        if !app.wait(for: .runningForeground, timeout: 20) { app.activate() }
+        let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "ink ready")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 90), "ink ready; showing: \(onScreen())")
+        report("FLOW-INK \(found.label.split(separator: " ").compactMap { Int($0) }.first ?? -1)")
+    }
+
+    /// On the canvas (a new one, or a draw-back): one stroke drawn with a finger along the bottom of
+    /// the page (the rest of the run's drawing follows it, src/world/draw/demo.js), FLOW_PAPER chosen,
+    /// pictured, then "send ♡": the chat comes back.
+    func testDrawNote() throws {
+        ready(showing: "your love note")
+        let canvas = element(startingWith: "your love note")
+        if let paper = settings["FLOW_PAPER"] {
+            tapControl("Paper", exactly: true)
+            tapControl(paper, exactly: true)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        let from = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.22, dy: 0.93))
+        from.press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.9)), withVelocity: 600, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 2)
+        snap("drawn")
+        let send = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "send")).firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 10) && send.isEnabled, "send, with ink on the page; showing: \(onScreen())")
+        if settings["FLOW_SHOT_ONLY"] == "1" { return }
+        report("FLOW-SEND-AT \(Int(Date().timeIntervalSince1970 * 1000))")
+        send.tap()
+        ready(showing: "Message")
+    }
+
+    /// The partner's chat: the love note, tapped; it replays (pictured part way), then "draw back".
+    func testOpenNote() throws {
+        ready(showing: "a love note for you", timeout: 120)
+        tapControl("a love note for you")
+        let playing = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "playing; tap to skip")).firstMatch
+        XCTAssertTrue(playing.waitForExistence(timeout: 30), "the replay; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 0.9)
+        snap("replaying")
+        let back = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "draw back")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 30), "draw back once it has played; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1)
+        snap("replayed")
+        report("FLOW-REPLAYED yes")
+        if settings["FLOW_DRAW_BACK"] == "1" { back.tap() }
+    }
+
+    /// The Home Screen's Love note widget (the Today View), added the first time, showing FLOW_SHOWING.
+    func testLoveNoteWidget() throws {
+        let showing = settings["FLOW_SHOWING"] ?? "a love note"
+        // Unlocked first (the Lock Screen's own widgets are icons too, so it's told by "Locked"), the app
+        // behind (the script closed it), then the first page.
+        let locked = springboard.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Locked", "Swipe up to")).firstMatch
+        for _ in 0..<5 where locked.exists || app.state == .runningForeground {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2.5)
+        }
+        XCTAssertFalse(locked.exists, "unlocked; \(springboardTree())")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        // The Today View, left of the first page (no dock there). Never the icon grid: adding a widget
+        // there crashes this Simulator's SpringBoard.
+        let tile = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", showing)).firstMatch
+        let dock = springboard.icons.matching(NSPredicate(format: "label == %@", "Safari")).firstMatch
+        for _ in 0..<4 where !tile.exists && dock.exists && dock.isHittable {
+            springboard.swipeRight()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        if !tile.waitForExistence(timeout: 4) {
+            XCTAssertFalse(dock.exists && dock.isHittable, "the Today View in front; \(springboardTree())")
+            try placeWidget("Love note")
+        }
+        XCTAssertTrue(tile.waitForExistence(timeout: 60), "“\(showing)” on the widget; \(springboardTree())")
+        Thread.sleep(forTimeInterval: 2.5)
+        report("FLOW-WIDGET-SHOWS \(tile.label.replacingOccurrences(of: " ", with: "_").prefix(80))")
+    }
+
+    /// The phone locked: the love note's notification on the Lock Screen (the Debug app's preview of
+    /// what the extension builds, CorePlugin.previewLoveNotePush).
+    func testLockedNote() throws {
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        let note = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", settings["FLOW_SHOWING"] ?? "love note")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 40), "the notification on the Lock Screen; \(springboardTree())")
+        Thread.sleep(forTimeInterval: 2)
+        snap("banner")
+        report("FLOW-LOCKED-NOTE \(note.label.replacingOccurrences(of: " ", with: "_").prefix(120))")
+
+    }
+
+    /// On the Lock Screen: Customize → the Lock Screen → its widgets → ilov3u's Love note (rectangular).
+    /// Each stage pictured and its labels reported (the editor's tree differs between iOS versions).
+    func testLockScreenWidget() throws {
+        func labels(_ stage: String) {
+            let texts = (try? springboard.snapshot()).map(snapshotTexts) ?? []
+            report("FLOW-LOCK-TREE-\(stage) \(texts.prefix(60).joined(separator: "|").replacingOccurrences(of: "\n", with: " ").prefix(900))")
+            snap(stage)
+        }
+        func any(_ format: String, _ text: String) -> XCUIElementQuery {
+            springboard.descendants(matching: .any).matching(NSPredicate(format: format, text))
+        }
+        func hittable(_ query: XCUIElementQuery) -> XCUIElement? {
+            query.allElementsBoundByIndex.last { $0.exists && $0.isHittable }
+        }
+        // Whatever happens, the editor is left (Cancel) and the phone unlocked to its Home Screen.
+        addTeardownBlock { [springboard] in
+            for _ in 0..<3 {
+                for label in ["close", "Cancel"] {
+                    let button = springboard.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                    if button.exists && button.isHittable { button.tap(); Thread.sleep(forTimeInterval: 1.5) }
+                }
+                let grabber = springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Sheet Grabber")).firstMatch
+                if grabber.exists && grabber.isHittable {
+                    grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+                    Thread.sleep(forTimeInterval: 1.5)
+                }
+            }
+            // Locked and woken (out of any editor), then unlocked to the Home Screen.
+            for _ in 0..<2 {
+                XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            for _ in 0..<2 {
+                XCUIDevice.shared.press(.home)
+                Thread.sleep(forTimeInterval: 2)
+            }
+        }
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 2.5)
+        // Already there (the Lock Screen keeps its widgets when the app is installed again).
+        if springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ AND value ==[c] %@", "ilov3u", "Widget")).firstMatch.exists {
+            labels("0-already")
+            report("FLOW-LOCK-WIDGET already placed")
+            return
+        }
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 2.2)
+        let customize = springboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "Customize")).firstMatch
+        XCTAssertTrue(customize.waitForExistence(timeout: 10), "Customize; \(springboardTree())")
+        customize.tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        labels("1-customize")
+        if let face = hittable(any("label CONTAINS[c] %@", "Lock Screen")) { face.tap() } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.5)).tap() }
+        Thread.sleep(forTimeInterval: 2.5)
+        labels("2-editor")
+        // iOS 26's editor: the widgets' box sits low on the page ("ADD WIDGETS"), tapped where it sits.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.787)).tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        labels("3-gallery")
+        let ours = any("label ==[c] %@", "ilov3u")
+        for _ in 0..<6 where hittable(ours) == nil {
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        let entry = try XCTUnwrap(hittable(ours), "ilov3u in the Lock Screen gallery; \(springboardTree())")
+        entry.tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        labels("4-ours")
+        // The app's widgets, a page each across the sheet ("page 1 of 5"): to Love note's rectangular one.
+        let rectangle = springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ AND value ==[c] %@", "ilov3u, Love note", "Widget, Rectangular"))
+        for _ in 0..<8 where hittable(rectangle) == nil {
+            // From the sheet's edge (the next page's peek): a drag that starts on a preview adds it.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.72)).press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.72)))
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+        labels("4-love-note")
+        let note = try XCTUnwrap(hittable(rectangle) ?? hittable(any("label ==[c] %@", "ilov3u, Love note")), "the Love note widget offered; \(springboardTree())")
+        note.tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        labels("5-added")
+        // The widget's page closed, the apps' sheet swiped away, then Done.
+        if let close = hittable(springboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "close"))) { close.tap(); Thread.sleep(forTimeInterval: 1.5) }
+        let grabber = any("label ==[c] %@", "Sheet Grabber").firstMatch
+        if grabber.exists {
+            grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        labels("6-sheet-gone")
+        if let done = hittable(springboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "Done"))) { done.tap(); Thread.sleep(forTimeInterval: 2.5) }
+        labels("6-done")
+        if springboard.buttons.matching(NSPredicate(format: "label ==[c] %@", "Customize")).firstMatch.exists {
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 3)
+        labels("7-locked")
+        let placed = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "love note", "draw a love note")).firstMatch
+        report("FLOW-LOCK-WIDGET \(placed.exists ? "placed" : "not seen")")
+    }
+
     /// On the other phone: its widget shows what came, opened by its notification extension
     /// through the core ("😘 from <partner>").
     func testWidgetShowsSignal() throws {

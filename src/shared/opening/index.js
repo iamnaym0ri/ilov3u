@@ -90,6 +90,13 @@ export function startOpening() {
     hideNativeSplash();
     return;
   }
+  // Opened on a love note's canvas (request 491): the canvas is the first screen; it lets the
+  // native launch screen go once it's drawn (world/draw/DrawPage.jsx), and this is the safety net.
+  if (location.pathname.startsWith("/world/draw")) {
+    window.addEventListener("ilov3u:ink-ready", () => hideNativeSplash(), { once: true });
+    setTimeout(hideNativeSplash, 2500);
+    return;
+  }
   const quiet = matches("(prefers-reduced-motion: reduce)") || quietChosen();
   const scene = quiet ? null : pickScene({ asked });
 

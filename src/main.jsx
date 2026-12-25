@@ -25,6 +25,14 @@ import { startScheme } from "./lib/scheme.js";
 import { startStill } from "./lib/still.js";
 import { startKeyboardSlide } from "./lib/keyboardSlide.js";
 import AppEntry from "./shared/opening/AppEntry.jsx";
+// A love note's canvas is in the first bundle: one tap from a widget is ink, with nothing to load.
+import DrawPage from "./world/draw/DrawPage.jsx";
+
+// Opened cold by a love-note link (a widget, the Control: ios/App/App/MainViewController.swift
+// launchPath): the page starts on the canvas, so it's the first thing drawn (request 491).
+if (typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string" && /^\/world\/draw(\?|$)/.test(window.__ILOV3U_LAUNCH__)) {
+  window.history.replaceState(null, "", window.__ILOV3U_LAUNCH__);
+}
 
 // The UI tests' still mode (lib/still.js; only when the Debug app was started for them), before
 // anything asks about motion.
@@ -91,6 +99,7 @@ root.render(
                   {/* The front door is the sign-in screen (or straight into the world). The public
                       website (the source app's profile page) stayed behind; web comes in phase 11. */}
                   <Route path="/" element={<AppEntry />} />
+                  <Route path="/world/draw" element={<DrawPage />} />
                   <Route path="/world/*" element={<World />} />
                   <Route path="*" element={<AppEntry />} />
                 </Routes>

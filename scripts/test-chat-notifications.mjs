@@ -20,6 +20,7 @@ const HIDDEN = {
   CHAT_GIF: "sent you something that moves ✧",
   CHAT_SPOILER: "is keeping a secret, for now ✧",
   CHAT_ONCE: "sent something you can see once 👀",
+  CHAT_DRAWING: "drew you something ♡",
 };
 
 test("every chat category the core gives is registered with its hidden-preview line and the name", () => {

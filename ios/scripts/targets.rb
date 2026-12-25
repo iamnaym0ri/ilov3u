@@ -148,7 +148,7 @@ add_source(widgets, app_signals)
 # of you, Stats/ our stats; the note jar's is in WidgetsMain.swift): every top-level .swift file compiles into the widget
 # extension, and its Fonts/ (OFL, with their licences) go in as resources.
 widget_groups = {}
-%w[Notes Con Signals Stats].each do |name|
+%w[Notes Con Signals Stats LoveNote].each do |name|
   dir = File.join(IOS, "App", "Widgets", name)
   next unless File.directory?(dir)
   group = widget_groups[name] = subgroup(widgets_group, name)
@@ -235,6 +235,10 @@ core_package = project.root_object.package_references.find { |r| r.isa == "XCLoc
                  project.root_object.package_references << ref
                end
 core_swift = file_in(shared, "Core.swift")
+# request 491: the love note's store side (the newest drawing, its sealed picture): the app, the
+# widgets and the notification service.
+love_note = file_in(shared, "LoveNote.swift")
+[app, widgets, service].each { |target| add_source(target, love_note) }
 [app, widgets, service, content].each do |target|
   add_source(target, core_swift)
   next if target.package_product_dependencies.any? { |d| d.product_name == "Ilov3uKit" }

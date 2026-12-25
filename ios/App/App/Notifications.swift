@@ -75,6 +75,8 @@ enum AppNotificationCategories {
         ("CHAT_GIF", "sent you something that moves ✧"),
         ("CHAT_SPOILER", "is keeping a secret, for now ✧"),
         ("CHAT_ONCE", "sent something you can see once 👀"),
+        // request 491: a love note drawn by hand.
+        ("CHAT_DRAWING", "drew you something ♡"),
     ]
 
     /// The category a signal's notification has (the core's, notify.rs): ♡ is TAP.

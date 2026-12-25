@@ -178,6 +178,11 @@ fn chat_words(body: &Value, view_once: bool) -> (String, &'static str, bool) {
         Some(c) => format!("{what}{joiner}{c}"),
         None => what,
     };
+    // A love note drawn by hand (src/world/draw): a picture that also carries its strokes. Older
+    // phones see it as the photo it also is.
+    if kind == "image" && !view_once && !spoiler && body.get("drawing").is_some_and(Value::is_object) {
+        return (with("drew you a little love note ♡".into(), " · "), "CHAT_DRAWING", true);
+    }
     match kind {
         "image" if view_once => (format!("👀 a view-once {} · opens once", if album <= 1 && videos == 1 { "video" } else { "photo" }), "CHAT_ONCE", false),
         _ if spoiler => ("✧ a spoiler · tap to reveal".into(), "CHAT_SPOILER", false),
@@ -724,6 +729,18 @@ mod tests {
         assert_eq!(read(json!({ "type": "gif", "gif": { "slug": "x", "alt": "cat dancing" } }), false), ("GIF · cat dancing".into(), "CHAT_GIF".into(), None));
         assert_eq!(read(json!({ "type": "gif", "gif": { "slug": "x" } }), false).0, "GIF ✧");
         assert_eq!(read(json!({ "type": "song", "song": { "url": "https://music.apple.com/x" } }), false).0, "🎵 a song for you");
+        // A love note drawn by hand: its own words and category, with its picture; never one sent once or as a spoiler.
+        let drawing = json!({ "type": "image", "drawing": { "v": 1, "strokes": [[0, 0, 10, 10]] }, "album": [{ "type": "image", "part": 0 }] });
+        assert_eq!(read(drawing.clone(), false), ("drew you a little love note ♡".into(), "CHAT_DRAWING".into(), thumb.clone()));
+        assert_eq!(read(drawing.clone(), true).1, "CHAT_ONCE");
+        let mut with_words = drawing.clone();
+        with_words["text"] = json!("for you");
+        assert_eq!(read(with_words, false).0, "drew you a little love note ♡ · for you");
+        assert!(crate::check_body("chat", &drawing).is_ok());
+        assert!(crate::check_body("chat", &json!({ "type": "text", "text": "x", "drawing": { "strokes": [[0, 0, 1, 1]] } })).is_err(), "a drawing is a picture");
+        assert!(crate::check_body("chat", &json!({ "type": "image", "drawing": { "strokes": [] } })).is_err(), "a drawing has strokes");
+        let big = vec![json!([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]); 9000];
+        assert!(crate::check_body("chat", &json!({ "type": "image", "drawing": { "strokes": big } })).is_err(), "96 KB at most");
         assert_eq!(reply_subtitle("see you at the station at six, ok?").as_deref(), Some("replying to \"see you at the station at six,…\""));
         assert_eq!(reply_subtitle("hi  there").as_deref(), Some("replying to \"hi there\""));
         assert_eq!(reply_subtitle("  "), None);

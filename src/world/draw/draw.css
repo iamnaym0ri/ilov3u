@@ -1,0 +1,295 @@
+/* A love note (request 491): a sheet of paper on a soft desk, washi tape across its top, the inks
+   as little pots underneath. Theme tokens only; light and dark follow the scheme. */
+.draw {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:
+    radial-gradient(120% 70% at 50% 0%, var(--bg-blush) 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-gradient-bottom) 100%);
+  color: var(--text);
+  font-family: var(--font-ui);
+  touch-action: manipulation;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.draw__top {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: var(--s-2) var(--s-4) 0;
+}
+.draw__close {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  border: 0;
+  background: var(--surface);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+.draw__close svg,
+.draw__tool svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.draw__title {
+  margin: 0;
+  text-align: center;
+  font-family: "Snell Roundhand", "Allura", var(--font-ui), sans-serif;
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--primary-ink);
+  text-transform: lowercase;
+}
+.draw__desk {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4) var(--s-5);
+  gap: var(--s-3);
+}
+.draw__sheet {
+  position: relative;
+  width: min(100%, calc(100dvh - 330px), 560px);
+  min-width: 220px;
+  transform: rotate(-1.2deg);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.draw[data-mode="back"] .draw__sheet { transform: rotate(0.8deg); }
+.note-paper {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  overflow: visible;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--white) 60%, transparent) inset,
+    0 18px 40px -12px color-mix(in srgb, var(--primary) 34%, transparent),
+    0 4px 12px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.note-paper canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  display: block;
+}
+.note-paper__ink {
+  touch-action: none;
+  cursor: crosshair;
+}
+.note-paper[data-replay] .note-paper__ink { cursor: pointer; }
+.note-paper__ribbon {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 34%;
+  height: 26px;
+  transform: translateX(-50%) rotate(-2.6deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, var(--white) 32%, transparent) 7px 9px),
+    color-mix(in srgb, var(--rose) 70%, var(--pink-200));
+  opacity: 0.88;
+  clip-path: polygon(0 8%, 4% 0, 96% 0, 100% 10%, 97% 50%, 100% 90%, 96% 100%, 4% 100%, 0 92%, 3% 50%);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 18%, transparent);
+  pointer-events: none;
+}
+.draw__hint {
+  position: absolute;
+  inset: auto 0 14%;
+  margin: 0;
+  text-align: center;
+  font-family: "Gaegu", var(--font-ui);
+  font-size: 22px;
+  color: color-mix(in srgb, var(--primary-ink) 46%, transparent);
+  pointer-events: none;
+}
+.draw__sheet:has(.note-paper[data-paper="night"]) .draw__hint { color: color-mix(in srgb, var(--white) 55%, transparent); }
+.draw__hint--gone { inset: 44% 0 auto; color: var(--text-muted); }
+.draw__caption {
+  margin: var(--s-2) 0 0;
+  font-family: "Gaegu", var(--font-ui);
+  font-size: 20px;
+  color: var(--text-muted);
+}
+.draw__tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-5) var(--s-4);
+}
+.draw__tools--view {
+  align-items: center;
+  padding-bottom: var(--s-8);
+}
+.draw__inks {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.draw-ink {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-pill);
+  border: 0;
+  padding: 0;
+  background: var(--surface);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 22%, transparent);
+  display: grid;
+  place-items: center;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.draw-ink span {
+  width: 22px;
+  height: 22px;
+  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent) inset;
+}
+.draw-ink[aria-pressed="true"] {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 0 0 2.5px var(--ink), 0 6px 14px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.draw__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.draw__group {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.draw__pen,
+.draw__tool {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+.draw__tool:disabled { opacity: 0.35; }
+.draw__pen span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+}
+.draw__pen[data-size="1"] span { width: 16px; height: 16px; }
+.draw__pen[aria-pressed="true"],
+.draw__tool[aria-expanded="true"] { background: var(--primary-soft); }
+.draw__paper-pick span {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1.5px var(--border-strong);
+  transform: rotate(-6deg);
+}
+.draw__send {
+  margin-left: auto;
+  min-width: 112px;
+  height: 46px;
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 600 17px/1 var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+  transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1);
+}
+.draw__send:active { transform: scale(0.96); }
+.draw__send:disabled { opacity: 0.5; }
+.draw__tools--view .draw__send { margin: 0; min-width: 180px; }
+.draw__send--soft {
+  background: var(--surface);
+  color: var(--primary-ink);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.draw-mark {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.draw__papers {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  animation: draw-rise var(--dur-2) var(--ease-out);
+}
+.draw__paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 500 12px/1 var(--font-ui);
+}
+.draw__paper span {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: radial-gradient(circle, var(--mark) 1.2px, transparent 1.6px) 0 0 / 9px 9px, var(--paper);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 16%, transparent);
+  transform: rotate(-3deg);
+}
+.draw__paper[data-paper="cream"] span,
+.draw__paper[data-paper="blush"] span { background: var(--paper); }
+.draw__paper[data-paper="lined"] span { background: repeating-linear-gradient(180deg, transparent 0 8px, var(--mark) 8px 9px), var(--paper); }
+.draw__paper[aria-pressed="true"] span { box-shadow: 0 0 0 2.5px var(--primary), 0 4px 12px color-mix(in srgb, var(--primary) 26%, transparent); }
+.draw__toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 150px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent);
+  animation: draw-rise var(--dur-2) var(--ease-out);
+}
+@keyframes draw-rise {
+  from { opacity: 0; transform: translate(var(--x, 0), 8px); }
+}
+.draw__toast { --x: -50%; }
+@media (prefers-reduced-motion: reduce) {
+  .draw__papers, .draw__toast { animation: none; }
+  .draw__sheet, .draw-ink, .draw__send { transition: none; }
+}

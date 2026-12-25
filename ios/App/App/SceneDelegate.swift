@@ -8,6 +8,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        // A love-note link (a widget, the Control): the page starts on the canvas (MainViewController).
+        MainViewController.launchPath = MainViewController.drawPath(connectionOptions.urlContexts.first?.url)
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 

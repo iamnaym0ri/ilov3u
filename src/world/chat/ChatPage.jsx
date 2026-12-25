@@ -761,6 +761,7 @@ function ChatRoom() {
       </MessageScroller.Provider>
       {WALLPAPERS[background] && <p className="chat__credit">{WALLPAPERS[background].credit}</p>}
       <Composer
+        onDraw={isNativeApp() ? () => navigate("/world/draw") : undefined}
         names={names}
         me={me}
         fieldRef={field}

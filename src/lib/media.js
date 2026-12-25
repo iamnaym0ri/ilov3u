@@ -63,7 +63,7 @@ export function itemFileUrl(itemId, role = "full", part = 0) {
  * Hands a file to the app in pieces and seals and uploads it there, outside the core's queue: the
  * upload's id and its files (lib/core.js `upload`). An item names it when it's sent.
  */
-export async function uploadFile(file, { mime, width, height, duration, part = 0, role = "full", onProgress, core = defaultCore() } = {}) {
+export async function uploadFile(file, { mime, width, height, duration, part = 0, role = "full", thumbEdge, onProgress, core = defaultCore() } = {}) {
   if (!coreAvailable() && !core.__test) throw new MediaUnavailable();
   const stage = await core.mediaStage();
   try {
@@ -72,7 +72,7 @@ export async function uploadFile(file, { mime, width, height, duration, part = 0
       await core.mediaAppend(stage, base64(piece));
       onProgress?.(Math.min(90, Math.round(((at + piece.length) / Math.max(1, file.size)) * 90)));
     }
-    const done = await core.upload(stage, { mime: mime ?? (file.type || "application/octet-stream"), width, height, duration, part, role });
+    const done = await core.upload(stage, { mime: mime ?? (file.type || "application/octet-stream"), width, height, duration, part, role, ...(thumbEdge ? { thumbEdge } : {}) });
     onProgress?.(100);
     return done;
   } catch (error) {

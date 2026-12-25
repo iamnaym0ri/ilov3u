@@ -117,6 +117,10 @@ export default function NativeApp() {
         // server can't count what it can't read, and no push carries a number.
         updateBadge();
         refreshWidgets();
+        // request 491: the Love note widgets' sealed picture follows the newest drawing.
+        defaultCore()
+          .loveNote()
+          .catch(() => {});
       }, 1200);
     };
     sync();

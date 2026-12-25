@@ -1,6 +1,7 @@
 import Capacitor
 import UserNotifications
 import Foundation
+import WidgetKit
 import Ilov3uKit
 import SensitiveContentAnalysis
 import UIKit
@@ -35,7 +36,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
-        "live", "sending", "sendAgain",
+        "live", "sending", "sendAgain", "loveNote",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -46,6 +47,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         // lists/111 fix 3: a saved copy whose share sheet never closed (the app was closed first).
         exportQueue.async { CorePlugin.forgetExports() }
         _ = traffic
+        #if DEBUG
+        _ = CorePlugin.previewWhenLocked
+        #endif
         // Leaving the screen: what was read and the keys' backups go now, not in 20 seconds.
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in self?.traffic.chores() }
     }
@@ -306,6 +310,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             CorePlugin.forgetExports()
             // The partner's picture copy, its ids and what iOS was given (N1).
             PartnerAvatarStore.shared?.forget()
+            LoveNotes.forget()
             call.resolve()
         }
     }
@@ -795,6 +800,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func forgetPartner(_ call: CAPPluginCall) {
         queue.async {
             PartnerAvatarStore.shared?.forget()
+            LoveNotes.forget()
             call.resolve()
         }
     }
@@ -831,6 +837,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             try host.signOut()
             PartnerAvatarStore.shared?.forget()
             CorePlugin.forgetExports()
+            LoveNotes.forget()
             return [:]
         }
     }
@@ -842,6 +849,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         runOnline(call) { host in
             try host.leave(block: call.getBool("block") ?? false)
             PartnerAvatarStore.shared?.forget()
+            LoveNotes.forget()
             return CorePlugin.status(try host.core.status())
         }
     }
@@ -1093,7 +1101,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         if mime.hasPrefix("image/") {
             if full["width"] == nil, let size = CoreHost.pictureSize(file) { full["width"] = size.width; full["height"] = size.height; files[0].1 = full }
             let out = FileManager.default.temporaryDirectory.appendingPathComponent("thumb-\(UUID().uuidString).jpg")
-            if let size = CoreHost.thumbnail(of: file, to: out) {
+            // A love note's thumbnail is bigger (request 491): the lock screen's and the widgets' picture.
+            let edge = min(1024, max(CoreHost.thumbnailEdge, call.getInt("thumbEdge") ?? CoreHost.thumbnailEdge))
+            if let size = CoreHost.thumbnail(of: file, edge: edge, to: out) {
                 temporaries.append(out)
                 files.append((out, ["role": "thumb", "part": part, "mime": "image/jpeg", "width": size.width, "height": size.height]))
             }
@@ -1182,6 +1192,60 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
     }
+
+    /// The Love note widgets (request 491): after the store changed, the partner's newest drawing
+    /// keeps its picture sealed in the App Group (the others go), and the widgets draw again when
+    /// what they show changed. Off the core's queue (it may download the picture).
+    @objc func loveNote(_ call: CAPPluginCall) {
+        uploadQueue.async { [self] in
+            guard let host = try? hostForUploads() else { return call.resolve(["changed": false]) }
+            let changed = LoveNotes.refresh(host)
+            if changed { WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind) }
+            #if DEBUG
+            CorePlugin.previewLoveNotePush(host: host)
+            #endif
+            call.resolve(["changed": changed])
+        }
+    }
+
+    #if DEBUG
+    /// The simulator run (request 491): no notification extension runs for `simctl push` on the
+    /// Intel iMac, so with `--ui-test-love-push` the Debug app shows a newly arrived love note's
+    /// notification as the extension builds it (the same words, its picture opened from the same
+    /// sealed copy, the partner's picture as a Communication Notification), once each, when it locks.
+    static func previewLoveNotePush(host: CoreHost) {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-test-love-push"), !LoveNotes.locked(host),
+              let note = LoveNotes.newest(host), UserDefaults.standard.string(forKey: "loveNotePreviewed") != note.id else { return }
+        UserDefaults.standard.set(note.id, forKey: "loveNotePreviewed")
+        let name = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let content = UNMutableNotificationContent()
+        content.title = PartnerAvatar.displayName(name)
+        content.body = "drew you a little love note ♡"
+        content.categoryIdentifier = "CHAT_DRAWING"
+        content.threadIdentifier = "chat"
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "chat.caf"))
+        content.userInfo = ["itemId": note.id, "kind": "chat", "core": true, "navigate": "/world/draw?item=\(note.id.lowercased())"]
+        if let url = LoveNotes.keep(note, host: host, timeout: 10, open: true).opened,
+           let attachment = try? UNNotificationAttachment(identifier: "thumb", url: url, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]) {
+            content.attachments = [attachment]
+        }
+        var shown: UNNotificationContent = content
+        if let store = PartnerAvatarStore.shared, let picture = store.picture() ?? PartnerAvatar.letterAvatar(name) {
+            shown = PartnerAvatar.communication(content, name: PartnerAvatar.displayName(name), picture: picture, ids: store.ids(), donate: { PartnerAvatar.donate($0) }) ?? content
+        }
+        pendingPreview = shown
+    }
+
+    /// The preview waits for the phone to lock (the app goes to the background), then comes 3 s later.
+    static var pendingPreview: UNNotificationContent?
+    static let previewWhenLocked: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+        guard let content = CorePlugin.pendingPreview else { return }
+        CorePlugin.pendingPreview = nil
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "love-note-preview", content: content,
+                                                                     trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))
+    }
+    #endif
 
     /// Forgets the opened copies of an item's files on this phone (a view-once photo once seen).
     @objc func mediaForget(_ call: CAPPluginCall) {

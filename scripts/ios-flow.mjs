@@ -410,6 +410,12 @@ const B18 = process.env.ILOV3U_FLOW_B18 === "1";
 // row: a move, the app killed and opened again, the game where it was, the partner's move, and one
 // more. To ~/ilov3u-agent/reports/p2z-487.
 const B487 = process.env.ILOV3U_FLOW_B487 === "1";
+// ILOV3U_FLOW_B491=1 (request 491: a love note on their lock screen): the pairing; tap to ink, cold and
+// warm; a note drawn and sent; the partner's chat, its notification on the Lock Screen (the Debug
+// app's preview of what the extension builds: no extension runs for simctl push on this iMac), the
+// Lock Screen and Home Screen widgets (light and dark); the replay and a draw-back; the canvas in
+// dark. Timings: link to ink, send to push, send to the widget's picture. To ~/ilov3u-agent/reports/p3a-491.
+const B491 = process.env.ILOV3U_FLOW_B491 === "1";
 // ILOV3U_FLOW_IPAD=1 (#429: before the owner's own test, an iPhone and an iPad): run it with
 // ILOV3U_FLOW_SIMS=<an iPhone>,<an iPad> (the same iPhone app, in its phone shape on the iPad). The
 // second phone (the iPad) goes through the intro by tapping; 1–4; then a message each way and a photo
@@ -430,7 +436,7 @@ const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 || B487 ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -448,11 +454,13 @@ const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
 // wait for the app to go idle (60 s a tap on an animated page). ILOV3U_FLOW_STILL=0 runs the old way.
 const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
+// Request 491: the Debug app's preview of the love note's notification, shown when the phone locks.
+if (B491) APP_ARGS.push("--ui-test-love-push");
 // lists/123: the opening's recordings alone start the app without the still mode, so the real scenes play.
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : B487 ? "p2z-487" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : B491 ? "p3a-491" : B487 ? "p2z-487" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -475,7 +483,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -1485,6 +1493,87 @@ try {
       step("22-video-a", A, "testShrineV3Looks", { FLOW_FRAMES: "fairy lights", FLOW_OWN: "1", FLOW_SAVE: "1", ...snaps("22") }, soft);
       real("23-motion-video-a", "ilov3u://open/world");
     }
+    throw new SignInOnly();
+  }
+  if (B491) {
+    const chat = { open: "ilov3u://open/world/chat" };
+    const now = (name, sim) => results.push({ name, ok: true, file: shot(name, sim) });
+    const snaps = (name) => ({ FLOW_SNAPS: SHOTS, FLOW_SNAP: name });
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "status_bar", sim, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"]);
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst");
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    step("05-safety-code-a", A, "testSafetyCode");
+    step("05-safety-code-b", B, "testSafetyCode");
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    // 1. Tap to ink: the app not running, then running (the chat in front). The link is what a widget's tap opens.
+    quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+    pause(3000);
+    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+    const cold = found(step("10-ink-cold-a", A, "testInkReady"), "FLOW-INK");
+    results.push({ name: "10-tap-to-ink-cold", ok: Number.parseInt(cold, 10) > 0, note: `${cold} ms from the link to a canvas that takes ink (the app not running)` });
+    relaunch(A, "a");
+    step("11-chat-a", A, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+    const warm = found(step("11-ink-warm-a", A, "testInkReady"), "FLOW-INK");
+    results.push({ name: "11-tap-to-ink-warm", ok: Number.parseInt(warm, 10) > 0, note: `${warm} ms (the app running, the chat in front)` });
+    // 2. A love note, drawn and sent; the partner in their chat.
+    step("12-chat-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    // The partner's Lock Screen widget, placed before anything comes and once iOS's notification question
+    // is answered in the chat (locking the phone over the question loses it). Its editor can be fiddly:
+    // soft; the step leaves the editor and unlocks whatever happens.
+    step("12-lock-widget-b", B, "testLockScreenWidget", snaps("12-lock-widget-b"), { soft: true });
+    step("12-chat-again-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    const sent = step("13-draw-a", A, "testDrawNote", snaps("13-draw-a"));
+    const sendAt = Number(found(sent, "FLOW-SEND-AT"));
+    now("13-sent-chat-a", A);
+    let push = null;
+    for (const deadline = Date.now() + 30_000; !push && Date.now() < deadline; pause(500)) {
+      const { pushes } = await (await fetch(`http://127.0.0.1:${PORT}/__test/pushes`, { headers: { connection: "close" } })).json();
+      push = pushes.find((p) => p.at >= sendAt && p.payload?.ilov3u) ?? null;
+    }
+    results.push({ name: "13-send-to-push", ok: Boolean(push), note: push ? `${push.at - sendAt} ms from the tap to the push handed to APNs (fake); ${Buffer.byteLength(JSON.stringify(push.payload))} bytes, alert ${JSON.stringify(push.payload.aps?.alert)}` : "no push in 30 s" });
+    const group = quiet("xcrun", ["simctl", "get_app_container", B, BUNDLE, "group.love.ilov3u.app"]).trim();
+    const prefs = path.join(group, "Library", "Preferences", "group.love.ilov3u.app.plist");
+    let kept = null;
+    for (const deadline = Date.now() + 40_000; !kept && Date.now() < deadline; pause(500)) {
+      try {
+        const shown = quiet("plutil", ["-extract", "loveNoteShown", "raw", "-o", "-", prefs]).trim();
+        const at = Number(quiet("plutil", ["-extract", "loveNoteShownAt", "raw", "-o", "-", prefs]).trim());
+        if (shown.endsWith(":picture") && at * 1000 >= sendAt) kept = Math.round(at * 1000 - sendAt);
+      } catch {
+        // Not written yet.
+      }
+    }
+    results.push({ name: "13-send-to-widget-picture", ok: kept != null, note: kept != null ? `${kept} ms from the tap to the picture kept sealed on the partner's phone and its widgets asked to draw (the app in front; the extension's path needs the iPhone)` : "not kept in 40 s" });
+    step("14-sees-b", B, "testSees", { FLOW_SHOWING: "a love note for you" }, chat);
+    now("14-sees-b", B);
+    // 3. The partner's Lock Screen: the notification, and the Lock Screen widget with the note.
+    step("15-locked-b", B, "testLockedNote", { FLOW_SHOWING: "drew you a little love note", ...snaps("15-locked-b") });
+    now("16-lock-screen-b", B);
+    // 4. The Home Screen widget, light and dark (the app closed first: unlocking goes to the Home Screen).
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    step("17-widget-b", B, "testLoveNoteWidget", { FLOW_SHOWING: "a love note" }, { soft: true });
+    darkShot("17-widget-dark-b", B);
+    // 5. The replay and a draw-back; the first phone watches the answer. (A link can't start the closed app
+    // from the Today View: launched first.)
+    relaunch(B, "b");
+    step("18-replay-b", B, "testOpenNote", { ...snaps("18-replay-b"), FLOW_DRAW_BACK: "1" }, chat);
+    step("19-draw-back-b", B, "testDrawNote", snaps("19-draw-back-b"));
+    step("20-sees-a", A, "testSees", { FLOW_SHOWING: "a love note for you" }, chat);
+    now("20-sees-a", A);
+    step("21-replay-a", A, "testOpenNote", snaps("21-replay-a"), chat);
+    // 6. Dark: the chat with the notes, and the canvas on the night paper.
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=dark"]);
+    pause(3500);
+    now("22-chat-dark-a", A);
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/draw?scheme=dark"]);
+    pause(3500);
+    step("23-canvas-dark-a", A, "testDrawNote", { ...snaps("23-canvas-dark-a"), FLOW_PAPER: "night", FLOW_SHOT_ONLY: "1" });
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=light"]);
     throw new SignInOnly();
   }
   if (B487) {
