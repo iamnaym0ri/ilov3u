@@ -57,7 +57,7 @@ import { savePhotos } from "./savePhotos.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
 import "./Chat.css";
-import { OurEmojiProvider } from "./emoji/EmojiText.jsx";
+import { EmojiStage, OurEmojiProvider } from "./emoji/EmojiText.jsx";
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
 const LEAVE_MS = 240;
@@ -473,7 +473,7 @@ function ChatRoom() {
   const field = useRef(null);
   const jumpRef = useRef(null);
   const app = isAppShell();
-  useKeyboardLift({ shell, viewport, enabled: app && !messages.isPending });
+  const keys = useKeyboardLift({ shell, viewport, enabled: app && !messages.isPending });
 
   // The website: the chat fills exactly the space under the site's top bar, like an app screen: the
   // page itself never scrolls, only the messages do.
@@ -705,6 +705,7 @@ function ChatRoom() {
   const background = room.look["data-background"];
 
   return (
+    <EmojiStage look={room.look} locked={Boolean(room.screen)}>
     <div ref={shell} className="chat" data-app={app || undefined} {...room.look} data-locked={room.screen ? "" : undefined}>
       {room.screen}
       <div className="chat__backdrop" aria-hidden="true" />
@@ -751,6 +752,8 @@ function ChatRoom() {
         }}
         notifyTyping={live.notifyTyping}
         named={named}
+        keys={app ? keys : null}
+        messages={list}
       />
       {toast && (
         <p className="chat__toast" role="status">
@@ -825,5 +828,6 @@ function ChatRoom() {
         />
       )}
     </div>
+    </EmojiStage>
   );
 }

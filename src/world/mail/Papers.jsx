@@ -5,10 +5,14 @@ import { NoteArt, TopicIcon, WaxSeal, handOf, stockOf } from "./stationery.jsx";
 import { daysUntil, longDate, writtenOn } from "./format.js";
 import { phoneZone } from "../../../shared/timeZone.js";
 import { openWhenWords } from "../../../shared/letters.js";
+import { LetterPage, NotePage, PageScroll } from "./papers/Page.jsx";
+import { NOTE, noteCut } from "./papers/notePapers.jsx";
+import { useTall } from "./papers/Page.jsx";
 
 // The papers that open in the middle of the screen (Reveals.jsx): a jar note, a little note, a
 // letter, a sealed letter and a quiet message. Each is drawn the same way every time it's called (a folded
-// one draws its face once more while it opens). Long ones scroll inside their paper.
+// one draws its face once more while it opens). Long ones scroll inside their paper. Letters and notes since round 3
+// (`look: 2`) are the very page they were written on (papers/Page.jsx); the ones before open as they always did.
 
 /**
  * The scrolling part of a paper. Marks whether there's more above or below, so the edge softly
@@ -72,8 +76,32 @@ export function JarPaper({ entry }) {
 }
 
 export const NOTE_DATA = { butter: "butter", cream: "cream", paper: "white", kraft: "kraft" };
+/** The back of a note, folded down over its words: its own outline, seen from behind. */
+export function NoteBack({ note }) {
+  const box = useRef(null);
+  const tall = useTall(box, NOTE, 300);
+  return (
+    <span ref={box} className="note-back note-cut" data-note={note.paper}>
+      <svg viewBox={`0 0 ${NOTE} ${tall}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={noteCut(note.paper, NOTE, tall)} fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d={`M0 ${tall / 2}H${NOTE}`} stroke="var(--nl)" strokeWidth="1.6" opacity=".6" />
+      </svg>
+    </span>
+  );
+}
 /** A little note (or an update, or a surprise), on its own sticky-note paper with one corner turned up. */
 export function NotePaper({ note, signature }) {
+  if (note.look === 2)
+    return (
+      <article className="reveal-paper reveal-page">
+        <PageScroll>
+          <NotePage note={note} signature={signature} />
+        </PageScroll>
+      </article>
+    );
+  return <OldNotePaper note={note} signature={signature} />;
+}
+function OldNotePaper({ note, signature }) {
   const kind = NOTE_KIND[note.kind] ?? NOTE_KIND.note;
   const paragraphs = String(note.body ?? "").split(/\n{2,}/);
   return (
@@ -158,7 +186,18 @@ export function SheetGround({ stock }) {
 }
 
 /** A letter on its writing paper; a long one scrolls inside it. `data-settle`: what comes to rest line by line. */
-export function LetterPaper({ letter, signature }) {
+export function LetterPaper({ letter, signature, pair = null }) {
+  if (letter.look === 2)
+    return (
+      <article className="reveal-paper reveal-page">
+        <PageScroll>
+          <LetterPage letter={letter} signature={signature} pair={pair} />
+        </PageScroll>
+      </article>
+    );
+  return <OldLetterPaper letter={letter} signature={signature} />;
+}
+function OldLetterPaper({ letter, signature }) {
   const paragraphs = paragraphsOf(letter);
   const mascot = letter.author === "mascot";
   const last = paragraphs.at(-1) ?? "";

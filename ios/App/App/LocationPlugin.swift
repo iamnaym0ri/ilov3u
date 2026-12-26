@@ -94,7 +94,13 @@ public class LocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
         }
     }
 
+    /// A place iOS found this recently is as good as a new one for "about N km", and it's there at once.
+    private static let recent: TimeInterval = 10 * 60
+
     private func startFix(_ manager: CLLocationManager) {
+        if let known = manager.location, known.horizontalAccuracy >= 0, -known.timestamp.timeIntervalSinceNow < Self.recent {
+            return finishFix(known, failure: nil)
+        }
         guard fixTimeout == nil else { return }
         let timeout = DispatchWorkItem { [weak self] in self?.finishFix(nil, failure: "timeout") }
         fixTimeout = timeout

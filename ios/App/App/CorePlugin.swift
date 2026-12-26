@@ -36,7 +36,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
-        "live", "sending", "sendAgain", "loveNote", "words", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
+        "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -455,7 +455,12 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes.
+    /// What this build's core can do that an older one can't, by name (request 522): "pin-kinds".
+    @objc func knows(_ call: CAPPluginCall) {
+        call.resolve(["knows": coreKnows()])
+    }
+
+    /// The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters.
     @objc func badge(_ call: CAPPluginCall) {
         read(call) { host in ["count": Int(try host.core.badge(day: try CorePlugin.string(call, "day")))] }
     }

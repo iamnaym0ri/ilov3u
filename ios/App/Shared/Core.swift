@@ -211,13 +211,22 @@ enum RustCore {
         return ledgeCategories[noticeType]
     }
 
-    /// A shrine notice's `type` and `ref` (the candle or offering it's about), read from the store.
-    static func shrineNotice(_ id: String, host: CoreHost) -> (type: String, ref: String)? {
+    /// A shrine notice's `type` (none for a plain pin) and `ref` (what it's about), read from the store.
+    static func shrineNotice(_ id: String, host: CoreHost) -> (type: String?, ref: String)? {
         guard let item = try? host.core.openItem(id: id), item.kind == "shrine_notice",
               let data = item.body?.data(using: .utf8),
               let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let type = body["type"] as? String, let ref = body["ref"] as? String, !ref.isEmpty else { return nil }
-        return (type, ref)
+              let ref = body["ref"] as? String, !ref.isEmpty else { return nil }
+        return (body["type"] as? String, ref)
+    }
+
+    /// request 525: whether a notice is about a drawing: it says so, or its pin is one.
+    static func aboutDrawing(_ notice: (type: String?, ref: String), host: CoreHost) -> Bool {
+        if notice.type == "drawing" { return true }
+        guard notice.type == nil, let item = try? host.core.openItem(id: notice.ref), item.kind == "pin",
+              let data = item.body?.data(using: .utf8),
+              let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+        return body["type"] as? String == "drawing"
     }
 
     static func reply(_ text: String, replyTo: String?, host: CoreHost) throws {

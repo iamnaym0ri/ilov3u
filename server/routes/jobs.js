@@ -176,7 +176,7 @@ jobRoutes.post("/daily", runDaily);
 
 // Little notes, letters and the jar's announcements and reminders were their own jobs until phase
 // 4a; they're sealed items now, released at their visible-at time by push/held.js (with the jar's
-// one-push-per-morning and evening reminder, lib/jars.js), so those jobs are gone.
+// one soft reminder, lib/jars.js), so those jobs are gone.
 
 jobRoutes.post("/send-push", async (c) => {
   const caller = await authorize(c);

@@ -111,7 +111,7 @@ export async function playFull(song) {
   }
 }
 
-/** Whether something else is playing on the phone (another app's music): the shrine stays quiet then. */
+/** Whether something plays on the phone. Ours counts too, so it's asked only while ours is quiet (songPlayer.js). */
 export async function otherAudioPlaying() {
   const kit = musicKit();
   if (!kit?.otherAudio) return false;
@@ -119,6 +119,15 @@ export async function otherAudioPlaying() {
     return Boolean((await kit.otherAudio()).playing);
   } catch {
     return false;
+  }
+}
+
+/** The whole song's own state: "playing", "paused", "interrupted" (a call) or "stopped"; null when it can't be told (build 20 and older). */
+export async function fullState() {
+  try {
+    return (await musicKit()?.playback())?.state ?? null;
+  } catch {
+    return null;
   }
 }
 

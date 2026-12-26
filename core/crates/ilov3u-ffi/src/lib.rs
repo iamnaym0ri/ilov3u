@@ -817,6 +817,12 @@ impl Core {
 
 // ---------- Free functions ----------
 
+/// What this core can do that an older one can't, by name (request 522): "pin-kinds".
+#[uniffi::export]
+pub fn core_knows() -> Vec<String> {
+    ilov3u_core::KNOWS.iter().map(|k| (*k).to_owned()).collect()
+}
+
 /// A new account key and backup key (sign-up), for the app's Keychain and then `Core.unlock`.
 #[uniffi::export]
 pub fn create_account_keys() -> Result<AccountKeys, CoreError> {

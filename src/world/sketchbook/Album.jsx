@@ -1,0 +1,278 @@
+// Our sketchbook, further in (round 3; the gallery before): /world/play?gallery=1. Everything the two of them drew, a
+// page of the book for each month, big and small like a scrapbook; what games gave lies in a strip at the foot of its
+// month. ?doodle=<id> opens one big, out of its place. ?whose=partner (an older link) shows theirs only.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useMutation } from "@tanstack/react-query";
+import { shrinkImage } from "../../lib/uploads.js";
+import { useNames } from "../../lib/account.js";
+import { usePartnerClock } from "../../lib/session.js";
+import { useScreens } from "../../lib/drawnScreens.js";
+import { useAppBack } from "../../shared/AppFrame.jsx";
+import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
+import ArtThumb from "../play/gallery/ArtThumb.jsx";
+import { KindIcon, LetterIcon } from "../play/gallery/GalleryParts.jsx";
+import { useArtworks, useKeepDoodle } from "../play/gallery/useArtworks.js";
+import { keepOnly } from "../play/gallery/thumbs.js";
+import { BookArt, PencilArt } from "./art.jsx";
+import { By, HeartArt, PencilMark } from "./marks.jsx";
+import { dayOf, isFromGame, usePieces } from "./pieces.js";
+import { rowsOf, tiltOf } from "./rows.js";
+import Sheet, { sheetRatio } from "./Sheet.jsx";
+import { useDesk } from "./useDesk.jsx";
+import { wordsOf } from "./Viewer.jsx";
+import "./album.css";
+
+const TABS = ["#f0b95f", "#8fb58a", "#6f94c4", "#d9707f", "#b08ade", "#c98a5a"];
+const monthOf = (at) => {
+  const date = new Date(at);
+  return { key: `${date.getFullYear()}-${date.getMonth()}`, n: date.getFullYear() * 12 + date.getMonth(), label: date.toLocaleDateString("en-GB", { month: "long", ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }).toLowerCase() };
+};
+
+export default function Album() {
+  const [params, setParams] = useSearchParams();
+  const names = useNames();
+  const name = names.partner === "your partner" ? "your person" : names.partner;
+  const back = useAppBack("/world/play");
+  const root = useRef(null);
+  const { ready, failed, pieces, whole, more, refresh, retry, withNews } = usePieces({ first: 40 });
+  const [show, setShow] = useState(params.get("whose") === "partner" ? "theirs" : "all");
+  const [adding, setAdding] = useState(false);
+  const games = pieces.some(isFromGame);
+  const shown = useMemo(() => pieces.filter((piece) => (show === "theirs" ? !piece.mine : show === "mine" ? piece.mine : show === "games" ? isFromGame(piece) : true)), [pieces, show]);
+  const months = useMemo(() => {
+    const list = [];
+    for (const piece of shown) {
+      const month = monthOf(piece.at);
+      if (list.at(-1)?.key !== month.key) list.push({ ...month, drawn: [], games: [] });
+      list.at(-1)[isFromGame(piece) && show !== "games" ? "games" : "drawn"].push(piece);
+    }
+    return list;
+  }, [shown, show]);
+  // In the viewer the order on the page: a month's drawings, then what its games gave.
+  const inOrder = useMemo(() => months.flatMap((month) => [...month.drawn, ...month.games]), [months]);
+  const wanted = params.get("doodle");
+  const desk = useDesk({
+    base: { gallery: "1" },
+    param: "doodle",
+    list: wanted && !inOrder.some((piece) => piece.id === wanted) ? pieces : inOrder,
+    ready: ready && whole,
+    placeOf: (id) => root.current?.querySelector(`[data-piece="${CSS.escape(id)}"] .piece`) ?? null,
+  });
+  // What was just sent from here is read as soon as it's in the store.
+  useEffect(() => {
+    desk.landed?.sent?.then(refresh);
+  }, [desk.landed?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // One that's asked for may be further back than what's read so far.
+  useEffect(() => {
+    if (wanted && ready && !whole && !pieces.some((piece) => piece.id === wanted)) more();
+  }, [wanted, ready, whole, pieces, more]);
+
+  // Small copies of pictures that aren't there any more are let go.
+  const { query } = useArtworks("me");
+  useEffect(() => {
+    if (query.isSuccess) keepOnly((query.shrine?.gallery ?? []).map((art) => art.id));
+  }, [query.isSuccess, query.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Further back as one nears the end.
+  const end = useRef(null);
+  useEffect(() => {
+    if (whole || !ready) return undefined;
+    const watcher = new IntersectionObserver(([seen]) => seen.isIntersecting && more(), { rootMargin: "900px 0px" });
+    watcher.observe(end.current);
+    return () => watcher.disconnect();
+  }, [whole, ready, more, pieces.length]);
+
+  const width = useWidth(root);
+  const [come, setCome] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setCome(true), 700);
+    return () => clearTimeout(timer);
+  }, []);
+  const choose = (key) => {
+    setShow(key);
+    if (params.has("whose")) setParams((next) => (next.delete("whose"), next), { replace: true });
+  };
+  return (
+    <div className="app-screen scrapbook" data-in={come ? "" : undefined}>
+      <header className="app-section__head" inert={desk.busy}>
+        <button type="button" className="app-screen__back" onClick={back}>
+          play
+        </button>
+        <h1 className="app-section__title">our sketchbook</h1>
+        <div className="app-section__actions">
+          <button type="button" className="app-action" aria-label="add a picture of something you made" onClick={() => setAdding(true)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <button type="button" className="app-action scrapbook__draw" aria-label="draw" onClick={() => desk.draw({ place: "page" })}>
+            <PencilMark />
+          </button>
+        </div>
+      </header>
+      <div className="app-section__body" ref={root} inert={desk.busy}>
+        {pieces.length > 0 && (
+          <div className="scrapbook__whose" role="radiogroup" aria-label="which">
+            {[["all", "all"], ["theirs", `${name}’s`], ["mine", "mine"], games && ["games", "from games"]].filter(Boolean).map(([key, label]) => (
+              <button key={key} type="button" role="radio" aria-checked={show === key} onClick={() => choose(key)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {desk.landed && (
+          <p key={desk.landed.id} className="scrapbook__landed" role="status"><b>{desk.landed.title}</b> {desk.landed.words}</p>
+        )}
+        {withNews.length > 0 && show !== "theirs" && (
+          <button type="button" className="scrapbook__news" onClick={() => desk.look(withNews[0].id)}>
+            <LetterIcon size={20} />
+            <span>{withNews.length === 1 ? `${names.signature} left you a note` : `${names.signature} left you notes on ${withNews.length} drawings`}</span>
+          </button>
+        )}
+        {failed ? (
+          <section className="scrapbook__empty">
+            <strong>the book didn’t open</strong>
+            <button type="button" onClick={retry}>try again</button>
+          </section>
+        ) : ready && !shown.length ? (
+          <Empty words={show === "theirs" ? [`nothing from ${name} yet`, "draw them something. it’s hard not to answer."] : ["the first page is still white", "what you two draw gathers here, month by month."]} onDraw={() => desk.draw({ place: "page" })} />
+        ) : (
+          width > 0 && months.map((month) => <Month key={month.key} month={month} width={width} name={name} up={desk.up} onLook={desk.look} />)
+        )}
+        <span ref={end} className="scrapbook__end" aria-hidden="true" />
+      </div>
+      {desk.inFront}
+      <AddSheet open={adding} onClose={() => setAdding(false)} />
+    </div>
+  );
+}
+
+function useWidth(ref) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setWidth(ref.current?.clientWidth ?? 0);
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [ref]);
+  return width;
+}
+
+const PAD = 18; // the page's margin, at each side
+function Month({ month, width, name, up, onLook }) {
+  const screens = useScreens().data;
+  const clock = usePartnerClock();
+  const inner = width - PAD * 2;
+  const rows = useMemo(() => rowsOf(month.drawn.map(sheetRatio), { width: inner, tall: Math.min(250, inner * 0.64) }), [month.drawn, inner]);
+  return (
+    <section className="scrapbook__month" aria-labelledby={`scrapbook-${month.key}`}>
+      <h2 id={`scrapbook-${month.key}`} style={{ "--tab": TABS[month.n % TABS.length] }}>{month.label}</h2>
+      <div className="scrapbook__page">
+        {rows.map((row) => (
+          <div key={month.drawn[row.items[0]].id} className="scrapbook__row" data-loose={row.loose ? "" : undefined}>
+            {row.items.map((i) => {
+              const piece = month.drawn[i];
+              return (
+                <button key={piece.id} type="button" className="scrapbook__piece" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} style={{ width: row.high * sheetRatio(piece), "--tilt": `${tiltOf(piece.id)}deg` }} onClick={(event) => onLook(piece.id, event.currentTarget)} aria-label={`${wordsOf(piece, name)}, ${dayOf(piece.at)}${piece.reaction ? `, ${piece.mine ? `${name} loves it` : "you love it"}` : ""}. open it`}>
+                  <Near ratio={sheetRatio(piece)}>
+                    <Sheet piece={piece} screen={piece.kind === "phone" ? screens?.[piece.mine ? "theirs" : "mine"][piece.drawing.on] : null} tz={piece.mine ? clock.tz : undefined} />
+                  </Near>
+                  {piece.reaction && <i className="scrapbook__heart" aria-hidden="true">{piece.reaction === "heart" ? <HeartArt /> : piece.reaction}</i>}
+                  {piece.mine && piece.notes.length > 0 && <i className="scrapbook__note" data-new={piece.notes.some((note) => !note.seenAt) ? "" : undefined} aria-hidden="true"><LetterIcon size={17} /></i>}
+                  <span className="scrapbook__by" aria-hidden="true"><By who={piece.mine ? "you" : name} at={piece.at} /></span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        {month.games.length > 0 && (
+          <div className="scrapbook__games">
+            <span>from games</span>
+            <ul>
+              {month.games.map((piece) => (
+                <li key={piece.id}>
+                  <button type="button" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} onClick={(event) => onLook(piece.id, event.currentTarget)} aria-label={`${wordsOf(piece, name)}. open it`}>
+                    <span className="piece"><ArtThumb art={piece.art} /></span>
+                    <KindIcon kind={piece.kind} size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Drawn only within a couple of screens of where one is: a long book stays light. */
+function Near({ ratio, children }) {
+  const box = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watcher = new IntersectionObserver((reports) => {
+      const { isIntersecting, boundingClientRect: at } = reports.at(-1);
+      // Let go only of what's really far away.
+      if (isIntersecting) setNear(true);
+      else if (at.bottom < -1200 || at.top > innerHeight + 1200) setNear(false);
+    }, { rootMargin: "1200px 0px" });
+    watcher.observe(box.current);
+    return () => watcher.disconnect();
+  }, []);
+  return <span ref={box} className="scrapbook__near" style={{ aspectRatio: ratio }}>{near && children}</span>;
+}
+
+function Empty({ words: [title, text], onDraw }) {
+  return (
+    <section className="scrapbook__empty">
+      <span className="book" aria-hidden="true">
+        <BookArt />
+        <span className="book__pencil"><PencilArt /></span>
+      </span>
+      <strong>{title}</strong>
+      <p>{text}</p>
+      <button type="button" onClick={onDraw}><PencilMark /> draw</button>
+    </section>
+  );
+}
+
+/** A picture of something made on real paper, into the book. */
+function AddSheet({ open, onClose }) {
+  const keep = useKeepDoodle();
+  const [file, setFile] = useState(null);
+  const [title, setTitle] = useState("");
+  const [preview, setPreview] = useState(null);
+  const input = useRef(null);
+  useEffect(() => {
+    if (!file) return setPreview(null);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  useEffect(() => {
+    if (open) return;
+    setFile(null);
+    setTitle("");
+  }, [open]);
+  const add = useMutation({
+    mutationFn: async () => {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file?.type)) throw new Error("a PNG, JPG or WebP picture, please ♡");
+      const picture = await shrinkImage(file);
+      const bitmap = await createImageBitmap(picture);
+      const { width, height } = bitmap;
+      bitmap.close();
+      return keep({ file: picture, width, height, prompt: title.trim() || null });
+    },
+  });
+  return (
+    <EditSheet open={open} onClose={onClose} title="from real paper" subtitle="a photo of something you drew or made" saveLabel="Keep it" saveDisabled={!file} dirty={Boolean(file)} onSave={() => add.mutateAsync()}>
+      <div className="scrap-add">
+        <button type="button" className="scrap-add__pick" onClick={() => input.current?.click()}>
+          {preview ? <img src={preview} alt="the picture you chose" /> : <span>choose a picture</span>}
+        </button>
+        <input ref={input} className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <EditField label="a name, if you like">
+          <input value={title} maxLength={300} onChange={(event) => setTitle(event.target.value)} placeholder="my little masterpiece" />
+        </EditField>
+      </div>
+    </EditSheet>
+  );
+}

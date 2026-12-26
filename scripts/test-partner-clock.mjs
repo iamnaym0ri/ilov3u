@@ -43,7 +43,7 @@ test("Across daylight-saving changes, midnight is still the first moment of the 
 });
 
 test("The writer's own zone doesn't matter: the same day picked anywhere opens at the same instant", () => {
-  // MailWrite turns the picked day into an instant with the partner's zone only.
+  // The letter editor turns the picked day into an instant with the partner's zone only.
   const receiver = "Asia/Tokyo";
   const instants = new Set(ZONES.map(() => opensAtMidnight("2027-02-14", receiver).toISOString()));
   assert.deepEqual([...instants], ["2027-02-13T15:00:00.000Z"]);

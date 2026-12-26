@@ -1,11 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { haptic } from "../../lib/native.js";
 import { usePartnerClock, usePeople } from "../../lib/session.js";
+import { readCard, usePartnerCard } from "../../lib/account.js";
 import { opensAtMidnight } from "../../../shared/surprise.js";
 import MailHome from "./MailHome.jsx";
 import { AllNotesScreen } from "./MailScreens.jsx";
-import { JarEditor, LetterEditor, NoteComposer } from "./MailWrite.jsx";
+import JarEditor from "./write/JarEditor.jsx";
+import LetterEditor from "./write/LetterEditor.jsx";
+import NoteComposer from "./write/NoteComposer.jsx";
+import { MailPeople, initialOf } from "./people.js";
 import { RevealLayer } from "./Reveal.jsx";
 import SendOff from "./SendOff.jsx";
 import { JarReveal, LetterReveal, MessageReveal, NoteReveal } from "./Reveals.jsx";
@@ -16,9 +21,8 @@ import { onItsWay, opensIn } from "./format.js";
 import "./Mail.css";
 import "./Reveal.css";
 
-// The app's "notes & letters" section, the same on both phones: the letters and little notes the
-// partner sent, what's new on top, their whole history, this person's reactions and note jar; and the
-// ones this person sent, with the pencils to write, send and fill the partner's jar.
+// The app's "notes & letters" section, the same on both phones: this person's note jar, the three things to
+// write, and all the letters and little notes the two of them sent each other, by the day.
 //
 // A jar note, a little note or a letter opens in the middle of the screen, over the section
 // (Reveal.jsx, Reveals.jsx), not on a page of its own. Old addresses still land right:
@@ -33,8 +37,8 @@ import "./Reveal.css";
 const COMPOSERS = new Set(["note", "letter", "jar"]);
 const LINK_PARAMS = ["letter", "note", "jar", "item"];
 
-/** A line that comes up over the tab bar and goes again; it leaves as softly as it came. */
-function Toast({ message }) {
+/** A line that comes up over the tab bar (`high`: under the clock, over an open letter) and goes again as softly. */
+function Toast({ message, high = false }) {
   const [shown, setShown] = useState(message);
   useEffect(() => {
     if (message) {
@@ -45,10 +49,11 @@ function Toast({ message }) {
     return () => clearTimeout(timer);
   }, [message]);
   if (!shown && !message) return null;
-  return (
-    <p className="mail-toast" role="status" data-leaving={!message || undefined}>
+  return createPortal(
+    <p className="mail-toast" role="status" data-high={high || undefined} data-leaving={!message || undefined}>
       {message || shown}
-    </p>
+    </p>,
+    document.body,
   );
 }
 
@@ -61,10 +66,14 @@ function RootSkeleton() {
         <p className="app-section__subtitle">opening your mailbox…</p>
       </header>
       <div className="app-section__body mail-skeletons" aria-hidden="true">
-        <i style={{ height: 188 }} />
-        <i style={{ height: 104 }} />
+        <i style={{ height: 176, marginTop: 26 }} />
+        <span className="mail-skeletons__three">
+          {[0, 1, 2].map((i) => (
+            <i key={i} style={{ height: 156 }} />
+          ))}
+        </span>
         <span>
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1].map((i) => (
             <i key={i} style={{ height: 128 }} />
           ))}
         </span>
@@ -109,7 +118,16 @@ export default function MailSection() {
   const [sending, setSending] = useState(null);
   const sendOff = (kind, item, words) => setSending({ key: Date.now(), kind, item: { id: "sending", from: "me", at: new Date(), createdAt: new Date(), ...item }, signature: mail.mySignature, words });
   const [toast, setToast] = useState("");
-  const sticky = useRef(new Set());
+  // Who they are to each other here: the face on a stamp, the letters in a monogram (people.js).
+  const theirCard = usePartnerCard().data;
+  const myCard = readCard();
+  const both = useMemo(
+    () => ({
+      me: { name: mail.mySignature, initial: initialOf(mail.mySignature === "you" ? myCard?.name : mail.mySignature), picture: typeof myCard?.picture === "string" ? myCard.picture : null },
+      partner: { name: mail.signature, initial: mail.signature === "your partner" ? "" : initialOf(mail.signature), picture: typeof theirCard?.picture === "string" ? theirCard.picture : null },
+    }),
+    [mail.mySignature, mail.signature, myCard?.name, myCard?.picture, theirCard?.picture],
+  );
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -186,13 +204,6 @@ export default function MailSection() {
     navigate({ pathname: "/world/mail", search: search ? `?${search}` : "" }, { replace: true });
   }, [linked, mail.pending, mail.fetching, pullNow && jar.summary.isPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // What was new when they came in stays in "new for you" until they leave the section, so the
-  // list doesn't jump about under their thumb as they read.
-  if (!mail.pending) {
-    for (const letter of mail.letters) if (!letter.locked && !letter.openedAt) sticky.current.add(letter.id);
-    for (const note of mail.notes) if (!note.openedAt) sticky.current.add(note.id);
-  }
-
   const openSheet = (next) => {
     haptic("light");
     setSheet(next);
@@ -248,6 +259,10 @@ export default function MailSection() {
         signature={letter.signature ?? (letter.from === "me" ? mail.mySignature : mail.signature)}
         origin={reveal.origin}
         onEdit={(item) => openSheet({ kind: "letter", letterId: item.id })}
+        onDeleted={() => {
+          setToast("the letter is gone, for both of you");
+          setReveal(null);
+        }}
       />
     ) : (
       <MessageReveal key="gone" title="this letter isn’t here any more" text="it may have been tucked away. everything else is right where you left it ♡" />
@@ -298,12 +313,8 @@ export default function MailSection() {
         onClose={closeSheet}
         onSaved={(_saved, { created, unlockAt, draft }) => {
           haptic("success");
-          if (!created) setToast("saved ♡ your partner sees it next time they open it");
+          if (!created) setToast("saved ♡");
           else sendOff("letter", { ...draft, whenKey: draft.whenKey === "own" ? null : draft.whenKey, unlockAt: null }, unlockAt ? `sealed ♡ it ${opensIn(opensAtMidnight(unlockAt, clock.tz))}` : "sealed ♡ your partner’s phone gets a little envelope");
-        }}
-        onDeleted={() => {
-          setToast("the letter is gone");
-          setReveal(null);
         }}
       />
       <JarEditor open={activeSheet?.kind === "jar"} onClose={closeSheet} />
@@ -319,12 +330,12 @@ export default function MailSection() {
 
   if (allParam)
     return (
-      <>
-        <AllNotesScreen notes={mail.notes} signature={mail.signature} onOpen={openNote} />
+      <MailPeople.Provider value={both}>
+        <AllNotesScreen notes={[...mail.notes, ...mail.sent].sort((a, b) => String(b.at).localeCompare(String(a.at)))} onOpen={openNote} />
         {sheets}
         {layer}
-        <Toast message={toast} />
-      </>
+        <Toast message={toast} high={Boolean(reveal)} />
+      </MailPeople.Provider>
     );
 
   if (!mail.available) return <InTheApp />;
@@ -348,25 +359,24 @@ export default function MailSection() {
     );
 
   return (
-    <div className="app-section app-section--mail mail">
-      <MailHome
-        mail={mail}
-        stats={stats}
-        jar={jar.summary}
-        jarAct={jarAct}
-        fresh={jar.summary.data?.fresh ?? 0}
-        newIds={sticky.current}
-        onOpenLetter={openLetter}
-        onOpenNote={openNote}
-        onPull={pull}
-        onAllNotes={() => navigate("/world/mail?notes=all")}
-        onWrite={openSheet}
-        onCancelNote={(id) => cancel.mutate(id, { onSuccess: () => setToast("cancelled. it won’t reach your partner.") })}
-        cancelling={cancel.isPending}
-      />
-      {sheets}
-      {layer}
-      <Toast message={toast} />
-    </div>
+    <MailPeople.Provider value={both}>
+      <div className="app-section app-section--mail mail">
+        <MailHome
+          mail={mail}
+          stats={stats}
+          jar={jar.summary}
+          jarAct={jarAct}
+          onOpenLetter={openLetter}
+          onOpenNote={openNote}
+          onPull={pull}
+          onWrite={openSheet}
+          onCancelNote={(id) => cancel.mutate(id, { onSuccess: () => setToast("cancelled. it won’t reach your partner.") })}
+          cancelling={cancel.isPending}
+        />
+        {sheets}
+        {layer}
+        <Toast message={toast} high={Boolean(reveal)} />
+      </div>
+    </MailPeople.Provider>
   );
 }

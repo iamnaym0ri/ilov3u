@@ -11,19 +11,19 @@
 // so two sweeps (or two instances) never push it twice.
 //
 // When a scheduled note or a dated letter goes out, its writer's devices hear it too (2l,
-// content.js pushDelivered); a jar note's morning doesn't.
+// content.js pushDelivered).
 //
-// The jar (lib/jars.js): the notes released together one morning make one push (the first one's;
-// `jars.announced_at`), and the same sweep sends the jar's evening reminder (`jars.reminded_at`).
+// The jar (lib/jars.js, request 519): a note that joins it tells nobody, only its widget draws again; the
+// same sweep sends the jar's one soft reminder, days apart (`jars.reminded_at`).
 // An edit that releases a waiting item early ("skip the wait": no `visible_at` any more) goes on the
 // next sweep.
 
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 import { getDb, schema } from "../db/client.js";
 import { forSpace } from "../db/space.js";
-import { pushDelivered, pushItem } from "./content.js";
+import { pushDelivered, pushItem, wakePartnerWidgets } from "./content.js";
 import { errorLabel } from "../lib/logSafe.js";
-import { announceRelease, isJarNote, remindJars } from "../lib/jars.js";
+import { isJarNote, remindJars } from "../lib/jars.js";
 import { sendDuePlannedPushes } from "./planner.js";
 
 const { sealedItems, spaces } = schema;
@@ -47,15 +47,15 @@ export async function pushDueItems(db, now = new Date()) {
       .where(and(eq(sealedItems.id, id), eq(sealedItems.pushState, "waiting")))
       .returning({ id: sealedItems.id });
     if (!claimed.length) continue;
-    // A jar note whose release another note already announced stays quiet.
-    if (!(await announceRelease(db, item, now))) {
-      pushed.push({ id, skipped: "announced" });
+    if (await isJarNote(db, id)) {
+      await wakePartnerWidgets(db, id, now).catch(() => null);
+      pushed.push({ id, skipped: "jar" });
       continue;
     }
     const result = await pushItem(db, { itemId: id, now }).catch((error) => ({ error: error.name }));
     // 2l: a scheduled note or a dated letter that waited for its time: its writer hears it went.
-    // (A jar note's morning, or an item released early by its writer, tells no one but the partner.)
-    const delivered = item.visibleAt && !(await isJarNote(db, id)) ? await pushDelivered(db, { itemId: id, now }).catch((error) => ({ error: error.name })) : null;
+    // (An item released early by its writer tells no one but the partner.)
+    const delivered = item.visibleAt ? await pushDelivered(db, { itemId: id, now }).catch((error) => ({ error: error.name })) : null;
     pushed.push({ id, ...result, ...(delivered ? { delivered } : {}) });
   }
   return pushed;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api.js";
-import { readCard, usePartnerCard } from "../../../lib/account.js";
+import { useCard, usePartnerCard } from "../../../lib/account.js";
 import { useCheckin, useDistance, useSpaceValues, useStats } from "../../../lib/days.js";
 import { useMilestones } from "../../../lib/milestones.js";
 import { useNotes } from "../../../lib/notes.js";
@@ -23,6 +23,7 @@ import StreakFlame from "./StreakFlame.jsx";
 import ApartCard from "./ApartCard.jsx";
 import DaysCard from "./DaysCard.jsx";
 import ThreadSheet from "./ThreadSheet.jsx";
+import UsTitle from "./UsTitle.jsx";
 import MemoryGrid, { MemoryPicture, fromBox } from "./MemoryGrid.jsx";
 import { critterOf } from "./critters.jsx";
 import CritterSheet from "./CritterSheet.jsx";
@@ -30,7 +31,8 @@ import { MeetSheet } from "../MeetCard.jsx";
 import "./us.css";
 import "./profile.css";
 
-// The Us tab (round 2). At the top right the streak's flame and the settings; then the two of them, tied
+// The Us tab (round 2). At the top its title, which the two of them can call what they like (UsTitle), the streak's
+// flame and the settings; then the two of them, tied
 // by the yarn link, this person always on the left, each with their half under it; one card for how far
 // apart they are and when they meet (ApartCard), one for their days together (DaysCard, and the whole
 // thread behind it); and from edge to edge below, everything they kept (MemoryGrid). Each edits only
@@ -99,7 +101,7 @@ function useUsData() {
   useLiveOrPoll();
   const session = useSession().data;
   const paired = Boolean(session?.partner);
-  const card = readCard();
+  const card = useCard();
   const partner = usePartnerCard().data ?? null;
   const values = useSpaceValues().data;
   const distance = useDistance().data ?? null;
@@ -175,7 +177,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
     <div className="app-section app-section--me us-home">
       <div className="us-page">
         <header className="us-bar">
-          <h1 data-bar-title="">us</h1>
+          <UsTitle />
           <StreakFlame streak={streak?.days} today={streak?.today} />
           <Link className="us-bar__gear" to="/world/me/settings" aria-label="settings">
             <Gear />

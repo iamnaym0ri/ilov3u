@@ -39,8 +39,21 @@
 /* Wax: a base, the pressed middle, the shade under it, one light. */
 .wax { --wax: #c42a49; --wax-in: #b41f3e; --wax-deep: #8c1731; --wax-light: #ee8b9b; color: #ffe9e6; }
 .wax[data-wax="gold"] { --wax: #edbb5c; --wax-in: #e2a945; --wax-deep: #b0762a; --wax-light: #fff0c6; color: #7a4a12; }
-:root[data-scheme="dark"] .wax { --wax: #cf3f5b; --wax-in: #bd2f4c; --wax-deep: #7d1c31; --wax-light: #f7a5b0; }
+:root[data-scheme="dark"] .wax:is([data-wax="ruby"], :not([data-wax])) { --wax: #cf3f5b; --wax-in: #bd2f4c; --wax-deep: #7d1c31; --wax-light: #f7a5b0; }
 :root[data-scheme="dark"] .wax[data-wax="gold"] { --wax: #e4b25a; --wax-in: #d59d43; --wax-deep: #96621f; --wax-light: #ffeab8; color: #5d370a; }
+/* round 3: other waxes */
+.wax[data-wax="wine"] { --wax: #7d2442; --wax-in: #6c1b38; --wax-deep: #470d22; --wax-light: #c97a93; color: #ffe3e6; }
+.wax[data-wax="rose"] { --wax: #e8697f; --wax-in: #db556d; --wax-deep: #a83049; --wax-light: #ffc0c8; color: #fff1ee; }
+.wax[data-wax="navy"] { --wax: #38508a; --wax-in: #2d4378; --wax-deep: #1b2a53; --wax-light: #92a8dc; color: #eaf0ff; }
+.wax[data-wax="sky"] { --wax: #7ba3c9; --wax-in: #6791ba; --wax-deep: #406790; --wax-light: #cfe3f5; color: #f7fcff; }
+.wax[data-wax="forest"] { --wax: #3b6d57; --wax-in: #305d49; --wax-deep: #1b3c2e; --wax-light: #8fbfa8; color: #f1fbe9; }
+.wax[data-wax="moss"] { --wax: #84a558; --wax-in: #739549; --wax-deep: #4c682b; --wax-light: #cfe2a8; color: #fbffe9; }
+.wax[data-wax="honey"] { --wax: #e8a63a; --wax-in: #da942a; --wax-deep: #a3660f; --wax-light: #ffe2a0; color: #fffaeb; }
+.wax[data-wax="coral"] { --wax: #f0906c; --wax-in: #e47e5a; --wax-deep: #b05232; --wax-light: #ffd2bd; color: #fff7ef; }
+.wax[data-wax="ink"] { --wax: #46394a; --wax-in: #392e3d; --wax-deep: #1f1722; --wax-light: #9d8da3; color: #f7eef6; }
+.wax[data-wax="ice"] { --wax: #d3dfee; --wax-in: #c2d1e5; --wax-deep: #8da3c2; --wax-light: #ffffff; color: #4d6790; }
+.wax[data-wax="lilac"] { --wax: #a488cf; --wax-in: #9377c0; --wax-deep: #654a92; --wax-light: #dccbf5; color: #fffbe9; }
+.wax__pair { font: 400 21px/1 "Snell Roundhand", "Allura", serif; }
 .wax__initial { font: 800 19px/1 var(--font-ui); }
 .wax__month { font: 800 7px/1 var(--font-ui); letter-spacing: 0.06em; fill: currentColor; }
 .wax__day { font: 800 13px/1 var(--font-ui); letter-spacing: -0.03em; fill: currentColor; }

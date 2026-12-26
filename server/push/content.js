@@ -89,6 +89,12 @@ async function waiting(db, deviceId) {
     .limit(MAX_MESSAGES + 1);
 }
 
+/** Only the partner's widgets draw again; nothing is said (a jar note joining its jar, push/held.js). */
+export async function wakePartnerWidgets(db, itemId, now = new Date()) {
+  const [item] = await db.select({ author: sealedItems.authorUserId }).from(sealedItems).where(eq(sealedItems.id, itemId));
+  return item ? pushWidgets(db, await partners(db, item.author), { now }) : null;
+}
+
 /**
  * Pushes one item to the partner's devices. `db` is the space's handle. Returns what was sent
  * (counts and per-device outcomes; `capped` for devices past the cap); nothing when APNs isn't

@@ -1,14 +1,15 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import { ART, FACE, SYMBOL } from "./art.js";
+import { ART } from "./art.js";
+import { Mood } from "./moods.jsx";
 import { reducedMotion } from "../../mail/flight.js";
 import { BATTERY, batterySays, plainWords, usFeelingByKey } from "../../../../shared/feelings.js";
 import "./feeling.css";
+import "./moods.css";
 
-// A feeling as the Us tab draws it (us-profile v2, SPEC section 3): its face (a 36-unit disc), its
-// symbol (16 units, moving slowly), the aura behind it, and the today tag that pairs the feeling
-// with the social battery. Colours are the feeling's own --feel-<key>-* tokens (palette.css);
-// everything else is a theme token. The faces and symbols are hidden from VoiceOver: the tag's
-// words say the same.
+// A feeling as the Us tab draws it: its face with what belongs to it (moods.jsx, each with a small life of
+// its own), and the today tag that pairs the feeling with the social battery. Colours are the feeling's
+// own --feel-<key>-* tokens (palette.css); everything else is a theme token. The faces are hidden from
+// VoiceOver: the tag's words say the same.
 
 /** The feeling's colour family as the generic --f-* the drawings read. */
 export function feelVars(key) {
@@ -35,24 +36,16 @@ export function Drawing({ markup, viewBox, width, height, className = "", style 
   );
 }
 
-export function FeelingFace({ feeling, size = 36 }) {
-  const markup = FACE[feeling];
-  if (!markup) return null;
-  return <Drawing className="us-face" markup={markup} viewBox="0 0 36 36" width={size} height={size} style={{ color: "var(--f-line)" }} />;
+/** The face alone, for small places (the jar's moods): it only stirs now and then. */
+export function FeelingFace({ feeling, size = 36, life = "soft" }) {
+  return <Mood feeling={feeling} size={size} life={life} bare />;
 }
 
-export function FeelingSymbol({ feeling, size = 13 }) {
-  const symbol = SYMBOL[feeling];
-  if (!symbol) return null;
-  return <Drawing className={`us-sym us-sym--${symbol.shape}`} markup={symbol.svg} viewBox="0 0 16 16" width={size} height={size} />;
-}
-
-/** The face with its symbol at the top right. */
-export function FeelingMark({ feeling, size = 34, symbol = 13 }) {
+/** The face with everything round it; the box it takes in a line is the disc's own. */
+export function FeelingMark({ feeling, size = 34, life = "full", i = 0 }) {
   return (
-    <span className="us-mark" style={{ "--mark": `${size}px`, "--sym": `${symbol}px` }}>
-      <FeelingFace feeling={feeling} size={size} />
-      <FeelingSymbol feeling={feeling} size={symbol} />
+    <span className="us-mark" style={{ "--mark": `${size}px` }}>
+      <Mood feeling={feeling} size={size} life={life} i={i} />
     </span>
   );
 }
@@ -63,7 +56,7 @@ export function MiniBattery({ level, width = 22, height = 11 }) {
   const inner = width - 3.6;
   const cell = (inner - 2.6 - 7 * 0.9) / 8;
   for (let i = 0; i < 8; i += 1)
-    cells.push(<rect key={i} className={`us-mbat__cell${i < level ? " is-on" : ""}`} x={1.9 + i * (cell + 0.9)} y={1.9} width={cell} height={height - 3.8} rx={cell / 2} />);
+    cells.push(<rect key={i} className={`us-mbat__cell${i < level ? " is-on" : ""}${i === level - 1 ? " is-edge" : ""}`} x={1.9 + i * (cell + 0.9)} y={1.9} width={cell} height={height - 3.8} rx={cell / 2} />);
   return (
     <svg className="us-mbat" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
       <rect x=".6" y=".6" width={inner} height={height - 1.2} rx="3.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
@@ -136,14 +129,9 @@ export function TodayTag({ feeling, battery, size = "m", invite = false, waiting
   return (
     <span className={`us-tag${known ? "" : " us-tag--plain"}${still ? " is-still" : ""}`} data-size={size} data-feeling={known ? feeling : undefined} style={known ? feelVars(feeling) : undefined}>
       {known && (
-        <>
-          <span className="us-tag__glow" aria-hidden="true">
-            <span className="us-aura" />
-          </span>
-          <span ref={face} className="us-tag__face" aria-hidden="true">
-            <FeelingMark feeling={feeling} size={large ? 44 : 34} symbol={large ? 16 : 13} />
-          </span>
-        </>
+        <span ref={face} className="us-tag__face" aria-hidden="true">
+          <FeelingMark feeling={feeling} size={large ? 42 : 32} />
+        </span>
       )}
       <span className="us-tag__words">
         {known && <b>{large ? `feeling ${usFeelingByKey[feeling].label}` : usFeelingByKey[feeling].label}</b>}

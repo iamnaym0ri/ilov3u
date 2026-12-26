@@ -10,6 +10,7 @@ import { boat, book, globe, mixtape, note, record, snapshot, ticket } from "./ke
 import { ensureMaterials, fx, ink } from "./materials.js";
 import { fireflies, flower, lantern, plant, pumpkin, rose, shell, snowflake, tulips } from "./nature.jsx";
 import { cake, mochi, mugs, ramen, tea } from "./treats.jsx";
+import { NoteTag } from "../notes/NoteTag.jsx";
 
 export const GIFTS = { flower, rose, tulips, tea, cake, mochi, star, heart, cherry, moon, shell, key, bow, note, crane, fireflies, bunny, globe, snowflake, pumpkin, mugs, ramen, mixtape, record, snapshot, ticket, book, boat, plant, lantern, cat, birds };
 export const giftOf = (key) => GIFTS[key] ?? GIFTS.flower;
@@ -58,21 +59,25 @@ const Tape = ({ y = 0 }) => (
 
 /**
  * One drawn thing. `gift` or `candle` (its key); `pose`: "stand" or "hang"; `lit`, `left` (1 new, 0 burnt
- * down) and `smoke` for a candle; `warmLeft`, `warmRight`: 0 to 1, the candles near it.
+ * down) and `smoke` for a candle; `warmLeft`, `warmRight`: 0 to 1, the candles near it. `note`: "new" or "read",
+ * there are words with it (a small paper leans on it, and it shakes: notes/note.css); an envelope is its own paper.
  */
-export const Item = memo(function Item({ gift, candle, pose = "stand", lit = false, left = 1, smoke = false, catching = false, warmLeft = null, warmRight = null, offset, className = "" }) {
+export const Item = memo(function Item({ gift, candle, pose = "stand", lit = false, left = 1, smoke = false, catching = false, warmLeft = null, warmRight = null, offset, note = null, className = "" }) {
   ensureMaterials();
   const art = candle ? null : giftOf(gift);
   const Art = art?.art;
   const hung = art && pose === "hang";
+  const paper = note && gift !== "note" ? <NoteTag of={candle ?? gift} /> : null;
   const y = art?.how === "stick" ? 6 : art?.how === "tape" ? 7 : 22;
   return (
-    <span className={`it ${className}`.trim()} data-pose={pose} data-kind={candle ? "candle" : GIFTS[gift] ? gift : "flower"} data-catching={catching || undefined} style={offset ? { "--off": offset } : undefined} aria-hidden="true">
+    <span className={`it ${className}`.trim()} data-pose={pose} data-kind={candle ? "candle" : GIFTS[gift] ? gift : "flower"} data-catching={catching || undefined} data-noted={note || undefined} style={offset ? { "--off": offset } : undefined} aria-hidden="true">
       {hung && art.how !== "stick" && art.how !== "tape" && <Ring />}
+      {!hung && paper}
       {candle ? (
         <CandleArt candle={candle} lit={lit} left={left} smoke={smoke} />
       ) : hung ? (
         <span className="it-hung" style={{ transform: `translate(${((48 - art.top[0] * HUNG) / 96) * 100}%, ${((y - art.top[1] * HUNG) / 120) * 100}%) scale(${HUNG})` }}>
+          {paper}
           <Art />
         </span>
       ) : (

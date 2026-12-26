@@ -3,13 +3,16 @@
 //
 // What a letter carries, inside its sealed body (the server sees none of it; ENCRYPTION.md §7):
 //   { kind: "birthday" | "open_when" | "note", title, text, openWhen?, whenKey?, paper?, seal?,
-//     font?, signature?, addins?: { flower?, photo?, song?, voice? } }
+//     font?, signature?, addins?: { flower?, photo?, song?, voice? }, look?, stickers? }
 //   - paper, seal, font: keys below (unknown keys read as the defaults);
 //   - an open-when letter's topic: `whenKey` (one of OPEN_WHEN) and its words (`openWhen`), or only
 //     words of the writer's own (never tied to a feeling: it opens when the reader chooses);
 //   - add-ins: a pressed flower (a key), a photo or a voice note (`media:<item id>`, a sealed upload
 //     of the letter's own; the voice with its seconds), a song ({ url, title, artist, cover }).
-// A little note: { kind: "note" | "update" | "surprise", title, text, colour? } (colour: a paper).
+// A little note: { kind: "note" | "update" | "surprise", title, text, colour?, paper?, font?, look?, stickers? }
+//   (colour: one of the first four papers, which every phone knows; paper: the one it's really on).
+// Since round 3 both may carry `look: 2` (laid out as the writer saw it, on every phone the same: papers.css) and
+// `stickers` ([{ key, x, y, size, turn }], twelve at most). A phone that doesn't know them leaves them out.
 
 import { dateFormat } from "./dateFormat.js";
 import { clockText } from "./phoneUnits.js";
@@ -22,12 +25,28 @@ export const PAPERS = Object.freeze([
   Object.freeze({ key: "lined", label: "lined", free: true }),
   Object.freeze({ key: "grid", label: "little squares" }),
   Object.freeze({ key: "deckle", label: "deckled edge" }),
-  Object.freeze({ key: "gingham", label: "gingham border" }),
+  Object.freeze({ key: "gingham", label: "gingham" }),
   Object.freeze({ key: "airmail", label: "airmail" }),
-  Object.freeze({ key: "petals", label: "pressed petals" }),
+  Object.freeze({ key: "petals", label: "petals" }),
   Object.freeze({ key: "dotted", label: "dotted" }),
+  // round 3: more stationery (world/mail/papers/letterPapers.jsx draws it)
+  Object.freeze({ key: "laid", label: "laid paper" }),
+  Object.freeze({ key: "monogram", label: "monogram" }),
+  Object.freeze({ key: "thread", label: "red thread" }),
+  Object.freeze({ key: "fern", label: "pressed fern" }),
+  Object.freeze({ key: "meadow", label: "meadow" }),
+  Object.freeze({ key: "starry", label: "night sky" }),
+  Object.freeze({ key: "library", label: "library" }),
+  Object.freeze({ key: "sea", label: "two boats" }),
+  Object.freeze({ key: "snow", label: "first snow" }),
+  Object.freeze({ key: "deco", label: "gilded" }),
+  Object.freeze({ key: "map", label: "old map" }),
+  Object.freeze({ key: "music", label: "manuscript" }),
 ]);
-/** Wax seals: the ruby heart is free; plus: every seal. Each is ruby wax with a motif, or gold foil. */
+/**
+ * Wax seals: the ruby heart is free; plus: every seal. The first seven are one round drop of ruby wax (or gold);
+ * the ones since round 3 have a shape and a wax of their own (stationery.jsx SEAL_LOOK).
+ */
 export const SEALS = Object.freeze([
   Object.freeze({ key: "heart", label: "heart", free: true }),
   Object.freeze({ key: "initial", label: "your initial" }),
@@ -36,6 +55,18 @@ export const SEALS = Object.freeze([
   Object.freeze({ key: "moon", label: "moon" }),
   Object.freeze({ key: "bow", label: "bow" }),
   Object.freeze({ key: "gold", label: "gold heart" }),
+  // round 3
+  Object.freeze({ key: "duo", label: "you two" }),
+  Object.freeze({ key: "whole", label: "whole heart" }),
+  Object.freeze({ key: "knot", label: "always" }),
+  Object.freeze({ key: "birds", label: "two birds" }),
+  Object.freeze({ key: "key", label: "little key" }),
+  Object.freeze({ key: "clover", label: "clover" }),
+  Object.freeze({ key: "bee", label: "bee" }),
+  Object.freeze({ key: "shell", label: "shell" }),
+  Object.freeze({ key: "quill", label: "quill" }),
+  Object.freeze({ key: "snowflake", label: "snowflake" }),
+  Object.freeze({ key: "sun", label: "sun & moon" }),
 ]);
 /** Pressed flowers (an add-in): satin petals, a gold centre, a kraft stem. */
 export const FLOWERS = Object.freeze([
@@ -56,11 +87,63 @@ export const LETTER_FONTS = Object.freeze([
   Object.freeze({ key: "hand", label: "handwritten", family: "Gaegu", free: true }),
   Object.freeze({ key: "flourish", label: "script", family: "Allura", free: true }),
   Object.freeze({ key: "rounded", label: "neat", family: "M PLUS Rounded 1c", free: true }),
+  // round 3: every iPhone from iOS 17 has these; `near` stands in elsewhere (sizes: papers.css).
+  Object.freeze({ key: "roundhand", label: "round hand", family: "Snell Roundhand", near: "Segoe Script" }),
+  Object.freeze({ key: "finepen", label: "fine pen", family: "Savoye LET", near: "Gabriola" }),
+  Object.freeze({ key: "letterpen", label: "pen & ink", family: "Bradley Hand", near: "Ink Free" }),
+  Object.freeze({ key: "storybook", label: "storybook", family: "Hoefler Text", near: "Palatino Linotype" }),
+  Object.freeze({ key: "novel", label: "novel", family: "Baskerville", near: "Constantia" }),
+  Object.freeze({ key: "garden", label: "garden", family: "Cochin", near: "Sitka Text" }),
+  Object.freeze({ key: "didone", label: "elegant", family: "Didot", near: "Sitka Banner" }),
+  Object.freeze({ key: "poem", label: "poem", family: "Palatino", near: "Palatino Linotype" }),
+  Object.freeze({ key: "typewriter", label: "typewriter", family: "American Typewriter", near: "Courier New" }),
+  Object.freeze({ key: "engraved", label: "small capitals", family: "Copperplate", near: "Sylfaen" }),
 ]);
 /** Older letters' keys, read as today's (#413: no Parisienne in ilov3u; its "script" is Allura now). */
 const OLD_FONTS = Object.freeze({ script: "flourish" });
 /** Sticky-note colours: the paper materials (CUTE-AND-CLEAN.md: butter is a sticky note's own). */
 export const NOTE_COLOURS = Object.freeze(["butter", "cream", "paper", "kraft"]);
+/**
+ * A little note's papers (round 3; papers/notePapers.jsx cuts and draws them). The first four are the sticky notes
+ * there always were. `colour`: the nearest of those four, for a phone that doesn't know the paper.
+ */
+export const NOTE_PAPERS = Object.freeze([
+  Object.freeze({ key: "butter", label: "butter sticky", colour: "butter" }),
+  Object.freeze({ key: "heart", label: "heart", colour: "cream" }),
+  Object.freeze({ key: "cat", label: "cat", colour: "cream" }),
+  Object.freeze({ key: "bubble", label: "speech bubble", colour: "paper" }),
+  Object.freeze({ key: "cloud", label: "cloud", colour: "paper" }),
+  Object.freeze({ key: "torn", label: "torn & taped", colour: "kraft" }),
+  Object.freeze({ key: "spiral", label: "notebook", colour: "paper" }),
+  Object.freeze({ key: "frog", label: "frog", colour: "butter" }),
+  Object.freeze({ key: "ticket", label: "ticket for two", colour: "butter" }),
+  Object.freeze({ key: "toast", label: "toast", colour: "kraft" }),
+  Object.freeze({ key: "scallop", label: "scalloped", colour: "paper" }),
+  Object.freeze({ key: "picnic", label: "picnic", colour: "cream" }),
+  Object.freeze({ key: "ghost", label: "ghost", colour: "paper" }),
+  Object.freeze({ key: "napkin", label: "napkin", colour: "cream" }),
+  Object.freeze({ key: "receipt", label: "receipt", colour: "paper" }),
+  Object.freeze({ key: "pixel", label: "pocket game", colour: "butter" }),
+  Object.freeze({ key: "chalkboard", label: "chalkboard", colour: "kraft" }),
+  Object.freeze({ key: "cream", label: "cream sticky", colour: "cream" }),
+  Object.freeze({ key: "paper", label: "white sticky", colour: "paper" }),
+  Object.freeze({ key: "kraft", label: "brown sticky", colour: "kraft" }),
+]);
+/** A little note's hands: loud, round and drawn. None of them is a letter's. */
+export const NOTE_FONTS = Object.freeze([
+  Object.freeze({ key: "tidy", label: "tidy", family: "M PLUS Rounded 1c" }),
+  Object.freeze({ key: "doodle", label: "doodle", family: "Gaegu" }),
+  Object.freeze({ key: "marker", label: "marker", family: "Marker Felt", near: "Segoe Print" }),
+  Object.freeze({ key: "crayon", label: "crayon", family: "Chalkduster", near: "MV Boli" }),
+  Object.freeze({ key: "bubbly", label: "bubble", family: "ui-rounded", near: "M PLUS Rounded 1c" }),
+  Object.freeze({ key: "chalk", label: "school", family: "Chalkboard SE", near: "Comic Sans MS" }),
+  Object.freeze({ key: "scribble", label: "scribble", family: "Noteworthy", near: "Ink Free" }),
+  Object.freeze({ key: "arcade", label: "arcade", family: "DotGothic16" }),
+  Object.freeze({ key: "shout", label: "shout", family: "Avenir Next Condensed", near: "Bahnschrift Condensed" }),
+  Object.freeze({ key: "party", label: "party", family: "Party LET", near: "Gabriola" }),
+  Object.freeze({ key: "comic", label: "chunky", family: "Arial Rounded MT Bold", near: "Segoe UI Black" }),
+  Object.freeze({ key: "spell", label: "spell book", family: "Jacquard 24" }),
+]);
 
 const keyIn = (list, key, fallback = list[0].key) => (list.some((entry) => entry.key === key) ? key : fallback);
 export const paperOf = (key) => keyIn(PAPERS, key);
@@ -68,6 +151,52 @@ export const sealOf = (key) => keyIn(SEALS, key);
 export const fontOf = (key) => keyIn(LETTER_FONTS, OLD_FONTS[key] ?? key);
 export const noteColourOf = (key) => (NOTE_COLOURS.includes(key) ? key : NOTE_COLOURS[0]);
 export const fontFamily = (key) => LETTER_FONTS.find((f) => f.key === fontOf(key)).family;
+/** The paper a note is on: its own, else its colour (every note before round 3). */
+export const notePaperOf = (paper, colour) => (NOTE_PAPERS.some((entry) => entry.key === paper) ? paper : noteColourOf(colour));
+export const noteFontOf = (key) => keyIn(NOTE_FONTS, key);
+
+// ---------- stickers (round 3) ----------
+
+/**
+ * What can be stuck on a letter and on a note, in small groups (world/mail/stickers/ draws them): two worlds, a
+ * letter's quiet and real, a note's loud. Never rename a key: it's saved in letters.
+ */
+export const LETTER_STICKERS = Object.freeze([
+  Object.freeze({ key: "post", label: "stamps", items: Object.freeze(["stamp-boat", "stamp-bird", "stamp-hills", "stamp-tulip", "stamp-moon", "postmark", "airmail", "express"]) }),
+  Object.freeze({ key: "pressed", label: "pressed", items: Object.freeze(["clover", "lavender", "daisy", "ginkgo", "violet", "fern-tip", "poppy", "olive"]) }),
+  Object.freeze({ key: "ribbon", label: "ribbon & lace", items: Object.freeze(["bow", "doily", "corner", "photo-tape", "tag", "clip"]) }),
+  Object.freeze({ key: "keepsake", label: "keepsakes", items: Object.freeze(["swans", "teacup", "locket", "candle", "moth", "gold-stars", "pocket-watch"]) }),
+]);
+export const NOTE_STICKERS = Object.freeze([
+  Object.freeze({ key: "pals", label: "pals", items: Object.freeze(["cat-loaf", "duck", "frog-hi", "bunny", "ghostie", "bear-hug", "snail"]) }),
+  Object.freeze({ key: "snacks", label: "snacks", items: Object.freeze(["boba", "strawberry", "egg", "onigiri", "pizza", "ice-pop", "cherries"]) }),
+  Object.freeze({ key: "shouts", label: "shouts", items: Object.freeze(["hehe", "wow", "xoxo", "miss-u", "ok-cutie", "first-prize"]) }),
+  Object.freeze({ key: "bits", label: "bits & tape", items: Object.freeze(["tape-check", "tape-dots", "smiley", "rainbow", "sparkles", "heart-eyes", "disco", "bolt"]) }),
+]);
+export const STICKERS_MAX = 12;
+/** A sticker's size, as a part of the paper's width: smallest, largest, and as it lands. */
+export const STICKER_SIZE = Object.freeze({ min: 0.09, max: 0.52, start: 0.21 });
+const within = (value, low, high) => Math.min(high, Math.max(low, Number(value)));
+const round = (value, n) => Math.round(value * n) / n;
+/**
+ * The stickers on a paper, safe to draw: `x` and `size` as parts of its width, `y` down from its top in widths too (so
+ * they lie on the same words whatever the phone), `turn` in degrees. A key this phone doesn't know is kept (it may be
+ * a newer one's) and simply not drawn.
+ */
+export function cleanStickers(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .slice(0, STICKERS_MAX * 2)
+    .filter((s) => s && typeof s === "object" && typeof s.key === "string" && /^[a-z0-9-]{1,24}$/.test(s.key) && [s.x, s.y].every((n) => Number.isFinite(Number(n))))
+    .slice(0, STICKERS_MAX)
+    .map((s) => ({
+      key: s.key,
+      x: round(within(s.x, 0, 1), 1000),
+      y: round(within(s.y, 0, 40), 1000),
+      size: round(within(Number.isFinite(Number(s.size)) ? s.size : STICKER_SIZE.start, STICKER_SIZE.min, STICKER_SIZE.max), 1000),
+      turn: Math.round((((Number(s.turn) || 0) % 360) + 540) % 360) - 180,
+    }));
+}
 
 // ---------- open when… ----------
 
@@ -190,6 +319,25 @@ export function letterBody(draft = {}) {
     font: fontOf(draft.font),
     ...(Object.keys(addins).length ? { addins } : {}),
     ...(str(draft.signature, 40) ? { signature: str(draft.signature, 40) } : {}),
+    ...dressed(draft),
+  };
+}
+/** What only a paper since round 3 carries: how it's laid out, and its stickers. */
+const dressed = (draft) => {
+  const stickers = cleanStickers(draft.stickers);
+  return { ...(draft.look === 2 ? { look: 2 } : {}), ...(stickers.length ? { stickers } : {}) };
+};
+
+/** A little note's sealed body from the writer's draft (what useSendNote sends). */
+export function noteBody({ kind = "note", title, body, text = body, colour = null, paper = null, font = null, ...draft } = {}) {
+  const own = NOTE_PAPERS.find((entry) => entry.key === paper);
+  return {
+    kind,
+    title,
+    text,
+    ...(own ? { colour: own.colour, paper: own.key } : colour ? { colour: noteColourOf(colour) } : {}),
+    ...(font ? { font: noteFontOf(font) } : {}),
+    ...dressed(draft),
   };
 }
 

@@ -1,0 +1,39 @@
+/* The drawer above the pencils (ArtBox.jsx). */
+.artbox { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 164px); max-width: 480px; margin-inline: auto; display: grid; gap: 10px; padding: 14px; border-radius: var(--r-card); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border), 0 16px 34px -18px var(--shadow); max-height: calc(100dvh - env(safe-area-inset-top) - 250px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; box-sizing: border-box; }
+.artbox::-webkit-scrollbar { display: none; }
+.artbox__veil { position: absolute; inset: 0; z-index: 3; border: 0; background: #2c0f1a24; pointer-events: none; }
+.artbox__veil[data-open] { pointer-events: auto; }
+.artbox__row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.artbox__choice { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 60px; padding: 6px 2px 7px; border: 0; border-radius: 14px; background: var(--surface-sunken); color: var(--text); font: 600 12px/1.1 var(--font-ui); cursor: pointer; }
+.artbox__choice span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artbox__choice svg { width: 42px; max-width: 100%; height: 23px; }
+.artbox__choice[aria-checked="true"] { background: var(--primary-soft); color: var(--primary-ink); }
+.artbox__choice:active { transform: scale(0.96); }
+.artbox__paper { width: 26px; height: 26px; border-radius: 4px; background: var(--paper); box-shadow: 0 0 0 1px var(--border); transform: rotate(-4deg); }
+.artbox__paper[data-kind="dots"] { background: radial-gradient(circle, var(--mark) 1.1px, transparent 1.4px) 0 0 / 6.5px 6.5px, var(--paper); }
+.artbox__paper[data-kind="lines"] { background: repeating-linear-gradient(transparent 0 5px, var(--mark) 5px 6px), var(--paper); }
+.artbox__slides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 2px 4px; }
+.artbox__slides label { display: grid; gap: 2px; color: var(--text-muted); font: 600 12.5px/1.2 var(--font-ui); }
+.artbox__slides input { width: 100%; height: 34px; margin: 0; accent-color: var(--primary); }
+.artbox__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.artbox__acts button,
+.artbox__wide { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--surface-sunken); color: var(--text); font: 650 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.artbox__acts button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-ink); }
+.artbox__acts button:disabled { color: var(--text-disabled); }
+.artbox__two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: var(--surface-sunken); }
+.artbox__two button { min-height: 44px; border: 0; border-radius: 99px; background: none; color: var(--text-muted); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }
+.artbox__two button[aria-checked="true"] { background: var(--surface-raised); color: var(--primary-ink); box-shadow: 0 0 0 1px var(--border); }
+.artbox__paints { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; justify-items: center; }
+.artbox__paints button,
+.artbox__any { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* a dab of paint, not a dot */
+.artbox__paints button::before,
+.artbox__any::before { content: ""; position: absolute; inset: 6px; border-radius: 56% 44% 50% 50% / 46% 54% 46% 54%; background: var(--paint); box-shadow: inset 0 0 0 1px #46152a26, inset 3px 4px 0 -1px #ffffff59; transform: rotate(-12deg); }
+.artbox__paints button:nth-child(3n)::before { border-radius: 48% 52% 42% 58% / 58% 46% 54% 42%; transform: rotate(14deg); }
+.artbox__paints button[aria-checked="true"]::before { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 5px var(--primary); }
+.artbox__any::before { background: conic-gradient(#e96675, #edba69, #a7bf7c, #39968e, #365dd7, #f0649a, #e96675); }
+.artbox__any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.artbox__wait { margin: 0; padding: 30px 0; text-align: center; color: var(--text-muted); font: 500 15px/1.3 var(--font-ui); }
+.artbox .mixer { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.artbox .mixer__title { display: none; }
+@media (max-height: 700px) { .artbox { bottom: calc(env(safe-area-inset-bottom) + 156px); max-height: calc(100dvh - env(safe-area-inset-top) - 166px); } }

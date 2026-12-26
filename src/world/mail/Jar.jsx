@@ -2,11 +2,11 @@ import { memo } from "react";
 import { useArtId } from "./stationery.jsx";
 import "./jar.css";
 
-// The note jar (JarIsland in MailHome.jsx): a tall round jar of rosy glass with our <3 stuck on it, a pink lid
+// The note jar (home/JarCard.jsx): a tall round jar of rosy glass with our <3 stuck on it, a pink lid
 // with a red heart to lift it by, and inside it exactly the notes that are there, up
 // to ten. The new ones still have their red heart on. The lid sleeps; it wakes when something happens.
 // Everything that moves is a group of its own (jar.css): the lid (it pops for a pull, lifts for a note dropping
-// in), its heart and its eyes, the notes, the gleam on the glass. The island drives it with `data-act` ("pull",
+// in), its heart and its eyes, the notes, the gleam on the glass. The card drives it with `data-act` ("pull",
 // "back", "arrive", "no").
 
 const GLASS = "M41 52C41 61 28 62 28 76V148a20 20 0 0 0 20 20h64a20 20 0 0 0 20-20V76C132 62 119 61 119 52Z";

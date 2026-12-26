@@ -4,7 +4,7 @@
 // short-lived location items (ilov3u-core location.rs), and the stats are counted on this phone
 // (ilov3u-core stats.rs). Nothing here asks the server about any of them. The day bundle and the
 // drawer stay app-written server content (/me/today, /me/drawer; decision M9).
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { refreshWidgets } from "./native.js";
@@ -253,7 +253,12 @@ export function useDistance({ enabled = true } = {}) {
   });
 }
 
-/** Shares this phone's reduced-accuracy location when distance is on (the app opening). */
+/** A place this old is found again when the app comes to the front (request 519). */
+export const PLACE_OLD_MS = 30 * 60_000;
+/** Whether `at` (the core's seconds) is missing or too old. */
+export const placeIsOld = (at, now = Date.now()) => !at || now - at * 1000 > PLACE_OLD_MS;
+
+/** Shares this phone's reduced-accuracy location when distance is on for both. */
 export async function shareLocationNow({ ask = false } = {}) {
   if (!(await regionState()).distanceAllowed) return { shared: false, reason: "region" };
   const core = defaultCore();
@@ -264,8 +269,18 @@ export async function shareLocationNow({ ask = false } = {}) {
   const fix = await location.current({ ask }).catch((error) => ({ error: error?.code ?? "unavailable" }));
   if (!fix?.lat && fix?.lat !== 0) return { shared: false, reason: fix?.error ?? "unavailable" };
   await core.shareLocation({ lat: fix.lat, lon: fix.lon });
-  if (state.theirs) await core.refreshLocations().catch(() => {});
+  await core.refreshLocations().catch(() => {});
   return { shared: true };
+}
+
+/** The app is in front, with distance on for both: a place that's old (or was never shared) goes again, and theirs is asked for. */
+export async function freshenPlaces() {
+  const core = defaultCore();
+  const state = await core.distance().catch(() => null);
+  if (!state?.mine || !state.theirs) return { shared: false, reason: "off" };
+  if (placeIsOld(state.mineAt)) return shareLocationNow();
+  if (placeIsOld(state.theirsAt)) await core.refreshLocations().catch(() => {});
+  return { shared: false, reason: "fresh" };
 }
 
 /** Turns distance on (asking for "when in use" approximate location) or off (deleting this person's locations everywhere). */
@@ -289,12 +304,13 @@ export function useDistanceSwitch() {
       }
       const mine = ownItem(await read([DISTANCE]), DISTANCE);
       await saveOwn(DISTANCE, distanceBody(on), mine);
-      if (on) await shareLocationNow();
-      else await core.forgetLocations();
+      // The switch answers at once; finding the place (iOS may take seconds) goes on behind it. When the
+      // partner's is on already, useShareLocationOnOpen shares as soon as it sees both are.
+      if (!on) await core.forgetLocations();
       return core.distance();
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(distanceKey, data);
+      queryClient.setQueryData(distanceKey, (before) => ({ ...before, ...data }));
       refreshWidgets({ force: true }).catch(() => {});
     },
   });
@@ -328,23 +344,29 @@ export function useDistanceRegion(active) {
 }
 
 /**
- * When the app opens or comes back, with distance on for both: one fresh location, then the
- * partner's; and once more the moment both are on. Never in the background.
+ * The moment distance is on for both (the partner's `distance` item arrives, or this person says yes),
+ * this phone shares its place, which tells the other's. After that only when the app opens or comes
+ * back and the place is over 30 minutes old. Never in the background. A place that arrives is news of
+ * its own (the core says "distance" changed), so the number shows without waiting for anything here.
  */
 export function useShareLocationOnOpen(active) {
   const queryClient = useQueryClient();
   const { data } = useDistance({ enabled: active });
-  const both = Boolean(data?.mine && data?.theirs);
+  const both = data ? Boolean(data.mine && data.theirs) : null;
+  const was = useRef(null);
   useEffect(() => {
-    if (!active || !coreAvailable()) return undefined;
+    if (!active || both === null || !coreAvailable()) return undefined;
+    const justBoth = both && was.current === false;
+    was.current = both;
+    if (!both) return undefined;
     let stopped = false;
-    const run = () => {
+    const run = (now) => {
       if (document.hidden) return;
-      shareLocationNow()
-        .catch(() => null)
-        .then(() => !stopped && queryClient.invalidateQueries({ queryKey: distanceKey }));
+      (now === true ? shareLocationNow() : freshenPlaces()).catch(() => null).then((done) => {
+        if (!stopped && done?.shared) queryClient.invalidateQueries({ queryKey: distanceKey });
+      });
     };
-    run();
+    run(justBoth);
     document.addEventListener("visibilitychange", run);
     return () => {
       stopped = true;

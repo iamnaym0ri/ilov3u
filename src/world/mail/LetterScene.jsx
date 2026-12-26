@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
-import { BOX, Back, FlapIn, FlapOut, LEAN, Pocket, Tag } from "./Envelope.jsx";
+import { BOX, Back, FlapIn, FlapOut, Front, LEAN, Pocket, Tag } from "./Envelope.jsx";
 import { CARRY, GO, LEAVE, MOVE, again, bezier, during, lift, mix, putBack, reducedMotion, sampled, together } from "./flight.js";
 import { WaxMark, useArtId } from "./stationery.jsx";
 import { useLeaving, wayHere } from "./Reveal.jsx";
@@ -35,9 +35,10 @@ const Layer = ({ refer, className, children }) => (
 /**
  * `look`: Envelope.jsx lookOf(letter). `sealed`: this is the first time it's opened, so the wax and the flap
  * come first. `paper()` draws the letter; its parts to settle one by one carry `data-settle`.
- * `send`: it's written and goes off instead; `onSent` says when it's gone.
+ * `send`: it's written and goes off instead; `onSent` says when it's gone. `reaction`: what the reader stuck on it.
  */
-export default function LetterScene({ look, sealed = false, origin = null, paper, onShown, send = false, onSent }) {
+export default function LetterScene({ look, sealed = false, origin = null, paper, onShown, send = false, onSent, reaction = null }) {
+  const pair = look.pair?.split("|") ?? null;
   const id = useArtId();
   const [phase, setPhase] = useState(() => (send ? "sending" : reducedMotion() ? "open" : "opening"));
   const scene = useRef(null);
@@ -50,6 +51,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
   const waxL = useRef(null);
   const waxR = useRef(null);
   const tag = useRef(null);
+  const turned = useRef(false); // closed on its way: it's going back, and must never arrive
   const moving = useRef(null);
   const shown = useRef(onShown);
   shown.current = onShown;
@@ -145,7 +147,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
     const early = setTimeout(() => shown.current?.(), at.rise + (sealed ? 760 : 520));
     let alive = true;
     const settle = () => {
-      if (!alive) return;
+      if (!alive || turned.current) return;
       alive = false;
       setPhase("open");
     };
@@ -213,6 +215,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
   useLeaving(() => {
     if (phase === "home") return 0;
     if (phase === "opening" && moving.current) {
+      turned.current = true;
       const ms = moving.current.back(1.8);
       setTimeout(() => putBack(origin), Math.max(0, ms - 30));
       return ms + 40;
@@ -249,6 +252,8 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showsEnvelope = phase !== "open";
+  // Closed, its stickers are on the outside; opened, they're on the letter.
+  const closed = (sealed && phase === "opening") || phase === "sending";
   return (
     <div ref={scene} className="letter-scene stationery" data-paper={look.stock} data-phase={phase} onClick={phase === "opening" ? () => moving.current?.hurry(2.6) : undefined}>
       {/* Always laid out (the way home is measured from it), only seen while it's needed. */}
@@ -269,11 +274,15 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
         <div ref={front} className="letter-scene__env letter-scene__env--front">
           <Layer className="">
             <Pocket stock={look.stock} id={id} />
+            {!closed && <Front look={look} id={`${id}-f`} reaction={reaction} />}
           </Layer>
-          {((sealed && phase === "opening") || phase === "sending") && (
+          {closed && (
             <>
               <Layer refer={flapOut} className="letter-scene__flap-out">
                 <FlapOut stock={look.stock} />
+              </Layer>
+              <Layer className="">
+                <Front look={look} id={`${id}-f`} outside />
               </Layer>
               {look.topic && (
                 <Layer refer={tag} className="letter-scene__tag">
@@ -283,7 +292,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
               {[waxL, waxR].map((half, i) => (
                 <Layer key={i} refer={half} className={`letter-scene__wax letter-scene__wax--${i ? "r" : "l"}`}>
                   <g transform={look.date ? "translate(100 94) scale(1.18)" : "translate(100 97) scale(.98)"}>
-                    <WaxMark seal={look.seal} initial={look.initial} date={look.date} />
+                    <WaxMark seal={look.seal} initial={look.initial} pair={pair} date={look.date} />
                   </g>
                 </Layer>
               ))}

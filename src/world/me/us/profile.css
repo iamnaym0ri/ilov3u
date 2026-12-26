@@ -6,7 +6,6 @@
 .us-half__bits { min-height: 44px; align-items: flex-start; }
 
 .us-bar { display: flex; align-items: center; min-height: 48px; margin-right: -8px; }
-.us-bar h1 { flex: 1; margin: 0; color: var(--text); font: 700 36px/1.08 var(--font-hand); letter-spacing: -.02em; }
 .us-bar__gear { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); -webkit-tap-highlight-color: transparent; }
 .us-bar__gear svg { transition: transform var(--t-page) var(--pop); }
 .us-bar__gear:active svg { transform: rotate(60deg); }

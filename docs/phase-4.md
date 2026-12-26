@@ -20,7 +20,7 @@ The JSON goes inside the ciphertext. The kind is sealed with it, so the server c
 |---|---|---|
 | `note` | `{ title, text, kind: "note" \| "update" \| "surprise" }` | a content push, now or at its time |
 | `letter` | `{ title, text, kind: "birthday" \| "open_when" \| "note", openWhen?, paper? }` | a content push, now or on its day |
-| `jar` | `{ jar: owner's user id, text, feelings: [...] }` | one content push per morning's release |
+| `jar` | `{ jar: owner's user id, text, feelings: [...] }` | none (request 519: one soft reminder at most, 3 days apart) |
 | `reaction` | `{ parent, reaction: "heart" \| one emoji }`, one per person per item | none |
 | `opened` | `{ parent }`: the reader opened it, or drew it from the jar | none |
 
@@ -61,9 +61,9 @@ the cards do the same in Ilov3uKit's `CardItem`. The core's tests are in `items.
 
 - **Each person has one jar, and the partner fills it.** A note joins the jar at 08:00 the next
   morning in the owner's time zone, or later if their quiet hours run past 08:00.
-- **One push per morning.** The notes released together that morning share it (`jars.announced_at`).
-  An evening reminder at 19:00, at most once a day, covers notes still undrawn
+- **No push when notes join (request 519).** At most one soft reminder in 3 days
   (`jars.reminded_at`).
+  It comes between 19:00 and 22:00 their time, when a note has waited over 24 hours.
 - **The draw happens on the owner's phone.** The core picks the note and keeps the rotation and
   the "seen" list. The first draw is recorded with `POST /jars/pulls/<item>` (`jar_pulls.pulled_at`).
   Every later draw stays on the phone.

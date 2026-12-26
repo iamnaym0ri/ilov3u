@@ -322,7 +322,9 @@ html:is(.item-placing, .leave-open), html:is(.item-placing, .leave-open) body { 
 /* what is in the hand */
 .in-hand { position: fixed; left: 0; top: 0; z-index: 2147483100; width: 108px; height: 135px; transform-origin: 0 0; touch-action: none; cursor: grab; }
 .in-hand__float { position: absolute; inset: 0; transform-origin: 50% 0; }
-.in-hand[data-up] .in-hand__float { animation: in-hand 3s ease-in-out infinite alternate; }
+/* (taken where it is, then up into the air: no jump) */
+.in-hand[data-up] .in-hand__float { animation: in-hand-up .5s var(--go) both, in-hand 3s ease-in-out .5s infinite alternate; }
+@keyframes in-hand-up { from { transform: none; } to { transform: translateY(-15px) rotate(-1.2deg); } }
 .in-hand .it { position: absolute; inset: 0; width: 100%; transition: opacity .22s; }
 .in-hand .in-hand__hang { opacity: 0; }
 .in-hand[data-where="frame"] .in-hand__hang { opacity: 1; }
@@ -360,16 +362,20 @@ html:is(.item-placing, .leave-open), html:is(.item-placing, .leave-open) body { 
 .item-card__words { padding: 4px 2px 8px; font: 400 23px/28px var(--font-hand); overflow-wrap: anywhere; }
 .item-card[data-note] { border-radius: 6px; background: var(--mat-paper); color: var(--mat-paper-ink); box-shadow: 0 0 0 1.5px var(--mat-paper-edge), 0 10px 24px -12px var(--shadow); }
 .item-card[data-note]::after { display: none; }
-.item-card__acts { position: relative; display: flex; justify-content: center; margin: 8px -16px -12px; border-top: 1.5px solid var(--divider); }
+.item-card__acts { position: relative; display: flex; flex-wrap: wrap; justify-content: center; margin: 8px -16px -12px; border-top: 1.5px solid var(--divider); }
 .item-card__acts button { flex: 1; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--primary-ink); font: 600 14px/1 var(--font-ui); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .item-card__acts button + button { box-shadow: -1.5px 0 0 var(--divider); }
+/* the note first, on a row of its own */
+.item-card__acts .item-card__note { flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 1.5px 0 var(--divider); }
+.item-card__acts .item-card__note svg { width: 20px; height: 16px; }
+.item-card__acts .item-card__note + button { box-shadow: none; }
 .item-card__acts button:active { opacity: .55; }
 
 /* ---------- the gifts by the frame ---------- */
 .frame-gifts { --it-w: 50px; position: absolute; inset: 0; z-index: 5; display: block; pointer-events: none; }
 .frame-gift { position: absolute; top: var(--down); width: 50px; height: 64px; margin: 0; padding: 0; border: 0; background: none; pointer-events: auto; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-:is(.frame-gift, .item-place)[data-side="left"] { left: calc(-20px - var(--gift-out, 0px)); }
-:is(.frame-gift, .item-place)[data-side="right"] { right: calc(-20px - var(--gift-out, 0px)); }
+:is(.frame-gift, .item-place)[data-side="left"] { left: calc(-16px - var(--gift-out, 0px)); }
+:is(.frame-gift, .item-place)[data-side="right"] { right: calc(-16px - var(--gift-out, 0px)); }
 .frame-gift[data-hidden] { opacity: 0; pointer-events: none; }
 .frame-gift:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 12px; }
 .frame-gift__act { position: absolute; inset: 0; transform-origin: 50% 0; }
@@ -390,7 +396,7 @@ html:is(.item-placing, .leave-open), html:is(.item-placing, .leave-open) body { 
 /* off the screen, or behind the card: nothing moves */
 :is(.ledge, .frame-gifts)[data-still] *,
 :is(.ledge, .frame-gifts)[data-still] *::before,
-html.leave-open :is(.ledge, .frame-gifts) .it *,
+html.leave-open :is(.ledge, .frame-gifts) :is(.it, .it *),
 html.leave-open .ledge .ledge-halo::before { animation-play-state: paused !important; }
 /* Reduce Motion: every light on, every thing as it was drawn */
 @media (prefers-reduced-motion: reduce) {

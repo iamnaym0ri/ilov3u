@@ -19,7 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
-import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, TICK, WISH, cleanCrop, cleanPin, focusOf, foldShrine } from "../../shared/shrine.js";
+import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, PIN_ABOUT, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, THING_NOTE_MAX, TICK, USED, WISH, cleanCrop, cleanPin, focusOf, foldShrine } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
 import { fromStore, useSame } from "./fromStore.js";
 import { createOptimistic, keyOf } from "./optimistic.js";
@@ -75,6 +75,8 @@ export function useShrine({ enabled = true } = {}) {
 }
 
 const now = () => Date.now();
+/** The words left with a thing (round 3), as they're kept: plain letters, lines and all. */
+const noteOf = (text) => String(text ?? "").split("\n").map((line) => plainLetters(line)).join("\n").trim().slice(0, THING_NOTE_MAX);
 /** A ledge thing's chosen place, saved with it the first time: one item, one notice. */
 const placeOf = (slot) => (Number.isInteger(slot) ? { slot } : {});
 
@@ -155,10 +157,16 @@ const mineOf = (items, kind) => items.filter((item) => item.kind === kind && ite
 
 /**
  * A pin's line (NOTIFICATIONS.md 1.2): its `about` (reasons, favourites, amazing, says, cheer,
- * wishlist), a photo's is a polaroid. A wish of the person's own, the ledge's gestures and the older
- * generic pins have none (the ledge notifies on its own; the rest keep "something new on the pinboard").
+ * wishlist, firsts), a photo's is a polaroid. A wish of the person's own, the ledge's gestures and the older
+ * generic pins have none (the ledge notifies on its own; the rest keep "something new on the pinboard"), and
+ * neither have round 3's seven on a phone whose core has no words for them yet (`more`).
  */
-const pinType = (body) => (body?.type === "photo" ? "polaroid" : body?.about && body.about !== WISH ? body.about : null);
+const TOLD = ["reasons", "favourites", "amazing", "says", "cheer", "wishlist", "firsts"];
+const pinType = (body, more = false) => (body?.type === "photo" ? "polaroid" : TOLD.includes(body?.about) || (more && PIN_ABOUT.includes(body?.about)) ? body.about : null);
+/** Whether this phone's core has the words for round 3 (1.0 (21) on): the new pins, a gift with a note, a used coupon. An older one refuses them. */
+const knowsMore = async (core) => Boolean(await Promise.resolve(core.knows?.("pin-kinds")).catch(() => false));
+/** Every photo a pin names. */
+const photosOf = (body) => [body?.photo, ...(Array.isArray(body?.photos) ? body.photos : [])].filter((ref) => typeof ref === "string");
 
 // request 445 A5: how each change looks on the shrine at once (pure: the list in, the list out).
 const at = () => Math.floor(Date.now() / 1000);
@@ -217,6 +225,28 @@ export function useShrineActions({ core = defaultCore() } = {}) {
   /** A photo chosen on this phone, shown at once from the phone's own copy while it's sealed and sent. */
   const localPhoto = (file) => (file && typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : null);
   const letGo = (url) => url && setTimeout(() => URL.revokeObjectURL?.(url), 30_000);
+  /**
+   * A photo strip's photos, in their order: `shots`: `[{ file, size } or { ref }]`. `shown` is what the shrine shows
+   * meanwhile, `send()` seals and sends the new ones and resolves with every ref; one that fails takes the
+   * others that went up with it back.
+   */
+  function stripOf(shots) {
+    const shown = shots.map((shot) => shot.ref ?? localPhoto(shot.file));
+    return {
+      shown,
+      async send() {
+        const refs = [];
+        try {
+          for (const shot of shots) refs.push(shot.ref ?? (await sendFile(shot.file, { body: {}, ...(shot.size ?? {}) })));
+        } catch (error) {
+          for (const [i, ref] of refs.entries()) if (!shots[i].ref) await core.delete(itemOf(ref)).catch(() => {});
+          throw error;
+        }
+        shots.forEach((shot, i) => !shot.ref && letGo(shown[i]));
+        return refs;
+      },
+    };
+  }
   const mineById = (id) => items().find((item) => item.id === id && item.mine) ?? o.base().find((item) => item.id === id && item.mine);
 
   return {
@@ -307,17 +337,21 @@ export function useShrineActions({ core = defaultCore() } = {}) {
         },
       });
     },
-    /** A pin: `{ type, text?, file?, url?, ref?, colour?, style?, sticker? }`. Counted past 12, never refused. */
-    addPin({ file, size, ...pin }) {
+    /**
+     * A pin: `{ type, text?, file?, url?, ref?, colour?, style?, sticker? }`, a photo strip's photos as `shots` (stripOf).
+     * Counted past 12, never refused.
+     */
+    addPin({ file, size, shots = null, ...pin }) {
       const shown = file ? localPhoto(file) : pin.photo;
+      const strip = shots ? stripOf(shots) : null;
       const words = { text: plainLetters(pin.text ?? ""), items: (pin.items ?? []).map((line) => plainLetters(String(line))) };
-      const body = { ...cleanPin({ ...pin, ...words, photo: shown }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
+      const body = { ...cleanPin({ ...pin, ...words, photo: shown, ...(strip ? { photos: strip.shown } : {}) }), tilt: Math.round((Math.random() * 6 - 3) * 10) / 10, setAt: now() };
       for (const key of Object.keys(body)) if (body[key] === null || (Array.isArray(body[key]) && !body[key].length)) delete body[key];
       return o.act({
         what: "pin",
         // The same pin again while the first is on its way (the wishlist pinned seven times): one.
-        key: file ? null : keyOf(PIN, body),
-        failWords: file ? "couldn’t save the photo, try again" : "that didn’t pin",
+        key: file || strip ? null : keyOf(PIN, body),
+        failWords: strip ? "couldn’t save the photos, try again" : file ? "couldn’t save the photo, try again" : "that didn’t pin",
         apply: addItem(PIN, body),
         work: async () => {
           const sent = { ...body };
@@ -325,23 +359,32 @@ export function useShrineActions({ core = defaultCore() } = {}) {
             sent.photo = await sendFile(file, { body: {}, ...(size ?? {}) });
             letGo(shown);
           }
+          if (strip) sent.photos = await strip.send();
           const id = await core.send(PIN, sent);
-          if (sent.board !== false) notice("pin", "added", id, pinType(sent));
+          if (sent.board !== false) notice("pin", "added", id, pinType(sent, await knowsMore(core)));
           return id;
         },
       });
     },
-    editPin(id, change) {
+    /** `shots`: a photo strip's photos as they should be now (stripOf); those left out go. */
+    editPin(id, { shots = null, ...change }) {
       const pin = mineById(id);
       if (!pin) return Promise.reject(new Error("Only who pinned it can change it."));
-      const body = { ...pin.body, ...change, setAt: now() };
+      const strip = shots ? stripOf(shots) : null;
+      const body = { ...pin.body, ...change, ...(strip ? { photos: strip.shown } : {}), setAt: now() };
+      const before = photosOf(pin.body);
       return o.act({
         what: "pin-edit",
-        key: `edit:${id}:${keyOf(PIN, body)}`,
+        key: strip ? null : `edit:${id}:${keyOf(PIN, body)}`,
+        ...(strip ? { failWords: "couldn’t save the photos, try again" } : {}),
         apply: editItem(id, body),
         work: async (real) => {
-          await core.edit(real(id), body);
-          if (change.board === true && pin.body?.board === false) notice("pin", "added", real(id), pinType(body));
+          const sent = strip ? { ...body, photos: await strip.send() } : body;
+          await core.edit(real(id), sent);
+          const gone = strip ? before.filter((ref) => !sent.photos.includes(ref)) : [];
+          if (gone.length) await o.refresh();
+          for (const ref of gone) await dropPhoto(ref);
+          if (change.board === true && pin.body?.board === false) notice("pin", "added", real(id), pinType(body, await knowsMore(core)));
           return real(id);
         },
       });
@@ -355,7 +398,9 @@ export function useShrineActions({ core = defaultCore() } = {}) {
         apply: dropItem(id),
         work: async (real) => {
           await core.delete(real(id));
-          if (pin.body?.photo) await o.refresh().then(() => dropPhoto(pin.body.photo));
+          const photos = photosOf(pin.body);
+          if (photos.length) await o.refresh();
+          for (const ref of photos) await dropPhoto(ref);
           if (pin.body?.board !== false) notice("pin", "removed", real(id));
         },
       });
@@ -435,35 +480,49 @@ export function useShrineActions({ core = defaultCore() } = {}) {
      * lists/72: light a candle in the partner's shrine. It flickers for 24 hours; the partner hears
      * at once ("{name} lit a candle for you", worded by their phone; the server sees a push).
      */
-    lightCandle({ candle = "cream", slot } = {}) {
-      const body = { type: "note", ledge: "candle", candle, board: false, ...placeOf(slot), setAt: now() };
+    lightCandle({ candle = "cream", slot, text = "" } = {}) {
+      const words = noteOf(text);
+      const body = { type: "note", ledge: "candle", candle, board: false, ...(words ? { text: words } : {}), ...placeOf(slot), setAt: now() };
       return o.act({
         what: "candle",
         apply: addItem(PIN, body),
         failWords: "the candle didn’t light",
         work: async () => {
           const id = await core.send(PIN, body);
-          await core.send(NOTICE, { part: "pin", action: "lit", ref: id, type: "candle", setAt: now() });
+          await core.send(NOTICE, { part: "pin", action: "lit", ref: id, type: "candle", ...(words && (await knowsMore(core)) ? { gift: candle, noted: true } : {}), setAt: now() });
           return id;
         },
       });
     },
-    /** Leave an offering on the partner's ledge (a folded note carries a few words). At once, too. */
+    /** Leave an offering on the partner's ledge, with a few words if there are any. At once, too. */
     leaveOffering({ offering = "flower", text = "", spot = "ledge", slot } = {}) {
       const body = { type: "note", ledge: "offering", offering, board: false, ...(spot === "frame" ? { spot: "frame" } : {}), ...placeOf(slot), setAt: now() };
-      const words = plainLetters(text).trim().slice(0, 140);
-      if (offering === "note" && words) body.text = words;
+      const words = noteOf(text);
+      if (words) body.text = words;
       return o.act({
         what: "offering",
-        key: offering === "note" ? keyOf(PIN, body) : null,
+        key: words ? keyOf(PIN, body) : null,
         apply: addItem(PIN, body),
         failWords: "that didn’t reach the ledge",
         work: async () => {
           const id = await core.send(PIN, body);
-          await core.send(NOTICE, { part: "pin", action: "left", ref: id, type: "offering", setAt: now() });
+          await core.send(NOTICE, { part: "pin", action: "left", ref: id, type: "offering", ...(words && (await knowsMore(core)) ? { gift: offering, noted: true } : {}), setAt: now() });
           return id;
         },
       });
+    },
+    /** The note with a thing one left: written later, changed, or taken off (""). `since` keeps when it was left. */
+    async noteThing(id, text, since) {
+      const before = mineById(id)?.body;
+      const words = noteOf(text);
+      const done = await this.editPin(id, { text: words, since });
+      // The first words on something they've seen already: they hear of it, once. (Never the words themselves.)
+      if (words && before && !before.text && (await knowsMore(core))) {
+        await o.settled();
+        const ref = mineById(id)?.id ?? id;
+        await core.send(NOTICE, { part: "pin", action: "noted", ref, type: before.ledge === "candle" ? "candle" : "offering", gift: before.candle ?? before.offering, noted: true, setAt: now() }).catch(() => {});
+      }
+      return done;
     },
     /** On one's own shrine: a heart back on a candle (thank you) or an offering (accepted). */
     thank(id, on = true) {
@@ -476,6 +535,21 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       if (!words) return Promise.resolve(null);
       const body = { type: "note", about: WISH, text: words, board: false, setAt: now() };
       return o.act({ what: "wish", key: keyOf(PIN, body), apply: addItem(PIN, body), work: () => core.send(PIN, body) });
+    },
+    /**
+     * On one's own shrine: a coupon torn out of the partner's book (round 3): a small pin of one's own that says which.
+     * Once and for good, as with paper. (They hear that one was used, from 1.0 (21) on; not which.)
+     */
+    useCoupon(pinId, index) {
+      const pin = items().find((item) => item.id === pinId) ?? o.base().find((item) => item.id === pinId);
+      const words = cleanPin(pin?.body).items[index];
+      if (!pin || pin.mine || !words) return Promise.reject(new Error("That coupon isn’t there any more."));
+      const body = { type: "note", about: USED, ref: pinId, index, items: [words], board: false, setAt: now() };
+      return o.act({ what: "coupon", key: `used:${pinId}:${index}`, apply: addItem(PIN, body), failWords: "the coupon didn’t tear, try again", work: async (real) => {
+        const id = await core.send(PIN, { ...body, ref: real(pinId) });
+        if (await knowsMore(core)) await core.send(NOTICE, { part: "pin", action: "used", type: "coupon", ref: real(pinId), setAt: now() }).catch(() => {});
+        return id;
+      } });
     },
     /** In the partner's shrine: tick (or untick) one of their wishes, a ✓ of the designer's on it. */
     tickWish(id, on = true) {

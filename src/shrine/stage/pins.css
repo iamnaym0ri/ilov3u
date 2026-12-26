@@ -1,0 +1,349 @@
+/*
+  The board "about mochi" and everything pinned on it (AboutBoard.jsx, pins/). Moved here from stage.css in round 3.
+  One hand draws them all: flat paper in the materials' colours, a 1.5 px line, 18 px titles by hand, a small tilt,
+  and each its own way of being fixed: a red pin, tape, a clip, staples, a calendar's rings. 4 px grid, 16 between
+  cards. Only transform and opacity move; with Reduce Motion all of it rests.
+*/
+
+/* ---------- the board ---------- */
+/* lists/101 B7: the pins sit on the page itself, "about mochi" in plain text above them. */
+.shrine-board { margin: 32px auto 0; color: var(--stage-ink); }
+.shrine-board__head { position: relative; display: grid; place-items: center; height: 28px; margin-bottom: 14px; }
+.shrine-board__head h2 { max-width: 100%; margin: 0; overflow: hidden; font: 400 24px/28px var(--font-hand); text-overflow: ellipsis; white-space: nowrap; }
+.shrine-board__add { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--primary-ink); }
+.shrine-board__add .art { width: 24px; height: 24px; }
+.shrine-board__none { margin: 0; color: var(--stage-muted); font: 400 19px/26px var(--font-hand); text-align: center; }
+.shrine-board__empty { display: grid; justify-items: center; gap: 4px; box-sizing: border-box; width: 100%; margin: 0; padding: 24px 24px 20px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--text); text-align: center; }
+.shrine-board__empty strong { max-width: 280px; font: 400 20px/26px var(--font-hand); text-wrap: balance; }
+.shrine-board__empty small { color: var(--text-muted); font: 500 13px/18px var(--font-ui); }
+.shrine-board__ghosts { display: flex; gap: 12px; margin-bottom: 12px; }
+.shrine-board__ghosts i { display: grid; place-items: center; width: 48px; height: 56px; border-radius: 8px; background: var(--mat-butter); box-shadow: inset 0 0 0 1.5px var(--mat-butter-edge); }
+.shrine-board__ghosts i:nth-child(1) { rotate: -5deg; }
+.shrine-board__ghosts i:nth-child(2) { width: 56px; border-radius: 50%; background: var(--look-sky); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-sky) 80%, var(--look-sky-ink)); }
+.shrine-board__ghosts i:nth-child(3) { rotate: 4deg; background: var(--look-lilac); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-lilac) 80%, var(--look-lilac-ink)); }
+.shrine-board__ghosts svg { width: 20px; height: 20px; }
+.shrine-board__ghosts .art-tick { width: 26px; height: 26px; color: var(--primary-ink); }
+.shrine-board__grid { --column: calc(50% - 6px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 12px; align-items: start; }
+.shrine-board__side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* One card too many for two even columns: alone in the last row, in the middle, still one column wide. */
+.shrine-board__tail { grid-column: 1 / -1; justify-self: center; width: var(--column); }
+/* Nothing else on the board: a list takes the width, all the rest stays the size it is. */
+.shrine-board__grid[data-alone] { grid-template-columns: minmax(0, 1fr); }
+.shrine-board__grid[data-alone="narrow"] { grid-template-columns: var(--column); justify-content: center; }
+.shrine-slot { display: contents; }
+/* The blank paper a card gets at its foot, so both columns end on one line (pins/columns.js). */
+.shrine-pin:is(.shrine-pin--favourites, .shrine-pin--says, .shrine-pin--list, .shrine-pin--firsts, .shrine-pin--note) { padding-bottom: calc(var(--foot, 16px) + var(--more, 0px)); }
+
+/* ---------- a pin ---------- */
+.shrine-pin {
+  --card: var(--surface);
+  --edge: var(--border);
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--text);
+  text-align: left;
+  rotate: var(--tilt, 0deg);
+  transition: opacity var(--t-panel) ease-out, transform var(--t-page) var(--go);
+}
+.shrine-pin[data-wait] { opacity: 0; transform: translateY(20px); }
+.shrine-pin h3 { margin: 0 0 8px; color: inherit; font: 700 18px/22px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin ul, .shrine-pin ol { margin: 0; padding: 0; list-style: none; }
+.shrine-washi {
+  --tape: var(--i-lilac-2);
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 56px;
+  height: 15px;
+  margin-left: -28px;
+  rotate: -3deg;
+  background: linear-gradient(90deg, rgb(255 255 255 / .28) 0 50%, transparent 0) 0 0 / 8px 100%, var(--tape);
+  clip-path: polygon(0 0, 2px 25%, 0 50%, 2px 75%, 0 100%, 100% 100%, calc(100% - 2px) 75%, 100% 50%, calc(100% - 2px) 25%, 100% 0);
+}
+.shrine-washi[data-tone="dusk"] { --tape: var(--i-dusk-2); }
+.shrine-washi[data-tone="red"] { --tape: var(--i-red-1); rotate: 2deg; }
+
+/* reasons: a small stack of cards across the top, one reason at a time. */
+.shrine-pin--reasons { display: grid; width: 100%; margin: 0 0 16px; padding: 0; background: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shrine-pin--reasons[data-many] { padding-bottom: 8px; }
+.shrine-pin--reasons[data-many]::before, .shrine-pin--reasons[data-many]::after { content: ""; position: absolute; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.shrine-pin--reasons[data-many]::before { inset: 8px 12px 0; }
+.shrine-pin--reasons[data-many]::after { inset: 4px 6px 4px; }
+.shrine-pin__sheet { position: relative; z-index: 1; display: grid; padding: 14px 16px 16px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.shrine-pin__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding-right: 64px; color: var(--text-muted); font: 600 13px/20px var(--font-ui); }
+.shrine-pin__bullet { width: 15px; height: 14px; }
+.shrine-pin__reasons { display: grid; }
+.shrine-pin__reason { grid-area: 1 / 1; visibility: hidden; font: 400 23px/28px var(--font-hand); text-wrap: pretty; overflow-wrap: anywhere; }
+.shrine-pin__reason[data-shown] { visibility: visible; }
+.shrine-pin__turn { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font: 500 12px/20px var(--font-ui); }
+.shrine-pin__turn .art { width: 13px; height: 13px; }
+
+/* polaroid: white, a red pin, a little caption; it hangs from the pin. */
+.shrine-pin--polaroid { --card: var(--mat-paper); --edge: var(--mat-paper-edge); display: grid; grid-template-columns: minmax(0, 1fr); padding: 8px 8px 12px; border-radius: 6px; color: var(--mat-paper-ink); transform-origin: 50% 0; }
+.shrine-pin__pinhead { position: absolute; z-index: 1; left: 50%; top: -10px; width: 18px; height: 22px; margin-left: -9px; }
+.shrine-pin__photo { position: relative; display: block; overflow: hidden; border-radius: 3px; background: var(--surface-sunken); }
+.shrine-pin__photo::before { content: ""; display: block; padding-top: 100%; }
+.shrine-pin__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.shrine-pin--polaroid figcaption { margin-top: 8px; font: 400 18px/22px var(--font-hand); text-align: center; overflow-wrap: anywhere; }
+
+/* favourites: a butter note, its small words and their answers. */
+.shrine-pin--favourites { --card: var(--mat-butter); --edge: var(--mat-butter-edge); --tilt: .8deg; border-radius: 6px 6px 6px 16px; color: var(--mat-butter-ink); }
+.shrine-pin--favourites li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 3px 0; font: 400 18px/22px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin--favourites li > span { min-width: 0; }
+.shrine-pin--favourites small { flex: none; opacity: .74; font: 500 12px/22px var(--font-ui); }
+
+/* amazing at: rosettes straight on the page. */
+.shrine-pin--amazing { padding: 4px 0; background: none; box-shadow: none; color: var(--stage-ink); }
+.shrine-pin--amazing h3 { text-align: center; }
+.shrine-pin--amazing ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 4px; }
+.shrine-sticker { position: relative; display: grid; place-items: center; align-content: center; gap: 1px; rotate: var(--tilt); transform-origin: 50% 40%; color: #46152a; font: 700 17px/1.02 var(--font-hand); text-align: center; -webkit-tap-highlight-color: transparent; }
+.shrine-sticker[data-shape="round"] { box-sizing: border-box; width: 88px; height: 92px; padding: 0 14px 11px; }
+.shrine-sticker__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.shrine-sticker__mark, .shrine-sticker__text { position: relative; }
+.shrine-sticker__mark { flex: none; width: 13px; height: 12px; }
+.shrine-sticker[data-shape="round"] .shrine-sticker__text { width: 58px; }
+.shrine-sticker[data-shape="pill"] { display: inline-flex; color: var(--text); gap: 6px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 8px 14px; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); font-size: 17px; line-height: 20px; text-align: left; }
+.art-gold-ink { fill: var(--i-gold-2); stroke: var(--i-gold-4); stroke-width: 1.4; }
+
+/* things they say: a speech bubble. */
+.shrine-pin--says { margin-bottom: 8px; }
+.shrine-pin--says blockquote { margin: 0; font: 400 19px/24px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin--says blockquote + blockquote { margin-top: 8px; padding-top: 8px; border-top: 1.5px dotted var(--border); }
+.shrine-pin--says blockquote::before { content: "“"; margin-right: 1px; color: var(--mat-ruby); }
+.shrine-pin--says blockquote::after { content: "”"; margin-left: 1px; color: var(--mat-ruby); }
+.shrine-pin__tail { position: absolute; left: 22px; top: calc(100% - 1.6px); width: 22px; height: 14px; overflow: visible; fill: var(--card); stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; }
+
+/* the paper lists: cheer-up and wishlist, one rule between rows, so it follows the words at every size. */
+.shrine-pin--list { --card: var(--mat-paper); --edge: var(--mat-paper-edge); --tilt: -.6deg; --foot: 12px; border-radius: 6px; color: var(--mat-paper-ink); }
+.shrine-pin--list h3 { margin-bottom: 4px; }
+.shrine-pin--list li + li { border-top: 1.5px solid color-mix(in oklab, var(--mat-paper-edge) 62%, transparent); }
+.shrine-pin--list li > :is(button, span) { display: flex; align-items: flex-start; gap: 8px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 0; border: 0; background: none; color: inherit; font: 400 18px/22px var(--font-hand); text-align: left; -webkit-tap-highlight-color: transparent; }
+.shrine-pin__hint { margin: 0 0 8px; opacity: .72; font: 400 17px/22px var(--font-hand); }
+/* lists/101 B5: the ✓ sits inside its box, and a ticked row reads the same on both phones. */
+.shrine-pin__box { position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--mat-paper-line); border-radius: 6px; }
+.shrine-pin__box::before { content: ""; position: absolute; inset: -1.5px; border-radius: 6px; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
+.shrine-pin__box .art-tick { position: relative; width: 14px; height: 14px; color: var(--text-on-primary); opacity: 0; transform: scale(.3); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
+.shrine-pin__box .art-tick .art-ink { stroke-width: 2.4; }
+li[data-done] :is(.shrine-pin__box::before, .art-tick) { opacity: 1; transform: none; }
+li[data-done] .shrine-pin__box::before { opacity: 1; transform: none; }
+.shrine-pin__text { position: relative; min-width: 0; overflow-wrap: anywhere; transition: opacity var(--t-small); }
+li[data-done] .shrine-pin__text { opacity: .62; }
+.shrine-pin__strike { position: absolute; left: -2px; right: -2px; top: 12px; height: 1.5px; border-radius: 1px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t-small) var(--move); }
+li[data-done] .shrine-pin__strike { transform: none; }
+/* build 6 fix 3: the app's own face, as on "light one back". */
+.shrine-pin__add-wish { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 40px; margin: 4px 0; padding: 0 14px 0 10px; border: 0; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 600 13px/1 var(--font-ui); }
+.shrine-pin__add-wish .art { width: 18px; height: 18px; }
+.shrine-pin__wish-form { display: grid; gap: 8px; margin-top: 8px; }
+.shrine-pin__wish-form .shrine-pin__add-wish { margin: 0; padding: 0 14px; }
+.shrine-pin__wish-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--input-bg); color: var(--text); font: 400 16px/1 var(--font-ui); }
+.shrine-pin--note { --card: var(--mat-paper); --edge: var(--mat-paper-edge); color: var(--mat-paper-ink); }
+.shrine-pin--note p { margin: 0; font: 400 18px/24px var(--font-hand); overflow-wrap: anywhere; }
+
+/* our firsts: ticket stubs. */
+.shrine-pin--firsts ul { display: grid; gap: 8px; }
+.shrine-ticket { display: grid; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 16px 8px; border: 0; border-radius: 8px; background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat; color: var(--mat-butter-ink); text-align: start; -webkit-tap-highlight-color: transparent; }
+.shrine-ticket__no { opacity: .7; font: 600 11px/14px var(--font-ui); }
+.shrine-ticket__text { font: 400 18px/20px var(--font-hand); overflow-wrap: anywhere; }
+/* Just placed (request 445 A5): it settles onto the board. */
+.shrine-pin-new > .shrine-pin { animation: pin-in .6s var(--pop) backwards; }
+@keyframes pin-in { from { opacity: 0; transform: translateY(-14px) rotate(-5deg) scale(.86); } to { transform: none; } }
+
+/* ========== round 3 ========== */
+/*
+  Their papers, by day and in the evening (then dark paper with light words, as the other pins). Only the doodle and the
+  heart under the silver stay light, as the middle of a rosette does: coloured ink needs a light ground.
+*/
+/* (and on an envelope that is up in the middle of the screen: notes/) */
+:is(.shrine-board, .note-up) {
+  --pin-ink: #46152a; --pin-soft: #7a5560;
+  --env-a: var(--i-paper-2); --env-a-fold: var(--i-paper-3); --env-a-line: #c9b0a6;
+  --env-b: #e0eefc; --env-b-fold: #c5dbf3; --env-b-line: #8fa9c9;
+  --env-c: #f9ead2; --env-c-fold: #ebcda4; --env-c-line: #c09f7b;
+  --env-d: #f1e8ff; --env-d-fold: #dccbf5; --env-d-line: #a996cb;
+  --cal: var(--i-paper-2); --cal-edge: #d6c6bd; --cal-red: var(--i-red-3); --cal-past: #5e4689;
+  --leaf: #f1e8ff; --leaf-edge: #957fbb; --leaf-fill: #d9c6f5; --leaf-stamp: #cf2a4a;
+  --map: #fcf0d6; --map-edge: #c9a880; --map-water: #d3e6f8; --map-wood: #d9e8b9; --map-road: #ffffff; --map-tree: #80bc7c; --map-tree-line: #48855a; --map-trail: #de3352; --map-fold: #a87a50;
+  --card-blue: #9fc4ea; --card-blue-edge: #305078; --card-blue-ink: #1f3551;
+}
+:root[data-scheme="dark"] :is(.shrine-board, .note-up) {
+  --pin-ink: #f8edf2; --pin-soft: #cdbac8;
+  --env-a: #4a404a; --env-a-fold: #5a4e59; --env-a-line: #94828f;
+  --env-b: #2f3e58; --env-b-fold: #3d506f; --env-b-line: #7893b8;
+  --env-c: #4c352b; --env-c-fold: #624638; --env-c-line: #a27f6a;
+  --env-d: #41344f; --env-d-fold: #534366; --env-d-line: #927eb0;
+  --cal: #4a404a; --cal-edge: #75656f; --cal-red: #ff9ba3; --cal-past: #cbb5ee;
+  --leaf: #41344f; --leaf-edge: #8a76aa; --leaf-fill: #614c86; --leaf-stamp: #ff9ba3;
+  --map: #38334a; --map-edge: #82799c; --map-water: #2c4a6d; --map-wood: #35543f; --map-road: #4b4562; --map-tree: #5f9a68; --map-tree-line: #274a34; --map-trail: #ff8a96; --map-fold: #c9bfe0;
+  --card-blue: #33507a; --card-blue-edge: #7e9fc8; --card-blue-ink: #eaf2fc;
+}
+
+/* ---------- open when: sealed envelopes, straight on the page ---------- */
+/* (Everything in one is in em: the same drawing, larger, rises to the middle of the screen when it's opened.) */
+.shrine-pin--openwhen { padding: 4px 0 0; background: none; box-shadow: none; color: var(--stage-ink); }
+.shrine-pin--openwhen h3 { text-align: center; }
+.shrine-pin--openwhen ul { display: grid; gap: 10px; }
+.shrine-envelope { display: block; width: 100%; padding: 0; border: 0; background: none; font-family: var(--font-hand); text-align: center; -webkit-tap-highlight-color: transparent; transition: scale var(--t-tap) var(--go); }
+.shrine-envelope:active { scale: .97; }
+.shrine-pin--openwhen li:nth-child(odd) .shrine-envelope { rotate: -.7deg; }
+.shrine-pin--openwhen li:nth-child(even) .shrine-envelope { rotate: .8deg; }
+.pin-env {
+  --p: var(--env-a); --fold: var(--env-a-fold); --line: var(--env-a-line); --wax: var(--i-red-2); --wax-line: var(--i-red-4); --mark: var(--i-red-1);
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.36em;
+  padding: 2.54em .7em .62em;
+  overflow: hidden;
+  border-radius: .42em;
+  background: var(--p);
+  color: var(--pin-ink);
+  font-family: var(--font-hand);
+}
+.pin-env[data-kind="1"] { --p: var(--env-b); --fold: var(--env-b-fold); --line: var(--env-b-line); --wax: var(--i-night-2); --wax-line: var(--i-night-4); --mark: var(--i-gold-1); }
+.pin-env[data-kind="2"] { --p: var(--env-c); --fold: var(--env-c-fold); --line: var(--env-c-line); --wax: var(--i-gold-2); --wax-line: var(--i-gold-4); --mark: var(--i-gold-4); }
+.pin-env[data-kind="3"] { --p: var(--env-d); --fold: var(--env-d-fold); --line: var(--env-d-line); --wax: var(--i-lilac-3); --wax-line: var(--i-lilac-4); --mark: var(--i-lilac-1); }
+.pin-env::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 max(1px, .088em) var(--line); }
+.pin-env__flap { position: absolute; left: 0; top: 0; width: 100%; height: 2.5em; overflow: visible; }
+.pin-env__flap path { vector-effect: non-scaling-stroke; stroke: var(--line); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.pin-env__flap .pin-env__folds { opacity: .4; }
+.pin-env__flap .pin-env__lid { fill: var(--fold); }
+.pin-env__seal { position: absolute; z-index: 1; left: 50%; top: 1.02em; width: 1.64em; height: 1.64em; margin-left: -.82em; }
+.pin-env__seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pin-env__wax { fill: var(--wax); stroke: var(--wax-line); stroke-width: 1.5; stroke-linejoin: round; }
+.pin-env__mark { fill: var(--mark); }
+.pin-env__mark .is-line { fill: none; stroke: var(--mark); stroke-width: 1.7; stroke-linecap: round; }
+.pin-env__when { position: relative; display: block; font: 700 1em/1.12 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* ---------- counting down: a tear-off calendar ---------- */
+.shrine-pin--countdown { --card: var(--cal); --edge: var(--cal-edge); padding: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--pin-ink); --tilt: -.8deg; margin-top: 4px; margin-bottom: 6px; -webkit-tap-highlight-color: transparent; }
+.pin-cal__pages, .pin-cal__pages::before { position: absolute; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.pin-cal__pages { inset: 20px 4px -6px; }
+.pin-cal__pages::before { content: ""; inset: 0 -2px 3px; }
+.pin-cal__head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 34px; padding: 0 14px; border-radius: 10px 10px 0 0; background: var(--i-red-2); box-shadow: inset 0 0 0 1.5px var(--i-red-3); color: #fffaf7; font: 700 13px/34px var(--font-ui); letter-spacing: .01em; white-space: nowrap; }
+.pin-cal__head i { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--i-red-4); }
+.pin-cal__head i::before { content: ""; position: absolute; left: 2.5px; top: -11px; width: 5px; height: 17px; box-sizing: border-box; border: 1.5px solid var(--i-metal-4); border-radius: 3px; background: var(--i-metal-2); }
+.pin-cal__page { position: relative; z-index: 1; display: grid; align-content: center; justify-items: center; box-sizing: border-box; min-height: 156px; margin-top: -2px; padding: 12px 12px 16px; border-radius: 0 0 10px 10px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); text-align: center; transform-origin: 50% 0; }
+.pin-cal__old { position: absolute; z-index: 2; left: 0; right: 0; top: 34px; bottom: 0; transform-origin: 100% 0; }
+.pin-cal__days { color: var(--cal-red); font: 700 72px/62px var(--font-hand); letter-spacing: -.02em; }
+.pin-cal__days[data-long] { font-size: 54px; }
+.pin-cal__say { margin-top: 6px; color: var(--pin-soft); font: 500 13px/16px var(--font-ui); }
+.pin-cal__what { margin-top: 2px; font: 700 19px/21px var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
+[data-day="past"] .pin-cal__days { color: var(--cal-past); }
+.pin-cal__flags { position: absolute; left: 8px; right: 8px; top: 2px; width: calc(100% - 16px); overflow: visible; }
+.pin-cal__thread { fill: none; stroke: var(--cal-red); stroke-width: 1.4; }
+.pin-cal__flag { stroke-width: 1.4; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; }
+.pin-cal__today { display: inline-flex; align-items: center; gap: 6px; margin-top: 30px; color: var(--cal-red); font: 700 44px/44px var(--font-hand); }
+.pin-cal__heart { width: 24px; height: 22px; }
+
+/* ---------- love coupons: a book with its spine ---------- */
+.shrine-pin--coupons { padding: 4px 0 0; background: none; box-shadow: none; color: var(--stage-ink); }
+.shrine-pin--coupons h3 { text-align: center; }
+.pin-book { position: relative; padding: 0 0 0 24px; }
+.pin-book__spine { position: absolute; left: 0; top: 0; bottom: 0; width: 26px; border-radius: 8px 3px 3px 8px; background: var(--i-lilac-2); box-shadow: inset 0 0 0 1.5px var(--i-lilac-4); }
+.pin-book__spine i { position: absolute; left: 9px; width: 5px; height: 20px; border-radius: 3px; background: var(--i-metal-2); box-shadow: 0 0 0 1.5px var(--i-metal-4); }
+.pin-book__spine i:first-child { top: 14px; }
+.pin-book__spine i:last-child { bottom: 14px; }
+.pin-book ol { display: grid; gap: 4px; padding: 4px 0; }
+.pin-coupon { position: relative; }
+.pin-coupon:is([data-held], [data-used]) { z-index: 1; }
+.pin-coupon > :is(button, span) { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--pin-ink); text-align: left; touch-action: pan-y; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pin-coupon__leaf { position: relative; display: flex; align-items: center; box-sizing: border-box; min-height: 52px; padding: 9px 10px 9px 16px; border-radius: 3px 8px 8px 3px; overflow: hidden; background: var(--leaf); transform-origin: 0 100%; transition: transform 180ms var(--go); }
+.pin-coupon__leaf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 2px 50%, var(--leaf-edge) 1.5px, transparent 2px) 2px 0 / 5px 7px repeat-y; box-shadow: inset 0 0 0 1.5px var(--leaf-edge); pointer-events: none; }
+.pin-coupon__text { position: relative; min-width: 0; font: 700 17px/19px var(--font-hand); overflow-wrap: anywhere; }
+.pin-coupon__fill { position: absolute; inset: 0; background: var(--leaf-fill); transform: scaleX(0); transform-origin: 0 50%; transition: transform 180ms ease-out; }
+.pin-coupon[data-held] .pin-coupon__leaf { transform: rotate(1.6deg); transition: transform 600ms cubic-bezier(.4, 0, 1, 1); }
+.pin-coupon[data-held] .pin-coupon__fill { transform: none; transition: transform 600ms linear; }
+.pin-coupon[data-used] .pin-coupon__leaf { transform: translate(6px, 1px) rotate(1.4deg); transition: none; }
+/* (The words make room for the stamp, and stay readable.) */
+.pin-coupon__text { transition: transform var(--t-panel) var(--go), opacity var(--t-panel) linear; }
+.pin-coupon[data-used] .pin-coupon__text { opacity: .66; }
+.pin-coupon[data-used][data-short] .pin-coupon__text { transform: translate(-2px, -9px); }
+.pin-coupon__stamp { position: absolute; right: -3px; bottom: -1px; display: none; padding: 0 6px; border: 1.8px solid var(--leaf-stamp); border-radius: 6px; background: var(--leaf); color: var(--leaf-stamp); font: 700 12px/18px var(--font-ui); white-space: nowrap; transform: rotate(-6deg); }
+.pin-coupon__stamp small { margin-left: 4px; font: 600 12px/18px var(--font-ui); }
+.pin-coupon[data-used] .pin-coupon__stamp { display: block; }
+.pin-book__foot { margin: 6px 0 0; color: var(--stage-muted); font: 500 12px/16px var(--font-ui); text-align: center; }
+
+/* ---------- our places: a folded map ---------- */
+.shrine-pin--places { padding: 16px 14px 18px; border-radius: 0; background: none; box-shadow: none; color: var(--pin-ink); --tilt: .5deg; -webkit-tap-highlight-color: transparent; }
+.shrine-pin--places h3 { position: relative; }
+.shrine-pin--places ol { position: relative; display: grid; gap: 22px; }
+.shrine-pin--places li { display: flex; align-items: center; gap: 6px; min-height: 40px; padding-left: var(--in); font: 700 17px/19px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin--places li[data-right] { flex-direction: row-reverse; padding: 0 var(--in) 0 0; text-align: right; }
+.shrine-pin--places li > span { min-width: 0; text-wrap: balance; }
+.pin-map__heart { flex: none; display: block; width: 24px; height: 22px; }
+.pin-map__heart svg { display: block; width: 100%; height: 100%; }
+.pin-map__sheet { position: absolute; left: 0; top: 0; overflow: visible; }
+.pin-map__sheet path { stroke-linejoin: round; stroke-linecap: round; }
+.pin-map__paper { fill: var(--map); }
+.pin-map__edge { fill: none; stroke: var(--map-edge); stroke-width: 1.5; }
+.pin-map__shade { fill: var(--map-fold); opacity: .09; }
+.pin-map__folds { fill: none; stroke: var(--map-fold); stroke-width: 1.2; opacity: .28; }
+.pin-map__river { fill: none; stroke: var(--map-water); stroke-width: 15; }
+.pin-map__wood { fill: var(--map-wood); }
+.pin-map__road { fill: none; stroke: var(--map-road); stroke-width: 4; }
+.pin-map__tree { fill: var(--map-tree); stroke: var(--map-tree-line); stroke-width: 1.2; }
+.pin-map__trunk { fill: none; stroke: var(--map-tree-line); stroke-width: 1.4; }
+.pin-map__trail { fill: none; stroke: var(--map-trail); stroke-width: 2.6; stroke-dasharray: .1 6.6; }
+.pin-map__pawn { position: absolute; left: 0; top: 0; width: 12px; height: 15.4px; overflow: visible; pointer-events: none; }
+.pin-map__pawn > * { stroke-width: 1.7; stroke-linejoin: round; }
+.pin-map__pawn[data-who="a"] > * { fill: var(--i-red-2); stroke: var(--i-red-4); }
+.pin-map__pawn[data-who="b"] > * { fill: var(--i-lilac-2); stroke: var(--i-lilac-4); }
+
+/* ---------- a scratch card ---------- */
+.shrine-pin--scratch { --card: var(--card-blue); --edge: var(--card-blue-edge); padding: 12px 12px 14px; border-radius: 14px; color: var(--card-blue-ink); text-align: center; --tilt: 1deg; -webkit-tap-highlight-color: transparent; }
+.shrine-pin--scratch::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed color-mix(in oklab, var(--card-blue-edge) 45%, transparent); border-radius: 9px; pointer-events: none; }
+.shrine-pin--scratch h3 { position: relative; margin-bottom: 4px; }
+.pin-scratch__heart { position: relative; width: 100%; max-width: 156px; margin: 0 auto; aspect-ratio: 100 / 90; }
+.pin-scratch__heart > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pin-scratch__rim { fill: var(--i-metal-2); stroke: var(--i-metal-4); stroke-width: 1.1; }
+.pin-scratch__clear { fill: var(--i-paper-2); }
+.pin-scratch__words { position: absolute; left: 14%; right: 14%; top: 23%; height: 42%; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: hidden; margin: 0; color: #46152a; font: 700 20px/1.06 var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
+.pin-scratch__silver { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.pin-scratch__glints, .pin-scratch__flecks { position: absolute; inset: 0; pointer-events: none; }
+.pin-scratch__glint { position: absolute; left: 22%; top: 16%; width: 20px; height: 20px; fill: var(--i-metal-1); opacity: 0; }
+.pin-scratch__glint:nth-child(2) { left: 66%; top: 38%; width: 14px; height: 14px; }
+.pin-scratch__fleck { position: absolute; left: 50%; top: 45%; width: 9px; height: 7px; margin: -3px; border-radius: 2px 4px 3px 5px; background: var(--i-metal-3); opacity: 0; }
+.pin-scratch__fleck:nth-child(3n) { width: 6px; background: var(--i-metal-2); }
+
+/* ---------- photo booth ---------- */
+.shrine-pin--strip { --card: var(--i-ink-2); display: grid; gap: 6px; margin-top: 8px; padding: 14px 10px 10px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--i-ink-4); color: #fff3ec; transform-origin: 50% 0; -webkit-tap-highlight-color: transparent; }
+.pin-strip__shot { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 3px; background: var(--i-blush-1); }
+.pin-strip__shot:nth-of-type(2n) { background: var(--i-dusk-1); }
+.pin-strip__shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.pin-strip__birds { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin-strip__flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.shrine-pin--strip figcaption { padding: 2px 2px 4px; font: 400 18px/21px var(--font-hand); text-align: center; overflow-wrap: anywhere; }
+.pin-strip__clip { position: absolute; z-index: 1; left: 50%; top: -14px; width: 34px; height: 26px; margin-left: -17px; overflow: visible; }
+.pin-strip__clip path { stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; }
+.pin-strip__clip .is-wire { fill: none; stroke: var(--i-metal-4); stroke-width: 2.4; }
+.pin-strip__clip .is-clip { fill: var(--i-gold-2); stroke: var(--i-gold-4); }
+.pin-strip__clip .is-shine { fill: none; stroke: var(--i-gold-1); stroke-width: 2; }
+
+/* ---------- a little drawing ---------- */
+.shrine-pin--drawing { padding: 0; margin-top: 4px; background: none; box-shadow: none; aspect-ratio: 1; -webkit-tap-highlight-color: transparent; }
+.pin-scrap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pin-scrap path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.pin-scrap__paper { fill: var(--i-paper-2); }
+.pin-scrap__edge { fill: none; stroke: color-mix(in oklab, var(--i-paper-4) 40%, var(--i-paper-2)); stroke-width: 1.5; }
+.pin-scrap__lines { fill: none; stroke: var(--i-dusk-2); stroke-width: 1; opacity: .3; }
+.pin-scrap__tape { position: absolute; z-index: 2; top: -5px; left: -8px; width: 38px; height: 14px; background: var(--i-mint-2); opacity: .92; rotate: -34deg; clip-path: polygon(0 0, 2px 25%, 0 50%, 2px 75%, 0 100%, 100% 100%, calc(100% - 2px) 75%, 100% 50%, calc(100% - 2px) 25%, 100% 0); }
+.pin-scrap__tape + .pin-scrap__tape { left: auto; right: -8px; rotate: 34deg; }
+.pin-ink { position: relative; z-index: 1; display: block; width: 100%; height: 100%; overflow: visible; }
+.shrine-pin--drawing .pin-ink { position: absolute; inset: 0; }
+.shrine-pin--drawing[data-fresh] .pin-ink { opacity: 0; }
+
+/* Reduce Motion: everything rests where it ends. */
+@media (prefers-reduced-motion: reduce) {
+  .shrine-board *, .shrine-board *::before, .shrine-board *::after { animation: none !important; transition: none !important; }
+  /* (How long there is still to hold: that isn't decoration.) */
+  .shrine-board .pin-book .pin-coupon[data-held] .pin-coupon__fill { transition: transform 600ms linear !important; }
+  .shrine-board .pin-book .pin-coupon[data-held] .pin-coupon__leaf { transform: none; }
+}

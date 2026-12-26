@@ -61,6 +61,14 @@ const Label = () => (
   </svg>
 );
 
+/** Why it's quiet when it should play (songPlayer.js), in a few words, on the line where the bead would travel. */
+const WHY = {
+  other: "other music is on. tap to play",
+  interrupted: "back in a moment",
+  load: "it didn’t load. tap to try again",
+  touch: "tap to play",
+};
+
 /**
  * The song card belongs to the page (request 445 B2, lists/144 note 5): the song's artwork as the label
  * of a turning record, a brass arm laid on it while it plays, and a bead that travels along a line through the
@@ -89,6 +97,7 @@ export function SongCard({ songs, name, designer, player, front = true }) {
   const playing = Boolean(loop && player.playing && !player.muted);
   const provider = providerOf(song.url);
   const round = playing ? player.round : null;
+  const why = loop && !playing && !player.muted ? WHY[player.trouble] : null;
   const part = song.clip ? `${clock(song.clip.start)}–${clock(song.clip.start + song.clip.length)}` : null;
   return (
     <section className="shrine-song" id={front ? "shrine-song" : undefined} aria-label={`A song for ${name}`} data-playing={playing || undefined}>
@@ -115,9 +124,12 @@ export function SongCard({ songs, name, designer, player, front = true }) {
           </small>
         )}
         {loop && (
-          <span className="shrine-song__part" aria-label={part ? `plays ${part} on a loop` : "plays on a loop"}>
+          <span className="shrine-song__part" data-why={why ? "" : undefined} aria-label={part ? `plays ${part} on a loop` : "plays on a loop"}>
             <span className="shrine-song__track">
               {round && <span key={round.at} className="shrine-song__progress" style={{ "--length": `${round.length}s` }} />}
+            </span>
+            <span className="shrine-song__why" aria-live="polite">
+              {why}
             </span>
           </span>
         )}
@@ -126,7 +138,7 @@ export function SongCard({ songs, name, designer, player, front = true }) {
         <button
           type="button"
           className="shrine-song__play"
-          onClick={() => (haptic("light"), player.muted ? player.setMuted(false) : player.setHeld(!player.held))}
+          onClick={() => (haptic("light"), player.toggle())}
           aria-label={playing ? `Pause ${song.title ?? "the song"}` : `Play ${song.title ?? "the song"}`}
         >
           <svg viewBox="0 0 24 24" data-shown={!playing || undefined} aria-hidden="true" focusable="false">

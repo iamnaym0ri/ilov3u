@@ -52,7 +52,7 @@ function Tiles({ chosen, onChoose }) {
   return (
     <div className="us-tiles" role="group" aria-label="how are you feeling?">
       <span className="us-tiles__ring" data-none={at < 0 || undefined} aria-hidden="true" style={{ ...feelVars(US_FEELINGS[last.current].key), "--col": last.current % 4, "--row": Math.floor(last.current / 4) }} />
-      {US_FEELINGS.map((feeling) => {
+      {US_FEELINGS.map((feeling, i) => {
         const on = chosen === feeling.key;
         return (
           <button
@@ -64,7 +64,7 @@ function Tiles({ chosen, onChoose }) {
             onClick={() => onChoose(on ? null : feeling.key)}
           >
             <span className="us-tile__face" aria-hidden="true">
-              <FeelingMark feeling={feeling.key} size={36} symbol={13} />
+              <FeelingMark feeling={feeling.key} size={36} life={on ? "full" : "soft"} i={i} />
             </span>
             <span className="us-tile__label">{feeling.label}</span>
           </button>

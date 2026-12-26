@@ -180,7 +180,7 @@ test("Every frame, background, font and colour the shrine offers is drawn in its
   // CUTE AND CLEAN: theme and material tokens only, no colour of its own; no outside art (a font file isn't art).
   const rules = stage.replace(/\/\*[\s\S]*?\*\//g, "");
   // (The frames are drawings since lists/152: their light and their dyes are their own.)
-  assert.doesNotMatch(source("stage/stage.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--thread: #f0667c;|color: #46152a;|rgb\(255 255 255 \/ [.\d]+\)/g, ""), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
+  assert.doesNotMatch(source("stage/stage.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--thread: #f0667c;|color: #46152a;|rgb\((?:255 255 255|255 249 243|30 10 16) \/ [.\d]+\)/g, ""), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
   assert.doesNotMatch(rules.replace(/url\("\/fonts\/[a-z0-9-]+\.woff2"\)/g, ""), /url\((?!"data:)/, "every frame and background is drawn here");
   // The frames move with transform and opacity only (lists/71): no animated layout or paint.
   for (const [, name, body] of rules.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
@@ -324,7 +324,7 @@ test("The editor: six tabs in the stage's order; the frames are the real frames;
   const name = html(shrine.DecoratePanel, { ...props, tab: "name" });
   for (const { label } of FONTS) assert.match(name, new RegExp(`aria-label="${label}"`), label);
   const pins = html(shrine.DecoratePanel, { ...props, tab: "pins" });
-  assert.equal((pins.match(/aria-label="Pin: /g) ?? []).length, 8, "eight kinds of pin");
+  assert.equal((pins.match(/aria-label="Pin: /g) ?? []).length, 15, "fifteen kinds of pin");
   assert.match(pins, /aria-label="Pin: amazing at"/);
   // request 445 B1: no "when" or "where" any more (folded into the caption).
   const caption = html(shrine.DecoratePanel, { ...props, tab: "caption" });

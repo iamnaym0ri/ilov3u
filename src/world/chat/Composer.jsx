@@ -5,7 +5,8 @@
 // (bigField.js). Emoji, stickers and Genmoji come from the iPhone's own
 // keyboard: in the app the field is a plain-text contenteditable (RichField.jsx), so the keyboard
 // offers stickers and Genmoji; each one is lifted out of the words into the tray and goes as its own
-// sticker message. Pasted pictures join the tray too (a copied sticker as a sticker).
+// sticker message. Pasted pictures join the tray too (a copied sticker as a sticker). The couple's own emoji and the GIFs
+// open in the keyboard's place (emoji/Dock.jsx).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALBUM_MAX, newClientId } from "../../lib/chat.js";
 import { useNameSignal } from "../../lib/chat.js";
@@ -20,9 +21,13 @@ import { createDust } from "./dust.js";
 import { clock } from "./media.jsx";
 import { snippetOf } from "./Message.jsx";
 import GifPicker from "./GifPicker.jsx";
+import Dock from "./emoji/Dock.jsx";
+import MakeEmoji from "./emoji/MakeEmoji.jsx";
 import OursSheet from "./emoji/OursSheet.jsx";
-import { useOurs } from "./emoji/EmojiText.jsx";
-import { completeEmoji, emojiMapFor, suggestEmoji, typedQuery } from "../../../shared/emoji.js";
+import { EmojiText, Layer, useOurs } from "./emoji/EmojiText.jsx";
+import { putEmoji, takeBack, takeUp, wordsBefore } from "./emoji/field.js";
+import { usedLately } from "./emoji/keep.js";
+import { completeEmoji, emojiMapFor, emojiParts, suggestEmoji, typedQuery } from "../../../shared/emoji.js";
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
 import PlusMenu from "./PlusMenu.jsx";
 import Recorder from "./Recorder.jsx";
@@ -36,6 +41,7 @@ import { usePaid } from "../plus/usePlus.js";
 import { EyeShut } from "./spoiler.jsx";
 import { usePeople } from "../../lib/session.js";
 import { localStore } from "../../lib/deviceUser.js";
+import { mediaUrl } from "../../lib/media.js";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 
@@ -315,19 +321,22 @@ function useLeaving(on, ms) {
   return { shown: on || shown };
 }
 
-const GifIcon = ({ gif }) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {gif ? (
-      <>
-        <rect x="3.2" y="5.5" width="17.6" height="13" rx="4" />
-        <path d="M10 10.3c-1.6-1.3-4-.5-4 1.7s2.5 3 4 1.7V12H8.7M12.5 9.8v4.4M15 14.2V9.8h3M15 12.1h2.4" strokeWidth="1.5" />
-      </>
-    ) : (
-      <>
-        <path d="M20.3 12.5A8.3 8.3 0 1 0 12.5 20.3c.5-4.4 3.4-7.3 7.8-7.8ZM12.5 20.3l7.8-7.8" />
-        <path d="M8.3 13.5c.6 1.3 1.7 2 3 2.1M8.9 9.7h.01M14.5 9.7h.01" strokeWidth="2" />
-      </>
-    )}
+/** GIFs, their own emoji, or, while either is open, the way back to the keyboard: one gives way to the other. */
+const GifIcon = ({ gif, open }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-show={open ? "keys" : gif ? "gif" : "face"}>
+    <g data-is="gif">
+      <rect x="3.2" y="5.5" width="17.6" height="13" rx="4" />
+      <path d="M10 10.3c-1.6-1.3-4-.5-4 1.7s2.5 3 4 1.7V12H8.7M12.5 9.8v4.4M15 14.2V9.8h3M15 12.1h2.4" strokeWidth="1.5" />
+    </g>
+    <g data-is="face">
+      <path d="M20.3 12.5A8.3 8.3 0 1 0 12.5 20.3c.5-4.4 3.4-7.3 7.8-7.8ZM12.5 20.3l7.8-7.8" />
+      <path d="M8.3 13.5c.6 1.3 1.7 2 3 2.1M8.9 9.7h.01M14.5 9.7h.01" strokeWidth="2" />
+    </g>
+    <g data-is="keys">
+      <rect x="3" y="6" width="18" height="12.4" rx="3.4" />
+      <path d="M7 10h.01M10.4 10h.01M13.7 10h.01M17 10h.01" strokeWidth="2" />
+      <path d="M8.5 14.4h7" />
+    </g>
   </svg>
 );
 /** An eye that closes: the lids are the same lines, moved. */
@@ -342,6 +351,44 @@ const EyeIcon = () => (
     </g>
   </svg>
 );
+
+/** The keyboard's backspace, while the list is in its place: once a tap, on and on while it's held. */
+function TakeBack({ off, onTake }) {
+  const timer = useRef(0);
+  const stop = () => {
+    clearTimeout(timer.current);
+    clearInterval(timer.current);
+  };
+  useEffect(() => stop, []);
+  useEffect(() => {
+    if (off) stop();
+  }, [off]);
+  return (
+    <button
+      type="button"
+      className="dock__back"
+      aria-label="delete"
+      data-off={off || undefined}
+      tabIndex={off ? -1 : 0}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        haptic("light");
+        onTake();
+        stop();
+        timer.current = setTimeout(() => (timer.current = setInterval(onTake, 90)), 420);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(event) => event.preventDefault()}
+      onKeyDown={(event) => event.key === "Enter" && onTake()}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 5.5h9.5a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5H9L2.8 12 9 5.5ZM11.5 9.5l5 5M16.5 9.5l-5 5" />
+      </svg>
+    </button>
+  );
+}
 
 /** What a pull needs on its element; `pulled` is for the click after it. */
 const handleOf = ({ pulled, ...events }) => events;
@@ -365,12 +412,25 @@ function FieldDust() {
   return <canvas ref={canvas} className="composer__dust" aria-hidden="true" />;
 }
 
-export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw }) {
+const TAB = "chat-picker"; // which of the two was open last, on this phone
+const lastTab = () => {
+  try {
+    return localStore.getItem(TAB) === "ours" ? "ours" : "gif";
+  } catch {
+    return "gif";
+  }
+};
+
+export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [] }) {
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
-  // The picker's tab: GIFs first when there are any (it's what the button shows), else the couple's own emoji.
-  const [pickTab, setPickTab] = useState("gif");
+  // The picker's tab: the one that was open last; the couple's own emoji when there are no GIFs.
+  const [pickTab, setPickTab] = useState(lastTab);
+  const [making, setMaking] = useState(null); // { paper, first, into: "list" | "field" }
+  const [coming, setComing] = useState(null); // a new one still on its way to the list
+  const [used, setUsed] = useState([]);
+  const [before, setBefore] = useState(""); // the words up to the caret
   const ours = useOurs();
   const paid = usePaid();
   const [busy, setBusy] = useState("");
@@ -404,20 +464,21 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   }, [replyTo, field]);
   // Editing puts the message's words in the field (and puts partner A's draft back afterwards).
   useEffect(() => {
+    setBefore("");
     if (editing) {
       draft.current = text;
-      setText(editing.body ?? "");
-      if (rich) setFieldText(field.current, editing.body ?? "");
+      setText(asNow(editing));
+      if (rich) setFieldText(field.current, asNow(editing), { emoji: ours.byName });
       setPanel(null);
       requestAnimationFrame(() => {
         const node = field.current;
         node?.focus({ preventScroll: true });
-        if (rich) setFieldText(node, editing.body ?? "");
+        if (rich) setFieldText(node, asNow(editing), { emoji: ours.byName });
         else node?.setSelectionRange?.(node.value.length, node.value.length);
       });
     } else if (draft.current !== null) {
       setText(draft.current ?? "");
-      if (rich) setFieldText(field.current, draft.current ?? "");
+      if (rich) setFieldText(field.current, draft.current ?? "", { emoji: ours.byName });
       draft.current = null;
     }
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -449,6 +510,39 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     field.current?.blur();
     tapFeedback();
   };
+  /** The words of a message being edited, each emoji by the name it has today. */
+  function asNow(message) {
+    const words = message.body ?? "";
+    if (!message.emoji) return words;
+    return emojiParts(words, message.emoji, ours.byId)
+      .map((part) => (typeof part === "string" ? part : `:${ours.byId.get(part.id).name}:`))
+      .join("");
+  }
+  // The list and the keyboard trade places: the same button goes there and back.
+  const pickerOpen = panel === "gif";
+  const togglePicker = () => {
+    haptic("light");
+    if (pickerOpen) return void takeUp(field.current);
+    setUsed(usedLately(messages, me));
+    setPanel("gif");
+    field.current?.blur();
+  };
+  // A tap on the messages puts it away, as it does the keyboard.
+  useEffect(() => {
+    if (!pickerOpen) return undefined;
+    const chat = root.current?.closest(".chat");
+    const tap = (event) => event.target.closest?.(".chat__scroller, .chat__head") && !event.target.closest("button, a, .cemoji, .tile") && setPanel(null);
+    chat?.addEventListener("click", tap);
+    return () => chat?.removeEventListener("click", tap);
+  }, [pickerOpen]);
+  // Another tab of the app came to the front: nothing of this one stays open over it.
+  useEffect(
+    () => () => {
+      setPanel(null);
+      setMaking(null);
+    },
+    [],
+  );
 
   /** A sticker or Genmoji from the keyboard (or a pasted sticker): a chip in the tray, sent as its own message. */
   function addSticker(picture) {
@@ -528,7 +622,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     if (editing) {
       if (editing.kind === "text" && body.length > TEXT_MAX) return setHint(`a message holds ${TEXT_MAX.toLocaleString("en-GB")} characters, and this one has ${body.length.toLocaleString("en-GB")}.`);
       if (editing.kind === "text" && !body) return setHint("a message can’t be empty ♡ delete it instead?");
-      if (body !== (editing.body ?? "").trim()) {
+      if (body !== asNow(editing).trim()) {
         const words = editing.kind === "text" ? body : body.slice(0, CAPTION_MAX);
         onEdit(editing, words, emojiMapFor(words, ours.list));
       }
@@ -645,23 +739,64 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     if (rich) setFieldText(field.current, value);
     if (!editing) notifyTyping(value);
   };
-  // Typing `:na` (request 409): the couple's own emoji that match, above the field.
-  const typed = !editing || editing.kind === "text" || editing.kind === "image" ? typedQuery(text) : null;
+  // Typing `:na` (request 409): the couple's own emoji that match, over the field's edge; none, and it can be made.
+  const typed = !editing || editing.kind === "text" || editing.kind === "image" ? typedQuery((rich ? (text ? before : "") : text).toLowerCase()) : null;
   const suggestions = typed ? suggestEmoji(typed.query, ours.list) : [];
+  const makeable = typed && !suggestions.length && typed.query.length > 2 && !/^(.)\1+$/.test(typed.query) && /[a-z]/.test(typed.query) ? typed.query : "";
+  /** One of theirs at the caret, over the `typed` letters it was found by. */
+  const putOne = (emoji, letters = 0) => {
+    if (rich) return putEmoji(field.current, emoji, { typed: letters });
+    putText(letters ? completeEmoji(text, text.length - letters, emoji.name) : `${text && !/\s$/.test(text) ? `${text} ` : text}:${emoji.name}: `);
+    return null;
+  };
+  const startMaking = (paper, first, into) => {
+    if (into === "field") keys?.dock(keys.tall()); // the composer stays where the keyboard had it
+    setMaking({ paper, first, into, typed: typed ? typed.query.length + 1 : 0 });
+  };
+  /** Where the new one goes: its tile in the list, or the words it was made for. */
+  const made = async (id, name) => {
+    const emoji = { id, name, url: mediaUrl(`media:${id}`, "full") };
+    if (making.into === "field") {
+      const node = putOne(emoji, making.typed);
+      node?.classList.remove("cemoji--fresh");
+      if (node) node.style.opacity = 0;
+      takeUp(field.current);
+      await node?.decode?.().catch(() => {});
+      return { node, keyboard: true, landed: () => node && (node.style.opacity = "") };
+    }
+    setComing(id);
+    const tile = await new Promise((resolve) => {
+      const look = (left) => {
+        const found = document.querySelector(`.otile[data-spot="mine:${id}"] img`);
+        if (found || !left) resolve(found);
+        else requestAnimationFrame(() => look(left - 1));
+      };
+      look(40);
+    });
+    await tile?.decode?.().catch(() => {});
+    return {
+      node: tile,
+      landed: () => {
+        setComing(null);
+        tile?.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.16)", offset: 0.4 }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+      },
+    };
+  };
   // request 445 A6: without KLIPY's key (GET /me/klipy answers 503) there's no GIF tab at all; it comes
   // back by itself once the key is set (the same question GifPicker asks, asked again every 10 minutes).
   const gifConfig = useQuery({ queryKey: ["me", "chat", "klipy"], queryFn: () => api("/me/klipy"), staleTime: 10 * 60_000, retry: false, meta: { persist: false } });
   const gifsOn = Boolean(gifConfig.data?.key || gifConfig.data?.fixture);
   const tab = gifsOn ? pickTab : "ours";
-  const pickerTabs = gifsOn && (
-    <div className="picker-tabs" role="tablist" aria-label="pick">
-      {[["gif", "GIFs"], ["ours", "ours ♡"]].map(([key, label]) => (
-        <button key={key} type="button" role="tab" aria-selected={pickTab === key} onClick={() => setPickTab(key)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+  const pickFrom = (key) => {
+    haptic("light");
+    setPickTab(key);
+    try {
+      localStore.setItem(TAB, key);
+    } catch {
+      // Not kept: GIFs first again next time.
+    }
+  };
+  const canTakeBack = text.length > 0;
   const replyName = replyTo ? (replyTo.sender === me ? "your message" : names?.[other]) : "";
   // The reply bar and the photo tray open from nothing (glide.js grow), rather than popping in.
   const hasContext = Boolean(replyTo || editing);
@@ -714,35 +849,87 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           }}
         />
       )}
-      {panel === "gif" && pickerTabs}
-      {panel === "gif" && tab === "ours" && (
-        <OursSheet
-          onClose={() => setPanel(null)}
-          onPick={(emoji) => {
-            putText(`${text && !/\s$/.test(text) ? `${text} ` : text}:${emoji.name}: `);
-            haptic("light");
-          }}
-        />
+      {keys && (
+        <Dock open={pickerOpen} big={tab === "gif"} toKeys={() => document.activeElement === field.current} keys={keys} label={gifsOn ? "GIFs and emoji" : "our emoji"}>
+          {({ searching }) => (
+            <>
+              {tab === "ours" ? (
+                <OursSheet
+                  used={used}
+                  coming={coming}
+                  searching={searching}
+                  dockTop={() => document.querySelector(".dock")?.getBoundingClientRect().top ?? window.innerHeight}
+                  onMake={(paper, first) => startMaking(paper, first, "list")}
+                  onPick={(emoji) => {
+                    putOne(emoji);
+                    haptic("light");
+                  }}
+                />
+              ) : (
+                <GifPicker
+                  onClose={() => setPanel(null)}
+                  onPick={(media) => {
+                    // The picked GIF's slug and KLIPY address (lib/gifs.js gifMedia); in private mode, marked
+                    // to be fetched and sealed before it goes (lib/chat.js sendChat).
+                    onSend({ clientId: newClientId(), kind: "gif", body: "", media, replyTo });
+                    tapFeedback();
+                    setPanel(null);
+                  }}
+                />
+              )}
+              <div className="dock__foot">
+                {gifsOn && (
+                  <div className="dock__tabs" role="tablist" aria-label="pick" data-at={tab}>
+                    <i aria-hidden="true" />
+                    {[["gif", "GIFs"], ["ours", "ours ♡"]].map(([key, label]) => (
+                      <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => pickFrom(key)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {rich && tab === "ours" && <TakeBack off={!canTakeBack} onTake={() => takeBack(field.current)} />}
+              </div>
+            </>
+          )}
+        </Dock>
       )}
-      {panel === "gif" && tab === "gif" && (
-        <GifPicker
-          onClose={() => setPanel(null)}
-          onPick={(media) => {
-            // The picked GIF's slug and KLIPY address (lib/gifs.js gifMedia); in private mode, marked
-            // to be fetched and sealed before it goes (lib/chat.js sendChat).
-            onSend({ clientId: newClientId(), kind: "gif", body: "", media, replyTo });
-            tapFeedback();
-            setPanel(null);
-          }}
-        />
+      {making && (
+        <Layer>
+          <MakeEmoji
+            origin={() => making.paper}
+            first={making.first}
+            taken={ours.list.map((emoji) => emoji.name)}
+            keys={keys}
+            onMade={made}
+            onClose={() => {
+              if (making.into === "field") {
+                takeUp(field.current);
+                setTimeout(() => keys?.dock(0), 340);
+              }
+              setMaking(null);
+            }}
+          />
+        </Layer>
       )}
-      {suggestions.length > 0 && !panel && (
+      {(suggestions.length > 0 || makeable) && !panel && !making && (
         <div className="emoji-suggest" role="listbox" aria-label="your emoji">
           {suggestions.map((emoji) => (
-            <button key={emoji.id} type="button" role="option" aria-selected="false" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => putText(completeEmoji(text, typed.start, emoji.name))}>
-              <img src={emoji.url} alt="" draggable="false" />:{emoji.name}:
+            <button key={emoji.id} type="button" role="option" aria-selected="false" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => (haptic("light"), putOne(emoji, typed.query.length + 1))}>
+              <img src={emoji.url} alt="" draggable="false" />
+              {emoji.name}
             </button>
           ))}
+          {makeable && rich && (
+            <button type="button" className="emoji-suggest__make" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={(event) => (haptic("light"), startMaking(event.currentTarget.firstElementChild, makeable, "field"))}>
+              <span className="olist__paper" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              make :{makeable}:
+            </button>
+          )}
         </div>
       )}
       {(replyTo || editing) && (
@@ -758,7 +945,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                 replying to <strong>{replyName}</strong>{" "}
                 {/* The message being answered, in its sender's own bubble (theme/bubbles.css keys on this row). */}
                 <span className="msg msg--chip" data-design={replyTo.sender === me ? designs?.mine : designs?.theirs} data-mine={replyTo.sender === me || undefined} data-kind="text" data-first="" data-last="">
-                  <span className="bubble">{snippetOf(replyTo)}</span>
+                  <span className="bubble">
+                    <EmojiText text={snippetOf(replyTo)} map={replyTo.emoji} />
+                  </span>
                 </span>
               </>
             )}
@@ -851,6 +1040,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                   label="Message"
                   placeholder=""
                   empty={!text}
+                  emoji={ours.byName}
                   onFocus={() => {
                     setPanel(null);
                     setFocused(true);
@@ -861,6 +1051,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                   }}
                   onText={(value) => {
                     setText(value);
+                    setBefore(value.includes(":") ? wordsBefore(field.current) : "");
                     if (!editing) notifyTyping(value);
                   }}
                   onGlyph={(picture) => (editing ? setHint("stickers go in their own message ♡ finish the edit first.") : addSticker(picture))}
@@ -907,9 +1098,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
               {!text && <Hint text={placeholder} />}
               </div>
               {!editing && (
-                <span className="composer__inside" data-short={hasText || undefined}>
-                  <button type="button" className="composer__in composer__gif" aria-label={gifsOn ? "GIFs and emoji" : "emoji"} aria-pressed={panel === "gif"} tabIndex={hasText ? -1 : 0} onClick={() => toggle("gif")}>
-                    <GifIcon gif={gifsOn} />
+                <span className="composer__inside">
+                  <button type="button" className="composer__in composer__gif" aria-label={pickerOpen ? "back to the keyboard" : gifsOn ? "GIFs and emoji" : "emoji"} aria-expanded={pickerOpen} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={togglePicker}>
+                    <GifIcon gif={gifsOn && pickTab === "gif"} open={pickerOpen} />
                   </button>
                 </span>
               )}

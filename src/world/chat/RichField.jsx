@@ -6,12 +6,16 @@
 // (Editor::insertMultiRepresentationHEIC). We take it straight back out of the field and hand it
 // over as a picture (`onGlyph`), so the words stay plain text.
 //
+// The couple's own emoji are the one picture that stays (emoji/field.js): each stands for its `:name:`, which is how the
+// words read them, and a name typed out whole becomes one.
+//
 // Plain-text discipline: pasted or dropped text goes in as text only (execCommand insertText keeps
 // undo working), formatting commands do nothing, return makes a line break (it sends on a computer
 // keyboard), and the IME, autocorrect, dictation and suggestions are left entirely alone.
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { drawTyped, fillField, isEmojiNode, keepPlace, wordsOf } from "./emoji/field.js";
 
-const STICKER_EDGE = 320;
+const STICKER_EDGE = 396; // 132 points at 3x (Chat.css .msg__sticker)
 
 /**
  * The field's words, as plain text: a line for each <br> and each block the browser made. (innerText counts an
@@ -30,6 +34,7 @@ export function readText(node) {
       if (child.nodeType === 3) words += child.data;
       // The last <br> of a block only holds the caret's place.
       else if (child.nodeName === "BR") words += child.nextSibling ? "\n" : "";
+      else if (isEmojiNode(child)) words += wordsOf(child, words);
       else walk(child);
       if (block) ended = true;
     }
@@ -48,10 +53,10 @@ function caretToEnd(node) {
   selection.addRange(range);
 }
 
-/** Replaces the field's words (an edit to start, a draft back, or empty after sending). */
-export function setText(node, value, { caretEnd = true } = {}) {
+/** Replaces the field's words (an edit to start, a draft back, or empty after sending). `emoji`: the space's, by name. */
+export function setText(node, value, { caretEnd = true, emoji = null } = {}) {
   if (!node) return;
-  node.textContent = value ?? "";
+  fillField(node, value ?? "", emoji);
   if (caretEnd && document.activeElement === node) caretToEnd(node);
 }
 
@@ -72,7 +77,7 @@ async function decode(blob) {
 }
 
 /**
- * A sticker or Genmoji as a PNG with its transparency (at most 320 px; the glyph's own HEIC holds
+ * A sticker or Genmoji as a PNG with its transparency (at most 396 px; the glyph's own HEIC holds
  * its sharpest version, the <img> only a small fallback). Returns { file, width, height } or null.
  */
 export async function stickerPng(blob) {
@@ -136,16 +141,20 @@ async function glyphPicture(element) {
   return null;
 }
 
-export const RichField = forwardRef(function RichField({ placeholder, empty, label, onText, onGlyph, onFiles, onSubmit, onEscape, onFocus, onBlur }, ref) {
+export const RichField = forwardRef(function RichField({ placeholder, empty, label, emoji, onText, onGlyph, onFiles, onSubmit, onEscape, onFocus, onBlur }, ref) {
   const node = useRef(null);
   const handlers = useRef({});
-  handlers.current = { onText, onGlyph, onFiles, onSubmit, onEscape };
+  handlers.current = { onText, onGlyph, onFiles, onSubmit, onEscape, emoji };
   useImperativeHandle(ref, () => node.current, []);
 
   useEffect(() => {
     const field = node.current;
     if (!field) return undefined;
-    const report = () => handlers.current.onText?.(readText(field));
+    const report = () => {
+      if (!composing) drawTyped(field, handlers.current.emoji);
+      handlers.current.onText?.(readText(field));
+    };
+    let composing = false;
 
     const beforeInput = (event) => {
       if (event.isComposing) return;
@@ -190,9 +199,18 @@ export const RichField = forwardRef(function RichField({ placeholder, empty, lab
       }
     };
 
-    let composing = false;
     const compositionStart = () => (composing = true);
     const compositionEnd = () => (composing = false);
+    // Copied words carry each emoji's name.
+    const copy = (event) => {
+      const selection = window.getSelection?.();
+      if (!selection?.rangeCount || selection.isCollapsed || !field.contains(selection.anchorNode)) return;
+      event.preventDefault();
+      event.clipboardData?.setData("text/plain", readText(selection.getRangeAt(0).cloneContents()));
+      if (event.type === "cut") document.execCommand("delete");
+    };
+    // Where the caret is, for the list to put its emoji once the keyboard has gone.
+    const place = () => document.activeElement === field && keepPlace(field);
 
     // Stickers and Genmoji (and any picture that got in some other way) are taken out of the words.
     const taking = new WeakSet();
@@ -208,7 +226,8 @@ export const RichField = forwardRef(function RichField({ placeholder, empty, lab
       for (const record of records)
         for (const added of record.addedNodes) {
           if (added.nodeType !== 1) continue;
-          const found = added.matches?.("picture, img") ? [added] : [...added.querySelectorAll("picture, img")];
+          if (isEmojiNode(added)) continue;
+          const found = (added.matches?.("picture, img") ? [added] : [...added.querySelectorAll("picture, img")]).filter((one) => !isEmojiNode(one));
           for (const element of found) if (!(element.tagName === "IMG" && element.closest("picture"))) take(element);
           // Anything else with markup (a stray <div>, <b>…) is flattened to its words.
           if (!composing && !found.length && added.tagName !== "BR" && added.tagName !== "DIV" && added.parentNode === field && added.textContent) {
@@ -226,9 +245,15 @@ export const RichField = forwardRef(function RichField({ placeholder, empty, lab
     field.addEventListener("drop", drop);
     field.addEventListener("input", report);
     field.addEventListener("keydown", keyDown);
+    field.addEventListener("copy", copy);
+    field.addEventListener("cut", copy);
+    document.addEventListener("selectionchange", place);
     field.addEventListener("compositionstart", compositionStart);
     field.addEventListener("compositionend", compositionEnd);
     return () => {
+      field.removeEventListener("copy", copy);
+      field.removeEventListener("cut", copy);
+      document.removeEventListener("selectionchange", place);
       field.removeEventListener("compositionstart", compositionStart);
       field.removeEventListener("compositionend", compositionEnd);
       observer.disconnect();

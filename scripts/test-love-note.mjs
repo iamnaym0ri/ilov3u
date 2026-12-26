@@ -109,7 +109,13 @@ test("one tap is ink: a love-note link starts the app on the canvas, with no ope
   assert.match(main, /history\.replaceState\(null, "", window\.__ILOV3U_LAUNCH__\)/);
   assert.match(main, /<Route path="\/world\/draw" element={<DrawPage \/>} \/>/);
   assert.match(main, /^import DrawPage from "\.\/world\/draw\/DrawPage\.jsx";$/m, "in the first bundle, nothing to load");
-  assert.match(opening, /location\.pathname\.startsWith\("\/world\/draw"\)/);
+  assert.match(opening, /if \(opensOnInk\(location\.pathname \+ location\.search\)\)/);
+  // The sketchbook in play, from the widget or a drawing's notification, starts the same way (request 531).
+  const opensOnInk = new Function(`return ${opening.match(/export const opensOnInk = (.+);/)[1]}`)();
+  for (const path of ["/world/draw", "/world/draw?item=a", "/world/play?sketchbook=1", "/world/play?sketchbook=1&on=lock", "/world/play?doodle=ab-1"]) assert.ok(opensOnInk(path), path);
+  for (const path of ["/world/play", "/world/play?gallery=1", "/world/play?sketchbook=10", "/world", "/world/drawer"]) assert.ok(!opensOnInk(path), path);
+  assert.match(scene, /drawPath\(connectionOptions\.notificationResponse\)/);
+  assert.match(controller, /actionIdentifier == UNNotificationDefaultActionIdentifier/);
   // The chat's composer has the draw button; the Control and the widgets open the same page.
   assert.match(read("../src/world/chat/Composer.jsx"), /key: "draw", label: "draw a love note", onPick: onDraw/);
   assert.match(read("../ios/App/Widgets/LoveNote/LoveNoteControl.swift"), /OpenURLIntent\(URL\(string: "ilov3u:\/\/open\/world\/draw"\)!\)/);

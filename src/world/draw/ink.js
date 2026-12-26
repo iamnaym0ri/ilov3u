@@ -197,9 +197,9 @@ export function inkBounds(strokes) {
 
 // ---------- painting ----------
 
-/** perfect-freehand's outline for one stroke's points (page units), tapered at both ends. */
-export function outline(points, size, done = true) {
-  const width = SIZES[size] ?? SIZES[0];
+/** perfect-freehand's outline for one stroke's points (page units), tapered at both ends. `bold`: a wider pen, for a very small picture. */
+export function outline(points, size, done = true, bold = 1) {
+  const width = (SIZES[size] ?? SIZES[0]) * bold;
   return getStroke(points, {
     size: width,
     thinning: size ? 0.5 : 0.62,
@@ -226,25 +226,29 @@ function fillOutline(ctx, ring) {
   ctx.fill();
 }
 
-/** One stroke (decoded), its first `count` points, on a context already scaled to page units. */
-export function paintStroke(ctx, stroke, count = stroke.points.length, done = count >= stroke.points.length) {
-  const points = stroke.points.slice(0, Math.max(1, count)).map(([x, y]) => [x, y]);
-  ctx.fillStyle = INKS[stroke.ink] ?? INKS[0];
+/** One line of the love pen in the context's own colour: its points in page units, its pen (0 fine, 1 soft). */
+export function paintLine(ctx, points, size, done = true, bold = 1) {
   if (points.length === 1) {
     ctx.beginPath();
-    ctx.arc(points[0][0], points[0][1], (SIZES[stroke.size] ?? SIZES[0]) * 0.42, 0, Math.PI * 2);
+    ctx.arc(points[0][0], points[0][1], (SIZES[size] ?? SIZES[0]) * 0.42 * bold, 0, Math.PI * 2);
     ctx.fill();
     return;
   }
-  fillOutline(ctx, outline(points, stroke.size, done));
+  fillOutline(ctx, outline(points, size, done, bold));
+}
+
+/** One stroke (decoded), its first `count` points, on a context already scaled to page units. */
+export function paintStroke(ctx, stroke, count = stroke.points.length, done = count >= stroke.points.length, bold = 1) {
+  ctx.fillStyle = INKS[stroke.ink] ?? INKS[0];
+  paintLine(ctx, stroke.points.slice(0, Math.max(1, count)).map(([x, y]) => [x, y]), stroke.size, done, bold);
 }
 
 /** Whole strokes (compact form) onto a context `width` pixels wide (a page is PAGE units). */
-export function paintStrokes(ctx, strokes, width, { alpha = 1 } = {}) {
+export function paintStrokes(ctx, strokes, width, { alpha = 1, bold = [1, 1] } = {}) {
   ctx.save();
   ctx.setTransform(width / PAGE, 0, 0, width / PAGE, 0, 0);
   ctx.globalAlpha = alpha;
-  for (const stroke of strokes) paintStroke(ctx, decodeStroke(stroke));
+  for (const stroke of strokes.map(decodeStroke)) paintStroke(ctx, stroke, undefined, undefined, bold[stroke.size] ?? 1);
   ctx.restore();
 }
 

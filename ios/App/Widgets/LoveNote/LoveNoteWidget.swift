@@ -25,12 +25,14 @@ struct LoveNoteEntry: TimelineEntry {
     var bare = false
     var behind: UIImage? = nil
 
-    private static func draw(_ query: String = "") -> URL { URL(string: "ilov3u://open/world/draw\(query)")! }
+    private static func draw(_ query: String) -> URL { URL(string: "ilov3u://open/world/draw\(query)")! }
+    /// A fresh page: play's sketchbook, drawing for their lock screen (request 525).
+    private static let page = URL(string: "ilov3u://open/world/play?sketchbook=1&on=lock")!
     private static func known(_ id: String?) -> String? { id.flatMap { UUID(uuidString: $0) != nil ? $0.lowercased() : nil } }
     /// Where a tap goes: the drawing, or a fresh page.
-    var link: URL { shows == .note ? Self.known(id).map { Self.draw("?item=\($0)") } ?? Self.draw() : Self.draw() }
-    var mineLink: URL { Self.known(mineId).map { Self.draw("?item=\($0)") } ?? Self.draw() }
-    var backLink: URL { Self.known(id).map { Self.draw("?back=\($0)") } ?? Self.draw() }
+    var link: URL { shows == .note ? Self.known(id).map { Self.draw("?item=\($0)") } ?? Self.page : Self.page }
+    var mineLink: URL { Self.known(mineId).map { Self.draw("?item=\($0)") } ?? Self.page }
+    var backLink: URL { Self.known(id).map { Self.draw("?back=\($0)") } ?? Self.page }
 }
 
 // ---------- "no paper" ----------

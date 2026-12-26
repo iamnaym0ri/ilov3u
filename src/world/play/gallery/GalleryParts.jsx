@@ -1,4 +1,4 @@
-// Little pieces the gallery's card, screen and viewer share.
+// Little pieces the sketchbook's pages share (../../sketchbook/).
 import { phoneZone } from "../../../../shared/timeZone.js";
 
 const KIND_ICONS = {
@@ -43,16 +43,6 @@ export function KindIcon({ kind, size = 16 }) {
   );
 }
 
-/** The tiny kind badge in a tile's corner (nothing for plain doodles: they're most of them). */
-export function KindMark({ kind }) {
-  if (kind === "doodle") return null;
-  return (
-    <span className="gallery-tile__kind" aria-hidden="true">
-      <KindIcon kind={kind} size={13} />
-    </span>
-  );
-}
-
 /** A little sealed letter: partner B left a note on this one. */
 export function LetterIcon({ size = 14 }) {
   return (
@@ -60,15 +50,6 @@ export function LetterIcon({ size = 14 }) {
       <rect x="3" y="6" width="18" height="13" rx="2.6" fill="#fffafd" stroke="#b23d6e" strokeWidth="1.8" />
       <path d="M4 7.5 12 13l8-5.5" fill="none" stroke="#b23d6e" strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M12 17.2c-2.4-1.5-3.2-2.7-2.6-3.6.5-.7 1.6-.6 2.6.4 1-1 2.1-1.1 2.6-.4.6.9-.2 2.1-2.6 3.6Z" fill="#e0457b" />
-    </svg>
-  );
-}
-
-/** A pin: this piece is on partner A's public profile. */
-export function PinIcon({ size = 14 }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5Zm3 8.5v8.5" />
     </svg>
   );
 }

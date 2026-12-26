@@ -6,7 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SHRINE_IDLE_MS, createShrineBatch } from "../src/lib/shrine.js";
-import { noticeWords } from "../shared/shrine.js";
+import { createCore } from "../src/lib/core.js";
+import { CANDLES, OFFERINGS, noticeWords } from "../shared/shrine.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -81,4 +82,20 @@ test("the shrine's actions name each change's type, and leaving the shrine or th
   assert.match(read("../src/shrine/ProfilePage.jsx"), /return \(\) => \{\s*clearTimeout\(timer\);\s*clearTimeout\(later\);\s*flushShrineNotices\(\);/);
   assert.equal(noticeWords({ part: "hero", action: "framed", mine: false }, "Sam"), "Sam reframed the hero photo");
   assert.equal(noticeWords({ part: "shrine", action: "changed", mine: true }), "You decorated the shrine");
+});
+
+test("The core calls each gift and candle by the app's own name (request 522)",  () => {
+  const rust = read("../core/crates/ilov3u-core/src/notify.rs");
+  const table = (name) => [...rust.match(new RegExp(`const ${name}: [^=]+= &\\[([\\s\\S]*?)\\];`))[1].matchAll(/\("([\w-]+)", "([^"]+)"\)/g)].map(([, key, label]) => [key, label]);
+  assert.deepEqual(table("GIFTS"), OFFERINGS.map((o) => [o.key, o.label]));
+  assert.deepEqual(table("CANDLES").map(([key]) => key), CANDLES.map((c) => c.key));
+});
+
+test("core.knows: what the build says, once; an older build knows nothing", async () => {
+  let asked = 0;
+  const core = createCore({ knows: async () => ((asked += 1), { knows: ["pin-kinds"] }) });
+  assert.deepEqual([await core.knows("pin-kinds"), await core.knows("else")], [true, false]);
+  assert.equal(asked, 1);
+  assert.equal(await createCore({ knows: () => Promise.reject(new Error("not implemented")) }).knows("pin-kinds"), false);
+  assert.equal(await createCore({}).knows("pin-kinds"), false);
 });

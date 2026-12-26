@@ -13,11 +13,12 @@ import { Item } from "./items/gifts.jsx";
 import { play, still } from "./items/motion.js";
 import { season } from "./items/places.js";
 import { reply, tell } from "./items/stories.js";
+import { Paper } from "./items/ItemCard.jsx";
+import { openNote } from "./notes/openNote.js";
 import "./picker.css";
 
 const IN_MS = 420;
 const OUT_MS = 260;
-const NOTE_MAX = 140;
 const GO = "cubic-bezier(.22, 1, .36, 1)";
 const MOVE = "cubic-bezier(.65, 0, .35, 1)";
 
@@ -168,7 +169,6 @@ export function GiftPicker({ name, from, onChoose, onClose }) {
   const [chosen, setChosen] = useState(null);
   const [taken, setTaken] = useState(null);
   const [section, setSection] = useState(0);
-  const [text, setText] = useState("");
   const titles = today.list.map(([title]) => title);
 
   /** The button's box as a transform of the card's own background. */
@@ -280,22 +280,35 @@ export function GiftPicker({ name, from, onChoose, onClose }) {
       shape.style.transition = "";
       shape.firstElementChild.animate?.([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: still() ? 1 : 260, easing: "cubic-bezier(.34, 1.45, .64, 1)" });
     }
-    setText("");
     setChosen(id);
     // it stays in sight above what now stands below it
     requestAnimationFrame(() => {
-      const low = at.bottom - (box.bottom - (id === "note" ? 206 : 104));
+      const low = at.bottom - (box.bottom - 132);
       if (low > 0) list.current?.scrollBy({ top: low, behavior: still() ? "auto" : "smooth" });
     });
   };
-  const take = () => {
+  const artOf = (id) => list.current.querySelector(`[data-id="${id}"] .leave-cell__art`);
+  /** `words`: a note goes with it, and it is taken from where it was written (`air`), not from the card. */
+  const take = (words = "", air = null) => {
     if (!chosen || gone.current) return;
     const candle = candleOf(chosen);
-    const box = list.current.querySelector(`[data-id="${chosen}"] .leave-cell__art`).getBoundingClientRect();
+    const box = air ?? artOf(chosen).getBoundingClientRect();
     // it leaves the card at once and flies; the card goes back into its button behind it
     setTaken(chosen);
-    onChoose({ kind: candle ? "candle" : "gift", candle: candle ?? undefined, gift: candle ? undefined : chosen, ...(chosen === "note" ? { text: text.trim() } : {}), from: { left: box.left, top: box.top, width: box.width } });
+    onChoose({ kind: candle ? "candle" : "gift", candle: candle ?? undefined, gift: candle ? undefined : chosen, ...(words ? { text: words } : {}), from: { left: box.left, top: box.top, width: box.width } });
     leaveWith(onClose);
+  };
+
+  /** A few words with it: it comes up out of its place, they're written on the paper under it, and it goes on from there. */
+  const withNote = () => {
+    if (!chosen || gone.current) return;
+    const candle = candleOf(chosen);
+    openNote({
+      node: artOf(chosen),
+      art: (note) => <Item candle={candle ?? undefined} gift={candle ? undefined : chosen} lit={Boolean(candle)} note={note} />,
+      title: `${labelOf(chosen)}, for ${name}`,
+      write: { now: true, placeholder: chosen === "note" ? "a few words, folded inside" : "why this one?", left: `leave:${chosen}`, hand: take },
+    });
   };
 
   const keys = (event) => {
@@ -368,13 +381,14 @@ export function GiftPicker({ name, from, onChoose, onClose }) {
               take();
             }}
           >
-            {shown.current === "note" && (
-              <textarea className="leave__words" value={text} rows={2} maxLength={NOTE_MAX} onChange={(event) => setText(event.target.value.replace(/\n/g, " "))} placeholder="a few words, folded inside" aria-label="A few words, folded inside" />
-            )}
             <div className="leave__what" aria-live="polite">
               <strong key={shown.current}>{shown.current && labelOf(shown.current)}</strong>
               <small>{shown.current && ABOUT[shown.current]}</small>
             </div>
+            <button type="button" className="ledge-pill leave__note" onClick={withNote}>
+              <Paper />
+              {shown.current === "note" ? "write in it" : "add a note"}
+            </button>
             <button type="submit" className="ledge-pill ledge-pill--first leave__take">
               choose a place
             </button>

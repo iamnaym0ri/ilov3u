@@ -1,11 +1,11 @@
 // Small copies of partner A's saved pictures for the gallery's tiles. Every piece is stored full size (a
 // 1600 px doodle is about 10 MB once the phone decodes it), so a grid of fifty of them would hold
-// hundreds of MB and can make iOS close the app. A tile shows a 320 px copy instead (about 0.4 MB
+// hundreds of MB and can make iOS close the app. A tile shows a 480 px copy instead (about 1 MB
 // decoded), made on the phone the first time it's needed and kept in IndexedDB, so it is made once
 // per piece. The big viewer still shows the full picture.
 
-const EDGE = 320; // the short edge in px: crisp in a 122 pt tile at 2×
-const DB_NAME = "ilov3u-gallery-thumbs";
+const EDGE = 480; // the short edge in px: crisp in the book's bigger tiles too (round 3; it was 320, for a 122 pt tile)
+const DB_NAME = "ilov3u-gallery-thumbs"; // (lib/deviceUser.js erases it by this name on signing out)
 const STORE = "thumbs";
 const AT_ONCE = 2;
 
@@ -20,8 +20,12 @@ let opening = null;
 function database() {
   opening ??= new Promise((resolve) => {
     try {
-      const request = indexedDB.open(DB_NAME, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      // Version 2: the copies are bigger, the 320 px ones go.
+      const request = indexedDB.open(DB_NAME, 2);
+      request.onupgradeneeded = () => {
+        if (request.result.objectStoreNames.contains(STORE)) request.result.deleteObjectStore(STORE);
+        request.result.createObjectStore(STORE);
+      };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(null);
       request.onblocked = () => resolve(null);

@@ -15,13 +15,14 @@ import { RubyHeart } from "./art.jsx";
 import { GiftPicker } from "./GiftPicker.jsx";
 import { wickAt } from "./items/candles.jsx";
 import { Item, offsetOf } from "./items/gifts.jsx";
-import { ItemCard, candleLabel, giftLabel, untilWords } from "./items/ItemCard.jsx";
+import { ItemCard, candleLabel, dayWords, giftLabel, untilWords } from "./items/ItemCard.jsx";
 import { answer, heartOn, land, liftAway, makeRoom, still } from "./items/motion.js";
 import { bestFramePlace, bestLedgePlace, burnsUntil, candleLeft, frameGifts, LEDGE_PLACES, layFrame, layLedge, ledgeThings, thingKey } from "./items/places.js";
 import { InHand, Place } from "./items/Placing.jsx";
 import { aboutThing, addSeen, forget, readSeen, remember, sceneNow, setScene, slotOf, useScene } from "./items/scene.js";
 import { Match, Shelf } from "./items/Shelf.jsx";
 import { live, reply } from "./items/stories.js";
+import { hasRead, openNote, setRead } from "./notes/openNote.js";
 import "./items.css";
 
 export { frameGifts, season } from "./items/places.js";
@@ -99,12 +100,13 @@ function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden,
     before.current = thanked;
   }, [thanked]);
   const left = candle ? candleLeft(thing.at, now) : 1;
-  const label = candle ? `${candleLabel(thing.candle)}, ${thing.lit ? `burns until ${untilWords(thing.at, now)}` : "burnt down"}` : `${giftLabel(thing.offering)}${thing.offering === "note" && thing.text ? `: ${thing.text}` : ""}`;
+  const label = candle ? `${candleLabel(thing.candle)}, ${thing.lit ? `burns until ${untilWords(thing.at, now)}` : "burnt down"}` : `${giftLabel(thing.offering)}`;
+  const note = thing.text ? (thing.mine || hasRead(thingKey(thing), thing.text) ? "read" : "new") : null;
   const said = thanked ? (own ? ", you sent a heart back" : `, ${name} sent a heart back`) : own ? ". send a heart back" : "";
   const wick = candle ? wickAt(thing.candle, left) : null;
   return (
     <div className="ledge-thing" data-front={place % 2 === 1 || undefined} data-hidden={hidden || undefined} data-lighting={match || undefined} data-giving={giving || undefined} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES) }}>
-      <button type="button" className="ledge-thing__tap" onClick={() => onTap(thing, ref.current)} aria-label={`${label}${said}`} tabIndex={demo ? -1 : undefined}>
+      <button type="button" className="ledge-thing__tap" onClick={() => onTap(thing, ref.current)} aria-label={`${label}${note ? ", with a note" : ""}${said}`} tabIndex={demo ? -1 : undefined}>
         <span className="ledge-thing__act" ref={ref}>
           <Item
             gift={candle ? undefined : thing.offering}
@@ -116,6 +118,7 @@ function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden,
             warmLeft={warm.left}
             warmRight={warm.right}
             offset={offsetOf(thingKey(thing))}
+            note={note}
           />
           {match && <Match x={wick.x} y={wick.y} />}
         </span>
@@ -163,7 +166,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     const all = timers.current;
     return () => {
       all.forEach(clearTimeout);
-      if (!demo) setScene({ placing: null, card: null });
+      if (!demo) setScene({ placing: null, card: null, lift: null });
     };
   }, [demo]);
 
@@ -283,13 +286,13 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && (ledge?.litToday ?? 0) > 0) ? today : null;
     return candleAllowed({ candleDay, today, paid });
   };
-  const lightCandle = async (candle, slot) => {
+  const lightCandle = async (candle, slot, text) => {
     if (busy) return;
     if (!candleOk()) return void openPaywall("candle");
     setBusy(true);
     try {
       const place = own ? undefined : (slot ?? bestLedgePlace(row.taken) ?? oldest("candle") ?? undefined);
-      const id = await actions.lightCandle({ candle, slot: place });
+      const id = await actions.lightCandle({ candle, slot: place, ...(text ? { text } : {}) });
       if (!own && id) remember(id, { slot: place, arrive: "match" });
       if (LIMITS_ON && !paid) addToday(CANDLES_TODAY);
       if (own) {
@@ -338,7 +341,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     }
     setScene({ placing: { ...held, leaving: true } });
     after(900, () => setScene((s) => (s.placing?.leaving ? { placing: null } : {})));
-    if (held.kind === "candle") return void lightCandle(held.candle, spot.n);
+    if (held.kind === "candle") return void lightCandle(held.candle, spot.n, held.text);
     const id = await actions.leaveOffering({ offering: held.gift, text: held.text ?? "", spot: spot.where, slot: spot.n });
     if (id) remember(id, { slot: spot.n, arrive });
   };
@@ -361,14 +364,53 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(placing)]);
 
+  /** A thing with words in it comes up, and its note opens under it (notes/). `write`: to be written on at once. */
+  const openThing = ({ thing, node, write = false }) => {
+    const candle = thing.kind === "candle";
+    const key = thingKey(thing);
+    const thanked = candle ? thing.thanked : thing.accepted;
+    const what = candle ? { candle: thing.candle, lit: thing.lit, left: candleLeft(thing.at) } : { gift: thing.offering };
+    const label = candle ? candleLabel(thing.candle) : giftLabel(thing.offering);
+    const can = !own && thing.mine;
+    openNote({
+      node,
+      art: (note) => <Item {...what} offset={offsetOf(key)} note={note} />,
+      before: thing.hung ? (note) => <Item {...what} pose="hang" offset={offsetOf(`${key}.`)} note={note} /> : null,
+      title: candle && thing.lit ? `${label}, burns until ${untilWords(thing.at)}` : label,
+      words: thing.text ?? "",
+      by: `${own ? partner : "you"}, ${dayWords(thing.at)}`,
+      heart: own && !thanked,
+      said: own ? (thanked ? "you sent a heart back" : `a heart went back to ${partner}`) : thanked ? `${name} sent a heart back` : null,
+      acts: can
+        ? [
+            { label: "change it", how: "write" },
+            { label: "move", how: "hand", run: (air) => move(thing, air) },
+            { label: "take it back", how: "gone", run: () => Promise.resolve(actions.removePin?.(thing.id)).catch(() => {}) },
+          ]
+        : [],
+      write: can ? { now: write, placeholder: thing.offering === "note" ? "a few words, folded inside" : "why this one?", left: `thing:${key}`, save: (words) => Promise.resolve(actions.noteThing(thing.id, words, thing.at)).catch(() => {}) } : null,
+      onGone: (seen) => {
+        if (seen && thing.text) setRead(key, thing.text);
+        setScene({}); // (a note that was read shakes less from now on)
+      },
+    });
+  };
+  const lift = demo || scene.lift?.own !== own ? null : scene.lift;
+  useLayoutEffect(() => {
+    if (!lift) return;
+    setScene({ lift: null });
+    openThing(lift);
+  }, [lift]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const tap = (thing, node) => {
     if (demo || placing) return;
+    if (own && !(thing.kind === "candle" ? thing.thanked : thing.accepted)) actions.thank?.(thing.id, true);
+    if (thing.text) return setScene({ lift: { own, node: node.closest(".ledge-thing") ?? node, thing: { ...thing, hung: false } } });
     answer(node, thing.kind === "candle" ? "candle" : thing.offering);
     reply(node);
     haptic("light");
-    if (own && !(thing.kind === "candle" ? thing.thanked : thing.accepted)) actions.thank?.(thing.id, true);
     const rect = node.getBoundingClientRect();
-    setScene({ card: { own, thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
+    setScene({ card: { own, node: node.closest(".ledge-thing") ?? node, thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
   };
   const move = (thing, rect) =>
     pickUp({
@@ -377,6 +419,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
       gift: thing.kind === "candle" ? undefined : thing.offering,
       left: thing.kind === "candle" ? candleLeft(thing.at) : 1,
       moving: thing,
+      text: thing.text,
       from: rect,
     });
   const takeBack = (thing) => {
@@ -486,7 +529,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
       </p>
       {picking && <GiftPicker name={name} from={() => opener.current?.getBoundingClientRect() ?? root.current?.querySelector(".ledge__acts")?.getBoundingClientRect()} onChoose={pickUp} onClose={() => setPicking(false)} />}
       {placing && <InHand placing={placing} />}
-      {card && <ItemCard card={card} own={own} name={name} partner={partner} onMove={move} onTakeBack={takeBack} />}
+      {card && <ItemCard card={card} own={own} name={name} partner={partner} onMove={move} onTakeBack={takeBack} onNote={(thing) => setScene({ card: null, lift: { own, node: card.node, thing, write: true } })} />}
     </section>
   );
 }

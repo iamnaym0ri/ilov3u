@@ -7,12 +7,34 @@
 // gets shorter by the same amount and its scroll position moves with it), so nothing jumps and
 // every message stays reachable. Hiding plays the same thing backwards.
 //
+// The emoji and GIFs live where the keyboard is (emoji/Dock.jsx): the dock asks for its room here, and the composer
+// stands on whichever of the two is higher, so one can go while the other comes and nothing above them moves.
+//
 // Safari (the website, the Simulator) keeps following visualViewport, which is all it offers.
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { pageSlides } from "../../lib/keyboardSlide.js";
+import { localStore } from "../../lib/deviceUser.js";
 
-const SHOW_MS = 260;
+export const SHOW_MS = 260;
+/** How tall this phone's keyboard was the last time it was up: the dock is as tall. Before that, what's usual. */
+const TALL = "keyboard-tall";
+const usual = () => (window.innerHeight < 700 ? 262 : 346);
+const rememberedTall = () => {
+  try {
+    const kept = Number(localStore.getItem(TALL));
+    return kept > 180 && kept < window.innerHeight * 0.62 ? kept : usual();
+  } catch {
+    return usual();
+  }
+};
+const rememberTall = (height) => {
+  try {
+    localStore.setItem(TALL, String(Math.round(height)));
+  } catch {
+    // Not kept: the usual height next time.
+  }
+};
 
 /** Whether the app's Keyboard plugin is here (only in the iPhone app). */
 export const nativeKeyboard = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Keyboard");
@@ -21,9 +43,28 @@ export const nativeKeyboard = () => Capacitor.isNativePlatform() && Capacitor.is
  * @param shell the .chat root; it receives --chat-lift (px, applied as a transform) and
  *        --chat-settled (px, taken out of the layout) and data-kb ("up" | "down").
  * @param viewport the scrolling message list, whose scroll position follows each commit.
+ * @returns { tall(), up(), dock(px), listen(fn) }: the keyboard's height, whether it's up, the room the dock asks
+ *          for from the screen's bottom edge, and news of the keyboard's height.
  */
 export function useKeyboardLift({ shell, viewport, enabled }) {
-  const state = useRef({ lift: 0, settled: 0, listLift: 0, timer: 0 });
+  const state = useRef({ lift: 0, settled: 0, listLift: 0, timer: 0, board: 0, keyboard: 0, dock: 0, move: () => {}, ears: new Set() });
+  const keys = useMemo(
+    () => ({
+      tall: () => state.current.board || rememberedTall(),
+      up: () => state.current.board > 0,
+      dock: (px) => {
+        const s = state.current;
+        if (s.dock === px) return;
+        s.dock = px;
+        s.move(Math.max(s.keyboard, px));
+      },
+      listen: (fn) => {
+        state.current.ears.add(fn);
+        return () => state.current.ears.delete(fn);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const root = shell.current;
@@ -96,6 +137,22 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
       s.timer = setTimeout(commit, reduced ? 0 : SHOW_MS + 40);
     };
 
+    s.move = move;
+    if (s.dock) move(s.dock);
+    // `board` is the keyboard as it is; `keyboard` what of it the composer rides on (not for a field elsewhere).
+    const board = (height, mine = true) => {
+      s.board = height;
+      s.keyboard = mine ? height : 0;
+      if (height > 180) rememberTall(height);
+      move(Math.max(s.keyboard, s.dock));
+      s.ears.forEach((fn) => fn(height));
+    };
+    // From a field over the chat straight back to its own, the keyboard stays up and may not say so again.
+    const taken = (event) => {
+      if (s.board && !s.keyboard && event.target.matches?.("textarea, [contenteditable]")) board(s.board);
+    };
+    root.addEventListener("focusin", taken);
+
     let cleanup = () => {};
     let done = false;
     if (nativeKeyboard()) {
@@ -106,8 +163,8 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
         if (!pageSlides()) await Keyboard.setResizeMode({ mode: "none" }).catch(() => {});
         // A field in a sheet over the chat: the whole page slides for that one, the chat with it.
         const elsewhere = () => pageSlides() && document.activeElement?.matches("input, textarea, [contenteditable]") && !root.contains(document.activeElement);
-        const shown = await Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) => move(elsewhere() ? 0 : keyboardHeight));
-        const hidden = await Keyboard.addListener("keyboardWillHide", () => move(0));
+        const shown = await Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) => board(keyboardHeight, !elsewhere()));
+        const hidden = await Keyboard.addListener("keyboardWillHide", () => board(0));
         // The page itself never scrolls while the chat is open (the chat moves for the keyboard on
         // its own). If iOS nudges it anyway to show the field, put it straight back.
         const settle = () => (window.scrollY || document.documentElement.scrollTop) && window.scrollTo(0, 0);
@@ -126,19 +183,25 @@ export function useKeyboardLift({ shell, viewport, enabled }) {
       });
     }
     // Local development: the same glide without a phone (`__chatKeyboard(336)`, `__chatKeyboard(0)`).
-    if (import.meta.env.DEV) window.__chatKeyboard = move;
+    if (import.meta.env.DEV) window.__chatKeyboard = (height) => board(height);
     return () => {
       done = true;
+      root.removeEventListener("focusin", taken);
+      s.move = () => {};
       clearTimeout(s.timer);
       cleanup();
       if (import.meta.env.DEV) delete window.__chatKeyboard;
       s.lift = 0;
       s.settled = 0;
       s.listLift = 0;
+      s.board = 0;
+      s.keyboard = 0;
+      s.dock = 0;
       root.style.removeProperty("--chat-lift");
       root.style.removeProperty("--chat-list-lift");
       root.style.removeProperty("--chat-settled");
       delete root.dataset.kbNative;
     };
   }, [shell, viewport, enabled]);
+  return keys;
 }

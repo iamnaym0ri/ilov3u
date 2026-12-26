@@ -14,6 +14,7 @@ import { openFrame } from "./stage/frames.jsx";
 import { usePageScheme, useScenePulse } from "./stage/useScene.js";
 import { Ledge, frameGifts } from "./stage/Ledge.jsx";
 import { FrameGifts } from "./stage/FrameGifts.jsx";
+import { NoteHost } from "./stage/notes/NoteHost.jsx";
 import { AboutBoard } from "./stage/AboutBoard.jsx";
 import { MuteButton, SongCard } from "./stage/SongCard.jsx";
 import { SHRINES, usePager } from "./stage/pager.js";
@@ -65,7 +66,7 @@ function OnBars(props) {
   return null;
 }
 
-const NOBODY = Object.freeze({ kind: null, playing: false, muted: false, held: false, setHeld() {}, setMuted() {}, round: null });
+const NOBODY = Object.freeze({ kind: null, playing: false, muted: false, held: false, trouble: null, toggle() {}, round: null });
 
 /**
  * One of the two, whole, with its own backdrop. `front`: this is the one in front (its things live, its song
@@ -209,7 +210,7 @@ export default function ProfilePage() {
   // The song plays by itself while the shrine is open, never while the editor is (it plays its own).
   const song = useShrineSong(heard, { enabled: available && !tab });
   useSongAhead(available && both ? (views[front === "mine" ? "theirs" : "mine"]?.songs?.[0] ?? null) : null, !song.muted);
-  const player = useMemo(() => ({ ...song, setMuted }), [song.kind, song.playing, song.muted, song.held, song.round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const player = useMemo(() => song, [song.kind, song.playing, song.muted, song.held, song.round, song.trouble]); // eslint-disable-line react-hooks/exhaustive-deps
   // The other shrine's frame opens ahead, so turning to it shows it at once.
   const otherFrame = views[whose === "mine" ? "theirs" : "mine"]?.hero?.frame || null;
   useEffect(() => {
@@ -278,6 +279,7 @@ export default function ProfilePage() {
           <path pathLength="1" />
         </svg>
       </span>
+      <NoteHost />
       {import.meta.env.DEV && <Timings />}
     </div>
   );

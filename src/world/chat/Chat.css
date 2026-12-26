@@ -3295,7 +3295,7 @@ html.app-shell body[data-page="chat"] {
   border: 4px solid var(--surface-raised);
   border-radius: 24px;
   transform: none;
-  background: linear-gradient(170deg, color-mix(in oklab, var(--rose) 45%, var(--primary)) 0%, var(--rose) 100%);
+  background: linear-gradient(#40598a, #7a87a9 40%, #d99f97 68%, #f3c394 86%); /* the dusk of PhoneScreen.jsx */
 }
 .msg__lovenote[data-on] .msg__lovenote-card img { object-fit: contain; }
 .msg__lovenote-tape {

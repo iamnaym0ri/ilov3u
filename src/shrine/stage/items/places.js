@@ -42,7 +42,8 @@ export function ledgeThings(ledge, now = Date.now()) {
     .map((o) => ({ ...o, kind: "offering", slot: o.spot === "frame" ? undefined : o.slot }))
     .slice(-(LEDGE_PLACES - lit.length));
   const out = candles.filter((c) => !c.lit && c.at <= now);
-  const recent = out.filter((c) => now - burnsUntil(c.at) < STUB_MS).slice(-STUBS);
+  // (one with a note waits longer: there may be somebody who hasn't read it)
+  const recent = out.filter((c) => now - burnsUntil(c.at) < (c.text ? 3 : 1) * STUB_MS).slice(-STUBS);
   const room = Math.max(0, LEDGE_PLACES - 2 - lit.length - gifts.length);
   const stubs = lit.length + gifts.length === 0 ? out.slice(-1) : room > 0 ? recent.slice(-room) : [];
   return [...lit, ...gifts, ...stubs].sort((a, b) => a.at - b.at);

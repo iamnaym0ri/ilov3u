@@ -7,9 +7,11 @@
   border-radius: inherit;
   container-type: size;
   color: var(--white);
-  background: linear-gradient(170deg, color-mix(in oklab, var(--rose) 45%, var(--primary)) 0%, var(--rose) 100%);
+  background: #7a87a9;
   font-family: var(--font-ui);
 }
+.phone-screen__dusk { position: absolute; inset: 0; width: 100%; height: 100%; }
+.phone-screen > :not(.phone-screen__dusk) { position: relative; }
 .phone-screen--real { width: 100%; height: 100%; object-fit: cover; }
 .phone-screen__lock { display: grid; justify-items: center; height: 100%; padding: 17cqh 0 2.2cqh; box-sizing: border-box; grid-template-rows: auto auto 1fr; }
 .phone-screen__lock small { font-size: 5.2cqw; font-weight: 600; opacity: 0.92; }
@@ -17,13 +19,14 @@
 .phone-screen__lock i { align-self: end; width: 34cqw; height: 1.3cqw; border-radius: var(--r-pill); background: currentColor; opacity: 0.85; }
 .phone-screen__bar { padding: 2.4cqh 9cqw 0; font-size: 4.2cqw; font-weight: 700; }
 .phone-screen__icons { display: grid; grid-template-columns: repeat(4, 15.5cqw); gap: 3.4cqh 0; justify-content: space-between; padding: 4.6cqh 7cqw 0; }
-.phone-screen__dock { position: absolute; inset: auto 3cqw 1.4cqh; display: flex; justify-content: space-between; padding: 4cqw; border-radius: 9cqw; background: color-mix(in srgb, var(--white) 34%, transparent); }
+.phone-screen > .phone-screen__dock { position: absolute; inset: auto 3cqw 1.4cqh; display: flex; justify-content: space-between; padding: 4cqw; border-radius: 9cqw; background: color-mix(in srgb, var(--white) 34%, transparent); }
 .phone-screen__icons span,
-.phone-screen__dock span { width: 15.5cqw; aspect-ratio: 1; border-radius: 24%; display: grid; place-items: center; background: color-mix(in srgb, var(--white) 78%, var(--rose)); color: var(--paper-ink-accent); }
-.phone-screen span[data-tone="1"] { background: color-mix(in srgb, var(--white) 55%, var(--primary)); }
-.phone-screen span[data-tone="2"] { background: color-mix(in srgb, var(--white) 88%, var(--primary)); }
-.phone-screen span[data-tone="4"] { background: color-mix(in srgb, var(--white) 62%, var(--rose)); }
-.phone-screen svg { width: 62%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.phone-screen__dock span { width: 15.5cqw; aspect-ratio: 1; border-radius: 24%; display: grid; place-items: center; background: #fdf3e1; color: #46152a; }
+.phone-screen span[data-tone="1"] { background: #c9dcef; }
+.phone-screen span[data-tone="2"] { background: #f7d78f; }
+.phone-screen span[data-tone="3"] { background: #cfe3c4; }
+.phone-screen span[data-tone="4"] { background: #f4b7b4; }
+.phone-screen span svg { width: 62%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .on-screen { position: fixed; inset: 0; z-index: 9000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .on-screen > .phone-screen { transition: opacity var(--t-panel) var(--go); }

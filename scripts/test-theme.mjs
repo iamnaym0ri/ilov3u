@@ -81,6 +81,10 @@ const EXCEPTIONS = [
   { files: /^src\/shrine\/editor\/editor\.css$/, lines: /conic-gradient|linear-gradient/, why: "round 2: the colour wheel's own hues" },
   { files: /^src\/world\/mail\/(Jar\.jsx|jar\.css|stationery\.css)$/, why: "round 2: the jar's logo sticker and the eight papers are drawings (lavender paper among them)" },
   { files: /^src\/world\/me\/us\/(ApartCard|ThreadSheet|charms|critters)\.jsx$|^src\/world\/me\/us\/(art|sky)\.js$|^src\/world\/me\/us\/days\.css$/, why: "round 2: Us's drawings: the night sky, the charms, the two little ones" },
+  { files: /^src\/shrine\/stage\/pins\.css$|^src\/shrine\/editor\/editor\.css$/, why: "round 3: the pins are drawn things (the coupon book, the booth's strip, evening papers)" },
+  { files: /^src\/world\/me\/us\/(cast\.jsx|moods\.(jsx|css)|road\.(jsx|css)|UsTitle\.jsx)$/, why: "round 3: the little ones, the moods and the land they walk through are drawings; lavender is one of the title's inks" },
+  { files: /^src\/world\/mail\/(Envelope\.jsx|(papers|stickers|home)\/.*)$/, why: "round 3: letters' and notes' papers, stickers, stamps and the small scenes are drawings" },
+  { files: /^src\/world\/sketchbook\/(art|marks|Phone)\.jsx$|^src\/world\/sketchbook\/\w+\.css$/, why: "round 3: the sketchbook and the drawn iPhone" },
   { files: /^src\/world\/me\/MeSection\.css$/, lines: /#ebe3fb|#6b4aa3|#413557/, why: "round 2: lavender is half of our logo, and one of the settings icons' tones" },
   { files: /^src\/shared\/stickers\/StickerArt\.jsx$/, why: "sticker art" },
   { files: /^src\/world\/studio\/drawingTools\.js$/, why: "paint colours people draw with" },
@@ -165,8 +169,8 @@ test("the roles the README names are tokens: buttons, the tab bar, the badge, fo
   const settings = text("src/world/settings/SettingsPage.css");
   assert.match(settings, /\.settings-toggle input:checked \{\n  background: var\(--toggle-on\);/);
   assert.match(settings, /\.settings-toggle input \{[^}]*background: var\(--toggle-off\);/);
-  // The jar's pull button and the home ribbon were grape with white words: now pink with plum ink.
-  assert.match(text("src/world/mail/Mail.css"), /\.mail-jar__pull \{[^}]*background: var\(--primary\);\n  color: var\(--text-on-primary\);/);
+  // The jar's pull button and the home ribbon were grape with white words: now pink with plum ink (the jar's is quiet: it never calls).
+  assert.match(text("src/world/mail/home/home.css"), /\.mail-jar__pull \{[^}]*background: var\(--primary-soft\);\n  color: var\(--on-primary-soft\);/);
   assert.match(text("src/shared/play/PlayfulWorld.css"), /\.birthday-ribbon \{[^}]*background: var\(--primary-soft\);\n  color: var\(--on-primary-soft\);/);
   // The chat's default look (the first theme) is the palette.
   const lilacTheme = text("src/world/chat/theme/themes.css").match(/\.chat\[data-theme="lilac"\][^{]*\{([^}]*)\}/)[1];

@@ -1,0 +1,181 @@
+/* The three small stories over "write something for {name} <3" (WriteScenes.jsx). One clock for all of them, --tale long:
+   the pencil has the first third of it, the envelope the second, the jar the last; two always rest. What a drawing
+   looks like without any of this is its rest. Transform and opacity only. */
+:root {
+  --ws-butter: #fdeeb0; --ws-butter2: #fff8dc; --ws-line: #cfa140; --ws-dark: #5a3226; --ws-red: #cf2f4d; --ws-heart: #ff8c9c;
+  --ws-paper: #fffdf8; --ws-paper2: #ffffff; --ws-blue: #8d9dc4; --ws-lining: #cbd9f3;
+}
+:root[data-scheme="dark"] {
+  --ws-butter: #6d5629; --ws-butter2: #8a7038; --ws-line: #e2bd6b; --ws-dark: #2c1710; --ws-red: #ff9aaa; --ws-heart: #d3506a;
+  --ws-paper: #474b5c; --ws-paper2: #585d70; --ws-blue: #a9b6d8; --ws-lining: #566489;
+}
+:root[data-scheme="dark"] .wscene--letter .wscene__look { --ws-dark: #fdf4ee; }
+.wscene { display: block; width: 100%; height: auto; overflow: visible; }
+.wscene g { transform-box: view-box; }
+
+/* rest: the heart is drawn, the pencil lies beside it; the envelope is shut; the paper waits by the jar */
+.wscene__cover--left { transform: translateY(49px); }
+.wscene__cover--right { transform: translateY(-49px); }
+.wscene__pencil { transform: translate(69px, 57px); }
+.wscene__scribble { transform-origin: 0 0; }
+.wscene__flap-out, .wscene__flap-in { transform-origin: 52px 31px; }
+.wscene__flap-in { transform: scaleY(0); }
+.wscene__seal { transform-origin: 52px 58px; }
+.wscene__hop { transform-origin: 18.5px 77px; }
+.wscene__hop-turn { transform-origin: 18.5px 70px; }
+.wscene__hop-shadow { transform-origin: 18px 79.5px; }
+.wscene__lid { transform-origin: 82px 30px; }
+.wscene__pop { transform-origin: 62px 30px; }
+.wscene__flutter { transform-box: view-box; transform-origin: 52px 31px; }
+.wscene__jar { transform-origin: 62px 79px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene { --tale: calc(var(--idle) * 3.5); }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__drawn { animation: ws-drawn var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__cover--left { animation: ws-cover-left var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__cover--right { animation: ws-cover-right var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__blush { animation: ws-blush var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__pencil { animation: ws-pencil var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__flap-out { animation: ws-flap-out var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__flap-in { animation: ws-flap-in var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__seal { animation: ws-seal var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__letter { animation: ws-letter var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__look { animation: ws-look var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__hop { animation: ws-hop var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__hop-turn { animation: ws-hop-turn var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__hop-shadow { animation: ws-hop-shadow var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__lid { animation: ws-lid var(--tale) linear 1.5s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .wscene__jar { animation: ws-take var(--tale) linear 1.5s infinite; }
+  /* a finger on one: it answers at once, wherever its story is */
+  [data-touched] .wscene { animation: ws-answer 420ms var(--go); }
+  [data-touched] .wscene__scribble { animation: ws-scribble 620ms linear; }
+  [data-touched] .wscene__flutter { animation: ws-flutter 560ms linear; }
+  [data-touched] .wscene__pop { animation: ws-pop 560ms linear; }
+}
+/* still: each in the prettiest moment of its story */
+@media (prefers-reduced-motion: reduce) {
+  .wscene__flap-out, .wscene__seal { opacity: 0; }
+  .wscene__flap-in { transform: none; }
+  .wscene__letter { transform: translateY(-22px); }
+}
+html[data-little-motion="off"] :is(.wscene__flap-out, .wscene__seal) { opacity: 0; }
+html[data-little-motion="off"] .wscene__flap-in { transform: none; }
+html[data-little-motion="off"] .wscene__letter { transform: translateY(-22px); }
+
+/* ---------- 0 to 33 %: a heart is doodled ---------- */
+@keyframes ws-drawn {
+  0% { opacity: 1; animation-timing-function: ease-in; }
+  2% { opacity: 0; animation-timing-function: step-end; }
+  5% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes ws-cover-left {
+  0% { transform: translateY(49px); animation-timing-function: step-end; }
+  3% { transform: translateY(0); }
+  6% { transform: translateY(6px); animation-timing-function: cubic-bezier(.3, 0, .6, 1); }
+  11%, 100% { transform: translateY(49px); }
+}
+@keyframes ws-cover-right {
+  0% { transform: translateY(-49px); animation-timing-function: step-end; }
+  3% { transform: translateY(0); }
+  11% { transform: translateY(0); animation-timing-function: cubic-bezier(.4, 0, .7, 1); }
+  16%, 100% { transform: translateY(-49px); }
+}
+@keyframes ws-blush {
+  0% { opacity: 1; animation-timing-function: ease-in; }
+  2% { opacity: 0; }
+  17% { opacity: 0; animation-timing-function: ease-out; }
+  21%, 100% { opacity: 1; }
+}
+@keyframes ws-pencil {
+  0% { transform: translate(69px, 57px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  5% { transform: translate(49px, 33px); animation-timing-function: ease-in-out; }
+  6.4% { transform: translate(40px, 26px); }
+  7.8% { transform: translate(31px, 34px); }
+  9.4% { transform: translate(38px, 49px); }
+  11% { transform: translate(49px, 60px); }
+  12.6% { transform: translate(60px, 49px); }
+  14.2% { transform: translate(67px, 34px); }
+  15.2% { transform: translate(59px, 26px); }
+  16.2% { transform: translate(50px, 32px); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  20%, 100% { transform: translate(69px, 57px); }
+}
+/* ---------- 36 to 62 %: somebody looks out ---------- */
+@keyframes ws-seal {
+  0%, 35.5% { transform: none; opacity: 1; }
+  36.3% { transform: scale(1.16); opacity: 1; }
+  37.3% { transform: scale(.7); opacity: 0; }
+  58.5% { transform: scale(1.7); opacity: 0; animation-timing-function: cubic-bezier(.4, 0, .7, 1); }
+  60% { transform: scale(.93); opacity: 1; }
+  61.2%, 100% { transform: none; opacity: 1; }
+}
+@keyframes ws-flap-out {
+  0%, 36.3% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  38% { transform: scaleY(0); opacity: 1; animation-timing-function: step-end; }
+  38.01% { transform: scaleY(0); opacity: 0; }
+  56.5% { transform: scaleY(0); opacity: 1; animation-timing-function: cubic-bezier(.1, .5, .3, 1); }
+  58.2%, 100% { transform: none; opacity: 1; }
+}
+@keyframes ws-flap-in {
+  0%, 38% { transform: scaleY(0); animation-timing-function: cubic-bezier(.2, .8, .3, 1.3); }
+  40.5%, 54.8% { transform: none; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  56.5%, 100% { transform: scaleY(0); }
+}
+@keyframes ws-letter {
+  0%, 39% { transform: none; animation-timing-function: cubic-bezier(.3, 1.35, .5, 1); }
+  42.5% { transform: translateY(-23px); }
+  49% { transform: translateY(-23px); }
+  50% { transform: translateY(-25px); }
+  51% { transform: translateY(-23px); animation-timing-function: cubic-bezier(.5, 0, .4, 1); }
+  54.5%, 100% { transform: none; }
+}
+@keyframes ws-look {
+  0%, 43.5% { transform: none; animation-timing-function: ease-in-out; }
+  44.5%, 46% { transform: translateX(-3.5px); animation-timing-function: ease-in-out; }
+  47.2%, 48.8% { transform: translateX(3.5px); animation-timing-function: ease-in-out; }
+  50%, 100% { transform: none; }
+}
+/* ---------- 68 to 96 %: a paper hops in ---------- */
+@keyframes ws-hop {
+  0%, 68% { transform: none; opacity: 1; animation-timing-function: ease-in-out; }
+  69.2% { transform: scale(1.12, .8); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  71.7% { transform: translate(27px, -58px) scale(.94, 1.08); animation-timing-function: cubic-bezier(.4, 0, .8, .7); }
+  73.7% { transform: translate(43.5px, -13px) scale(.86, .82); animation-timing-function: ease-out; }
+  74.9% { transform: translate(43.5px, -17px) scale(.86); animation-timing-function: ease-in; }
+  76% { transform: translate(43.5px, -14px) scale(.86); opacity: 1; }
+  95% { transform: translate(43.5px, -14px) scale(.86); opacity: 1; }
+  97% { transform: translate(43.5px, -10px) scale(.86); opacity: 0; animation-timing-function: step-end; }
+  97.01% { transform: scale(.7); opacity: 0; animation-timing-function: cubic-bezier(.34, 1.45, .64, 1); }
+  99.5%, 100% { transform: none; opacity: 1; }
+}
+@keyframes ws-hop-turn {
+  0%, 69.2% { transform: none; }
+  71.7% { transform: rotate(14deg); }
+  73.7%, 97% { transform: rotate(-7deg); animation-timing-function: step-end; }
+  97.01%, 100% { transform: none; }
+}
+@keyframes ws-hop-shadow {
+  0%, 69.2% { transform: none; opacity: 1; }
+  70.8% { transform: scale(.4); opacity: 0; }
+  97% { transform: scale(.4); opacity: 0; }
+  99.5%, 100% { transform: none; opacity: 1; }
+}
+@keyframes ws-lid {
+  0%, 68.6% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  70.8% { transform: translate(5px, -9px) rotate(38deg); }
+  73.8% { transform: translate(5px, -9px) rotate(42deg); animation-timing-function: cubic-bezier(.6, 0, .9, .7); }
+  75.3% { transform: translateY(1.5px) rotate(-3deg); }
+  76.3% { transform: rotate(1.5deg); }
+  77.3%, 100% { transform: none; }
+}
+@keyframes ws-take {
+  0%, 73.5% { transform: none; }
+  74.3% { transform: scale(1.05, .94); }
+  75.4% { transform: scale(.98, 1.03); }
+  76.6%, 100% { transform: none; }
+}
+/* ---------- a touch ---------- */
+@keyframes ws-answer { 0% { transform: none; } 30% { transform: scale(1.06) translateY(-2px); } 100% { transform: none; } }
+@keyframes ws-scribble { 0%, 100% { transform: none; } 15% { transform: rotate(-9deg); } 32% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } 68% { transform: rotate(5deg); } 85% { transform: rotate(-2deg); } }
+@keyframes ws-flutter { 0%, 100% { transform: none; } 25% { transform: scaleY(.72); } 45% { transform: scaleY(1.04); } 65% { transform: scaleY(.88); } }
+@keyframes ws-pop { 0%, 100% { transform: none; } 25% { transform: translateY(-6px) rotate(-7deg); } 50% { transform: translateY(1.5px) rotate(2deg); } 72% { transform: translateY(-1.5px); } }

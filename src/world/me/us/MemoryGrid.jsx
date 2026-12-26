@@ -6,7 +6,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "../../../lib/session.js";
 import { useMediaUrl } from "../../../lib/chatMedia.js";
-import { readCard, useNamesById, usePartnerCard } from "../../../lib/account.js";
+import { useCard, useNamesById, usePartnerCard } from "../../../lib/account.js";
 import { haptic } from "../../../lib/native.js";
 import { namedTap, tapByKey } from "../../../../shared/taps.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
@@ -73,7 +73,7 @@ function useWho() {
   const myId = session?.me?.id;
   const names = useNamesById(null, { myId, partnerId: session?.partner?.id });
   const partner = usePartnerCard().data ?? null;
-  const me = readCard();
+  const me = useCard();
   const mine = (memory) => memory.snapshot?.sender === myId;
   return {
     mine,

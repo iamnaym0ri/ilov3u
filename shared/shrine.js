@@ -11,7 +11,8 @@
 //   shrine_look    { background, font, colour, animation, setAt }  the newest wins.
 //   shrine_bio     { lines: [..], setAt }                           the newest wins.
 //   pin            { type: photo | note | song | memory | drawing, text?, photo?, url?, ref?,
-//                    colour?, style?, sticker?, tilt?, board?, prompt?, width?, height?, setAt }
+//                    colour?, style?, sticker?, tilt?, board?, prompt?, width?, height?, about?, items?,
+//                    date?, photos?, seed?, ink?, index?, setAt }
 //                  each pin its own item (its author edits or removes it). `board: false` keeps a
 //                  saved doodle in the gallery without pinning it (the old `artworks`).
 //   song           { url, title?, artist?, cover?, preview?, setAt }   a song on the shrine: the
@@ -52,6 +53,8 @@ export const PIN_TEXT_MAX = 400;
 export const BIO_LINES_MAX = 6;
 export const BIO_LINE_MAX = 120;
 export const COMMENT_MAX = 300;
+/** A note left with a thing on the shelf or by the frame (round 3): any gift, any candle. */
+export const THING_NOTE_MAX = 280;
 
 /**
  * lists/72: the pinboard is about the person in the frame. Each of these is a `pin` (type "note",
@@ -64,13 +67,39 @@ export const COMMENT_MAX = 300;
  *   cheer       "how to cheer them up": a paper list the designer can tick
  *   wishlist    "their little wishlist": the designer's list; the person in the frame adds wishes
  *               of their own (a `wish` pin of theirs), which the designer ticks with a ✓ reaction
+ * round 3, seven more. Their words are always in `items`, never in `text`: a phone from before shows an unknown
+ * pin's `text` as a plain note, and nothing at all without one.
+ *   openwhen    "open when": sealed envelopes, one per line, "when: words"
+ *   countdown   "counting down": `date` (YYYY-MM-DD), and what for in one line
+ *   coupons     "love coupons": one per line; the person in the frame uses one up (a `used` pin of theirs)
+ *   places      "our places": two to six names on a drawn map; `seed` draws it, so it's the same on both phones
+ *   scratch     "scratch card": one line under a silver heart
+ *   strip       "photo booth": `photos`, two to four media refs, and one line under them
+ *   drawing     "a little drawing": `ink`, the strokes themselves (the app's compact ones: shared/duo/drawing.js)
  */
-export const PIN_ABOUT = Object.freeze(["reasons", "favourites", "amazing", "says", "cheer", "wishlist", "firsts"]);
-export const ABOUT_LABELS = Object.freeze({ reasons: "reasons i love you", favourites: "favourites", amazing: "amazing at", says: "things they say", cheer: "how to cheer them up", wishlist: "little wishlist", firsts: "our firsts", photo: "polaroid" });
+export const PIN_ABOUT = Object.freeze(["reasons", "favourites", "amazing", "says", "cheer", "wishlist", "firsts", "openwhen", "countdown", "coupons", "places", "scratch", "strip", "drawing"]);
+export const ABOUT_LABELS = Object.freeze({ reasons: "reasons i love you", favourites: "favourites", amazing: "amazing at", says: "things they say", cheer: "how to cheer them up", wishlist: "little wishlist", firsts: "our firsts", photo: "polaroid", openwhen: "open when", countdown: "counting down", coupons: "love coupons", places: "our places", scratch: "scratch card", strip: "photo booth", drawing: "a little drawing" });
 /** A wish the person in the frame adds to their own board's wishlist. */
 export const WISH = "wish";
+/** A coupon they used: a small pin of theirs with `ref` (the coupons' pin), `index` and, in `items`, its words. */
+export const USED = "used";
 export const ABOUT_ITEMS_MAX = 24;
 export const ABOUT_ITEM_MAX = 120;
+/** How many lines a kind keeps and how long one may be, where that isn't the two above. */
+export const PIN_LINES = Object.freeze({
+  openwhen: { most: 8, max: 400 },
+  countdown: { most: 1, max: 60 },
+  coupons: { most: 8, max: 48 },
+  places: { most: 6, max: 40 },
+  scratch: { most: 1, max: 60 },
+  strip: { most: 1, max: 60 },
+  drawing: { most: 1, max: 60 },
+  used: { most: 1, max: 48 },
+});
+export const linesOfKind = (about) => PIN_LINES[about] ?? { most: ABOUT_ITEMS_MAX, max: ABOUT_ITEM_MAX };
+export const STRIP_PHOTOS = 4;
+/** What one little drawing may hold: about 8 KB at most. */
+export const PIN_INK = Object.freeze({ strokes: 60, points: 900 });
 /** A wish, ticked by the designer: a reaction of theirs on it. */
 export const TICK = "✓";
 
@@ -327,9 +356,44 @@ const alive = (item) => item && item.state === "open";
 const newer = (a, b) => (Number(bodyOf(b).setAt) || 0) - (Number(bodyOf(a).setAt) || 0) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || (b.place ?? 0) - (a.place ?? 0);
 const newest = (items, kind) => items.filter((item) => item.kind === kind).sort(newer)[0] ?? null;
 
+/** A real day, written YYYY-MM-DD, within a lifetime or two. */
+export function isDay(day) {
+  if (typeof day !== "string" || !/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(day)) return false;
+  const at = new Date(`${day}T12:00:00Z`);
+  return Number.isFinite(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
+/** A drawing's strokes made safe to draw: whole numbers, on the page (1000 by 1000, a line may just leave it), never too many. */
+export function cleanInk(ink) {
+  if (!Array.isArray(ink)) return [];
+  const kept = [];
+  let points = 0;
+  for (const stroke of ink.slice(0, PIN_INK.strokes)) {
+    if (!Array.isArray(stroke) || stroke.length < 4 || stroke.length > PIN_INK.points * 3 + 4 || (stroke.length - 4) % 3 || !stroke.every(Number.isInteger)) continue;
+    let [kit, , x, y] = stroke;
+    const on = () => x >= -60 && x <= 1060 && y >= -60 && y <= 1060;
+    let fine = kit >= 0 && kit < 14 && on();
+    for (let i = 4; fine && i < stroke.length; i += 3) {
+      x += stroke[i];
+      y += stroke[i + 1];
+      fine = on() && stroke[i + 2] >= 0;
+    }
+    if (!fine) continue;
+    points += 1 + (stroke.length - 4) / 3;
+    if (points > PIN_INK.points) break;
+    kept.push(stroke);
+  }
+  return kept;
+}
+/** Lines made safe: only words, no empty ones, `most` of them, none longer than `max`. (A list of thousands is never read whole.) */
+const wordsIn = (items, { most, max }) =>
+  Array.isArray(items)
+    ? items.slice(0, 240).filter((line) => typeof line === "string" && line.trim()).slice(0, most).map((line) => line.trim().slice(0, max))
+    : [];
+
 /** A pin's body made safe to draw: its type, words and look kept to the lists above. */
 export function cleanPin(body = {}) {
   const type = PIN_TYPES.includes(body.type) ? body.type : "note";
+  const about = PIN_ABOUT.includes(body.about) || body.about === WISH || body.about === USED ? body.about : null;
   return {
     type,
     text: typeof body.text === "string" ? body.text.slice(0, PIN_TEXT_MAX) : "",
@@ -344,10 +408,8 @@ export function cleanPin(body = {}) {
     prompt: typeof body.prompt === "string" ? body.prompt.slice(0, 300) : null,
     width: Number.isFinite(body.width) ? body.width : null,
     height: Number.isFinite(body.height) ? body.height : null,
-    about: PIN_ABOUT.includes(body.about) || body.about === WISH ? body.about : null,
-    items: Array.isArray(body.items)
-      ? body.items.filter((line) => typeof line === "string" && line.trim()).slice(0, ABOUT_ITEMS_MAX).map((line) => line.trim().slice(0, ABOUT_ITEM_MAX))
-      : [],
+    about,
+    items: wordsIn(body.items, linesOfKind(about)),
     done: Array.isArray(body.done) ? [...new Set(body.done.filter((i) => Number.isInteger(i) && i >= 0 && i < ABOUT_ITEMS_MAX))].sort((a, b) => a - b) : [],
     ledge: body.ledge === "candle" || body.ledge === "offering" ? body.ledge : null,
     offering: OFFERINGS.some((o) => o.key === body.offering) ? body.offering : body.ledge === "offering" ? "flower" : null,
@@ -355,6 +417,12 @@ export function cleanPin(body = {}) {
     spot: body.ledge === "offering" && body.spot === "frame" ? "frame" : null,
     // shrine v3: its chosen place (0 to 6 along the ledge; by the frame 0 to 2 down the left, 3 to 5 the right).
     slot: body.ledge && Number.isInteger(body.slot) && body.slot >= 0 && body.slot < 7 ? body.slot : null,
+    // round 3: only for the kinds that have them.
+    ...(about === "countdown" ? { date: isDay(body.date) ? body.date : null } : {}),
+    ...(about === "strip" ? { photos: Array.isArray(body.photos) ? body.photos.slice(0, 24).filter((ref) => typeof ref === "string" && ref && ref.length <= 200).slice(0, STRIP_PHOTOS) : [] } : {}),
+    ...(about === "places" ? { seed: Number.isInteger(body.seed) && body.seed >= 0 && body.seed < 10_000 ? body.seed : null } : {}),
+    ...(about === "drawing" ? { ink: cleanInk(body.ink) } : {}),
+    ...(about === USED ? { index: Number.isInteger(body.index) && body.index >= 0 && body.index < PIN_LINES.coupons.most ? body.index : null } : {}),
   };
 }
 
@@ -379,6 +447,21 @@ const madeAt = (item) => {
   // shrine v3: moving a thing to another place is an edit (a new `setAt`); `since` keeps when it was lit or left.
   return Number(since) > 0 ? Math.min(Number(since), edited) : edited;
 };
+/**
+ * Which coupons of a book are used, and when: `{ [index]: ms }`. A use says which by its words first, so it stays
+ * with its coupon when the maker moves the lines about; one whose words are gone (written over: a new coupon) is over.
+ */
+export function usedOf(pin, uses) {
+  const used = {};
+  for (const use of uses) {
+    if (use.ref !== pin.id || use.mine === pin.mine || use.index === null) continue;
+    const words = use.items[0] ?? pin.items[use.index];
+    const free = (i) => pin.items[i] === words && used[i] === undefined;
+    const at = free(use.index) ? use.index : pin.items.findIndex((_, i) => free(i));
+    if (at >= 0 && words !== undefined) used[at] = use.at;
+  }
+  return used;
+}
 const startOfDay = (ms) => {
   const day = new Date(ms);
   day.setHours(0, 0, 0, 0);
@@ -405,7 +488,7 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   // partner's items). Without `whose`, both together (5b, and the doodle gallery).
   const designer = (item) => (whose === "theirs" ? item.mine : whose === "mine" ? !item.mine : true);
   const subject = (item) => (whose === "theirs" ? !item.mine : whose === "mine" ? item.mine : true);
-  const open = everyone.filter((item) => item.kind === REACTION || item.kind === COMMENT || designer(item) || (item.kind === PIN && bodyOf(item).about === WISH && subject(item)));
+  const open = everyone.filter((item) => item.kind === REACTION || item.kind === COMMENT || designer(item) || (item.kind === PIN && [WISH, USED].includes(bodyOf(item).about) && subject(item)));
   const children = new Map();
   for (const item of open) {
     if (item.kind !== REACTION && item.kind !== COMMENT) continue;
@@ -460,7 +543,12 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   const allPins = open
     .filter((item) => item.kind === PIN)
     .map((item) => ({ id: item.id, mine: item.mine, at: item.createdAt, place: item.place ?? 0, ...cleanPin(bodyOf(item)), reactions: reactionsOf(item.id), comments: commentsOf(item.id) }));
-  const pins = allPins.filter((pin) => pin.board && !pin.ledge && pin.about !== WISH).sort((a, b) => a.place - b.place);
+  // The coupons the person in the frame used, the oldest first.
+  const uses = allPins.filter((pin) => pin.about === USED).map((pin) => ({ ...pin, at: madeAt(everyone.find((item) => item.id === pin.id)) })).sort((a, b) => a.at - b.at);
+  const pins = allPins
+    .filter((pin) => pin.board && !pin.ledge && pin.about !== WISH && pin.about !== USED)
+    .sort((a, b) => a.place - b.place)
+    .map((pin) => (pin.about === "coupons" ? { ...pin, used: usedOf(pin, uses) } : pin));
   const gallery = allPins.filter((pin) => pin.type === "drawing").sort((a, b) => b.place - a.place);
   // The wishes the person in the frame added (oldest first), each ticked or not by the designer.
   const wishes = allPins
@@ -473,11 +561,11 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
   const candles = ledgeItems
     .filter((pin) => pin.ledge === "candle")
     .sort((a, b) => a.at - b.at)
-    .map((pin) => ({ id: pin.id, candle: pin.candle, at: pin.at, mine: pin.mine, lit: now - pin.at < CANDLE_HOURS * 3_600_000 && pin.at <= now + 60_000, thanked: thanked(pin), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
+    .map((pin) => ({ id: pin.id, candle: pin.candle, at: pin.at, mine: pin.mine, lit: now - pin.at < CANDLE_HOURS * 3_600_000 && pin.at <= now + 60_000, thanked: thanked(pin), ...(pin.text ? { text: pin.text } : {}), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
   const offerings = ledgeItems
     .filter((pin) => pin.ledge === "offering")
     .sort((a, b) => a.at - b.at)
-    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.offering === "note" ? pin.text : "", at: pin.at, mine: pin.mine, accepted: thanked(pin), ...(pin.spot ? { spot: pin.spot } : {}), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
+    .map((pin) => ({ id: pin.id, offering: pin.offering, text: pin.text, at: pin.at, mine: pin.mine, accepted: thanked(pin), ...(pin.spot ? { spot: pin.spot } : {}), ...(pin.slot === null ? {} : { slot: pin.slot }) }));
   const today = startOfDay(now);
   const ledge = { candles, offerings, lit: candles.filter((c) => c.lit).length, litToday: candles.filter((c) => c.at >= today).length };
 

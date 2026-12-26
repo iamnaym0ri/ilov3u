@@ -99,6 +99,8 @@
   font: 400 14px/1.3 var(--font-ui);
   overflow-wrap: anywhere;
 }
+/* As in a message (world/chat/emoji/emoji.css): the line stays as high as its letters. */
+.island__emoji { display: inline-block; width: 1.3em; height: 1.3em; margin: -.25em .045em; vertical-align: -.03em; object-fit: contain; }
 .island__thumb {
   position: relative;
   flex: none;

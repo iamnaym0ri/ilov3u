@@ -2,16 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useOpenNote, useReactToNote } from "../../lib/notes.js";
 import { haptic } from "../../lib/native.js";
-import { EditPencil } from "../../shared/edit/EditPencil.jsx";
+import { PencilIcon } from "../../shared/edit/EditPencil.jsx";
 import ReactionBar from "../../shared/ReactionBar.jsx";
 import { Icon } from "../../shared/WorldPrimitives.jsx";
 import EnvelopeArt, { lookOf } from "./Envelope.jsx";
 import { JarMini } from "./Jar.jsx";
 import LetterScene from "./LetterScene.jsx";
-import { JarPaper, LetterPaper, MessagePaper, NOTE_DATA, NotePaper, SealedWords, jarPaperOf } from "./Papers.jsx";
+import { JarPaper, LetterPaper, MessagePaper, NOTE_DATA, NoteBack, NotePaper, SealedWords, jarPaperOf } from "./Papers.jsx";
+import { NoteSlip } from "./home/Notes.jsx";
+import { pairOf, useMailPeople } from "./people.js";
 import { FoldCard, SweptPaper, rectOf, reducedMotion, useLeaving, wayHere } from "./Reveal.jsx";
 import { CARRY, LEAVE, MOVE, again, during, lift, mix, putBack, sampled, together } from "./flight.js";
-import { useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
+import { useDeleteLetter, useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
 import { DELETE_LINE } from "./mailItems.js";
 
 // What opens in the middle of the screen in notes & letters (inside RevealLayer): a note from the
@@ -112,7 +114,12 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   return (
     <>
       <div className="mail-reveal__cards">
-        <FoldCard folded={folded} origin={origin} className="note-art" stock={{ "data-note": NOTE_DATA[note.colour] ?? "butter" }} onShown={() => setShown(true)} paper={() => <NotePaper note={note} signature={signature} />} />
+        <FoldCard
+          folded={folded}
+          origin={origin}
+          {...(note.look === 2 ? { className: "reveal-card--cut", back: <NoteBack note={note} /> } : { className: "note-art", stock: { "data-note": NOTE_DATA[note.colour] ?? "butter" } })}
+          lying={origin && <NoteSlip note={note} folded={folded} flip={sent} />}
+          onShown={() => setShown(true)} paper={() => <NotePaper note={note} signature={signature} />} />
       </div>
       <After shown={shown}>
         <ReactionBar
@@ -171,6 +178,7 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
  * the day it opens stands beneath. A tap on it and it shakes its head.
  */
 function SealedLetter({ letter, mine, signature, origin, onShown }) {
+  const people = useMailPeople();
   const env = useRef(null);
   const words = useRef(null);
   const moving = useRef(null);
@@ -229,7 +237,7 @@ function SealedLetter({ letter, mine, signature, origin, onShown }) {
         }}
       >
         <span key={no} className="sealed__shake" data-no={no > 0 || undefined}>
-          <EnvelopeArt {...lookOf(letter, signature)} idle />
+          <EnvelopeArt {...lookOf(letter, signature, people)} idle />
         </span>
       </button>
       <div ref={words} className="sealed__words">
@@ -239,7 +247,9 @@ function SealedLetter({ letter, mine, signature, origin, onShown }) {
   );
 }
 
-export function LetterReveal({ letter, signature, origin, onEdit }) {
+export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
+  const people = useMailPeople();
+  const remove = useDeleteLetter();
   const open = useOpenLetter();
   const react = useReactToLetter();
   const mascot = letter.author === "mascot";
@@ -263,7 +273,7 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
     else if (!letter.openedAt) open.mutate(letter.id);
   }, [letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const edit = mine && <EditPencil label="edit this letter" onClick={() => onEdit(letter)} />;
+  const edit = mine;
   const reactable = !mascot && !letter.locked;
   return (
     <>
@@ -271,7 +281,7 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
         {stage.phase === "sealed" ? (
           <SealedLetter letter={letter} mine={mine} signature={signature} origin={stage.origin} onShown={() => setShown(true)} />
         ) : (
-          <LetterScene look={lookOf(letter, signature)} sealed={stage.sealed} origin={stage.origin} onShown={() => setShown(true)} paper={() => <LetterPaper letter={letter} signature={signature} />} />
+          <LetterScene look={lookOf(letter, signature, people)} sealed={stage.sealed} origin={stage.origin} reaction={letter.reaction ?? null} onShown={() => setShown(true)} paper={() => <LetterPaper letter={letter} signature={signature} pair={pairOf(letter, people)} />} />
         )}
       </div>
       <After shown={shown}>
@@ -288,7 +298,16 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
             error={react.isError ? "that reaction didn’t save. try again?" : null}
           />
         )}
-        {edit && <div className="mail-reveal__row">{edit}</div>}
+        {edit && (
+          <div className="mail-reveal__row">
+            <button type="button" className="mail-reveal__pill" onClick={() => onEdit(letter)}>
+              <PencilIcon size={15} /> edit
+            </button>
+            <button type="button" className="mail-reveal__pill" disabled={remove.isPending} onClick={() => window.confirm(`Delete “${letter.title}” for both of you? ${DELETE_LINE}`) && remove.mutate(letter.id, { onSuccess: () => onDeleted?.() })}>
+              delete for both
+            </button>
+          </div>
+        )}
       </After>
     </>
   );

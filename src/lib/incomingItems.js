@@ -10,8 +10,8 @@
 export const NEUTRAL = "something new ♡";
 /** Older than this, it isn't arriving: the phone is catching up. */
 export const FRESH_MS = 20_000;
-/** The kinds that ask for a notification (the core's asks_for_push); "" is one not opened yet. */
-export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "jar", "meeting", "shrine_notice", "opened"]);
+/** The kinds that ask for a notification; "" is one not opened yet. Not the jar's: it never calls (request 519). */
+export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened"]);
 /** Whose line is the title, when it isn't the partner's name: "{name} sent you a big hug 🫂". */
 const TITLE_SAYS = new Set(["signal", "meeting", "letter", "jar", "opened"]);
 const AT_ONCE = 12;
@@ -24,6 +24,8 @@ export function navigateOf(kind, id) {
       return "/world/chat";
     case "drawing":
       return `/world/draw?item=${String(id).toLowerCase()}`;
+    case "doodle":
+      return `/world/play?doodle=${id}`;
     case "note":
     case "letter":
     case "jar":
@@ -34,9 +36,20 @@ export function navigateOf(kind, id) {
       return "/world/me";
     case "shrine_notice":
       return "/world?whose=mine";
+    case "coupon":
+      return "/world?whose=theirs";
     default:
       return "/world";
   }
+}
+
+/** The pinned drawing a shrine notice is about, or null (request 525): it says so, or its pin is one. `read(id)`: the store's item. */
+export async function doodleOf(item, read) {
+  const { type, ref } = (item?.kind === "shrine_notice" && item.body) || {};
+  if (typeof ref !== "string" || (type && type !== "drawing")) return null;
+  if (type) return ref;
+  const pin = await Promise.resolve(read(ref)).catch(() => null);
+  return pin?.kind === "pin" && pin.body?.type === "drawing" ? ref : null;
 }
 
 /** When it reached the partner's reader, in ms: a scheduled one's own time, else when it was made. */
@@ -45,11 +58,13 @@ export const arrivedAt = (item) => Math.max(Number(item?.createdAt) || 0, Number
 /**
  * The island's line for an open item. `words`: the core's ({ title, body, category, picture, locked }),
  * null when this app build has none; `chatLocked`: the chat lock is on here; `card`: the partner's
- * { name, picture }; `thumbUrl(id)`.
+ * { name, picture }; `thumbUrl(id)`; `doodle`: the pinned drawing a shrine notice is about (`doodleOf`).
  */
-export function lineOf(item, { words = null, chatLocked = false, card = null, thumbUrl = () => null } = {}) {
+export function lineOf(item, { words = null, chatLocked = false, card = null, thumbUrl = () => null, doodle = null } = {}) {
   const kind = words?.category === "CHAT_DRAWING" ? "drawing" : item.kind;
-  const base = { id: item.id, kind, navigate: navigateOf(kind, item.id), at: arrivedAt(item) };
+  // A coupon used is about the shrine it was given on (request 522).
+  const about = kind === "shrine_notice" && item.body?.type === "coupon" ? "coupon" : kind;
+  const base = { id: item.id, kind, navigate: doodle ? navigateOf("doodle", doodle) : navigateOf(about, item.id), at: arrivedAt(item) };
   if (words?.locked || (chatLocked && (item.kind === "chat" || item.kind === "signal"))) {
     // Where it goes says no more than the words: the kind stays out too.
     return { ...base, kind: "locked", name: null, picture: null, title: null, text: NEUTRAL, thumb: null };

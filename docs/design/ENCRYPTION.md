@@ -759,9 +759,8 @@ the new phone goes through the vault instead.
   - **when each jar note was first drawn** (`jar_pulls.pulled_at`). That is a read mark for that
     note, kept so the evening reminder only mentions notes still undrawn. Every later draw, and the
     draw's rotation, stay on the owner's phone.
-  - when each jar's owner last heard about new notes and was last reminded (`jars.announced_at`,
-    `jars.reminded_at`): the notes released one morning make one push, and there is at most one
-    reminder a day.
+  - when each jar's owner was last reminded (`jars.reminded_at`): notes that join the jar make no push,
+    and there is at most one reminder in 3 days (`jars.announced_at` is from before that and unused).
   - **reactions and opened marks are items too:** small ones whose key message asks for no push.
     The server can't read them, but an item with no push, sent soon after another, could hint that
     it's a reaction or an opened mark.

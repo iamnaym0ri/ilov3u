@@ -1,6 +1,7 @@
 // The partner's phone behind the ink (request 503): the screenshot they gave, or a drawn lock or home
 // screen in our own shapes (nobody's icons). The clock is their own time.
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import "./screen.css";
 
 const say = (date, tz, options) => {
   try {
@@ -20,6 +21,30 @@ const ICONS = [
   "M12 6c1 3 2.5 4.5 6 6-3.5 1.5-5 3-6 6-1-3-2.5-4.5-6-6 3.5-1.5 5-3 6-6z",
 ];
 
+/** The wallpaper of a phone we haven't seen: the sun going down behind two hills, one for each. */
+function Dusk() {
+  const sky = `dusk-${useId().replace(/\W/g, "")}`; // its own: another page's, hidden, may have the same drawing
+  return (
+    <svg className="phone-screen__dusk" viewBox="0 0 100 217" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#40598a" />
+          <stop offset="0.4" stopColor="#7a87a9" />
+          <stop offset="0.68" stopColor="#d99f97" />
+          <stop offset="0.86" stopColor="#f3c394" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="217" fill={`url(#${sky})`} />
+      <circle cx="67" cy="176" r="13" fill="#fbe3b4" />
+      <path d="M-2 190C14 172 32 168 48 180c10 8 14 12 24 14v26H-2Z" fill="#8a6480" />
+      <path d="M102 184c-18-6-34 0-46 11-8 7-30 11-58 12v12h104Z" fill="#5c3f55" />
+      <g fill="#fdf0d8">
+        <circle cx="16" cy="24" r="0.7" /><circle cx="84" cy="17" r="0.9" /><circle cx="90" cy="70" r="0.6" /><circle cx="10" cy="82" r="0.8" />
+      </g>
+    </svg>
+  );
+}
+
 export default function PhoneScreen({ which, picture = null, tz }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -30,6 +55,7 @@ export default function PhoneScreen({ which, picture = null, tz }) {
   const time = say(now, tz, { hour: "numeric", minute: "2-digit" }).replace(/\s?[ap]\.?m\.?$/i, "");
   return (
     <div className="phone-screen" data-which={which} aria-hidden="true">
+      <Dusk />
       {which === "lock" ? (
         <div className="phone-screen__lock">
           <small>{say(now, tz, { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</small>

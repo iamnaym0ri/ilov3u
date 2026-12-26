@@ -1,12 +1,12 @@
 // Notes, letters and the jar as the core keeps them (phase 4a): sealed items, opened on this phone.
 // This turns the core's items into the shapes the section has always drawn (MailHome, Reveals,
-// Papers, MailWrite), so the screens stay the source app's and only the data path changed. Pure:
+// Papers, write/), so the screens stay the source app's and only the data path changed. Pure:
 // no React, no core; scripts/test-mail-items.mjs runs it.
 //
 // The item kinds and their JSON (inside the ciphertext; the server sees none of it):
-//   note      { title, text, kind: "note" | "update" | "surprise", colour? }
+//   note      { title, text, kind: "note" | "update" | "surprise", colour?, paper?, font?, look?, stickers? }
 //   letter    { title, text, kind: "birthday" | "open_when" | "note", openWhen?, whenKey?, paper?,
-//               seal?, font?, signature?, addins? }   (2l: shared/letters.js)
+//               seal?, font?, signature?, addins?, look?, stickers? }   (2l, round 3: shared/letters.js)
 //   jar       { jar: owner's user id, text, feelings: [...] }
 //   reaction  { parent, reaction: "heart" | one emoji }   one per person per item
 //   opened    { parent }                                   the reader opened (or drew) it
@@ -15,7 +15,7 @@
 // `{ kind: "letter", opensAt }` (owner, 9 Dec): it shows as a sealed envelope with its date, while
 // a scheduled note or a jar note shows nothing until its time.
 import { jarLabel, cleanFeelings } from "../../../shared/jar.js";
-import { cleanAddins, fontOf, noteColourOf, sealOf } from "../../../shared/letters.js";
+import { cleanAddins, cleanStickers, fontOf, noteColourOf, noteFontOf, notePaperOf, sealOf } from "../../../shared/letters.js";
 
 export const KIND = Object.freeze({ note: "note", letter: "letter", jar: "jar", reaction: "reaction", opened: "opened" });
 const CHILD = new Set([KIND.reaction, KIND.opened]);
@@ -81,6 +81,9 @@ export function letterOf(item, marks = NONE, now = Date.now()) {
     seal: readable ? sealOf(body.seal) : "heart",
     font: readable ? fontOf(body.font) : "hand",
     addins: readable ? cleanAddins(body.addins) : {},
+    // round 3: laid out as the writer saw it (2), or as every letter before; and what's stuck on it.
+    look: readable && body.look === 2 ? 2 : null,
+    stickers: readable ? cleanStickers(body.stickers) : [],
     unlockAt: iso(item.visibleAt ?? item.teaser?.opensAt ?? null),
     openedAt: reader.openedAt,
     createdAt: iso(item.createdAt),
@@ -100,9 +103,15 @@ export function noteOf(item, marks = NONE) {
   return {
     id: item.id,
     kind: body.kind ?? "note",
+    from: item.mine ? "me" : "partner",
     title: body.title ?? "",
     body: body.text ?? "",
     colour: noteColourOf(body.colour),
+    // round 3: the paper it's really on, its hand, its layout and its stickers (shared/letters.js noteBody).
+    paper: notePaperOf(body.paper, body.colour),
+    font: noteFontOf(body.font),
+    look: body.look === 2 ? 2 : null,
+    stickers: cleanStickers(body.stickers),
     at: iso(item.visibleAt ?? item.createdAt),
     openedAt: reader.openedAt,
     reaction: reader.reaction,
@@ -138,7 +147,8 @@ export function jarWrittenOf(item, marks = NONE, now = Date.now()) {
 /**
  * Everything the section shows, from the core's items: the letters and notes the partner sent
  * (`letters`, `notes`), the ones this person sent (`written`, `sent`, and `upcoming` while held),
- * the notes they put in the partner's jar (`jarWritten`), and `unread` (letters and notes).
+ * the notes they put in the partner's jar (`jarWritten`), and `unread` (letters and notes). `jarSince`: how long the
+ * oldest note in this person's own jar has waited without being drawn (only a time, never the note).
  */
 export function mailOf(items = [], { now = Date.now() } = {}) {
   const marks = marksOf(items);
@@ -150,6 +160,7 @@ export function mailOf(items = [], { now = Date.now() } = {}) {
   const sent = [];
   const upcoming = [];
   const jarWritten = [];
+  let jarSince = null;
   for (const item of parents) {
     const kind = kindOf(item);
     if (kind === KIND.letter) (item.mine ? written : letters).push(letterOf(item, markOf(item.id), now));
@@ -158,6 +169,10 @@ export function mailOf(items = [], { now = Date.now() } = {}) {
         if (item.state === "open") notes.push(noteOf(item, markOf(item.id)));
       } else (heldAt(item, now) ? upcoming : sent).push(noteOf(item, markOf(item.id)));
     } else if (kind === KIND.jar && item.mine) jarWritten.push(jarWrittenOf(item, markOf(item.id), now));
+    else if (kind === KIND.jar && item.state === "open" && !markOf(item.id).mine.openedAt) {
+      const since = iso(item.visibleAt ?? item.createdAt);
+      if (since && (!jarSince || since < jarSince)) jarSince = since;
+    }
   }
   letters.sort(newestFirst("createdAt"));
   written.sort(newestFirst("createdAt"));
@@ -166,7 +181,7 @@ export function mailOf(items = [], { now = Date.now() } = {}) {
   upcoming.sort((a, b) => String(a.at).localeCompare(String(b.at)));
   jarWritten.sort(newestFirst("createdAt"));
   const unread = notes.filter((note) => !note.openedAt).length + letters.filter((letter) => !letter.locked && !letter.openedAt).length;
-  return { letters, written, notes, sent, upcoming, jarWritten, unread };
+  return { letters, written, notes, sent, upcoming, jarWritten, unread, jarSince };
 }
 
 /** The item for `id`, with this person's marks applied as if `change` happened (an instant reaction). */

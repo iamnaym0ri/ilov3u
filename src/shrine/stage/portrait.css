@@ -11,7 +11,8 @@
   position: relative;
   display: grid;
   justify-items: center;
-  margin: 24px auto 20px;
+  /* (--rise: how far its drawing stands up over the mount: birds and blossom keep clear of the words above; --drop: and under it, of the caption.) */
+  margin: calc(20px + var(--rise, 0) * 1px) auto calc(18px + var(--drop, 0) * 1px);
 }
 :root[data-scheme="dark"] .shrine-portrait { --dye: var(--dye-d, #e3a9bd); }
 .shrine-portrait__frame {
@@ -19,9 +20,10 @@
   position: relative;
   z-index: 1;
   container-type: inline-size;
-  /* As wide as the page allows, yet low enough that the caption, the ledge (152 px) and its buttons sit
-     whole above the tab bar at rest: 412 px of the screen's height are everything but the frame. */
-  width: max(56%, min(86%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - var(--shrine-around, 412px)) * .8263)));
+  /* As big as the screen lets it be: whatever a frame's flowers, birds and trains reach past the mount (--reach, both
+     sides together, in the mount's units, below) stays whole inside the screen's edges, and the shelf's things still
+     show above the tab bar. Its buttons may wait under it. */
+  width: max(80%, min((100vw - 12px) / (1 + var(--reach, 14) / 352), 90vw, 400px, (100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - var(--shrine-around, 292px)) * .8263));
   aspect-ratio: 352 / 426;
   rotate: -2deg;
   transform: perspective(900px) rotateY(var(--lean-x, 0deg)) rotateX(var(--lean-y, 0deg));
@@ -30,7 +32,34 @@
 }
 .shrine-portrait[data-dragging] .shrine-portrait__frame { transition: transform .1s ease-out; }
 /* A cat, an owl, a robin on the top edge: a touch smaller, standing on the same line, so they never reach the words above. */
-.shrine-portrait:is([data-frame="cat-nap"], [data-frame="campsite"], [data-frame="two-birds"]):not([data-sample]) .shrine-portrait__frame { scale: .955; translate: 0 2.25%; }
+.shrine-portrait:is([data-frame="cat-nap"], [data-frame="campsite"], [data-frame="two-birds"]):not([data-sample]) .shrine-portrait__frame { scale: .955; --sink: 2.25%; }
+/* What each frame reaches past its mount, left and right together, and how far it has to move to stand in the middle
+   with it (measured on the drawings, tools/reach.mjs). */
+.shrine-portrait:not([data-sample]) .shrine-portrait__frame { translate: var(--tip, 0%) var(--sink, 0%); }
+.shrine-portrait[data-frame="crochet"] { --drop: 18; --rise: 5; --reach: 22; }
+.shrine-portrait[data-frame="night-train"] { --drop: 12; --reach: 59; --tip: -1.6%; }
+.shrine-portrait[data-frame="vine"] { --rise: 24; --reach: 76; }
+.shrine-portrait[data-frame="koi"] { --drop: 8; --rise: 10; --reach: 40; }
+.shrine-portrait[data-frame="sun-moon"] { --drop: 9; --rise: 8; --reach: 42; }
+.shrine-portrait[data-frame="theatre"] { --rise: 4; --reach: 28; }
+.shrine-portrait[data-frame="campsite"] { --drop: 4; --rise: 8; --reach: 60; --tip: -2.0%; }
+.shrine-portrait[data-frame="star-chart"] { --reach: 71; }
+.shrine-portrait[data-frame="two-birds"] { --rise: 8; --reach: 17; --tip: -1.3%; }
+.shrine-portrait[data-frame="mixtape"] { --rise: 8; --reach: 25; --tip: 3.3%; }
+.shrine-portrait[data-frame="two-boats"] { --drop: 10; --reach: 54; --tip: -1.4%; }
+.shrine-portrait[data-frame="first-snow"] { --reach: 50; }
+.shrine-portrait[data-frame="player-two"] { --reach: 35; --tip: -1.6%; }
+.shrine-portrait[data-frame="two-foxes"] { --drop: 8; --reach: 46; --tip: -2.3%; }
+.shrine-portrait[data-frame="candle-lace"] { --reach: 28; --tip: -1.4%; }
+.shrine-portrait[data-frame="morning-tea"] { --reach: 21; --tip: -1.8%; }
+.shrine-portrait[data-frame="petals"] { --drop: 8; --rise: 26; --reach: 32; }
+.shrine-portrait[data-frame="pearls"] { --reach: 23; --tip: 3.0%; }
+.shrine-portrait[data-frame="cat-nap"] { --rise: 10; }
+.shrine-portrait[data-frame="stained-glass"] { --rise: 6; }
+.shrine-portrait[data-frame="tomatoes"] { --drop: 6; --rise: 8; --reach: 62; }
+.shrine-portrait[data-frame="starry"] { --reach: 27; --tip: -1.3%; }
+.shrine-portrait[data-frame="fairy-lights"] { --drop: 5; --reach: 25; }
+.shrine-portrait[data-frame="hearts"] { --drop: 4; --reach: 23; --tip: 3.3%; }
 .shrine-portrait__window {
   position: absolute;
   inset: 6.573% 7.955%;
@@ -123,7 +152,7 @@
 .mote .fold { fill: #c6d5e6; }
 
 /* ---------- small: the editor's strip ---------- */
-.shrine-portrait[data-sample] { margin: 0; width: 100%; }
+.shrine-portrait.shrine-portrait[data-sample] { margin: 0; width: 100%; }
 .shrine-portrait[data-sample] .shrine-portrait__frame { display: block; width: 100%; rotate: 0deg; transform: none; transition: none; }
 .shrine-portrait[data-sample] .fr-ground { box-shadow: 0 1px 2px rgb(70 21 42 / .2); }
 .shrine-portrait[data-sample] :is(.fr-fine, .fp[data-fine]) { display: none; }

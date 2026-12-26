@@ -1,0 +1,155 @@
+/*
+  A note with its thing (NoteScene.jsx). Three layers: the dark, the paper, the thing on its upper edge. The paper is
+  there twice: folded in three (each part shows its own third of the same sheet) while it moves, and as one flat sheet
+  once it lies still. Every measure comes from the scene; everything that moves does so on its clock, with transform
+  and opacity only.
+*/
+.note-up {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483050;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  overflow: hidden;
+  outline: none;
+  color: #fff6ef;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* a letter by candlelight is still paper: warm in the evening too */
+.note-up { --note-paper: #fffcf8; --note-ink: #4c283a; }
+:root[data-scheme="dark"] .note-up { --note-paper: #f3e4da; --note-ink: #47202f; }
+.note-up:not([data-laid]) { opacity: 0; }
+/* the note is going: a tap is for the page again */
+.note-up[data-phase="back"] { pointer-events: none; }
+html.note-is-up, html.note-is-up body { overflow: hidden; }
+.note-up__scrim { position: absolute; inset: 0; background: radial-gradient(130% 78% at 50% 34%, rgb(104 26 48 / .9), rgb(58 12 30 / .955) 62%, rgb(42 8 22 / .97)); opacity: 0; }
+:root[data-scheme="dark"] .note-up__scrim { background: radial-gradient(130% 78% at 50% 34%, rgb(74 18 36 / .9), rgb(26 6 14 / .96) 62%, rgb(16 3 9 / .975)); }
+
+/* ---------- the thing ---------- */
+.note-up__hero { position: absolute; left: var(--x); top: var(--y); z-index: 2; width: var(--s); height: calc(var(--s) * var(--ratio)); pointer-events: none; transform-origin: 50% var(--stand); }
+.note-up__hero > div, .note-up__hero > div > div { position: absolute; inset: 0; }
+.note-up__stand { position: absolute; inset: 0; transform-origin: 50% var(--stand); }
+.note-up__thing > span { --it-w: var(--s); position: absolute; inset: 0; display: block; }
+.note-up__glow { position: absolute; left: 50%; top: 46%; width: 340px; height: 340px; margin: -170px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 170 / .5), rgb(255 178 150 / .22) 42%, rgb(255 160 150 / .06) 74%, transparent); opacity: 0; }
+
+/* ---------- the paper ---------- */
+.note-up__paper { position: absolute; left: var(--px); top: var(--py); z-index: 1; width: var(--w); height: var(--h); }
+.note-up__packet { position: absolute; inset: 0; transform-origin: 50% 0; perspective: 1000px; perspective-origin: 50% 40%; }
+.note-up__shade { position: absolute; inset: 6px 4px 0; border-radius: 10px; box-shadow: 0 10px 26px 2px rgb(20 2 10 / .42); transform-origin: 50% -6px; }
+.thing-fold { position: absolute; left: 0; right: 0; top: 0; height: var(--third); transform-style: preserve-3d; }
+.thing-fold__part { position: absolute; left: 0; right: 0; top: 0; height: var(--third); transform-style: preserve-3d; transform-origin: 50% 0; }
+.thing-fold__part > .thing-fold__part { top: 100%; }
+.thing-fold__face { position: absolute; inset: 0; overflow: hidden; background: var(--note-paper); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* (each reaches a point under the next: no line of the dark between them) */
+.thing-fold__face:not([data-third="3"], .thing-fold__face--back) { bottom: -1px; }
+.thing-fold > .thing-fold__part > .thing-fold__face { border-radius: 10px 10px 0 0; }
+.thing-fold__face[data-third="3"] { border-radius: 0 0 10px 10px; }
+.thing-fold__face > .thing-sheet { position: absolute; left: 0; right: 0; top: 0; height: var(--h); }
+.thing-fold__face[data-third="2"] > .thing-sheet { top: calc(var(--third) * -1); }
+.thing-fold__face[data-third="3"] > .thing-sheet { top: calc(var(--third) * -2); }
+.thing-fold__face .thing-sheet__words { transform: translateY(var(--rolled)); overflow: visible; }
+/* the outside of the paper, with the heart it was closed with */
+.thing-fold__face--back { display: grid; place-items: center; transform: rotateX(180deg); background: color-mix(in oklab, var(--note-paper) 90%, #e8a9a0); border-radius: 0; }
+.thing-fold__face--back .art { width: 26px; height: 24px; }
+.thing-fold__face--back .art-ruby { fill: #de3352; stroke: #fffaf2; stroke-width: 1.6; paint-order: stroke; }
+.thing-fold__part:not(:has(> .thing-fold__part)) > .thing-fold__face--back { border-radius: 10px 10px 0 0; }
+.thing-fold__dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(74 18 36 / .5), rgb(74 18 36 / .16)); opacity: 0; }
+
+/* flat: the real sheet, where the folded one was */
+/* (unseen, not hidden: the field has to be able to take the keyboard while the paper still opens) */
+.note-up__live { position: absolute; inset: 0; z-index: -1; margin: 0; opacity: 0; pointer-events: none; }
+.thing-sheet__back { position: absolute; inset: 0; border-radius: 10px; background: var(--note-paper); transform-origin: 50% 0; }
+.note-up[data-flat] .note-up__live { z-index: auto; opacity: 1; pointer-events: auto; }
+.note-up[data-flat] .thing-fold { visibility: hidden; }
+.thing-sheet { position: absolute; inset: 0; display: grid; grid-template-rows: 30px minmax(0, 1fr) 34px; box-sizing: border-box; padding: 30px 24px 14px; color: var(--note-ink); }
+/* where it was folded */
+.thing-sheet::before { content: ""; position: absolute; left: 0; right: 0; top: var(--third); height: var(--third); border-block: 1px solid color-mix(in oklab, var(--note-ink) 7%, transparent); pointer-events: none; }
+.thing-sheet p { margin: 0; }
+.thing-sheet__what { overflow: hidden; color: color-mix(in oklab, var(--note-ink) 66%, var(--note-paper)); font: 600 13px/18px var(--font-ui); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.thing-sheet__words, .thing-sheet__field {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  background: repeating-linear-gradient(transparent 0 28px, color-mix(in oklab, #de3352 20%, transparent) 28px 29px, transparent 29px 30px) local;
+  color: inherit;
+  font: 400 22px/30px var(--font-hand);
+  letter-spacing: 0;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+:is(.thing-sheet__words, .thing-sheet__field)::-webkit-scrollbar { display: none; }
+.thing-sheet__words { touch-action: pan-y; }
+.thing-sheet__field { touch-action: pan-y; caret-color: var(--primary); -webkit-user-select: text; user-select: text; }
+.thing-sheet__field::placeholder { color: inherit; opacity: .42; }
+.thing-sheet__by { align-self: end; overflow: hidden; color: color-mix(in oklab, var(--note-ink) 66%, var(--note-paper)); font: 400 18px/24px var(--font-hand); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.note-up[data-mode="write"] .note-up__live .thing-sheet__by { font: 500 12px/24px var(--font-ui); }
+
+/* ---------- under it, and the way out ---------- */
+.note-up__foot { position: absolute; left: 0; right: 0; top: calc(var(--py) + var(--h) + 16px); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; opacity: 0; }
+.note-up__pill { height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgb(255 240 234 / .16); color: #fff2ea; font: 600 15px/1 var(--font-ui); white-space: nowrap; transition: transform var(--t-tap) ease-out, opacity .2s; -webkit-tap-highlight-color: transparent; }
+.note-up__pill--first { background: var(--primary); color: var(--text-on-primary); }
+.note-up__pill:active { transform: scale(.965); }
+.note-up__pill:disabled { opacity: .45; }
+.note-up__said { display: flex; align-items: center; gap: 8px; height: 44px; margin: 0; font: 400 19px/24px var(--font-hand); }
+.note-up__said .art { width: 18px; height: 17px; }
+.note-up__said .art-ruby { fill: #ff6f86; stroke: none; }
+.note-up__close { position: absolute; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgb(255 240 234 / .8); opacity: 0; }
+.note-up__close svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+:is(.note-up__pill, .note-up__close):focus-visible { outline: 2px solid #ffd9c9; outline-offset: 2px; }
+
+/* ---------- on the page: a thing with a note ---------- */
+/* while it's up, its place is empty */
+[data-note-up] :is(.it, .ledge-thing__heart, .frame-gift__heart), [data-note-up="all"] { visibility: hidden; animation: none !important; }
+.it-tag__swing { transform-box: fill-box; transform-origin: 92% 96%; }
+/* It shakes: there's something to read. New ones often and well, read ones now and then and a little. */
+.ledge .it[data-noted] { transform-origin: 50% 93.3%; animation: note-shake 4.4s linear var(--off, 0s) infinite; }
+.frame-gifts .it[data-noted] { transform-origin: 50% 0; animation: note-shake 4.4s linear var(--off, 0s) infinite; }
+:is(.ledge, .frame-gifts) .it[data-noted] .it-tag__swing { animation: note-tag 4.4s linear var(--off, 0s) infinite; }
+:is(.ledge, .frame-gifts) .it[data-noted="read"] { animation-name: note-stir; animation-duration: 11s; }
+:is(.ledge, .frame-gifts) .it[data-noted="read"] .it-tag__swing { animation-duration: 11s; animation-name: note-tag-stir; }
+@keyframes note-shake {
+  0%, 70% { transform: none; animation-timing-function: ease-in-out; }
+  72% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+  74.6% { transform: rotate(7deg); animation-timing-function: ease-in-out; }
+  77.2% { transform: rotate(-6.4deg); animation-timing-function: ease-in-out; }
+  79.8% { transform: rotate(5.4deg); animation-timing-function: ease-in-out; }
+  82.4% { transform: rotate(-4deg); animation-timing-function: ease-in-out; }
+  85.2% { transform: rotate(2.6deg); animation-timing-function: ease-in-out; }
+  88.4% { transform: rotate(-1.2deg); animation-timing-function: ease-in-out; }
+  92%, 100% { transform: none; }
+}
+@keyframes note-tag {
+  0%, 71% { transform: none; animation-timing-function: ease-in-out; }
+  73.6% { transform: rotate(13deg); animation-timing-function: ease-in-out; }
+  77% { transform: rotate(-12deg); animation-timing-function: ease-in-out; }
+  80.4% { transform: rotate(10deg); animation-timing-function: ease-in-out; }
+  84% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+  88% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
+  92% { transform: rotate(-2deg); animation-timing-function: ease-in-out; }
+  95%, 100% { transform: none; }
+}
+@keyframes note-stir { 0%, 88% { transform: none; animation-timing-function: ease-in-out; } 89.6% { transform: rotate(-3.4deg); animation-timing-function: ease-in-out; } 91.6% { transform: rotate(3deg); animation-timing-function: ease-in-out; } 93.6% { transform: rotate(-2deg); animation-timing-function: ease-in-out; } 95.8% { transform: rotate(1deg); animation-timing-function: ease-in-out; } 98%, 100% { transform: none; } }
+@keyframes note-tag-stir { 0%, 88.4% { transform: none; animation-timing-function: ease-in-out; } 91% { transform: rotate(8deg); animation-timing-function: ease-in-out; } 93.6% { transform: rotate(-6deg); animation-timing-function: ease-in-out; } 96.2% { transform: rotate(3deg); animation-timing-function: ease-in-out; } 99%, 100% { transform: none; } }
+html:is(.note-is-up, .leave-open, .item-placing) :is(.ledge, .frame-gifts) .it[data-noted],
+html:is(.note-is-up, .leave-open, .item-placing) :is(.ledge, .frame-gifts) .it[data-noted] .it-tag__swing { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) { .it[data-noted], .it[data-noted] .it-tag__swing { animation: none !important; } }
+html[data-little-motion="off"] .it[data-noted], html[data-little-motion="off"] .it[data-noted] .it-tag__swing { animation: none !important; }

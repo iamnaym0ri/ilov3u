@@ -35,7 +35,12 @@
 .shrine-song__words small { overflow: hidden; color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .shrine-song__words small a { color: inherit; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 2px; }
 /* The part that plays: a line, and a bead that travels along it. */
-.shrine-song__part { display: block; padding: 7px 5px 5px 0; }
+.shrine-song__part { position: relative; display: block; padding: 7px 5px 5px 0; }
+/* (why it's quiet stands on that line instead: nothing on the card moves) */
+.shrine-song__why { position: absolute; left: 0; right: -4px; top: 0; overflow: hidden; color: var(--primary-ink); font: 500 12px/16px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; opacity: 0; transform: translateY(3px); transition: opacity var(--t-small) ease-out, transform var(--t-small) var(--go); }
+.shrine-song__track { transition: opacity var(--t-small); }
+[data-why].shrine-song__part .shrine-song__why { opacity: 1; transform: none; }
+[data-why].shrine-song__part .shrine-song__track { opacity: 0; }
 .shrine-song__track { position: relative; display: block; height: 2px; border-radius: 1px; background: var(--border); }
 .shrine-song__progress { position: absolute; inset: 0; display: block; animation: song-travel var(--length, 15s) linear both; }
 .shrine-song__progress::after { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2.5px var(--surface); }

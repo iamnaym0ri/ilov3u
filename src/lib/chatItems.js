@@ -358,8 +358,8 @@ export function withQuotes(messages) {
 
 function quote(m, id, quoted) {
   if (!quoted) return { ...m, replyTo: { id, kind: "text", body: "an earlier message", sender: null, far: true } };
-  const { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, signal } = quoted;
-  return { ...m, replyTo: { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, ...(signal ? { signal } : {}) } };
+  const { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, signal, emoji } = quoted;
+  return { ...m, replyTo: { id: qid, sender, kind, body, media, spoiler, spoilerCaption, once, createdAt, ...(signal ? { signal } : {}), ...(emoji ? { emoji } : {}) } };
 }
 
 /** The photos and videos of a message (an album). */

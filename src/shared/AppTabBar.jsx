@@ -4,11 +4,10 @@ import { useChatSummary } from "../lib/chat.js";
 import { useNotes } from "../lib/notes.js";
 import { haptic } from "../lib/native.js";
 import { tabOf, tabRoot } from "../lib/appLinks.js";
-import { useJarSummary } from "../world/mail/useMail.js";
 import { setPendingRestore, tabDepth, tabTarget } from "./AppFrame.jsx";
 import "./AppTabBar.css";
 import { useDuoTurns } from "../world/play/together/useDuo.js";
-import { readCard } from "../lib/account.js";
+import { useCard } from "../lib/account.js";
 
 // The iPhone app's tab bar (2k, lists/60 section 3): Shrine · Notes & letters · Chat · Play · Us,
 // left to right. Us, the couple's shared profile, shows this person's round photo (their initial
@@ -22,87 +21,86 @@ export const TABS = [
   { key: "me", label: "us" },
 ];
 
-// Hand-drawn icons, a little wobbly on purpose, in the site's ink-and-paper style. `shape` takes a
-// soft fill when the tab is active; `lines` and `dots` are the details drawn on top.
+// Small drawings, not signs (round 3): the portrait in its frame, a letter in its envelope, a chatty bubble, a pad with
+// a heart on it. Two or three flat tones and one line, on a sheet of 32; quieter while another tab is open, in full
+// colour on their own (AppTabBar.css: `ti-` line, paper, soft, red, gold, leaf). The named parts move when it opens.
+const HEART = "M0 3.4C-2.6 1.5-3.9.2-3.9-1.5A2.1 2.1 0 0 1 0-2.4A2.1 2.1 0 0 1 3.9-1.5C3.9.2 2.6 1.5 0 3.4Z";
 const ICONS = {
-  // The shrine: an arched frame on its little shelf, a heart inside.
-  shrine: {
-    shape: "M6.3 19.4c-.1-3-.1-6 0-8.9.2-3.6 2.6-5.9 5.7-6 3.2 0 5.6 2.4 5.7 6 .1 2.9.1 5.9 0 8.9Z",
-    lines: [
-      "M4.4 19.6c5.1-.2 10.1-.2 15.2 0",
-      "M12 15.4c-1.8-1.2-2.6-2.2-2.4-3.1.2-1 1.5-1.3 2.4-.3.9-1 2.2-.7 2.4.3.2.9-.6 1.9-2.4 3.1Z",
-    ],
-  },
-  home: {
-    shape: "M5.3 10.6c-.1 3 .1 6 .3 8.9 4.2.3 8.5.2 12.8-.1.2-3 .2-6 .1-8.9L12.1 4.6Z",
-    lines: [
-      "M3.5 11.4c2.6-2.2 5.6-4.7 8.6-7.2 2.9 2.4 5.8 4.8 8.5 7.1",
-      "M12 17c-1.9-1.3-2.7-2.3-2.5-3.3.2-1.1 1.6-1.4 2.5-.3.9-1.1 2.3-.8 2.5.3.2 1-.6 2-2.5 3.3Z",
-    ],
-  },
-  chat: {
-    shape:
-      "M4.5 6.9c.3-1.6 1.5-2.3 3.1-2.4 3-.2 6-.2 9 0 1.8.1 2.9 1 3 2.7.2 2 .1 4.2-.1 6.1-.2 1.6-1.3 2.4-2.9 2.5l-6.4.2c-1.5 1.4-3 2.6-4.6 3.6.5-1.3.9-2.5 1.1-3.8-1.3-.2-2.1-1-2.2-2.4-.2-2.2-.2-4.5 0-6.5Z",
-    dots: [
-      [8.9, 10.3],
-      [12, 10.3],
-      [15.1, 10.3],
-    ],
-  },
-  play: {
-    shape:
-      "M7.2 8.4c3.2-.5 6.4-.5 9.6 0 2.6.4 3.8 3 4 5.8.2 2.4-.9 4-2.5 4-1.4 0-2.2-1.2-3.2-2.3-2.1-.2-4.1-.2-6.2 0-1 1.1-1.8 2.3-3.2 2.3-1.6 0-2.7-1.6-2.5-4 .2-2.8 1.4-5.4 4-5.8Z",
-    lines: ["M7.8 11.1v3.1", "M6.3 12.7h3.1", "M10.6 6.2c.4-1 1-1.6 1.7-1.9"],
-    dots: [
-      [15.7, 11.6],
-      [17.4, 13.4],
-    ],
-  },
-  mail: {
-    shape:
-      "M4.2 7.4c.1-.9.7-1.4 1.6-1.4 4.1-.1 8.3-.1 12.4 0 .9 0 1.5.6 1.6 1.5.1 2.9.1 5.9-.1 8.9-.1 1-.7 1.5-1.6 1.6-4.1.1-8.1.1-12.2 0-.9-.1-1.5-.6-1.6-1.5-.2-3.1-.2-6.1-.1-9.1Z",
-    lines: [
-      "M4.7 6.9c2.3 1.9 4.7 3.7 7.3 5.4 2.6-1.7 5-3.5 7.3-5.4",
-      "M4.8 17.3c1.9-1.7 3.6-3.1 5.4-4.4M19.2 17.3c-1.9-1.7-3.6-3.1-5.4-4.4",
-    ],
-  },
-  bow: {
-    shape:
-      "M11 11.4C8.8 9 6.2 7.6 4.6 8.4c-1.3.7-1.2 4 0 5 1.6 1.2 4.2 0 6.4-1.5Zm2 0c2.2-2.4 4.8-3.8 6.4-3 1.3.7 1.2 4 0 5-1.6 1.2-4.2 0-6.4-1.5Z",
-    lines: [
-      "M10.7 10.6c.9-.4 1.7-.4 2.6 0 .3.8.3 1.5 0 2.3-.9.4-1.7.4-2.6 0-.3-.8-.3-1.5 0-2.3Z",
-      "M11.2 13.1c-.8 2-1.8 3.8-3 5.5M12.8 13.1c.8 2 1.8 3.8 3 5.5",
-    ],
-  },
-  face: {
-    shape: "M12 4.3c4.4-.1 7.7 3.2 7.7 7.6.1 4.5-3.2 7.9-7.6 7.9-4.5 0-7.8-3.3-7.8-7.8 0-4.4 3.3-7.6 7.7-7.7Z",
-    lines: ["M9.1 14.1c1.6 1.6 4.2 1.6 5.8 0"],
-    dots: [
-      [9.4, 10.6],
-      [14.6, 10.6],
-    ],
-  },
+  shrine: (
+    <g className="ti-swing">
+      <path className="ti-line ti-out" d="M11.4 7.4 16 3l4.6 4.4" />
+      <rect className="ti-gold ti-line" x="6" y="7" width="20" height="22" rx="4" />
+      <rect className="ti-paper ti-line" x="9.7" y="10.7" width="12.6" height="14.6" rx="2" />
+      <g transform="translate(16 18.4) scale(1.12)">
+        <path className="ti-red ti-beat" d={HEART} />
+      </g>
+      <g transform="translate(7.4 8.6)">
+        <path className="ti-leaf" d="M1.4 1.2C4.6.8 6 2.4 6 4.8 3.2 5 1.6 3.8 1.4 1.2Z" />
+        {[0, 72, 144, 216, 288].map((turn) => (
+          <circle key={turn} className="ti-petal" cx="0" cy="-2.6" r="2" transform={`rotate(${turn})`} />
+        ))}
+        <circle className="ti-heart-gold" r="1.5" />
+      </g>
+    </g>
+  ),
+  mail: (
+    <>
+      <path className="ti-soft ti-line" d="M4 13.4 14.2 6.6Q16 5.4 17.8 6.6L28 13.4V16H4Z" />
+      <g className="ti-letter">
+        <rect className="ti-paper ti-line" x="7.6" y="5.6" width="16.8" height="16" rx="2" />
+        <path className="ti-words" d="M11 9.8h7M11 12.8h10" />
+      </g>
+      <path className="ti-soft ti-line" d="M4 13.4 14 19.8Q16 21 18 19.8L28 13.4V25.2Q28 28 25.2 28H6.8Q4 28 4 25.2Z" />
+      <path className="ti-line ti-thin" d="M5 27 12 19.6M27 27 20 19.6" />
+      <g transform="translate(16 21)">
+        <circle className="ti-red" r="4.1" />
+        <path className="ti-paper" transform="scale(.56)" d={HEART} />
+      </g>
+    </>
+  ),
+  chat: (
+    <>
+      <path className="ti-red ti-behind" d="M17.4 4H25Q29.4 4 29.4 8.4V12.8Q29.4 16.4 26.6 17L27.4 20 22 17.2H17.4Q13 17.2 13 12.8V8.4Q13 4 17.4 4Z" />
+      <g className="ti-talk">
+        <path className="ti-paper ti-line" d="M8.4 9.4H19Q24.4 9.4 24.4 14.8V19Q24.4 24.4 19 24.4H12.8L7 28.4 7.7 24.3Q3 23.7 3 19V14.8Q3 9.4 8.4 9.4Z" />
+        <g className="ti-eyes">
+          <circle className="ti-dot" cx="10" cy="15.8" r="1.35" />
+          <circle className="ti-dot" cx="17.4" cy="15.8" r="1.35" />
+        </g>
+        <path className="ti-line" d="M11.8 18.4Q13.7 20.6 15.6 18.4" />
+        <path className="ti-cheek" d="M6.6 18.6h2M18.8 18.6h2" />
+      </g>
+    </>
+  ),
+  play: (
+    <g className="ti-shake">
+      <path className="ti-line ti-out" d="M16 9.6C16 6.4 18.4 6.8 19.2 4.6" />
+      <path className="ti-soft ti-line" d="M10 9.6H22C27 9.6 29.4 15 29.6 21 29.7 24.6 28.2 26.8 25.9 26.8 23.4 26.8 22.4 24.6 20.6 22.8H11.4C9.6 24.6 8.6 26.8 6.1 26.8 3.8 26.8 2.3 24.6 2.4 21 2.6 15 5 9.6 10 9.6Z" />
+      <path className="ti-paper ti-line ti-thin" d="M8.9 12.6h2.4v2.1h2.1v2.4h-2.1v2.1H8.9v-2.1H6.8v-2.4h2.1Z" />
+      <circle className="ti-gold ti-line ti-thin ti-press" cx="24.6" cy="18" r="1.8" />
+      <g transform="translate(20.4 14.6) scale(.86)">
+        <path className="ti-red ti-press ti-press--late" d={HEART} />
+      </g>
+    </g>
+  ),
 };
 
 /** Us: this person's round photo from their own sealed card, or their initial on a soft pink. */
 function UsIcon() {
-  const card = readCard();
+  const card = useCard();
   const picture = typeof card?.picture === "string" ? card.picture : null;
   const initial = (card?.name ?? "").trim().slice(0, 1).toLowerCase();
   return (
     <span className="app-tabs__us" aria-hidden="true">
-      {picture ? <img src={picture} alt="" width="28" height="28" draggable="false" /> : <span className="app-tabs__initial">{initial || "♡"}</span>}
+      {picture ? <img src={picture} alt="" width="34" height="34" draggable="false" /> : <span className="app-tabs__initial">{initial || "♡"}</span>}
     </span>
   );
 }
 
 function TabIcon({ name }) {
-  const icon = ICONS[name];
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path className="app-tabs__fill" d={icon.shape} />
-      {icon.lines?.map((d) => <path key={d} d={d} />)}
-      {icon.dots?.map(([cx, cy]) => <circle key={`${cx},${cy}`} cx={cx} cy={cy} r="1.05" fill="currentColor" stroke="none" />)}
+    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+      {ICONS[name]}
     </svg>
   );
 }
@@ -111,14 +109,13 @@ export default function AppTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const current = tabOf(location.pathname);
-  // Unread little notes and letters, from the core on this phone.
+  // Unread little notes and letters, from the core on this phone. What waits in the jar isn’t news
+  // (request 519): it’s there whenever they want one.
   const notes = useNotes().data?.unread ?? 0;
-  // New notes in this person's own jar count as new in notes & letters too.
-  const jar = useJarSummary().data?.fresh ?? 0;
   const chat = useChatSummary().data?.unread ?? 0;
   // Play together: games waiting on this person's move.
   const turns = useDuoTurns();
-  const counts = { mail: notes + jar, chat, play: turns };
+  const counts = { mail: notes, chat, play: turns };
 
   useEffect(() => {
     document.body.dataset.appTabs = "on";
@@ -160,6 +157,7 @@ export default function AppTabBar() {
             href={tabRoot(tab.key)}
             className="app-tabs__tab"
             data-tab={tab.key}
+            data-news={count > 0 || undefined}
             aria-current={current === tab.key ? "page" : undefined}
             aria-label={count > 0 ? (tab.key === "play" ? `${label}, your turn in ${count} ${count === 1 ? "game" : "games"}` : `${label}, ${count} new`) : label}
             onClick={(event) => choose(event, tab.key)}

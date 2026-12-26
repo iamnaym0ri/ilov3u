@@ -1,0 +1,39 @@
+/* One of theirs up close (EmojiCard.jsx), and the name field it shares with the maker (Name.jsx). */
+.ecard-veil { position: fixed; inset: 0; background: color-mix(in srgb, var(--chat-bg) 55%, transparent); animation: ecard-veil 200ms ease-out both; }
+.ecard { --ecard-safe: 0px; position: fixed; display: grid; justify-items: center; gap: 8px; width: 264px; padding-top: env(safe-area-inset-top); margin-top: calc(-1 * env(safe-area-inset-top)); pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ecard__face { display: grid; justify-items: center; box-sizing: border-box; width: 232px; padding: 16px 12px 14px; border-radius: 28px; background: var(--chat-theirs); color: var(--chat-theirs-ink); box-shadow: 0 0 0 .5px var(--chat-line), 0 18px 44px -16px rgb(73 21 28 / 42%); pointer-events: auto; will-change: transform; }
+.ecard__stage { display: block; width: 112px; height: 112px; animation: ecard-turn 240ms var(--pop) both; }
+.ecard__stage img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ecard__name { max-width: 208px; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/24px var(--font-ui); }
+.ecard__by { margin: 0; min-height: 18px; color: var(--chat-meta); font: 500 13px/18px var(--font-ui); text-align: center; }
+.ecard__acts { display: flex; box-sizing: border-box; min-height: 56px; padding: 4px; border-radius: 22px; background: var(--chat-theirs); color: var(--chat-theirs-ink); box-shadow: 0 0 0 .5px var(--chat-line), 0 14px 34px -16px rgb(73 21 28 / 42%); pointer-events: auto; animation: ecard-acts 280ms var(--go) both; }
+.ecard[data-look] .ecard__acts { visibility: hidden; animation: none; }
+.ecard__act { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 62px; min-height: 48px; padding: 0 4px; border: 0; border-radius: 18px; background: none; color: inherit; font: 600 11.5px/1 var(--font-ui); -webkit-tap-highlight-color: transparent; transition: transform 160ms var(--go); }
+.ecard__act:only-child { display: flex; align-items: center; gap: 8px; padding: 0 18px; font-size: 15px; }
+.ecard__act svg { transition: transform 260ms var(--pop); }
+.ecard__act:active { transform: scale(.94); }
+.ecard__act[aria-pressed] svg { color: var(--accent-red); }
+.ecard__act[aria-pressed="true"] svg { transform: scale(1.14); }
+.ecard__word { min-width: 92px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 18px; background: none; color: var(--chat-meta); font: 650 15px/1 var(--font-ui); white-space: nowrap; transition: transform 160ms var(--go), opacity 160ms; }
+.ecard__word:active { transform: scale(.96); }
+.ecard__word[data-main] { background: var(--chat-send, var(--chat-accent)); color: var(--chat-send-ink, var(--chat-accent-ink)); }
+.ecard__word[data-danger], .ecard__act[data-danger] { color: var(--chat-danger, #af3628); }
+.ecard__word:disabled { opacity: .45; }
+.ecard[data-leaving] .ecard__acts, .ecard[data-leaving] ~ .ecard-veil { opacity: 0; transition: opacity 120ms; animation: none; }
+.ecard-veil:has(+ .ecard[data-leaving]) { opacity: 0; transition: opacity 180ms; animation: none; }
+
+.ename { display: inline-flex; align-items: baseline; max-width: 100%; color: var(--chat-ink); font: 700 var(--ename, 17px)/1.4 var(--font-ui); }
+.ename i { flex: none; font-style: normal; color: var(--chat-meta); }
+.ename__in { display: inline-grid; }
+.ename__in::after { content: attr(data-words); grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 0 1px; }
+.ename__in input { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 1px; border: 0; border-radius: 0; outline: none; background: none; color: inherit; font: inherit; caret-color: var(--chat-accent); -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.ename__in input::placeholder { color: color-mix(in srgb, var(--chat-ink) 30%, transparent); opacity: 1; }
+.ename__says { margin: 0; min-height: 18px; color: var(--chat-meta); font: 500 13px/18px var(--font-ui); text-align: center; }
+.ename__says > span { display: inline-block; animation: ecard-veil 180ms ease-out both; }
+.ename__says[data-tone="no"] { color: var(--chat-danger, #af3628); }
+.ecard form { max-width: 208px; margin-top: 8px; --ename: 17px; }
+
+@keyframes ecard-veil { from { opacity: 0; } }
+@keyframes ecard-turn { from { transform: scale(.82); } }
+@keyframes ecard-acts { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .ecard *, .ecard-veil { animation-duration: 1ms !important; } }

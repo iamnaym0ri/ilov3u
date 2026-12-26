@@ -1,13 +1,13 @@
 // The couple's own emoji on the phone (request 409; the rules are shared/emoji.js). Each is a sealed
-// `media` item of the space (`{ for: "emoji", name }`, a 128 px PNG), sent with the sealed media
+// `media` item of the space (`{ for: "emoji", name }`, a square PNG), sent with the sealed media
 // upload every photo uses, so the server holds only sealed bytes. Its picture shows from the core's
 // own media address, once its file is on this phone.
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fromStore } from "./fromStore.js";
-import { mediaUrl, sendFile } from "./media.js";
-import { EMOJI_FOR, emojiName, foldEmoji, goneOwnEmoji, nameProblem } from "../../shared/emoji.js";
+import { itemOf, mediaUrl, sendFile } from "./media.js";
+import { EMOJI_FOR, EMOJI_SIZE, emojiName, foldEmoji, goneOwnEmoji, nameProblem } from "../../shared/emoji.js";
 
 export const emojiKey = ["core", "chat", "emoji"];
 const core = () => defaultCore();
@@ -45,12 +45,12 @@ export function useEmojiActions() {
   const queryClient = useQueryClient();
   const done = () => queryClient.invalidateQueries({ queryKey: emojiKey });
   const make = useMutation({
-    /** `{ file }`: the square PNG (EMOJI_SIZE); `name` as typed; `taken` the names in use. */
-    mutationFn: async ({ file, name, taken = [] }) => {
+    /** `{ file, size }`: the square PNG; `name` as typed; `taken` the names in use. Resolves with its id. */
+    mutationFn: async ({ file, size = EMOJI_SIZE, name, taken = [] }) => {
       const clean = emojiName(name);
       const problem = nameProblem(clean, taken);
       if (problem) throw new Error(problem);
-      return sendFile(file, { kind: "media", body: { for: EMOJI_FOR, name: clean }, mime: file.type || "image/png", width: 128, height: 128 });
+      return itemOf(await sendFile(file, { kind: "media", body: { for: EMOJI_FOR, name: clean }, mime: file.type || "image/png", width: size, height: size }));
     },
     onSuccess: done,
   });

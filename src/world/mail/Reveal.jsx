@@ -224,13 +224,17 @@ const LAND = bezier(0.12, 0.5, 0.3, 1);
  * comes up (a note read before, a quiet message). It goes home the same way: folded again when
  * `foldBack`, else the open sheet. `origin`: flight.js rectOf, or null to come from below (`home`, when it
  * goes back somewhere else than it came from). `stock`: the paper's own data attribute, for its back.
- * `onShown` fires as it lands, for what goes under it to fade in; `onHome` as it's back where it lay.
+ * `onShown` fires as it lands, for what goes under it to fade in; `onHome` as it's back where it lay. `back`: what its
+ * other side looks like, when it isn't a plain square. `lying`: how it lay in the list, if that isn't how it looks
+ * open: it sets out as that and becomes itself on the way (and the other way round going home).
  */
-export function FoldCard({ paper, origin = null, home = origin, folded = true, foldBack = false, onShown, onHome, className = "", stock = null, seal = null }) {
+export function FoldCard({ paper, origin = null, home = origin, folded = true, foldBack = false, onShown, onHome, className = "", stock = null, seal = null, back: behind = null, lying = null }) {
   const [phase, setPhase] = useState(() => (reducedMotion() ? "open" : folded ? "folded" : "flying"));
   const box = useRef(null);
   const face = useRef(null);
   const back = useRef(null);
+  const slip = useRef(null);
+  const turned = useRef(false); // closed on its way: it's going back, and must never arrive
   const moving = useRef(null);
   const shown = useRef(onShown);
   shown.current = onShown;
@@ -249,8 +253,17 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
           const k = mix(way.k, 1, p);
           return {
             transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up - half * k).toFixed(2)}px, 0) scale(${k.toFixed(4)}) rotate(${(-7 * (1 - p) * (way.far ? 0 : 1)).toFixed(2)}deg)`,
-            opacity: fade(t),
+            opacity: slip.current ? Math.min(fade(t), during(here(t), 0.1, 0.5)) : fade(t),
           };
+        }),
+        { duration: ms, fill: "both", easing: "linear" },
+      ),
+      // How it lay, on top of it: the same way, at its own size, gone by the middle.
+      slip.current?.animate(
+        sampled(ms, (t) => {
+          const p = here(t);
+          const up = way.far ? 0 : Math.sin(Math.PI * p) * Math.min(46, Math.abs(way.dy) * 0.12 + 14);
+          return { transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up).toFixed(2)}px, 0) scale(${mix(way.k, 1, p).toFixed(4)}) rotate(${(-7 * p * (1 - p) * 2).toFixed(2)}deg)`, opacity: 1 - during(p, 0.22, 0.6) };
         }),
         { duration: ms, fill: "both", easing: "linear" },
       ),
@@ -283,7 +296,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
     const early = setTimeout(() => shown.current?.(), Math.max(0, ms - 180));
     let alive = true;
     const settle = () => {
-      if (!alive) return;
+      if (!alive || turned.current) return;
       alive = false;
       setPhase("open");
       run.drop();
@@ -304,6 +317,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
   useLeaving(() => {
     if (phase === "home") return 0;
     if (phase !== "open" && moving.current) {
+      turned.current = true;
       const ms = moving.current.back(1.9);
       setTimeout(() => putBack(origin), ms);
       return ms + 40;
@@ -333,7 +347,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
   }, [homeward]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hinged = phase === "folded" || (phase === "home" && foldBack);
-  return (
+  const card = (
     <div ref={box} className={`reveal-card ${className}`.trim()} {...stock} data-phase={phase} data-hinged={hinged || undefined} onClick={phase === "folded" || phase === "flying" ? () => moving.current?.hurry(2.6) : undefined}>
       <div className="reveal-card__base">{paper()}</div>
       {hinged && (
@@ -343,12 +357,26 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
           </div>
           <div ref={back} className="reveal-fold__back">
             {seal ?? (
-              <svg className="reveal-fold__heart" viewBox="-12 -12 24 24" width="46" height="46" aria-hidden="true">
-                <path d="M0 8.4C-7.6 3.4-9.6-1.4-7.7-4.6-5.7-7.7-1.6-6.9 0-3.7 1.6-6.9 5.7-7.7 7.7-4.6 9.6-1.4 7.6 3.4 0 8.4Z" fill="var(--mat-ruby)" />
-              </svg>
+              <>
+                {behind}
+                <svg className="reveal-fold__heart" viewBox="-12 -12 24 24" width="46" height="46" aria-hidden="true">
+                  <path d="M0 8.4C-7.6 3.4-9.6-1.4-7.7-4.6-5.7-7.7-1.6-6.9 0-3.7 1.6-6.9 5.7-7.7 7.7-4.6 9.6-1.4 7.6 3.4 0 8.4Z" fill="var(--mat-ruby)" />
+                </svg>
+              </>
             )}
           </div>
         </div>
+      )}
+    </div>
+  );
+  if (!lying) return card;
+  return (
+    <div className="reveal-lying">
+      {card}
+      {phase !== "open" && (
+        <span ref={slip} className="reveal-lying__slip" aria-hidden="true" inert>
+          {lying}
+        </span>
       )}
     </div>
   );

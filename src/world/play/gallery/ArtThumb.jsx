@@ -4,7 +4,7 @@ import { thumbFailed, thumbFor, thumbNow } from "./thumbs.js";
 /**
  * A gallery tile's picture: its small copy (thumbs.js) rather than the full-size file. In the long
  * grid it is only drawn while the tile is within a couple of screens of where partner A is, so the phone
- * never holds every picture at once; `eager` draws it straight away (the play section's short strip).
+ * never holds every picture at once; `eager` draws it straight away (the open book on the play page).
  */
 export default function ArtThumb({ art, eager = false }) {
   const box = useRef(null);

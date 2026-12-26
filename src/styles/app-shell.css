@@ -8,8 +8,8 @@
 html.app-shell {
   --app-gutter: 16px;
   --app-card-radius: var(--r-card, 24px);
-  /* Tab bar: 52pt of buttons plus the home-indicator inset. */
-  --app-tabs-h: calc(52px + env(safe-area-inset-bottom));
+  /* Tab bar: 56pt of buttons plus the home-indicator inset. */
+  --app-tabs-h: calc(56px + env(safe-area-inset-bottom));
   /* What the tab bar covers right now: 0 while the keyboard is up (the bar hides then). */
   --app-bottom: var(--app-tabs-h);
   --app-safe-top: env(safe-area-inset-top);

@@ -1,0 +1,91 @@
+/* A letter or a little note as one page (Page.jsx), written on and read alike. Everything in it is measured in the
+   paper's own units: --u is one of them, --w a hundredth of the paper's width. */
+.page { container-type: inline-size; position: relative; width: 100%; }
+.page__sheet { --u: calc(100cqw / 382); --w: 1cqw; --rule: calc(32 * var(--u)); --size: calc(var(--fs, 22) * var(--u)); position: relative; box-sizing: border-box; display: flex; flex-direction: column; color: var(--pk); }
+.page[data-kind="note"] .page__sheet { --u: calc(100cqw / 364); --rule: calc(30 * var(--u)); color: var(--nk); }
+.page__ground { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.page__sheet > :not(.page__ground, .stuck, .mail-stick) { position: relative; }
+
+.page :is(h2, p) { margin: 0; }
+/* (Lines break where they broke for the writer, never where a phone finds it prettier.) */
+.page :is(h2, p, div, textarea, .grow__words) { text-wrap: wrap; hyphens: manual; -webkit-hyphens: manual; }
+.page__meta { display: flex; align-items: center; gap: calc(6 * var(--u)); height: calc(20 * var(--u)); color: var(--pm); font: 600 calc(13.5 * var(--u)) / calc(20 * var(--u)) var(--font-ui); white-space: nowrap; }
+.page__meta .topic-icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin: calc(-2 * var(--u)) 0; }
+.page__title { margin-top: calc(8 * var(--u)) !important; font: var(--fst, normal) var(--fwt, 700) calc(var(--size) * 1.36) / calc(38 * var(--u)) var(--hand); letter-spacing: var(--ls, 0); }
+.page__when { margin-top: calc(4 * var(--u)) !important; color: var(--pm); font: 600 calc(15 * var(--u)) / calc(22 * var(--u)) var(--font-ui); }
+.page__when--own { display: flex; align-items: baseline; gap: 0.4em; white-space: nowrap; }
+.page__when--own input { flex: 1; min-width: 0; height: calc(26 * var(--u)); padding: 0; border: 0; border-bottom: 1.5px dashed var(--pl); border-radius: 0; background: none; color: var(--pk); font: 600 max(16px, calc(17.9 * var(--u))) / 1.2 var(--font-ui); outline: none; -webkit-appearance: none; appearance: none; }
+.page__when--own input::placeholder { color: var(--pm); opacity: 0.6; }
+.page__body { flex: 1 0 auto; margin-top: calc(12 * var(--u)); font: var(--fst, normal) var(--fw, 400) var(--size) / var(--rule) var(--hand); letter-spacing: var(--ls, 0); }
+.page__title, .page__body, .page__body p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.page__sign { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(14 * var(--u)); min-height: calc(50 * var(--u)); margin-top: calc(16 * var(--u)); }
+.page__seal { width: calc(48 * var(--u)); height: calc(48 * var(--u)); rotate: -6deg; }
+.page__names { display: grid; justify-items: end; min-width: 0; margin-left: auto; text-align: right; }
+.page__yours { color: var(--pm); font: 500 calc(14.5 * var(--u)) / calc(18 * var(--u)) var(--font-ui); }
+.page__name { max-width: 100%; overflow-wrap: anywhere; font: var(--fst, normal) var(--fw, 400) calc(var(--size) * 1.36) / calc(34 * var(--u)) var(--hand); letter-spacing: var(--ls, 0); }
+
+/* lined paper: the words stand on its lines */
+.page[data-paper="lined"] .page__body { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.2px), var(--pa) calc(var(--rule) - 1.2px) var(--rule)); }
+.page[data-ruled] .page__body { margin-inline: calc(-54 * var(--u)) calc(-24 * var(--u)); padding-inline: calc(54 * var(--u)) calc(24 * var(--u)); background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.2px), var(--na) calc(var(--rule) - 1.2px) var(--rule)) content-box; background-origin: border-box; background-clip: border-box; }
+
+/* a little note */
+.page[data-kind="note"] .page__title { margin-top: 0 !important; font-size: calc(var(--size) * 1.38); line-height: calc(36 * var(--u)); }
+.page[data-kind="note"] .page__body { margin-top: calc(4 * var(--u)); }
+.page[data-kind="note"] .page__sign { flex-wrap: wrap; align-items: baseline; row-gap: 0; min-height: 0; margin-top: calc(10 * var(--u)); }
+.page[data-kind="note"] .page__name { margin-left: auto; font-size: var(--size); line-height: calc(26 * var(--u)); }
+.page[data-kind="note"] .page__meta { color: var(--ni); font-size: calc(12.8 * var(--u)); }
+.page[data-centre] { text-align: center; }
+.page[data-centre] .page__sign { flex-direction: column-reverse; align-items: center; margin-top: calc(6 * var(--u)); }
+.page[data-centre] .page__name { margin: 0; }
+.page[data-note]:is([data-note="butter"], [data-note="cream"], [data-note="paper"], [data-note="kraft"]) .page__sign { padding-right: calc(22 * var(--u)); }
+/* room at the foot for what's drawn there */
+.page[data-note="toast"] .page__sign, .page[data-note="napkin"] .page__sign { min-height: 0; }
+
+/* what's written on: the field lies exactly over its own words */
+.grow { display: grid; }
+.grow > * { grid-area: 1 / 1; min-width: 0; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.grow__words { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.grow textarea { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: inherit; outline: none; resize: none; overflow: hidden; -webkit-appearance: none; appearance: none; caret-color: var(--primary); }
+.grow textarea::placeholder { color: inherit; opacity: 0.45; }
+/* (An iPhone sets the words of a text area 3 points in from both its sides: this takes them back out.) */
+@supports (-webkit-touch-callout: none) {
+  .grow textarea { width: calc(100% + 6px); margin-inline: -3px; }
+}
+
+/* where it's read */
+.page-scroll:not([data-more="1"]) { overflow: visible; }
+.reveal-paper.reveal-page { border: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* ---------- the hands ----------
+   Each at the size where they read alike on the same lines. --fs in the paper's units, --fw / --fwt the weight of
+   the words and of the title. Never under 16 points on the smallest phone: an iPhone zooms in on smaller fields. */
+.page, .mail-hand { --fs: 22; --fw: 400; --fwt: 700; --fst: normal; --ls: 0; }
+:is(.page, .mail-hand)[data-font="flourish"] { --fs: 28; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="rounded"] { --fs: 18; --fw: 500; --ls: -0.01em; }
+:is(.page, .mail-hand)[data-font="roundhand"] { --fs: 21.5; --fw: 700; }
+:is(.page, .mail-hand)[data-font="finepen"] { --fs: 31; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="letterpen"] { --fs: 21; --fw: 700; }
+:is(.page, .mail-hand)[data-font="storybook"] { --fs: 20.5; --fst: italic; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="novel"] { --fs: 19.5; --fwt: 600; }
+:is(.page, .mail-hand)[data-font="garden"] { --fs: 20.5; }
+:is(.page, .mail-hand)[data-font="didone"] { --fs: 19.5; }
+:is(.page, .mail-hand)[data-font="poem"] { --fs: 19.5; --fst: italic; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="typewriter"] { --fs: 18; --fwt: 600; --ls: -0.02em; }
+:is(.page, .mail-hand)[data-font="engraved"] { --fs: 18; --ls: 0.01em; }
+/* a note's */
+:is(.page, .mail-hand)[data-font="tidy"] { --fs: 18.5; --fw: 500; --fwt: 800; }
+:is(.page, .mail-hand)[data-font="doodle"] { --fs: 24; --fw: 700; }
+:is(.page, .mail-hand)[data-font="marker"] { --fs: 21; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="crayon"] { --fs: 18; --fwt: 400; --ls: -0.03em; }
+:is(.page, .mail-hand)[data-font="bubbly"] { --fs: 19.5; --fw: 800; --fwt: 800; }
+:is(.page, .mail-hand)[data-font="chalk"] { --fs: 19.5; }
+:is(.page, .mail-hand)[data-font="scribble"] { --fs: 19.5; --fw: 700; }
+:is(.page, .mail-hand)[data-font="arcade"] { --fs: 18.5; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="shout"] { --fs: 22; --fw: 800; --fwt: 800; }
+:is(.page, .mail-hand)[data-font="party"] { --fs: 28; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="comic"] { --fs: 18.5; --fwt: 400; }
+:is(.page, .mail-hand)[data-font="spell"] { --fs: 26; --fwt: 400; }
+/* bubble letters are drawn round, and left white inside */
+.page[data-font="bubbly"] :is(.page__title, .page__title *) { color: var(--n2); -webkit-text-stroke: calc(4.5 * var(--u)) var(--nk); paint-order: stroke fill; }
+.page[data-font="bubbly"] .page__title textarea { caret-color: var(--primary); }
+.page[data-font="bubbly"][data-note="chalkboard"] :is(.page__title, .page__title *) { color: var(--n); }

@@ -4,6 +4,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   LETTER_FONTS,
+  LETTER_STICKERS,
+  NOTE_COLOURS,
+  NOTE_FONTS,
+  NOTE_PAPERS,
+  NOTE_STICKERS,
+  PAPERS,
+  SEALS,
+  STICKERS_MAX,
+  cleanStickers,
+  noteBody,
+  notePaperOf,
   fontFamily,
   fontOf,
   OPEN_WHEN,
@@ -101,6 +112,31 @@ test("a letter's sealed body: kinds, topics, papers, seals, fonts and add-ins cl
   assert.equal(letterBody({ kind: "open_when", openWhen: "it rains", title: "t", body: "b" }).openWhen, "it rains");
   assert.equal(sealable({ kind: "open_when", title: "t", body: "b" }), false);
   assert.equal(sealable({ kind: "open_when", whenKey: "miss", title: "t", body: "b" }), true);
+});
+
+test("round 3: papers, seals, hands and stickers; what's older reads as it did, and an older phone reads what's newer", () => {
+  assert.ok(PAPERS.length >= 14 && SEALS.length >= 14 && LETTER_FONTS.length >= 10);
+  assert.ok(NOTE_PAPERS.length >= 14 && NOTE_FONTS.length >= 10);
+  for (const [groups, name] of [[LETTER_STICKERS, "letter"], [NOTE_STICKERS, "note"]]) {
+    const keys = groups.flatMap((group) => group.items);
+    assert.ok(keys.length >= 24, name);
+    assert.equal(new Set(keys).size, keys.length, name);
+  }
+  // Every note paper names one of the four an older phone knows.
+  for (const paper of NOTE_PAPERS) assert.ok(NOTE_COLOURS.includes(paper.colour), paper.key);
+  assert.deepEqual(noteBody({ kind: "note", title: "a", body: "b", paper: "cat", font: "marker", look: 2, stickers: [{ key: "duck", x: 0.5, y: 0.4, size: 0.2, turn: 370 }] }), {
+    kind: "note", title: "a", text: "b", colour: "cream", paper: "cat", font: "marker", look: 2, stickers: [{ key: "duck", x: 0.5, y: 0.4, size: 0.2, turn: 10 }],
+  });
+  assert.deepEqual(noteBody({ title: "a", body: "b", colour: "kraft" }), { kind: "note", title: "a", text: "b", colour: "kraft" }, "a note as 1.0 (20) wrote it");
+  assert.equal(notePaperOf(undefined, "kraft"), "kraft");
+  assert.equal(notePaperOf("glitter", "nope"), "butter");
+  assert.equal(letterBody({ title: "t", body: "b" }).look, undefined, "only the writing desk says how it's laid out");
+  // Stickers from anywhere are safe to draw: broken ones go, wild ones come back onto the paper, twelve at most.
+  assert.deepEqual(cleanStickers("x"), []);
+  assert.deepEqual(cleanStickers([null, { key: "<svg>" }, { key: "bow", x: "no", y: 1 }, { key: "bow", x: 9, y: -3, size: 7, turn: -190 }]), [{ key: "bow", x: 1, y: 0, size: 0.52, turn: 170 }]);
+  assert.equal(cleanStickers(Array.from({ length: 40 }, () => ({ key: "bow", x: 0.5, y: 0.5 }))).length, STICKERS_MAX);
+  // A key only a newer phone draws stays with the letter.
+  assert.equal(letterBody({ title: "t", body: "b", stickers: [{ key: "from-the-future", x: 0.1, y: 0.1 }] }).stickers[0].key, "from-the-future");
 });
 
 test("the sealing ritual: paper, seal, words, add-ins, then fold, press, fly; nothing lost on a failed send", () => {
@@ -314,5 +350,5 @@ test("#413: no Parisienne among a letter's faces; an older letter's script reads
   assert.equal(fontOf("script"), "flourish");
   assert.equal(fontFamily("script"), "Allura");
   assert.equal(fontOf("nope"), "hand");
-  assert.deepEqual(LETTER_FONTS.map((font) => font.key), ["hand", "flourish", "rounded"]);
+  assert.deepEqual(LETTER_FONTS.slice(0, 3).map((font) => font.key), ["hand", "flourish", "rounded"], "the first three, free, as they were");
 });

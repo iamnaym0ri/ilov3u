@@ -308,9 +308,10 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
                 picture: None,
             }
         }
+        // The jar's one push is its reminder (request 519): never a word of the note.
         Some("jar") => Presentation {
             title: Some("new notes in the jar".into()),
-            body: "pull one when you need it ♡".into(),
+            body: JAR_LINES[rotation.pick("jar", &body.to_string(), JAR_LINES.len())].into(),
             sound: Some("jar.caf".into()),
             category: Some("JAR".into()),
             thread: Some("jar".into()),
@@ -319,6 +320,13 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
         _ => Presentation::fallback(),
     }
 }
+
+/// The jar's reminder.
+const JAR_LINES: [&str; 3] = [
+    "a little note is waiting in your jar, whenever you feel like one",
+    "your jar has something for you. no hurry",
+    "a folded note is still in your jar ♡",
+];
 
 // ---------- 2k: the shrine's notices (NOTIFICATIONS.md section 1) ----------
 
@@ -426,7 +434,111 @@ const SHRINE_LINES: &[(&str, [(&str, &str); 3])] = &[
         ("your shrine 👀", "there's something new on your candle ledge. it's from {name}"),
         ("for you ♡", "{name} left you an offering. no spoilers. go see"),
     ]),
+    // Request 522: the seven new pins (their `about`), and a coupon used (to the one who gave it).
+    ("openwhen", [
+        ("your shrine ♡", "{name} left you letters for when you need them"),
+        ("your shrine ♡", "{name} sealed something for a certain moment"),
+        ("your shrine ♡", "there's an envelope from {name} for you"),
+    ]),
+    ("countdown", [
+        ("your shrine ♡", "{name} started counting the days"),
+        ("your shrine ♡", "{name} pinned a day to look forward to"),
+        ("your shrine ♡", "something is getting closer, says {name}"),
+    ]),
+    ("coupons", [
+        ("your shrine ♡", "{name} made you a book of love coupons"),
+        ("your shrine ♡", "{name} owes you something nice"),
+        ("your shrine ♡", "coupons from {name}, good for you only"),
+    ]),
+    ("places", [
+        ("your shrine ♡", "{name} drew a map of your places"),
+        ("your shrine ♡", "{name} remembered where it all happened"),
+        ("your shrine ♡", "your places, on a map from {name}"),
+    ]),
+    ("scratch", [
+        ("your shrine ♡", "{name} left you a scratch card"),
+        ("your shrine ♡", "something is hidden under a silver heart"),
+        ("your shrine ♡", "scratch it, says {name}"),
+    ]),
+    ("strip", [
+        ("your shrine ♡", "{name} pinned photos from the booth"),
+        ("your shrine ♡", "a strip of photos from {name}"),
+        ("your shrine ♡", "{name} hung up some pictures of you two"),
+    ]),
+    ("drawing", [
+        ("your shrine ♡", "{name} drew you something"),
+        ("your shrine ♡", "a little drawing from {name}"),
+        ("your shrine ♡", "{name} picked up a pencil for you"),
+    ]),
+    ("coupon", [
+        ("your coupons ♡", "{name} used a coupon"),
+        ("your coupons ♡", "{name} is cashing in. be ready"),
+        ("your coupons ♡", "one coupon less, says {name}"),
+    ]),
 ];
+
+/// What a notice's `gift` is called (request 522): shared/shrine.js OFFERINGS' labels, by key
+/// (scripts/test-shrine-notices.mjs keeps the two the same).
+const GIFTS: &[(&str, &str)] = &[
+    ("flower", "a flower"),
+    ("note", "a folded note"),
+    ("tea", "a cup of tea"),
+    ("cake", "a slice of cake"),
+    ("star", "a little star"),
+    ("mochi", "a sweet"),
+    ("rose", "a rose"),
+    ("tulips", "tulips"),
+    ("heart", "a heart sticker"),
+    ("cherry", "a cherry charm"),
+    ("moon", "a moon charm"),
+    ("shell", "a shell"),
+    ("key", "a little key"),
+    ("bow", "a bow"),
+    ("crane", "a paper crane"),
+    ("fireflies", "a jar of fireflies"),
+    ("bunny", "a little bunny"),
+    ("globe", "a snow globe"),
+    ("cat", "a sleeping cat"),
+    ("birds", "two little birds"),
+    ("mugs", "two mugs"),
+    ("ramen", "a bowl of ramen"),
+    ("mixtape", "a mixtape"),
+    ("record", "a little gramophone"),
+    ("snapshot", "a photo of a good day"),
+    ("ticket", "two train tickets"),
+    ("book", "a book with a ribbon"),
+    ("boat", "a paper boat"),
+    ("plant", "a little plant"),
+    ("lantern", "a lantern"),
+    ("snowflake", "a snowflake"),
+    ("pumpkin", "a tiny pumpkin"),
+];
+/// The candles', which share a key with a gift ("rose").
+const CANDLES: &[(&str, &str)] = &[("cream", "a cream candle"), ("lavender", "a lavender candle"), ("rose", "a red candle")];
+
+/// A gift or a candle left with words, and words added to one left earlier: which gift, never the words.
+const NOTED_LINES: [&str; 2] = ["{name} left {gift} on your shrine, with a note", "there's a note with {gift} from {name}"];
+const NOTE_ADDED: &str = "{name} added a note to {gift}";
+
+/// A gift's or a candle's notice that has a note with it; `None` for any other notice.
+fn noted_line(body: &Value, seed: &str, rotation: &mut Rotation) -> Option<String> {
+    let text = |field: &str| body.get(field).and_then(Value::as_str);
+    let (known, plain) = match text("type")? {
+        "offering" => (GIFTS, "a little gift"),
+        "candle" => (CANDLES, "a candle"),
+        _ => return None,
+    };
+    let line = if text("action") == Some("noted") {
+        NOTE_ADDED
+    } else if body.get("noted") == Some(&Value::Bool(true)) {
+        NOTED_LINES[rotation.pick("shrine:noted", seed, NOTED_LINES.len())]
+    } else {
+        return None;
+    };
+    // One this core has never heard of (a newer app's) is still a gift.
+    let gift = text("gift").and_then(|key| known.iter().find(|(k, _)| *k == key)).map_or(plain, |(_, label)| label);
+    Some(line.replace("{gift}", gift))
+}
 
 /// Whether `t` is one of the shrine's change types (a notice's `type`).
 pub(crate) fn is_shrine_type(t: &str) -> bool {
@@ -457,6 +569,7 @@ const SHRINE_MANY: [(&str, [&str; 3]); 3] = [
 /// notice with neither (an older phone's, a part that came down) keeps the plain 5b words.
 fn shrine_presentation(body: &Value, from: &str, rotation: &mut Rotation) -> Presentation {
     let seed = body.get("setAt").map(Value::to_string).unwrap_or_default();
+    let noted = noted_line(body, &seed, rotation);
     let (title, words) = match (body.get("count").and_then(Value::as_u64), body.get("type").and_then(Value::as_str).and_then(|t| SHRINE_LINES.iter().find(|(k, _)| *k == t))) {
         (Some(n), _) if n >= 2 => {
             let (title, bodies) = SHRINE_MANY[rotation.pick("shrine:many", &seed, SHRINE_MANY.len())];
@@ -467,6 +580,7 @@ fn shrine_presentation(body: &Value, from: &str, rotation: &mut Rotation) -> Pre
             };
             (title.to_owned(), bodies[column].replace("{n}", &n.to_string()))
         }
+        _ if noted.is_some() => ("your shrine ♡".to_owned(), noted.unwrap_or_default()),
         (_, Some((key, lines))) => {
             let (title, words) = lines[rotation.pick(&format!("shrine:{key}"), &seed, lines.len())];
             (title.to_owned(), words.to_owned())
@@ -654,14 +768,71 @@ mod tests {
         let photo = rotation.0["shrine:photo"];
         present_rotating(Some("shrine_notice"), &json!({ "type": "caption", "setAt": 7 }), false, "Sam", false, &mut rotation);
         assert_eq!(rotation.0["shrine:photo"], photo);
-        // Every type has three lines, each with the name and none of what was changed.
+        // Every type has three lines, each with the name and none of what was changed (but the heart's).
         for (key, lines) in SHRINE_LINES {
             for (title, body) in lines {
+                if *body == "something is hidden under a silver heart" {
+                    continue;
+                }
                 assert!(body.contains("{name}") || title.contains("{name}"), "{key}");
             }
         }
         let caption = present_item(Some("shrine_notice"), &json!({ "type": "caption", "lines": ["our secret words"], "setAt": 3 }), false, "Sam", false);
         assert!(!caption.body.contains("secret") && caption.body.contains("Sam"));
+    }
+
+    /// Request 522: the new pins, a used coupon, gifts with a note, and the jar's reminder.
+    #[test]
+    fn the_new_pins_coupons_and_notes_say_what_they_are_never_their_words() {
+        let mut rotation = Rotation::default();
+        let mut say = |kind: &str, body: Value| present_rotating(Some(kind), &body, false, "Sam", false, &mut rotation).body;
+        for key in crate::items::PIN_KINDS.iter().chain(&["coupon"]) {
+            let lines = SHRINE_LINES.iter().find(|(k, _)| k == key).unwrap_or_else(|| panic!("{key} has no lines")).1;
+            let mut seen = std::collections::BTreeSet::new();
+            for at in 0..30 {
+                let body = json!({ "part": "pin", "action": "added", "type": key, "items": ["our secret"], "setAt": at });
+                assert!(crate::check_body("shrine_notice", &body).is_ok(), "{key}");
+                seen.insert(say("shrine_notice", body));
+            }
+            assert_eq!(seen, lines.iter().map(|(_, b)| b.replace("{name}", "Sam")).collect(), "{key}");
+        }
+        let left = |kind: &str, gift: &str, action: &str| json!({ "part": "pin", "action": action, "type": kind, "gift": gift, "noted": true, "text": "our secret", "setAt": 3 });
+        assert_eq!(say("shrine_notice", left("offering", "tea", "noted")), "Sam added a note to a cup of tea");
+        assert_eq!(say("shrine_notice", left("offering", "rose", "noted")), "Sam added a note to a rose");
+        assert_eq!(say("shrine_notice", left("candle", "rose", "noted")), "Sam added a note to a red candle");
+        assert_eq!(say("shrine_notice", left("offering", "not-yet", "noted")), "Sam added a note to a little gift");
+        let two = [say("shrine_notice", left("candle", "cream", "lit")), say("shrine_notice", left("candle", "cream", "lit"))];
+        assert!(two.contains(&"Sam left a cream candle on your shrine, with a note".to_owned()) && two.contains(&"there's a note with a cream candle from Sam".to_owned()), "{two:?}");
+        // Without a note, a gift keeps its own lines.
+        let plain = say("shrine_notice", json!({ "part": "pin", "action": "left", "type": "offering", "gift": "tea", "setAt": 3 }));
+        assert!(!plain.contains("tea") && !plain.contains("note"), "{plain}");
+        let jar: std::collections::BTreeSet<_> = (0..20).map(|_| say("jar", json!({ "text": "our secret" }))).collect();
+        assert_eq!(jar, JAR_LINES.iter().map(|l| (*l).to_owned()).collect());
+        assert_eq!(present(Some("shrine_notice"), &left("offering", "tea", "noted"), "Sam", true), Presentation::fallback());
+    }
+
+    #[test]
+    fn a_new_pin_holds_what_its_kind_needs() {
+        let pin = |about: &str, more: Value| {
+            let mut body = json!({ "type": "note", "about": about, "setAt": 1 });
+            body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            crate::check_body("pin", &body).is_ok()
+        };
+        let photo = "media:0f8fad5b-d9cb-469f-a165-70867728950e";
+        assert!(pin("openwhen", json!({ "items": ["you miss me: look up", "it rains: call me"] })));
+        assert!(!pin("openwhen", json!({ "items": ["no moment"] })) && !pin("openwhen", json!({ "items": [] })));
+        assert!(pin("coupons", json!({ "items": vec!["a hug"; 8] })) && !pin("coupons", json!({ "items": vec!["a hug"; 9] })));
+        assert!(pin("places", json!({ "items": ["a", "b"], "seed": 7 })) && !pin("places", json!({ "items": ["a"], "seed": 7 })) && !pin("places", json!({ "items": vec!["a"; 7], "seed": 7 })));
+        assert!(!pin("places", json!({ "items": ["a", "b"], "seed": ["x"] })));
+        assert!(pin("countdown", json!({ "items": ["home"], "date": "2027-02-14" })) && !pin("countdown", json!({ "items": ["home"] })) && !pin("countdown", json!({ "date": "soon" })));
+        assert!(pin("scratch", json!({ "items": ["look behind you"] })) && !pin("scratch", json!({ "items": ["a", "b"] })));
+        assert!(pin("strip", json!({ "photos": [photo, photo] })) && !pin("strip", json!({ "photos": [photo] })) && !pin("strip", json!({ "photos": ["https://x.y/a.jpg", photo] })));
+        assert!(pin("drawing", json!({ "ink": [[0, 1, 2]] })) && pin("drawing", json!({ "ink": "0,1,2", "items": ["us"] })) && !pin("drawing", json!({})));
+        assert!(!pin("drawing", json!({ "ink": "x".repeat(20_000) })));
+        assert!(pin("used", json!({ "ref": "p1", "index": 2, "items": ["a hug"], "board": false })));
+        assert!(!pin("used", json!({ "ref": "p1", "index": 2, "items": ["a hug"] })) && !pin("used", json!({ "index": 2, "items": ["a hug"], "board": false })));
+        // The older kinds, and one from a newer app, as before.
+        assert!(pin("reasons", json!({ "items": vec!["x"; 24] })) && pin("wish", json!({ "text": "x" })));
     }
 
     #[test]

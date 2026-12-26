@@ -1,12 +1,10 @@
 /* Days together and their journey (DaysCard.jsx, ThreadSheet.jsx, charms.jsx). */
 :root {
   --land-spring: #d4e9bf; --land-summer: #bfe0a8; --land-autumn: #f6dcaa; --land-winter: #e4eef6;
-  --hill-spring: #b5d69c; --hill-summer: #93c98a; --hill-autumn: #ebbd72; --hill-winter: #f7fafc;
   --air-spring: #fdeef0; --air-summer: #e3f3fa; --air-autumn: #fdf0dc; --air-winter: #dfe9f4;
 }
 :root[data-scheme="dark"] {
   --land-spring: #31493a; --land-summer: #2a4534; --land-autumn: #523a27; --land-winter: #2f3d59;
-  --hill-spring: #3d5a45; --hill-summer: #35573f; --hill-autumn: #6a4a2e; --hill-winter: #46587a;
   --air-spring: #3a2a3c; --air-summer: #22364a; --air-autumn: #402c2c; --air-winter: #232f4b;
 }
 .charm, .bead { flex: none; display: block; max-width: none; overflow: visible; }
@@ -18,14 +16,16 @@
 .days__words b { font: 750 18px/1.15 var(--font-ui); }
 .days__words span { color: var(--text-faint); font: 550 13px/1.3 var(--font-ui); text-wrap: balance; }
 
-.days__scene { --land: var(--land-summer); --hill: var(--hill-summer); --air: var(--air-summer); position: relative; display: block; margin: -2px 0 0; overflow: hidden; background: linear-gradient(var(--surface), var(--air) 44%); }
-.days__scene[data-season="spring"] { --land: var(--land-spring); --hill: var(--hill-spring); --air: var(--air-spring); }
-.days__scene[data-season="autumn"] { --land: var(--land-autumn); --hill: var(--hill-autumn); --air: var(--air-autumn); }
-.days__scene[data-season="winter"] { --land: var(--hill-winter); --hill: var(--land-winter); --air: var(--air-winter); }
-.days__scene > svg { display: block; width: 100%; }
-.days__scene > .days__front { position: absolute; inset: 0; pointer-events: none; }
-.days__hill { fill: var(--land); }
-.days__hill--far { fill: var(--hill); }
+.days__scene { --air: var(--air-summer); position: relative; display: block; margin: -2px 0 0; overflow: hidden; background: linear-gradient(var(--surface), var(--air) 44%); }
+.days__scene[data-season="spring"] { --air: var(--air-spring); }
+.days__scene[data-season="autumn"] { --air: var(--air-autumn); }
+.days__scene[data-season="winter"] { --air: var(--air-winter); }
+.days__scene::before { content: ""; display: block; padding-bottom: 55.14%; }
+.days__line, .days__front { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.days__who { position: absolute; z-index: 2; aspect-ratio: 100 / 92; }
+.days__who::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 3%; height: 9%; border-radius: 50%; background: rgb(70 21 42 / 18%); }
+.days__who .cr { position: relative; }
+.days__scene > .road__strip, .days__front { z-index: 3; }
 .days__done { fill: none; stroke: #c32344; stroke-width: 2.4; stroke-linecap: round; }
 .days .days__done { stroke-dasharray: 1; animation: days-thread 1200ms var(--move) 200ms both; }
 .days__ahead { fill: none; stroke: color-mix(in srgb, var(--primary) 52%, var(--surface)); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .1 6; }
@@ -38,18 +38,16 @@
 .days__spot > :is(.charm, .bead) { transform-origin: 50% 0; }
 .days__spot[data-had] > :is(.charm, .bead) { animation: charm-in 520ms var(--pop) calc(320ms + var(--i) * 90ms) both, charm-hang 6s ease-in-out calc(1.2s + var(--i) * 700ms) infinite; }
 .days__spot [data-ghost] { color: color-mix(in srgb, var(--primary) 78%, var(--text)); }
-.days__spot small, .days__now small { position: absolute; top: 30px; left: 0; width: max-content; max-width: 92px; overflow: hidden; color: var(--text); font: 700 12px/1.25 var(--font-ui); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; transform: translateX(-50%); }
+.days__spot small, .days__now small { position: absolute; top: 30px; left: 0; display: -webkit-box; width: max-content; max-width: var(--room, 60px); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--text); font: 700 12px/1.25 var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; text-wrap: balance; overflow-wrap: anywhere; transform: translateX(-50%); }
 .days__spot[data-big] small { top: 44px; }
 .days__now small { top: 19px; color: var(--primary-ink); }
 .days__now .charm { position: absolute; left: -15px; top: -13px; animation: days-now 6s ease-in-out infinite; }
 .days[data-today] .days__now .charm { left: -24px; top: -20px; }
 .days[data-today] .days__now small { top: 30px; }
-.days__pair { position: absolute; z-index: 2; bottom: 5.5%; display: flex; width: 98px; margin-left: -49px; animation: days-stroll 9s ease-in-out infinite; }
-.days__pair .cr + .cr { margin-left: -2px; }
-.days__hands { position: absolute; left: 38px; bottom: 15px; }
 
 .days__next { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 16px 0; }
 .days__cell { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 62px; padding: 0 12px 4px; overflow: hidden; border-radius: 18px; background: var(--surface-sunken); }
+.days__cell:only-child { grid-column: 1 / -1; }
 .days__cell > [data-ghost] { color: color-mix(in srgb, var(--primary) 78%, var(--text-faint)); }
 .days__cell > .bead { margin: 0 5px; }
 .days__cell > span { display: grid; gap: 2px; min-width: 0; }
@@ -72,7 +70,6 @@
 
 @keyframes days-thread { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes days-far { from { transform: scaleX(0); } }
-@keyframes days-stroll { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 @keyframes charm-in { from { opacity: 0; transform: translateY(-14px) scale(.5); } }
 @keyframes charm-hang { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: 9deg; } 80% { rotate: -6deg; } 90% { rotate: 3deg; } }
 @keyframes days-now { 0%, 40%, 100% { transform: none; } 45% { transform: scale(1.24); } 50% { transform: scale(.94); } 55% { transform: scale(1.1); } 62% { transform: none; } }

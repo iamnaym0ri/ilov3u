@@ -1,13 +1,14 @@
 import { useId } from "react";
-import { fontFamily } from "../../../shared/letters.js";
+import { LETTER_FONTS, NOTE_FONTS, PAPERS, fontOf, noteFontOf } from "../../../shared/letters.js";
 import "./stationery.css";
+import "./papers/papers.css";
 
-// Everything notes & letters is made of, drawn flat and crisp: the eight papers' prints, the seven wax seals,
+// Everything notes & letters is made of, drawn flat and crisp: the papers' prints on their envelopes, the wax seals,
 // the "open when" tags, a little note as it lies in a list, and the two bundles that grow with every ten.
 // The colours of each paper are CSS variables on `.stationery[data-paper]` (stationery.css), so an
 // envelope, the letter in it and the writing sheet always match, in light and dark.
 
-export const PAPER_KEYS = ["cream", "lined", "grid", "deckle", "gingham", "airmail", "petals", "dotted"];
+export const PAPER_KEYS = PAPERS.map((paper) => paper.key);
 /** A letter's stationery: its own paper once it can be read, else the wrap it waits in. */
 export const stockOf = (letter) => (letter.author === "mascot" ? "night" : letter.locked ? "wrap" : PAPER_KEYS.includes(letter.paper) ? letter.paper : "cream");
 
@@ -16,6 +17,86 @@ export const stockOf = (letter) => (letter.author === "mascot" ? "night" : lette
 const PETALS = [
   [22, 44, 20, "petal"], [178, 38, -30, "flower"], [18, 92, -15, "flower"], [48, 122, 40, "sprig"], [92, 132, 80, "petal"], [136, 124, -12, "flower"], [182, 98, 10, "sprig"], [152, 82, 60, "petal"], [44, 78, -40, "sprig"], [100, 16, 15, "flower"], [60, 26, 70, "petal"], [140, 22, -20, "sprig"],
 ];
+
+const thin = (stroke, strokeWidth = 1.3) => ({ fill: "none", stroke, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" });
+const many = (n, draw) => Array.from({ length: n }, (_, i) => draw(i));
+/** round 3: what each stationery's envelope wears, quieter than its sheet. */
+const NEW_PRINTS = {
+  laid: ({ w, h }) => <path d={many(Math.ceil(h / 5), (i) => `M0 ${i * 5 + 2}H${w}`).join("")} stroke="var(--pa)" strokeWidth="1" opacity=".7" />,
+  monogram: ({ w, h }) => <path d={`M6 0V${h - 6}H${w - 6}V0M10 0V${h - 10}H${w - 10}V0`} {...thin("var(--pb)", 1)} />,
+  thread: ({ w, h }) => <path d={`M8 0V${h - 8}H${w - 8}V0`} fill="none" stroke="var(--pa)" strokeWidth="1.8" strokeDasharray="7 5" strokeLinecap="round" />,
+  fern: ({ w, h }) => (
+    <g transform={`translate(${w - 20} ${h - 6}) rotate(-24)`}>
+      <path d="M0 0V-62" {...thin("var(--pb)", 1.4)} />
+      {many(8, (i) => {
+        const s = 15 - i * 1.4;
+        return <path key={i} d={`M0 ${-8 - i * 7}q${s * 0.6} ${-s * 0.5} ${s} ${-s * 0.15}q${-s * 0.5} ${s * 0.5} ${-s} ${s * 0.15}q${-s * 0.6} ${-s * 0.6} ${-s} ${-s * 0.2}q${s * 0.5} ${s * 0.5} ${s} ${s * 0.2}Z`} fill={i % 2 ? "var(--pb)" : "var(--pa)"} />;
+      })}
+    </g>
+  ),
+  meadow: ({ w, h }) =>
+    many(17, (i) => {
+      const x = 5 + i * (w / 16.4);
+      const tall = 14 + ((i * 37) % 17) + Math.abs(i - 8) * 1.6;
+      const lean = ((i * 53) % 9) - 4;
+      return (
+        <g key={i}>
+          <path d={`M${x} ${h}Q${x} ${h - tall * 0.6} ${x + lean} ${h - tall}`} {...thin("var(--pa)", 1.4)} />
+          {i % 3 !== 1 && <circle cx={x + lean} cy={h - tall} r="3.4" fill={["var(--pb)", "var(--pc)", "var(--pd)"][(i >> 1) % 3]} />}
+        </g>
+      );
+    }),
+  starry: ({ w, h }) => (
+    <>
+      <path d={`M0 ${h}V${h - 16}Q${w * 0.2} ${h - 34} ${w * 0.5} ${h - 17}T${w} ${h - 24}V${h}Z`} fill="var(--pd)" />
+      {[[14, 26, 1.5], [30, 62, 1], [48, 84, 1.3], [64, 104, 1], [128, 98, 1.4], [150, 78, 1], [172, 52, 1.6], [176, 84, 1], [100, 88, 1]].map(([x, y, r]) => (
+        <circle key={x} cx={(x / 188) * w} cy={(y / 114) * h} r={r} fill="var(--pc)" />
+      ))}
+    </>
+  ),
+  library: ({ w, h }) => <path d={`M0 ${h - 18}H${w}M0 ${h - 14}H${w}`} {...thin("var(--pa)", 1.3)} />,
+  sea: ({ w, h }) =>
+    [26, 15].map((up, k) => (
+      <path key={up} d={`M${-8 - k * 9} ${h - up}${many(13, () => "a9 6.5 0 0 0 18 0").join("")}V${h}H-20Z`} fill={k ? "var(--pb)" : "var(--pa)"} opacity={k ? 0.75 : 0.8} />
+    )),
+  snow: ({ w, h }) => (
+    <>
+      <path d={`M0 ${h}V${h - 12}Q${w * 0.3} ${h - 26} ${w * 0.6} ${h - 11}T${w} ${h - 15}V${h}Z`} fill="var(--p2)" stroke="var(--pa)" strokeWidth="1.2" />
+      {[[16, 1], [31, 0.7], [w - 15, 1.1], [w - 32, 0.75]].map(([x, k]) => (
+        <path key={x} transform={`translate(${x} ${h - 12}) scale(${k})`} d="M0-32 7-20H4L10-10H5L12 0H-12L-5-10H-10L-4-20H-7Z" fill={k > 0.9 ? "var(--pb)" : "var(--pd)"} />
+      ))}
+      {[[22, 30], [44, 66], [70, 92], [116, 96], [146, 70], [168, 34], [92, 104]].map(([x, y]) => (
+        <circle key={x} cx={(x / 188) * w} cy={(y / 114) * h * 0.8} r="1.8" fill="var(--pa)" />
+      ))}
+    </>
+  ),
+  deco: ({ w, h }) =>
+    [0, 1].map((side) => (
+      <g key={side} transform={side ? `translate(${w} ${h}) scale(-1 -1)` : `translate(0 ${h}) scale(1 -1)`} {...thin("var(--pa)", 1.3)}>
+        <path d="M34 0A34 34 0 0 1 0 34M26 0A26 26 0 0 1 0 26M18 0A18 18 0 0 1 0 18M9.7 2.6 32.8 8.8M7 7 24 24M2.6 9.7 8.8 32.8" />
+      </g>
+    )),
+  map: ({ w, h }) => (
+    <>
+      <path d={`M10 ${h - 12}C40 ${h - 40} 60 ${h - 8} 96 ${h - 26}S${w - 40} ${h - 10} ${w - 14} ${h - 44}`} fill="none" stroke="var(--pb)" strokeWidth="1.6" strokeDasharray=".5 5" strokeLinecap="round" />
+      {[1, 1.7, 2.5].map((s) => (
+        <path key={s} transform={`translate(28 ${h - 58}) scale(${s})`} {...thin("var(--pa)", 1.3 / s)} d="M-9 1C-10-5-4-8 2-7 8-6 11-2 9 3 7 7 0 8-4 6-7 5-9 4-9 1Z" />
+      ))}
+      <path transform={`translate(${w - 14} ${h - 48}) scale(.62)`} d={HEART} fill="var(--pc)" />
+    </>
+  ),
+  music: ({ w, h }) => (
+    <>
+      <path d={many(5, (i) => `M0 ${h - 32 + i * 5}H${w}`).join("")} stroke="var(--pa)" strokeWidth="1" />
+      {[[26, 12], [44, 9.5], [150, 14], [168, 7]].map(([x, y]) => (
+        <g key={x} transform={`translate(${(x / 188) * w} ${h - 32 + y})`}>
+          <ellipse rx="3.4" ry="2.5" transform="rotate(-20)" fill="var(--pb)" />
+          <path d="M3-1V-16" stroke="var(--pb)" strokeWidth="1.3" />
+        </g>
+      ))}
+    </>
+  ),
+};
 
 /** The print of `paper` over a box of `w` × `h` (clip it yourself). */
 export function PaperPrint({ paper, w = 200, h = 150, id }) {
@@ -95,6 +176,7 @@ export function PaperPrint({ paper, w = 200, h = 150, id }) {
         ))}
       </g>
     );
+  if (NEW_PRINTS[paper]) return <g className="print">{NEW_PRINTS[paper]({ w, h, id })}</g>;
   if (paper === "night")
     return (
       <g className="print" fill="var(--pa)">
@@ -121,8 +203,116 @@ const WAX = (() => {
 const HEART = "M0 8.4C-7.6 3.4-9.6-1.4-7.7-4.6-5.7-7.7-1.6-6.9 0-3.7 1.6-6.9 5.7-7.7 7.7-4.6 9.6-1.4 7.6 3.4 0 8.4Z";
 const STAR = "M0-9 2.5-3.2 8.7-2.7 4 1.4 5.4 7.5 0 4.2-5.4 7.5-4 1.4-8.7-2.7-2.5-3.2Z";
 
-/** What's pressed into the wax. `initial`: the writer's own letter. */
-function Motif({ seal, initial }) {
+/** round 3: seals with a shape and a wax of their own. The first seven stay the round ruby (or gold) drop they are. */
+const lobes = (n, r, deep, turn = 0) => {
+  const points = [];
+  for (let i = 0; i < 96; i += 1) {
+    const a = (i / 96) * Math.PI * 2;
+    const at = r - deep + deep * Math.abs(Math.cos((n * (a + turn)) / 2)) ** 0.7 + 0.3 * Math.sin(3 * a + 1);
+    points.push(`${(at * Math.cos(a)).toFixed(2)} ${(at * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${points.join("L")}Z`;
+};
+const OVAL = "M0-21.5C10.5-21.7 17.6-12.3 17.9-.6 18.2 11.4 10.8 21 .3 21.4-10.2 21.7-17.5 12-17.9.4-18.3-11.7-10.7-21.3 0-21.5Z";
+const HEART_WAX = "M0 20.5C-6 17-22 7.5-21.5-6.5-21.2-15.5-12-20-4.8-15.3-2.5-13.8-1.3-12.2 0-10.2 1.5-12.5 3-14.2 5.3-15.5 12.5-19.5 21.3-15 21.5-6 21.8 8 6 17 0 20.5Z";
+const HEXA = "M-2.5-21.2Q0-22.3 2.5-21.2L16.3-13.3Q18.6-12 18.7-9.3V9Q18.7 11.7 16.5 13.2L2.7 21Q0 22.3-2.7 21L-16.4 13.1Q-18.7 11.7-18.7 9V-9.1Q-18.7-11.9-16.3-13.3Z";
+const SEAL_LOOK = {
+  duo: { wax: "wine" },
+  whole: { wax: "rose", cut: HEART_WAX },
+  knot: { wax: "navy", cut: OVAL, turn: 90 },
+  birds: { wax: "sky", cut: OVAL, turn: 90 },
+  key: { wax: "forest" },
+  clover: { wax: "moss", cut: lobes(4, 21.5, 4.5) },
+  bee: { wax: "honey", cut: HEXA },
+  shell: { wax: "coral", cut: lobes(12, 21, 2.2) },
+  quill: { wax: "ink" },
+  snowflake: { wax: "ice", cut: lobes(6, 21.5, 3.4) },
+  sun: { wax: "lilac", cut: lobes(16, 21.2, 1.9) },
+};
+const press = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 1.9 };
+/** Their pressed drawings, 20 units wide. */
+const NEW_MOTIF = {
+  duo: ({ pair }) => (
+    <g className="wax__pair" textAnchor="middle">
+      <text x="-3.8" y="4">{pair[0]}</text>
+      <text x="4.6" y="9.5">{pair[1]}</text>
+    </g>
+  ),
+  whole: () => <path d={HEART} transform="translate(0 -.5) scale(1.25)" {...press} strokeWidth="1.5" />,
+  knot: () => (
+    <g {...press} strokeWidth="2.1">
+      <path d="M-13.5-3C-13.5-8-6.5-8.5-3.5-3.5L3.5 4C6.5 8.5 13.5 8 13.5 3" />
+      <path d="M-13.5 3C-13.5 8-6.5 8.5-3.5 4L-1.3 1.7M1.3-1.2 3.5-3.5C6.5-8.5 13.5-8 13.5-3" />
+      <path d="M-13.5-3V3M13.5-3V3" />
+    </g>
+  ),
+  birds: () => (
+    <g>
+      <path d="M-1-1.5C-2.5-6.5-7.5-7.5-10-4.5L-13-3.7-10.5-2C-10.5 3-5 5.5-1.5 2.5Z" />
+      <path d="M1-1.5C2.5-6.5 7.5-7.5 10-4.5L13-3.7 10.5-2C10.5 3 5 5.5 1.5 2.5Z" />
+      <path d="M-13 7.5Q0 10.5 13 7.5" {...press} strokeWidth="1.7" />
+      <path d={HEART} transform="translate(0 -9.5) scale(.42)" />
+      <path d="M-8.3-3.8v.1M8.3-3.8v.1" stroke="var(--wax-in)" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  ),
+  key: () => (
+    <g transform="rotate(38)">
+      <path d="M0-2.5V11M0 6h4.5M0 10h3.5" {...press} strokeWidth="2.3" />
+      <path fillRule="evenodd" d="M0-2C-6.2-6-7.4-9.7-5.8-12.2-4.3-14.5-1.2-13.8 0-11.4 1.2-13.8 4.3-14.5 5.8-12.2 7.4-9.7 6.2-6 0-2ZM0-5.5C2.9-7.6 3.8-9.3 3-10.5 2.2-11.6.6-11 0-9.5-.6-11-2.2-11.6-3-10.5-3.8-9.3-2.9-7.6 0-5.5Z" />
+    </g>
+  ),
+  clover: () => (
+    <g transform="translate(0 -1)">
+      {[45, 135, 225, 315].map((r) => (
+        <path key={r} transform={`rotate(${r}) translate(0 -5.2) scale(.62)`} d={HEART} />
+      ))}
+      <path d="M.5 1.5C1 6 3 9.5 6 11.5" {...press} strokeWidth="1.8" />
+    </g>
+  ),
+  bee: () => (
+    <g transform="rotate(-12)">
+      <path d="M-2-4C-5-11-12-10-11-5.5-10-2-5-1.5-2-2.5ZM2-4C5-11 12-10 11-5.5 10-2 5-1.5 2-2.5Z" opacity=".78" />
+      <path d="M0-5C5-5 6.5-1 6 3 5.5 8 2.5 11 0 12.5-2.5 11-5.5 8-6 3-6.5-1-5-5 0-5Z" />
+      <path d="M-5.8 1.5q5.8 2.5 11.6 0M-5 6q5 2.3 10 0" stroke="var(--wax-in)" strokeWidth="2" fill="none" />
+      <circle cy="-6.8" r="3" />
+      <path d="M-1.2-9.3q-1-2.5-3.2-2.7M1.2-9.3q1-2.5 3.2-2.7" {...press} strokeWidth="1.3" />
+    </g>
+  ),
+  shell: () => (
+    <g transform="translate(0 -1)">
+      <path d="M0 10.5C-3 10.5-4.5 9.5-4.3 7.8-9 5-12.5 0-11.3-3.5-10.7-5.5-8.7-5.8-7.7-5-7.7-7.6-5.5-9-3.5-8-2.8-10.5 2.8-10.5 3.5-8 5.5-9 7.7-7.6 7.7-5 8.7-5.8 10.7-5.5 11.3-3.5 12.5 0 9 5 4.3 7.8 4.5 9.5 3 10.5 0 10.5Z" />
+      <path d="M0 6V-6M-3 6-5.5-3.5M3 6 5.5-3.5M-5 5-8.7-.5M5 5 8.7-.5" stroke="var(--wax-in)" strokeWidth="1.4" strokeLinecap="round" />
+    </g>
+  ),
+  quill: () => (
+    <g transform="rotate(8)">
+      <path d="M8.5-12.5C1.5-12.5-5.5-7-6 2.5L-3.2 4C4 2.5 8.5-4 8.5-12.5Z" />
+      <path d="M6-9.5C1-6-3.5 0-6.5 10.5" stroke="var(--wax-in)" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+      <path d="M-4.5 3.5-6.5 10.5" {...press} strokeWidth="1.9" />
+      <path d="M-8.5 11.5Q0 8.5 8 11" {...press} strokeWidth="1.5" />
+    </g>
+  ),
+  snowflake: () => (
+    <g {...press} strokeWidth="1.7">
+      {[0, 60, 120].map((r) => (
+        <path key={r} transform={`rotate(${r})`} d="M0-12V12M-3.6-9.5 0-6.2 3.6-9.5M-3.6 9.5 0 6.2 3.6 9.5" />
+      ))}
+    </g>
+  ),
+  sun: () => (
+    <g>
+      <path d="M1.2-6.8A6.9 6.9 0 0 1 1.2 6.8 9.2 9.2 0 0 0 1.2-6.8Z" />
+      <path fillRule="evenodd" d="M-1-6.9A6.9 6.9 0 1 0-1 6.9 10 10 0 0 0-1-6.9Z" />
+      <path d="M-4.5-9.5-5.7-12M-8.7-6.5-11-8.2M-10.5-2-13.2-2.5M-10.5 2.5-13 3.3M-8.7 6.7-10.8 8.5M-4.5 9.5-5.5 12" {...press} strokeWidth="1.7" />
+      <path d="M9.5-7.5v.1M12.5-1v.1M9.5 7v.1" {...press} strokeWidth="2.4" />
+    </g>
+  ),
+};
+
+/** What's pressed into the wax. `initial`: the writer's own letter; `pair`: both of theirs. */
+function Motif({ seal, initial, pair }) {
+  const New = NEW_MOTIF[seal];
+  if (New) return <New pair={[(pair?.[0] || initial || "a").toLowerCase(), (pair?.[1] || "b").toLowerCase()]} />;
   if (seal === "star") return <path d={STAR} strokeLinejoin="round" stroke="currentColor" strokeWidth="1.4" />;
   if (seal === "moon") return <path d="M3.6-8.6A9 9 0 1 0 8.4 4 7.2 7.2 0 0 1 3.6-8.6Z" strokeLinejoin="round" stroke="currentColor" strokeWidth="1" />;
   if (seal === "flower")
@@ -152,7 +342,28 @@ function Motif({ seal, initial }) {
 }
 
 /** The seal's drawing alone, centred on 0,0 and 20 units in radius, for another SVG. */
-export function WaxMark({ seal = "heart", initial = "", date = null }) {
+export function WaxMark({ seal = "heart", initial = "", pair = null, date = null }) {
+  const look = date ? null : SEAL_LOOK[seal];
+  if (look) {
+    const cut = look.cut ?? WAX;
+    const turn = look.turn ? `rotate(${look.turn})` : undefined;
+    return (
+      <g className="wax" data-wax={look.wax}>
+        <g transform="translate(0 1.7)">
+          <path d={cut} transform={turn} fill="var(--wax-deep)" />
+        </g>
+        <path d={cut} transform={turn} fill="var(--wax)" />
+        <g transform="scale(.76)">
+          <path d={cut} transform={turn} fill="var(--wax-in)" />
+          <path d={cut} transform={turn} fill="none" stroke="var(--wax-deep)" strokeWidth="1.5" opacity=".42" />
+        </g>
+        <path className="wax__shine" d={seal === "whole" ? "M-17.5-9.5A8 8 0 0 1-11.5-14.5" : look.cut === OVAL ? "M-17.5-6.5A19 14 0 0 1-9-13" : seal === "clover" ? "M-14-11.5A5.5 5.5 0 0 1-9.5-14.5" : "M-15.4-8.5A17.6 17.6 0 0 1-8.2-15.4"} fill="none" stroke="var(--wax-light)" strokeWidth="2.2" strokeLinecap="round" />
+        <g fill="currentColor" className="wax__motif">
+          <Motif seal={seal} initial={initial} pair={pair} />
+        </g>
+      </g>
+    );
+  }
   return (
     <g className="wax" data-wax={seal === "gold" || date ? "gold" : "ruby"}>
       <path d={WAX} fill="var(--wax-deep)" transform="translate(0 1.6)" />
@@ -175,10 +386,10 @@ export function WaxMark({ seal = "heart", initial = "", date = null }) {
 }
 
 /** A seal on its own. */
-export function WaxSeal({ seal = "heart", initial = "", date = null, size = 44, className = "", style }) {
+export function WaxSeal({ seal = "heart", initial = "", pair = null, date = null, size = 44, className = "", style }) {
   return (
     <svg className={`wax-seal ${className}`.trim()} viewBox="-23 -23 46 47" width={size} height={size} style={style} aria-hidden="true" focusable="false">
-      <WaxMark seal={seal} initial={initial} date={date} />
+      <WaxMark seal={seal} initial={initial} pair={pair} date={date} />
     </svg>
   );
 }
@@ -377,4 +588,7 @@ export function Bundle({ kind = "letters", count = 0 }) {
 
 /** A unique prefix for ids inside one drawing. */
 export const useArtId = () => useId().replace(/[^a-zA-Z0-9_-]/g, "");
-export const handOf = (font) => `"${fontFamily(font)}", var(--font-hand)`;
+/** A hand as a font stack: the iPhone's own face, the one that stands in elsewhere, then ours. */
+const stackOf = ({ family, near }) => [family === "ui-rounded" ? family : `"${family}"`, near && `"${near}"`, "var(--font-hand)"].filter(Boolean).join(", ");
+export const handOf = (font) => stackOf(LETTER_FONTS.find((f) => f.key === fontOf(font)));
+export const noteHandOf = (font) => stackOf(NOTE_FONTS.find((f) => f.key === noteFontOf(font)));

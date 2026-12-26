@@ -8,9 +8,10 @@
 //   MusicKit (lib/music.js playFull with a start), without fades (MusicKit has no volume of its own).
 // - Spotify and YouTube: nothing plays inside the app; the card keeps "listen", which opens their app.
 //
-// The page's audio session is "ambient" where WebKit offers it (navigator.audioSession): it follows
-// the silent switch and never stops what else is playing; and the loop doesn't start at all while
-// something else plays (MusicPlugin otherAudio). The mute is remembered on this phone.
+// The page's audio session (navigator.audioSession, where WebKit offers it) is "ambient" for a song that
+// starts by itself: it follows the silent switch and never stops what else is playing, and it doesn't
+// start at all while something else plays (MusicPlugin otherAudio). A tap on play makes it "playback"
+// (request 522): heard with the switch on silent too, until a pause or the shrine closes. The mute is remembered on this phone.
 //
 // shrine v3: `readSong` gives the chooser a preview with its loudness and good spots (lib/songSpots.js), and
 // `songLevel` says how loud the song is right now, so the shrine can move with it. Both are worked out once
@@ -61,19 +62,66 @@ export function cleanClip(clip, { duration = PREVIEW_SECONDS } = {}) {
   return { start, length: Math.min(length, Math.max(1, Math.floor(duration))), ...(whole ? { whole: true } : {}) };
 }
 
+const aloud = new Set();
+/** `who` was asked to play by a tap (`on`), or no longer is: aloud while anyone is, else as the silent switch says. */
+export function playAloud(who, on) {
+  if (on) aloud.add(who);
+  else aloud.delete(who);
+  try {
+    const session = globalThis.navigator?.audioSession;
+    const type = aloud.size ? "playback" : "ambient";
+    if (session && session.type !== type) session.type = type;
+  } catch {
+    // Older WebKit: the app's own session, which follows the silent switch.
+  }
+}
+
 let context = null;
-/** The one audio context (made on first use; "ambient" so the silent switch is honoured). */
+/** The one audio context (made on first use). */
 export function audioContext() {
   if (context) return context;
   const Kind = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!Kind) return null;
-  try {
-    if (globalThis.navigator?.audioSession) globalThis.navigator.audioSession.type = "ambient";
-  } catch {
-    // Older WebKit: the app's own session (it follows the silent switch too).
-  }
+  playAloud(null, false);
   context = new Kind();
+  // iOS also says "interrupted" here (a call, Siri): not running, whatever the word.
+  const mine = context;
+  mine.onstatechange = () => mine === context && stateListeners.forEach((listener) => listener(mine.state === "running"));
   return context;
+}
+
+// ---------- awake or asleep (request 519) ----------
+// A context that runs counts as sound to the phone even when nothing plays in it, so it sleeps whenever no
+// part of ours sounds: then "is something else playing?" is never answered with ourselves.
+const stateListeners = new Set();
+const parts = new Set();
+/** `listener(running)`: the phone gave the sound or took it. */
+export function onSoundState(listener) {
+  stateListeners.add(listener);
+  return () => stateListeners.delete(listener);
+}
+const soon = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((done) => setTimeout(done, ms))]);
+/** Asks for the sound now (inside a tap, when there is one). */
+export function wakeSound() {
+  audioContext()?.resume?.().catch?.(() => {});
+}
+/** Asks for it and says whether we have it. iOS may never answer `resume`, so it isn't waited for. */
+export async function soundRuns() {
+  const ctx = audioContext();
+  if (!ctx) return false;
+  if (ctx.state !== "running") await soon(ctx.resume?.(), 800);
+  return ctx.state === "running";
+}
+/** A context that doesn't come back after an interruption: another one in its place. */
+export async function renewSound() {
+  const old = context;
+  context = null;
+  old?.close?.().catch?.(() => {});
+  return soundRuns();
+}
+/** Asleep, unless a part of ours sounds (the editor's too). */
+export async function restSound() {
+  if (context?.state === "running" && !parts.size) await soon(context.suspend?.(), 400);
 }
 
 // A decoded preview is about 10 MB, so only the last few stay (someone listening down a long list would
@@ -182,6 +230,12 @@ export function playPart(buffer, { start = 0, length = 15, loop = true, volume =
   let stopped = false;
   let round = 0;
   let mine = null;
+  const part = {};
+  parts.add(part);
+  const ended = () => {
+    parts.delete(part);
+    restSound();
+  };
   const once = () => {
     if (stopped) return;
     const at = ctx.currentTime + 0.02;
@@ -197,7 +251,7 @@ export function playPart(buffer, { start = 0, length = 15, loop = true, volume =
     source.start(at, from, span);
     mine = sounding = { buffer, from, span, at, fade: usual };
     onLoop?.({ start: from, length: span });
-    timer = setTimeout(() => (loop ? once() : (stopped = true, quiet(), onEnd?.())), span * 1000 + 40);
+    timer = setTimeout(() => (loop ? once() : (stopped = true, quiet(), ended(), onEnd?.())), span * 1000 + 40);
   };
   const quiet = () => {
     if (sounding === mine) sounding = null;
@@ -225,6 +279,7 @@ export function playPart(buffer, { start = 0, length = 15, loop = true, volume =
         }
         gain.disconnect();
         soft.disconnect();
+        ended();
       }, over * 1000 + 50);
     },
   };

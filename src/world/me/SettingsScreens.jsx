@@ -107,7 +107,7 @@ export function NotificationsScreen() {
     <Screen
       title="notifications"
       short="notifications"
-      subtitle="little notes, letters, the jar in the morning and your partner’s taps. every one also waits in the app, so nothing gets lost."
+      subtitle="little notes, letters, your partner’s taps and, now and then, the jar. every one also waits in the app, so nothing gets lost."
     >
       {support !== "ok" ? (
         <div className="app-card">

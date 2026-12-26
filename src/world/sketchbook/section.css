@@ -1,0 +1,123 @@
+/* Our sketchbook on the play page (SketchSection.jsx): a desk with the open book on it, and the other one's phone
+   beside it. The desk follows the scheme; what lies on it is what it is. */
+.sketch {
+  --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-shade: #7c4a2429; --desk-ink: #46152a; --desk-soft: #6b4334;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #e6c99e;
+  border-radius: var(--r-card);
+  background: var(--desk);
+  color: var(--desk-ink);
+  container-type: inline-size;
+  isolation: isolate;
+}
+:root[data-scheme="dark"] .sketch { --desk: #47302a; --desk-grain: #523a31; --desk-shade: #1006085c; --desk-ink: #fdeeed; --desk-soft: #e3c8b8; border-color: #5e4237; }
+/* the wood: one seam, behind the book */
+.sketch::before { content: ""; position: absolute; inset: 0 0 auto; height: 74cqw; z-index: -1; background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 78% / 100% 1.5px no-repeat; }
+
+.sketch__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 6px 0 18px; }
+.sketch__head h2 { margin: 0; font: 700 26px/1.1 var(--font-hand); letter-spacing: -0.01em; }
+.sketch__all { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--desk-ink); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }
+.sketch__all::after,
+.sketch__mine::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
+.sketch__all:active { opacity: 0.6; }
+
+/* ---------- the book ---------- */
+.book { position: relative; margin: 2px 12px 0; aspect-ratio: 354 / 232; container-type: inline-size; }
+.book__art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: none; }
+.book::before { content: ""; position: absolute; inset: 4.4% -0.4% -2.6% 1.2%; border-radius: 3.4cqw; background: var(--desk-shade); }
+.book__page { position: absolute; top: 5.2%; bottom: 7.2%; width: 46%; display: grid; grid-template-rows: minmax(0, 1fr) 7.4cqw; justify-items: center; align-items: center; padding-top: 2.6cqw; box-sizing: border-box; }
+.book__page[data-side="left"] { left: 3.8%; }
+.book__page[data-side="right"] { right: 3.9%; }
+.book__next { position: absolute; left: 50%; top: calc(2.6cqw + (100% - 10cqw) / 2); width: 32.4cqw; aspect-ratio: 0.8; transform: translate(-50%, -50%) rotate(1.4deg); pointer-events: none; }
+.book__sheet { position: relative; padding: 0; border: 0; background: none; cursor: pointer; transform: rotate(-2deg); transition: transform var(--t-small) var(--go); -webkit-tap-highlight-color: transparent; }
+.book__page[data-side="right"] .book__sheet { transform: rotate(1.4deg); }
+.book__page .book__sheet:active { transform: scale(0.97); }
+.book__name { align-self: center; max-width: 38cqw; color: #6b4334; font: 700 max(13px, 4.3cqw)/1.2 var(--font-hand); }
+.book__back { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 13px 0 9px; border: 0; border-radius: 99px; background: #ffe0e0; color: #b3213f; font: 700 13.5px/1 var(--font-ui); cursor: pointer; }
+.book__back::after { content: ""; position: absolute; inset: -8px -6px; }
+.book__back:active { transform: scale(0.96); }
+.pencil-mark { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.book__heart { position: absolute; right: -2.6cqw; bottom: -2cqw; width: 8.6cqw; height: 8.6cqw; display: grid; place-items: center; font-size: 6cqw; transform: rotate(8deg); animation: book-heart var(--t-small) var(--pop) backwards; }
+.book__sheet[data-up] .book__heart { opacity: 0; animation: none; }
+@keyframes book-heart { from { opacity: 0; transform: rotate(-10deg) scale(0.3); } }
+.book__heart svg { width: 100%; height: 100%; }
+.book__quiet,
+.book__first { grid-row: 1 / 3; margin: 0; padding: 0; border: 0; background: none; display: grid; gap: 1.6cqw; justify-items: center; align-content: center; width: 100%; height: 100%; color: #8d5f4c; text-align: center; cursor: pointer; }
+.book__quiet { cursor: default; }
+.book__quiet span,
+.book__first span { font: 700 max(17px, 5.8cqw)/1.1 var(--font-hand); max-width: 38cqw; overflow-wrap: anywhere; }
+.book__quiet small,
+.book__first small { font: 500 max(12.5px, 3.7cqw)/1.2 var(--font-ui); }
+.book__first { color: #b3213f; }
+/* the corner lifts by itself now and then: there's a fresh page under this one */
+.book__corner { position: absolute; right: 0.4%; bottom: 0.6%; width: 10cqw; height: 10cqw; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 100% 100%; transform: scale(0.72); animation: book-corner 13s 3.4s var(--move) infinite; }
+.book__corner svg { display: block; width: 100%; height: 100%; }
+.book__corner::after { content: ""; position: absolute; inset: -16px 0 0 -16px; }
+@keyframes book-corner { 0%, 100% { transform: scale(0.72); } 5% { transform: scale(1.34); } 8% { transform: scale(1.12); } 11% { transform: scale(1.26); } 16% { transform: scale(0.72); } }
+/* the pencil, left in the fold as one does: it rolls a little when nobody looks */
+.book__pencil { position: absolute; left: 31.5%; top: 48.5%; width: 37%; transform: rotate(-89deg); pointer-events: none; animation: book-pencil 17s 8s var(--move) infinite; }
+.book__pencil svg { position: relative; display: block; width: 100%; }
+.book__pencil::before { content: ""; position: absolute; inset: 14% 6% -26% 0; border-radius: 9px; background: #7c4a2433; }
+@keyframes book-pencil { 0%, 100% { transform: rotate(-89deg); } 1.6% { transform: translateX(-1.4%) rotate(-87deg); } 3.2% { transform: translateX(1.1%) rotate(-90.6deg); } 5% { transform: rotate(-89deg); } }
+
+.sketch__news { display: flex; align-items: center; gap: 9px; margin: 14px 12px 0; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #fffaf0; color: #46152a; font: 600 14px/1.3 var(--font-ui); text-align: left; cursor: pointer; }
+.sketch__news svg { flex: none; }
+.sketch__news span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- where it can go ---------- */
+.sketch__ways { display: grid; grid-template-columns: minmax(0, 1fr) 27.6cqw; gap: 14px; align-items: center; padding: 14px 20px 18px 18px; }
+.sketch__words { display: grid; gap: 7px; justify-items: start; }
+.sketch__words h3 { margin: 0; font: 700 24px/1.1 var(--font-hand); overflow-wrap: anywhere; }
+.sketch__words p { margin: 0; color: var(--desk-soft); font: 450 14.5px/1.42 var(--font-ui); overflow-wrap: anywhere; }
+.sketch__words p b { font-weight: 700; color: var(--desk-ink); }
+.sketch__draw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 132px; height: 50px; margin-top: 7px; padding: 0 24px 0 20px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17.5px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
+.sketch__draw:active { transform: scale(0.96); }
+.sketch__draw .pencil-mark { width: 21px; height: 21px; }
+.book__sheet[data-just="phone"], .book__sheet[data-just="note"] { animation: sketch-lay var(--t-panel) 240ms var(--go) backwards; }
+@keyframes sketch-lay { from { opacity: 0; transform: translateY(-14px) rotate(5deg) scale(1.08); } }
+.sketch__landed { display: grid; gap: 7px; animation: sketch-say var(--t-panel) var(--go) backwards; }
+@keyframes sketch-say { from { opacity: 0; transform: translateY(8px); } }
+
+.sketch__phone { position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transform: rotate(3.4deg); -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
+.sketch__phone:active { transform: rotate(3.4deg) scale(0.98); }
+.sketch__phone::before { content: ""; position: absolute; inset: 1.4% -3% -2.4% 3%; border-radius: 5cqw; background: var(--desk-shade); }
+/* the drawing arriving: a card on the lock screen, a tap, and it's all over the glass */
+.sketch__card { position: absolute; left: 4cqw; right: 4cqw; bottom: 17%; display: grid; grid-template-columns: 24cqw minmax(0, 1fr); align-items: center; gap: 4cqw; padding: 3.6cqw; border-radius: 9cqw; background: #fffaf4f2; color: #46152a; text-align: left; opacity: 0; transform: translateY(46cqw) scale(0.94); transition: transform var(--t-panel) var(--go), opacity var(--t-small) linear; }
+.sketch__card i { position: relative; display: block; height: 27cqw; border-radius: 5.6cqw; overflow: hidden; background: #7a87a9; }
+.sketch__card i .ink-canvas { position: absolute; top: -13cqw; left: 0; }
+.sketch__card span { display: grid; gap: 1cqw; font: 600 7.4cqw/1.16 var(--font-ui); }
+.sketch__card b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sketch__phone:is([data-step="card"], [data-step="press"]) .sketch__card { opacity: 1; transform: none; }
+.sketch__phone[data-step="press"] .sketch__card { transform: scale(0.93); transition-duration: var(--t-tap); }
+.sketch__phone[data-step="open"] .sketch__card { transform: scale(1.3); transition: transform var(--t-small) var(--go), opacity var(--t-tap) linear; }
+.sketch__on { position: absolute; left: 50%; bottom: 6.6cqw; display: inline-flex; align-items: center; gap: 2.6cqw; width: max-content; height: 21cqw; padding: 0 8cqw 0 6cqw; border-radius: 99px; background: #fffaf4; color: #b3213f; font: 700 10cqw/1 var(--font-ui); white-space: nowrap; transform: translateX(-50%); transition: opacity var(--t-small) linear, transform var(--t-panel) var(--go); }
+.sketch__on .pencil-mark { width: 11cqw; height: 11cqw; stroke-width: 2.4; }
+.sketch__phone:not([data-step="rest"]) .sketch__on { opacity: 0; transform: translateX(-50%) translateY(6cqw); }
+
+/* the page has flown home bare: now it's taped in */
+.book__sheet[data-just="book"] .piece__tape { animation: sketch-tape var(--t-small) 120ms var(--go) backwards; }
+.book__sheet[data-just="book"] + .book__name { animation: sketch-tape-word var(--t-small) 260ms linear backwards; }
+@keyframes sketch-tape { from { opacity: 0; transform: translate(-50%, -110%) rotate(6deg) scale(1.25); } }
+@keyframes sketch-tape-word { from { opacity: 0; } }
+/* it has it: two short buzzes */
+.sketch__phone[data-buzz] .phone { animation: sketch-buzz 700ms 260ms linear; }
+@keyframes sketch-buzz { 0%, 36%, 56%, 100% { transform: none; } 6%, 18%, 30%, 62%, 74%, 86% { transform: translateX(-1.4px) rotate(-0.7deg); } 12%, 24%, 68%, 80% { transform: translateX(1.4px) rotate(0.7deg); } }
+/* what's in the air isn't here too */
+.sketch[data-away="phone"] .sketch__phone .phone,
+.sketch[data-away="phone"] .sketch__phone::before,
+.sketch[data-away] .book__sheet[data-draft],
+.book__sheet[data-up] .piece { visibility: hidden; }
+
+.sketch__mine { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 18px; border-top: 1px solid var(--desk-grain); color: var(--desk-soft); font: 500 14px/1.2 var(--font-ui); text-decoration: none; }
+.sketch__mine span { flex: 1; min-width: 0; }
+.sketch__mine b { flex: none; font-weight: 650; color: var(--desk-ink); }
+.sketch__mine:active { background: var(--desk-grain); }
+
+@media (prefers-reduced-motion: reduce) {
+  .book__corner, .book__pencil, .sketch__landed, .book__sheet, .sketch__phone .phone, .piece__tape, .book__name, .book__heart { animation: none; }
+  .sketch__card, .sketch__on, .book__sheet, .sketch__phone { transition: none; }
+}
+html[data-little-motion="off"] :is(.book__corner, .book__pencil, .sketch__landed, .book__sheet, .sketch__phone .phone) { animation: none; }

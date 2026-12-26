@@ -1,0 +1,559 @@
+// The one canvas (round 3). A page of our book and the partner's phone are the same drawing seen in two places: draw
+// first and decide after, or draw right on the glass. It opens out of what was tapped (the open book's page, the
+// little phone), takes ink from its first frame, keeps what's half drawn, and goes back into the place it's for.
+//
+// Used by the play page (PlaySection: ?sketchbook=1, ?paint=) and as a page of its own, before anything else of the app
+// (world/draw/DrawPage.jsx: a widget, the Control, the chat's "draw"): so nothing heavy is imported here.
+import { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { haptic } from "../../lib/native.js";
+import { prefersLessMotion } from "../../shared/effects.js";
+import { INKS, PAGE, PAPERS as NOTE_PAPERS, SCREEN_TALL, paintPaper, paintStrokes } from "../draw/ink.js";
+import { PAPERS, isShape, renderPaper } from "../studio/drawingTools.js";
+import { decodeStroke } from "../../../shared/duo/drawing.js";
+import { BOOK_PAGE, NOTE_PAGE, PENS, WIDE, fitStrokes, nearestInk, noteWindow, pageWindow, phoneWindow, toInk, visible } from "./strokes.js";
+import { paintPlane } from "./plane.js";
+import { createPen } from "./pen.js";
+import { readDraft, writeDraft } from "./draft.js";
+import { LEAVE, MOVE, glide, onto, place as put, spotOf } from "./glide.js";
+import { CloseMark, MoreMark, PageMark, Paintbox, PenMark, Pencils, PhoneMark, Rubber, UndoMark } from "./Colours.jsx";
+import Phone, { EDGE, phoneTall } from "./Phone.jsx";
+import "./easel.css";
+
+// Fetched while the first lines are being drawn, so they're there when they're asked for.
+const boxCode = () => import("./ArtBox.jsx");
+const whereCode = () => import("./Where.jsx");
+const ArtBox = lazy(boxCode);
+const Where = lazy(whereCode);
+
+const BRUSH = new Set(["ink", "pen", "pencil", "marker", "crayon"]);
+const FIRST = { tool: "ink", size: PENS[1], brush: "ink", opacity: 1, mirror: false, fill: true, custom: [] };
+/** The love note's paper that comes nearest to a page of the book's. */
+const NOTE_OF = { dots: "dots", white: "cream", cream: "cream", lavender: "blush", ruled: "lined", night: "night" };
+const CREAM = INKS[6];
+const lightInk = (colour) => nearestInk(colour).ink === 6;
+
+/** A drawing that was sent or kept, back under the pencils: its compact strokes on the plane. */
+function onPlane({ strokes, h, on }, aspect, tall) {
+  const k = WIDE / PAGE;
+  const down = on ? phoneWindow(aspect, tall).y + ((tall - h) / 2) * k : 0;
+  return strokes.map((stroke) => {
+    const { ink, size, gap, points } = decodeStroke(stroke);
+    return { tool: "ink", color: INKS[ink] ?? INKS[0], size: PENS[size], opacity: 1, points: points.map(([x, y]) => [x * k, y * k + down, 0.5]), t: points.map(([, , cs]) => cs * 10), gap: gap * 10, done: true };
+  });
+}
+
+/** A node's inside size, kept current. */
+function useRoom(ref) {
+  const [room, setRoom] = useState(null);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    // (Hidden for a moment, it has no size: what it had stays.)
+    const measure = () => {
+      const [w, h] = [node.clientWidth, node.clientHeight];
+      if (w > 120 && h > 120) setRoom((old) => (old && old.w === w && old.h === h ? old : { w, h }));
+    };
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(node);
+    return () => watcher.disconnect();
+  }, [ref]);
+  return room;
+}
+
+/** Where the page, the phone and the ink over both lie in the stage, and the moves between the two. */
+function layOut(room, aspect, tall) {
+  const w = Math.floor(Math.min(room.w - 32, (room.h - 14) / aspect, 560));
+  const page = { w, h: Math.round(w * aspect) };
+  page.x = Math.round((room.w - page.w) / 2);
+  page.y = Math.round((room.h - page.h) / 2);
+  const body = { w: Math.min(Math.min(room.h - 8, 780) / phoneTall(tall), room.w - 40) };
+  body.h = body.w * phoneTall(tall);
+  body.x = (room.w - body.w) / 2;
+  body.y = (room.h - body.h) / 2;
+  const edge = body.w * EDGE;
+  const glass = { x: body.x + edge, y: body.y + edge, w: body.w - edge * 2, h: body.h - edge * 2 };
+  const win = phoneWindow(aspect, tall);
+  const k = page.w / WIDE;
+  // The ink's canvas always covers their whole screen's piece of the plane, at the page's size: small on the phone.
+  const ink = { x: page.x, y: page.y + win.y * k, w: page.w, h: win.h * k };
+  const small = glass.w / page.w;
+  return {
+    page,
+    body,
+    glass,
+    win,
+    ink,
+    inkOnPhone: `translate(${glass.x - ink.x}px, ${glass.y - ink.y}px) scale(${small})`,
+    pageOnPhone: `translate(${glass.x - page.x}px, ${glass.y - win.y * k * small - page.y}px) scale(${small})`,
+    phoneOnPage: `translate(${ink.x - body.x - edge / small}px, ${ink.y - body.y - edge / small}px) scale(${1 / small})`,
+  };
+}
+
+/**
+ * `slot`: "book" (our sketchbook), "note" (a love note for the chat) or "back" (the answer to `answer`: { id, mine,
+ * drawing }) or "again" (`again`: { strokes, h, on }, one that's drawn already, onto their phone). `start`: { place: "page" | "phone", on }. `from`: the element it opens out of. `spots`: where it goes
+ * back into, asked when it does: { page(), phone(), book() } (elements, or null). `phone`: theirs, { name, tz, screens }.
+ * `paints`: colours that came with the address. `bookInside`: what lies in the open book already (Where.jsx). `send(strokes, how)`: puts it on its way: { id, sent }, or { error }.
+ * `keep(page)`: into our book: { id }. `onAway(place, done)`: which one is in the air as it closes. `onClose(done)`: it's closed; `done` says what became of the drawing, or null.
+ */
+export default function Easel({ ref, slot = "book", start = {}, answer = null, again = null, from = null, spots = {}, phone, paints = null, onPaints, bookInside = null, send, keep, onAway, onClose, onReady, afterStroke }) {
+  const { name, tz, screens } = phone;
+  const root = useRef(null);
+  const stageRef = useRef(null);
+  const flyer = useRef(null);
+  const paperRef = useRef(null);
+  const paperCanvas = useRef(null);
+  const phoneRef = useRef(null);
+  const inkRef = useRef(null);
+  const ground = useRef(null);
+  const bar = useRef(null);
+  const dock = useRef(null);
+  const where = useRef(null); // Where.jsx, while it asks
+
+  // ---------- what's drawn, and with what: as it was left ----------
+  const first = useMemo(() => (again ? null : readDraft(slot, answer?.id ?? null)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const going = first && !first.kept && visible(first.drawing.strokes).length > 0 ? first : null;
+  const aspect = going?.aspect ?? (again && !again.on ? again.h / PAGE : slot === "book" || again ? BOOK_PAGE : NOTE_PAGE);
+  const [at, setAt] = useState(() => start.place ?? going?.place ?? "page");
+  const [on, setOn] = useState(() => start.on ?? going?.on ?? "lock");
+  const [papers, setPapers] = useState(() => ({
+    book: PAPERS[going?.paper] ? going.paper : "dots",
+    note: [going?.notePaper, answer?.drawing?.paper].find((key) => NOTE_PAPERS[key]) ?? "cream",
+  }));
+  const [kit, setKit] = useState(() => {
+    const kept = { ...FIRST, ...(first ?? {}) };
+    const begin = INKS[(start.place ?? "page") === "phone" || answer?.drawing?.paper === "night" ? 6 : 0];
+    // A page just begun starts with the love pen; one that goes on keeps what was in the hand.
+    if (!going) return { ...FIRST, size: PENS[first && kept.size <= 13 && first.brush ? 0 : 1], custom: kept.custom ?? [], color: begin };
+    return { tool: kept.tool, size: kept.size, brush: BRUSH.has(kept.brush) ? kept.brush : BRUSH.has(kept.tool) ? kept.tool : "ink", opacity: kept.opacity ?? 1, mirror: Boolean(kept.mirror), fill: kept.fill !== false, custom: kept.custom ?? [], color: kept.ink ?? begin };
+  });
+  const heard = useRef(null);
+  const given = screens?.theirs ?? {};
+  const tall = (given[on] ?? given.lock ?? given.home)?.tall ?? SCREEN_TALL;
+  const pen = useMemo(() => createPen({ strokes: again ? onPlane(again, aspect, tall) : going?.drawing.strokes, undone: going?.drawing.undone, onChange: (next) => heard.current?.(next) }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [history, setHistory] = useState(() => pen.history());
+  const [box, setBox] = useState(null); // the art box: null, "all" or "paints"
+  const [boxed, setBoxed] = useState(false); // it has been open: from then on it shuts itself
+  useEffect(() => {
+    if (box) setBoxed(true);
+  }, [box]);
+  const [step, setStep] = useState("draw"); // "draw" → "where" → "leaving"
+  const [asked, setAsked] = useState(false); // Where.jsx is up; it stays while everything leaves
+  const [say, setSay] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const onPhone = at === "phone";
+  const rich = slot === "book" && !onPhone;
+  const paperOf = slot === "book" ? "book" : "note";
+  const paper = papers[paperOf];
+
+  const room = useRoom(stageRef);
+  const lay = useMemo(() => (room?.w ? layOut(room, aspect, tall) : null), [room, aspect, tall]);
+  const live = useRef({});
+  live.current = { ...live.current, kit, lay, at: live.current.moving ?? at, on, papers };
+
+  // ---------- painting ----------
+  const sharp = Math.min(window.devicePixelRatio || 1, 2.5);
+  const look = useCallback(
+    (clip) => {
+      const { lay: now } = live.current;
+      const canvas = inkRef.current;
+      if (!now || !canvas) return;
+      const [width, height] = [Math.round(now.ink.w * sharp), Math.round(now.ink.h * sharp)];
+      if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+      pen.look({ win: now.win, k: width / WIDE, clip: clip ? pageWindow(aspect) : null });
+    },
+    [pen, aspect, sharp],
+  );
+  useEffect(() => () => pen.gone(), [pen]);
+  const paintGround = useCallback(
+    (canvas, key, width) => {
+      const height = Math.round(width * aspect);
+      Object.assign(canvas, { width, height });
+      const ctx = canvas.getContext("2d");
+      if (slot === "book") return renderPaper(ctx, key, width, height);
+      paintPaper(ctx, key, width, height);
+      if (answer && !answer.drawing.on) paintStrokes(ctx, [...answer.drawing.under, ...answer.drawing.strokes], width);
+      return undefined;
+    },
+    [aspect, slot, answer],
+  );
+  useLayoutEffect(() => {
+    if (lay) paintGround(paperCanvas.current, paper, Math.round(lay.page.w * sharp));
+  }, [lay?.page.w, paper, paintGround, sharp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- the way in, and from one place to the other ----------
+  /** The page or the phone as it lies on the screen when nothing moves. */
+  const restOf = (which) => {
+    const area = which === "phone" ? live.current.lay.body : live.current.lay.page;
+    const base = stageRef.current.getBoundingClientRect();
+    return { x: base.left + area.x + area.w / 2, y: base.top + area.y + area.h / 2, w: area.w, h: area.h };
+  };
+  const settle = (which, ms = 0) => {
+    const now = live.current.lay;
+    const inPhone = which === "phone";
+    const how = { ms, ease: MOVE };
+    // One is always whole while the other comes or goes: the page lies on the glass and dissolves into it, and back.
+    const [early, late] = [[ms * 0.3, 0], [ms * 0.42, ms * 0.5]];
+    return Promise.all([
+      glide(inkRef.current, { transform: inPhone ? now.inkOnPhone : "none" }, how),
+      glide(paperRef.current, { transform: inPhone ? now.pageOnPhone : "none", opacity: inPhone ? "0" : "1" }, { ...how, fade: inPhone ? late : early }),
+      glide(phoneRef.current, { transform: inPhone ? "none" : now.phoneOnPage, opacity: inPhone ? "1" : "0" }, { ...how, fade: inPhone ? early : late }),
+    ]);
+  };
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (!lay) return;
+    const which = live.current.at;
+    pen.mount(inkRef.current);
+    look(which === "page");
+    settle(which);
+    if (opened.current) return;
+    opened.current = true;
+    onReady?.();
+    const spot = prefersLessMotion() ? null : spotOf(from);
+    put(ground.current, { opacity: "0" });
+    put(bar.current, { opacity: "0", transform: "translateY(-14px)" });
+    put(dock.current, { transform: "translateY(104%)" });
+    put(flyer.current, spot ? { transform: onto(spot, restOf(which)), opacity: from.dataset.blank === undefined ? "1" : "0" } : { transform: "translateY(26px) scale(.96)", opacity: "0" });
+    glide(ground.current, {}, { ms: 180, ease: "linear" });
+    glide(bar.current, {}, { ms: 380, delay: 110 });
+    glide(dock.current, {}, { ms: 460, delay: 30 });
+    glide(flyer.current, {}, { ms: 480, fade: [80, 0] });
+  }, [lay]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- the draft ----------
+  const wrote = useRef(0);
+  const done = useRef(false); // this drawing has gone where it was going: the next page is a fresh one
+  const save = useCallback(
+    (tell = false) => {
+      clearTimeout(wrote.current);
+      if (again) return;
+      const { kit: held, at: which, on: screen, papers: under, lay: now } = live.current;
+      if (done.current || !visible(pen.strokes).length) {
+        if (readDraft(slot, answer?.id ?? null)) writeDraft(slot, { ...first, drawing: { strokes: [], undone: [] }, kept: true, custom: held.custom, size: held.size, aspect }, tell);
+        return;
+      }
+      writeDraft(slot, { ...going, drawing: { strokes: pen.strokes, undone: pen.undone }, aspect, place: which, on: screen, tall: now ? Math.round((now.win.h * PAGE) / WIDE) : SCREEN_TALL, paper: under.book, notePaper: under.note, ink: held.color, tool: held.tool, size: held.size, brush: held.brush, custom: held.custom, opacity: held.opacity, mirror: held.mirror, fill: held.fill, kept: false, ...(answer ? { back: answer.id } : {}) }, tell);
+    },
+    [pen, slot, aspect], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  heard.current = (next) => {
+    setHistory(next);
+    clearTimeout(wrote.current);
+    wrote.current = setTimeout(save, 1200);
+  };
+  useEffect(() => {
+    const now = () => save();
+    const hidden = () => document.visibilityState === "hidden" && save();
+    window.addEventListener("pagehide", now);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", now);
+      document.removeEventListener("visibilitychange", hidden);
+      clearTimeout(wrote.current);
+    };
+  }, [save]);
+
+  // ---------- the way out ----------
+  /** Everything goes back into the page's or the phone's place, then `onClose(result)`. `fly(how)`: Where.jsx moves its own. */
+  const leave = async (target, result = null, fly = null) => {
+    if (live.current.leaving) return;
+    live.current.leaving = true;
+    setStep("leaving");
+    setBox(null);
+    onAway?.(target, result);
+    save(true);
+    // The page beneath draws what's there now, so what flies lands on its like.
+    await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+    const spot = prefersLessMotion() ? null : spotOf(spots[target]?.(result));
+    const how = { ms: 440, ease: MOVE };
+    glide(bar.current, { opacity: "0", transform: "translateY(-14px)" }, { ms: 200, ease: LEAVE });
+    glide(dock.current, { transform: "translateY(104%)" }, { ms: 280, ease: LEAVE });
+    glide(ground.current, { opacity: "0" }, { ms: 300, ease: "linear", delay: spot ? 120 : 0 });
+    if (fly) await fly(spot, how);
+    else if (spot) await glide(flyer.current, { transform: onto(spot, restOf(live.current.at)) }, how);
+    else await glide(flyer.current, { transform: "translateY(30px) scale(.96)", opacity: "0" }, { ms: 260, ease: LEAVE });
+    onClose(result);
+  };
+  const close = () => leave(live.current.at);
+  useImperativeHandle(ref, () => ({ close }));
+
+  useEffect(() => {
+    const timer = setTimeout(() => (boxCode(), slot === "book" && whereCode()), 600);
+    return () => clearTimeout(timer);
+  }, [slot]);
+
+  // The rest of the app holds still, and the iPhone's edge swipe doesn't take a long line for "back".
+  useEffect(() => {
+    const html = document.documentElement;
+    const swipe = (enabled) => window.webkit?.messageHandlers?.appSwipeBack?.postMessage(enabled);
+    html.classList.add("easel-open");
+    swipe(false);
+    const before = document.activeElement;
+    root.current?.focus({ preventScroll: true });
+    return () => {
+      html.classList.remove("easel-open");
+      swipe(true);
+      before?.focus?.({ preventScroll: true });
+    };
+  }, []);
+
+  // ---------- the finger ----------
+  const finger = useRef(null);
+  const [touched, setTouched] = useState(false); // the first touch takes the hint away
+  const unit = (event, rect, win) => [((event.clientX - rect.left) / rect.width) * win.w + win.x, ((event.clientY - rect.top) / rect.height) * win.h + win.y, event.timeStamp || performance.now()];
+  const down = (event) => {
+    const { kit: held, lay: now, at: which } = live.current;
+    if (finger.current || busy || step !== "draw" || !now || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const area = which === "phone" ? now.glass : now.page;
+    const base = stageRef.current.getBoundingClientRect();
+    const rect = { left: base.left + area.x, top: base.top + area.y, width: area.w, height: area.h };
+    const win = which === "phone" ? now.win : pageWindow(aspect);
+    const point = unit(event, rect, win);
+    if (!pen.begin(point, point[2], held)) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    finger.current = { id: event.pointerId, rect, win };
+    if (!touched) setTouched(true);
+    if (box) setBox(null);
+  };
+  const move = (event) => {
+    if (finger.current?.id !== event.pointerId) return;
+    const { rect, win } = finger.current;
+    const seen = event.nativeEvent.getCoalescedEvents?.() ?? [];
+    const next = event.nativeEvent.getPredictedEvents?.() ?? [];
+    pen.move((seen.length ? seen : [event.nativeEvent]).map((each) => unit(each, rect, win)), next.slice(0, 2).map((each) => unit(each, rect, win)));
+  };
+  const up = (event) => {
+    if (finger.current?.id !== event.pointerId) return;
+    finger.current = null;
+    pen.end(event.timeStamp || performance.now());
+    afterStroke?.(pen);
+  };
+  const cancel = (event) => {
+    if (finger.current?.id !== event.pointerId) return;
+    finger.current = null;
+    pen.cancel();
+  };
+
+  // ---------- the tools ----------
+  const hush = useRef(0);
+  const tell = useCallback((words) => {
+    setSay(words);
+    clearTimeout(hush.current);
+    hush.current = setTimeout(() => setSay(""), 3000);
+  }, []);
+  useEffect(() => () => clearTimeout(hush.current), []);
+  const hold = (change) => {
+    setKit((held) => ({ ...held, ...change }));
+    haptic("selection");
+  };
+  const usePaper = (key) => setPapers((old) => ({ ...old, [paperOf]: key }));
+  const paint = (color) => {
+    // Cream on a light page wouldn't show: the night paper comes under it, if there's nothing on the page yet.
+    if (color === CREAM && !onPhone && !history.count && !answer) usePaper("night");
+    hold({ color, ...(kit.tool === "eraser" ? { tool: kit.brush } : {}) });
+  };
+  const thick = Math.abs(kit.size - PENS[1]) < Math.abs(kit.size - PENS[0]) ? 1 : 0;
+  const rubbing = kit.tool === "eraser";
+  const go = async (next) => {
+    if (next === at || step !== "draw" || pen.busy) return;
+    haptic("light");
+    setBox(null);
+    if (next === "page") {
+      pen.replace(fitStrokes(pen.strokes, pageWindow(aspect)));
+      // Light ink from the glass needs a dark page.
+      const drawn = visible(pen.strokes).filter((stroke) => stroke.tool !== "eraser");
+      if (kit.color === CREAM && (!drawn.length || drawn.some((stroke) => lightInk(stroke.color)))) usePaper("night");
+    } else if (!["ink", "eraser"].includes(kit.tool) || !nearestInk(kit.color).exact) {
+      // A phone knows the love pen and its seven inks.
+      setKit((held) => ({ ...held, tool: "ink", brush: "ink", opacity: 1, mirror: false, size: PENS[thick], color: INKS[nearestInk(held.color).ink] }));
+    }
+    live.current.at = live.current.moving = next;
+    setAt(next);
+    look(false);
+    const there = await settle(next, 440);
+    if (there.every(Boolean)) {
+      live.current.moving = undefined;
+      look(next === "page");
+    }
+  };
+  const fresh = () => {
+    pen.clear();
+    setBox(null);
+    tell("a fresh page. undo brings the other one back");
+  };
+  useEffect(() => {
+    if (!paints?.length) return;
+    setKit((held) => ({ ...held, custom: [...new Set([...paints, ...held.custom])].slice(0, 18), color: paints[0], tool: held.tool === "eraser" ? held.brush : held.tool }));
+    tell("your colour-club paints are here ♡");
+    onPaints?.();
+  }, [paints?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- where it goes ----------
+  const strokesFor = (target) => toInk(pen.strokes, target === "phone" ? phoneWindow(aspect, tall) : noteWindow(aspect)).strokes;
+  /** `target`: "phone", or "note" for the chat. */
+  async function sendTo(target, fly) {
+    if (busy) return;
+    const strokes = strokesFor(target);
+    if (!strokes.length) return tell("draw something first ♡");
+    setBusy(true);
+    const under = answer && !answer.drawing.on ? [...answer.drawing.under, ...answer.drawing.strokes] : null;
+    const sheet = slot === "book" ? NOTE_OF[papers.book] : papers.note;
+    const gone = await send(strokes, { ...(target === "phone" ? { on, h: tall } : { paper: sheet, under }), back: answer?.id ?? null }).catch((error) => ({ error: error?.message || "that didn’t go. try again?" }));
+    if (gone.error) {
+      setBusy(false);
+      return tell(gone.error);
+    }
+    haptic("success");
+    done.current = true;
+    return leave(target === "phone" ? "phone" : "page", { kind: target, id: gone.id, sent: gone.sent, paper: sheet, under: under ?? [], on: target === "phone" ? on : null, strokes, tall }, fly);
+  }
+  async function keepIt(fly) {
+    if (busy) return undefined;
+    setBusy(true);
+    try {
+      const canvas = document.createElement("canvas");
+      paintGround(canvas, papers.book, 1600);
+      const over = document.createElement("canvas"); // the rubber takes ink, never the paper
+      Object.assign(over, { width: canvas.width, height: canvas.height });
+      paintPlane(over.getContext("2d"), visible(pen.strokes), pageWindow(aspect), 1600 / WIDE);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(over, 0, 0);
+      over.width = 0;
+      const [width, height] = [canvas.width, canvas.height];
+      const blob = await new Promise((made) => canvas.toBlob(made, "image/png"));
+      canvas.width = 0;
+      if (!blob) throw new Error("the page couldn’t be made into a picture. try again?");
+      const { strokes, simpler } = toInk(pen.strokes, pageWindow(aspect));
+      const { id } = await keep({ file: new File([blob], `ilov3u-doodle-${Date.now()}.png`, { type: "image/png" }), width, height, ink: { h: Math.round(PAGE * aspect), paper: papers.book, strokes, plain: !simpler } });
+      haptic("success");
+      done.current = true;
+      return leave("page", { kind: "book", id, page: { drawing: { strokes: pen.strokes }, aspect, paper: papers.book, place: "page" } }, fly);
+    } catch (error) {
+      setBusy(false);
+      return tell(error?.message || "that didn’t keep. try again?");
+    }
+  }
+  const finish = () => {
+    if (!visible(pen.strokes).length) return tell("draw something first ♡");
+    if (onPhone) return sendTo("phone");
+    if (slot !== "book") return sendTo("note");
+    haptic("light");
+    setBox(null);
+    setAsked(true);
+    return setStep("where");
+  };
+  const keys = (event) => {
+    if (event.key === "Escape") return step === "where" ? (where.current ? where.current.back() : (setAsked(false), setStep("draw"))) : box ? setBox(null) : close();
+    if (step === "draw" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) pen.redo();
+      else pen.undo();
+    }
+    return undefined;
+  };
+
+  const area = lay && (onPhone ? lay.glass : lay.page);
+  const special = rich && (isShape(kit.tool) || !["ink", "eraser"].includes(kit.tool) || kit.mirror);
+  const spot = area && { left: area.x, top: area.y, width: area.w, height: area.h };
+  return createPortal(
+    <div ref={root} className="easel" data-slot={slot} data-place={at} data-step={step} role="dialog" aria-modal="true" aria-label={answer ? `draw back to ${name}` : "a page to draw on"} tabIndex={-1} onKeyDown={keys}>
+      <div ref={ground} className="easel__ground" aria-hidden="true" />
+      {asked && (
+        <Suspense fallback={null}>
+          <Where ref={where} name={name} picture={given.lock?.url ?? null} tz={tz} tall={tall} strokes={strokesFor} inside={bookInside} flyer={flyer} rest={() => restOf(live.current.at)} bar={bar} dock={dock} spots={spots} open={step === "where"} busy={busy} onBack={() => (setAsked(false), setStep("draw"))} onBook={keepIt} onPhone={(fly) => sendTo("phone", fly)} onChat={(fly) => sendTo("note", fly)} />
+        </Suspense>
+      )}
+      <header ref={bar} className="easel__bar" inert={step !== "draw"}>
+        <button type="button" className="easel__round" aria-label="Close" onClick={close}>
+          <CloseMark />
+        </button>
+        {answer || again ? (
+          <h1 className="easel__title">{answer ? "draw back" : `${name}’s phone`}</h1>
+        ) : (
+          <div className="easel__places" role="radiogroup" aria-label="where to draw" data-at={at}>
+            <button type="button" role="radio" aria-checked={!onPhone} onClick={() => go("page")}>
+              <PageMark />
+              <span>{slot === "book" ? "a page" : "a note"}</span>
+            </button>
+            <button type="button" role="radio" aria-checked={onPhone} onClick={() => go("phone")}>
+              <PhoneMark />
+              <span>{name}</span>
+              <b>’s phone</b>
+            </button>
+          </div>
+        )}
+        <button type="button" className="easel__done" aria-busy={busy} disabled={busy || !history.count} onClick={finish}>
+          {onPhone || slot !== "book" ? "send" : "done"}
+        </button>
+      </header>
+
+      <div ref={stageRef} className="easel__stage">
+        {lay && (
+          <>
+            <div ref={flyer} className="easel__flyer" style={{ transformOrigin: onPhone ? `${lay.body.x + lay.body.w / 2}px ${lay.body.y + lay.body.h / 2}px` : `${lay.page.x + lay.page.w / 2}px ${lay.page.y + lay.page.h / 2}px` }}>
+              <div ref={phoneRef} className="easel__phone" style={{ left: lay.body.x, top: lay.body.y, width: lay.body.w }}>
+                <Phone which={on} picture={given[on]?.url ?? null} tz={tz} tall={tall} />
+              </div>
+              <div ref={paperRef} className="easel__paper" style={{ left: lay.page.x, top: lay.page.y, width: lay.page.w, height: lay.page.h }}>
+                <canvas ref={paperCanvas} aria-hidden="true" />
+                {slot !== "book" && !again && <span className="easel__washi" data-by={answer ? "them" : "me"} aria-hidden="true" />}
+              </div>
+              <canvas ref={inkRef} className="easel__ink" style={{ left: lay.ink.x, top: lay.ink.y, width: lay.ink.w, height: lay.ink.h }} aria-hidden="true" />
+              <p className="easel__hint" data-gone={touched || history.count > 0 || (answer && !onPhone) ? "" : undefined} data-dark={onPhone || paper === "night" ? "" : undefined} style={spot} aria-hidden="true">
+                {onPhone ? "right on the glass" : slot === "book" ? "a flower? a tiny cat?" : "draw them something"}
+              </p>
+            </div>
+            <div className="easel__touch" style={spot} role="img" aria-label={onPhone ? `${name}’s ${on} screen: draw with your finger` : "your page: draw with your finger"} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={up} onContextMenu={(event) => event.preventDefault()} />
+          </>
+        )}
+      </div>
+
+      <div ref={dock} className="easel__dock" inert={step !== "draw"}>
+        <div className="easel__tools">
+          <div className="easel__pair">
+            <button type="button" className="easel__tool" aria-label="Undo" disabled={!history.canUndo} onClick={() => (pen.undo(), haptic("light"))}>
+              <UndoMark />
+            </button>
+            <button type="button" className="easel__tool" aria-label="Redo" disabled={!history.canRedo} onClick={() => (pen.redo(), haptic("light"))}>
+              <UndoMark flip />
+            </button>
+          </div>
+          <div className="easel__pair easel__pens" role="radiogroup" aria-label="pen">
+            {["fine pen", "soft pen"].map((label, i) => (
+              <button key={label} type="button" role="radio" className="easel__tool" style={rubbing ? undefined : { color: lightInk(kit.color) ? "#b59a7c" : kit.color }} aria-label={label} aria-checked={!rubbing && !isShape(kit.tool) && thick === i} onClick={() => hold({ size: PENS[i], ...(rubbing || isShape(kit.tool) ? { tool: kit.brush } : {}) })}>
+                <PenMark soft={i === 1} />
+              </button>
+            ))}
+            <button type="button" role="radio" className="easel__tool" aria-label="rubber" aria-checked={rubbing} onClick={() => hold({ tool: "eraser", ...(kit.size < PENS[1] ? { size: PENS[1] } : {}) })}>
+              <Rubber />
+            </button>
+          </div>
+          <button type="button" className="easel__tool easel__more" aria-label={rich ? "more brushes, shapes and papers" : "more"} aria-expanded={Boolean(box)} data-on={special ? "" : undefined} onClick={() => (setBox((is) => (is ? null : "all")), haptic("light"))}>
+            <MoreMark />
+          </button>
+        </div>
+        <Pencils colour={rubbing ? null : kit.color} onPick={paint}>
+          {rich && (
+            <button type="button" className="cp__pencil" data-on={!INKS.includes(kit.color) && !rubbing ? "" : undefined} aria-label="every paint, and mixing" onClick={() => (setBox((is) => (is === "paints" ? null : "paints")), haptic("light"))}>
+              <span>
+                <Paintbox />
+              </span>
+            </button>
+          )}
+        </Pencils>
+      </div>
+
+      <Suspense fallback={null}>
+        {(box || boxed) && <ArtBox open={box} rich={rich} onPhone={onPhone} note={slot !== "book"} kit={kit} on={on} paper={paper} canClear={history.count > 0} onKit={hold} onPaint={paint} onOn={(next) => (setOn(next), haptic("light"))} onPaper={(key) => (usePaper(key), haptic("light"))} onFresh={fresh} onTell={tell} onClose={() => setBox(null)} />}
+      </Suspense>
+      <p className="easel__say" role="status" data-shown={say ? "" : undefined}>
+        {say}
+      </p>
+    </div>,
+    document.body,
+  );
+}

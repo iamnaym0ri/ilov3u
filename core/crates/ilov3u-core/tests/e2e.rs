@@ -1294,7 +1294,7 @@ fn notes_letters_and_jar_notes_go_through_the_core_with_their_children() {
     for (kind, body) in &kinds {
         let id = a1.engine.send(kind, &body.to_string(), None, Some(at), false).unwrap();
         let log = a1.drive();
-        // A jar note tells the server it's a jar note (for the jar's pushes); nothing else does.
+        // A jar note tells the server it's a jar note (for its reminder); nothing else does.
         let told = log.iter().any(|(m, p, s)| m == "PUT" && p == &format!("/jars/notes/{id}") && *s == 200);
         assert_eq!(told, *kind == "jar", "{kind}: {log:?}");
         ids.push(id);
@@ -1319,12 +1319,15 @@ fn notes_letters_and_jar_notes_go_through_the_core_with_their_children() {
 
     // At their time each is pushed (a content push, no words) and opens.
     wait_past(at);
-    for id in &ids {
+    for id in &ids[..2] {
         let push = push_for(&server, &b1.device, before, id);
         assert!(push["at"].as_u64().unwrap() / 1000 >= at as u64);
         assert_eq!(push["payload"]["aps"]["alert"]["body"], "something new ♡");
     }
+    // The jar note joins its jar in silence (request 519), and the icon's badge doesn't count it.
+    assert!(!pushes_to(&server, &b1.device, before).iter().any(|p| p["payload"]["ilov3u"]["item"] == ids[2].as_str()), "a jar note pushes nothing");
     b1.sync();
+    assert_eq!(b1.engine.badge("2026-12-09").unwrap(), 3, "the note and the two letters");
     assert_eq!(b1.text(&ids[0]).as_deref(), Some("a little note ♡"));
     assert_eq!(b1.text(&ids[1]).as_deref(), Some("dear you,\n\nhello"));
     assert_eq!(b1.text(&ids[2]).as_deref(), Some("for the heavy days"));
@@ -2587,6 +2590,17 @@ fn days_moods_and_distance_go_between_both_phones_and_nothing_plain_reaches_the_
         let km = d["km"].as_f64().unwrap_or_else(|| panic!("{}: {d}", phone.name));
         assert!((km - 344.0).abs() < 5.0, "{}: {km}", phone.name);
     }
+    // Request 519: the very same number on both, so they never round to different ones.
+    assert_eq!(distance_of(&a1)["km"], distance_of(&b1)["km"]);
+    // A place that arrives is news for what shows the distance; the same places again aren't.
+    share(&mut a1, 51.5072, -0.1276);
+    b1.engine.take_changed().unwrap();
+    b1.sync();
+    b1.drive();
+    let news = b1.engine.take_changed().unwrap();
+    assert!(news.items.iter().any(|c| c.kind.as_deref() == Some("distance")), "{news:?}");
+    refresh(&mut b1);
+    assert_eq!(b1.engine.take_changed().unwrap().items.iter().filter(|c| c.kind.as_deref() == Some("distance")).count(), 0);
     // The sky's colours: whole degrees, each phone's own side first.
     assert_eq!(distance_of(&a1)["sky"], json!({ "mine": { "lat": 52, "lon": 0 }, "theirs": { "lat": 49, "lon": 2 } }));
     assert_eq!(distance_of(&b1)["sky"]["mine"], json!({ "lat": 49, "lon": 2 }));

@@ -10,7 +10,7 @@ import { useLocation } from "react-router";
 import { lockPrefs } from "../world/chat/lock/lockState.js";
 import { partnerCard } from "./account.js";
 import { coreAvailable, defaultCore } from "./core.js";
-import { lineOf, makeIncoming } from "./incomingItems.js";
+import { doodleOf, lineOf, makeIncoming } from "./incomingItems.js";
 import { itemFileUrl } from "./media.js";
 
 const onChat = (path) => /^\/world\/chat(\/|$)/.test(path);
@@ -26,7 +26,8 @@ const list = makeIncoming({
     // The core knows it wouldn't have been a notification.
     if (!words) return null;
     const card = await partnerCard().catch(() => null);
-    return lineOf(item, { words, chatLocked: lockPrefs().on, card, thumbUrl: (id) => itemFileUrl(id, "thumb") });
+    const doodle = await doodleOf(item, (id) => defaultCore().open(id));
+    return lineOf(item, { words, doodle, chatLocked: lockPrefs().on, card, thumbUrl: (id) => itemFileUrl(id, "thumb") });
   },
   showing: () => document.visibilityState === "visible" && !onChat(path),
 });

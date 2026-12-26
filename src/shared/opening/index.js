@@ -76,6 +76,9 @@ async function hideNativeSplash() {
 const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const matches = (query) => typeof matchMedia === "function" && matchMedia(query).matches;
 
+/** Addresses that start on ink, with no opening scene: the canvas, and the sketchbook in play (requests 491, 531). */
+export const opensOnInk = (path) => /^\/world\/(draw(\?|$)|play\?(sketchbook=1(&|$)|doodle=))/.test(path);
+
 /**
  * Starts the opening, once, if this launch should have one. Safe to call anywhere; it does nothing
  * on the website.
@@ -91,8 +94,8 @@ export function startOpening() {
     return;
   }
   // Opened on a love note's canvas (request 491): the canvas is the first screen; it lets the
-  // native launch screen go once it's drawn (world/draw/DrawPage.jsx), and this is the safety net.
-  if (location.pathname.startsWith("/world/draw")) {
+  // native launch screen go once it's drawn (world/draw/DrawPage.jsx, world/sketchbook/useDesk.jsx), and this is the safety net.
+  if (opensOnInk(location.pathname + location.search)) {
     window.addEventListener("ilov3u:ink-ready", () => hideNativeSplash(), { once: true });
     setTimeout(hideNativeSplash, 2500);
     return;

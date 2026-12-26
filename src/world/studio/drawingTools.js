@@ -1,5 +1,6 @@
 import { getStroke } from "perfect-freehand";
 import { phoneZone } from "../../../shared/timeZone.js";
+import { PAGE, paintLine } from "../draw/ink.js";
 
 export const PAPERS = {
   dots: { label: "Dotty", fill: "#fffdfb", pattern: "dots" },
@@ -86,14 +87,19 @@ function crayonPattern(ctx, color) {
   }
   return ctx.createPattern(crayons.get(color), "repeat");
 }
-function paintStroke(ctx, stroke) {
+/** One stroke on a context scaled to the page's 800 units ("ink": the love pen, as a phone paints it too: world/draw/ink.js). */
+export function paintStroke(ctx, stroke) {
   ctx.save();
   ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
   ctx.globalAlpha = stroke.tool === "eraser" ? 1 : (stroke.opacity ?? 1);
   ctx.fillStyle = ctx.strokeStyle = stroke.color;
   ctx.lineCap = ctx.lineJoin = "round";
   ctx.lineWidth = stroke.size;
-  if (isShape(stroke.tool)) {
+  if (stroke.tool === "ink") {
+    const k = 800 / PAGE;
+    ctx.scale(k, k);
+    paintLine(ctx, stroke.points.map(([x, y]) => [x / k, y / k]), stroke.size > 13 ? 1 : 0, stroke.done !== false);
+  } else if (isShape(stroke.tool)) {
     const path = shapePath(stroke);
     if (stroke.tool !== "line" && stroke.fill !== false) ctx.fill(path);
     else ctx.stroke(path);

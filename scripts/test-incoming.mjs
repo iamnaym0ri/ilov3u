@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { NEUTRAL, lineOf, makeIncoming, navigateOf } from "../src/lib/incomingItems.js";
+import { doodleOf, NEUTRAL, lineOf, makeIncoming, navigateOf } from "../src/lib/incomingItems.js";
 
 const NOW = Date.UTC(2026, 11, 25, 20, 0, 0);
 const seconds = (ago = 0) => (NOW - ago) / 1000;
@@ -75,6 +75,8 @@ test("Each kind's one line; a love note opens to its replay; an app build withou
   assert.equal(signal.text, "Robin sent you a big hug 🫂");
   const shrine = lineOf(item("x1", { kind: "shrine_notice" }), { words: { title: "your shrine 👀", body: "Robin swapped your portrait" }, card });
   assert.deepEqual([shrine.title, shrine.text, shrine.navigate], ["your shrine 👀", "Robin swapped your portrait", "/world?whose=mine"]);
+  const coupon = lineOf(item("x2", { kind: "shrine_notice", body: { type: "coupon" } }), { words: { title: "your coupons ♡", body: "Robin used a coupon" }, card });
+  assert.deepEqual([coupon.kind, coupon.text, coupon.navigate], ["shrine_notice", "Robin used a coupon", "/world?whose=theirs"]);
   const love = lineOf(item("AB-1"), { words: { title: "Robin", body: "drew you a little love note ♡", category: "CHAT_DRAWING", picture: "thumb" }, card });
   assert.deepEqual([love.kind, love.navigate], ["drawing", "/world/draw?item=ab-1"]);
   assert.deepEqual([lineOf(item("m1"), { words: { title: null, body: null }, card }).text, lineOf(item("m1"), { card: null }).name], [NEUTRAL, "your partner"]);
@@ -84,6 +86,14 @@ test("A tap goes where the notification's does (NotificationService.swift naviga
   const swift = await readFile(new URL("../ios/App/NotificationService/NotificationService.swift", import.meta.url), "utf8");
   const body = swift.slice(swift.indexOf("static func navigate(kind:"), swift.indexOf("static func present("));
   const cases = [...body.matchAll(/case ((?:"\w+"(?:, )?)+): return (?:itemId\.map \{ )?"([^"]+)"/g)];
-  assert.equal(cases.length, 6);
+  assert.equal(cases.length, 8);
   for (const [, kinds, to] of cases) for (const [, kind] of kinds.matchAll(/"(\w+)"/g)) assert.equal(navigateOf(kind, "ID"), to.replace("\\($0.lowercased(", "id").replace("\\($0)", "ID").replace(/id\)+$/, "id"), kind);
+});
+
+test("A pinned drawing opens in the sketchbook, any other notice on the shrine (request 525)", async () => {
+  const pins = { d: { kind: "pin", body: { type: "drawing" } }, n: { kind: "pin", body: { type: "note" } } };
+  const of = (body) => doodleOf({ kind: "shrine_notice", body }, async (id) => pins[id] ?? Promise.reject(new Error("gone")));
+  assert.deepEqual([await of({ type: "drawing", ref: "x" }), await of({ ref: "d" })], ["x", "d"]);
+  assert.deepEqual([await of({ ref: "n" }), await of({ ref: "gone" }), await of({ type: "candle", ref: "d" }), await of({})], [null, null, null, null]);
+  assert.equal(lineOf({ id: "s", kind: "shrine_notice", body: {} }, { doodle: "d" }).navigate, "/world/play?doodle=d");
 });

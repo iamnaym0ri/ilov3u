@@ -80,9 +80,10 @@ const startOf = (root, part) => placeIn(root, part.querySelector("h4") ?? part.q
  * `groups`: `[{ key, label, items: [{ key, label, say?, fresh? }] }]` (one group: no words over it). `render(item)`
  * draws what a choice looks like, `width` by `height` px of plate. `open`, `setOpen`: all of them at once.
  * `more`: `{ key, label, onPick }`, one more word at the end of the row that leads somewhere else; `begin`: the kind
- * it opens at, instead of at the chosen one.
+ * it opens at, instead of at the chosen one. `shutOnPick`: a choice in the grid leads somewhere (a pin to write on),
+ * so the grid goes back to its strip with it.
  */
-export function Picker({ groups, value, onPick, render, width, height, label, open = false, setOpen = null, className = "", more = null, begin = null }) {
+export function Picker({ groups, value, onPick, render, width, height, label, open = false, setOpen = null, className = "", more = null, begin = null, shutOnPick = false }) {
   const root = useRef(null);
   const list = useRef(null); // what scrolls
   const inner = useRef(null); // what's in it
@@ -130,8 +131,8 @@ export function Picker({ groups, value, onPick, render, width, height, label, op
 
   // ---------- strip and grid: the same things, in other places ----------
   const from = useRef(null); // where each was on the screen, as the other one opened
-  const turn = () => {
-    haptic("light");
+  const turn = (quiet = false) => {
+    if (quiet !== true) haptic("light");
     const view = list.current.getBoundingClientRect();
     from.current = new Map(
       [...inner.current.querySelectorAll(".choice")]
@@ -185,6 +186,11 @@ export function Picker({ groups, value, onPick, render, width, height, label, op
 
   const pick = (item) => {
     haptic("selection");
+    if (open && shutOnPick) {
+      turn(true);
+      onPick(item.key);
+      return;
+    }
     // At once, before anything above is drawn again.
     if (onPick(item.key) !== false) setRing(item.key, false);
   };

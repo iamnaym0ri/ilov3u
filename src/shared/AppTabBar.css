@@ -1,5 +1,5 @@
 /* The iPhone app's tab bar (AppTabBar.jsx): frosted pink-white paper under partner A's thumb, hand-drawn icons that
-   fill in when their tab is open, hidden while the keyboard is up. Variables: app-shell.css. */
+   come into full colour when their tab is open, hidden while the keyboard is up. Variables: app-shell.css. */
 .app-tabs {
   position: fixed;
   z-index: 120;
@@ -30,10 +30,11 @@
 .app-tabs__tab {
   position: relative;
   display: grid;
-  grid-template-rows: 30px auto;
+  grid-template-rows: 34px auto;
   justify-items: center;
   align-content: start;
-  padding-top: 5px;
+  padding-top: 4px;
+  row-gap: 3px;
   min-width: 0;
   color: var(--tab-inactive);
   text-decoration: none;
@@ -62,43 +63,74 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   transition: transform 140ms ease;
 }
+/* The drawings: paper, a soft tone, red, gold and leaf, and one line round them. While another tab is open they step
+   back a little into the bar; the open one is in full colour. */
 .app-tabs__icon svg {
+  --ti-ink: color-mix(in oklab, var(--tab-inactive) 88%, var(--text));
+  --ti-paper: color-mix(in oklab, #fffaf4 92%, var(--tab-bar-bg));
+  --ti-soft: color-mix(in oklab, #f9cfcb 62%, var(--tab-bar-bg));
+  --ti-red: color-mix(in oklab, #de3352 72%, var(--tab-bar-bg));
+  --ti-gold: color-mix(in oklab, #f9ce70 62%, var(--tab-bar-bg));
+  --ti-leaf: color-mix(in oklab, #80bc7c 72%, var(--tab-bar-bg));
+  --ti-petal: color-mix(in oklab, #ffffff 80%, #f6a9b0);
   overflow: visible;
 }
-.app-tabs__fill {
-  fill: transparent;
-  transition: fill 160ms ease;
-}
-.app-tabs__tab[aria-current="page"] .app-tabs__fill {
-  fill: var(--primary-soft);
-}
-.app-tabs__tab[aria-current="page"] svg {
-  stroke-width: 2;
-}
-.app-tabs__tab:active .app-tabs__icon {
-  transform: scale(0.86);
-}
-/* The one that opens does what it's for: the shrine's heart beats, the letter's flap lifts, the three dots say
-   something, the pad gets a shake, your photo hops. Once, then it's still. */
-.app-tabs__icon svg > * { transform-box: view-box; }
+.app-tabs__tab[aria-current="page"] svg { --ti-ink: color-mix(in oklab, var(--tab-active) 78%, #4a0f22); --ti-paper: #fffcf8; --ti-soft: #fbc6c5; --ti-red: #de3352; --ti-gold: #f9ce70; --ti-leaf: #6fb06d; --ti-petal: #fff; }
+:root[data-scheme="dark"] .app-tabs__icon svg { --ti-ink: color-mix(in oklab, var(--tab-inactive) 90%, #fff); --ti-paper: color-mix(in oklab, #f4e4da 26%, var(--tab-bar-bg)); --ti-soft: color-mix(in oklab, #f09aa0 24%, var(--tab-bar-bg)); --ti-gold: color-mix(in oklab, #e6b04e 34%, var(--tab-bar-bg)); --ti-petal: color-mix(in oklab, #ffe4e0 60%, var(--tab-bar-bg)); }
+:root[data-scheme="dark"] .app-tabs__tab[aria-current="page"] svg { --ti-ink: #5a1428; --ti-paper: #fff3ea; --ti-soft: #f5a9ad; --ti-red: #dc3050; --ti-gold: #f2c264; --ti-petal: #fff3ee; }
+.ti-line { fill: none; stroke: var(--ti-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ti-thin { stroke-width: 1.4; }
+/* what stands out over the drawing, on the bar itself */
+:root[data-scheme="dark"] .app-tabs__tab[aria-current="page"] .ti-out { stroke: var(--tab-active); }
+.ti-paper { fill: var(--ti-paper); }
+.ti-soft { fill: var(--ti-soft); }
+.ti-red { fill: var(--ti-red); }
+.ti-gold, .ti-heart-gold { fill: var(--ti-gold); }
+.ti-leaf { fill: var(--ti-leaf); }
+.ti-petal { fill: var(--ti-petal); stroke: var(--ti-ink); stroke-width: .9; paint-order: stroke; }
+.ti-dot { fill: var(--ti-ink); }
+.ti-words { fill: none; stroke: color-mix(in oklab, var(--ti-ink) 46%, var(--ti-paper)); stroke-width: 1.5; stroke-linecap: round; }
+.ti-cheek { fill: none; stroke: color-mix(in oklab, var(--ti-red) 58%, var(--ti-paper)); stroke-width: 2; stroke-linecap: round; }
+.app-tabs__icon svg * { transition: fill 200ms ease, stroke 200ms ease; }
+.app-tabs__tab:active .app-tabs__icon { transform: scale(0.88); }
+/* The one that opens does what it's for: the portrait swings on its nail and its heart beats, the letter comes up to
+   look, the bubble says something, the buttons are pressed, your photo hops. Once, then it's still. */
+.ti-swing { transform-origin: 16px 3px; }
+.ti-beat, .ti-press { transform-box: fill-box; transform-origin: 50% 50%; }
+.ti-shake { transform-origin: 16px 18px; }
+.ti-talk { transform-origin: 8px 27px; }
+.ti-behind { transform-origin: 26px 18px; }
+.ti-eyes { transform-origin: 13.7px 15.8px; }
 @media (prefers-reduced-motion: no-preference) {
   .app-tabs__tab[aria-current="page"] .app-tabs__icon { animation: app-tab-pop 360ms var(--pop); }
-  .app-tabs__tab[data-tab="home"][aria-current="page"] svg path:nth-of-type(3) { transform-origin: 12px 13.6px; animation: app-tab-beat 620ms var(--go) 90ms; }
-  .app-tabs__tab[data-tab="mail"][aria-current="page"] svg path:nth-of-type(2) { transform-origin: 12px 6.6px; animation: app-tab-flap 560ms var(--go) 60ms; }
-  .app-tabs__tab[data-tab="chat"][aria-current="page"] svg circle { animation: app-tab-say 420ms var(--go) 80ms; }
-  .app-tabs__tab[data-tab="chat"][aria-current="page"] svg circle:nth-of-type(2) { animation-delay: 150ms; }
-  .app-tabs__tab[data-tab="chat"][aria-current="page"] svg circle:nth-of-type(3) { animation-delay: 220ms; }
-  .app-tabs__tab[data-tab="play"][aria-current="page"] svg { animation: app-tab-shake 460ms var(--go) 40ms; }
+  .app-tabs__tab[aria-current="page"] .ti-swing { animation: app-tab-swing 1100ms ease-in-out; }
+  .app-tabs__tab[aria-current="page"] .ti-beat { animation: app-tab-beat 700ms var(--go) 140ms; }
+  .app-tabs__tab[aria-current="page"] .ti-letter { animation: app-tab-letter 820ms var(--go) 40ms; }
+  .app-tabs__tab[aria-current="page"] .ti-talk { animation: app-tab-talk 640ms ease-in-out 40ms; }
+  .app-tabs__tab[aria-current="page"] .ti-behind { animation: app-tab-answer 640ms ease-in-out 220ms; }
+  .app-tabs__tab[aria-current="page"] .ti-eyes { animation: app-tab-blink 260ms ease-in-out 520ms; }
+  .app-tabs__tab[aria-current="page"] .ti-shake { animation: app-tab-shake 520ms ease-in-out 40ms; }
+  .app-tabs__tab[aria-current="page"] .ti-press { animation: app-tab-press 300ms ease-in-out 160ms; }
+  .app-tabs__tab[aria-current="page"] .ti-press--late { animation-delay: 320ms; }
+  /* something waits there: now and then it says so, quietly */
+  .app-tabs__tab[data-news]:not([aria-current="page"]) .ti-letter { animation: app-tab-peek 9s ease-in-out 3s infinite; }
+  .app-tabs__tab[data-news]:not([aria-current="page"]) .ti-talk { animation: app-tab-wait 9s ease-in-out 6s infinite; }
 }
-@keyframes app-tab-pop { 45% { transform: scale(1.1); } }
-@keyframes app-tab-beat { 22% { transform: scale(1.55); } 44% { transform: scale(.92); } 66% { transform: scale(1.3); } }
-@keyframes app-tab-flap { 40% { transform: scaleY(-.7); } }
-@keyframes app-tab-say { 45% { transform: translateY(-3px); } }
-@keyframes app-tab-shake { 22% { transform: rotate(-11deg); } 50% { transform: rotate(9deg); } 76% { transform: rotate(-4deg); } }
+@keyframes app-tab-pop { 45% { transform: scale(1.09); } }
+@keyframes app-tab-swing { 18% { transform: rotate(-9deg); } 40% { transform: rotate(7deg); } 62% { transform: rotate(-4deg); } 82% { transform: rotate(1.6deg); } }
+@keyframes app-tab-beat { 22% { transform: scale(1.36); } 44% { transform: scale(.92); } 66% { transform: scale(1.2); } }
+@keyframes app-tab-letter { 34%, 58% { transform: translateY(-4.6px); } }
+@keyframes app-tab-peek { 0%, 86%, 100% { transform: none; } 90%, 95% { transform: translateY(-3px); } }
+@keyframes app-tab-talk { 26% { transform: scale(1.07) rotate(-4deg); } 58% { transform: scale(.98) rotate(2deg); } }
+@keyframes app-tab-answer { 36% { transform: translate(1px, -2px) scale(1.08); } }
+@keyframes app-tab-blink { 50% { transform: scaleY(.12); } }
+@keyframes app-tab-wait { 0%, 88%, 100% { transform: none; } 91% { transform: rotate(-6deg); } 94% { transform: rotate(4deg); } 97% { transform: rotate(-2deg); } }
+@keyframes app-tab-shake { 22% { transform: rotate(-10deg); } 50% { transform: rotate(8deg); } 76% { transform: rotate(-3.4deg); } }
+@keyframes app-tab-press { 50% { transform: scale(.7); } }
 .app-tabs__count {
   position: absolute;
   top: -1px;
@@ -178,13 +210,13 @@ body[data-app-tabs] .daily-style-corner {
   }
 }
 
-/* Us (2k): this person's round photo at 28 pt, or their initial on a soft pink; a pink ring when
+/* Us (2k): this person's round photo at 34 pt, or their initial on a soft pink; a pink ring when
    it's the tab they're on. */
 .app-tabs__us {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--primary-soft);
@@ -198,7 +230,7 @@ body[data-app-tabs] .daily-style-corner {
   display: block;
 }
 .app-tabs__initial {
-  font: 700 14px/1 var(--font-ui);
+  font: 700 16px/1 var(--font-ui);
   color: var(--on-primary-soft);
 }
 .app-tabs__tab[aria-current="page"] .app-tabs__us {

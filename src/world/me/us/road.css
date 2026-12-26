@@ -1,0 +1,20 @@
+/* The land they walk through (road.jsx). A strip is one still picture on its own layer; useWalk.js moves it, and what
+   little moves by itself in it lies on it as its own small layer, so nothing long is ever drawn again. */
+.road__world { position: absolute; inset: 0; }
+.road__strip { position: absolute; left: 0; will-change: transform; pointer-events: none; }
+.road__strip > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
+.road__words { font: 750 11.5px/1 var(--font-ui); letter-spacing: -.01em; }
+.road__flag, .road__fire, .road__smoke { position: absolute; overflow: visible; }
+.road__flag { transform-origin: 0 50%; animation: road-flag 3.4s ease-in-out infinite; }
+.road__flame { transform-box: view-box; transform-origin: 13px 29px; animation: road-flame 1.1s ease-in-out infinite; }
+.road__flame--b { animation: road-flame-b .8s ease-in-out infinite; }
+.road__smoke { opacity: 0; animation: road-smoke 5.4s ease-out infinite; }
+/* They rest until the two of them come near (useWalk.js says by which stops they are). */
+.road__flag, .road__flame, .road__smoke { animation-play-state: paused; }
+[data-by~="sign"] .road__flag, [data-by~="fire"] .road__flame, [data-by~="fire"] .road__smoke { animation-play-state: running; }
+@keyframes road-flag { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(6deg) scaleX(.9); } }
+@keyframes road-flame { 0%, 100% { transform: none; } 30% { transform: scale(.94, 1.09) skewX(-4deg); } 65% { transform: scale(1.05, .93) skewX(5deg); } }
+@keyframes road-flame-b { 0%, 100% { transform: none; } 50% { transform: scale(.88, 1.16) skewX(4deg); } }
+@keyframes road-smoke { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 22% { opacity: .85; } 100% { opacity: 0; transform: translate(10px, -16px) scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { .road__strip * { animation: none !important; } }
+[data-little-motion="off"] .road__strip * { animation-play-state: paused !important; }

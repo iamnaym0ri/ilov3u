@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNames } from "../../../lib/account.js";
 import { mediaUrl } from "../../../lib/media.js";
 import { cleanImageFile } from "../../../lib/imageMeta.js";
+import { fileWithInk } from "../../sketchbook/inPicture.js";
 import { shrineKey, useShrine, useShrineActions } from "../../../lib/shrine.js";
 import { COMMENT } from "../../../../shared/shrine.js";
 import { HEART } from "../../../../shared/reactions.js";
@@ -102,12 +103,15 @@ export function useMarkNotesSeen() {
   });
 }
 
-/** Keeping a drawing: its picture (redrawn without metadata) sealed, then a drawing pin naming it. */
+/**
+ * Keeping a drawing: its picture (redrawn without metadata) sealed, then a drawing pin naming it. `ink`: a page of the
+ * sketchbook's own strokes, which ride inside the picture (sketchbook/inPicture.js).
+ */
 export function useKeepDoodle() {
   const actions = useShrineActions();
   return useCallback(
-    async ({ file, width, height, prompt }) => {
-      const clean = await cleanImageFile(file);
+    async ({ file, width, height, prompt, ink = null }) => {
+      const clean = await fileWithInk(await cleanImageFile(file), ink);
       const id = await actions.addPin({
         type: "drawing",
         file: clean,

@@ -1,0 +1,12 @@
+/* A drawn iPhone (Phone.jsx): everything goes by its own width, so it's the same phone at 40 points and at 280. */
+.phone { position: relative; display: block; width: 100%; container-type: inline-size; --phone-edge: 3.6cqw; }
+.phone__body { position: absolute; inset: 0; border-radius: 17.5cqw; background: #35222f; box-shadow: inset 0 0 0 0.9cqw #6b4f5f, inset 0 0 0 1.7cqw #22141d; }
+/* its buttons */
+.phone__body::before,
+.phone__body::after { content: ""; position: absolute; width: 1.9cqw; border-radius: 1cqw; background: #4c3443; z-index: -1; }
+.phone__body::before { left: -1.1cqw; top: 21%; height: 7%; box-shadow: 0 17cqw 0 #4c3443; }
+.phone__body::after { right: -1.1cqw; top: 25%; height: 11%; }
+.phone__glass { position: absolute; inset: var(--phone-edge); overflow: hidden; border-radius: 14cqw; background: #7a87a9; isolation: isolate; }
+.phone__glass > .ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.phone__island { position: absolute; top: 3cqw; left: 50%; width: 27cqw; height: 7.6cqw; margin-left: -13.5cqw; border-radius: 4cqw; background: #22141d; }
+.ink-canvas { display: block; width: 100%; }

@@ -2,15 +2,28 @@
 // the reasons i love you, one at a time (tap for the next), polaroids on a red pin, a butter note of their
 // favourites, "amazing at" rosettes, a paper list of how to cheer them up, a speech bubble of things they say,
 // tickets of our firsts, and their little wishlist, where they add wishes of their own and their partner ticks
-// them off. Each pin is a sealed item; the designer edits and removes their own, the person in the frame
-// reacts. Two columns that end together, whatever is on them; each pin settles in the first time it's seen.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+// them off. Round 3's seven have files of their own in pins/: sealed envelopes, a tear-off calendar, a book of
+// coupons, a map, a scratch card, a photo strip and a doodle. Each pin is a sealed item; the designer edits and
+// removes their own, the person in the frame reacts. Two columns that end together, whatever is on them
+// (pins/columns.js); each pin settles in the first time it's seen.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
 import { mediaUrl } from "../../lib/media.js";
 import { ABOUT_LABELS } from "../../../shared/shrine.js";
 import { PinHead, Plus, Rotate, RubyHeart, Star, Tick } from "./art.jsx";
 import { play, still, turns } from "./items/motion.js";
 import { showPencil } from "./Stage.jsx";
+import { NARROW, kindOnBoard, useBoard } from "./pins/columns.js";
+import { useStirring } from "./pins/stir.js";
+import { Countdown } from "./pins/Countdown.jsx";
+import { Coupons } from "./pins/Coupons.jsx";
+import { Drawing } from "./pins/Drawing.jsx";
+import { Envelopes } from "./pins/Envelopes.jsx";
+import { Places } from "./pins/Places.jsx";
+import { Scratch } from "./pins/Scratch.jsx";
+import { Strip } from "./pins/Strip.jsx";
+import { whenOf } from "./pins/words.js";
+import "./pins.css";
 
 const possessive = (name) => `${name}’s`;
 
@@ -67,12 +80,13 @@ function Reasons({ pin, line = null }) {
   );
 }
 
+/** Always one column wide and its photo a square, whatever stands beside it (round 3: pins/columns.js). */
 function Polaroid({ pin, name }) {
   const [failed, setFailed] = useState(false);
   const hung = useRef(null);
   const src = pin.photo ? mediaUrl(pin.photo, "thumb") : null;
   return (
-    <figure ref={hung} className="shrine-pin shrine-pin--polaroid" {...spot(pin)} data-lively="hang" style={{ "--tilt": `${pin.tilt || -1.4}deg` }} onClick={() => play(hung.current, turns([0, 3.4, -2.6, 1.6, -0.7, 0]), { duration: 1300 })}>
+    <figure ref={hung} className="shrine-pin shrine-pin--polaroid" {...spot(pin)} data-lively="hang" style={{ "--tilt": `${Math.max(-1.7, Math.min(1.7, pin.tilt || -1.4))}deg` }} onClick={() => play(hung.current, turns([0, 3.4, -2.6, 1.6, -0.7, 0]), { duration: 1300 })}>
       <PinHead className="shrine-pin__pinhead" />
       <span className="shrine-pin__photo">{src && !failed ? <img src={src} alt={pin.text || `${name}`} onError={() => setFailed(true)} draggable={false} /> : null}</span>
       {pin.text && <figcaption>{pin.text}</figcaption>}
@@ -333,23 +347,27 @@ function OldNote({ pin }) {
   );
 }
 
+/** New ones that have dropped onto the board already: moved to the other column, they only glide. */
+const landed = new Set();
 /**
- * One pin, by what it's about. Just placed (still this phone's own copy, request 445 A5), it settles
- * onto the board with a little bounce (request 445 B1); `display: contents` keeps the board's layout.
+ * One pin, by what it's about. Just placed (still this phone's own copy, request 445 A5; in the editor, one that is
+ * being made), it drops onto the board with a little bounce (request 445 B1). The slot around it is no box of its own
+ * (`display: contents`): it only hands down how much blank paper it gets at its foot (pins/columns.js).
  */
-function Pin(props) {
-  const fresh = typeof props.pin.id === "string" && props.pin.id.startsWith("local-");
-  return fresh ? (
-    <div className="shrine-pin-new" style={{ display: "contents" }}>
+function Pin({ more = 0, ...props }) {
+  const { id } = props.pin;
+  const [fresh] = useState(() => typeof id === "string" && /^(local|new)-/.test(id) && !landed.has(id));
+  useEffect(() => void landed.add(id), [id]);
+  return (
+    <div className={fresh ? "shrine-slot shrine-pin-new" : "shrine-slot"} style={more ? { "--more": `${more}px` } : undefined}>
       <PinBody {...props} />
     </div>
-  ) : (
-    <PinBody {...props} />
   );
 }
 
-function PinBody({ pin, name, designer, own, wishes, actions, focus }) {
+function PinBody({ pin, name, designer, own, wishes, actions, focus, editing, front }) {
   if (pin.type === "photo") return <Polaroid pin={pin} name={name} />;
+  const at = spot(pin);
   switch (pin.about) {
     case "reasons":
       return <Reasons pin={pin} line={focus?.id === pin.id ? focus.line : null} />;
@@ -365,6 +383,20 @@ function PinBody({ pin, name, designer, own, wishes, actions, focus }) {
       return <Firsts pin={pin} />;
     case "wishlist":
       return <PaperList pin={pin} name={name} title={own ? "my little wishlist" : `${possessive(name)} little wishlist`} wishes={wishes} designer={designer} own={own} actions={actions} />;
+    case "openwhen":
+      return pin.items.length ? <Envelopes pin={pin} own={own} spot={at} /> : null;
+    case "countdown":
+      return pin.date || pin.ghost ? <Countdown pin={pin} spot={at} editing={editing} front={front} /> : null;
+    case "coupons":
+      return pin.items.length ? <Coupons pin={pin} own={own} actions={actions} spot={at} /> : null;
+    case "places":
+      return pin.items.length ? <Places pin={pin} spot={at} /> : null;
+    case "scratch":
+      return pin.items.length ? <Scratch key={pin.items[0]} pin={pin} own={own} spot={at} /> : null;
+    case "strip":
+      return pin.photos?.length || pin.ghost ? <Strip pin={pin} name={name} spot={at} /> : null;
+    case "drawing":
+      return pin.ink?.length ? <Drawing pin={pin} name={name} own={own} spot={at} editing={editing} front={front} /> : null;
     default:
       return <OldNote pin={pin} />;
   }
@@ -376,10 +408,20 @@ export function boardOrder(pins) {
   return { strip: reasons, rest: pins.filter((p) => p.about !== "reasons") };
 }
 
-/** About how tall a pin is in its column, in px (rows of 17 to 24 letters): only to share them out. */
+/** Whether there is anything to see of it. (One that says nothing, or that this phone doesn't know, takes no place.) */
+const shows = (pin) => {
+  if (pin.ghost || pin.type === "photo") return true;
+  if (pin.about === "countdown") return Boolean(pin.date);
+  if (pin.about === "strip") return Boolean(pin.photos?.length);
+  if (pin.about === "drawing") return Boolean(pin.ink?.length);
+  if (["openwhen", "coupons", "places", "scratch"].includes(pin.about)) return pin.items.length > 0;
+  return Boolean(pin.about) || Boolean(pin.text);
+};
+
+/** About how tall a pin is in its column, in px (rows of 17 to 24 letters): until it's drawn and can be measured. */
 function tallness(pin) {
   const rows = (lines, letters, row) => lines.reduce((sum, line) => sum + Math.max(1, Math.ceil([...String(line)].length / letters)) * row, 0);
-  if (pin.type === "photo") return 200 + (pin.text ? 26 : 0);
+  if (pin.type === "photo") return 190 + (pin.text ? 30 : 0);
   switch (pin.about) {
     case "favourites":
       return 62 + rows(pin.items, 19, 28);
@@ -392,50 +434,29 @@ function tallness(pin) {
       return 60 + rows(pin.items, 17, 40) + rows((pin.wishes ?? []).map((w) => w.text), 17, 40) + (pin.adds ? 48 : 0) + (pin.adds && !pin.items.length && !(pin.wishes ?? []).length ? 48 : 0);
     case "firsts":
       return 56 + rows(pin.items, 13, 50);
+    case "openwhen":
+      return 30 + rows(pin.items.map((line) => whenOf(line).when), 18, 24) + pin.items.length * 56;
+    case "countdown":
+      return 206;
+    case "coupons":
+      return 64 + pin.items.length * 54;
+    case "places":
+      return 60 + pin.items.length * 62;
+    case "scratch":
+      return 206;
+    case "strip":
+      return 24 + (pin.photos?.length || 3) * 134 + (pin.items.length ? 28 : 0);
+    case "drawing":
+      return 186;
     default:
       return 32 + rows([pin.text], 20, 24);
   }
-}
-/**
- * Two columns that end together: of all ways to share the pins out, the one with the least difference, the
- * first pin always on the left and each column in the order they were pinned. The same pins always fall the
- * same way. More than twelve: each goes to the shorter one.
- */
-export function columnsOf(pins) {
-  const tall = pins.map((pin) => tallness(pin) + 16);
-  if (pins.length < 2) return [pins, []];
-  if (pins.length > 12) {
-    const sums = [0, 0];
-    const sides = [[], []];
-    pins.forEach((pin, i) => {
-      const side = sums[0] <= sums[1] ? 0 : 1;
-      sides[side].push(pin);
-      sums[side] += tall[i];
-    });
-    return sides;
-  }
-  const all = tall.reduce((a, b) => a + b, 0);
-  let best = null;
-  for (let mask = 0; mask < 1 << (pins.length - 1); mask += 1) {
-    // (bit i: pin i + 1 stands on the right)
-    let right = 0;
-    let swaps = 0;
-    for (let i = 1; i < pins.length; i += 1) {
-      const on = (mask >> (i - 1)) & 1;
-      if (on) right += tall[i];
-      if (on === (i % 2)) swaps += 1;
-    }
-    const off = Math.abs(all - 2 * right) - swaps * 3;
-    if (!best || off < best.off) best = { off, mask };
-  }
-  return [pins.filter((_, i) => i === 0 || !((best.mask >> (i - 1)) & 1)), pins.filter((_, i) => i > 0 && (best.mask >> (i - 1)) & 1)];
 }
 
 /** Pins this phone has seen since the app opened: they never settle in twice. */
 const seen = new Set();
 /** What isn't in sight yet waits a little lower, and settles as it comes in, neighbours one after the other. */
-function useSettling(root, pins, on) {
-  const key = pins.map((pin) => pin.id).join(" ");
+function useSettling(root, key, on) {
   useLayoutEffect(() => {
     const board = root.current;
     if (!board || !on || still() || typeof IntersectionObserver === "undefined") return undefined;
@@ -468,54 +489,38 @@ function useSettling(root, pins, on) {
   }, [root, key, on]);
 }
 
-/** At rest the board is quiet, not dead: now and then one thing on it stirs (a polaroid on its pin, a rosette). */
-function useStirring(root, on) {
-  useEffect(() => {
-    if (!on || !root.current || typeof IntersectionObserver === "undefined") return undefined;
-    const near = new Set();
-    const watcher = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? near.add(e.target) : near.delete(e.target))));
-    root.current.querySelectorAll("[data-lively]").forEach((node) => watcher.observe(node));
-    let timer = 0;
-    const next = () => {
-      const all = [...near];
-      if (all.length && !still() && document.visibilityState !== "hidden") {
-        const node = all[Math.floor(Math.random() * all.length)];
-        if (node.dataset.lively === "hang") play(node, turns([0, 1.5, -1.1, 0.6, 0]), { duration: 2600 });
-        else play(node, turns([0, -4, 3, -1.6, 0]), { duration: 1500 });
-      }
-      timer = setTimeout(next, 5200 + Math.random() * 4200);
-    };
-    timer = setTimeout(next, 2600);
-    return () => {
-      clearTimeout(timer);
-      watcher.disconnect();
-    };
-  }, [root, on]);
-}
-
 /**
  * The board. `front`: this shrine is the one in front. The editor's live board only: `editing`, and `focus`,
- * the pin being changed there (`{ id, line }`).
+ * the pin being changed there (`{ id, line }`), and `onLaid`, told when the cards stand somewhere else.
  */
-export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, editing = false, focus = null, front = true }) {
+export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, editing = false, focus = null, front = true, onLaid = null }) {
   const root = useRef(null);
-  const { strip, rest } = boardOrder(pins);
+  const grid = useRef(null);
+  const { strip, rest } = useMemo(() => boardOrder(pins.filter(shows)), [pins]);
   // The person's own wishes need a list to sit on: theirs makes one when the designer hasn't.
   const wishOnly = !pins.some((p) => p.about === "wishlist") && (wishes.length > 0 || own);
-  const cards = [...rest.map((pin) => (pin.about === "wishlist" ? { ...pin, wishes, adds: own } : pin)), ...(wishOnly ? [{ id: "list", about: "wishlist", items: [], wishes, adds: own, bare: true }] : [])];
-  const columns = columnsOf(cards);
-  useSettling(root, pins, front && !editing);
-  useStirring(root, front && !editing);
+  const cards = useMemo(
+    () => [...rest.map((pin) => (pin.about === "wishlist" ? { ...pin, wishes, adds: own } : pin)), ...(wishOnly ? [{ id: "list", about: "wishlist", items: [], wishes, adds: own, bare: true }] : [])],
+    [rest, wishes, own, wishOnly],
+  );
+  const { sides, tail, fill } = useBoard(grid, cards, tallness, front, onLaid);
+  const laid = [strip, ...sides, [tail]].map((list) => list.map((card) => card?.id).join(" ")).join("|");
+  useSettling(root, laid, front && !editing);
+  useStirring(root, front && !editing, laid);
   const byId = new Map(rest.map((pin) => [pin.id, pin]));
   const draw = useCallback(
-    (card) =>
+    (card, more = 0) =>
       card.bare ? (
-        <PaperList key="list" pin={null} name={name} title={own ? "my little wishlist" : `${possessive(name)} little wishlist`} wishes={wishes} designer={designer} own={own} actions={actions} />
+        <div key="list" className="shrine-slot" style={more ? { "--more": `${more}px` } : undefined}>
+          <PaperList pin={null} name={name} title={own ? "my little wishlist" : `${possessive(name)} little wishlist`} wishes={wishes} designer={designer} own={own} actions={actions} />
+        </div>
       ) : (
-        <Pin key={card.id} pin={byId.get(card.id)} name={name} designer={designer} own={own} wishes={wishes} actions={actions} />
+        <Pin key={card.id} more={more} pin={byId.get(card.id)} name={name} designer={designer} own={own} wishes={wishes} actions={actions} editing={editing} front={front} />
       ),
-    [pins, wishes, name, designer, own, actions], // eslint-disable-line react-hooks/exhaustive-deps
+    [pins, wishes, name, designer, own, actions, editing, front], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // One card alone: paper takes the width it's given, everything else stays one column wide, in the middle.
+  const alone = cards.length === 1 ? (NARROW.has(kindOnBoard(cards[0])) ? "narrow" : "wide") : undefined;
   return (
     <section ref={root} className="shrine-board" id={front && !editing ? "shrine-board" : undefined} data-of={own ? "mine" : "theirs"} aria-label={`about ${name}`}>
       <header className="shrine-board__head">
@@ -537,8 +542,17 @@ export function AboutBoard({ pins, wishes, name, designer, own, actions, onAdd, 
           {strip.map((pin) => (
             <Pin key={pin.id} pin={pin} name={name} designer={designer} own={own} wishes={wishes} actions={actions} focus={focus} />
           ))}
-          <div className="shrine-board__grid" data-one={cards.length === 1 || undefined}>
-            {columns.map((list, i) => list.length > 0 && <div key={i} data-photo={list.some((pin) => pin.type === "photo") || undefined}>{list.map(draw)}</div>)}
+          <div ref={grid} className="shrine-board__grid" data-alone={alone}>
+            {sides.map((list, i) => list.length > 0 && (
+              <div key={i} className="shrine-board__side" style={{ gap: fill[i].gap, ...(fill[i].lead ? { paddingTop: fill[i].lead } : {}) }}>
+                {list.map((card) => draw(card, fill[i].more[card.id]))}
+              </div>
+            ))}
+            {tail && (
+              <div key="tail" className="shrine-board__side shrine-board__tail">
+                {draw(tail)}
+              </div>
+            )}
           </div>
         </>
       )}

@@ -3654,6 +3654,16 @@ public func checkRecoveryCode(code: String)throws   {try rustCallWithError(FfiCo
 }
 }
 /**
+ * What this core can do that an older one can't, by name (request 522): "pin-kinds".
+ */
+public func coreKnows() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_func_core_knows(uniffiCallStatus
+    )
+})
+}
+/**
  * The engine's version.
  */
 public func coreVersion() -> String  {
@@ -3823,6 +3833,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_func_check_recovery_code() != 33743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_func_core_knows() != 21690) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_func_core_version() != 3360) {

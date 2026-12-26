@@ -9,8 +9,9 @@ import { thingKey } from "./places.js";
  *            spot: { where: "ledge" | "frame", n }, from: rect }
  * `card`     null, or the open card: { thing, rect }
  * `match`    the candle a match is at, by its key
+ * `lift`     a thing that is about to come up with its note: { own, node, thing, write } (the ledge opens it: notes/)
  */
-let state = { placing: null, card: null, match: null };
+let state = { placing: null, card: null, match: null, lift: null };
 const listeners = new Set();
 const subscribe = (listener) => {
   listeners.add(listener);

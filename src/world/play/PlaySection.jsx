@@ -5,9 +5,8 @@ import { api } from "../../lib/api.js";
 import PageLoader from "../../shared/PageLoader.jsx";
 import { GAMES, SHELVES, gameById } from "./games/registry.js";
 import GameSheet from "./games/GameSheet.jsx";
-import DoodleCard from "./DoodleCard.jsx";
 import PlayScore from "./PlayScore.jsx";
-import GalleryCard from "./gallery/GalleryCard.jsx";
+import Sketchbook from "../sketchbook/Sketchbook.jsx";
 import { StickerMoment } from "./Stickers.jsx";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
 import DuoStage from "./together/DuoStage.jsx";
@@ -17,18 +16,19 @@ import { finishGame, useMarkPlayed, usePlayState, usePopularGames } from "./play
 import { similarGames } from "../../../shared/games/catalogue.js";
 import "./PlaySection.css";
 
-const MiniSketchbook = lazy(() => import("./MiniSketchbook.jsx"));
-const GalleryScreen = lazy(() => import("./gallery/GalleryScreen.jsx"));
+const Album = lazy(() => import("../sketchbook/Album.jsx"));
+const ScreenSettings = lazy(() => import("../draw/ScreenSettings.jsx"));
 
-// Colour-club paints (?paint=) open the sketchbook with them on the brush. Partner A's gallery is a pushed
-// screen of its own: ?gallery=1, and ?doodle=<id> (a note's notification) opens one piece in it
-// (lib/appLinks.js maps the website's /world?gallery=1&doodle=<id>#play-desk here).
+// Our sketchbook is the first thing here (../sketchbook/): ?sketchbook=1 is its canvas, colour-club paints
+// (?paint=) open that with them on the brush. The whole book is a pushed screen: ?gallery=1, and ?doodle=<id> (a
+// note's notification) opens one drawing in it (lib/appLinks.js maps the website's
+// /world?gallery=1&doodle=<id>#play-desk here). ?drawings=1: may the partner's drawings land on this phone.
 const SKETCH_PARAMS = ["paint"];
 
 /**
- * The app's play section: doodle, the games made for each other (quizzes among them)
- * for each other, and the game library's five shelves. Games and the sketchbook open in a
- * full-screen sheet; the URL says which (?game=<id>, ?sketchbook=1), so the tab comes back to it.
+ * The app's play section: our sketchbook, the games made for each other (quizzes among them), and the
+ * game library's five shelves. A game opens in a full-screen sheet; the URL says which (?game=<id>), so the
+ * tab comes back to it.
  */
 export default function PlaySection() {
   const [params, setParams] = useSearchParams();
@@ -79,8 +79,8 @@ export default function PlaySection() {
       gone = true;
     };
   }, [matchOnly, setParams]);
-  const sketchbook = params.get("sketchbook") === "1";
-  const gallery = !sketchbook && !game && !duoGame && (params.get("gallery") === "1" || params.has("doodle"));
+  // The canvas (?sketchbook=1) opens over whichever of the two is there: this page, or the book further in.
+  const gallery = !game && !duoGame && (params.get("gallery") === "1" || params.has("doodle"));
 
   // Opening something pushes a history entry, so the back button and the edge swipe close it.
   const open = useCallback(
@@ -152,14 +152,22 @@ export default function PlaySection() {
     return (
       <>
         <Suspense fallback={<PageLoader />}>
-          <GalleryScreen onStartDoodle={() => open({ sketchbook: 1 })} />
+          <Album />
         </Suspense>
         <StickerMoment moment={moment} onDone={endMoment} />
       </>
     );
   }
 
-  const covered = Boolean(game) || Boolean(duoGame) || sketchbook;
+  if (params.get("drawings") === "1") {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <ScreenSettings />
+      </Suspense>
+    );
+  }
+
+  const covered = Boolean(game) || Boolean(duoGame);
   return (
     <div className="app-section app-section--play">
       {/* While a game or the sketchbook is open, the hub behind it is out of reach (VoiceOver, taps). */}
@@ -167,11 +175,9 @@ export default function PlaySection() {
         <h1 className="app-section__title">play</h1>
       </header>
       <div className="app-section__body" inert={covered}>
-        {/* A game waiting on this person's move is the first thing they see here. */}
+        <Sketchbook onAll={() => open({ gallery: 1 })} />
         <TogetherWaiting onOpen={openDuo} />
         <PlayScore />
-        <DoodleCard onOpenSketchbook={() => open({ sketchbook: 1 })} />
-        <GalleryCard onOpen={() => open({ gallery: 1 })} onOpenArt={(id) => open({ gallery: 1, doodle: id })} onStart={() => open({ sketchbook: 1 })} />
         <MoreLike from={lastGame} seen={seen} ready={state.isSuccess} onOpen={openGame} onOpenDuo={openDuo} />
         <TogetherSection onOpen={openDuo} seen={seen} ready={state.isSuccess} />
         <GameLibrary played={state.data?.played} ready={state.isSuccess} onOpen={openGame} />
@@ -179,11 +185,6 @@ export default function PlaySection() {
 
       <DuoStage card={duoGame} onClose={close} />
       <GameStage game={game} onClose={close} onFinish={onFinish} onSticker={onSticker} />
-      <GameSheet open={sketchbook} title="lets doodle<3" onClose={close} stageClassName="game-sheet__stage--scroll play-sketch-stage">
-        <Suspense fallback={<PageLoader />}>
-          <MiniSketchbook />
-        </Suspense>
-      </GameSheet>
       <StickerMoment moment={moment} onDone={endMoment} />
     </div>
   );

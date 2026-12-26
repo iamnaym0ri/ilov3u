@@ -3,7 +3,7 @@
 //
 // Where they live: each emoji is a sealed item in the space, a `media` item (the core's sealed
 // upload, quiet: no push) whose body is `{ for: "emoji", name }` and whose file is the picture, a
-// square PNG of 128 px. Its author renames it by editing that body and deletes it as any item. The
+// square PNG of 192 px (128 px before round 3; every phone draws whatever size it finds). Its author renames it by editing that body and deletes it as any item. The
 // partner can do both too: they leave a `comment` on it (`{ parent, text: "✧", emoji: "rename",
 // name }` or `{ …, emoji: "gone" }`), the newest change wins, and the author's phone then deletes a
 // gone one for real (its file goes from the server).
@@ -19,7 +19,8 @@ export const EMOJI_FOR = "emoji";
 export const EMOJI_NAME = /^[a-z0-9_]{2,20}$/;
 /** `:name:` in a message's words. */
 export const EMOJI_TOKEN = /:([a-z0-9_]{2,20}):/g;
-export const EMOJI_SIZE = 128;
+/** Sharp at 3x where it's biggest in a chat, alone in a message. */
+export const EMOJI_SIZE = 192;
 export const EMOJI_BYTES_MAX = 60 * 1024;
 /** request 409's limits: 6 free, 50 with plus; with the limits off, 50 for everyone. */
 export const EMOJI_FREE = 6;

@@ -50,6 +50,7 @@ use zeroize::Zeroizing;
 
 pub use b64::Bytes;
 pub use error::CoreError;
+pub use items::KNOWS;
 pub use fast::{Changed, ChangedItem, LiveResult, Sending};
 pub use model::*;
 pub use notify::{present, Presentation, FALLBACK};
@@ -2163,6 +2164,7 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
             let rows = value.get("locations").and_then(Value::as_array).cloned().unwrap_or_default();
             let mut l = location::load(p)?;
             let own_device = me.device_id.clone().unwrap_or_default();
+            let before = l.clone();
             l.entries.retain_mut(|e| {
                 if e.device == own_device {
                     return true;
@@ -2200,7 +2202,9 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
                 true
             });
             location::save(p, &l)?;
-            location::prune(p, &me.account_id)?;
+            if location::prune(p, &me.account_id)?.entries != before.entries {
+                fast::note_place_changed(p)?;
+            }
         }
         Purpose::Changes => {
             if !ok {
@@ -2542,6 +2546,7 @@ fn check_body(kind: &str, body: &Value) -> Result<()> {
         items::STATUS => items::check_status(body),
         items::PLAY => items::check_play(body),
         items::MILESTONE => items::check_milestone(body),
+        items::US_TITLE => items::check_us_title(body),
         items::SCREEN => items::check_screen(body),
         items::LOCATION => Err(CoreError::NotAllowed("a location is shared with share_location")),
         _ => Ok(()),

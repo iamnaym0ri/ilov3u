@@ -7,6 +7,8 @@ import { useNavigate } from "react-router";
 import { dismiss, useIncoming } from "../lib/incoming.js";
 import { useChatPrefs } from "../lib/chatLook.js";
 import { haptic } from "../lib/native.js";
+import { useOurEmoji } from "../lib/emoji.js";
+import { emojiParts } from "../../shared/emoji.js";
 import { playChatSound } from "../world/chat/theme/sounds.js";
 import "./MessageIsland.css";
 
@@ -25,6 +27,13 @@ const markOf = (kind) => (kind === "drawing" ? "drawing" : ["note", "letter", "j
 
 /** The first letter of a name, for a partner without a photo. */
 const initialOf = (name) => Array.from(String(name ?? "").trim())[0]?.toLocaleLowerCase() ?? "♡";
+
+/** The line, with the couple's own emoji drawn where it names them (it comes as the notification's words: `:nap:`). */
+function Words({ text }) {
+  const { list, byId } = useOurEmoji({ enabled: String(text).includes(":") });
+  const parts = emojiParts(text, Object.fromEntries(list.map((emoji) => [emoji.name, emoji.id])), byId);
+  return parts.map((part, i) => (typeof part === "string" ? part : <img key={i} className="island__emoji" src={byId.get(part.id).url} alt={`:${part.name}:`} draggable="false" decoding="sync" />));
+}
 
 export default function MessageIsland({ hidden = false }) {
   const item = useIncoming();
@@ -150,7 +159,9 @@ export default function MessageIsland({ hidden = false }) {
             <b>{name}</b>
             {shown.count > 1 && <i className="island__count">{shown.count > 9 ? "9+" : shown.count} new</i>}
           </span>
-          <span className="island__text">{shown.text}</span>
+          <span className="island__text">
+            <Words text={shown.text} />
+          </span>
         </span>
         {shown.thumb && <img className="island__thumb" key={shown.thumb} src={shown.thumb} alt="" draggable="false" />}
       </button>

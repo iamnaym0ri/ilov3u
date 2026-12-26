@@ -155,8 +155,8 @@ export function InHand({ placing }) {
       onPointerCancel={drop}
     >
       <span className="in-hand__float">
-        <Item gift={placing.gift} candle={placing.candle} lit={Boolean(placing.moving?.lit)} left={placing.left ?? 1} className="in-hand__stand" offset="-2s" />
-        {!placing.candle && <Item gift={placing.gift} pose="hang" className="in-hand__hang" offset="-2s" />}
+        <Item gift={placing.gift} candle={placing.candle} lit={Boolean(placing.moving?.lit)} left={placing.left ?? 1} className="in-hand__stand" offset="-2s" note={placing.text ? "new" : null} />
+        {!placing.candle && <Item gift={placing.gift} pose="hang" className="in-hand__hang" offset="-2s" note={placing.text ? "new" : null} />}
       </span>
     </div>,
     document.body,

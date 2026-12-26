@@ -1,9 +1,10 @@
 // How far apart, and when you meet (round 2; the source app's meet card, grown up). One card, two skies: the
 // left half is over this person, the right half over the partner, each by the real height of the sun there,
-// the true moon and its own season (sky.js), blending in the middle. Their two little ones (critters.jsx)
-// have left home and walk towards each other, a thread between their hands; how far they've come is how
-// much of the wait is over, and where they'll meet stands a signpost. Never a map of real places (M6):
-// the distance is the same rounded number as before.
+// the true moon and its own season (sky.js), blending in the middle. Round 3: their two little ones (critters.jsx)
+// walk through it together, a thread between them, and the land goes by with their steps (road.jsx, useWalk.js): out
+// of one person's evening into the other one's morning. The nearer they are to meeting, the closer they walk; when
+// it's the middle of the night over there and nobody's up, the partner sleeps on a small cloud and is brought along.
+// Never a map of real places (M6): the distance is the same rounded number as before.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFirstTime } from "../../../shared/firstTime.js";
 import { useResting } from "../../../shared/resting.js";
@@ -15,9 +16,11 @@ import { phoneZone } from "../../../../shared/timeZone.js";
 import { haptic } from "../../../lib/native.js";
 import { useDistanceSwitch } from "../../../lib/days.js";
 import { usePartnerPresence } from "../../../lib/presence.js";
-import { Critter, critterOf } from "./critters.jsx";
-import { Drift, Ground, Home, Pine, Sign, Tree } from "./land.jsx";
+import { Critter, critterOf, stepTime } from "./critters.jsx";
+import { Drift } from "./land.jsx";
+import { Strip, World } from "./road.jsx";
 import { moonPath, moonPhase, placeOf, skyOf, wayOf } from "./sky.js";
+import { SPEED, useWalk } from "./useWalk.js";
 import "./critters.css";
 import "./apart.css";
 
@@ -25,22 +28,21 @@ const W = 370;
 const H = 240;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.littleMotion === "off";
 
-/** The path they walk on: its height at `x`. */
-const pathY = (x) => 212 + Math.sin(x / 47 + 0.6) * 4;
-const HOME = 62;
-const SIDE = 34; // how near the signpost each of them stops
-/** Where the two stand: at home at first, by the signpost when the wait is over. */
+const FOOT = 27; // the ground under their feet, above the scene's bottom
+const GROUND = H - FOOT;
+const WHO = 66; // how wide each of them is drawn
+const HOME = 54;
+const SIDE = 36; // half of what's between them when they're side by side
+/** Where the two walk: at either end of the scene at first, side by side when the wait is over. */
 export const spots = (share) => {
   const s = Math.min(1, Math.max(0, share));
   const x = HOME + (W / 2 - SIDE - HOME) * s;
   return [x, W - x];
 };
-/** The last steps: they're so close that the thread hangs between them and the signpost stands above it. */
-const nearly = ([a, b]) => b - a < 104;
-/** The thread from hand to hand: a wide arc over the signpost, at the end a short loop under it. */
-const threadOf = ([a, b]) => {
-  const from = [a + 15, pathY(a) - 26], to = [b - 15, pathY(b) - 26];
-  return { from, to, mid: [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - (nearly([a, b]) ? 20 : Math.max(92, 34 + (to[0] - from[0]) * 0.34))] };
+/** The thread between them, tied round each one's middle and hanging as deep as there's room. `up`: how much higher the partner is (asleep on the cloud). */
+const threadOf = ([a, b], up) => {
+  const from = [a + 8, GROUND - 24], to = [b - 8, GROUND - 24 - up];
+  return { from, to, mid: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + Math.min(30, (to[0] - from[0]) * 0.22)] };
 };
 const at = ({ from, to, mid }, t) => [0, 1].map((k) => (1 - t) ** 2 * from[k] + 2 * (1 - t) * t * mid[k] + t * t * to[k]);
 
@@ -117,52 +119,6 @@ function Side({ sky, now, right }) {
   );
 }
 
-/** The land in front: far hills, near hills with their homes and trees, the path. */
-function Land({ mine, theirs }) {
-  const blend = (id, k) => (
-    <linearGradient id={id} x1="0" x2="1">
-      <stop offset=".32" stopColor={mine.land[k]} />
-      <stop offset=".68" stopColor={theirs.land[k]} />
-    </linearGradient>
-  );
-  return (
-    <>
-      <defs>
-        {blend("apart-far", 0)}
-        {blend("apart-mid", 1)}
-        {blend("apart-near", 2)}
-      </defs>
-      <path d={`M0 160C34 140 66 138 98 156S158 172 185 160s56-26 92-14 54 14 93 2V${H}H0Z`} fill="url(#apart-far)" />
-      <Pine season={mine.season} x={104} y={164} s={0.52} i={1} />
-      <Pine season={mine.season} x={118} y={168} s={0.4} i={3} />
-      <Pine season={theirs.season} x={256} y={158} s={0.5} i={2} />
-      <Pine season={theirs.season} x={270} y={158} s={0.38} i={4} />
-      <path d={`M0 184C40 166 84 172 122 184s74 8 120-2 82-16 128-4V${H}H0Z`} fill="url(#apart-mid)" />
-      <Home x={30} y={186} s={0.86} roof="#d6304f" wall="#fff3dc" lit={1 - mine.light} season={mine.season} />
-      <Tree season={mine.season} x={66} y={184} s={0.74} i={0} />
-      <Home x={341} y={184} s={0.86} roof="#8f78c9" wall="#fffaf2" door="#5a4a8a" lit={1 - theirs.light} season={theirs.season} flip />
-      <Tree season={theirs.season} x={303} y={184} s={0.76} i={2} />
-      <path d={`M0 203C60 192 120 206 185 202s126-10 185 0V${H}H0Z`} fill="url(#apart-near)" />
-      <path d={`M-4 ${pathY(0) + 3}${Array.from({ length: 24 }, (_, i) => `L${(i + 1) * 16} ${(pathY((i + 1) * 16) + 3).toFixed(1)}`).join("")}`} fill="none" stroke="#fff3dc" strokeWidth="13" strokeLinejoin="round" opacity={0.34 + 0.3 * Math.min(mine.light, theirs.light)} />
-    </>
-  );
-}
-
-/** The steps they've taken, one side each, and the ones still ahead. */
-function Trail({ stand }) {
-  const dots = [];
-  for (let x = HOME - 34; x < W / 2 - 14; x += 9.5) {
-    const y = pathY(x) + (dots.length % 2 ? 5 : 0.5);
-    dots.push(
-      <g key={x} data-done={x < stand[0] - 8 || undefined} className="apart__step" style={{ "--i": dots.length }}>
-        <ellipse cx={x} cy={y} rx="2.5" ry="1.6" />
-        <ellipse cx={W - x} cy={pathY(W - x) + (dots.length % 2 ? 5 : 0.5)} rx="2.5" ry="1.6" />
-      </g>,
-    );
-  }
-  return <g>{dots}</g>;
-}
-
 function useMinute() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -181,46 +137,30 @@ function lightNext(sky, now, zone) {
   return `sunrise ${clockText(rise + 86_400_000, { timeZone: zone })}`;
 }
 
-const WALK_MS = 1500;
+/** The light in ten steps: the land is drawn again only when it can be seen. */
+const lightOf = (sky) => Math.round(sky.light * 10) / 10;
 
 /** The two skies, the land and the two of them. `share`: how much of the wait is over (0 to 1). */
 export function Skies({ kinds, names, share, joined, zones, places, now, place, soon, awake, onMine, onTheirs }) {
   const [mine, theirs] = [0, 1].map((i) => skyOf(places[i], now));
-  // They set out from home when the card is first seen, and walk to where they are today.
-  const first = useFirstTime("apart-walk");
-  const [seen, setSeen] = useState(() => calm() || !first);
-  const [walking, setWalking] = useState(false);
+  const [light, theirLight] = [lightOf(mine), lightOf(theirs)];
+  // One land is enough while both see the same one.
+  const two = mine.season !== theirs.season || Math.abs(light - theirLight) >= 0.2;
   const root = useRef(null);
-  useEffect(() => {
-    if (seen) return undefined;
-    let stop = 0;
-    const watch = new IntersectionObserver((reports) => {
-      const entry = reports.at(-1);
-      if (!entry.isIntersecting) return;
-      watch.disconnect();
-      setWalking(true);
-      setSeen(true);
-      stop = setTimeout(() => setWalking(false), WALK_MS);
-    }, { threshold: 0.35 });
-    watch.observe(root.current);
-    return () => (watch.disconnect(), clearTimeout(stop));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [hop, setHop] = useState(null);
-  useEffect(() => {
-    if (hop === null) return undefined;
-    const done = setTimeout(() => setHop(null), 1600);
-    return () => clearTimeout(done);
-  }, [hop]);
-
+  const { doing, interrupt } = useWalk(root, "apart", two);
   const stand = spots(joined ? 1 : share);
-  const thread = threadOf(stand);
+  const hour = wallClock(now, zones[1]).hour;
+  const asleep = !joined && !awake && (hour >= 23 || hour < 7);
+  const thread = threadOf(stand, asleep ? 36 : 0);
   const d = `M${thread.from.join(" ")}Q${thread.mid.join(" ")} ${thread.to.join(" ")}`;
   const heart = at(thread, 0.5);
-  const hour = wallClock(now, zones[1]).hour;
-  const night = !awake && (hour >= 23 || hour < 7);
-  const moods = [joined || soon || hop === 0 ? "happy" : "awake", joined || (soon && !night) || hop === 1 ? "happy" : night ? "asleep" : "awake"];
+  const words = place || (joined ? "together" : "here");
+  const glad = joined || soon;
+  /** What one of them is up to: together, or nearly, a wave is a hop of joy. */
+  const does = (what) => ({ walking: what === "walk", sit: what === "sit", wave: what === "wave" && !glad, mood: what === "happy" || (what === "wave" && glad) ? "happy" : "awake" });
+  const facing = doing[1] !== "walk" && !asleep;
   return (
-    <div ref={root} className="apart__sky" data-ink-mine={mine.ink} data-ink-theirs={theirs.ink} data-seen={seen || undefined} style={{ "--mt": mine.top, "--mm": mine.middle, "--mf": mine.foot, "--tt": theirs.top, "--tm": theirs.middle, "--tf": theirs.foot }}>
+    <div ref={root} className="apart__sky" data-ink-mine={mine.ink} data-ink-theirs={theirs.ink} style={{ "--mt": mine.top, "--mm": mine.middle, "--mf": mine.foot, "--tt": theirs.top, "--tm": theirs.middle, "--tf": theirs.foot }}>
       <span className="apart__half" aria-hidden="true" />
       <svg className="apart__art" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
@@ -229,42 +169,51 @@ export function Skies({ kinds, names, share, joined, zones, places, now, place, 
         </defs>
         <Side sky={mine} now={now} />
         <Side sky={theirs} now={now} right />
-        <Land mine={mine} theirs={theirs} />
-        <Trail stand={stand} />
-        <Sign x={W / 2} y={pathY(W / 2) - 3} words={place || (joined ? "together" : "here")} near={soon || joined} tall={nearly(stand) ? 46 : 0} />
-        <g className="apart__thread">
-          <path d={d} fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" opacity=".45" />
-          <path className="apart__line" d={d} pathLength="1" fill="none" stroke="#c32344" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+      <World key="mine" season={mine.season} light={light} words={words} height={H} foot={FOOT} />
+      {two && <World key="theirs" className="road__world--theirs" season={theirs.season} light={theirLight} words={words} height={H} foot={FOOT} />}
+      <svg className="apart__art apart__thread" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <path d={d} fill="none" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" opacity=".5" />
+          <path d={d} fill="none" stroke="#c32344" strokeWidth="2.2" strokeLinecap="round" />
           <Spark thread={thread} />
-          <g transform={`translate(${heart[0].toFixed(1)} ${heart[1].toFixed(1)})`}>
+          <g transform={`translate(${heart[0].toFixed(1)} ${(heart[1] + 1).toFixed(1)}) scale(${thread.to[0] - thread.from[0] < 70 ? 0.72 : 1})`}>
             <path className="apart__heart" d="M0 9S-9 3.2-9-2.8A4.8 4.8 0 0 1 0-4.9 4.8 4.8 0 0 1 9-2.8C9 3.2 0 9 0 9Z" fill="#c32344" stroke="#fff" strokeWidth="1.9" strokeLinejoin="round" />
           </g>
-        </g>
       </svg>
       {[0, 1].map((i) => (
         <button
           key={i}
           type="button"
           className="apart__who"
-          aria-label={i ? `${names[1]}${night ? ", asleep" : ""}` : "you. choose who you are on the map"}
-          style={{ left: `${(stand[i] / W) * 100}%`, bottom: `${((H - pathY(stand[i]) - 5) / H) * 100}%`, "--from": `${i ? W + 40 - stand[i] : -40 - stand[i]}px`, "--walk": `${WALK_MS}ms` }}
+          data-cloud={(i && asleep) || undefined}
+          aria-label={i ? `${names[1]}${asleep ? ", asleep" : ""}` : "you. choose who you are on the map"}
+          style={{ left: `${((stand[i] - WHO / 2) / W) * 100}%`, width: `${(WHO / W) * 100}%`, bottom: `${((FOOT - 4) / H) * 100}%` }}
           onClick={() => {
             haptic("light");
             if (i) {
-              setHop(1);
+              if (!asleep) interrupt([["stand", "happy", 1700], ["stand", "stand", 300]]);
               onTheirs?.();
             } else onMine();
           }}
         >
           <span className="apart__shade" aria-hidden="true" />
-          <Critter name={kinds[i]} size={58} mood={walking ? "awake" : moods[i]} walking={walking} wave={!walking} flip={Boolean(i)} />
+          {i > 0 && asleep ? (
+            <span className="apart__cloudbed" aria-hidden="true">
+              <Critter name={kinds[1]} size="100%" mood="asleep" />
+              <svg viewBox="0 0 100 40">
+                <path d="M17 34C5 35-1 24 6 16.5 8 8 20 6 26 12 33 3 49 2 56 10 64 4 77 6 80 14 92 11 101 20 96 28 93 35 86 35 80 34Z" fill="#fff" />
+                <path d="M12 29C22 33 74 33 88 28" fill="none" stroke="#d9e4f2" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+            </span>
+          ) : (
+            <Critter name={kinds[i]} size="100%" {...does(doing[i])} step={stepTime(kinds[i], WHO, SPEED)} flip={i > 0 && facing} />
+          )}
         </button>
       ))}
+      <Strip kind="front" season={mine.season} light={(light + theirLight) / 2} height={H} foot={FOOT} />
       <svg className="apart__art apart__art--front" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <g transform="translate(26 237) scale(1.35)"><Ground season={mine.season} i={1} /></g>
-        <g transform="translate(330 237) scale(1.35)"><Ground season={theirs.season} i={3} /></g>
         <Drift season={mine.season} from={4} to={W / 2 - 8} dark={1 - mine.light} />
-        <Drift season={theirs.season} from={W / 2 + 8} to={W - 4} dark={1 - theirs.light} />
+        <Drift season={theirs.season} from={W / 2 + 8} to={W - 4} dark={1 - theirs.light} own={1} />
       </svg>
       {[0, 1].map((i) => (
         <p key={i} className="apart__time" data-side={i ? "theirs" : "mine"}>

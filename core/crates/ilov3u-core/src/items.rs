@@ -118,6 +118,11 @@ pub const LOCATION: &str = "location";
 /// A day worth keeping, for the Us page (request 503): `{ "title", "date": "YYYY-MM-DD", "charm",
 /// "setAt" }`. Quiet; kept, synced and backed up like any item, and ignored by older phones.
 pub const MILESTONE: &str = "milestone";
+/// The name the couple gave their profile page (request 525): `{ "text", "font", "colour", "effect",
+/// "setAt" }` or `{ "cleared": true, "setAt" }` (seconds). Each edits their own; the newest shows. Quiet.
+pub const US_TITLE: &str = "us_title";
+/// Its most characters.
+pub const US_TITLE_MAX: usize = 24;
 /// A screenshot of this person's lock or home screen, for their partner to draw over (request 503):
 /// `{ "which": "lock" | "home", "width", "height", "setAt" }` with the picture as its sealed file.
 /// One of each per person; deleting it takes it back on both phones. Quiet.
@@ -141,7 +146,7 @@ pub fn is_child_kind(kind: Option<&str>) -> bool {
 /// "together since", read receipts and the catalogue's named signals.
 pub fn is_quiet_kind(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(SCREEN))
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -155,7 +160,7 @@ pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(SCREEN))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -336,6 +341,7 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
             if !["photo", "note", "song", "memory", "drawing"].contains(&t) || chars(body, "text") > 400 || !https("url") {
                 return Err(CoreError::Format("a pin is a photo, note, song, memory or drawing, with 400 characters at most".into()));
             }
+            check_pin_kind(t, body)?;
         }
         SONG => {
             if body.get("url").and_then(Value::as_str).is_none() || !https("url") || !https("cover") || !https("preview") {
@@ -366,15 +372,81 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
     Ok(())
 }
 
+/// The pins of request 522, by `about`; a phone's app sends them once [`KNOWS`] has "pin-kinds".
+pub const PIN_KINDS: [&str; 7] = ["openwhen", "countdown", "coupons", "places", "scratch", "strip", "drawing"];
+/// What an app may ask this core for, by name (the page: `core.knows`). "pin-kinds": the seven pins, a
+/// used coupon, and notices for gifts and candles with a note.
+pub const KNOWS: [&str; 1] = ["pin-kinds"];
+/// A pin's drawing: about 8 KB of strokes as the app writes them, with a little room.
+const PIN_INK_MAX: usize = 10 * 1024;
+const PIN_LINE_MAX: usize = 400;
+
+/// What each new kind of pin needs: its lines, and its day, photos, seed or strokes.
+fn check_pin_kind(pin_type: &str, body: &Value) -> Result<()> {
+    let about = body.get("about").and_then(Value::as_str).unwrap_or("");
+    let (least, most) = match about {
+        "openwhen" | "coupons" => (1, 8),
+        "places" => (2, 6),
+        "countdown" | "scratch" | "strip" | "drawing" => (0, 1),
+        "used" => (1, 1),
+        _ => return Ok(()),
+    };
+    let none = Vec::new();
+    let items = body.get("items").map_or(Some(&none), Value::as_array);
+    let lines_ok = items.is_some_and(|items| {
+        (least..=most).contains(&items.len())
+            && items.iter().all(|line| line.as_str().is_some_and(|l| !l.trim().is_empty() && l.chars().count() <= PIN_LINE_MAX))
+    });
+    let own_ok = match about {
+        "openwhen" => items.is_some_and(|items| {
+            items.iter().filter_map(Value::as_str).all(|l| l.split_once(':').is_some_and(|(when, _)| !when.trim().is_empty()))
+        }),
+        "countdown" => body.get("date").and_then(Value::as_str).is_some_and(is_day),
+        "places" => body.get("seed").is_none_or(|s| s.is_number() || s.as_str().is_some_and(|s| s.len() <= 40)),
+        "strip" => body
+            .get("photos")
+            .and_then(Value::as_array)
+            .is_some_and(|photos| (2..=4).contains(&photos.len()) && photos.iter().all(|p| p.as_str().is_some_and(is_media_ref))),
+        "drawing" => body.get("ink").is_some_and(|ink| {
+            let some = ink.as_str().map_or_else(|| ink.as_array().is_some_and(|a| !a.is_empty()) || ink.is_object(), |s| !s.is_empty());
+            some && ink.to_string().len() <= PIN_INK_MAX
+        }),
+        "used" => {
+            body.get("ref").and_then(Value::as_str).is_some_and(|r| !r.is_empty() && r.len() <= 64)
+                && body.get("index").and_then(Value::as_u64).is_some_and(|i| i < 8)
+                && body.get("board") == Some(&Value::Bool(false))
+        }
+        _ => true,
+    };
+    if pin_type != "note" || !lines_ok || !own_ok {
+        return Err(CoreError::Format(format!("that isn't a whole \"{about}\" pin")));
+    }
+    Ok(())
+}
+
+/// YYYY-MM-DD, by its shape.
+fn is_day(day: &str) -> bool {
+    day.len() == 10 && day.char_indices().all(|(i, c)| if matches!(i, 4 | 7) { c == '-' } else { c.is_ascii_digit() })
+}
+
 /// The screens a drawing can lie on, and a screenshot can be of.
 pub const SCREENS: [&str; 2] = ["lock", "home"];
 
 /// A milestone's title and day, and the charm it hangs on (request 503).
 pub fn check_milestone(body: &Value) -> Result<()> {
     let day = body.get("date").and_then(Value::as_str).unwrap_or("");
-    let day_ok = day.len() == 10 && day.char_indices().all(|(i, c)| if matches!(i, 4 | 7) { c == '-' } else { c.is_ascii_digit() });
-    if chars(body, "title") == 0 || chars(body, "title") > 120 || !day_ok || chars(body, "charm") > 40 {
+    if chars(body, "title") == 0 || chars(body, "title") > 120 || !is_day(day) || chars(body, "charm") > 40 {
         return Err(CoreError::Format("a milestone has a title (120 characters at most), a day and a charm".into()));
+    }
+    Ok(())
+}
+
+/// The profile's name: its words (none: it still says "us", in its own look) and look, or that it was cleared.
+pub fn check_us_title(body: &Value) -> Result<()> {
+    let short = |field: &str| body.get(field).is_none_or(|v| v.as_str().is_some_and(|v| v.len() <= 40));
+    let words_ok = body.get("cleared") == Some(&Value::Bool(true)) || body.get("text").and_then(Value::as_str).is_some_and(|t| t.chars().count() <= US_TITLE_MAX);
+    if !words_ok || !short("font") || !short("colour") || !short("effect") || !body.get("setAt").is_some_and(Value::is_i64) {
+        return Err(CoreError::Format("the profile's name is 24 characters at most, with its look, or cleared".into()));
     }
     Ok(())
 }
@@ -481,13 +553,12 @@ pub fn unread(p: &ilov3u_store::Provider, me: &Identity) -> Result<u32> {
     Ok(count)
 }
 
-/// The icon's badge: the chat's unread count, the partner's notes and letters this person hasn't
-/// opened, and the jar's new notes today; at most [`UNREAD_MAX`].
-pub fn badge(p: &ilov3u_store::Provider, me: &Identity, day: &str) -> Result<u32> {
+/// The icon's badge: the chat's unread count, and the partner's notes and letters this person hasn't
+/// opened; at most [`UNREAD_MAX`]. The jar never counts (request 519), so `_day` says nothing now.
+pub fn badge(p: &ilov3u_store::Provider, me: &Identity, _day: &str) -> Result<u32> {
     let mut count = unread(p, me)?;
     let opened: HashSet<String> = records_of(p, &[OPENED])?.iter().filter(|r| alive(r) && r.mine).filter_map(parent_of).collect();
     count += records_of(p, &[NOTE, LETTER])?.iter().filter(|r| r.state == ItemState::Open && !r.mine && !opened.contains(&r.id)).count() as u32;
-    count += summary(p, me, day)?.get("fresh").and_then(Value::as_u64).unwrap_or(0) as u32;
     Ok(count.min(UNREAD_MAX))
 }
 
@@ -764,6 +835,11 @@ mod tests {
         assert!(check_milestone(&json!({ "title": "x", "date": "soon" })).is_err());
         assert!(check_screen(&json!({ "which": "home" })).is_ok() && check_screen(&json!({ "which": "watch" })).is_err());
         assert!(is_quiet_kind(Some(MILESTONE)) && is_not_news(Some(SCREEN)) && !asks_for_push(Some(SCREEN), &Value::Null));
+        // Request 525: the profile's name.
+        let title = |text: &str| check_us_title(&json!({ "text": text, "font": "flourish", "colour": "#c43c6a", "effect": "foil", "setAt": 1_798_300_000 }));
+        assert!(title("us two ♡").is_ok() && title(&"é".repeat(24)).is_ok() && title(&"x".repeat(25)).is_err() && title("").is_ok());
+        assert!(check_us_title(&json!({ "cleared": true, "setAt": 1 })).is_ok() && check_us_title(&json!({ "cleared": true })).is_err());
+        assert!(!asks_for_push(Some(US_TITLE), &Value::Null) && is_not_news(Some(US_TITLE)));
         assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
         assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());
         assert!(check_play(&json!({ "game": "doodle-post", "part": "photograph" })).is_err());

@@ -10,7 +10,7 @@
 //   "each of you keeps what's on your own phone"); a reopen within 7 days carries on from it, and
 //   "Delete what's on this phone" (Your data) erases it;
 // - deleting the account: everything, the account keys too.
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { accessExpiring, api, apiUrl, appToken, forgetKeptSession, onSessionTokens, refresh, sessionDevice, setSessionTokens } from "./api.js";
 import { coreAvailable, defaultCore } from "./core.js";
@@ -222,6 +222,24 @@ export function readCard() {
   }
 }
 
+const cardWatchers = new Set();
+const watchCard = (fn) => (cardWatchers.add(fn), () => cardWatchers.delete(fn));
+const cardText = () => {
+  try {
+    return localStore.getItem(CARD);
+  } catch {
+    return null;
+  }
+};
+/**
+ * This person's card, drawn again the moment it's saved (request 519: a screen that only read it once
+ * showed the old little character until something else made it draw, up to a minute later).
+ */
+export function useCard() {
+  const text = useSyncExternalStore(watchCard, cardText, cardText);
+  return useMemo(() => readCard(), [text]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /**
  * This person's card. `skipName` (phase 6b, after Sign in with Apple): no name for now; the partner
  * sees "your partner" until one is set (the card is kept as `unnamed` so the step isn't asked again).
@@ -234,6 +252,7 @@ export function saveCard({ name, picture = null, signature = "", birthday = null
   const card = { ...(clean ? { name: clean } : { unnamed: true }), picture, ...(signs ? { signature: signs } : {}), ...(day ? { birthday: day } : {}), ...cleanHalf(half) };
   localStore.setItem(CARD, JSON.stringify(card));
   localStore.removeItem(CARD_SENT);
+  cardWatchers.forEach((watcher) => watcher());
   return card;
 }
 
@@ -341,7 +360,7 @@ export const namesKey = ["core", "names"];
  */
 export function useNames() {
   const partner = useQuery({ queryKey: namesKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: async () => (await partnerCard().catch(() => null)) ?? null });
-  const own = readCard();
+  const own = useCard();
   return {
     partner: partner.data?.name ?? "your partner",
     signature: signOf(partner.data) ?? "your partner",

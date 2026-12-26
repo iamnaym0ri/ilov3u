@@ -30,7 +30,7 @@
 .leave__list { position: relative; flex: 1; min-height: 0; padding: 0 12px 16px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 1.5px solid transparent; transition: border-color .2s; }
 .leave[data-scrolled] .leave__list { border-color: var(--divider); }
 .leave__list::-webkit-scrollbar { display: none; }
-.leave[data-chosen] .leave__list { padding-bottom: 104px; }
+.leave[data-chosen] .leave__list { padding-bottom: 140px; }
 .leave__list h3 { margin: 0; padding: 16px 4px 4px; color: var(--text-muted); font: 600 13px/20px var(--font-ui); }
 .leave__row { --it-w: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .leave-cell { position: relative; display: grid; justify-items: center; align-content: end; box-sizing: border-box; min-width: 0; height: 124px; margin: 0; padding: 0 4px 8px; border: 0; background: none; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -47,15 +47,13 @@
 .leave__season p { grid-column: 2 / 4; margin: 0; padding-left: 8px; color: var(--text-muted); font: 400 20px/26px var(--font-hand); }
 
 /* what's chosen: its name, one line about it, and on it goes */
-.leave__foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; box-sizing: border-box; min-height: 92px; padding: 16px 16px 20px 20px; background: var(--surface); box-shadow: 0 -1.5px 0 var(--border); opacity: 0; transform: translate3d(0, 100%, 0); transition: transform var(--t-small) var(--leave), opacity .1s linear .12s; }
+.leave__foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 8px; box-sizing: border-box; padding: 14px 16px 16px; background: var(--surface); box-shadow: 0 -1.5px 0 var(--border); opacity: 0; transform: translate3d(0, 100%, 0); transition: transform var(--t-small) var(--leave), opacity .1s linear .12s; }
 .leave[data-chosen] .leave__foot { opacity: 1; transform: none; transition: transform var(--t-panel) var(--go), opacity .1s linear; }
-.leave__what { display: grid; min-width: 0; }
-.leave__what strong { overflow: hidden; font: 700 16px/22px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
-.leave__what small { color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-wrap: balance; }
-.leave__take { flex: none; padding: 0 18px; }
-.leave__words { grid-column: 1 / -1; box-sizing: border-box; width: 100%; padding: 12px 16px 10px; border: 0; border-radius: 12px; resize: none; background: var(--mat-paper); box-shadow: inset 0 0 0 1.5px var(--mat-paper-edge); color: var(--mat-paper-ink); font: 400 21px/28px var(--font-hand); outline-offset: 2px; }
-.leave__words::placeholder { color: inherit; opacity: .55; }
-.leave__words:focus-visible { outline: 2px solid var(--focus-ring); }
+.leave__what { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
+.leave__what strong { flex: none; overflow: hidden; font: 700 16px/22px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.leave__what small { color: var(--text-muted); overflow: hidden; font: 400 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+:is(.leave__take, .leave__note) { width: 100%; }
+.leave__note svg { flex: none; width: 20px; height: 16px; }
 /* a keyboard up, or a very low window: the words and the button come first */
 @media (max-height: 460px) { .leave__chips { display: none; } }
 

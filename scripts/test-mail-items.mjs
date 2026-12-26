@@ -125,12 +125,12 @@ test("every delete in notes & letters says the plain line: both phones, the serv
   assert.match(DELETE_LINE, /both phones/);
   assert.match(DELETE_LINE, /server/);
   assert.match(DELETE_LINE, /Screenshots can’t be undone/);
-  for (const file of ["MailWrite.jsx", "Reveals.jsx"]) {
+  for (const file of ["write/JarEditor.jsx", "home/Notes.jsx", "Reveals.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.match(text, /DELETE_LINE/, file);
   }
   // No screen asks the server for the plain notes, letters or jar any more.
-  for (const file of ["useMail.js", "useJar.js", "MailWrite.jsx", "Reveals.jsx", "MailSection.jsx", "MailHome.jsx", "MailScreens.jsx"]) {
+  for (const file of ["useMail.js", "useJar.js", "write/JarEditor.jsx", "write/LetterEditor.jsx", "write/NoteComposer.jsx", "Reveals.jsx", "MailSection.jsx", "MailHome.jsx", "MailScreens.jsx"]) {
     const text = await readFile(new URL(`../src/world/mail/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /\/me\/letters|\/me\/notes|\/me\/note-jar|\/write\/letters|\/write\/love-notes|\/write\/note-jar|test-announcement/, file);
   }

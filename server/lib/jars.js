@@ -6,15 +6,14 @@
 // - `jar_pulls`: which items are jar notes (one row each, written when the note is filled, gone
 //   with the item: bounded) and when each was first drawn (`pulled_at`). Every later pull, and the
 //   draw's "seen" rotation, stay on the owner's phone.
-// - `jars`: when the owner last heard of new notes (`announced_at`: the notes released together one
-//   morning make one content push) and of notes still undrawn that evening (`reminded_at`: at most
-//   one reminder a day).
+// - `jars`: when the owner was last reminded of notes still undrawn (`reminded_at`). A jar never pushes
+//   when notes are put in or join it (request 519); `announced_at`, from when it did, isn't written now.
 //
 // A note's release time is its `visible_at`: the owner's next 08:00 (GET /jars/release), which
-// putItem moves past the owner's quiet hours (lib/quietHours.js). Every push here is a content push
+// putItem moves past the owner's quiet hours (lib/quietHours.js). The reminder is a content push
 // (push/content.js): "something new ♡" and ids, never words; the phone words it.
 
-import { and, asc, eq, gt, inArray, isNull, lt, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { addDays, localDay, zonedInstant, zonedParts } from "./time.js";
 import { afterQuietHours, inQuietHours, quietSettings } from "./quietHours.js";
@@ -23,6 +22,10 @@ const { jars, jarPulls, sealedItems, spaceMembers } = schema;
 
 export const JAR_RELEASE_HOUR = 8;
 export const JAR_REMINDER_HOUR = 19;
+export const JAR_REMINDER_END_HOUR = 22;
+/** How long a note waits undrawn before the reminder, and how long a reminder lasts. */
+export const JAR_WAIT_HOURS = 24;
+export const JAR_REST_HOURS = 72;
 
 export class JarError extends Error {
   constructor(status, code) {
@@ -84,74 +87,51 @@ export async function markPulled(db, me, itemId, now = new Date()) {
   return { itemId, pulledAt: now.toISOString() };
 }
 
-/** The jar note an item is, if it is one: `{ ownerId }` (the author's partner). */
-/** Whether an item is a jar note (it has its jar_pulls row): push/held.js tells no writer of one. */
+/** Whether an item is a jar note (it has its jar_pulls row): push/held.js tells nobody of one. */
 export async function isJarNote(db, itemId) {
   const [row] = await db.select({ itemId: jarPulls.itemId }).from(jarPulls).where(eq(jarPulls.itemId, itemId));
   return Boolean(row);
 }
 
-async function jarNoteOf(db, itemId) {
-  const [row] = await db
-    .select({ author: sealedItems.authorUserId })
-    .from(jarPulls)
-    .innerJoin(sealedItems, and(eq(sealedItems.spaceId, jarPulls.spaceId), eq(sealedItems.id, jarPulls.itemId)))
-    .where(eq(jarPulls.itemId, itemId));
-  if (!row) return null;
-  const ownerId = await partnerOf(db, row.author);
-  return ownerId ? { ownerId } : null;
-}
-
 /**
- * Held items (push/held.js) ask this before their push: a jar note released with others is
- * announced once. True when the item's push should go (and, for a jar note, it's the
- * announcement); false when another note of the same release already told its owner.
- */
-export async function announceRelease(db, item, now = new Date()) {
-  const jar = await jarNoteOf(db, item.id);
-  if (!jar) return true;
-  const releasedAt = item.visibleAt ?? now;
-  await db.insert(jars).values({ ownerId: jar.ownerId }).onConflictDoNothing();
-  // One compare-and-set: only the first note of a release moves `announced_at` past it.
-  const moved = await db
-    .update(jars)
-    .set({ announcedAt: now })
-    .where(and(eq(jars.ownerId, jar.ownerId), or(isNull(jars.announcedAt), lt(jars.announcedAt, releasedAt))))
-    .returning({ ownerId: jars.ownerId });
-  return moved.length > 0;
-}
-
-/**
- * The evening reminder: once a day, from 19:00 in the owner's time zone and outside their quiet
- * hours, when a note released today is still undrawn, its content push goes again (the phone words
- * it as the jar's). Returns the reminders sent, as { ownerId, itemId }.
+ * The jar's one soft reminder (request 519), the only push a jar ever makes: in the evening of the owner's
+ * own time (19:00 to 22:00), outside their quiet hours, when a note has waited undrawn for over 24 hours
+ * and nothing was drawn or said in that time either; then not again for 3 days. Returns the reminders sent, as
+ * { ownerId, itemId }.
  */
 export async function remindJars(db, { now = new Date(), push } = {}) {
   const rows = await db.select().from(jars);
   if (!rows.length) return [];
   const people = await quietSettings(db, rows.map((r) => r.ownerId));
+  const ago = (hours) => new Date(now.getTime() - hours * 3_600_000);
+  const waited = ago(JAR_WAIT_HOURS);
+  const rested = ago(JAR_REST_HOURS);
   const out = [];
   for (const jar of rows) {
     const person = people[jar.ownerId];
     // Without their zone there is no evening to remind them in (request 498).
     if (!person?.tz) continue;
-    const { tz } = person;
-    if (zonedParts(now, tz).hour < JAR_REMINDER_HOUR || inQuietHours(person, now)) continue;
-    const today = localDay(now, tz);
-    if (jar.remindedAt && localDay(jar.remindedAt, tz) === today) continue;
-    const start = zonedInstant(today, 0, 0, tz);
-    const [undrawn] = await db
-      .select({ id: sealedItems.id })
-      .from(jarPulls)
-      .innerJoin(sealedItems, and(eq(sealedItems.spaceId, jarPulls.spaceId), eq(sealedItems.id, jarPulls.itemId)))
-      .where(and(isNull(jarPulls.pulledAt), isNull(sealedItems.deletedAt), lte(sealedItems.visibleAt, now), gt(sealedItems.visibleAt, start), ne(sealedItems.authorUserId, jar.ownerId)))
+    const { hour } = zonedParts(now, person.tz);
+    if (hour < JAR_REMINDER_HOUR || hour >= JAR_REMINDER_END_HOUR || inQuietHours(person, now)) continue;
+    if (jar.remindedAt && jar.remindedAt > rested) continue;
+    const theirs = and(isNull(sealedItems.deletedAt), ne(sealedItems.authorUserId, jar.ownerId));
+    const notes = () =>
+      db
+        .select({ id: sealedItems.id })
+        .from(jarPulls)
+        .innerJoin(sealedItems, and(eq(sealedItems.spaceId, jarPulls.spaceId), eq(sealedItems.id, jarPulls.itemId)));
+    const [undrawn] = await notes()
+      .where(and(isNull(jarPulls.pulledAt), lte(sealedItems.visibleAt, waited), theirs))
       .orderBy(asc(sealedItems.visibleAt))
       .limit(1);
     if (!undrawn) continue;
+    const [drawnLately] = await notes().where(and(gt(jarPulls.pulledAt, waited), theirs)).limit(1);
+    if (drawnLately) continue;
+    // One compare-and-set, so two sweeps never remind twice.
     const claimed = await db
       .update(jars)
       .set({ remindedAt: now })
-      .where(and(eq(jars.ownerId, jar.ownerId), or(isNull(jars.remindedAt), lt(jars.remindedAt, start))))
+      .where(and(eq(jars.ownerId, jar.ownerId), or(isNull(jars.remindedAt), lte(jars.remindedAt, rested))))
       .returning({ ownerId: jars.ownerId });
     if (!claimed.length) continue;
     if (push) await push(db, { itemId: undrawn.id, now });

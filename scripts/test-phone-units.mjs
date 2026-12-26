@@ -71,8 +71,8 @@ test("the page's start: what the native side put there is read before anything a
 
 test("no screen fixes its own clock or unit: every time shown goes through shared/phoneUnits.js", () => {
   // Formats for sums (an hour of the day, quiet hours, countdowns) keep a fixed 24-hour clock.
-  // MailWrite.jsx: a datetime-local field's value, which is always 24-hour ("2026-11-27T20:00").
-  const SUMS = new Set(["src/world/mail/MailWrite.jsx", "src/world/me/us/sky.js", "src/world/chat/ChatPage.jsx", "src/world/play/games/luck/_kit/parts.jsx", "shared/time.js", "shared/quietHours.js", "shared/meetCountdown.js"]);
+  // mail/format.js localInput: a datetime-local field's value, which is always 24-hour ("2026-11-27T20:00").
+  const SUMS = new Set(["src/world/mail/format.js", "src/world/me/us/sky.js", "src/world/chat/ChatPage.jsx", "src/world/play/games/luck/_kit/parts.jsx", "shared/time.js", "shared/quietHours.js", "shared/meetCountdown.js"]);
   const files = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {

@@ -34,14 +34,20 @@ function linesFor({ thing, own, name, partner }) {
   return [`you left it ${dayWords(thing.at)}`, thing.accepted ? `${name} sent a heart back` : null];
 }
 
+/** The folded paper, as a small icon. */
+export const Paper = () => (
+  <svg viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
+    <path d="M3 1.8H17Q18.4 1.8 18.4 3.2V12.8Q18.4 14.2 17 14.2H3Q1.6 14.2 1.6 12.8V3.2Q1.6 1.8 3 1.8ZM2.2 2.6L8.9 8.2Q10 9 11.1 8.2L17.8 2.6" />
+  </svg>
+);
+
 /** `card`: { thing, rect, hung } from the scene. `onMove(thing, rect)` and `onTakeBack(thing)`: the shrine you make. */
-export function ItemCard({ card, own, name, partner, onMove, onTakeBack }) {
+export function ItemCard({ card, own, name, partner, onMove, onTakeBack, onNote }) {
   const { thing, rect } = card;
   const ref = useRef(null);
   const [place, setPlace] = useState(null);
   const [out, setOut] = useState(false);
   const back = useRef(null);
-  const note = thing.kind !== "candle" && thing.offering === "note" && thing.text;
   const close = useCallback(() => {
     setOut(true);
     setTimeout(() => setScene((s) => (s.card === card ? { card: null } : {})), 160);
@@ -86,16 +92,19 @@ export function ItemCard({ card, own, name, partner, onMove, onTakeBack }) {
       role="dialog"
       aria-label={title}
       tabIndex={-1}
-      data-note={Boolean(note) || undefined}
       data-above={place?.above || undefined}
       data-open={(place && !out) || undefined}
       style={place ? { left: place.left, top: place.top, "--tail": `${place.tail}px` } : { left: 0, top: 0 }}
     >
-      {note ? <p className="item-card__words">{thing.text}</p> : <p className="item-card__title">{title}</p>}
+      <p className="item-card__title">{title}</p>
       <p className="item-card__line">{first}</p>
       {second && <p className="item-card__line">{second}</p>}
       {!own && thing.mine && (
         <div className="item-card__acts">
+          <button type="button" className="item-card__note" onClick={() => onNote(thing)}>
+            <Paper />
+            {thing.offering === "note" ? "write in it" : "add a note"}
+          </button>
           <button type="button" onClick={() => onMove(thing, rect)}>
             move
           </button>

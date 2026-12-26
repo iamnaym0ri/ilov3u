@@ -11,20 +11,19 @@
 .apart__cloud { animation: apart-cloud 30s ease-in-out infinite alternate; }
 .apart__birds { animation: apart-birds 24s linear infinite; }
 .apart__heart { transform-box: fill-box; transform-origin: center; animation: apart-beat 6s ease-in-out infinite; }
-.apart__thread { opacity: 0; transition: opacity var(--t-small) 1450ms; }
-.apart__line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--move) 1450ms; }
-[data-seen] > .apart__art .apart__thread { opacity: 1; }
-[data-seen] > .apart__art .apart__line { stroke-dashoffset: 0; }
-.apart__step { fill: #fff; opacity: .34; }
-.apart__step[data-done] { fill: #c32344; opacity: 0; transition: opacity 160ms calc(160ms + var(--i) * 70ms); }
-[data-seen] > .apart__art .apart__step[data-done] { opacity: .82; }
+.apart__thread { z-index: 1; pointer-events: none; }
+/* The other one's world lies over this one's, and lets go of it in the middle: what stands by the road walks out of one into the other. */
+.road__world--theirs { -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 62%); mask-image: linear-gradient(90deg, transparent 38%, #000 62%); }
 
-.apart__who { position: absolute; z-index: 2; width: 58px; height: 65px; margin: 0 0 0 -29px; padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(var(--from)); -webkit-tap-highlight-color: transparent; transition: transform var(--walk) cubic-bezier(.3, .5, .5, 1); }
-.apart__who::after { content: ""; position: absolute; inset: -6px -4px; }
-[data-seen] > .apart__who { transform: none; }
-.apart__shade { position: absolute; left: 9px; right: 9px; bottom: -1px; height: 8px; border-radius: 50%; background: rgb(70 21 42 / 20%); }
-.apart__who .cr { position: relative; transition: transform var(--t-tap) var(--go); }
-.apart__who:active .cr { transform: scale(1.04, .94); }
+.apart__who { position: absolute; z-index: 2; aspect-ratio: 100 / 92; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.apart__who::after { content: ""; position: absolute; inset: -6px -2px; }
+.apart__shade { position: absolute; left: 14%; right: 14%; bottom: 3%; height: 9%; border-radius: 50%; background: rgb(70 21 42 / 20%); }
+.apart__who .cr { position: relative; }
+/* Asleep over there: a small cloud carries them, and the thread brings them along. */
+.apart__cloudbed { position: absolute; left: 0; right: 0; bottom: 36px; animation: apart-drift 5s ease-in-out infinite; }
+.apart__cloudbed > svg:last-child { position: absolute; left: -7%; right: -7%; bottom: -22%; width: 114%; }
+.apart__who[data-cloud] .apart__shade { left: 22%; right: 22%; opacity: .6; }
+.apart__sky > .road__strip { z-index: 3; }
 
 .apart__time { position: absolute; z-index: 1; top: 13px; display: grid; gap: 1px; margin: 0; color: #3a1524; }
 .apart__time[data-side="mine"] { left: 16px; }
@@ -34,20 +33,17 @@
 .apart__sky[data-ink-mine="light"] .apart__time[data-side="mine"],
 .apart__sky[data-ink-theirs="light"] .apart__time[data-side="theirs"] { color: #fff8f3; }
 
-/* What stands there. */
-.land__words { font: 700 8.6px/1 var(--font-ui); }
+/* What stands beside the journey (land.jsx), and what drifts through the air. */
 .land__window { transition: opacity 1.2s; }
-.land__sway, .land__flag, .land__smoke circle, .land__glow, .land__drift g g, .land__wings { transform-box: fill-box; }
+.land__sway, .land__smoke circle, .land__drift g g, .land__wings { transform-box: fill-box; }
 .land__sway { transform-origin: 50% 100%; animation: land-sway 7s ease-in-out calc(var(--i) * -1.7s) infinite; }
-.land__flag { transform-origin: 0 50%; animation: land-flag 3.4s ease-in-out infinite; }
 .land__smoke circle { transform-origin: center; opacity: 0; animation: land-smoke 5.4s ease-out infinite; }
 .land__smoke circle:nth-child(2) { animation-delay: 1.8s; }
 .land__smoke circle:nth-child(3) { animation-delay: 3.6s; }
-.land__glow { transform-origin: 50% 100%; animation: apart-halo 2s ease-in-out infinite; }
 .land__drift g g { animation: land-fall 13s linear calc(var(--i) * -2.3s) infinite; }
 .land__drift[data-kind="autumn"] g g, .land__drift[data-kind="spring"] g g { animation-name: land-leaf; animation-duration: 15s; }
 .land__drift[data-kind="firefly"] g g { animation: land-firefly 7s ease-in-out calc(var(--i) * -1.9s) infinite; }
-.land__drift[data-kind="butterfly"] g g { animation: land-flutter 16s ease-in-out infinite; }
+.land__drift[data-kind="butterfly"] g g { animation: land-flutter 16s ease-in-out calc(var(--i) * -2.7s) infinite; }
 .land__drift .land__wings { transform-origin: 50% 50%; animation: land-wings 260ms ease-in-out infinite alternate !important; }
 
 .apart__paper { padding: 16px; }
@@ -80,17 +76,15 @@
 
 @keyframes apart-star { 0%, 100% { opacity: .95; } 50% { opacity: .25; transform: scale(.7); } }
 @keyframes apart-fall { 0% { opacity: 0; transform: none; } 1% { opacity: 1; } 4%, 100% { opacity: 0; transform: translate(-60px, 30px); } }
+@keyframes apart-drift { 0%, 100% { transform: none; } 50% { transform: translateY(-5px); } }
 @keyframes apart-halo { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.12); } }
 @keyframes apart-cloud { from { transform: none; } to { transform: translateX(var(--w)); } }
 @keyframes apart-birds { 0% { transform: translate(-70px, 12px); } 100% { transform: translate(210px, -18px); } }
 @keyframes apart-beat { 0%, 42%, 100% { transform: none; } 46% { transform: scale(1.22); } 50% { transform: scale(.95); } 54% { transform: scale(1.12); } 60% { transform: none; } }
-/* One wind, one snowfall, one chimney at a time: the days card's land keeps still under the two who walk on it, the
-   houses share one puff each, and the battery's cells glow together (the drawings here are one layer on an iPhone,
-   so every small thing that moves costs the whole picture). */
-.days :is(.land__sway, .land__drift g g) { animation: none; }
+/* One chimney puff at a time: the drawings here are one layer on an iPhone, so every small thing that moves costs the
+   whole picture. */
 .land__smoke circle:not(:first-child) { animation: none; }
 @keyframes land-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
-@keyframes land-flag { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(7deg) scaleX(.9); } }
 @keyframes land-smoke { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 22% { opacity: .85; } 100% { opacity: 0; transform: translate(9px, -14px) scale(1.7); } }
 @keyframes land-fall { from { transform: none; } 50% { transform: translate(9px, 126px); } to { transform: translate(-4px, 252px); } }
 @keyframes land-leaf { from { transform: none; } 25% { transform: translate(18px, 62px) rotate(120deg); } 50% { transform: translate(-6px, 126px) rotate(210deg); } 75% { transform: translate(20px, 190px) rotate(330deg); } to { transform: translate(4px, 252px) rotate(430deg); } }

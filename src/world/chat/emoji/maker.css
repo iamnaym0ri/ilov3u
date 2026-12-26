@@ -1,0 +1,94 @@
+/* Making an emoji (MakeEmoji.jsx, which works out every place: --m-*). Only transform and opacity move. */
+.chat { --maker-paper: #fbe9e4; }
+.maker { position: fixed; inset: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; color: var(--chat-ink); font-family: var(--font-ui); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+.maker[data-off] { pointer-events: none; }
+.maker [data-off] { opacity: 0; pointer-events: none; visibility: hidden; }
+.maker__ground { position: absolute; inset: 0; background: var(--chat-bg); }
+
+.maker__bar { position: absolute; top: env(safe-area-inset-top); left: 0; right: 0; height: 50px; }
+.maker__round { position: absolute; top: 3px; left: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+.maker__round:active svg { transform: scale(.86); }
+.maker__round svg { transition: transform 160ms var(--go); }
+.maker__back { opacity: 0; }
+.maker__choice { position: absolute; top: 5px; left: 50%; display: flex; width: 204px; height: 40px; margin-left: -102px; box-sizing: border-box; padding: 3px; border-radius: 20px; background: color-mix(in srgb, var(--chat-ink) 7%, transparent); }
+.maker__choice i { position: absolute; inset: 3px auto 3px 3px; width: 99px; border-radius: 17px; background: color-mix(in srgb, var(--chat-accent) 15%, var(--chat-bg)); transition: transform 260ms var(--go); }
+.maker__choice[data-at="photo"] i { transform: translateX(99px); }
+.maker__choice button { position: relative; flex: 1; padding: 0; border: 0; background: none; color: var(--chat-meta); font: 650 15px/1 var(--font-ui); transition: color 200ms; }
+.maker__choice button[aria-selected="true"] { color: var(--chat-accent); }
+
+/* The page: the same pale paper day and night, so a colour looks as it will. */
+.maker__page { position: absolute; left: var(--m-px); top: var(--m-py); width: var(--m-side); height: var(--m-side); border-radius: 28px; background: var(--maker-paper); box-shadow: 0 0 0 1px rgb(150 72 84 / 14%), 0 16px 34px -24px rgb(73 21 28 / 55%); will-change: transform; }
+.maker__inside { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: radial-gradient(circle, rgb(150 72 84 / 20%) 1.1px, transparent 1.6px) 50% 50% / 22px 22px; }
+.maker__draw, .maker__shot { position: absolute; inset: 0; transition: opacity 200ms, visibility 200ms; }
+.maker__ink { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.maker__ask { position: absolute; left: 24px; right: 24px; top: 50%; margin: -12px 0 0; color: #8c5560; font: 500 17px/24px var(--font-ui); text-align: center; pointer-events: none; transition: opacity 180ms, visibility 180ms; }
+.maker__photo { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.maker__photo img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.maker__photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.maker__aside { fill: var(--maker-paper); fill-opacity: .8; animation: maker-aside 220ms ease-out both; }
+.maker__hole { fill: var(--maker-paper); opacity: 0; }
+.maker__cut { fill: none; stroke: #c32344; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16 14; }
+.maker__cut[data-under] { stroke: #fff; stroke-width: 13; stroke-dasharray: none; }
+.maker__photo .maker__ask { top: auto; bottom: 18px; left: 50%; right: auto; margin: 0; padding: 7px 16px; border-radius: 20px; background: rgb(255 252 248 / 92%); color: #46152a; font: 600 15px/20px var(--font-ui); white-space: nowrap; transform: translateX(-50%); }
+
+/* Within a thumb's reach: colours or shapes, then the tools, then on. */
+.maker__row { position: absolute; left: 0; right: 0; height: 48px; }
+.maker__row > div { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity 180ms, visibility 180ms; }
+.maker__row--first { top: var(--m-inks); height: 44px; }
+.maker__row--second { top: var(--m-tools); }
+.maker__inks { padding: 0 calc(var(--m-px) - 4px); }
+.maker__inks > * { position: relative; flex: 1; max-width: 42px; height: 44px; padding: 0; border: 0; background: none; }
+.maker__inks > *::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--chat-ink) 20%, transparent); transition: transform 220ms var(--pop); }
+.maker__inks > *::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border: 2.5px solid var(--chat-accent); border-radius: 50%; opacity: 0; transform: scale(.7); transition: transform 220ms var(--pop), opacity 140ms; }
+.maker__inks > :is([aria-pressed="true"], [data-on])::before { transform: scale(.86); }
+.maker__inks > :is([aria-pressed="true"], [data-on])::after { opacity: 1; transform: none; }
+.maker__inks > label:not([data-on])::before { background: conic-gradient(#db2f51, #ffd157, #58b368, #4f8fe0, #b08ade, #db2f51); }
+.maker__inks input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.maker__cuts { gap: 10px; }
+.maker__cuts button { display: grid; place-items: center; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--chat-meta); transition: background-color 200ms, color 200ms; }
+.maker__cuts button[aria-checked="true"] { background: color-mix(in srgb, var(--chat-accent) 13%, transparent); color: var(--chat-accent); }
+.maker__tools { gap: 6px; padding: 0 var(--m-px); color: var(--chat-ink); }
+.maker__tools > span { flex: 1; }
+.maker__widths { display: flex; padding: 2px; border-radius: 24px; background: color-mix(in srgb, var(--chat-ink) 6%, transparent); }
+.maker__widths button { display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: inherit; }
+.maker__widths i { width: var(--dot); height: var(--dot); border-radius: 50%; background: currentColor; opacity: .55; transition: transform 200ms var(--pop), opacity 160ms; }
+.maker__widths button[aria-pressed="true"] { background: color-mix(in srgb, var(--chat-accent) 15%, var(--chat-bg)); color: var(--chat-accent); }
+.maker__widths button[aria-pressed="true"] i { opacity: 1; transform: scale(1.06); }
+.maker__tool { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; transition: background-color 180ms, opacity 160ms; }
+.maker__tool svg { transition: transform 160ms var(--go); }
+.maker__tool:active svg { transform: scale(.84); }
+.maker__tool[aria-pressed="true"] { background: color-mix(in srgb, var(--chat-accent) 14%, transparent); color: var(--chat-accent); }
+.maker__tool:disabled { opacity: .3; }
+.maker__tools input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; }
+.maker__tools input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(var(--chat-accent), var(--chat-accent)) 0 / var(--at) 100% no-repeat, color-mix(in srgb, var(--chat-ink) 14%, transparent); }
+.maker__tools input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10.5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(73 21 28 / 18%), 0 2px 7px rgb(73 21 28 / 26%); -webkit-appearance: none; appearance: none; }
+.maker__tools > svg { flex: none; color: var(--chat-meta); }
+.maker__other { height: 44px; margin-left: 8px; padding: 0 4px; border: 0; background: none; color: var(--chat-accent); font: 650 15px/1 var(--font-ui); }
+.maker__next { position: absolute; left: var(--m-px); right: var(--m-px); top: var(--m-next); height: 52px; padding: 0; border: 0; border-radius: 26px; background: var(--chat-send, var(--chat-accent)); color: var(--chat-send-ink, var(--chat-accent-ink)); font: 700 17px/1 var(--font-ui); }
+.maker__next:disabled { background: color-mix(in srgb, var(--chat-send, var(--chat-accent)) 34%, var(--chat-bg)); }
+
+/* The sticker, and its name under it: all of it above the keyboard. */
+.maker__fly { position: absolute; left: var(--m-sx); top: var(--m-sy); width: var(--m-st); height: var(--m-st); pointer-events: none; }
+.maker__fly div { width: 100%; height: 100%; }
+.maker__fly > div, .maker__fly > div > div { will-change: transform; }
+.maker__sticker { position: relative; opacity: 0; }
+.maker__sticker canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 180ms; }
+.maker__sticker canvas + canvas, .maker__sticker[data-edge] canvas { opacity: 0; }
+.maker__sticker[data-edge] canvas + canvas { opacity: 1; }
+.maker__form { margin: 0; }
+.maker__name { --ename: 26px; position: absolute; left: 12px; right: 12px; top: var(--m-name); display: grid; justify-items: center; gap: 2px; opacity: 0; }
+.maker__name .ename { height: 44px; align-items: center; }
+/* (Two lines of it, a long word about what went wrong, take their room from the air above and below.) */
+.maker__name .ename__says { display: grid; grid-auto-flow: column; justify-content: center; align-items: center; height: 20px; min-height: 0; max-width: 330px; font-size: 14px; line-height: 17px; }
+.maker__small { display: inline-block; width: 1.32em; height: 1.32em; margin: -6px 0 -6px 6px; font-size: 16px; vertical-align: -.02em; }
+.maker__go { position: absolute; left: max(16px, calc(50% - 190px)); right: max(16px, calc(50% - 190px)); top: var(--m-go); display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; opacity: 0; }
+.maker__edge { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 4px; border: 0; background: none; color: inherit; font: 600 15.5px/1 var(--font-ui); }
+.maker__edge span { position: relative; width: 46px; height: 28px; border-radius: 14px; background: color-mix(in srgb, var(--chat-ink) 16%, transparent); transition: background-color 200ms; }
+.maker__edge span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(73 21 28 / 30%); transition: transform 240ms var(--go); }
+.maker__edge[aria-checked="true"] span { background: var(--toggle-on, #9c72b6); }
+.maker__edge[aria-checked="true"] span::after { transform: translateX(18px); }
+.maker__done { flex: none; min-width: 148px; height: 52px; padding: 0 30px; border: 0; border-radius: 26px; background: var(--chat-send, var(--chat-accent)); color: var(--chat-send-ink, var(--chat-accent-ink)); font: 700 17px/1 var(--font-ui); transition: opacity 200ms, transform 160ms var(--go); }
+.maker__done[aria-disabled="true"]:not([data-wait]) { opacity: .42; }
+.maker :is(.maker__next, .maker__done):active { transform: scale(.975); }
+@keyframes maker-aside { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .maker * { transition-duration: 1ms !important; animation: none !important; } }

@@ -1,82 +1,28 @@
-/* A feeling, wherever it shows (Feeling.jsx): the drawn face with its little symbol, the tag that says it with
-   the social battery, and their slow loops (4 s or longer, transform and opacity). */
-/* ---------- a feeling: face, symbol, aura ---------- */
-.us-face,
-.us-sym {
-  display: block;
-  flex: none;
-  overflow: visible;
-}
-.us-sym {
-  color: var(--f-line);
-}
-:root[data-scheme="dark"] .us-sym {
-  color: var(--f-glow);
-}
-.us-sym * {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.us-mark {
-  position: relative;
-  display: block;
-  width: var(--mark);
-  height: var(--mark);
-}
-.us-mark .us-sym {
-  position: absolute;
-  left: 70%;
-  top: -18%;
-}
-/* what it gives off: two flat rings, one inside the other, breathing */
-.us-aura {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--f-glow) 44%, transparent) 0 76%,
-    color-mix(in oklab, var(--f-glow) 20%, transparent) 78% 98%,
-    transparent 100%
-  );
-}
+/* A feeling, wherever it shows (Feeling.jsx): the tag that says it with the social battery. The faces themselves and
+   how each of them lives are moods.jsx and moods.css. */
+/* The box is the disc's own; what's round it (a cloud, a leaf, a heart on its way) reaches out of it. */
+.us-mark { position: relative; display: block; width: var(--mark); height: var(--mark); }
+.us-mark .mood { position: absolute; left: calc(var(--mark) * -.1135); top: calc(var(--mark) * -.2975); }
 
 /* ---------- the today tag (R4) ---------- */
 .us-tag {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 15px; /* (room for what a face has beside it) */
   min-height: 50px;
-  padding: 0 14px 0 8px;
+  padding: 0 14px 0 9px;
   border-radius: 25px;
-  max-width: 178px;
+  max-width: 184px;
   box-sizing: border-box;
   text-align: left;
   background: var(--f-fill);
   color: var(--f-ink);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--f-line) 15%, transparent);
 }
-.us-tag__glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  pointer-events: none;
-}
-.us-tag__glow .us-aura {
-  width: 46px;
-  height: 46px;
-  left: 2px;
-  top: 2px;
-}
 .us-tag__face {
   position: relative;
   flex: none;
-}
-.us-tag__face .us-sym {
-  left: 24px;
-  top: -7px;
 }
 .us-tag__words {
   position: relative;
@@ -114,21 +60,11 @@
 .us-tag[data-size="l"] {
   min-height: 64px;
   border-radius: 32px;
-  padding: 0 20px 0 10px;
-  gap: 11px;
+  padding: 0 20px 0 12px;
+  gap: 19px;
   max-width: 100%;
 }
-.us-tag[data-size="l"] .us-tag__glow .us-aura {
-  width: 58px;
-  height: 58px;
-  left: 3px;
-  top: 3px;
-}
-.us-tag[data-size="l"] .us-tag__face .us-sym {
-  left: 32px;
-  top: -8px;
-}
-.us-tag[data-size="l"] .us-tag__words b {
+.us-tag[data-size="l"] .us-tag[data-size="l"] .us-tag__words b {
   font-size: 17px;
 }
 .us-tag[data-size="l"] .us-tag__battery {
@@ -168,6 +104,8 @@
   white-space: nowrap;
 }
 
+/* (Nothing reaches out of these two.) */
+.us-tag:is(.us-tag--invite, .us-tag--waiting) { gap: 9px; }
 /* The other half has said nothing today: the same tag, waiting with its eyes closed. */
 .us-tag--waiting {
   background: var(--surface-sunken);
@@ -178,157 +116,12 @@
 .us-tag--waiting .us-tag__words span { color: var(--text-faint); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .us-tag__dozing { display: block; flex: none; }
 
-/* Feelings may breathe: the aura and each symbol's own slow loop (us-feelings.html). */
-.us-tag .us-aura {
-  animation: us-aura 5.2s ease-in-out infinite;
-}
-.us-tag .us-sym--sparkle .p1 { animation: us-twinkle 4.8s ease-in-out infinite; }
-.us-tag .us-sym--sparkle .p2 { animation: us-twinkle 4.8s ease-in-out 1.6s infinite; }
-.us-tag .us-sym--hearts .p1 { animation: us-floatup 5.4s ease-in-out infinite; }
-.us-tag .us-sym--hearts .p2 { animation: us-floatup 5.4s ease-in-out 2.1s infinite; }
-.us-tag .us-sym--stars .p1 { animation: us-pop 4.4s cubic-bezier(0.34, 1.3, 0.64, 1) infinite; }
-.us-tag .us-sym--stars .p2 { animation: us-pop 4.4s cubic-bezier(0.34, 1.3, 0.64, 1) 0.9s infinite; }
-.us-tag .us-sym--confetti .p1 { animation: us-conf 4.6s ease-in-out infinite; }
-.us-tag .us-sym--confetti .p2 { animation: us-conf 4.6s ease-in-out 0.5s infinite; }
-.us-tag .us-sym--confetti .p3 { animation: us-conf 4.6s ease-in-out 1s infinite; }
-.us-tag .us-sym--confetti .p4 { animation: us-conf 4.6s ease-in-out 1.4s infinite; }
-.us-tag .us-sym--tea .p1 { animation: us-steam 4.8s ease-in-out infinite; }
-.us-tag .us-sym--tea .p2 { animation: us-steam 4.8s ease-in-out 1.5s infinite; }
-.us-tag .us-sym--leaf .p1 { transform-origin: 10% 90%; animation: us-sway 6s ease-in-out infinite; }
-.us-tag .us-sym--moon .p1 { animation: us-zz 5.6s ease-in-out infinite; }
-.us-tag .us-sym--moon .p2 { animation: us-zz 5.6s ease-in-out 1.4s infinite; }
-.us-tag .us-sym--clock .p1 { transform-origin: 50% 100%; animation: us-tick 12s linear infinite; }
-.us-tag .us-sym--wave .p1 { animation: us-drift 5.6s ease-in-out infinite; }
-.us-tag .us-sym--sendheart .p1 { animation: us-send 5.6s ease-in-out infinite; }
-.us-tag .us-sym--onestar .p1 { animation: us-glim 6s ease-in-out infinite; }
-.us-tag .us-sym--onestar .p2 { animation: us-glim 6s ease-in-out 3s infinite; }
-.us-tag .us-sym--raindrop .p1 { animation: us-drip 5.2s cubic-bezier(0.5, 0, 0.7, 0.4) infinite; }
-.us-tag .us-sym--swirl .p1 { animation: us-spin 7s linear infinite; }
-.us-tag .us-sym--jitter .p1 { animation: us-jit 4.8s ease-in-out infinite; }
-.us-tag .us-sym--jitter .p2 { animation: us-jit 4.8s ease-in-out 0.12s infinite; }
-.us-tag .us-sym--storm .p1 { animation: us-bob 5s ease-in-out infinite; }
-.us-tag .us-sym--storm .p2 { animation: us-bolt 5s linear infinite; }
-.us-tag .us-sym--plaster .p1 { animation: us-wob 5.6s ease-in-out infinite; }
-/* The second tag starts later in each loop, so the two never pulse in step. */
-.us-half--theirs .us-tag .us-aura,
-.us-half--theirs .us-tag .us-sym * {
-  animation-delay: -2.3s;
-}
-@keyframes us-aura {
-  0%, 100% { transform: scale(0.9); opacity: 0.6; }
-  50% { transform: scale(1.04); opacity: 0.95; }
-}
-@keyframes us-twinkle {
-  0%, 100% { transform: scale(0.55) rotate(0); opacity: 0.35; }
-  30% { transform: scale(1.08) rotate(25deg); opacity: 1; }
-  55% { transform: scale(0.9) rotate(40deg); opacity: 0.9; }
-}
-@keyframes us-floatup {
-  0% { transform: translateY(3px) scale(0.7); opacity: 0; }
-  25% { opacity: 1; }
-  70% { transform: translateY(-4px) scale(1); opacity: 0.9; }
-  100% { transform: translateY(-7px) scale(1); opacity: 0; }
-}
-@keyframes us-pop {
-  0%, 100% { transform: scale(0.6) rotate(-12deg); opacity: 0.5; }
-  18% { transform: scale(1.15) rotate(8deg); opacity: 1; }
-  34%, 70% { transform: scale(1) rotate(0); opacity: 1; }
-}
-@keyframes us-conf {
-  0%, 100% { transform: translateY(0) rotate(0); opacity: 0.6; }
-  25% { transform: translateY(-3px) rotate(40deg); opacity: 1; }
-  60% { transform: translateY(2px) rotate(-20deg); opacity: 0.9; }
-}
-@keyframes us-steam {
-  0% { transform: translateY(1.5px) scaleY(0.7); opacity: 0; }
-  35% { opacity: 0.95; }
-  100% { transform: translateY(-3.5px) scaleY(1.05); opacity: 0; }
-}
-@keyframes us-sway {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(7deg) translateY(-0.6px); }
-}
-@keyframes us-zz {
-  0% { transform: translate(-2px, 2px) scale(0.6); opacity: 0; }
-  30% { opacity: 1; }
-  80% { transform: translate(1.5px, -2.5px) scale(1); opacity: 0.9; }
-  100% { transform: translate(2px, -3.5px) scale(1); opacity: 0; }
-}
-@keyframes us-tick {
-  to { transform: rotate(360deg); }
-}
-@keyframes us-drift {
-  0%, 100% { transform: translateX(-1px); opacity: 0.7; }
-  50% { transform: translateX(1.2px); opacity: 1; }
-}
-@keyframes us-send {
-  0% { transform: translate(-3px, 3px) scale(0.7); opacity: 0; }
-  25% { opacity: 1; }
-  70% { transform: translate(1.5px, -1.5px) scale(1); opacity: 1; }
-  100% { transform: translate(3.5px, -3.5px) scale(0.95); opacity: 0; }
-}
-@keyframes us-glim {
-  0%, 100% { opacity: 0.45; transform: scale(0.86); }
-  50% { opacity: 1; transform: scale(1.04); }
-}
-@keyframes us-drip {
-  0%, 12% { transform: translateY(-2.5px) scale(0.5); opacity: 0; }
-  30% { transform: translateY(0) scale(1); opacity: 1; }
-  75% { transform: translateY(3px); opacity: 0.9; }
-  100% { transform: translateY(5px); opacity: 0; }
-}
-@keyframes us-spin {
-  to { transform: rotate(-360deg); }
-}
-@keyframes us-jit {
-  0%, 60%, 100% { transform: none; opacity: 0.55; }
-  64% { transform: translateX(-0.6px); opacity: 1; }
-  70% { transform: translateX(0.6px); }
-  76% { transform: translateX(-0.3px); }
-  82% { transform: none; opacity: 0.8; }
-}
-@keyframes us-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1px); }
-}
-@keyframes us-bolt {
-  0%, 54%, 76%, 100% { opacity: 0.3; }
-  62% { opacity: 1; }
-}
-@keyframes us-wob {
-  0%, 100% { transform: rotate(-32deg); }
-  50% { transform: rotate(-24deg) translateY(-0.6px); }
-}
-
-/* The mood's face bobs a little. */
-.us-mark .us-face {
-  animation: us-bob 5.8s ease-in-out infinite;
-}
-@keyframes us-bob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -1.4px; }
-}
-/* The battery's lit cells shimmer across, now and then. */
-.us-mbat__cell.is-on {
-  animation: us-cell 6s ease-in-out infinite;
-}
-.us-mbat__cell:nth-of-type(4) { animation-delay: 0.08s; }
-.us-mbat__cell:nth-of-type(5) { animation-delay: 0.16s; }
-.us-mbat__cell:nth-of-type(6) { animation-delay: 0.24s; }
-.us-mbat__cell:nth-of-type(7) { animation-delay: 0.32s; }
-.us-mbat__cell:nth-of-type(8) { animation-delay: 0.4s; }
-.us-mbat__cell:nth-of-type(9) { animation-delay: 0.48s; }
-.us-mbat__cell:nth-of-type(10) { animation-delay: 0.56s; }
+/* The battery's last lit cell glows now and then. */
+.us-mbat__cell.is-edge { animation: us-cell 6s ease-in-out infinite; }
 @keyframes us-cell {
-  0%, 12%, 100% { opacity: 1; }
-  6% { opacity: 0.45; }
+  0%, 24%, 100% { opacity: 1; }
+  12% { opacity: 0.35; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .us-tag *,
-  .us-mark *,
-  .us-mbat * { animation: none !important; }
-  .us-tag .us-aura { opacity: 1; transform: none; }
-}
-html[data-little-motion="off"] :is(.us-tag, .us-mark, .us-mbat) *,
-:root[data-still="1"] .us-tag * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .us-mbat * { animation: none !important; } }
+html[data-little-motion="off"] .us-mbat *, :root[data-still="1"] .us-mbat * { animation: none !important; }

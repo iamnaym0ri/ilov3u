@@ -25,8 +25,8 @@ const Name = memo(ShrineName);
 const Words = memo(function Words({ words, name }) {
   return <Caption bio={words ? { lines: words.split("\n") } : null} name={name} canEdit />;
 });
-const Board = memo(function Board({ pins, wishes, name, focus }) {
-  return <AboutBoard pins={pins} wishes={wishes} name={name} designer own={false} actions={NO_ACTIONS} editing focus={focus} />;
+const Board = memo(function Board({ pins, wishes, name, focus, onLaid }) {
+  return <AboutBoard pins={pins} wishes={wishes} name={name} designer own={false} actions={NO_ACTIONS} editing focus={focus} onLaid={onLaid} />;
 });
 const Song = memo(SongCard);
 const Behind = memo(Scene);
@@ -172,6 +172,8 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
 
   const aim = useCallback(() => {
     if (!glass.current || !page.current || held.current) return;
+    // (A glass that has lost its size for a moment, as while a picture is taken of the page: it stays where it is.)
+    if (glass.current.clientWidth < 200 || glass.current.clientHeight < 200) return;
     const pose = poseFor(open);
     const was = last.current;
     const same = was.pose && Object.keys(pose).every((key) => Math.abs(pose[key] - was.pose[key]) < (key === "s" || key === "bs" || key === "m" ? 0.001 : 0.4));
@@ -183,6 +185,10 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
   }, [open, lift, poseFor, put, onCamera]);
 
   useLayoutEffect(aim);
+  // The board measures its cards and may share them out anew right after it was drawn: the camera hears of it.
+  const latest = useRef(aim);
+  latest.current = aim;
+  const onLaid = useCallback(() => latest.current(), []);
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return undefined;
     const watch = new ResizeObserver(aim);
@@ -248,7 +254,7 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
             <Words words={view.words} name={view.name} />
             <Shelf ledge={view.ledge} name={view.name} />
             <Song songs={view.songs} name={view.name} designer player={player} />
-            <Board pins={view.pins} wishes={view.wishes} name={view.name} focus={focus} />
+            <Board pins={view.pins} wishes={view.wishes} name={view.name} focus={focus} onLaid={onLaid} />
           </div>
         </div>
         <div ref={before} className="live__layer live__before">

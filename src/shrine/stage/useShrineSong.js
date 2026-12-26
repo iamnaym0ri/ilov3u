@@ -1,99 +1,72 @@
 // The shrine's song, playing by itself (request 445 B1): the part its designer chose, on a loop, faded in
-// and out, from the moment the shrine opens; quiet while muted (remembered on this phone), while
-// another app plays, and once the shrine is left or the app goes to the background. What plays is
-// said in lib/shrineAudio.js: the 30-second preview for everyone, the whole song from its chosen
-// part only for an Apple Music subscriber whose designer picked a part past the preview.
-import { useEffect, useRef, useState } from "react";
-import { cleanClip, isMuted, loadPreview, onMuted, playPart, audioContext } from "../../lib/shrineAudio.js";
-import { musicStatus, otherAudioPlaying, pauseFull, playFull } from "../../lib/music.js";
-
-/** How long one song goes out while the next one comes in, as the page turns, in seconds. */
-const CROSS = 0.9;
+// and out, from the moment the shrine opens; quiet while muted (remembered on this phone), while another
+// app plays, and once the shrine is left or the app goes to the background. A tap plays it whatever else is
+// on. When it plays and why it doesn't is songPlayer.js; what plays is said in lib/shrineAudio.js: the
+// 30-second preview for everyone, the whole song from its chosen part only for an Apple Music subscriber
+// whose designer picked a part past the preview.
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { cleanClip, isMuted, loadPreview, onMuted, onSoundState, playAloud, playPart, renewSound, restSound, setMuted, soundRuns, wakeSound } from "../../lib/shrineAudio.js";
+import { fullState, musicStatus, otherAudioPlaying, pauseFull, playFull } from "../../lib/music.js";
+import { makeSongPlayer } from "./songPlayer.js";
 
 const visibleNow = () => typeof document === "undefined" || !document.hidden;
 
+const makePlayer = () => {
+  const hears = new Set();
+  const player = makeSongPlayer({
+    sound: {
+      aloud: (on) => playAloud(hears, on),
+      wake: wakeSound,
+      renew: renewSound,
+      running: soundRuns,
+      sleep: restSound,
+      onState: (listener) => hears.add(listener),
+      load: loadPreview,
+      play: (buffer, part, { onLoop }) => playPart(buffer, { start: part.start, length: part.length, loop: true, onLoop }),
+    },
+    music: { status: musicStatus, play: (song, start) => playFull({ ...song, start }), pause: pauseFull, state: fullState, others: otherAudioPlaying },
+    clip: (clip, duration) => cleanClip(clip.whole ? { length: clip.length } : clip, { duration }) ?? { start: 0, length: 15 },
+  });
+  return { ...player, listen: () => onSoundState((running) => hears.forEach((listener) => listener(running))) };
+};
+
 /**
- * `{ kind, playing, muted, held, setHeld }` for the shrine's newest song. `kind`: "loop" (plays here),
- * or "link" (Spotify, YouTube: a "listen" button opens their app). `held`: paused by a tap, this visit.
+ * `{ kind, playing, muted, held, round, trouble, toggle }` for the shrine's newest song. `kind`: "loop" (plays
+ * here), or "link" (Spotify, YouTube: a "listen" button opens their app). `playing`: it's heard. `held`:
+ * paused by a tap, this visit. `trouble`: why it's quiet when it should play, or null ("other", "interrupted",
+ * "load", "touch": songPlayer.js). `round`: the part playing and when this round of it began.
  */
 export function useShrineSong(song, { enabled = true } = {}) {
-  const [muted, setMutedNow] = useState(isMuted);
-  const [held, setHeld] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [shown, setShown] = useState(visibleNow);
-  // The part playing now and when this round of it began (the card's thin progress line).
-  const [round, setRound] = useState(null);
+  const [player] = useState(makePlayer);
+  const { playing, round, trouble } = useSyncExternalStore(player.watch, player.state, player.state);
+  const held = useSyncExternalStore(player.watch, player.held, player.held);
+  const muted = useSyncExternalStore(onMuted, isMuted, isMuted);
   const kind = !song ? null : song.preview || song.catalogId ? "loop" : "link";
-  const clipKey = JSON.stringify(song?.clip ?? null);
-  const now = useRef(null);
-  now.current = song?.id ?? null;
+  const songKey = JSON.stringify(song ? [song.id, song.preview, song.catalogId, song.clip] : null);
 
-  useEffect(() => onMuted(setMutedNow), []);
   useEffect(() => {
-    const seen = () => setShown(visibleNow());
+    const stops = [
+      player.listen(),
+      // Unmuting is always a tap's doing.
+      onMuted((on) => (on ? player.set({ muted: true }) : player.unmute())),
+    ];
+    const seen = () => player.set({ shown: visibleNow() });
+    const touched = () => player.touched();
     document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
-  }, []);
-
-  useEffect(() => {
-    if (!enabled || kind !== "loop" || muted || held || !shown) return undefined;
-    let live = true;
-    let part = null;
-    let full = false;
-    let again = 0;
-    let waitTap = null;
-    (async () => {
-      // Never over another app's music or a call: the shrine stays quiet until next time.
-      if (await otherAudioPlaying()) return;
-      const clip = song.clip ?? { start: 0, length: 15 };
-      if (clip.whole && song.catalogId && live) {
-        const status = await musicStatus();
-        if (status.subscriber && live) {
-          // The whole song from its part, again at the part's end (MusicKit has no fades of its own).
-          const once = async () => {
-            if (!live) return;
-            full = await playFull({ ...song, start: clip.start });
-            if (live && full) {
-              setPlaying(true);
-              setRound({ start: clip.start, length: clip.length, at: Date.now() });
-              again = setTimeout(once, clip.length * 1000);
-            }
-          };
-          await once();
-          if (full) return;
-        }
-      }
-      const buffer = await loadPreview(song.preview).catch(() => null);
-      if (!live || !buffer) return;
-      const placed = cleanClip(clip.whole ? { length: clip.length } : clip, { duration: buffer.duration }) ?? { start: 0, length: 15 };
-      const start = () => {
-        if (!live || part) return;
-        part = playPart(buffer, { start: placed.start, length: placed.length, loop: true, onLoop: (p) => live && setRound({ ...p, at: Date.now() }) });
-        setPlaying(true);
-      };
-      // A phone that wants a touch first (Low Power Mode, an older WebKit): the first tap starts it.
-      const ctx = audioContext();
-      await ctx?.resume?.().catch?.(() => {});
-      if (!ctx || ctx.state === "running") return start();
-      waitTap = () => {
-        ctx.resume?.().then?.(start, () => {});
-        document.removeEventListener("pointerdown", waitTap, true);
-      };
-      document.addEventListener("pointerdown", waitTap, true);
-    })();
+    document.addEventListener("pointerup", touched, true);
     return () => {
-      live = false;
-      clearTimeout(again);
-      if (waitTap) document.removeEventListener("pointerdown", waitTap, true);
-      // Another shrine's song takes over: they cross. Anything else (muted, held, left): a soft end.
-      part?.stop(now.current && now.current !== song?.id ? CROSS : undefined);
-      if (full) pauseFull();
-      setPlaying(false);
-      setRound(null);
+      document.removeEventListener("visibilitychange", seen);
+      document.removeEventListener("pointerup", touched, true);
+      stops.forEach((stop) => stop());
+      player.end();
     };
-  }, [enabled, kind, song?.id, song?.preview, song?.catalogId, clipKey, muted, held, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [player]);
+  useEffect(() => {
+    player.set({ song: kind === "loop" ? song : null, enabled, muted: isMuted(), shown: visibleNow() });
+  }, [player, enabled, kind, songKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { kind, playing, muted, held, setHeld, round };
+  const [toggle] = useState(() => () => (isMuted() ? setMuted(false) : player.toggle()));
+  return { kind, playing, muted, held, round, trouble, toggle };
 }
 
 /** The other shrine's song, opened ahead (its preview only), so that turning to it has no silence in the middle. */

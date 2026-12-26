@@ -1,0 +1,31 @@
+/* The emoji and GIFs in the keyboard's place (Dock.jsx). Over the tab bar, under everything that opens over the chat. */
+.chat.chat--layer.dock-layer { z-index: 112; }
+.chat.chat--layer[data-locked] { visibility: hidden; }
+.dock {
+  position: fixed; inset: auto 0 auto; top: calc(100dvh - var(--dock-h, 336px)); height: calc(var(--dock-h, 336px) + 260px); display: flex; flex-direction: column;
+  background: linear-gradient(var(--chat-bar), var(--chat-bar)), var(--chat-bg); color: var(--chat-ink); transform: translate3d(0, var(--dock-y, 0px), 0); transition: transform 260ms cubic-bezier(.38, .7, .125, 1); will-change: transform;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.dock[data-glide="off"] { transition: none; }
+/* What's in it reaches on under the screen's edge (or the keyboard); what scrolls has that much room under its last line. */
+.dock { --dock-under: calc(260px + env(safe-area-inset-bottom) * .6 + 62px); }
+.dock[data-searching] { --dock-under: calc(var(--dock-h) + 260px + var(--dock-y) + 14px); }
+.dock .sheet { flex: 1; min-height: 0; height: auto; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+.dock .sheet__bar { flex: none; height: 40px; padding: 2px 2px 6px 10px; }
+.dock .sheet__close { height: 40px; }
+.dock .gif-search { height: 38px; min-height: 38px; box-sizing: border-box; margin: 0; border-color: transparent; border-radius: 19px; background: color-mix(in srgb, var(--chat-ink) 6%, transparent); }
+.dock .gif-grid { padding-bottom: var(--dock-under); }
+
+/* GIFs or ours, in the thumb's reach. */
+.dock__foot { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--dock-h) - env(safe-area-inset-bottom) * .6 - 52px); height: 42px; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity 160ms, transform 220ms var(--go); }
+.dock[data-searching] .dock__foot { opacity: 0; transform: translateY(20px); }
+.dock__tabs { position: relative; display: flex; padding: 3px; border-radius: 999px; background: var(--chat-field); box-shadow: 0 0 0 .5px var(--chat-line), 0 6px 18px -8px rgb(73 21 28 / 34%); pointer-events: auto; }
+.dock__tabs button { position: relative; min-width: 76px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--chat-meta); font: 700 14px/1 var(--font-ui); transition: color 200ms; }
+.dock__tabs button::after { content: ""; position: absolute; inset: -4px 0; }
+.dock__tabs button[aria-selected="true"] { color: var(--chat-accent); }
+.dock__tabs i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 76px; border-radius: 999px; background: color-mix(in srgb, var(--chat-accent) 13%, transparent); transition: transform 260ms var(--go); }
+.dock__tabs[data-at="ours"] i { transform: translateX(100%); }
+.dock__back { position: absolute; right: 12px; display: grid; place-items: center; width: 48px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: var(--chat-field); color: var(--chat-field-ink); box-shadow: 0 0 0 .5px var(--chat-line), 0 6px 18px -8px rgb(73 21 28 / 34%); pointer-events: auto; transition: transform 200ms var(--go), opacity 160ms; }
+.dock__back[data-off] { opacity: 0; transform: scale(.7); pointer-events: none; }
+.dock__back:active { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) { .dock, .dock * { transition: none !important; } }

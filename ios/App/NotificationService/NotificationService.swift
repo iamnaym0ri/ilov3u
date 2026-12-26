@@ -69,6 +69,10 @@ final class NotificationService: UNNotificationServiceExtension {
         /// lists/101: a candle's or an offering's notice, its category and the item it's about (the
         /// buttons' `ref`: Notifications.swift).
         var ledge: (category: String, ref: String)?
+        /// request 522: it says a coupon was used, so it opens the shrine the coupon is on.
+        var coupon = false
+        /// request 525: the pinned drawing it's about: it opens in "our sketchbook".
+        var doodle: String?
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil. `quiet`: it's
@@ -89,9 +93,12 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         // build 6: never on a locked notice (its buttons would give it away); present() keeps it neutral too.
         if outcome.category == "SHRINE", outcome.kind == "shrine_notice", !outcome.locked, let itemId = outcome.itemId,
-           let notice = RustCore.shrineNotice(itemId, host: host),
-           let category = RustCore.ledgeCategory(noticeType: notice.type, opened: outcome.opened, locked: outcome.locked) {
-            opened.ledge = (category, notice.ref)
+           let notice = RustCore.shrineNotice(itemId, host: host) {
+            opened.coupon = notice.type == "coupon"
+            if RustCore.aboutDrawing(notice, host: host) { opened.doodle = notice.ref }
+            if let category = RustCore.ledgeCategory(noticeType: notice.type, opened: outcome.opened, locked: outcome.locked) {
+                opened.ledge = (category, notice.ref)
+            }
         }
         // requests 491 and 503: a drawing made by hand. It's painted here from its strokes, on this person's
         // own screen when it was drawn over it (Shared/LoveNote.swift), and the widgets draw again now.
@@ -122,6 +129,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "chat", "signal": return "/world/chat"
         // request 491: a love note opens to its replay.
         case "drawing": return itemId.map { "/world/draw?item=\($0.lowercased())" } ?? "/world/draw"
+        // request 525: a drawing they pinned: play's sketchbook, open on it.
+        case "doodle": return itemId.map { "/world/play?doodle=\($0)" } ?? "/world/play"
         case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
         // 2l: "{name} opened your letter" (the opened mark's id isn't a letter's): the section.
         case "opened": return "/world/mail"
@@ -129,6 +138,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "feeling_note": return "/world/me"
         // lists/72: a shrine notice is about this person's own shrine (the one made for them).
         case "shrine_notice": return "/world?whose=mine"
+        // request 522: a coupon was used: the shrine it was given on, the partner's.
+        case "coupon": return "/world?whose=theirs"
         default: return "/world"
         }
     }
@@ -176,7 +187,11 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         if let ref = opened.ledge?.ref { info["ref"] = ref }
         info["core"] = true
-        info["navigate"] = navigate(kind: outcome.category == "CHAT_DRAWING" ? "drawing" : outcome.kind, itemId: outcome.itemId)
+        if let doodle = opened.doodle {
+            info["navigate"] = navigate(kind: "doodle", itemId: doodle)
+        } else {
+            info["navigate"] = navigate(kind: outcome.category == "CHAT_DRAWING" ? "drawing" : opened.coupon ? "coupon" : outcome.kind, itemId: outcome.itemId)
+        }
         content.userInfo = info
         if outcome.picture == "thumb" {
             if let thumbnail = opened.thumbnail, let attachment = try? UNNotificationAttachment(

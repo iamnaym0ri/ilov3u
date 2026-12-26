@@ -1,6 +1,6 @@
-// What stands on the hills of their map and along their thread (round 2): trees, homes, a signpost, small
-// things on the ground and in the air, each for its season and its hour. Flat, the same wine line as the
-// little ones, two or three tones. Every piece stands on 0 0.
+// What stands beside their journey (ThreadSheet.jsx) and drifts through the air of every scene (round 2): trees, homes,
+// small things on the ground and in the air, each for its season and its hour. Flat, the same wine line as the
+// little ones, two or three tones. Every piece stands on 0 0. (The land they walk through is road.jsx.)
 const INK = "#46152a";
 const line = { stroke: INK, strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" };
 const thin = { ...line, strokeWidth: 1.1 };
@@ -66,27 +66,6 @@ export function Home({ x = 0, y = 0, s = 1, wall = "#fff3dc", roof = "#d6304f", 
     </g>
   );
 }
-/** The place they'll meet: a signpost with its name, and a small flag of the thread's red on top. `tall`: how much higher it stands, so the two in front of it don't hide it. */
-export function Sign({ x, y, words, near = false, tall = 0 }) {
-  const text = words.length > 15 ? `${words.slice(0, 14).trimEnd()}…` : words;
-  const w = Math.max(34, text.length * 5.3 + 16);
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <ellipse cx="0" cy="0" rx="13" ry="2.6" fill={INK} opacity=".16" />
-      <path d={`M-1.7 0V${-32 - tall}h3.4V0Z`} fill="#b07d4f" {...thin} />
-      <g transform={`translate(0 ${-tall})`}>
-        <g className="land__flag">
-          <path d="M0-32v-14c4-2 6 2 11 0-2 3-2 5 0 8-5 2-7-2-11 0" fill="#c32344" {...thin} />
-        </g>
-        <rect x={-w / 2} y="-29" width={w} height="15" rx="4" fill="#fff3dc" {...line} />
-        <text x="0" y="-18.3" textAnchor="middle" fill={INK} className="land__words">
-          {text}
-        </text>
-        {near && <path className="land__glow" d="M-14-46l-5-3M-10-53l-3-5M16-50l5-3" fill="none" stroke="#ffd36b" strokeWidth="2.2" strokeLinecap="round" />}
-      </g>
-    </g>
-  );
-}
 /** Small things on the ground of one side, for its season. */
 export function Ground({ season, x = 0, y = 0, i = 0 }) {
   const at = { transform: `translate(${x} ${y})` };
@@ -119,17 +98,17 @@ export function Ground({ season, x = 0, y = 0, i = 0 }) {
   );
 }
 /** What drifts through the air of one side: snow, leaves, petals; on summer nights fireflies, by day a butterfly. */
-export function Drift({ season, from, to, dark }) {
+export function Drift({ season, from, to, dark, own = 0 }) {
   const wide = to - from;
-  const n = season === "summer" ? (dark > 0.6 ? 5 : 1) : 4;
+  const n = season === "summer" ? (dark > 0.6 ? 4 : 1) : 3;
   return (
     <g className="land__drift" data-kind={season === "summer" ? (dark > 0.6 ? "firefly" : "butterfly") : season}>
       {Array.from({ length: n }, (_, i) => {
-        const x = from + ((i * 0.618 + 0.14) % 1) * wide;
-        const y = season === "summer" ? 120 + ((i * 37) % 62) : -8;
+        const x = from + ((i * 0.618 + 0.14 + own * 0.37) % 1) * wide;
+        const y = season === "summer" ? 120 + (((i + own * 2) * 37) % 62) : -8;
         return (
           <g key={i} transform={`translate(${x.toFixed(1)} ${y})`}>
-            <g style={{ "--i": i }}>
+            <g style={{ "--i": i + own * 2.6 }}>
               {season === "winter" && <circle r={1.3 + (i % 3) * 0.500} fill="#fff" />}
               {season === "autumn" && <path d="M0-3.5c3 1 4 4 0 7-4-3-3-6 0-7Z" fill={i % 2 ? "#e0863a" : "#d25a3a"} />}
               {season === "spring" && <path d="M0-2.6c2.6.6 3 3.2 0 5.2-3-2-2.6-4.6 0-5.2Z" fill={i % 2 ? "#f9c3cf" : "#fff"} />}

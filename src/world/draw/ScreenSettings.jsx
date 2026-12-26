@@ -4,9 +4,31 @@ import { useRef, useState } from "react";
 import { useNames } from "../../lib/account.js";
 import { useDrawnPrefs, useGiveScreen, useScreens, useSetDrawnPrefs } from "../../lib/drawnScreens.js";
 import { haptic } from "../../lib/native.js";
-import { Group, Note, Row, Screen, SwitchRow } from "../me/parts.jsx";
+import { useLocation } from "react-router";
+import { useAppBack } from "../../shared/AppFrame.jsx";
+import { Group, Note, Row, Screen as UsScreen, SwitchRow } from "../me/parts.jsx";
 import PhoneScreen from "./PhoneScreen.jsx";
+import "../me/MeSection.css";
 import "./screen.css";
+
+/** Settings' own page (/world/me/drawings), or pushed from the sketchbook (/world/play?drawings=1): back goes there. */
+function Screen(props) {
+  const inPlay = useLocation().pathname.startsWith("/world/play");
+  const back = useAppBack("/world/play");
+  if (!inPlay) return <UsScreen {...props} />;
+  return (
+    <div className="app-screen me-screen">
+      <header className="app-section__head">
+        <button type="button" className="app-screen__back" onClick={back}>
+          play
+        </button>
+        <h1 className="app-section__title" data-short={props.short}>{props.title}</h1>
+        {props.subtitle && <p className="app-section__subtitle">{props.subtitle}</p>}
+      </header>
+      <div className="app-section__body">{props.children}</div>
+    </div>
+  );
+}
 
 const GUIDE = [
   "lock screen: touch and hold it, tap +, choose Photos and one plain photo (not a shuffle), and set it as a pair. iOS can only change a wallpaper made this way.",

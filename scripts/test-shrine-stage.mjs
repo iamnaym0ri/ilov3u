@@ -123,12 +123,12 @@ test("a candle: lit for 24 hours, received on the other phone, thanked with a he
   assert.deepEqual([countShrine(two).over.candles, countShrine(two).blocked], [true, []]);
 });
 
-test("an offering: left on the ledge (a folded note keeps its words), accepted with a heart; a flower and a note are free", () => {
+test("an offering: left on the ledge (round 3: each may carry a note), accepted with a heart; a flower and a note are free", () => {
   const flower = item("pin", { type: "note", ledge: "offering", offering: "flower", board: false, setAt: NOON });
   const note = item("pin", { type: "note", ledge: "offering", offering: "note", text: "for you", board: false, setAt: NOON + 1 });
-  const tea = item("pin", { type: "note", ledge: "offering", offering: "tea", text: "not shown", board: false, setAt: NOON + 2 });
+  const tea = item("pin", { type: "note", ledge: "offering", offering: "tea", text: "drink up", board: false, setAt: NOON + 2 });
   const theirs = foldShrine([flower, note, tea], { whose: "theirs", now: NOON + HOUR });
-  assert.deepEqual(theirs.ledge.offerings.map((o) => [o.offering, o.text, o.accepted]), [["flower", "", false], ["note", "for you", false], ["tea", "", false]]);
+  assert.deepEqual(theirs.ledge.offerings.map((o) => [o.offering, o.text, o.accepted]), [["flower", "", false], ["note", "for you", false], ["tea", "drink up", false]]);
   const accepted = item("reaction", { parent: flower.id, reaction: HEART_REACTION }, { mine: false });
   assert.equal(foldShrine([flower, accepted], { whose: "theirs" }).ledge.offerings[0].accepted, true);
   // Seen on the partner's phone: in their own shrine, theirs to accept.
@@ -164,6 +164,28 @@ test("the gestures notify at once, wordless: a candle or an offering is a sealed
   assert.deepEqual(core.sent.slice(before).map((s) => [s.op, s.reaction ?? s.body?.about]), [["react", HEART_REACTION], ["send", WISH], ["react", TICK]]);
   await flushShrineNotices();
   assert.equal(core.sent.filter((s) => s.kind === NOTICE).length, 2, "the ledge's two, and nothing for thanks or wishes");
+});
+
+test("round 3: a phone whose core knows them says a note is with a gift, a note came later, a coupon was used, and names the new pins", async () => {
+  const book = item("pin", { type: "note", about: "coupons", items: ["one long hug"] }, { mine: false, id: "book" });
+  for (const knows of [true, false]) {
+    const core = { ...fakeCore([book]), knows: async (what) => knows && what === "pin-kinds" };
+    const actions = actionsFor(core);
+    const run = async (what) => {
+      const from = core.sent.length;
+      await what();
+      await actions.settled();
+      await flushShrineNotices();
+      return core.sent.slice(from).filter((s) => s.kind === NOTICE).map(({ body: { setAt, ref, ...rest } }) => rest); // eslint-disable-line no-unused-vars
+    };
+    assert.deepEqual(await run(() => actions.lightCandle({ candle: "rose", text: "for you" })), [{ part: "pin", action: "lit", type: "candle", ...(knows ? { gift: "rose", noted: true } : {}) }]);
+    assert.deepEqual(await run(() => actions.leaveOffering({ offering: "tea" })), [{ part: "pin", action: "left", type: "offering" }], "no words, no note");
+    const tea = core.sent.filter((s) => s.body?.offering === "tea").at(-1).id;
+    assert.deepEqual(await run(() => actions.noteThing(tea, "drink up")), knows ? [{ part: "pin", action: "noted", type: "offering", gift: "tea", noted: true }] : []);
+    assert.deepEqual(await run(() => actions.useCoupon("book", 0)), knows ? [{ part: "pin", action: "used", type: "coupon" }] : []);
+    assert.deepEqual(core.sent.filter((s) => s.body?.about === "used").map((s) => [s.body.ref, s.body.index, s.body.items, s.body.board]), [["book", 0, ["one long hug"], false]]);
+    assert.deepEqual(await run(() => actions.addPin({ type: "note", about: "scratch", items: ["look up"] })), [{ part: "pin", action: "added", ...(knows ? { type: "scratch" } : {}) }]);
+  }
 });
 
 test("pins about the person: sealed pins with their type in the notice; a few types and 8 slots free, plus has the rest", async () => {
@@ -252,9 +274,9 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
   assert.equal(FANCY_HINT, "fancy letters come from fonts: pick one in style");
   // Where it applies: the name, the caption and its place, a pin's words, a wish, a note's words.
   const lib = read("../src/lib/shrine.js");
-  for (const field of [/next\.name = plainLetters\(look\.name/, /plainLetters\(String\(line\)\)/, /plainLetters\(place/, /text: plainLetters\(pin\.text/, /plainLetters\(String\(text/, /const words = plainLetters\(text\)/]) assert.match(lib, field);
+  for (const field of [/next\.name = plainLetters\(look\.name/, /plainLetters\(String\(line\)\)/, /plainLetters\(place/, /text: plainLetters\(pin\.text/, /plainLetters\(String\(text/, /const noteOf = \(text\) => .*plainLetters\(line\)/]) assert.match(lib, field);
   // lists/152: the editor's fields: the name, every line (the caption's and a pin's), a photo's words.
-  const editor = read("../src/shrine/editor/WordTools.jsx");
+  const editor = read("../src/shrine/editor/WordTools.jsx") + read("../src/shrine/editor/PinsTools.jsx");
   assert.match(editor, /hadFancyLetters\(raw\) \? \{ name: plainLetters\(raw\)/);
   assert.match(editor, /text: plainLetters\(event\.target\.value\)/);
   assert.match(read("../src/shrine/editor/LineComposer.jsx"), /const fancy = hadFancyLetters\(raw\);\s*const parts = \(fancy \? plainLetters\(raw\) : raw\)/);
@@ -334,8 +356,8 @@ test("lists/101: a candle's and an offering's notification carry 'light one back
   assert.match(core, /kind: "pin", json: try json\(\["type": "note", "ledge": "candle", "candle": "cream", "board": false, "setAt": at\]\)/);
   assert.match(core, /kind: "shrine_notice", json: try json\(\["part": "pin", "action": "lit", "ref": pin, "type": "candle", "setAt": at\]\)/);
   const web = read("../src/lib/shrine.js");
-  assert.match(web, /lightCandle\(\{ candle = "cream", slot \} = \{\}\) \{\s*const body = \{ type: "note", ledge: "candle", candle, board: false, \.\.\.placeOf\(slot\), setAt: now\(\) \};[\s\S]*?core\.send\(PIN, body\)/, "the same candle the ledge lights");
-  assert.match(web, /core\.send\(NOTICE, \{ part: "pin", action: "lit", ref: id, type: "candle", setAt: now\(\) \}\)/);
+  assert.match(web, /lightCandle\(\{ candle = "cream", slot, text = "" \} = \{\}\) \{[\s\S]*?const body = \{ type: "note", ledge: "candle", candle, board: false, \.\.\.\(words \? \{ text: words \} : \{\}\), \.\.\.placeOf\(slot\), setAt: now\(\) \};[\s\S]*?core\.send\(PIN, body\)/, "the same candle the ledge lights");
+  assert.match(web, /core\.send\(NOTICE, \{ part: "pin", action: "lit", ref: id, type: "candle", [^\n]*setAt: now\(\) \}\)/);
 });
 
 test("build 6: with locked notifications, or a push that couldn't be opened, a candle or offering shows no buttons", () => {

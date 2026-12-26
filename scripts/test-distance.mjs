@@ -75,3 +75,18 @@ test("The page shows only the rounded words: no map, no coordinates", () => {
   assert.match(plugin, /kCLLocationAccuracyReduced/);
   assert.doesNotMatch(plugin, /requestAlwaysAuthorization|startUpdatingLocation|allowsBackgroundLocationUpdates|startMonitoringSignificantLocationChanges/);
 });
+
+test("Both on: this phone shares at once; after that only a place over 30 minutes old goes again (request 519)", async () => {
+  const days = readFileSync(new URL("../src/lib/days.js", import.meta.url), "utf8");
+  const { PLACE_OLD_MS } = Object.fromEntries([...days.matchAll(/export const (PLACE_OLD_MS) = 30 \* 60_000;/g)].map((m) => [m[1], 30 * 60_000]));
+  const placeIsOld = new Function("PLACE_OLD_MS", `return ${days.match(/export const placeIsOld = (.*);/)[1]}`)(PLACE_OLD_MS);
+  const now = 1_800_000_000_000;
+  const ago = (minutes) => now / 1000 - minutes * 60;
+  assert.deepEqual([null, ago(31), ago(29), ago(0)].map((at) => placeIsOld(at, now)), [true, true, false, false]);
+  const hook = days.slice(days.indexOf("export function useShareLocationOnOpen"), days.indexOf("// ---------- stats"));
+  assert.match(hook, /now === true \? shareLocationNow\(\) : freshenPlaces\(\)/);
+  assert.match(hook, /const justBoth = both && was\.current === false;/);
+  assert.match(hook, /if \(document\.hidden\) return;/);
+  const toggle = days.slice(days.indexOf("export function useDistanceSwitch"), days.indexOf("export function useDistanceRegion"));
+  assert.doesNotMatch(toggle, /await shareLocationNow/, "the switch never waits for the place");
+});

@@ -21,7 +21,7 @@ import "./styles/feeling-corner.css";
 import "./styles/in-app.css";
 import PageLoader from "./shared/PageLoader.jsx";
 import { isNativeApp, isAppShell } from "./lib/native.js";
-import { startOpening } from "./shared/opening/index.js";
+import { opensOnInk, startOpening } from "./shared/opening/index.js";
 import { startScheme } from "./lib/scheme.js";
 import { startStill } from "./lib/still.js";
 import { startKeyboardSlide } from "./lib/keyboardSlide.js";
@@ -31,7 +31,7 @@ import DrawPage from "./world/draw/DrawPage.jsx";
 
 // Opened cold by a love-note link (a widget, the Control: ios/App/App/MainViewController.swift
 // launchPath): the page starts on the canvas, so it's the first thing drawn (request 491).
-if (typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string" && /^\/world\/draw(\?|$)/.test(window.__ILOV3U_LAUNCH__)) {
+if (typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string" && opensOnInk(window.__ILOV3U_LAUNCH__)) {
   window.history.replaceState(null, "", window.__ILOV3U_LAUNCH__);
 }
 

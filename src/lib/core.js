@@ -73,6 +73,7 @@ export function createCore(backend, { request = appApi } = {}) {
   let running = null;
   let queued = null;
   let queuedApp = false;
+  let known = null;
   let lastAt = 0;
   let last = null;
   const runSync = (app = false) => {
@@ -119,6 +120,14 @@ export function createCore(backend, { request = appApi } = {}) {
     /** Erases this phone's store (signing out); with `accountId`, that account's keys too (deleting it). */
     wipe: ({ accountId } = {}) => call("wipe", accountId ? { accountId } : {}),
     status: async () => status(await call("status")),
+    /**
+     * Whether this phone's core has a newer thing, by name: `await core.knows("pin-kinds")` (the seven pins, a
+     * used coupon, and notes with gifts and candles; build 21). False on an older build, and where there's no core.
+     */
+    knows: async (what) => {
+      known ??= call("knows").then((answer) => answer?.knows ?? [], () => []);
+      return (await known).includes(what);
+    },
     /** A fresh leaf for this phone in the space's group (an MLS Update commit); the status after it. */
     updateKeys: async () => status(await call("updateKeys")),
     /**
@@ -210,7 +219,7 @@ export function createCore(backend, { request = appApi } = {}) {
     words: async (id) => (await call("words", { id })).words ?? null,
     /** The partner's chat messages and signals since this person's read receipt (99 at most). */
     unread: async () => (await call("unread")).count ?? 0,
-    /** The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes. */
+    /** The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters. */
     badge: async (day) => (await call("badge", { day })).count ?? 0,
 
     // Distance and stats (phase 5c; ilov3u-core location.rs and stats.rs).

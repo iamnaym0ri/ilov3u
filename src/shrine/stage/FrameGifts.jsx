@@ -13,6 +13,7 @@ import { layFrame, thingKey } from "./items/places.js";
 import { Place } from "./items/Placing.jsx";
 import { aboutThing, forget, setScene, slotOf, useScene } from "./items/scene.js";
 import { live, reply } from "./items/stories.js";
+import { hasRead } from "./notes/openNote.js";
 
 /** How far down the frame each pin sits, in per cent. */
 const DOWN = [10, 40, 70];
@@ -60,18 +61,20 @@ function Gift({ gift, place, own, hidden, onTap }) {
       onPointerUp={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
+        if (own && !gift.accepted) onTap?.(gift);
+        const node = event.currentTarget;
+        if (gift.text) return setScene({ lift: { own, node, thing: { ...gift, kind: "offering", hung: true } } });
         answerHung(ref.current, how);
         reply(ref.current);
         haptic("light");
-        if (own && !gift.accepted) onTap?.(gift);
         const { left, top, width, height, bottom } = ref.current.getBoundingClientRect();
-        setScene({ card: { own, thing: { ...gift, kind: "offering", hung: true }, rect: { left, top, width, height, bottom } } });
+        setScene({ card: { own, node, thing: { ...gift, kind: "offering", hung: true }, rect: { left, top, width, height, bottom } } });
       }}
-      aria-label={`${giftLabel(gift.offering)}${gift.offering === "note" && gift.text ? `: ${gift.text}` : ""}, by the frame${gift.accepted ? (own ? ", you sent a heart back" : ", a heart came back") : own ? ". send a heart back" : ""}`}
+      aria-label={`${giftLabel(gift.offering)}${gift.text ? ", with a note" : ""}, by the frame${gift.accepted ? (own ? ", you sent a heart back" : ", a heart came back") : own ? ". send a heart back" : ""}`}
     >
       <span className="frame-gift__act" ref={ref}>
         <span className="frame-gift__sway">
-          <Item gift={gift.offering} pose="hang" offset={offsetOf(`${key}.`)} />
+          <Item gift={gift.offering} pose="hang" offset={offsetOf(`${key}.`)} note={gift.text ? (gift.mine || hasRead(key, gift.text) ? "read" : "new") : null} />
         </span>
         {how !== "tape" && how !== "stick" && gift.offering !== "note" && <Pin />}
         {gift.accepted && <RubyHeart className="frame-gift__heart" />}

@@ -21,7 +21,7 @@ import { sendAtFor } from "../../../shared/quietHours.js";
 import { countLimits } from "../../../shared/limits.js";
 import { cleanFeelings } from "../../../shared/jar.js";
 import { FEELINGS } from "../../../shared/moods.js";
-import { letterBody, noteColourOf } from "../../../shared/letters.js";
+import { letterBody, noteBody } from "../../../shared/letters.js";
 import { sendFile } from "../../lib/media.js";
 import { jarNoteOf, localDay, mailOf } from "./mailItems.js";
 
@@ -80,6 +80,7 @@ export function useMail() {
     upcoming: view.upcoming,
     jarWritten: view.jarWritten,
     unread: view.unread,
+    jarSince: view.jarSince,
     limits,
   };
 }
@@ -132,10 +133,10 @@ export function useSendNote() {
   const clock = usePartnerClock();
   return useMutation({
     // request 445 A5: in their notes at once; the core sends it behind (the same note twice is one).
-    mutationFn: async ({ kind = "note", title, body, colour = null, when = { mode: "now" } }) => {
+    mutationFn: async ({ when = { mode: "now" }, ...draft }) => {
       const picked = when.mode === "at" ? at(when.at) : when.mode === "surprise" ? surpriseTime(clock.hours, new Date(), Math.random, clock.tz) : null;
       const sendAt = sendAtFor(picked, clock);
-      const content = { kind, title, text: body, ...(colour ? { colour: noteColourOf(colour) } : {}) };
+      const content = noteBody(draft);
       const id = await o.act({
         what: "note",
         key: keyOf("note", content),
@@ -163,7 +164,7 @@ export function useMyLetters(enabled = true) {
 }
 
 /**
- * Seals a new letter (or changes one): `unlockAt` keeps it sealed until then (MailWrite: 00:00 on its
+ * Seals a new letter (or changes one): `unlockAt` keeps it sealed until then (write/LetterEditor: 00:00 on its
  * day in the receiver's zone). It carries how its writer signs, inside the sealed body (phase 4c),
  * and (2l) its paper, wax seal, handwriting, open-when topic and add-ins (shared/letters.js
  * letterBody; a photo or voice note is its own sealed upload, named as `media:<id>`).
@@ -227,9 +228,9 @@ export function useEditNote() {
   const o = useMailOverlay();
   const clock = usePartnerClock();
   return useMutation({
-    mutationFn: async ({ id, kind = "note", title, body, colour, sendAt }) => {
+    mutationFn: async ({ id, sendAt, ...draft }) => {
       const at = sendAt ? sendAtFor(new Date(sendAt), clock) : null;
-      const content = { kind, title, text: body, ...(colour ? { colour: noteColourOf(colour) } : {}) };
+      const content = noteBody(draft);
       const visibleAt = at && at.getTime() > Date.now() ? at : null;
       await o.act({ what: "note-edit", key: `edit:${id}:${keyOf("note", content)}`, apply: editMailItem(id, content, { visibleAt }), work: (real) => defaultCore().edit(real(id), content, { visibleAt: visibleAt ?? 0 }) });
       return { id, sendAt: at?.toISOString() ?? null };

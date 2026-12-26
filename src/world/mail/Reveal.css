@@ -80,7 +80,7 @@ html.mail-reveal-open body { overflow: hidden; }
   width: min(100%, var(--reveal-w));
   pointer-events: none;
 }
-.reveal-card, .reveal-card__base, .reveal-paper, .letter-scene, .letter-scene__window {
+.reveal-card, .reveal-card__base, .reveal-paper, .reveal-page, .letter-scene, .letter-scene__window {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
@@ -133,6 +133,17 @@ html.mail-reveal-open body { overflow: hidden; }
   background: var(--fold);
   transform-origin: 50% 0;
 }
+
+/* round 3: a note cut in its own shape. Its back is its outline mirrored on the fold. */
+.reveal-card--cut { --edge: transparent; }
+.reveal-card--cut .reveal-fold__back { overflow: hidden; border: 0; border-radius: 0; background: none; }
+.reveal-card--cut .reveal-card__base .reveal-paper { width: 100%; }
+.note-back { position: absolute; left: 0; right: 0; bottom: 0; height: 200%; transform: scaleY(-1); }
+.note-back svg { display: block; width: 100%; height: 100%; }
+.reveal-fold__back .reveal-fold__heart { position: relative; }
+/* what lay in the list and what opens, one on the other */
+.reveal-lying { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.reveal-lying__slip { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; pointer-events: none; transform-origin: 50% 50%; }
 
 /* ---------- a letter and its envelope ---------- */
 .letter-scene { position: relative; transform-origin: 50% 50%; pointer-events: none; }

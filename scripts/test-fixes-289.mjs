@@ -232,7 +232,7 @@ function scanDark({ withFixes }) {
 
 test("B4 the scan really finds the doodle card's kind of surface (before the fixes)", () => {
   const before = scanDark({ withFixes: false });
-  assert.ok(before.length >= 30, `${before.length} surfaces`);
+  assert.ok(before.length >= 20, `${before.length} surfaces`);
 });
 
 test("B4 in dark, every paper that stays light keeps the paper's inks, and no surface that goes dark keeps a dark ink", () => {

@@ -8,6 +8,7 @@ import { canSave, saveLabel } from "./savePhotos.js";
 import { phoneZone } from "../../../shared/timeZone.js";
 import { clockFormat } from "../../../shared/phoneUnits.js";
 import { useOurs } from "./emoji/EmojiText.jsx";
+import { inOrder, useKept } from "./emoji/keep.js";
 import { emojiReaction, reactionEmojiId } from "../../../shared/emoji.js";
 
 // The quick reactions come from the chat (reactions.js: 💔 😭 🤭 🥺 ✨ 😍 💀, learning partner A's favourites),
@@ -33,9 +34,12 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
   const below = useRef(null);
   const [place, setPlace] = useState(null);
   const current = message.reactions?.[me];
-  // The couple's own emoji (request 409), as a second row of reactions.
-  const ours = useOurs().list.slice(0, 12);
+  // The couple's own emoji (request 409), as a second row of reactions: the one given now, then what they love, then
+  // the rest as the list has them.
+  const kept = useKept();
+  const own = useOurs();
   const currentOurs = reactionEmojiId(current);
+  const ours = [...new Set([currentOurs, ...kept.loved, ...inOrder(own.list, kept.order).map((emoji) => emoji.id)])].map((id) => own.byId.get(id)).filter(Boolean);
 
   // Copy the held message (exactly as it looks) into the overlay at the same spot, then work out
   // where it has to move so its reactions and menu both fit on screen.
@@ -125,7 +129,7 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
               <div className="hold__ours" role="group" aria-label="react with one of yours">
                 {ours.map((emoji) => (
                   <button key={emoji.id} type="button" aria-label={`:${emoji.name}:`} aria-pressed={currentOurs === emoji.id} onClick={() => close(() => onReact(currentOurs === emoji.id ? null : emojiReaction(emoji.id)))}>
-                    <img src={emoji.url} alt="" draggable="false" />
+                    <img src={emoji.url} alt="" draggable="false" decoding="async" />
                   </button>
                 ))}
               </div>

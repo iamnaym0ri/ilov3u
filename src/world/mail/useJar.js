@@ -14,7 +14,7 @@ import { jarNoteOf, localDay, marksOf, withReaction } from "./mailItems.js";
 // summary carries the next note (drawn ahead), so a tap shows it at once, and the pull keeps that
 // very note (`prefer`). A note's first draw sends its opened mark (the writer sees it was read)
 // and tells the server (for the jar's evening reminder only). Only the jar's owner pulls from it:
-// the partner who fills it sees the notes they wrote (MailWrite.jsx), never a peek into the jar.
+// the partner who fills it sees the notes they wrote (write/JarEditor.jsx), never a peek into the jar.
 
 /** The jar's 0-4 energy from the day's Us battery; 2 when there's none. */
 export function jarEnergy(current) {

@@ -13,7 +13,9 @@ import UIKit
 /// - play({ id, start }): the whole song inside the app, for an Apple Music subscriber only, from
 ///   `start` seconds (request 445 B1: the shrine's chosen part): `{ playing }`;
 /// - pause();
-/// - otherAudio(): `{ playing }`, whether another app is playing sound (the shrine's song then waits).
+/// - playback(): `{ state }`, what the whole song does now: "playing", "paused", "interrupted" or "stopped";
+/// - otherAudio(): `{ playing }`, whether something plays outside this process. The web view's own sound is
+///   made in another process, so it counts too: the page asks only while its own sleeps (request 519).
 /// MusicKit needs the MusicKit App Service turned on for the app's App ID (the owner's step, in the
 /// developer portal); until then search refuses and the page plays previews from its own lookup.
 /// What the page may ask and what it's told live in Ilov3uKit (MusicBridge, tested with a stub).
@@ -21,7 +23,7 @@ import UIKit
 public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MusicPlugin"
     public let jsName = "Music"
-    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "charts", "play", "pause", "otherAudio"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["status", "authorize", "search", "charts", "play", "pause", "playback", "otherAudio"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private let catalog = AppleMusicCatalog()
 
@@ -83,6 +85,19 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch {
                 call.resolve(["playing": false])
             }
+        }
+    }
+
+    @objc func playback(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let state: String
+            switch ApplicationMusicPlayer.shared.state.playbackStatus {
+            case .playing, .seekingForward, .seekingBackward: state = "playing"
+            case .paused: state = "paused"
+            case .interrupted: state = "interrupted"
+            default: state = "stopped"
+            }
+            call.resolve(["state": state])
         }
     }
 

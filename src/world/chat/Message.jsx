@@ -107,7 +107,7 @@ function QuoteRow({ quote, message, me, names, design, mine, arrive, onJump, swi
           </span>
         ) : (
           <span className="bubble quote__bubble">
-            <span className="quote__text">{missing ? "original message was deleted" : snippetOf(quote)}</span>
+            <span className="quote__text">{missing ? "original message was deleted" : <EmojiText text={snippetOf(quote)} map={quote.emoji} />}</span>
           </span>
         )}
       </button>
@@ -358,7 +358,7 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
           </div>
           {message.body && (
             <div className={spoiler.words ? "bubble bubble--caption bubble--spoiler" : "bubble bubble--caption"} {...(spoiler.words ? spoilerTap(spoiler) : {})}>
-              {spoiler.words ? <SpoilerWords spoiler={spoiler}>{message.body}</SpoilerWords> : <EmojiText text={message.body} map={message.emoji} />}
+              {spoiler.words ? <SpoilerWords spoiler={spoiler}><EmojiText text={message.body} map={message.emoji} tap /></SpoilerWords> : <EmojiText text={message.body} map={message.emoji} tap />}
               <Edited message={message} />
             </div>
           )}
@@ -385,21 +385,23 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
       if (spoiler.words)
         return (
           <div className="bubble bubble--spoiler" {...spoilerTap(spoiler)}>
-            <SpoilerWords spoiler={spoiler}>{message.body}</SpoilerWords>
+            <SpoilerWords spoiler={spoiler}>
+              <EmojiText text={message.body} map={message.emoji} tap />
+            </SpoilerWords>
             <Edited message={message} />
           </div>
         );
       if (oursBig && !message.editedAt)
         return (
           <div className="msg__big msg__big--ours">
-            <EmojiText text={message.body} map={message.emoji} big />
+            <EmojiText text={message.body.trim()} map={message.emoji} tap />
           </div>
         );
       return isBigEmoji(message.body) && !message.editedAt ? (
         <div className="msg__big">{message.body}</div>
       ) : (
         <div className="bubble">
-          <EmojiText text={message.body} map={message.emoji} />
+          <EmojiText text={message.body} map={message.emoji} tap />
           <Edited message={message} />
         </div>
       );
@@ -639,8 +641,8 @@ export const Message = memo(function Message({ message, me, names, first, last, 
         event.preventDefault();
         return;
       }
-      // A tap on a photo or video waits a moment: if a second tap comes, it was a double-tap.
-      const tile = heartable ? event.target.closest(".tile") : null;
+      // A tap on a photo, a video or one of their emoji waits a moment: if a second tap comes, it was a double-tap.
+      const tile = heartable ? event.target.closest(".tile, .cemoji[data-own]") : null;
       if (!tile || event.target.closest(".tile__expand")) return;
       event.stopPropagation();
       event.preventDefault();

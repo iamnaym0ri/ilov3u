@@ -1,0 +1,9 @@
+/* Stickers on letters and little notes (Sticker.jsx): their few printed words, and how they lie on a paper. */
+.sticker { display: block; width: 100%; height: 100%; overflow: visible; }
+.stamp-price { font: 800 9px/1 var(--font-ui); opacity: 0.75; }
+.label-words { font: 800 9.5px/1 var(--font-ui); letter-spacing: 0.04em; }
+.label-words--small { font-size: 8.4px; letter-spacing: 0; }
+.label-script { font: 400 17px/1 "Snell Roundhand", "Allura", serif; }
+.shout-words { font-family: var(--font-ui); font-weight: 800; letter-spacing: -0.02em; }
+.stuck { position: absolute; inset: 0; pointer-events: none; }
+.stuck__one { position: absolute; display: block; }

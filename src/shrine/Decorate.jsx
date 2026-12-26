@@ -161,7 +161,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   const focus = useMemo(() => (part === "pins" ? { id: draft.pins.on, line: draft.pins.at } : null), [part, draft.pins.on, draft.pins.at]);
   const onCamera = useCallback((at) => (camera.current = at), []);
   const tool = (key) => {
-    const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change) => d.set(key, change) };
+    const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change, looking) => d.set(key, change, looking) };
     if (key === "photo") return <PhotoTools {...common} pickerRef={picker} />;
     if (key === "name") return <NameTools {...common} />;
     if (key === "caption") return <CaptionTools {...common} />;

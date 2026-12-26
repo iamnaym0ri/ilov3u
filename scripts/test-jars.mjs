@@ -138,50 +138,51 @@ try {
     await quiet("b", null, null);
   });
 
-  await test("The notes released together one morning make one content push; the next morning's make another", async () => {
+  await test("Notes put in the jar, and joining it in the morning, push nothing to anyone (request 519)", async () => {
     resetLimits();
     await held.pushDueItems(db, new Date("2036-12-21T01:00:00Z"));
+    await raw.update(schema.devices).set({ pushToken: "a1-token", pushEnv: "production" }).where(eq(schema.devices.id, a1.id));
     const before = gateway.requests.length;
     const morning = new Date("2036-12-22T08:00:00Z");
-    const first = await fill(morning);
-    const second = await fill(morning);
-    assert.equal(pushesTo("b1-token", before).length, 0, "nothing while they're held");
+    const notes = [await fill(morning), await fill(morning)];
     const swept = await held.pushDueItems(db, new Date("2036-12-22T08:00:30Z"));
-    assert.deepEqual(swept.map((s) => s.id).sort(), [first.id, second.id].sort());
-    assert.equal(swept.filter((s) => s.skipped === "announced").length, 1, "the second note rides on the first one's push");
-    assert.equal(pushesTo("b1-token", before).length, 1);
-    const [jar] = await db.select().from(schema.jars).where(eq(schema.jars.ownerId, SEEDED_USERS.b));
-    assert.equal(jar.announcedAt.toISOString(), "2036-12-22T08:00:30.000Z");
-    const next = await fill(new Date("2036-12-23T08:00:00Z"));
-    const again = await held.pushDueItems(db, new Date("2036-12-23T08:00:10Z"));
-    assert.deepEqual(again.map((s) => [s.id, s.skipped ?? "pushed"]), [[next.id, "pushed"]]);
-    assert.equal(pushesTo("b1-token", before).length, 2);
+    assert.deepEqual(swept.map((s) => [s.id, s.skipped]).sort(), notes.map((n) => [n.id, "jar"]).sort());
+    await content.settlePushes();
+    assert.equal(gateway.requests.slice(before).filter((r) => r.payload.aps?.alert).length, 0, "no alert, to the owner or the writer");
+    assert.deepEqual(await held.pushDueItems(db, new Date("2036-12-22T08:01:00Z")), [], "each is swept once");
+    await raw.update(schema.devices).set({ pushToken: null }).where(eq(schema.devices.id, a1.id));
+    // Everything so far drawn, for the next test.
+    await db.update(schema.jarPulls).set({ pulledAt: new Date("2036-12-22T10:00:00Z") });
   });
 
-  await test("The evening reminder: once a day, from 19:00 in the owner's zone, while a note released that day is undrawn", async () => {
+  await test("One soft reminder: a note over 24 hours undrawn, in the owner's evening, outside quiet hours, then not for 3 days", async () => {
     resetLimits();
-    const day = new Date("2036-12-24T08:00:00Z");
-    const note = await fill(day);
+    const at = (iso) => held.remindDueJars(db, new Date(iso));
+    const note = await fill(new Date("2036-12-24T08:00:00Z"));
     await held.pushDueItems(db, new Date("2036-12-24T08:00:05Z"));
     const before = gateway.requests.length;
-    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-24T18:30:00Z")), [], "not before 19:00");
-    const reminded = await held.remindDueJars(db, new Date("2036-12-24T19:30:00Z"));
-    assert.deepEqual(reminded, [{ ownerId: SEEDED_USERS.b, itemId: note.id }]);
-    assert.equal(pushesTo("b1-token", before).length, 1, "the undrawn note's own content push, again");
-    assert.equal(pushesTo("b1-token", before)[0].payload.ilov3u.item, note.id);
-    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-24T21:00:00Z")), [], "once a day");
-    // The next day: drawn, so no reminder.
-    const drawn = await fill(new Date("2036-12-25T08:00:00Z"));
-    await held.pushDueItems(db, new Date("2036-12-25T08:00:05Z"));
-    await ok(await b1.call(`jars/pulls/${drawn.id}`, { method: "POST" }));
-    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-25T19:30:00Z")), []);
-    // Quiet hours from 19:00: nothing, even with a note undrawn.
-    const late = await fill(new Date("2036-12-26T08:00:00Z"));
-    await held.pushDueItems(db, new Date("2036-12-26T08:00:05Z"));
+    assert.deepEqual(await at("2036-12-24T19:30:00Z"), [], "that same evening is too soon");
+    assert.deepEqual(await at("2036-12-25T18:59:00Z"), [], "not before 19:00");
+    assert.deepEqual(await at("2036-12-25T22:00:00Z"), [], "nor late");
     await quiet("b", "19:00", "08:00");
-    assert.deepEqual(await held.remindDueJars(db, new Date("2036-12-26T19:30:00Z")), []);
+    assert.deepEqual(await at("2036-12-25T19:30:00Z"), [], "never in quiet hours");
+    await quiet("b", null, null, "America/New_York");
+    assert.deepEqual(await at("2036-12-25T19:30:00Z"), [], "14:30 where they are");
     await quiet("b", null, null);
-    assert.deepEqual((await held.remindDueJars(db, new Date("2036-12-26T19:45:00Z"))).map((r) => r.itemId), [late.id]);
+    assert.deepEqual(await at("2036-12-25T19:30:00Z"), [{ ownerId: SEEDED_USERS.b, itemId: note.id }]);
+    assert.equal(pushesTo("b1-token", before).length, 1);
+    assert.equal(pushesTo("b1-token", before)[0].payload.ilov3u.item, note.id);
+    for (const day of ["25T20:30", "26T19:30", "27T19:30", "28T19:29"]) assert.deepEqual(await at(`2036-12-${day}:00Z`), [], day);
+    assert.equal((await at("2036-12-28T19:31:00Z")).length, 1, "3 days later, still undrawn");
+    // A pull starts the wait again, with another note still in there.
+    const other = await fill(new Date("2036-12-28T08:00:00Z"));
+    await ok(await b1.call(`jars/pulls/${note.id}`, { method: "POST" }));
+    await db.update(schema.jarPulls).set({ pulledAt: new Date("2037-01-01T12:00:00Z") }).where(eq(schema.jarPulls.itemId, note.id));
+    assert.deepEqual(await at("2037-01-01T19:30:00Z"), [], "one was drawn today");
+    assert.deepEqual((await at("2037-01-02T19:30:00Z")).map((r) => r.itemId), [other.id]);
+    // All drawn: nothing.
+    await ok(await b1.call(`jars/pulls/${other.id}`, { method: "POST" }));
+    assert.deepEqual(await at("2037-01-09T19:30:00Z"), []);
   });
 
   await test("A first draw is the owner's to record, once; the row goes with the note (bounded)", async () => {
@@ -224,7 +225,7 @@ try {
   });
 
   await test("No words in any push: the jar's pushes are content pushes, and no worded sender for notes, letters or the jar is left", async () => {
-    assert.ok(gateway.requests.length >= 5, "the tests above pushed");
+    assert.ok(gateway.requests.length >= 3, "the tests above pushed");
     for (const { payload } of gateway.requests) {
       assert.deepEqual(Object.keys(payload).sort(), ["aps", "ilov3u"]);
       assert.deepEqual(payload.aps.alert, { body: content.FALLBACK_WORDS });

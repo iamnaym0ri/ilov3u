@@ -97,6 +97,17 @@ pub(crate) fn note_changed(p: &Provider, before: Option<&ItemRecord>, after: &It
     save(p, "changed", &changed)
 }
 
+/// Someone's place came or went (request 519). A location is no item, so without this the distance
+/// waited for the screen's next look of its own; what reads the `distance` switches reads it too.
+pub(crate) fn note_place_changed(p: &Provider) -> Result<()> {
+    let mut changed: Changed = load_or(p, "changed")?;
+    if changed.all || changed.items.iter().any(|c| c.id == items::LOCATION) {
+        return Ok(());
+    }
+    changed.items.push(ChangedItem { id: items::LOCATION.into(), kind: Some(items::DISTANCE.into()) });
+    save(p, "changed", &changed)
+}
+
 // ---------- Acks and key backups, which go later ----------
 
 /// These inbox entries are read: the next catch-up tells the server.

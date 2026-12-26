@@ -46,6 +46,7 @@ final class FlowUITests: XCTestCase {
     /// Round 2 (request 509): a walk told from outside. FLOW_OPS is a JSON list of moves, each a list:
     /// ["tap", label] ["at", x, y] ["hold", x, y, seconds] ["drag", x, y, x, y, points a second]
     /// ["type", label, words] ["keys", words] ["see", words] ["open", link] ["wait", seconds]
+    /// ["in", another app's bundle id, x, y] (a tap there)
     /// ["snap", name] ["say"]. Places are shares of the screen. A move that finds nothing says so
     /// (FLOW-MISSED) and the walk goes on.
     func testWalk() throws {
@@ -71,6 +72,7 @@ final class FlowUITests: XCTestCase {
                 guard element.exists else { report("FLOW-MISSED tap \(words[0]); showing: \(onScreen())"); continue }
                 element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             case "at": at(0).tap()
+            case "in": XCUIApplication(bundleIdentifier: words[0]).coordinate(withNormalizedOffset: CGVector(dx: numbers[0], dy: numbers[1])).tap()
             case "hold": at(0).press(forDuration: numbers[2])
             case "drag": at(0).press(forDuration: 0.03, thenDragTo: at(2), withVelocity: XCUIGestureVelocity(numbers.count > 4 ? numbers[4] : 900), thenHoldForDuration: 0)
             case "type":

@@ -1,7 +1,7 @@
 /*
-  The shrine's page: both shrines side by side, the switch, the name's place, the caption, the pills, the board
-  and its pins. The portrait is in portrait.css, the lettering in nameArt.css, the ledge in items.css, the song in
-  song.css. Everything stands on a 4 px grid: 16 from the edges, 12 between neighbours, 32 between the parts.
+  The shrine's page: both shrines side by side, the switch, the name's place, the caption, the pills. The portrait
+  is in portrait.css, the lettering in nameArt.css, the ledge in items.css, the song in song.css, the board and its
+  pins in pins.css. Everything stands on a 4 px grid: 16 from the edges, 12 between neighbours, 32 between the parts.
   What moves, moves with transform and opacity only; with Reduce Motion all of it rests.
 */
 
@@ -21,8 +21,8 @@
   /* lists/101 B9: the name is in the text's own ink unless the designer picked a colour. */
   --stage-name: var(--text);
   color: var(--stage-ink);
-  /* Everything on the first screen but the frame, so it can be as big as leaves the ledge and its buttons whole (portrait.css). */
-  --shrine-around: 430px;
+  /* What stands on the first screen beside the frame: the names, the caption, the shelf's things (portrait.css). */
+  --shrine-around: 292px;
 }
 /* The accent: the name's ink. */
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="rose"] { --stage-name: var(--mat-ruby); }
@@ -190,17 +190,16 @@ html.app-shell .app-section--home .shrine-stage { gap: 0; padding: 4px var(--gut
   -webkit-tap-highlight-color: transparent;
 }
 .shrine-story__days::after { content: ""; position: absolute; inset: -10px -4px; }
-.shrine-name__by { margin: 4px 0 0; color: var(--stage-muted); font: 500 13px/16px var(--font-ui); letter-spacing: .02em; }
-/* Short screens (an iPhone SE, the window on an iPad): the story and who made it share a line, so the ledge's
-   buttons stay whole above the tabs. */
+.shrine-name__by { margin: 4px 0 0; color: var(--stage-muted); font: 400 18px/24px var(--font-hand); }
+/* The story and who made it share a line where there's room; a longer name takes the next one. */
+.shrine-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; }
+.shrine-name h1 { flex: 0 0 100%; }
+.shrine.shrine--stage .shrine-name .shrine-name__swash { flex: none; margin-inline: calc(50% - 100px); }
+/* Short screens (an iPhone SE, the window on an iPad). */
 @media (max-height: 700px) {
-  .shrine-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 8px; }
-  .shrine-name h1 { flex: 0 0 100%; }
-  .shrine.shrine--stage .shrine-name .shrine-name__swash { flex: none; margin-inline: calc(50% - 100px); }
-  .shrine-story { font-size: 16px; }
-  .shrine-name__by { max-width: calc(100% - 262px); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .shrine-portrait { margin: 16px auto 14px; }
-  .shrine-portrait .shrine-portrait__frame { width: max(52%, min(86%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - var(--shrine-around, 412px)) * .8263))); }
+  :is(.shrine-story, .shrine-name__by) { font-size: 16px; }
+  .shrine-name__by { max-width: calc(100% - 262px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shrine-portrait { margin: calc(12px + var(--rise, 0) * .7px) auto calc(12px + var(--drop, 0) * .7px); }
 }
 
 /* ---------- the portrait's place ---------- */
@@ -229,7 +228,10 @@ html.app-shell .app-section--home .shrine-stage { gap: 0; padding: 4px var(--gut
 }
 button.shrine-caption { position: relative; cursor: pointer; }
 button.shrine-caption::after { content: ""; position: absolute; inset: -8px 0; }
-.shrine-caption__line { display: block; font: 400 23px/28px var(--font-hand); text-wrap: balance; }
+.shrine-caption__line { display: block; font: 400 23px/28px var(--font-hand); text-wrap: balance; text-shadow: 0 0 3px var(--around-words), 0 0 7px var(--around-words), 0 0 13px var(--around-words); }
+/* (a breath of the page round the words, for the sweet shop's jars and the lamp in the library) */
+.shrine--stage { --around-words: rgb(255 249 243 / .86); }
+.shrine--stage[data-side="dark"], :root[data-scheme="dark"] .shrine--stage { --around-words: rgb(30 10 16 / .72); }
 .shrine-caption__place { color: var(--stage-muted); font: 500 12px/16px var(--font-ui); letter-spacing: .04em; }
 .shrine-caption--empty { color: var(--primary-ink); font: 400 20px/28px var(--font-hand); }
 .shrine-waiting-line { margin: 0 auto; color: var(--stage-muted); font: 400 20px/26px var(--font-hand); text-align: center; text-wrap: balance; }
@@ -255,151 +257,7 @@ button.shrine-caption::after { content: ""; position: absolute; inset: -8px 0; }
 .shrine-pill:disabled { opacity: .6; }
 .shrine-plus { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; }
 
-/* ---------- the board ---------- */
-/* lists/101 B7: the pins sit on the page itself, "about mochi" in plain text above them. */
-.shrine-board { margin: 32px auto 0; color: var(--stage-ink); }
-.shrine-board__head { position: relative; display: grid; place-items: center; height: 28px; margin-bottom: 14px; }
-.shrine-board__head h2 { max-width: 100%; margin: 0; overflow: hidden; font: 400 24px/28px var(--font-hand); text-overflow: ellipsis; white-space: nowrap; }
-.shrine-board__add { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--primary-ink); }
-.shrine-board__add .art { width: 24px; height: 24px; }
-.shrine-board__none { margin: 0; color: var(--stage-muted); font: 400 19px/26px var(--font-hand); text-align: center; }
-.shrine-board__empty { display: grid; justify-items: center; gap: 4px; box-sizing: border-box; width: 100%; margin: 0; padding: 24px 24px 20px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--text); text-align: center; }
-.shrine-board__empty strong { max-width: 280px; font: 400 20px/26px var(--font-hand); text-wrap: balance; }
-.shrine-board__empty small { color: var(--text-muted); font: 500 13px/18px var(--font-ui); }
-.shrine-board__ghosts { display: flex; gap: 12px; margin-bottom: 12px; }
-.shrine-board__ghosts i { display: grid; place-items: center; width: 48px; height: 56px; border-radius: 8px; background: var(--mat-butter); box-shadow: inset 0 0 0 1.5px var(--mat-butter-edge); }
-.shrine-board__ghosts i:nth-child(1) { rotate: -5deg; }
-.shrine-board__ghosts i:nth-child(2) { width: 56px; border-radius: 50%; background: var(--look-sky); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-sky) 80%, var(--look-sky-ink)); }
-.shrine-board__ghosts i:nth-child(3) { rotate: 4deg; background: var(--look-lilac); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-lilac) 80%, var(--look-lilac-ink)); }
-.shrine-board__ghosts svg { width: 20px; height: 20px; }
-.shrine-board__ghosts .art-tick { width: 26px; height: 26px; color: var(--primary-ink); }
-.shrine-board__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.shrine-board__grid[data-one] { grid-template-columns: minmax(0, 1fr); }
-.shrine-board__grid > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-/* What's left of the shorter column goes to a photo in it, or to its last card: both end on one line. */
-.shrine-board__grid > div:not([data-photo]) > :last-child:not(.shrine-pin--amazing),
-.shrine-board__grid > div > .shrine-pin--polaroid { flex: 1 0 auto; }
-
-/* ---------- a pin ---------- */
-.shrine-pin {
-  --card: var(--surface);
-  --edge: var(--border);
-  position: relative;
-  box-sizing: border-box;
-  min-width: 0;
-  margin: 0;
-  padding: 16px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1.5px var(--edge);
-  color: var(--text);
-  text-align: left;
-  rotate: var(--tilt, 0deg);
-  transition: opacity var(--t-panel) ease-out, transform var(--t-page) var(--go);
-}
-.shrine-pin[data-wait] { opacity: 0; transform: translateY(20px); }
-.shrine-pin h3 { margin: 0 0 8px; color: inherit; font: 700 18px/22px var(--font-hand); overflow-wrap: anywhere; }
-.shrine-pin ul, .shrine-pin ol { margin: 0; padding: 0; list-style: none; }
-.shrine-washi {
-  --tape: var(--i-lilac-2);
-  position: absolute;
-  top: -7px;
-  left: 50%;
-  width: 56px;
-  height: 15px;
-  margin-left: -28px;
-  rotate: -3deg;
-  background: linear-gradient(90deg, rgb(255 255 255 / .28) 0 50%, transparent 0) 0 0 / 8px 100%, var(--tape);
-  clip-path: polygon(0 0, 2px 25%, 0 50%, 2px 75%, 0 100%, 100% 100%, calc(100% - 2px) 75%, 100% 50%, calc(100% - 2px) 25%, 100% 0);
-}
-.shrine-washi[data-tone="dusk"] { --tape: var(--i-dusk-2); }
-.shrine-washi[data-tone="red"] { --tape: var(--i-red-1); rotate: 2deg; }
-
-/* reasons: a small stack of cards across the top, one reason at a time. */
-.shrine-pin--reasons { display: grid; width: 100%; margin: 0 0 16px; padding: 0; background: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.shrine-pin--reasons[data-many] { padding-bottom: 8px; }
-.shrine-pin--reasons[data-many]::before, .shrine-pin--reasons[data-many]::after { content: ""; position: absolute; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
-.shrine-pin--reasons[data-many]::before { inset: 8px 12px 0; }
-.shrine-pin--reasons[data-many]::after { inset: 4px 6px 4px; }
-.shrine-pin__sheet { position: relative; z-index: 1; display: grid; padding: 14px 16px 16px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
-.shrine-pin__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding-right: 64px; color: var(--text-muted); font: 600 13px/20px var(--font-ui); }
-.shrine-pin__bullet { width: 15px; height: 14px; }
-.shrine-pin__reasons { display: grid; }
-.shrine-pin__reason { grid-area: 1 / 1; visibility: hidden; font: 400 23px/28px var(--font-hand); text-wrap: pretty; overflow-wrap: anywhere; }
-.shrine-pin__reason[data-shown] { visibility: visible; }
-.shrine-pin__turn { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font: 500 12px/20px var(--font-ui); }
-.shrine-pin__turn .art { width: 13px; height: 13px; }
-
-/* polaroid: white, a red pin, a little caption; it hangs from the pin. */
-.shrine-pin--polaroid { --card: var(--mat-paper); --edge: var(--mat-paper-edge); display: grid; grid-template: 1fr auto / minmax(0, 1fr); padding: 8px 8px 12px; border-radius: 6px; color: var(--mat-paper-ink); transform-origin: 50% 0; }
-.shrine-pin__pinhead { position: absolute; z-index: 1; left: 50%; top: -10px; width: 18px; height: 22px; margin-left: -9px; }
-.shrine-pin__photo { position: relative; display: block; overflow: hidden; border-radius: 3px; background: var(--surface-sunken); }
-.shrine-pin__photo::before { content: ""; display: block; padding-top: 100%; }
-.shrine-pin__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.shrine-pin--polaroid figcaption { margin-top: 8px; font: 400 18px/22px var(--font-hand); text-align: center; overflow-wrap: anywhere; }
-
-/* favourites: a butter note, its small words and their answers. */
-.shrine-pin--favourites { --card: var(--mat-butter); --edge: var(--mat-butter-edge); --tilt: .8deg; border-radius: 6px 6px 6px 16px; color: var(--mat-butter-ink); }
-.shrine-pin--favourites li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 3px 0; font: 400 18px/22px var(--font-hand); overflow-wrap: anywhere; }
-.shrine-pin--favourites li > span { min-width: 0; }
-.shrine-pin--favourites small { flex: none; opacity: .74; font: 500 12px/22px var(--font-ui); }
-
-/* amazing at: rosettes straight on the page. */
-.shrine-pin--amazing { padding: 4px 0; background: none; box-shadow: none; color: var(--stage-ink); }
-.shrine-pin--amazing h3 { text-align: center; }
-.shrine-pin--amazing ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 4px; }
-.shrine-sticker { position: relative; display: grid; place-items: center; align-content: center; gap: 1px; rotate: var(--tilt); transform-origin: 50% 40%; color: #46152a; font: 700 17px/1.02 var(--font-hand); text-align: center; -webkit-tap-highlight-color: transparent; }
-.shrine-sticker[data-shape="round"] { box-sizing: border-box; width: 88px; height: 92px; padding: 0 14px 11px; }
-.shrine-sticker__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.shrine-sticker__mark, .shrine-sticker__text { position: relative; }
-.shrine-sticker__mark { flex: none; width: 13px; height: 12px; }
-.shrine-sticker[data-shape="round"] .shrine-sticker__text { width: 58px; }
-.shrine-sticker[data-shape="pill"] { display: inline-flex; color: var(--text); gap: 6px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 8px 14px; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); font-size: 17px; line-height: 20px; text-align: left; }
-.art-gold-ink { fill: var(--i-gold-2); stroke: var(--i-gold-4); stroke-width: 1.4; }
-
-/* things they say: a speech bubble. */
-.shrine-pin--says { margin-bottom: 8px; }
-.shrine-pin--says blockquote { margin: 0; font: 400 19px/24px var(--font-hand); overflow-wrap: anywhere; }
-.shrine-pin--says blockquote + blockquote { margin-top: 8px; padding-top: 8px; border-top: 1.5px dotted var(--border); }
-.shrine-pin--says blockquote::before { content: "“"; margin-right: 1px; color: var(--mat-ruby); }
-.shrine-pin--says blockquote::after { content: "”"; margin-left: 1px; color: var(--mat-ruby); }
-.shrine-pin__tail { position: absolute; left: 22px; top: calc(100% - 1.6px); width: 22px; height: 14px; overflow: visible; fill: var(--card); stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; }
-
-/* the paper lists: cheer-up and wishlist, one rule between rows, so it follows the words at every size. */
-.shrine-pin--list { --card: var(--mat-paper); --edge: var(--mat-paper-edge); --tilt: -.6deg; padding-bottom: 12px; border-radius: 6px; color: var(--mat-paper-ink); }
-.shrine-pin--list h3 { margin-bottom: 4px; }
-.shrine-pin--list li + li { border-top: 1.5px solid color-mix(in oklab, var(--mat-paper-edge) 62%, transparent); }
-.shrine-pin--list li > :is(button, span) { display: flex; align-items: flex-start; gap: 8px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 0; border: 0; background: none; color: inherit; font: 400 18px/22px var(--font-hand); text-align: left; -webkit-tap-highlight-color: transparent; }
-.shrine-pin__hint { margin: 0 0 8px; opacity: .72; font: 400 17px/22px var(--font-hand); }
-/* lists/101 B5: the ✓ sits inside its box, and a ticked row reads the same on both phones. */
-.shrine-pin__box { position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--mat-paper-line); border-radius: 6px; }
-.shrine-pin__box::before { content: ""; position: absolute; inset: -1.5px; border-radius: 6px; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
-.shrine-pin__box .art-tick { position: relative; width: 14px; height: 14px; color: var(--text-on-primary); opacity: 0; transform: scale(.3); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
-.shrine-pin__box .art-tick .art-ink { stroke-width: 2.4; }
-li[data-done] :is(.shrine-pin__box::before, .art-tick) { opacity: 1; transform: none; }
-li[data-done] .shrine-pin__box::before { opacity: 1; transform: none; }
-.shrine-pin__text { position: relative; min-width: 0; overflow-wrap: anywhere; transition: opacity var(--t-small); }
-li[data-done] .shrine-pin__text { opacity: .62; }
-.shrine-pin__strike { position: absolute; left: -2px; right: -2px; top: 12px; height: 1.5px; border-radius: 1px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t-small) var(--move); }
-li[data-done] .shrine-pin__strike { transform: none; }
-/* build 6 fix 3: the app's own face, as on "light one back". */
-.shrine-pin__add-wish { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 40px; margin: 4px 0; padding: 0 14px 0 10px; border: 0; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 600 13px/1 var(--font-ui); }
-.shrine-pin__add-wish .art { width: 18px; height: 18px; }
-.shrine-pin__wish-form { display: grid; gap: 8px; margin-top: 8px; }
-.shrine-pin__wish-form .shrine-pin__add-wish { margin: 0; padding: 0 14px; }
-.shrine-pin__wish-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--input-bg); color: var(--text); font: 400 16px/1 var(--font-ui); }
-.shrine-pin--note { --card: var(--mat-paper); --edge: var(--mat-paper-edge); color: var(--mat-paper-ink); }
-.shrine-pin--note p { margin: 0; font: 400 18px/24px var(--font-hand); overflow-wrap: anywhere; }
-
-/* our firsts: ticket stubs. */
-.shrine-pin--firsts ul { display: grid; gap: 8px; }
-.shrine-ticket { display: grid; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 16px 8px; border: 0; border-radius: 8px; background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat; color: var(--mat-butter-ink); text-align: start; -webkit-tap-highlight-color: transparent; }
-.shrine-ticket__no { opacity: .7; font: 600 11px/14px var(--font-ui); }
-.shrine-ticket__text { font: 400 18px/20px var(--font-hand); overflow-wrap: anywhere; }
-/* Just placed (request 445 A5): it settles onto the board. */
-.shrine-pin-new > .shrine-pin { animation: pin-in .6s var(--pop) both; }
-@keyframes pin-in { from { opacity: 0; transform: translateY(-14px) rotate(-5deg) scale(.86); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* (The board and its pins: pins.css.) */
 
 /* ---------- the opening (lists/72, 4: all of it inside 1.2 s) ---------- */
 .shrine--stage[data-opening] .shrine-name__swash .art-swash__line { stroke-dasharray: 1; animation: stage-draw .5s ease-out .5s both; }

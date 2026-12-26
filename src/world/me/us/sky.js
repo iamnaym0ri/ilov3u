@@ -107,6 +107,15 @@ const LAND = {
   autumn: ["#ecc887", "#dba562", "#b87f47"],
   winter: ["#e6eef4", "#f5f9fb", "#d6e3ec"],
 };
+const NIGHT = "#161e44";
+/** A drawn colour as it looks at that light (0 night, 1 day): the night takes some of it, never all. */
+export function tone(hex, light, most = 0.5) {
+  const k = Math.round((1 - light) * most * 100) / 100;
+  return k <= 0 ? hex : css(mixRgb(rgb(hex), rgb(NIGHT), k));
+}
+/** The three grounds of a season at that light: far, middle, near. */
+export const landAt = (season, light) => LAND[season].map((c, k) => css(mixRgb(mixRgb(rgb(NIGHT), rgb(c), (season === "winter" ? 0.36 : 0.26) - k * 0.03), rgb(c), light)));
+
 /** Everything the drawing needs of one side: colours by the sun's height and the season. */
 export function skyOf(place, now) {
   const sun = sunAt(place, now);
@@ -117,10 +126,8 @@ export function skyOf(place, now) {
   const [top, middle, foot] = [1, 2, 3].map((k) => mixRgb(rgb(a[k]), rgb(b[k]), t));
   const light = Math.max(0, Math.min(1, (h + 10) / 18));
   const season = seasonOf(place, now);
-  const night = rgb("#161e44");
-  const land = LAND[season].map((c, k) => css(mixRgb(mixRgb(night, rgb(c), (season === "winter" ? 0.36 : 0.26) - k * 0.03), rgb(c), light)));
   const bright = (top[0] * 299 + top[1] * 587 + top[2] * 114) / 1000;
-  return { sun, season, light, top: css(top), middle: css(middle), foot: css(foot), land, ink: bright > 128 ? "dark" : "light", stars: Math.max(0, Math.min(1, (-h - 5) / 9)), south: place.lat < 0 };
+  return { sun, season, light, top: css(top), middle: css(middle), foot: css(foot), ink: bright > 128 ? "dark" : "light", stars: Math.max(0, Math.min(1, (-h - 5) / 9)), south: place.lat < 0 };
 }
 /** Where the sun is on its way over a side (0 rising, 1 setting), and the moon on its. */
 export function wayOf(sun, now) {

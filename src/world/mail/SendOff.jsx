@@ -4,7 +4,8 @@ import { haptic } from "../../lib/native.js";
 import { lookOf } from "./Envelope.jsx";
 import { GO, bezier, during, mix, reducedMotion, sampled, together } from "./flight.js";
 import LetterScene from "./LetterScene.jsx";
-import { LetterPaper, NOTE_DATA, NotePaper } from "./Papers.jsx";
+import { LetterPaper, NoteBack, NotePaper } from "./Papers.jsx";
+import { pairOf, useMailPeople } from "./people.js";
 
 // What was just written goes off, over the page, as its sheet sinks away: a letter slips into its envelope, is
 // closed and sealed, and flies; a little note folds in half on its heart and flies. It's only a goodbye: the
@@ -48,13 +49,14 @@ function NoteOff({ note, signature, onSent }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const paper = () => <NotePaper note={note} signature={signature} />;
   return (
-    <div ref={box} className="reveal-card note-art" data-note={NOTE_DATA[note.colour] ?? "butter"} data-hinged="">
+    <div ref={box} className="reveal-card reveal-card--cut" data-hinged="">
       <div className="reveal-card__base">{paper()}</div>
       <div className="reveal-fold">
         <div ref={face} className="reveal-fold__face">
           {paper()}
         </div>
         <div ref={back} className="reveal-fold__back">
+          <NoteBack note={note} />
           <svg className="reveal-fold__heart" viewBox="-12 -12 24 24" width="46" height="46">
             <path d="M0 8.4C-7.6 3.4-9.6-1.4-7.7-4.6-5.7-7.7-1.6-6.9 0-3.7 1.6-6.9 5.7-7.7 7.7-4.6 9.6-1.4 7.6 3.4 0 8.4Z" fill="var(--mat-ruby)" />
           </svg>
@@ -66,6 +68,7 @@ function NoteOff({ note, signature, onSent }) {
 
 /** `sending`: { key, kind: "letter" | "note", item, signature }, or null. `onDone` once it has left the screen. */
 export default function SendOff({ sending, onDone }) {
+  const people = useMailPeople();
   const calm = sending && reducedMotion();
   useEffect(() => {
     if (calm) onDone?.();
@@ -77,7 +80,7 @@ export default function SendOff({ sending, onDone }) {
       <div className="mail-sendoff__veil" />
       <div className="mail-reveal__stage">
         <div className="mail-reveal__cards">
-          {kind === "letter" ? <LetterScene send look={lookOf(item, signature)} onSent={onDone} paper={() => <LetterPaper letter={item} signature={signature} />} /> : <NoteOff note={item} signature={signature} onSent={onDone} />}
+          {kind === "letter" ? <LetterScene send look={lookOf(item, signature, people)} onSent={onDone} paper={() => <LetterPaper letter={item} signature={signature} pair={pairOf(item, people)} />} /> : <NoteOff note={item} signature={signature} onSent={onDone} />}
         </div>
       </div>
     </div>,

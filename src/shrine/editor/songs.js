@@ -1,6 +1,6 @@
 // The editor's songs (shrine v3): which can play here, what this person listened to while choosing, and one
 // player for all of it, so two songs never sound at once.
-import { playPart, readSong } from "../../lib/shrineAudio.js";
+import { playAloud, playPart, readSong } from "../../lib/shrineAudio.js";
 import { pauseFull, playFull } from "../../lib/music.js";
 
 /** A song that can sound inside the app (Spotify and YouTube only open their own). */
@@ -39,6 +39,7 @@ export function hush(over = 0.3) {
   turn += 1;
   now?.stop(over);
   now = null;
+  playAloud(listen, false);
   if (state.key) say({ key: null, loading: false, round: null });
 }
 
@@ -49,6 +50,8 @@ export function hush(over = 0.3) {
 export async function listen(key, song, { start = 0, length = 30, loop = false } = {}) {
   hush(0.12);
   const mine = turn;
+  // Asked for by a tap: heard with the switch on silent too.
+  playAloud(listen, true);
   say({ key, loading: true, round: null });
   try {
     const { buffer } = await readSong(song.preview);
@@ -64,7 +67,7 @@ export async function listen(key, song, { start = 0, length = 30, loop = false }
     now = part;
     return true;
   } catch (error) {
-    if (mine === turn) say({ key: null, loading: false, round: null });
+    if (mine === turn) hush();
     throw error;
   }
 }

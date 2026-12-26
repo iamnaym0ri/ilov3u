@@ -2,6 +2,7 @@ import Capacitor
 import Ilov3uKit
 import Security
 import UIKit
+import UserNotifications
 import WebKit
 
 /// The app's screen: Capacitor's web view, plus
@@ -34,13 +35,26 @@ class MainViewController: CAPBridgeViewController {
     /// before this screen loads.
     static var launchPath: String?
 
-    /// The page a link opens when it's a love-note link (the canvas or one drawing), else nil.
+    /// The page a link opens when it's about ink (the canvas, one drawing, the sketchbook in play), else nil.
     static func drawPath(_ url: URL?) -> String? {
-        guard let url, url.scheme == "ilov3u", url.host == "open", url.path == "/world/draw" else { return nil }
+        guard let url, url.scheme == "ilov3u", url.host == "open" else { return nil }
+        if url.path == "/world/play" {
+            // Only the sketchbook's own addresses, whole; every other page of play has the opening scene.
+            guard let query = url.query, query.range(of: "^(sketchbook=1(&on=(lock|home))?|doodle=[A-Za-z0-9_.-]{1,64})$", options: .regularExpression) != nil else { return nil }
+            return "/world/play?" + query
+        }
+        guard url.path == "/world/draw" else { return nil }
         let query = url.query.map { "?" + $0 } ?? ""
         // Only an item id, a time stamp (the run's tap-to-ink) or the look: nothing else reaches the page here.
         guard query.range(of: "^(\\?([a-z]+=[A-Za-z0-9_.-]{1,64})(&[a-z]+=[A-Za-z0-9_.-]{1,64})*)?$", options: .regularExpression) != nil else { return "/world/draw" }
         return "/world/draw" + query
+    }
+
+    /// The same for a tapped notification about a drawing (NotificationService `navigate`); its buttons don't count.
+    static func drawPath(_ response: UNNotificationResponse?) -> String? {
+        guard let response, response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let path = response.notification.request.content.userInfo["navigate"] as? String, path.hasPrefix("/world/") else { return nil }
+        return drawPath(URL(string: "ilov3u://open" + path))
     }
 
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
