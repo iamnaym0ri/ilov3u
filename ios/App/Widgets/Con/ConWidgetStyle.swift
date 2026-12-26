@@ -25,9 +25,9 @@ struct ConWidgetLook: Equatable {
     var isMono: Bool { mode == .mono }
 
     // MARK: Sky (the widget's background)
-    var skyTop: Color { mode == .dark ? Self.rgb(0x39162a) : Self.rgb(0xfdedf5) }
-    var skyBottom: Color { mode == .dark ? Self.rgb(0x240b19) : Self.rgb(0xf0ccdf) }
-    var skyGlow: Color { mode == .dark ? Self.rgb(0x703254, 0.55) : Color.white.opacity(0.7) }
+    var skyTop: Color { mode == .dark ? Self.rgb(0x29161c) : Self.rgb(0xfff8f3) }
+    var skyBottom: Color { mode == .dark ? Self.rgb(0x1d0f14) : Self.rgb(0xffe4e2) }
+    var skyGlow: Color { mode == .dark ? Self.rgb(0x53232d, 0.55) : Color.white.opacity(0.7) }
     var sparkle: Color { mode == .dark ? Self.rgb(0xa86889, 0.75) : Self.rgb(0xdf9ec2) }
     var sparkleWarm: Color { mode == .dark ? Self.rgb(0xd98fb4, 0.6) : Self.rgb(0xf4a6c6) }
     var confettiGold: Color { mode == .dark ? Self.rgb(0xd9bb78, 0.55) : Self.rgb(0xe6c98a) }
@@ -36,14 +36,14 @@ struct ConWidgetLook: Equatable {
     var paperTop: Color {
         switch mode {
         case .light: return Self.rgb(0xfffaf2)
-        case .dark: return Self.rgb(0x502f40)
+        case .dark: return Self.rgb(0x38232a)
         case .mono: return Color.white.opacity(0.13)
         }
     }
     var paperBottom: Color {
         switch mode {
         case .light: return Self.rgb(0xfff1e2)
-        case .dark: return Self.rgb(0x442535)
+        case .dark: return Self.rgb(0x2c1a20)
         case .mono: return Color.white.opacity(0.10)
         }
     }
@@ -51,13 +51,13 @@ struct ConWidgetLook: Equatable {
     var stub: Color {
         switch mode {
         case .light: return Self.rgb(0xf9e5ef)
-        case .dark: return Self.rgb(0x5f374c)
+        case .dark: return Self.rgb(0x583b42)
         case .mono: return Color.white.opacity(0.08)
         }
     }
     var outline: Color {
         switch mode {
-        case .light: return Self.rgb(0x612848)
+        case .light: return Self.rgb(0x46152a)
         case .dark: return Self.rgb(0xd081aa, 0.75)
         case .mono: return Color.white.opacity(0.5)
         }
@@ -65,14 +65,14 @@ struct ConWidgetLook: Equatable {
     var outlineWidth: CGFloat { mode == .light ? 2 : 1.5 }
     var perforation: Color {
         switch mode {
-        case .light: return Self.rgb(0xa26283, 0.75)
+        case .light: return Self.rgb(0x775961, 0.75)
         case .dark: return Self.rgb(0xdea7c5, 0.55)
         case .mono: return Color.white.opacity(0.45)
         }
     }
     var shadow: Color {
         switch mode {
-        case .light: return Self.rgb(0x612848, 0.16)
+        case .light: return Self.rgb(0x46152a, 0.16)
         case .dark: return Color.black.opacity(0.45)
         case .mono: return .clear
         }
@@ -82,31 +82,31 @@ struct ConWidgetLook: Equatable {
     /// Titles and the big numbers: 10:1 on the cream paper, 9:1 on the night ticket.
     var ink: Color {
         switch mode {
-        case .light: return Self.rgb(0x612848)
-        case .dark: return Self.rgb(0xfef0f7)
+        case .light: return Self.rgb(0x46152a)
+        case .dark: return Self.rgb(0xfdeeed)
         case .mono: return .white
         }
     }
     /// Dates and venues: 5.6:1 on the cream paper.
     var soft: Color {
         switch mode {
-        case .light: return Self.rgb(0x8e5071)
-        case .dark: return Self.rgb(0xe6bbd2)
+        case .light: return Self.rgb(0x6a4150)
+        case .dark: return Self.rgb(0xe0c3c6)
         case .mono: return Color.white.opacity(0.78)
         }
     }
     /// Micro labels ("NEXT CON").
     var faint: Color {
         switch mode {
-        case .light: return Self.rgb(0xa26283)
-        case .dark: return Self.rgb(0xd4a0bd)
+        case .light: return Self.rgb(0x775961)
+        case .dark: return Self.rgb(0xc5a4a9)
         case .mono: return Color.white.opacity(0.7)
         }
     }
     /// The heart red (the site's #e2445c), for "today!!", "tomorrow" and partner A's picks.
     var heart: Color {
         switch mode {
-        case .light: return Self.rgb(0xd93a55)
+        case .light: return Self.rgb(0xc32344)
         case .dark: return Self.rgb(0xff7d93)
         case .mono: return .white
         }
@@ -135,7 +135,7 @@ struct ConWidgetLook: Equatable {
     }
     var barcode: Color {
         switch mode {
-        case .light: return Self.rgb(0x612848, 0.82)
+        case .light: return Self.rgb(0x46152a, 0.82)
         case .dark: return Self.rgb(0xf2d7e5, 0.75)
         case .mono: return Color.white.opacity(0.6)
         }

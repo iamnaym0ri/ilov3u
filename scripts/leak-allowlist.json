@@ -240,8 +240,9 @@
   {
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
-    "count": 3,
-    "section": "__DWARF,__apple_names",
-    "reason": "The app's own dSYM since build 11 (RevenueCat linked in, lists/83), looked at again for build 17 (request 470): exactly 3 places in __apple_names, its table of numbers (hashes and offsets; its names live in __debug_str), where three bytes match a short case-insensitive pattern (masked context checked: numbers on both sides). Not text. Build 16 had 2 there and 1 in the symbol table's records; build 17 has none there. One more, or one anywhere else, fails the archive."
+    "count": 2,
+    "split": true,
+    "section": "__DWARF,__debug_info",
+    "reason": "The app's own dSYM, looked at again for build 20 (request 509): exactly 2 places in __debug_info, its table of numbers (offsets and lengths; its names live in __debug_str), where bytes of two neighbouring numbers match a short case-insensitive pattern only once the zero bytes between them are left out (context checked: numbers on both sides). Not text, and a dSYM isn't in the app. Builds 17 to 19 were allowed 3 in __apple_names; build 20 has none there. One more, or one anywhere else, fails the archive."
   }
 ]

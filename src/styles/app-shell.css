@@ -7,7 +7,7 @@
 /* ---------- frame variables ---------- */
 html.app-shell {
   --app-gutter: 16px;
-  --app-card-radius: 20px;
+  --app-card-radius: var(--r-card, 24px);
   /* Tab bar: 52pt of buttons plus the home-indicator inset. */
   --app-tabs-h: calc(52px + env(safe-area-inset-bottom));
   /* What the tab bar covers right now: 0 while the keyboard is up (the bar hides then). */
@@ -16,9 +16,9 @@ html.app-shell {
   /* The compact bar that appears once a section's large title scrolls away. */
   --app-bar-h: 44px;
   --app-card-bg: color-mix(in srgb, var(--theme-paper) 95%, transparent);
-  --app-card-line: color-mix(in srgb, var(--theme-line) 70%, transparent);
-  --app-card-shadow: 0 1px 2px rgb(97 52 76 / 0.05), 0 8px 22px -14px rgb(97 52 76 / 0.32);
-  --app-hairline: color-mix(in srgb, var(--theme-line) 80%, transparent);
+  --app-card-line: var(--border);
+  --app-card-shadow: 0 10px 26px -20px var(--shadow);
+  --app-hairline: var(--border);
   --app-press: color-mix(in srgb, var(--theme-soft) 70%, transparent);
   /* The rubber band at either end shows lilac paper, never white. */
   background: var(--theme-page);
@@ -46,11 +46,6 @@ html.app-shell .world-content {
   max-width: none;
   margin: 0;
   padding: 0 0 calc(var(--app-bottom) + 32px);
-}
-/* Pages that haven't moved to the section markup yet keep a gutter, so nothing touches the edges. */
-html.app-shell .world-content:not(:has(> :is(.app-section, .app-screen, .app-bleed):not([style*="display: none"]))) {
-  padding-inline: max(var(--app-gutter), env(safe-area-inset-left)) max(var(--app-gutter), env(safe-area-inset-right));
-  padding-top: 12px;
 }
 
 /* The website's top bar, on home only: the wordmark on the left and partner A's little corner on the right
@@ -97,6 +92,16 @@ html.app-shell .world-pulldown {
 }
 html.app-shell .world-pulldown .birthday-ribbon {
   margin: 0;
+}
+/* One ground under every tab, the same as notes and us draw for themselves. */
+html.app-shell #root::before { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
+/* Its dancers rest until someone pulls the page down (WorldShell.jsx). */
+html.app-shell .world-pulldown:not([data-pulled]) :is(*, *::before, *::after) {
+  animation-play-state: paused !important;
+}
+/* The drifting charms are only ever seen on play; the other tabs have their own ground in front of them. */
+html.app-shell body[data-tab]:not([data-tab="play"]) .ambient-charms {
+  display: none;
 }
 
 /* ---------- the compact bar (AppTopBar.jsx) ---------- */
@@ -511,18 +516,29 @@ html.app-shell .app-screen__back::before {
 html.app-shell .app-screen__back:active {
   background: var(--app-press);
 }
-/* Arriving on a pushed screen: a quick slide from the right, as on iOS. Back and tab switches are instant. */
+/* One page becoming another (AppFrame.jsx says how: data-nav, and --way: -1 to the left, 1 to the right).
+   A pushed screen comes from the right; a back button lets the page beneath come back from the left (the iPhone's
+   edge swipe brings a move of its own); another tab arrives from its own side, a small step only, in the time it
+   takes to lift the thumb. Only what's on the page moves: its ground and anything fixed stay. */
 @media (prefers-reduced-motion: no-preference) {
   html.app-shell[data-nav="push"] .app-screen {
-    animation: app-screen-in 300ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    animation: app-screen-in var(--t-panel) var(--go) backwards;
+  }
+  html.app-shell[data-nav="back"] :is(.app-section, .app-screen) > :is(.app-section__head, .app-section__body, .us-page) {
+    animation: app-come-back var(--t-panel) var(--go) backwards;
+  }
+  html.app-shell[data-nav="tab"] .world-content > .app-section:not(.shrines) > :is(.app-section__head, .app-section__body, .us-page),
+  html.app-shell[data-nav="tab"] .shrines > .shrine--stage:not([data-off]) > .shrine-page {
+    animation: app-tab-come var(--t-small) var(--go) backwards;
+  }
+  html.app-shell[data-nav="tab"] .world-content > .chat {
+    animation: app-tab-fade var(--t-small) var(--go) backwards;
   }
 }
-@keyframes app-screen-in {
-  from {
-    transform: translate3d(38%, 0, 0);
-    opacity: 0.4;
-  }
-}
+@keyframes app-screen-in { from { transform: translate3d(38%, 0, 0); opacity: 0.4; } }
+@keyframes app-come-back { from { translate: -9% 0; opacity: 0.5; } }
+@keyframes app-tab-come { from { translate: calc(var(--way, 1) * 14px) 0; opacity: 0; } }
+@keyframes app-tab-fade { from { opacity: 0; } }
 
 /* ---------- the website pieces the app never shows ---------- */
 html.app-shell .birthday-ribbon {

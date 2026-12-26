@@ -19,7 +19,7 @@ export default function ArtThumb({ art, eager = false }) {
       setNear(true);
       return undefined;
     }
-    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: "1400px 0px" });
+    const observer = new IntersectionObserver((reports) => setNear(reports.at(-1).isIntersecting), { rootMargin: "1400px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
   }, [eager]);

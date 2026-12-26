@@ -284,7 +284,7 @@ function useOnScreen(ref) {
       setVisible(true);
       return undefined;
     }
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
+    const observer = new IntersectionObserver((reports) => setVisible(reports.at(-1).isIntersecting), { rootMargin: "120px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
   }, [ref]);

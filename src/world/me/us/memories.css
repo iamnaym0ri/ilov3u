@@ -1,0 +1,109 @@
+/* Our memories (MemoryGrid.jsx): each kind in its own form. Photos run from edge to edge; everything else keeps
+   the page's 16 pt margin. */
+.memos { margin: 10px -16px 0; scroll-margin-top: calc(var(--app-safe-top, 0px) + var(--app-bar-h, 44px)); font-family: var(--font-ui); }
+.memos__head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px; }
+.memos__head h2 { margin: 0; color: var(--text); font: 700 30px/1.1 var(--font-hand); letter-spacing: -.01em; }
+.memos__head span { color: var(--text-faint); font: 600 13px/1 var(--font-ui); }
+.memos__tabs { position: sticky; z-index: 4; top: calc(var(--app-safe-top, 0px) + var(--app-bar-h, 44px)); display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 6px; background: color-mix(in srgb, var(--bg) 97%, transparent); box-shadow: inset 0 -1px 0 var(--divider); }
+.memos__tabs button { display: grid; place-items: center; height: 48px; padding: 0; border: 0; background: none; color: var(--text-faint); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--t-small); }
+.memos__tabs button svg { transition: transform var(--t-small) var(--pop); }
+.memos__tabs button:active svg { transform: scale(.86); }
+.memos__tabs [aria-selected="true"] { color: var(--primary-ink); }
+.memos__tabs [aria-selected="true"] svg { transform: scale(1.08); }
+.memos__under { position: absolute; left: 0; bottom: 0; width: 20%; height: 3px; transform: translateX(calc(var(--at) * 100%)); transition: transform var(--t-panel) var(--go); }
+.memos__under::before { content: ""; position: absolute; inset: 0 16%; border-radius: 3px 3px 0 0; background: var(--primary); }
+
+.memos__section + .memos__section { margin-top: 30px; }
+.memos__kind { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 16px 12px; }
+.memos__section + .memos__section > .memos__kind { padding-top: 0; }
+.memos__kind h3 { margin: 0; color: var(--text); font: 750 18px/1.2 var(--font-ui); letter-spacing: -.01em; }
+.memos__kind > span { color: var(--text-faint); font: 600 14px/1 var(--font-ui); }
+.memos__kind button { position: relative; display: flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--primary-ink); font: 700 14px/1 var(--font-ui); cursor: pointer; }
+.memos__kind button::after { content: ""; position: absolute; inset: -14px -16px; }
+
+/* Photos: the grid. On "everything" the newest one leads. */
+.memos__photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.memos__photos[data-lead] > :first-child { grid-row: span 2; grid-column: span 2; }
+.memo { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: var(--surface-sunken); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.memos__photos[data-lead] > :first-child { aspect-ratio: auto; height: 100%; }
+.memo > img, .film > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-panel) var(--go); }
+.memo > img[data-sticker] { object-fit: contain; padding: 14%; }
+.memo:active > img, .film:active > img { transform: scale(1.05); }
+.memo__badge { position: absolute; left: 7px; bottom: 7px; padding: 4px 7px; border-radius: 9px; background: rgb(46 15 26 / 62%); color: #fff; font: 700 12px/1 var(--font-ui); }
+.memo__many { position: absolute; top: 7px; right: 7px; color: #fff; filter: drop-shadow(0 1px 2px rgb(46 15 26 / 45%)); }
+.memo__locked { display: grid; place-items: center; min-height: 40px; color: var(--text-faint); font: 600 13px/1.3 var(--font-ui); }
+
+/* Videos: posters. On "everything" they're a reel to swipe through. */
+.memos__films { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+.memos__reel { display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+.memos__reel::-webkit-scrollbar { display: none; }
+.film { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border: 0; border-radius: 22px; background: var(--surface-sunken); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.memos__reel .film { flex: none; width: 164px; scroll-snap-align: start; }
+.film__play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #fff8f3; color: var(--mat-ruby); box-shadow: 0 6px 16px -6px rgb(46 15 26 / 55%); transition: transform var(--t-small) var(--pop); }
+.film:active .film__play { transform: scale(.88); }
+.film__foot { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; padding: 34px 14px 12px; background: linear-gradient(transparent, rgb(46 15 26 / 62%)); font: 600 13px/1 var(--font-ui); }
+.film__foot b { font-weight: 750; font-variant-numeric: tabular-nums; }
+
+/* Voice notes: who said it, and the voice itself, played right there. */
+.memos__voices { display: grid; gap: 10px; margin: 0; padding: 0 16px; list-style: none; }
+.memos__voices li { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 24px; background: color-mix(in srgb, var(--brand-outline) 17%, var(--surface)); --vn-ink: var(--look-lilac-ink); --vn-play: var(--look-lilac-ink); --vn-play-ink: var(--look-lilac); }
+.memos__voices li[data-mine] { background: var(--primary-soft); --vn-ink: var(--on-primary-soft); --vn-play: var(--primary); --vn-play-ink: var(--text-on-primary); }
+.memos__speaker { flex: none; display: grid; place-items: end center; width: 52px; height: 52px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.memos__speaker .cr { margin-bottom: -3px; }
+.memos__said { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.memos__about { position: relative; display: flex; align-items: baseline; gap: 7px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 550 13px/1.2 var(--font-ui); text-align: left; cursor: pointer; }
+.memos__about::after { content: ""; position: absolute; inset: -12px -14px -4px 0; }
+.memos__about b { font: 750 15px/1.2 var(--font-ui); }
+.memos__about span { color: var(--text-muted); }
+.memos__about svg { align-self: center; margin-left: auto; color: var(--text-faint); }
+
+/* Words: papers with room around them, each on what it was written on. */
+.memos__papers { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px; padding: 4px 16px 0; }
+.memos__papers > div { display: grid; gap: 16px; }
+.paper { position: relative; display: grid; gap: 7px; width: 100%; min-height: 104px; padding: 18px 16px 13px; border: 0; border-radius: 6px; color: var(--text); text-align: left; cursor: pointer; transform: rotate(var(--turn)); -webkit-tap-highlight-color: transparent; transition: transform var(--t-small) var(--go); }
+.paper:active { transform: rotate(0deg) scale(.97); }
+.paper b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 750 15px/1.25 var(--font-ui); }
+.paper__text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 7; font: 700 17px/1.25 var(--font-hand); overflow-wrap: anywhere; }
+.paper__foot { align-self: end; margin-top: 4px; font: 600 12px/1.2 var(--font-ui); opacity: .72; }
+.paper[data-paper="letter"] { padding-bottom: 16px; background: var(--mat-cream); color: var(--mat-cream-ink); box-shadow: inset 0 0 0 1px var(--mat-cream-edge), 0 8px 18px -12px rgb(83 57 36 / 60%); }
+.paper[data-paper="letter"]::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--mat-cream-edge); border-radius: 3px; pointer-events: none; }
+.paper__seal { position: absolute; right: 12px; bottom: 11px; }
+.paper[data-paper="note"], .paper[data-paper="slip"] { padding-top: 24px; background: var(--mat-butter); color: var(--mat-butter-ink); box-shadow: 0 9px 16px -12px rgb(86 66 17 / 70%); }
+.paper[data-paper="slip"] { background: var(--mat-paper); color: var(--mat-paper-ink); box-shadow: inset 0 0 0 1px var(--mat-paper-edge), 0 9px 16px -12px rgb(76 40 58 / 55%); }
+.paper__tape { position: absolute; left: 50%; top: -7px; width: 54px; height: 17px; margin-left: -27px; border-radius: 2px; background: color-mix(in srgb, var(--rose) 72%, transparent); transform: rotate(-3deg); }
+.paper[data-paper="say"] { min-height: 78px; border-radius: 22px 22px 22px 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); transform: none; }
+.paper[data-paper="say"][data-mine] { border-radius: 22px 22px 6px 22px; background: var(--primary-soft); box-shadow: none; color: var(--on-primary-soft); }
+.paper[data-paper="say"] .paper__text { font: 600 15.5px/1.35 var(--font-ui); }
+
+.memos__empty { margin: 0; padding: 26px 32px 6px; color: var(--text-muted); text-align: center; }
+.memos__empty b { display: block; margin-bottom: 4px; color: var(--text); font: 750 18px/1.2 var(--font-ui); }
+.memos__empty p, p.memos__empty { font: 500 15px/1.45 var(--font-ui); text-wrap: balance; }
+.memos__empty p { margin: 0; }
+.memos__empty button { min-height: 44px; border: 0; background: none; color: var(--primary-ink); font: inherit; font-weight: 700; }
+.memos__ghosts { display: flex; justify-content: center; margin-bottom: 18px; }
+.memos__ghosts i { display: grid; place-items: center; width: 76px; height: 88px; margin: 0 -6px; border-radius: 14px; background: var(--surface); color: var(--primary); box-shadow: 0 0 0 1px var(--border), 0 10px 18px -14px var(--shadow); animation: memo-ghost 6s ease-in-out calc(var(--i) * 420ms) infinite; }
+.memos__ghosts i:nth-child(1) { rotate: -8deg; }
+.memos__ghosts i:nth-child(2) { z-index: 1; translate: 0 -6px; }
+.memos__ghosts i:nth-child(3) { rotate: 8deg; }
+
+.memo-sheet { --vn-ink: var(--look-lilac-ink); --vn-play: var(--look-lilac-ink); --vn-play-ink: var(--look-lilac); }
+.chat-sheet.memo-sheet { height: auto; min-height: 0; max-height: 88dvh; }
+.memo-sheet__voice { padding: 18px 16px; border-radius: 24px; background: color-mix(in srgb, var(--brand-outline) 20%, var(--surface)); }
+.memo-sheet__paper { display: grid; justify-items: center; gap: 12px; padding: 30px 24px; border-radius: 22px; background: var(--primary-soft); color: var(--on-primary-soft); }
+.memo-sheet__paper[data-paper="note"] { background: var(--mat-butter); color: var(--mat-butter-ink); }
+.memo-sheet__paper[data-paper="slip"] { background: var(--mat-paper); color: var(--mat-paper-ink); }
+.memo-sheet__paper[data-paper="letter"] { background: var(--mat-cream); color: var(--mat-cream-ink); }
+.memo-sheet__paper p { margin: 0; font: 700 22px/1.35 var(--font-hand); white-space: pre-wrap; overflow-wrap: anywhere; }
+.memo-sheet__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-top: 8px; color: var(--text-faint); font: 550 13px/1.35 var(--font-ui); }
+.memo-sheet__foot button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--primary-ink); font: 700 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+
+/* What's new on screen rises softly, in order; a picture grows out of its tile. */
+.memos__panel[data-fresh] :is(.memo, .film, .memos__voices li) { animation: memo-in var(--t-panel) var(--go) calc(var(--i) * 32ms) both; }
+.memos__panel[data-fresh] .paper { animation: paper-in var(--t-panel) var(--go) calc(var(--i) * 45ms) both; }
+.mem-viewer[data-from][open] .mem-viewer__stage { animation: memo-grow var(--t-panel) var(--go) both; }
+@keyframes memo-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes paper-in { from { opacity: 0; transform: translateY(22px) rotate(calc(var(--turn) * 5)); } }
+@keyframes memo-grow { from { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(var(--fs)); } 35% { opacity: 1; } }
+@keyframes memo-ghost { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-4px); } 90% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .memos *, .mem-viewer__stage { animation: none !important; } .memos__under { transition: none; } }
+[data-little-motion="off"] .memos * { animation-play-state: paused !important; }

@@ -1,14 +1,16 @@
-// Where they write. Left to right: the paper clip (up
-// to 10 photos and videos at once), GIFs (a picture icon), the spoiler switch (an eye: open, the
-// words go as they are; closed, they go as a spoiler), the field with the quick-signal heart inside
-// it on the left ("♥ say something…"), and the voice note button, which becomes send while there
-// are words or pictures. Emoji, stickers and Genmoji come from the iPhone's own
+// Where they write. Left to right: the plus (photos and videos, a love note), the secret switch (an eye: open,
+// the words go as they are; closed, they go as a spoiler), the field with the quick-signal heart inside
+// it on the left ("♥ say something…") and the GIFs on its right, and the voice note button, which becomes send
+// while there are words or pictures. The field grows line by line, and a long message can have the whole page
+// (bigField.js). Emoji, stickers and Genmoji come from the iPhone's own
 // keyboard: in the app the field is a plain-text contenteditable (RichField.jsx), so the keyboard
 // offers stickers and Genmoji; each one is lifted out of the words into the tray and goes as its own
 // sticker message. Pasted pictures join the tray too (a copied sticker as a sticker).
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALBUM_MAX, newClientId } from "../../lib/chat.js";
 import { useNameSignal } from "../../lib/chat.js";
+import { useBigField, usePull } from "./bigField.js";
+import { partsOf } from "./longText.js";
 import { SIGNAL_SOUNDS } from "../../lib/chatItems.js";
 import { lonelySongLink } from "../../../shared/songLinks.js";
 import { haptic, isAppShell, tapFeedback } from "../../lib/native.js";
@@ -22,6 +24,8 @@ import OursSheet from "./emoji/OursSheet.jsx";
 import { useOurs } from "./emoji/EmojiText.jsx";
 import { completeEmoji, emojiMapFor, suggestEmoji, typedQuery } from "../../../shared/emoji.js";
 import { RichField, looksLikeSticker, setText as setFieldText, stickerPng } from "./RichField.jsx";
+import PlusMenu from "./PlusMenu.jsx";
+import Recorder from "./Recorder.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { grow } from "./glide.js";
 import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
@@ -297,6 +301,51 @@ function Hint({ text }) {
   );
 }
 
+/** `shown` stays true for `ms` after `on` turns false. */
+function useLeaving(on, ms) {
+  const [shown, setShown] = useState(on);
+  useEffect(() => {
+    if (on) {
+      setShown(true);
+      return undefined;
+    }
+    const gone = setTimeout(() => setShown(false), ms);
+    return () => clearTimeout(gone);
+  }, [on, ms]);
+  return { shown: on || shown };
+}
+
+const GifIcon = ({ gif }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {gif ? (
+      <>
+        <rect x="3.2" y="5.5" width="17.6" height="13" rx="4" />
+        <path d="M10 10.3c-1.6-1.3-4-.5-4 1.7s2.5 3 4 1.7V12H8.7M12.5 9.8v4.4M15 14.2V9.8h3M15 12.1h2.4" strokeWidth="1.5" />
+      </>
+    ) : (
+      <>
+        <path d="M20.3 12.5A8.3 8.3 0 1 0 12.5 20.3c.5-4.4 3.4-7.3 7.8-7.8ZM12.5 20.3l7.8-7.8" />
+        <path d="M8.3 13.5c.6 1.3 1.7 2 3 2.1M8.9 9.7h.01M14.5 9.7h.01" strokeWidth="2" />
+      </>
+    )}
+  </svg>
+);
+/** An eye that closes: the lids are the same lines, moved. */
+const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <g className="eye__open">
+      <path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </g>
+    <g className="eye__shut">
+      <path d="M3.4 10.5c2.2 3 5.2 4.7 8.6 4.7s6.4-1.7 8.6-4.7M6 13.6l-1.8 2.1M9.7 15.1l-.7 2.7M14.3 15.1l.7 2.7M18 13.6l1.8 2.1" />
+    </g>
+  </svg>
+);
+
+/** What a pull needs on its element; `pulled` is for the click after it. */
+const handleOf = ({ pulled, ...events }) => events;
+
 /** While the eye is shut, a faint drift of spoiler dust behind the words partner A is writing. */
 function FieldDust() {
   const canvas = useRef(null);
@@ -320,8 +369,8 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
-  // The picker's tab (request 409): the couple's own emoji first, then GIFs.
-  const [pickTab, setPickTab] = useState("ours");
+  // The picker's tab: GIFs first when there are any (it's what the button shows), else the couple's own emoji.
+  const [pickTab, setPickTab] = useState("gif");
   const ours = useOurs();
   const paid = usePaid();
   const [busy, setBusy] = useState("");
@@ -376,12 +425,13 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   useEffect(() => {
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("focus")) setTimeout(() => field.current?.focus(), 600);
   }, [field]);
-  useEffect(() => {
-    const el = field.current;
-    if (!el || rich) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
-  }, [text, field, attachments.length, rich]);
+  const { long, page, setPage } = useBigField({ root, field, text });
+  const pull = usePull(() => setPage(true), () => setPage(false));
+  const turn = () => {
+    if (pull.pulled()) return;
+    haptic("light");
+    setPage(!page);
+  };
   useEffect(() => {
     if (!recording) return undefined;
     const timer = setInterval(() => {
@@ -462,6 +512,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     notifyTyping("", { sent: !attachments.length });
     setText("");
     if (rich) setFieldText(field.current, "");
+    if (page) setPage(false);
     setAttachments([]);
     setHidePhotos(false);
     setHideWords(false);
@@ -475,6 +526,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     const body = text.trim();
     const ready = attachments.filter((a) => !a.loading);
     if (editing) {
+      if (editing.kind === "text" && body.length > TEXT_MAX) return setHint(`a message holds ${TEXT_MAX.toLocaleString("en-GB")} characters, and this one has ${body.length.toLocaleString("en-GB")}.`);
       if (editing.kind === "text" && !body) return setHint("a message can’t be empty ♡ delete it instead?");
       if (body !== (editing.body ?? "").trim()) {
         const words = editing.kind === "text" ? body : body.slice(0, CAPTION_MAX);
@@ -517,12 +569,12 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
         ...(hideWords && caption ? { spoilerCaption: true } : {}),
         ...(asOnce ? { once: true } : {}),
       });
-      if (body && !caption) go({ clientId: newClientId(), kind: "text", body: body.slice(0, TEXT_MAX), replyTo: null, ...(hideWords ? { spoiler: true } : {}) });
+      if (body && !caption) for (const part of partsOf(body, TEXT_MAX)) go({ clientId: newClientId(), kind: "text", body: part, replyTo: null, ...(hideWords ? { spoiler: true } : {}) });
     } else if (body && !hideWords && lonelySongLink(body)) {
       // One music link and nothing else: a song card. It holds the link only; each phone fetches
       // the title, cover and preview itself (lib/songCard.js), so the server never learns the song.
       go({ clientId: newClientId(), kind: "song", body: "", media: { url: lonelySongLink(body).url }, replyTo: next() });
-    } else if (body) go({ clientId: newClientId(), kind: "text", body: body.slice(0, TEXT_MAX), replyTo: next(), ...(hideWords ? { spoiler: true } : {}) });
+    } else if (body) for (const part of partsOf(body, TEXT_MAX)) go({ clientId: newClientId(), kind: "text", body: part, replyTo: next(), ...(hideWords ? { spoiler: true } : {}) });
     if (!stickers.length && !photos.length && !body) return;
     clearAfterSend();
     tapFeedback();
@@ -579,6 +631,8 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     current.recorder.stop();
   }
 
+  // The recorder leaves the field a moment after it stops, so it can fold away.
+  const recorder = useLeaving(Boolean(recording), 220);
   const ready = attachments.length > 0;
   const photosReady = attachments.some((a) => a.type !== "sticker");
   const hasText = text.trim().length > 0;
@@ -601,7 +655,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const tab = gifsOn ? pickTab : "ours";
   const pickerTabs = gifsOn && (
     <div className="picker-tabs" role="tablist" aria-label="pick">
-      {[["ours", "ours ♡"], ["gif", "GIFs"]].map(([key, label]) => (
+      {[["gif", "GIFs"], ["ours", "ours ♡"]].map(([key, label]) => (
         <button key={key} type="button" role="tab" aria-selected={pickTab === key} onClick={() => setPickTab(key)}>
           {label}
         </button>
@@ -618,7 +672,16 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   useLayoutEffect(() => {
     if (hasTray) grow(root.current?.querySelector(".tray-wrap"), 0);
   }, [hasTray]);
+  // Over the limit, the words go as several messages, in order (longText.js).
+  const many = !editing && text.length > TEXT_MAX ? partsOf(text.trim(), TEXT_MAX).length : 1;
   const placeholder = editing?.kind === "image" ? "add a caption" : hideWords && !editing ? "secret ? (>ᴗ•)" : photosReady ? "add a caption…" : "say something…";
+
+  // What the plus holds, in the order it's used.
+  const closePlus = useCallback(() => setPanel((now) => (now === "plus" ? null : now)), []);
+  const extras = [
+    { key: "photos", label: "photos & videos", disabled: attachments.length >= ALBUM_MAX, onPick: () => picker.current?.click() },
+    ...(onDraw ? [{ key: "draw", label: "draw a love note", onPick: onDraw }] : []),
+  ];
 
   return (
     <div
@@ -626,6 +689,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       className="composer"
       data-panel={panel || undefined}
       data-typing={typingNow || undefined}
+      data-page={page || undefined}
       onDragOver={(event) => event.dataTransfer?.types?.includes("Files") && event.preventDefault()}
       onDrop={(event) => {
         if (!event.dataTransfer?.files?.length) return;
@@ -723,58 +787,57 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           }}
         />
       )}
-      <div className="composer__row">
-        {recording ? (
-          <>
-            <button type="button" className="composer__tool" aria-label="Cancel recording" onClick={() => stopRecording(false)}>
-              <ChatIcon name="close" />
-            </button>
-            <div className="composer__recording" role="status" aria-live="polite">
-              <i aria-hidden="true" /> recording {clock(elapsed)}
-            </div>
-          </>
-        ) : (
-          <>
-            {!editing && (
-              <>
-                <button
-                  type="button"
-                  className="composer__tool"
-                  aria-label="Add photos or videos"
-                  onClick={() => {
-                    setPanel(null);
-                    picker.current?.click();
-                  }}
-                  disabled={attachments.length >= ALBUM_MAX}
-                >
-                  <ChatIcon name="clip" />
-                </button>
-                <button type="button" className="composer__tool" aria-label={gifsOn ? "emoji and GIFs" : "emoji"} aria-pressed={panel === "gif"} onClick={() => toggle("gif")}>
-                  <ChatIcon name="image" />
-                </button>
-                {onDraw && (
-                  <button type="button" className="composer__tool" aria-label="Draw a love note" onClick={() => { setPanel(null); onDraw(); }}>
-                    <ChatIcon name="draw" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="composer__tool composer__eye"
-                  aria-label="Send the words as a spoiler"
-                  aria-pressed={hideWords}
-                  onPointerDown={keepFocus}
-                  onMouseDown={keepFocus}
-                  onClick={() => {
-                    haptic("light");
-                    setHideWords((on) => !on);
-                  }}
-                >
-                  <ChatIcon name={hideWords ? "eyeClosed" : "eye"} />
-                </button>
-              </>
-            )}
-            <div className="composer__field" data-spoiler={(hideWords && !editing) || undefined}>
+      <PlusMenu open={panel === "plus" && !editing && !recording} items={extras} onClose={closePlus} />
+      <span className="composer__ground" aria-hidden="true" />
+      <div className="composer__row" data-recording={recording ? "" : undefined}>
+        {!editing && (
+          <button
+            type="button"
+            className="composer__plus"
+            data-recording={recording ? "" : undefined}
+            aria-label={recording ? "throw the recording away" : panel === "plus" ? "close the menu" : "photos, videos, a love note"}
+            aria-haspopup={recording ? undefined : "menu"}
+            aria-expanded={recording ? undefined : panel === "plus"}
+            onPointerDown={keepFocus}
+            onMouseDown={keepFocus}
+            onClick={() => {
+              haptic("light");
+              if (recording) return void stopRecording(false);
+              setPanel((now) => (now === "plus" ? null : "plus"));
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+              <path className="composer__cross" d="M12 5.2v13.6M5.2 12h13.6" />
+              <path className="composer__bin" d="M5 7.5h14M9.5 7.2V5h5v2.2M7 7.5l.8 11.5h8.4L17 7.5M10.3 11v5M13.7 11v5" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        {!editing && (
+          <button
+            type="button"
+            className="composer__eye"
+            aria-label="send the words as a secret"
+            aria-pressed={hideWords}
+            disabled={Boolean(recording)}
+            onPointerDown={keepFocus}
+            onMouseDown={keepFocus}
+            onClick={() => {
+              haptic("light");
+              setHideWords((on) => !on);
+            }}
+          >
+            <EyeIcon />
+          </button>
+        )}
+            <div className="composer__field" data-spoiler={(hideWords && !editing) || undefined} data-recording={recording ? "" : undefined}>
               {hideWords && !editing && <FieldDust />}
+              {/* The page's top: who it's for. A pull down puts the page away. */}
+              <div className="composer__top" {...handleOf(pull)}>
+                <span>
+                  {editing ? "editing your message" : <>to <b>{names?.[other] || "your person"}</b>{hideWords ? ", as a secret" : ""} ♡</>}
+                </span>
+                {many > 1 && <em>goes as {many} messages</em>}
+              </div>
               {!editing && (
                 <button type="button" className="composer__signal" aria-label="Send a signal" aria-pressed={panel === "signals"} onPointerDown={keepFocus} onClick={() => toggle("signals")}>
                   <RedHeart size={21} className="composer__heart" />
@@ -803,7 +866,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                   onGlyph={(picture) => (editing ? setHint("stickers go in their own message ♡ finish the edit first.") : addSticker(picture))}
                   onFiles={(files) => !editing && addPasted(files)}
                   onSubmit={send}
-                  onEscape={() => editing && onCancelEdit()}
+                  onEscape={() => (page ? setPage(false) : editing && onCancelEdit())}
                 />
               ) : (
               <textarea
@@ -836,15 +899,30 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                     event.preventDefault();
                     send();
                   }
-                  if (event.key === "Escape" && editing) onCancelEdit();
+                  if (event.key === "Escape" && page) setPage(false);
+                  else if (event.key === "Escape" && editing) onCancelEdit();
                 }}
               />
               )}
               {!text && <Hint text={placeholder} />}
               </div>
+              {!editing && (
+                <span className="composer__inside" data-short={hasText || undefined}>
+                  <button type="button" className="composer__in composer__gif" aria-label={gifsOn ? "GIFs and emoji" : "emoji"} aria-pressed={panel === "gif"} tabIndex={hasText ? -1 : 0} onClick={() => toggle("gif")}>
+                    <GifIcon gif={gifsOn} />
+                  </button>
+                </span>
+              )}
+              {(long || page) && !recording && (
+                <button type="button" className="composer__turn" aria-label={page ? "back to the small field" : "a whole page to write on"} aria-expanded={page} {...handleOf(pull)} onClick={turn}>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path className="turn__a" d="M13.6 5H19v5.4M19 5l-5.6 5.6" />
+                    <path className="turn__b" d="M10.4 19H5v-5.4M5 19l5.6-5.6" />
+                  </svg>
+                </button>
+              )}
+              {recorder.shown && <Recorder recording={recording} elapsed={elapsed} leaving={!recording} />}
             </div>
-          </>
-        )}
         {canSend || recording ? (
           <button
             type="button"

@@ -26,9 +26,11 @@ export function rememberAppLock(on) {
   } catch {}
 }
 
-export default function AppLock({ enabled }) {
+/** `onChange(locked)`: whether it's in front of everything now (a drawing on the screen waits behind it). */
+export default function AppLock({ enabled, onChange }) {
   const on = enabled ?? stored();
   const [locked, setLocked] = useState(on);
+  useEffect(() => onChange?.(Boolean(locked && on)), [locked, on]); // eslint-disable-line react-hooks/exhaustive-deps
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   // Face ID is asked for only with the app in front: asked on the way out, it fails at once.

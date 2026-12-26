@@ -1,31 +1,75 @@
-// The song's part (shrine v3), the way a story's music is chosen: the song on top and playing at once, its sound
-// as a strip to slide under a window that stays put, how long, and the good spots to jump to. It plays on and
-// on while they try; a new place is heard the moment the strip rests.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+// The song's part (shrine v3, round 2), the way a story's music is chosen: the song on top, its cover large and its
+// colours on the paper, and its sound as a strip to slide under a window that stays put, how long, and the good spots
+// to jump to. It plays on and on while they try; a new place is heard the moment the strip holds still.
+import { useEffect, useRef, useState } from "react";
 import SongArtwork from "../../shared/music/SongArtwork.jsx";
 import { CLIP_LENGTHS, PREVIEW_SECONDS, cleanClip, knownSong, readSong } from "../../lib/shrineAudio.js";
 import { otherAudioPlaying } from "../../lib/music.js";
 import { bestStart } from "../../lib/songSpots.js";
 import { haptic } from "../../lib/native.js";
 import PartStrip from "./PartStrip.jsx";
-import { Icon } from "./parts.jsx";
-import { clock, duck, hush, listen, listenWhole, onPlayer, playerState, songPlayable } from "./songs.js";
+import SongSearch from "./SongSearch.jsx";
+import { Icon, Switch } from "./parts.jsx";
+import { clock, duck, hush, listen, listenWhole, songPlayable } from "./songs.js";
+import { PART, usePlayer } from "./usePlayer.js";
 
-export const PART = "part"; // the player's key for this section
-export const usePlayer = () => useSyncExternalStore(onPlayer, playerState, playerState);
+export { PART, usePlayer };
 
-/** The song's picture, name and artist, the same in every place that shows one. */
-export function SongFace({ song, note = null }) {
+/**
+ * The cover's colours over the top of the paper: the picture itself, drawn four dots wide and left to the phone to
+ * spread out. (Nothing is read from it, so it works for any cover, and nothing is blurred live.)
+ */
+function Wash({ src }) {
+  const [layers, setLayers] = useState([]);
+  useEffect(() => {
+    let here = true;
+    if (!src) return void setLayers([]);
+    const pic = new Image();
+    pic.referrerPolicy = "no-referrer";
+    pic.onload = () => here && setLayers((was) => [...was.slice(-1), { src, pic }]);
+    pic.src = src;
+    return () => {
+      here = false;
+    };
+  }, [src]);
   return (
-    <>
-      <span className="song-face__art">
-        <SongArtwork song={song} eager />
-      </span>
-      <span className="song-face__words">
-        <strong>{song.title ?? "a song"}</strong>
-        <small>{[song.artist, note].filter(Boolean).join(" · ") || "from a link"}</small>
-      </span>
-    </>
+    <span className="song-wash" aria-hidden="true">
+      {layers.map((one) => (
+        <canvas
+          key={one.src}
+          width={4}
+          height={4}
+          ref={(node) => {
+            if (!node || node.dataset.drawn) return;
+            node.dataset.drawn = "";
+            node.getContext("2d")?.drawImage(one.pic, 0, 0, 4, 4);
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Finding a song. (A part of the editor by itself: the tools grow for it and shrink again.) */
+export function SongFinder({ name, shrine, song, status, setStatus, typing, set, onClose }) {
+  return (
+    <SongSearch
+      name={name}
+      songs={shrine.songs.filter((s) => s.mine)}
+      current={song}
+      status={status}
+      setStatus={setStatus}
+      typing={typing}
+      onClose={onClose}
+      onPick={(picked, older) => {
+        onClose();
+        // The one that's there already: nothing to change.
+        if (older && older.id === shrine.songs.find((s) => s.mine)?.id) return set({ add: null, from: null, clip: null, off: false });
+        const { url, title, artist, cover, preview, catalogId, duration } = picked;
+        const add = { url, title, artist, cover, preview, ...(catalogId ? { catalogId } : {}), ...(duration ? { duration } : {}) };
+        set({ add, from: older?.id ?? null, clip: older?.clip ?? null, off: false });
+      }}
+    />
   );
 }
 
@@ -121,21 +165,19 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
     if (taps.current.length >= 4) setNote("no sound? check the silent switch at the side, and the volume");
   };
   const setLength = (length) => {
+    if (length === now.length) return;
     haptic("selection");
-    if (!whole && length > PREVIEW_SECONDS) {
-      if (!canWhole) return setNote(`${length} seconds takes the whole song, and only Apple Music members can play that here`);
-      play(place({ start: 0, length, whole: true }));
-      return setNote(`${length} seconds comes from the whole song`);
-    }
     setNote(null);
     play(place({ length, start: wanted.current ?? now.start }));
   };
-  /** Puts it at `start` because they asked for it there. */
+  /** Puts it at `start` because they asked for it there. (It may be playing from there already.) */
   const put = (start) => {
     setLive(null);
     setNote(null);
-    play(place({ start }));
+    const next = place({ start });
     wanted.current = start;
+    if (mine && !player.loading && player.round?.start === next.start && Math.round(player.round.length) === next.length) duck(false);
+    else play(next);
   };
   const setWhole = (on) => {
     haptic("selection");
@@ -150,23 +192,36 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
   const marks = whole ? [] : (facts?.spots ?? []);
   const spots = (last > 0 ? marks : []).map((spot) => ({ ...spot, to: Math.min(last, spot.at) })).filter((spot, i, all) => all.findIndex((x) => x.to === spot.to) === i);
   const at = live ?? now.start;
+  const lengths = CLIP_LENGTHS.filter((length) => length === now.length || (whole ? length >= 10 && length <= duration : length <= Math.max(PREVIEW_SECONDS, seconds)));
   const who = whole
-    ? `${name} hears this part with Apple Music. without it, the 30 second preview plays`
+    ? `with Apple Music ${name} hears this part of the song. without it, its 30 second preview plays`
     : now.length >= seconds
-      ? `that’s all of Apple’s 30 second preview, and ${name} hears just this`
-      : `from Apple’s 30 second preview, so ${name} hears just this`;
+      ? `this is all of Apple’s 30 second preview, and ${name} hears just this`
+      : `these are the 30 seconds Apple lets everyone hear. ${name} hears the part in the frame`;
   return (
-    <div className="song-tools">
-      <div className="song-face song-tools__head">
-        <SongFace song={song} />
-        <button type="button" className="tool-button song-tools__change" onClick={onSearch} aria-label="Choose another song">
-          change
-        </button>
+    <>
+      <Wash src={song.cover ?? null} />
+      <div className="song-head">
+        <span className="song-head__art" data-playing={(mine && !player.loading) || undefined}>
+          <SongArtwork song={song} eager />
+        </span>
+        <div className="song-head__words">
+          <strong>{song.title ?? "a song"}</strong>
+          <small>{song.artist ?? "from a link"}</small>
+          <div className="song-head__do">
+            <button type="button" className="tool-button" onClick={onSearch} aria-label="Choose another song">
+              change
+            </button>
+            <button type="button" className="tool-quiet" onClick={() => (hush(), haptic("light"), set({ add: null, from: null, clip: null, off: true }))}>
+              take it off
+            </button>
+          </div>
+        </div>
       </div>
       {!playable ? (
         <p className="tool-help">{songPlayable(song) ? "Apple has no preview of this one, so the shrine shows a “listen” button that opens Apple Music" : "this one can’t play inside ilov3u, so the shrine shows a “listen” button that opens its own app"}</p>
       ) : failed ? (
-        <div className="song-tools__failed" role="status">
+        <div className="song-failed" role="status">
           <p className="tool-help">the song didn’t load. it’s kept, and you can choose its part once you’re back online</p>
           <button type="button" className="tool-button" onClick={() => setTries((n) => n + 1)}>
             try again
@@ -182,49 +237,46 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
             table={whole ? null : (facts?.table ?? null)}
             ruler={whole}
             spots={marks}
-            round={mine && !player.loading && live === null ? player.round : null}
+            round={mine && !player.loading && (live === null || player.round?.start === live) ? player.round : null}
             onHold={() => duck(true)}
             onMove={setLive}
+            onTry={(start) => play(cleanClip({ ...now, start }, { duration: seconds }))}
             onRest={put}
           />
-          <div className="song-tools__row">
+          <div className="song-row-of">
             <button type="button" className="song-play" onClick={toggle} aria-label={mine ? "Pause" : "Hear this part"} data-loading={(mine && player.loading) || undefined}>
-              <Icon name={mine ? "pause" : "play"} />
+              <span data-on={!mine || undefined}>
+                <Icon name="play" />
+              </span>
+              <span data-on={mine || undefined}>
+                <Icon name="pause" />
+              </span>
             </button>
-            <span className="song-tools__time" aria-hidden="true">
-              <b>{clock(at)}</b>
-              <span> to {clock(at + now.length)}</span>
-            </span>
-            <div className="tool-switch song-tools__lengths" role="radiogroup" aria-label="how long it plays, in seconds">
-              {CLIP_LENGTHS.map((length) => (
-                <button key={length} type="button" role="radio" aria-checked={now.length === length} data-far={(!whole && !canWhole && length > PREVIEW_SECONDS) || undefined} aria-label={`${length} seconds`} onClick={() => setLength(length)}>
-                  {length}
+            <b className="song-time" aria-hidden="true">
+              {clock(at)}
+            </b>
+            <Switch className="song-lengths" label="how long it plays, in seconds" items={lengths.map((length) => ({ key: length, label: `${length}`, say: `${length} seconds` }))} value={now.length} onPick={setLength} />
+          </div>
+          {(spots.length > 0 || (canWhole && url)) && (
+            <div className="song-spots">
+              {canWhole && url && (
+                <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)}>
+                  the whole song
+                </button>
+              )}
+              {spots.map((spot) => (
+                <button key={spot.key} type="button" aria-pressed={spot.to === at} onClick={() => (haptic("light"), put(spot.to))}>
+                  <Icon name="heart" />
+                  {spot.label}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="song-spots" data-sheet-no-drag>
-            {canWhole && url && (
-              <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)}>
-                the whole song
-              </button>
-            )}
-            {spots.map((spot) => (
-              <button key={spot.key} type="button" aria-pressed={spot.to === at} onClick={() => (haptic("light"), put(spot.to))}>
-                <Icon name="heart" />
-                {spot.label}
-              </button>
-            ))}
-            {!spots.length && !canWhole && <span className="tool-help">{!facts ? "listening to it…" : last > 0 ? "slide the bars to choose the part" : "choose 15 to pick a part of it"}</span>}
-          </div>
+          )}
+          <p className="tool-help" role="status">
+            {note ?? who}
+          </p>
         </>
       )}
-      <p className="tool-help song-tools__line">
-        <span role="status">{playable && !failed ? (note ?? who) : null}</span>
-        <button type="button" className="tool-quiet" onClick={() => (hush(), haptic("light"), set({ add: null, from: null, clip: null, off: true }))}>
-          take it off
-        </button>
-      </p>
-    </div>
+    </>
   );
 }

@@ -13,11 +13,29 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 const STICKER_EDGE = 320;
 
-/** The field's words, as plain text. */
+/**
+ * The field's words, as plain text: a line for each <br> and each block the browser made. (innerText counts an
+ * empty line that sits in a block of its own twice, so a pasted letter came out with double gaps.)
+ */
 export function readText(node) {
   if (!node) return "";
-  const text = (node.innerText ?? node.textContent ?? "").replace(/ /g, " ");
-  return text === "\n" ? "" : text;
+  let words = "";
+  let ended = false; // a block just ended: whatever comes next starts a line
+  const walk = (parent) => {
+    for (const child of parent.childNodes) {
+      const block = child.nodeName === "DIV" || child.nodeName === "P";
+      if (child.nodeType !== 3 && child.nodeType !== 1) continue;
+      if (ended || (block && child.previousSibling)) words += "\n";
+      ended = false;
+      if (child.nodeType === 3) words += child.data;
+      // The last <br> of a block only holds the caret's place.
+      else if (child.nodeName === "BR") words += child.nextSibling ? "\n" : "";
+      else walk(child);
+      if (block) ended = true;
+    }
+  };
+  walk(node);
+  return words.replace(/\u00a0/g, " ");
 }
 
 function caretToEnd(node) {

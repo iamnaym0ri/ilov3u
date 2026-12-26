@@ -415,7 +415,25 @@ const B487 = process.env.ILOV3U_FLOW_B487 === "1";
 // app's preview of what the extension builds: no extension runs for simctl push on this iMac), the
 // Lock Screen and Home Screen widgets (light and dark); the replay and a draw-back; the canvas in
 // dark. Timings: link to ink, send to push, send to the widget's picture. To ~/ilov3u-agent/reports/p3a-491.
+// ILOV3U_FLOW_B498=1 (request 498: notifications that make their sound, presence): the pairing (each phone
+// saves its own time zone by itself); the second phone in the background while a message, a photo, a
+// signal and a love note come: each push as the server made it (a sound, nothing passive), handed over,
+// its banner pictured; what the first phone's island would show while it's on the shrine; then the
+// server's presence words: active, idle on leaving, inactive as the app is swiped closed.
+// To ~/ilov3u-agent/reports/p3b-498.
 const B491 = process.env.ILOV3U_FLOW_B491 === "1";
+const B498 = process.env.ILOV3U_FLOW_B498 === "1";
+// ILOV3U_FLOW_B503=1 (request 503: drawing on their screen): the pairing; tap to ink in a Release build
+// (installed over the Debug one, then back); a drawing on the partner's lock screen: the question asked
+// once, the ink over their page, wiped off; the partner gives a picture of their Home Screen, the next one
+// is drawn on it; their Lock Screen (the notification, the Live Activity as the Debug app starts it) and
+// the drawing opened on their own screen; an answer; the widgets in three sizes, light and dark, and
+// without paper; the settings; the wallpaper action in Apple's Shortcuts. To ~/ilov3u-agent/reports/p3c-503.
+// ILOV3U_FLOW_B509=1 (request 509: round 2, the love theme): the pairing, then the two phones stay up while the
+// file ILOV3U_FLOW_HOLD exists; the walk through the screens is FlowUITests testWalk (FLOW_OPS), one call per
+// screen. To ~/ilov3u-agent/reports/p3d-509.
+const B509 = process.env.ILOV3U_FLOW_B509 === "1";
+const B503 = process.env.ILOV3U_FLOW_B503 === "1";
 // ILOV3U_FLOW_IPAD=1 (#429: before the owner's own test, an iPhone and an iPad): run it with
 // ILOV3U_FLOW_SIMS=<an iPhone>,<an iPad> (the same iPhone app, in its phone shape on the iPad). The
 // second phone (the iPad) goes through the intro by tapping; 1–4; then a message each way and a photo
@@ -436,7 +454,7 @@ const PAUSE = process.env.ILOV3U_FLOW_PAUSE === "1" || RUN352 || RUN113;
 const SHRINE2 = process.env.ILOV3U_FLOW_SHRINE2 === "1" || SHRINE_LOOK;
 // lists/101: the shrine's sheet uses the made-up couple (ilov3u-store-demo: bun on the first phone,
 // mochi on the second) and their drawings; every other run keeps Robin and Sam.
-const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? ["bun", "mochi"] : ["Robin", "Sam"];
+const [NAME_A, NAME_B] = SHRINE2 || PROMISES || GATE || PAUSE || KEPT || OPENING || ONBOARD || PLUS || B12 || B14 || B15 || B16 || B18 || B487 || B491 || B498 || B503 || B509 ? ["bun", "mochi"] : ["Robin", "Sam"];
 const US_ONLY = process.env.ILOV3U_FLOW_US === "1";
 const FIX289 = process.env.ILOV3U_FLOW_FIX289 === "1";
 const FIX281 = process.env.ILOV3U_FLOW_FIX281 === "1" || FIX289;
@@ -455,12 +473,12 @@ const CHATRUN = process.env.ILOV3U_FLOW_CHATRUN === "1" || US_ONLY || FIX281;
 const STILL = process.env.ILOV3U_FLOW_STILL !== "0";
 const APP_ARGS = STILL ? ["--ui-test-still"] : [];
 // Request 491: the Debug app's preview of the love note's notification, shown when the phone locks.
-if (B491) APP_ARGS.push("--ui-test-love-push");
+if (B491 || B503) APP_ARGS.push("--ui-test-love-push");
 // lists/123: the opening's recordings alone start the app without the still mode, so the real scenes play.
 const REAL_OPENING = [];
 const SHOTS =
   process.env.ILOV3U_FLOW_SHOTS ||
-  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : B491 ? "p3a-491" : B487 ? "p2z-487" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
+  path.join(os.homedir(), "ilov3u-agent", "reports", MOCHI ? "p2u-mochi" : B509 ? "p3d-509" : B503 ? "p3c-503" : B498 ? "p3b-498" : B491 ? "p3a-491" : B487 ? "p2z-487" : IPAD ? "p2u-ipad" : B18 ? "p2y-build18" : B16 ? "p2x-build16" : B15 ? "p2w-build15" : B14 ? "p2v-build14" : B12 ? "p2t-build12" : PLUS ? "p2s-plus" : ONBOARD ? `p2q-onboarding/${ONBOARD}` : OPENING ? "p2p-opening" : KEPT ? "p2n-kept" : RUN113 ? "p2o-113" : RUN352 ? "p2n-352" : GATE ? "p2n-gate" : PAUSE ? "p2n-pause" : PROMISES ? "p2n-promises" : SHRINE_LOOK ? "p2l-shrine-build6" : SHRINE2 ? "p2l-shrine" : FIX289 ? "p2k-fix289" : FIX281 ? "p2k-fix281/after" : US_ONLY ? "p2k-us-run" : CHATRUN ? "p2k-chat-run" : LOOK ? "p2j-shots" : GAMES ? "p7b-shots" : QC6D ? "p6d-shots" : FINAL ? "p6c-shots" : STORE ? "p6b-shots" : PROD ? "p6a-shots" : FIXES ? "p5d-shots" : DAYS ? "p5c-shots" : CHAT ? "p5a-shots" : PRIVACY ? "p4c-shots" : MEDIA ? "p4b-shots" : MAIL ? "p4a-shots" : PUSH ? "p3d-shots" : "p2d-shots");
 const WORK = process.env.ILOV3U_FLOW_WORK || path.join(os.homedir(), "ilov3u-agent", "build", "flow");
 const [A, B] = (process.env.ILOV3U_FLOW_SIMS || "C9144E09-A43A-4544-AA1C-BA92D68EBB59,8E34D87E-E994-4EFB-8BEF-D2279431F7CE").split(",");
 const BUNDLE = "love.ilov3u.app";
@@ -483,7 +501,7 @@ fs.rmSync(serverLog, { force: true });
 const server = spawn(process.execPath, [path.join(ROOT, "scripts", "core-test-server.mjs")], {
   cwd: ROOT,
   // Its requests go to server.log in the work folder (no tokens), for reading a failed step.
-  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
+  env: { ...process.env, ILOV3U_TEST_PORT: process.env.ILOV3U_FLOW_PORT || "0", ILOV3U_TEST_LOG: serverLog, ...(PROMISES || GATE || PAUSE || KEPT ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL } : {}), ...(ONBOARD ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "1", ...PROMISE_LEGAL, ILOV3U_TEST_WEB: path.join(WORK, "site") } : {}), ...(PUSH || MAIL || MEDIA || PRIVACY || CHAT || SHRINE2 || DAYS || FIXES || PROD || QC6D || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_APNS: "1" } : {}), ...(CHAT || SHRINE2 || DAYS || FIXES || PROD || GAMES || LOOK || CHATRUN || B12 || B14 || B15 || B16 || B18 || B487 || B491 ? { ILOV3U_FAKE_LIVE: "1" } : {}), ...(FIX281 ? { ILOV3U_FAKE_LIVE: "stream" } : {}), ...(B498 || B503 ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream" } : {}), ...(MOCHI ? { ILOV3U_FAKE_APNS: "1", ILOV3U_FAKE_LIVE: "stream", DEMO_PARTNER_KEY_SHA256: createHash("sha256").update(MOCHI_KEY).digest("hex") } : {}) },
   stdio: ["pipe", "pipe", "inherit"],
 });
 const { port: PORT } = JSON.parse(
@@ -517,6 +535,19 @@ try {
   run("xcodebuild", ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-configuration", "Debug", "-sdk", "iphonesimulator", "-arch", "x86_64", "-derivedDataPath", appData,
     "CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=", "-quiet", "build"]);
   const appPath = path.join(appData, "Build", "Products", "Debug-iphonesimulator", "App.app");
+  // Request 503: the same app in Release, with the web bundle a build ships (only its server is this one).
+  let releaseApp = null;
+  if (B503 && process.env.ILOV3U_FLOW_RELEASE !== "0") {
+    const shipped = path.join(WORK, "web-release");
+    run("npx", ["vite", "build", "--mode", "production", "--outDir", shipped, "--emptyOutDir", "--logLevel", "warn"], { env: { ...process.env, NODE_ENV: "production", VITE_API_ORIGIN: `http://127.0.0.1:${PORT}` } });
+    fs.rmSync(PUBLIC, { recursive: true, force: true });
+    fs.cpSync(shipped, PUBLIC, { recursive: true });
+    run("xcodebuild", ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-configuration", "Release", "-sdk", "iphonesimulator", "-arch", "x86_64", "-derivedDataPath", appData,
+      "CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=", "-quiet", "build"]);
+    releaseApp = path.join(appData, "Build", "Products", "Release-iphonesimulator", "App.app");
+    fs.rmSync(PUBLIC, { recursive: true, force: true });
+    fs.cpSync(web, PUBLIC, { recursive: true });
+  }
   run("ruby", ["ios/scripts/flow-tests.rb"]);
   const testData = path.join(WORK, "dd-tests");
   run("xcodebuild", ["-project", "ios/FlowTests/FlowTests.xcodeproj", "-scheme", "FlowUITests", "-destination", `platform=iOS Simulator,id=${A},arch=x86_64`, "-derivedDataPath", testData, "-quiet", "build-for-testing"]);
@@ -538,6 +569,18 @@ try {
     }
     quiet("xcrun", ["simctl", "keychain", sim, "reset"]);
     quiet("xcrun", ["simctl", "install", sim, appPath]);
+    // Request 506: the App Group outlives the app while another test app shares it: the run before's answer
+    // to "may their drawings land here?" goes, as on a new phone.
+    if (B503) {
+      const prefs = path.join(quiet("xcrun", ["simctl", "get_app_container", sim, BUNDLE, "group.love.ilov3u.app"]).trim(), "Library", "Preferences", "group.love.ilov3u.app");
+      for (const key of ["drawnOnScreen", "drawnShown", "loveNoteShown", "loveNoteShownAt"]) {
+        try {
+          quiet("xcrun", ["simctl", "spawn", sim, "defaults", "delete", prefs, key]);
+        } catch {
+          // Not there.
+        }
+      }
+    }
     // Face ID enrolled (Features → Face ID → Enrolled in Simulator's menu): leaving asks for it
     // (AuthPlugin.confirmItsYou), and the step answers with a matching face (`faceId` below).
     quiet("xcrun", ["simctl", "spawn", sim, "notifyutil", "-s", "com.apple.BiometricKit.enrollmentChanged", "1"]);
@@ -1495,6 +1538,157 @@ try {
     }
     throw new SignInOnly();
   }
+  if (B509) {
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "status_bar", sim, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"]);
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst");
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    fs.writeFileSync(path.join(WORK, "hold.json"), JSON.stringify({ A, B, port: PORT, xctestrun, testData, shots: SHOTS, out, args: APP_ARGS, appPath }));
+    log("holding");
+    for (const hold = process.env.ILOV3U_FLOW_HOLD; hold && fs.existsSync(hold); ) await new Promise((done) => setTimeout(done, 2000));
+    throw new SignInOnly();
+  }
+  if (B503) {
+    const chat = { open: "ilov3u://open/world/chat" };
+    const now = (name, sim) => results.push({ name, ok: true, file: shot(name, sim) });
+    const snaps = (name) => ({ FLOW_SNAPS: SHOTS, FLOW_SNAP: name });
+    const soft = { soft: true };
+    for (const sim of [A, B]) quiet("xcrun", ["simctl", "status_bar", sim, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"]);
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst");
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    step("05-safety-code-a", A, "testSafetyCode");
+    step("05-safety-code-b", B, "testSafetyCode");
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    // Request 506: ILOV3U_FLOW_ONLY=506, drawing on their lock screen from start to end, then switched off.
+    if (ONLY.includes("506")) {
+      const lock = { open: "ilov3u://open/world/draw?on=lock" };
+      const group = quiet("xcrun", ["simctl", "get_app_container", B, BUNDLE, "group.love.ilov3u.app"]).trim();
+      const pref = (key) => {
+        try {
+          return quiet("plutil", ["-extract", key, "raw", "-o", "-", path.join(group, "Library", "Preferences", "group.love.ilov3u.app.plist")]).trim();
+        } catch {
+          return ""; // Not written yet.
+        }
+      };
+      const newest = () => pref("loveNoteShown").match(/[0-9a-f-]{36}/i)?.[0]?.toLowerCase() ?? null;
+      const came = (name, before) => {
+        let id = newest();
+        for (const deadline = Date.now() + 60_000; (!id || id === before) && Date.now() < deadline; id = newest()) pause(500);
+        if (!id || id === before) throw new Error(`${name}: no new drawing in the partner's store`);
+        results.push({ name, ok: true, note: "in the partner's store" });
+        return id;
+      };
+      step("30-chat-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+      step("31-draw-lock-a", A, "testDrawNote", snaps("31-draw-lock-a"), lock);
+      step("32-arrives-wiped-b", B, "testDrawnArrives", { FLOW_ASK: "1", ...snaps("32-arrives-wiped-b") });
+      step("33-draw-back-b", B, "testDrawNote", snaps("33-draw-back-b"), lock);
+      step("34-answer-a", A, "testDrawnArrives", { FLOW_ASK: "1", ...snaps("34-answer-a") });
+      let before = newest();
+      step("35-draw-again-a", A, "testDrawNote", {}, lock);
+      const id = came("35-came-b", before);
+      pause(4000);
+      step("36-locked-b", B, "testLockedNote", { FLOW_SHOWING: "drew on your screen", ...snaps("36-locked-b") });
+      step("37-unlock-b", B, "testGoHomeUnlocked");
+      relaunch(B, "b");
+      step("38-opened-draw-back-b", B, "testDrawnArrives", { FLOW_BACK: "1", ...snaps("38-opened-draw-back-b") }, { open: `ilov3u://open/world/draw?item=${id}` });
+      step("39-answer-b", B, "testDrawNote", {});
+      step("40-answer-a", A, "testDrawnArrives", snaps("40-answer-a"));
+      // The switch off: it reaches the chat, and nothing lies over the page or shows on the lock screen.
+      step("41-switch-off-b", B, "testSees", { FLOW_SHOWING: `let ${NAME_A}’s drawings land here`, FLOW_TAP: `let ${NAME_A}’s drawings land here`, ...snaps("41-switch-off-b") }, { open: "ilov3u://open/world/me/drawings" });
+      // iOS writes the App Group's file a few seconds later.
+      let off = pref("drawnOnScreen");
+      for (const deadline = Date.now() + 20_000; off !== "false" && Date.now() < deadline; off = pref("drawnOnScreen")) pause(1000);
+      results.push({ name: "41-is-off-b", ok: off === "false", note: off });
+      if (off !== "false") throw new Error(`the switch isn't off: ${off}`);
+      step("42-chat-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+      before = newest();
+      step("43-draw-off-a", A, "testDrawNote", {}, lock);
+      came("43-came-b", before);
+      step("44-nothing-b", B, "testDrawnStaysAway", snaps("44-nothing-b"));
+      step("45-locked-off-b", B, "testLockedNote", { FLOW_SHOWING: "drew you a little love note", ...snaps("45-locked-off-b") });
+      step("46-unlock-b", B, "testGoHomeUnlocked");
+      throw new SignInOnly();
+    }
+    // 1. Tap to ink in Release, over this install (the same account and store), then the Debug app again.
+    if (releaseApp) {
+      quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+      quiet("xcrun", ["simctl", "install", A, releaseApp]);
+      const cold = [];
+      for (let i = 0; i < 4; i += 1) {
+        try {
+          quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
+        } catch {
+          // Not running.
+        }
+        pause(4000);
+        quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+        pause(9000);
+        cold.push(step(`10-ink-release-${i}-a`, A, "testInkReady", {}, soft).match(/FLOW-INK (.+)/)?.[1] ?? "none");
+      }
+      results.push({ name: "10-tap-to-ink-release", ok: true, note: `link to ink, then link to the page's start, ms: ${cold.join(" | ")}` });
+      quiet("xcrun", ["simctl", "install", A, appPath]);
+      relaunch(A, "a");
+      relaunch(B, "b");
+    }
+    // 2. The partner's Home Screen, for later: pictured, put in their photos.
+    const homeOf = path.join(WORK, "home-b.png");
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    pause(3000);
+    quiet("xcrun", ["simctl", "io", B, "screenshot", homeOf]);
+    // A JPEG a little smaller: Photos files a PNG of the screen's own size under screenshots, away from the picker's first picture.
+    const homePhoto = path.join(WORK, "home-b.jpg");
+    quiet("sips", ["-s", "format", "jpeg", "-Z", "2600", homeOf, "--out", homePhoto]);
+    quiet("xcrun", ["simctl", "addmedia", B, homePhoto]);
+    relaunch(B, "b");
+    // 3. On their lock screen (a drawn one: nothing given yet). Asked, then over their page, then wiped.
+    step("12-chat-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    step("13-draw-lock-a", A, "testDrawNote", snaps("13-draw-lock-a"), { open: "ilov3u://open/world/draw?on=lock" });
+    step("14-arrives-b", B, "testDrawnArrives", { FLOW_ASK: "1", ...snaps("14-arrives-b") });
+    // 4. Their real Home Screen given, and drawn on.
+    step("15-give-home-b", B, "testGiveScreen", snaps("15-give-home-b"), { open: "ilov3u://open/world/me/drawings", soft: true });
+    // ILOV3U_FLOW_ONLY=widgets: straight on to the answer and the widgets.
+    if (want("screens")) {
+      step("16-draw-home-a", A, "testDrawNote", { FLOW_SETTLE: "6", ...snaps("16-draw-home-a") }, { open: "ilov3u://open/world/draw?on=home" });
+      pause(5000);
+      step("17-locked-b", B, "testLockedNote", { FLOW_SHOWING: "drew on your screen", ...snaps("17-locked-b") }, soft);
+      now("17-lock-screen-b", B);
+      const group = quiet("xcrun", ["simctl", "get_app_container", B, BUNDLE, "group.love.ilov3u.app"]).trim();
+      const shownIds = (quiet("plutil", ["-extract", "loveNoteShown", "raw", "-o", "-", path.join(group, "Library", "Preferences", "group.love.ilov3u.app.plist")]).match(/[0-9a-f-]{36}/i) ?? [])[0]?.toLowerCase();
+      step("18-unlock-b", B, "testGoHomeUnlocked", {}, soft);
+      relaunch(B, "b");
+      step("19-opened-b", B, "testDrawnArrives", { FLOW_BACK: "1", ...snaps("19-opened-b") }, { open: `ilov3u://open/world/draw?item=${shownIds}` });
+    } else step("19-canvas-b", B, "testSees", { FLOW_SHOWING: "your love note" }, { open: "ilov3u://open/world/draw?on=home" });
+    step("20-answer-b", B, "testDrawNote", snaps("20-answer-b"));
+    // The first phone is asked too, and sees the answer on its own screen.
+    step("20-answered-a", A, "testDrawnArrives", { FLOW_ASK: "1", ...snaps("20-answered-a") });
+    // 5. A note on paper, then the widgets.
+    step("21-note-a", A, "testDrawNote", snaps("21-note-a"), { open: "ilov3u://open/world/draw" });
+    pause(6000);
+    quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
+    for (const [size, pages] of [["small", "0"], ["medium", "1"], ["large", "2"]]) {
+      step(`22-widget-${size}-b`, B, "testPlaceLoveNote", { FLOW_PAGES: pages, ...snaps(`22-widget-${size}-b`) }, soft);
+    }
+    darkShot("23-widgets-dark-b", B);
+    step("24-no-paper-b", B, "testLoveNoteNoPaper", snaps("24-no-paper-b"), soft);
+    // 6. Settings and the canvas, dark; then the wallpaper: the photo, the guide, the action.
+    relaunch(B, "b");
+    step("25-wallpaper-b", B, "testWallpaperPhoto", snaps("25-wallpaper-b"), { open: "ilov3u://open/world/me/drawings", soft: true });
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/draw?on=lock&scheme=dark"]);
+    pause(4000);
+    now("26-canvas-dark-a", A);
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=light"]);
+    step("27-shortcut-b", B, "testWallpaperShortcut", snaps("27-shortcut-b"), soft);
+    step("28-tried-b", B, "testWallpaperTried", snaps("28-tried-b"), soft);
+    throw new SignInOnly();
+  }
   if (B491) {
     const chat = { open: "ilov3u://open/world/chat" };
     const now = (name, sim) => results.push({ name, ok: true, file: shot(name, sim) });
@@ -1543,7 +1737,7 @@ try {
       try {
         const shown = quiet("plutil", ["-extract", "loveNoteShown", "raw", "-o", "-", prefs]).trim();
         const at = Number(quiet("plutil", ["-extract", "loveNoteShownAt", "raw", "-o", "-", prefs]).trim());
-        if (shown.endsWith(":picture") && at * 1000 >= sendAt) kept = Math.round(at * 1000 - sendAt);
+        if (shown && at * 1000 >= sendAt) kept = Math.round(at * 1000 - sendAt);
       } catch {
         // Not written yet.
       }
@@ -1574,6 +1768,61 @@ try {
     pause(3500);
     step("23-canvas-dark-a", A, "testDrawNote", { ...snaps("23-canvas-dark-a"), FLOW_PAPER: "night", FLOW_SHOT_ONLY: "1" });
     quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=light"]);
+    throw new SignInOnly();
+  }
+  if (B498) {
+    const chat = { open: "ilov3u://open/world/chat" };
+    const api = async (route) => (await fetch(`http://127.0.0.1:${PORT}${route}`, { headers: { connection: "close" } })).json();
+    const presence = async (since) => (await api("/__test/live")).published.filter((p) => p.name === "presence" && Date.parse(p.at) >= since).map((p) => p.data);
+    step("01-seat-a", A, "testFirstRun", { FLOW_SIGNIN: "seat a (development)", FLOW_YEAR: "none", FLOW_NAME: NAME_A });
+    const invite = found(step("02-invite-a", A, "testInvite"), "FLOW-INVITE");
+    if (!invite?.startsWith("https://ilov3u.love/pair#")) throw new Error("no invite link");
+    step("03-invite-first-b", B, "testInviteFirst");
+    step("04-join-b", B, "testJoin", { FLOW_PARTNER: NAME_A }, { open: `ilov3u://pair#${invite.split("#")[1]}` });
+    step("05-safety-code-a", A, "testSafetyCode");
+    step("05-safety-code-b", B, "testSafetyCode");
+    step("05-continue-a", A, "testCompareLater");
+    step("05-continue-b", B, "testCompareLater");
+    const demo = path.join(WORK, "b18-portrait.png");
+    if (fs.existsSync(demo)) quiet("xcrun", ["simctl", "addmedia", A, demo]);
+    step("06-chat-a", A, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    step("06-chat-b", B, "testSees", { FLOW_SHOWING: "Message" }, chat);
+    const left = Date.now();
+    step("07-home-b", B, "testGoHome", { FLOW_SHOWING: "Message" });
+    pause(2000);
+    const said = await presence(left);
+    results.push({ name: "07-left-is-idle", ok: said.at(-1)?.state === "idle", note: JSON.stringify(said.map((x) => x.state)) });
+    // Each thing sent, its push as the server made it, handed to the second phone in the background.
+    const arrives = async (name, test, extra, open = chat) => {
+      const from = Date.now();
+      step(`${name}-a`, A, test, extra, { ...open, soft: true });
+      let push = null;
+      for (const deadline = Date.now() + 30_000; !push && Date.now() < deadline; pause(500)) push = (await api("/__test/pushes")).pushes.find((p) => p.at >= from && p.payload?.ilov3u) ?? null;
+      const aps = push?.payload?.aps ?? {};
+      results.push({ name: `${name}-loud`, ok: Boolean(push && aps.sound) && aps["interruption-level"] === undefined, note: JSON.stringify(aps) });
+      if (!push) return;
+      const file = path.join(WORK, `${name}-push.json`);
+      fs.writeFileSync(file, JSON.stringify(push.payload));
+      quiet("xcrun", ["simctl", "push", B, BUNDLE, file]);
+      pause(1500);
+      results.push({ name: `${name}-banner-b`, ok: true, file: shot(`${name}-banner-b`, B) });
+      pause(6000);
+    };
+    await arrives("10-message", "testChatSend", { FLOW_TEXT: "are you awake?" });
+    await arrives("11-photo", "testSendPhoto", {});
+    await arrives("12-signal", "testSendSignal", { FLOW_SIGNAL: "a big hug" });
+    await arrives("13-love-note", "testDrawNote", {}, { open: "ilov3u://open/world/draw" });
+    // The island's data: the first phone on the shrine, a message from the second.
+    step("20-shrine-a", A, "testSees", { FLOW_SHOWING: "light a candle" }, { open: "ilov3u://open/world" });
+    step("20-message-b", B, "testChatSend", { FLOW_TEXT: "awake and hungry" }, chat);
+    pause(2500);
+    const island = fs.readFileSync(path.join(WORK, "app-a.log"), "utf8").match(/\[incoming\][^\n]*/g) ?? [];
+    results.push({ name: "20-island-a", ok: island.some((line) => line.includes("awake and hungry")), note: island.join(" / ").slice(0, 400) });
+    const closing = Date.now();
+    step("21-closed-b", B, "testCloseApp", {}, { soft: true });
+    pause(2500);
+    const last = await presence(closing);
+    results.push({ name: "21-closed-is-inactive", ok: last.at(-1)?.state === "inactive", note: JSON.stringify(last.map((x) => x.state)) });
     throw new SignInOnly();
   }
   if (B487) {

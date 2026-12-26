@@ -1,5 +1,6 @@
 // The song as a strip of bars under a window that stays put (shrine v3): the strip moves under the finger, with
-// the phone's own momentum, and comes to rest on a whole second; what's in the window is what plays.
+// the phone's own momentum, and comes to rest on a whole second; what's in the window is what plays, also while the
+// finger still has it, whenever it holds still for a moment (round 2).
 //
 // How it's drawn: the colours lie still underneath, and what moves over them is a sheet of the card's own paper
 // with the bars cut out of it. So a bar changes colour as it passes into the window without a line of script,
@@ -13,6 +14,7 @@ import { clock } from "./songs.js";
 const WINDOW = 0.58; // of the strip's width
 const BAR = 3;
 const PITCH = 5;
+const TRY_MS = 170; // the finger holds still this long: they want to hear it there
 
 /** The paper with the bars cut out, `grown` from 0 (a flat line) to 1. */
 function cut(canvas, { width, height, bars, paper, grown }) {
@@ -42,9 +44,9 @@ function cut(canvas, { width, height, bars, paper, grown }) {
  * `seconds`: how long what's shown is; `start`, `length`: the part. `table`: its loudness (null: still coming,
  * or a whole song, which no app may read: then `ruler` draws plain marks). `spots`: places to jump to.
  * `round`: what plays now. `onMove(start)` as it passes each second, `onHold()` as a finger takes it,
- * `onRest(start)` when it has come to rest.
+ * `onTry(start)` when it's held still there, `onRest(start)` when it has come to rest.
  */
-export default function PartStrip({ seconds, start, length, table, ruler = false, spots = [], round, onMove, onHold, onRest }) {
+export default function PartStrip({ seconds, start, length, table, ruler = false, spots = [], round, onMove, onHold, onTry, onRest }) {
   const outer = useRef(null);
   const scroller = useRef(null);
   const canvas = useRef(null);
@@ -55,9 +57,9 @@ export default function PartStrip({ seconds, start, length, table, ruler = false
   const perSecond = view / length;
   const total = Math.max(view, Math.round(seconds * perSecond));
   const last = Math.max(0, Math.floor(seconds) - length);
-  const hand = useRef({ now: start, own: true, touching: false, held: false, timer: 0, felt: 0 });
+  const hand = useRef({ now: start, own: true, touching: false, held: false, timer: 0, tries: 0, tried: null, felt: 0 });
   const latest = useRef({});
-  latest.current = { perSecond, last, onMove, onHold, onRest };
+  latest.current = { perSecond, last, onMove, onHold, onTry, onRest };
 
   useLayoutEffect(() => {
     const measure = () => outer.current?.clientWidth && setWide(outer.current.clientWidth);
@@ -118,6 +120,7 @@ export default function PartStrip({ seconds, start, length, table, ruler = false
       const moved = h.held;
       h.held = false;
       h.own = false;
+      h.tried = null;
       if (moved) latest.current.onRest?.(h.now);
     }, 130);
   };
@@ -139,10 +142,22 @@ export default function PartStrip({ seconds, start, length, table, ruler = false
           haptic("selection");
         }
       }
+      clearTimeout(h.tries);
+      h.tries = setTimeout(() => {
+        if (!h.touching || h.tried === h.now) return;
+        h.tried = h.now;
+        latest.current.onTry?.(h.now);
+      }, TRY_MS);
     }
     rest();
   };
-  useEffect(() => () => clearTimeout(hand.current.timer), []);
+  useEffect(
+    () => () => {
+      clearTimeout(hand.current.timer);
+      clearTimeout(hand.current.tries);
+    },
+    [],
+  );
   const down = () => Object.assign(hand.current, { touching: true, own: false });
   const up = () => {
     hand.current.touching = false;

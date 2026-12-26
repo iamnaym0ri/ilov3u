@@ -3,6 +3,7 @@ import { z } from "zod";
 import { meOf } from "../auth/session.js";
 import { ablyConfigured, publish, rateLimiter } from "../lib/realtime.js";
 import { liveToken } from "../lib/comingBack.js";
+import { presenceOf, sayPresence } from "../lib/presence.js";
 import { later } from "../push/content.js";
 import { getDb } from "../db/client.js";
 
@@ -38,6 +39,22 @@ spaceRoutes.post("/typing", async (c) => {
   if (sent) later(publish(me.spaceId, "typing", { from: me.userId, ...(stop ? { stop: true } : {}) }));
   return c.json({ ok: true, sent });
 });
+
+// Whether the app is open on this phone (request 498; lib/presence.js): said when it comes to the
+// front, when it leaves it, and every few minutes between. The partner hears it on the space's channel
+// ("presence", only when it changed something), and the answer carries theirs, so a chat opened later
+// is right too. Nothing is written down.
+const presenceAllowed = rateLimiter({ per: 12, ms: 10_000 });
+const presenceBody = z.object({ state: z.enum(["active", "idle", "inactive"]) }).strict();
+export async function presenceRoute(c) {
+  const body = presenceBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
+  const me = meOf(c);
+  if (!presenceAllowed(me.deviceId ?? me.userId)) return slowDown(c);
+  sayPresence(me, body.data.state);
+  return c.json({ ok: true, partner: me.partnerId ? presenceOf(me.partnerId) : null });
+}
+spaceRoutes.post("/presence", presenceRoute);
 
 // Play together's quick, unsaved signals (a finger hovering, the dial moving, "typing…"): the latest
 // per kind at most every 100 ms from one phone (src/world/play/together/useDuo.js). Phase 7a: only

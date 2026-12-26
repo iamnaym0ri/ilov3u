@@ -217,7 +217,7 @@ test("An App Store export uploads its symbols, and nothing in them names this Ma
   assert(maker.indexOf('cp "$fw/$NAME" "$work/$NAME"') < dsym, "on a copy outside the home folder");
   assert.match(maker, /grep -rlF "\$HOME" "\$slice_dir\/\$NAME\.framework\.dSYM"/);
   assert.match(core, /-framework "\$STAGE\/ios-arm64\/\$NAME\.framework" -debug-symbols "\$STAGE\/ios-arm64\/\$NAME\.framework\.dSYM"/);
-  assert.match(core, /-framework "\$STAGE\/ios-simulator\/\$NAME\.framework" -debug-symbols "\$STAGE\/ios-simulator\/\$NAME\.framework\.dSYM"/);
+  assert.match(core, /-framework "\$STAGE\/ios-simulator\/\$NAME\.framework" \\\n  -output/, "the simulator's slice never ships: no dSYM (request 506)");
   assert.match(core, /grep -rlF "\$HOME" "\$STAGE\/\$NAME\.xcframework"/);
   // The release profile in Cargo.toml stays without debug info (wasm and the tests use it).
   assert.match(fs.readFileSync(path.join(root, "core/Cargo.toml"), "utf8"), /\[profile\.release\][^[]*debug = false/);

@@ -14,7 +14,7 @@
 // pictures are the space's own sealed photos, so its host is off the list.)
 
 export const MEDIA_SCHEME = "ilov3u-media";
-export const GIF_HOSTS = ["https://static.klipy.com"];
+export const GIF_HOSTS = ["https://static.klipy.com", "https://static1.klipy.com", "https://static2.klipy.com"];
 export const MUSIC_COVER_HOSTS = ["https://*.mzstatic.com", "https://i.scdn.co", "https://*.spotifycdn.com", "https://i.ytimg.com", "https://*.sndcdn.com"];
 export const MUSIC_PREVIEW_HOSTS = ["https://audio-ssl.itunes.apple.com"];
 

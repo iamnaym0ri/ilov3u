@@ -1,19 +1,14 @@
-/* The middle-of-the-screen moment in notes & letters (Reveal.jsx, Reveals.jsx, Papers.jsx): a soft
-   lilac veil over everything, the paper centred between the status bar and the tab bar, what goes
-   under it, and the paper's three-panel fold. Transform and opacity only; nothing behind scrolls. */
+/* The middle-of-the-screen moment in notes & letters (Reveal.jsx, LetterScene.jsx, Reveals.jsx, Papers.jsx): a
+   quiet cream veil over everything, the paper centred between the status bar and the tab bar, and what
+   goes under it. Transform and opacity only; nothing behind scrolls. */
 
 html.mail-reveal-open,
-html.mail-reveal-open body {
-  overflow: hidden;
-}
+html.mail-reveal-open body { overflow: hidden; }
 
 .mail-reveal {
-  --reveal-w: 352px;
-  --reveal-ink: var(--theme-ink);
-  --reveal-muted: var(--theme-muted);
-  --reveal-accent: var(--theme-accent);
-  --reveal-line: var(--theme-line);
-  --reveal-paper: var(--theme-paper);
+  --reveal-w: 340px;
+  --reveal-ink: var(--text);
+  --reveal-muted: var(--text-muted);
   position: fixed;
   inset: 0;
   z-index: 2147482000;
@@ -22,25 +17,17 @@ html.mail-reveal-open body {
   -webkit-tap-highlight-color: transparent;
   color: var(--reveal-ink);
 }
-.mail-reveal[data-kind="letter"] {
-  --reveal-w: 404px;
-}
-.mail-reveal[data-kind="note"] {
-  --reveal-w: 372px;
-}
+.mail-reveal[data-kind="letter"] { --reveal-w: 404px; }
+.mail-reveal[data-kind="note"] { --reveal-w: 364px; }
 
 .mail-reveal__veil {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(80% 50% at 50% 44%, color-mix(in srgb, var(--rose-soft) 70%, transparent), transparent 80%),
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-page) 86%, transparent), color-mix(in srgb, var(--theme-soft) 88%, transparent));
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  backdrop-filter: blur(16px) saturate(1.25);
-  animation: reveal-veil-in 320ms ease-out both;
+  background: color-mix(in oklab, var(--ground) 97%, transparent);
+  animation: reveal-veil-in var(--t-panel) var(--go) both;
 }
 
-/* The column: clear of the status bar / Dynamic Island (and the ×) at the top, and of the tab bar
+/* The column: clear of the status bar / Dynamic Island (and the x) at the top, and of the tab bar
    at the bottom, 16 pt from the sides. Taps on its empty parts fall through to the veil. */
 .mail-reveal__stage {
   position: absolute;
@@ -52,12 +39,10 @@ html.mail-reveal-open body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 20px;
   pointer-events: none;
 }
-.mail-reveal__stage > * {
-  pointer-events: auto;
-}
+.mail-reveal__stage > * { pointer-events: auto; }
 
 .mail-reveal__close {
   position: absolute;
@@ -72,20 +57,18 @@ html.mail-reveal-open body {
   background: none;
   color: var(--reveal-muted);
   cursor: pointer;
-  animation: reveal-fade-in 300ms 200ms ease-out both;
+  animation: reveal-fade-in var(--t-small) 240ms ease-out both;
 }
 .mail-reveal__close::before {
   content: "";
   position: absolute;
   inset: 5px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--reveal-paper) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--reveal-line) 80%, transparent);
-  box-shadow: 0 4px 12px -6px rgb(140 46 72 / 0.4);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
-.mail-reveal__close svg {
-  position: relative;
-}
+.mail-reveal__close:active::before { background: var(--surface-sunken); }
+.mail-reveal__close svg { position: relative; }
 
 /* ---------- the paper(s) ---------- */
 .mail-reveal__cards {
@@ -97,28 +80,19 @@ html.mail-reveal-open body {
   width: min(100%, var(--reveal-w));
   pointer-events: none;
 }
-.reveal-card,
-.reveal-card__base,
-.reveal-paper {
+.reveal-card, .reveal-card__base, .reveal-paper, .letter-scene, .letter-scene__window {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
   min-height: 0;
 }
-.reveal-card {
-  position: relative;
-  pointer-events: auto;
-}
-.reveal-card[data-phase="held"] {
-  visibility: hidden;
-}
-.reveal-card[data-phase="folded"] .reveal-card__base,
-.reveal-card[data-phase="held"] .reveal-card__base {
-  visibility: hidden;
-}
+.reveal-card { position: relative; pointer-events: auto; }
 .reveal-paper {
   position: relative;
   max-height: 100%;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--edge) 60%, transparent), 0 14px 30px -18px var(--shadow);
   overflow-wrap: anywhere;
 }
 .reveal-scroll {
@@ -132,783 +106,232 @@ html.mail-reveal-open body {
   scrollbar-width: none;
   outline: none;
 }
-.reveal-scroll::-webkit-scrollbar {
-  display: none;
-}
-.reveal-scroll[data-below="1"] {
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
-}
-.reveal-scroll[data-above="1"] {
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 32px);
-  mask-image: linear-gradient(180deg, transparent, #000 32px);
-}
+.reveal-scroll::-webkit-scrollbar { display: none; }
+.reveal-scroll[data-below="1"] { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); }
+.reveal-scroll[data-above="1"] { -webkit-mask-image: linear-gradient(180deg, transparent, #000 32px); mask-image: linear-gradient(180deg, transparent, #000 32px); }
 .reveal-scroll[data-above="1"][data-below="1"] {
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 32px, #000 calc(100% - 44px), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 32px, #000 calc(100% - 44px), transparent);
 }
 
-/* A strip of tape that presses the paper down once it's open. */
-.reveal-paper__tape {
-  position: absolute;
-  z-index: 2;
-  top: -11px;
-  left: 50%;
-  width: 98px;
-  height: 24px;
-  translate: -50% 0;
-  rotate: -3deg;
-  /* washi: soft rosy stripes, a little see-through, torn at both ends */
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--rose) 82%, transparent) 0 7px, color-mix(in srgb, var(--rose-soft) 78%, transparent) 7px 13px);
-  clip-path: polygon(2% 0, 98% 0, 100% 14%, 98% 28%, 100% 43%, 98% 58%, 100% 76%, 98% 100%, 2% 100%, 0 84%, 2% 68%, 0 52%, 2% 36%, 0 18%);
-  pointer-events: none;
-}
-.reveal-fold .reveal-paper__tape {
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .reveal-card[data-phase="open"][data-mode="unfold"] .reveal-card__base .reveal-paper__tape {
-    animation: reveal-tape 380ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
-  }
-}
-
-/* ---------- the fold: three copies of the paper, hinged at its thirds ---------- */
-.reveal-fold {
-  position: absolute;
-  inset: 0;
-  perspective: 1100px;
-  perspective-origin: 50% 30%;
-  pointer-events: none;
-}
-.reveal-fold__hinge {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-}
-.reveal-fold__h2 {
-  transform-origin: 50% 33.3333%;
-  transform: rotateX(178deg);
-}
-.reveal-fold__h3 {
-  transform-origin: 50% 66.6667%;
-  transform: rotateX(172deg);
-  opacity: 0;
-}
-.reveal-fold__face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-.reveal-fold__face > .reveal-paper {
-  flex: 1 1 auto;
-  height: 100%;
-  max-height: none;
-}
-.reveal-fold__p1 {
-  clip-path: inset(-40px -40px 66.6667% -40px);
-}
-.reveal-fold__p2 {
-  clip-path: inset(33.3333% -40px 33.3333% -40px);
-  opacity: 0;
-}
-.reveal-fold__p3 {
-  clip-path: inset(66.6667% -40px -40px -40px);
-  opacity: 0;
-}
-.reveal-fold__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(140 46 80 / 0.5), rgb(140 46 80 / 0.15));
-  opacity: 0;
-  pointer-events: none;
-}
-/* The outside of the folded paper: plain, with a little heart sticker holding it shut. */
+/* ---------- a paper folded in half: its lower half lies there, the upper half swings up from it ---------- */
+.reveal-card[data-hinged] .reveal-card__base { clip-path: inset(calc(50% + 1.5px) -40px -40px -40px); }
+.reveal-fold { position: absolute; inset: 0; pointer-events: none; }
+.reveal-fold__face { position: absolute; inset: 0; display: flex; flex-direction: column; clip-path: inset(-40px -40px calc(50% - 3px) -40px); transform-origin: 50% 50%; opacity: 0; }
+.reveal-fold__face > .reveal-paper { flex: 1 1 auto; height: 100%; max-height: none; }
 .reveal-fold__back {
   position: absolute;
   left: 0;
   right: 0;
+  top: 50%;
+  height: 50%;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 5px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 40%),
-    linear-gradient(180deg, var(--mat-cream), var(--mat-cream));
-  box-shadow: 0 10px 24px -14px rgb(140 46 72 / 0.55);
-  transform: rotateX(180deg);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-.reveal-fold__b2 {
-  top: 33.3333%;
-  height: 33.3334%;
-}
-.reveal-fold__b3 {
-  top: 66.6667%;
-  height: 33.3333%;
-}
-.reveal-fold__seal {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mat-cream-line);
-  font: 400 17px/1 var(--font-ui);
-}
-.reveal-fold__sticker {
-  width: 32px;
-  height: 32px;
-  rotate: -8deg;
-}
-.reveal-fold__word {
-  color: var(--mat-gold);
-  font: 26px/1 Georgia, serif;
-}
-/* the outside's two creases, like a letter folded in thirds */
-.reveal-fold__back::before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1px dashed color-mix(in srgb, var(--mat-cream-edge) 70%, transparent);
-  border-radius: 3px;
-  pointer-events: none;
-}
-.reveal-fold__back:has(.reveal-fold__word) {
-  background: linear-gradient(180deg, var(--mat-cream-ink), var(--mat-cream-ink));
-  border-color: var(--mat-cream-line);
+  border: 1.5px solid var(--edge);
+  border-radius: 3px 3px 10px 10px;
+  background: var(--fold);
+  transform-origin: 50% 0;
 }
 
-/* A little puff of hearts as it opens. */
-.reveal-hearts {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 0;
-  pointer-events: none;
-}
-.reveal-hearts span {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + (var(--i) - 2.5) * 36px);
-  color: var(--mat-ruby);
-  font: 19px/1 var(--font-hand);
-  opacity: 0;
-  animation: reveal-heart 1150ms calc(var(--i) * 55ms) ease-out both;
-}
-.reveal-hearts span:nth-child(3n) {
-  color: var(--rose);
-}
+/* ---------- a letter and its envelope ---------- */
+.letter-scene { position: relative; transform-origin: 50% 50%; pointer-events: none; }
+/* The choreography measures from offsetTop, so the box itself sits there (no translate). */
+.letter-scene__env { --env: min(292px, 74vw); position: absolute; top: calc(50% - var(--env) * 0.375); left: calc(50% - var(--env) / 2); width: var(--env); aspect-ratio: 200 / 150; transform-origin: 50% 60%; }
+.letter-scene__env[data-gone] { visibility: hidden; }
+.letter-scene[data-phase="opening"], .letter-scene[data-phase="opening"] .letter-scene__env { pointer-events: auto; }
+.letter-scene__part { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.letter-scene__flap-in, .letter-scene__flap-out { transform-origin: 50% 21.333%; }
+.letter-scene__wax { transform-origin: 50% 64.667%; }
+.letter-scene__wax--l { clip-path: polygon(30% 40%, 51% 40%, 48.4% 52%, 50.8% 58%, 48.8% 64%, 51.4% 70%, 49% 90%, 30% 90%); }
+.letter-scene__wax--r { clip-path: polygon(51% 40%, 70% 40%, 70% 90%, 49% 90%, 51.4% 70%, 48.8% 64%, 50.8% 58%, 48.4% 52%); }
+.letter-scene__tag { transform-origin: 60% 68%; }
+.letter-scene__window { position: relative; }
+.letter-scene__sheet { transform-origin: 50% 0; }
+
+/* what was just written, going off over the page */
+.mail-sendoff { pointer-events: none; }
+.mail-sendoff__veil { position: absolute; inset: 0; background: var(--ground); opacity: 0; animation: reveal-goodbye 1500ms linear both; }
+.mail-sendoff[data-kind="note"] .mail-sendoff__veil { animation-duration: 960ms; }
+.mail-sendoff * { pointer-events: none !important; }
 
 /* ---------- what goes under the paper ---------- */
 .mail-reveal__after {
   flex: none;
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 12px;
   width: min(100%, var(--reveal-w));
   opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 300ms ease-out,
-    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translate3d(0, 12px, 0);
+  transition: opacity var(--t-small) ease-out, transform var(--t-page) var(--go);
 }
-.mail-reveal__after:empty {
-  display: none;
+.mail-reveal__after:empty { display: none; }
+.mail-reveal__after[data-shown] { opacity: 1; transform: none; }
+.mail-reveal__after:not([data-shown]) { pointer-events: none; }
+.mail-reveal[data-exit] .mail-reveal__after { opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity 140ms ease-in, transform var(--t-out) var(--leave); }
+.mail-reveal__after .reaction-bar { justify-items: center; width: 100%; }
+.mail-reveal__after .reaction-bar__row { justify-content: center; }
+.mail-reveal__after :is(.reaction-bar__heart, .reaction-bar__more) {
+  min-height: 46px;
+  padding-inline: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14.5px/1 var(--font-ui);
 }
-.mail-reveal__after[data-shown] {
-  opacity: 1;
-  transform: none;
-}
-.mail-reveal__after:not([data-shown]) {
-  pointer-events: none;
-}
-.mail-reveal__after .reaction-bar {
-  justify-items: center;
-  width: 100%;
-}
-.mail-reveal__after .reaction-bar__row {
-  justify-content: center;
-}
-.mail-reveal__after .reaction-bar__heart,
-.mail-reveal__after .reaction-bar__more {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--reveal-line) 85%, transparent);
-  background: color-mix(in srgb, var(--reveal-paper) 92%, transparent);
-  box-shadow: 0 6px 16px -10px rgb(140 46 72 / 0.55);
-}
-.mail-reveal__after .reaction-bar__heart[aria-pressed="true"],
-.mail-reveal__after .reaction-bar__more[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--theme-soft) 92%, #fff);
-}
-.mail-reveal__after .reaction-bar__note {
-  margin: 0;
-  max-width: 34ch;
-  color: var(--reveal-muted);
-  font: 500 12.5px/1.4 var(--font-ui);
-  text-align: center;
-  text-wrap: balance;
-}
-.mail-reveal__after .reaction-bar__tray {
-  max-width: 100%;
-}
-.mail-reveal__row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.mail-reveal__pill,
-.mail-reveal__pill.save-memory {
+.mail-reveal__after .reaction-bar__heart svg { color: var(--mat-ruby); }
+.mail-reveal__after :is(.reaction-bar__heart, .reaction-bar__more):active { transform: scale(0.96); }
+.mail-reveal__after :is(.reaction-bar__heart, .reaction-bar__more)[aria-pressed="true"] { border-color: transparent; background: var(--primary-soft); color: var(--on-primary-soft); }
+.mail-reveal__after .reaction-bar__heart[aria-pressed="true"] svg { fill: var(--mat-ruby); stroke: var(--mat-ruby); }
+.mail-reveal__after .reaction-bar__note { margin: 0; max-width: 34ch; color: var(--reveal-muted); font: 500 13px/1.45 var(--font-ui); text-align: center; text-wrap: balance; }
+.mail-reveal__after .reaction-bar__tray { max-width: 100%; border: 1px solid var(--border); background: var(--surface); box-shadow: none; transform-origin: 50% 0; animation: reveal-tray var(--t-small) var(--go) both; }
+.mail-reveal__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mail-reveal__row:empty { display: none; }
+.mail-reveal__pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 46px;
   margin: 0;
-  padding: 0 16px;
-  border: 1px solid color-mix(in srgb, var(--reveal-line) 85%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--reveal-paper) 92%, transparent);
-  color: var(--reveal-accent);
-  font: 400 15px/1 var(--font-ui);
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 23px;
+  background: var(--surface);
+  color: var(--primary-ink);
+  font: 600 14.5px/1 var(--font-ui);
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 6px 16px -10px rgb(140 46 72 / 0.55);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
+  transition: transform var(--t-tap) var(--go);
 }
-.mail-reveal__pill:disabled {
-  opacity: 0.7;
-}
-.mail-reveal__pill:active {
-  transform: scale(0.97);
-}
-.mail-reveal__pill--jar {
-  padding-left: 10px;
-  border-color: transparent;
-  background: var(--primary);
-  color: var(--text-on-primary);
-  font: 600 15px/1 var(--font-ui);
-}
-.mail-reveal__pill--jar .jar-mini {
-  width: 26px;
-  margin: -4px 0 -2px;
-}
-.mail-reveal__pill--go {
-  border-color: transparent;
-  background: var(--primary);
-  color: var(--text-on-primary);
-  font: 600 14.5px/1 var(--font-ui);
-}
+.mail-reveal__pill:disabled { opacity: 0.6; }
+.mail-reveal__pill:active { transform: scale(0.96); }
+.mail-reveal__pill--jar, .mail-reveal__pill--go { border-color: transparent; background: var(--primary); color: var(--text-on-primary); font-weight: 700; font-size: 15.5px; }
+.mail-reveal__pill--jar { padding-left: 16px; }
+.mail-reveal__pill--jar .jar-mini { transition: transform var(--t-small) var(--pop); }
+.mail-reveal__pill--jar:active .jar-mini { transform: rotate(-8deg); }
 
 /* While the jar's note is on its way (only when the next one wasn't ready yet). */
-.jar-finding {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: 24px 0;
-  color: var(--reveal-muted);
-  font: 400 17px/1.2 var(--font-ui);
-  pointer-events: auto;
-}
-.jar-finding__note {
-  width: 120px;
-  height: 64px;
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 5px;
-  background:
-    radial-gradient(circle at 50% 50%, var(--mat-ruby) 0 7px, transparent 8px),
-    linear-gradient(180deg, var(--mat-cream), var(--mat-cream));
-  box-shadow: 0 10px 24px -14px rgb(140 46 72 / 0.55);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .jar-finding__note {
-    animation: reveal-bob 900ms ease-in-out infinite alternate;
-  }
-}
+.jar-finding { display: grid; justify-items: center; gap: 14px; padding: 24px 0; color: var(--reveal-muted); font: 500 15px/1.3 var(--font-ui); pointer-events: auto; }
+.jar-finding__note { width: 96px; height: 60px; border: 1.5px solid var(--mat-cream-line); border-radius: 8px; background: var(--mat-cream); }
 
-/* A paper that just left, swept aside (the jar's "another one"). */
-.mail-reveal__ghost {
-  position: absolute;
-  z-index: 0;
-  display: flex;
-  flex-direction: column;
-  pointer-events: none;
-}
-.mail-reveal__ghost > .reveal-paper {
-  flex: 1 1 auto;
-  height: 100%;
-  max-height: none;
-}
+/* A paper that just left, tucked aside (the jar's "another one"). */
+.mail-reveal__ghost { position: absolute; z-index: 0; display: flex; flex-direction: column; pointer-events: none; }
+.mail-reveal__ghost > .reveal-paper { flex: 1 1 auto; height: 100%; max-height: none; }
 
 /* ---------- the papers ---------- */
 
-/* a note from the jar, on the jar's cream paper */
-.jar-paper {
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 6px;
-  background:
-    radial-gradient(120% 50% at 50% 0%, var(--mat-paper), transparent 70%),
-    var(--mat-paper);
-  color: var(--mat-cream-ink);
-  box-shadow: 0 2px 0 var(--mat-cream-edge), 0 22px 40px -22px rgb(140 46 72 / 0.55);
-}
-.jar-paper__scroll {
-  padding: 28px 24px 20px;
-}
-.jar-paper__label {
-  margin: 0;
-  color: var(--mat-cream-line);
-  font: 10px/1.5 var(--font-pixel);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.jar-paper__hey {
-  margin: 14px 0 6px;
-  color: var(--mat-cream-line);
-  font: 400 19px/1.1 var(--font-ui);
-}
-.jar-paper__text {
-  margin: 0 0 16px;
-  font: 400 22px/1.22 var(--font-ui);
-  white-space: pre-line;
-}
-.jar-paper__byline {
-  margin: 0;
-  color: var(--mat-cream-line);
-  font: 400 17px/1.2 var(--font-ui);
-  text-align: right;
-}
-.jar-paper__foot {
-  margin: 14px 0 0;
-  padding-top: 10px;
-  border-top: 1px dashed var(--mat-cream-edge);
-  color: var(--mat-cream-line);
-  font: 500 12px/1.4 var(--font-ui);
-}
+/* a note from the jar, on the little paper it was folded from (light in the dark too: jar.css) */
+.reveal-card[data-jar] { --edge: var(--jl); --fold: var(--j); }
+.jar-paper { --edge: var(--jl); --jar-ink: #46152a; background: var(--j2); color: var(--jar-ink); }
+.jar-paper__scroll { padding: 24px 26px 20px; }
+.jar-paper__label { margin: 0; opacity: 0.7; font: 600 12.5px/1.4 var(--font-ui); }
+.jar-paper__hey { margin: 14px 0 4px; opacity: 0.75; font: 400 24px/1.1 var(--font-hand); }
+.jar-paper__text { margin: 0 0 18px; font: 700 27px/1.24 var(--font-hand); text-wrap: pretty; white-space: pre-line; }
+.jar-paper__byline { margin: 0; opacity: 0.8; font: 400 21px/1.2 var(--font-hand); text-align: right; }
+.jar-paper__foot { margin: 16px 0 0; padding-top: 12px; border-top: 1.5px dotted var(--jl); opacity: 0.8; font: 500 12.5px/1.4 var(--font-ui); }
 
-/* a little note, on notepad paper */
-.note-sheet {
-  --rule: 30px;
-  border: 1px solid var(--mat-butter-edge);
-  border-radius: 5px 5px 14px 5px;
-  background: var(--mat-butter);
-  color: var(--mat-butter-ink);
-  box-shadow: 0 1px 2px rgb(140 46 72 / 0.06), 0 22px 40px -22px rgb(140 46 72 / 0.5);
-}
-.note-sheet__scroll {
-  border-radius: inherit;
-  padding: 22px 20px 18px 44px;
-  background:
-    linear-gradient(90deg, transparent 30px, var(--rose) 30px, var(--rose) 31.5px, transparent 31.5px),
-    var(--mat-butter);
-}
-.note-sheet__tape {
-  width: 104px;
-}
-.note-sheet[data-kind="surprise"] .note-sheet__tape {
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--mat-ruby) 55%, transparent) 0 2px, transparent 2.5px) 0 0 / 9px 9px, color-mix(in srgb, var(--mat-kraft) 82%, transparent);
-}
-.note-sheet[data-kind="update"] .note-sheet__tape {
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mat-gold) 70%, transparent) 0 7px, color-mix(in srgb, var(--mat-cream) 80%, transparent) 7px 13px);
-}
-.note-sheet__mark {
-  position: absolute;
-  z-index: 1;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--rose-soft);
-  color: var(--reveal-accent);
-}
-.note-sheet[data-kind="surprise"] .note-sheet__mark {
-  background: var(--rose-soft);
-  color: var(--mat-ruby);
-}
-.note-sheet[data-kind="update"] .note-sheet__mark {
-  background: var(--mat-cream);
-  color: var(--mat-gold-ink);
-}
-.note-sheet__meta {
-  margin: 0 36px 0 0;
-  color: var(--reveal-muted);
-  font: 600 11.5px/1.4 var(--font-ui);
-  letter-spacing: 0.02em;
-}
-.note-sheet__title {
-  margin: 4px 0 8px;
-  color: var(--mat-ruby);
-  font: 700 20px/1.15 var(--font-ui);
-  text-wrap: balance;
-}
-.note-sheet__body {
-  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), #dfe6f2 calc(var(--rule) - 1px) var(--rule));
-}
-.note-sheet__body p {
-  margin: 0 0 var(--rule);
-  font: 400 17px/var(--rule) var(--font-ui);
-  white-space: pre-line;
-}
-.note-sheet__body p:last-child {
-  margin-bottom: 0;
-}
-.note-sheet__sign {
-  margin: 12px 0 0;
-  color: var(--mat-cream-line);
-  font: 400 17px/var(--rule) var(--font-ui);
-  text-align: right;
-}
+/* a little note, on its sticky-note paper with one corner turned up */
+.reveal-card.note-art { display: flex; --edge: var(--nl); --fold: var(--n2); }
+.note-sheet.note-art { --rule: 30px; display: flex; overflow: visible; border: 0; border-radius: 10px; background: linear-gradient(-45deg, transparent 27px, var(--n) 27.6px); box-shadow: none; color: color-mix(in oklab, var(--ni) 40%, var(--text)); }
+/* the outline stops where the corner turns up; the corner draws its own */
+.note-sheet::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--nl); border-radius: 10px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 38px), calc(100% - 38px) 100%, 0 100%); pointer-events: none; }
+.note-sheet__corner { position: absolute; right: 0; bottom: 0; width: 39px; height: 39px; pointer-events: none; }
+.note-sheet__corner svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.note-sheet__scroll { padding: 22px 24px 18px; }
+.note-sheet__meta { margin: 0; opacity: 0.8; font: 600 12.5px/1.4 var(--font-ui); }
+.note-sheet__title { margin: 6px 0 8px; font: 800 21px/1.2 var(--font-ui); letter-spacing: -0.01em; text-wrap: balance; }
+.note-sheet__body { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--nl) 45%, transparent) calc(var(--rule) - 1px) var(--rule)); }
+.note-sheet__body p { margin: 0 0 var(--rule); font: 500 17px/var(--rule) var(--font-ui); white-space: pre-line; }
+.note-sheet__body p:last-child { margin-bottom: 0; }
+.note-sheet__sign { margin: 10px 34px 0 0; opacity: 0.85; font: 600 15.5px/var(--rule) var(--font-ui); text-align: right; }
 
-/* a letter, on its writing paper */
-.letter-sheet {
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 6px;
-  background:
-    radial-gradient(120% 60% at 50% 0%, var(--mat-paper) 0%, transparent 70%),
-    linear-gradient(180deg, var(--mat-paper), var(--mat-cream));
-  color: var(--mat-cream-ink);
-  box-shadow: 0 1px 2px rgb(140 46 72 / 0.06), 0 24px 44px -24px rgb(140 46 72 / 0.55);
-}
-.letter-sheet::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 7px;
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 3px;
-  pointer-events: none;
-}
-/* The folds stay, faintly, where it was folded in thirds. */
-.letter-sheet::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 32.9%, rgb(150 70 90 / 0.06) 33.3%, rgb(255 255 255 / 0.55) 33.6%, transparent 34.2%, transparent 66.2%, rgb(150 70 90 / 0.06) 66.6%, rgb(255 255 255 / 0.55) 66.9%, transparent 67.5%);
-  pointer-events: none;
-}
-.letter-sheet__scroll {
-  padding: 16px 24px 24px;
-}
-.letter-sheet__head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding-top: 4px;
-  color: var(--mat-ruby);
-}
-.letter-sheet__head i {
-  width: 34px;
-  height: 1px;
-  background: color-mix(in srgb, var(--mat-ruby) 45%, transparent);
-}
-.letter-sheet__head b {
-  font: 800 13px/1 var(--font-ui);
-  letter-spacing: -0.04em;
-}
-.letter-sheet__meta {
-  margin: 2px 0 0;
-  color: var(--reveal-muted);
-  font: 600 11px/1.4 var(--font-ui);
-  letter-spacing: 0.05em;
-  text-align: center;
-}
-.letter-sheet__title {
-  margin: 4px 0 0;
-  color: var(--mat-ruby);
-  font: 700 19px/1.15 var(--font-ui);
-  text-align: center;
-  text-wrap: balance;
-}
-.letter-sheet__when {
-  margin: 6px 0 0;
-  color: var(--mat-cream-line);
-  font: 400 15px/1.2 var(--font-ui);
-  text-align: center;
-}
-.letter-sheet__body {
-  margin-top: 12px;
-}
-.letter-sheet__body p {
-  margin: 0 0 14px;
-  font: 400 var(--letter-size, 21px)/1.45 var(--letter-font, var(--font-hand));
-  white-space: pre-line;
-}
-.letter-sheet__sign {
-  margin-top: 18px;
-  text-align: right;
-}
-.letter-sheet__yours {
-  margin: 0;
-  color: var(--reveal-muted);
-  font: 400 15px/1.3 var(--font-ui);
-}
-.letter-sheet__name {
-  margin: 0;
-  color: var(--mat-ruby);
-  font: 400 calc(var(--letter-size, 21px) * 1.45)/1.15 var(--letter-font, var(--font-hand));
-}
-.letter-sheet[data-tone="night"] {
-  border-color: var(--mat-cream-line);
-  background: linear-gradient(180deg, var(--rose-soft), var(--rose-soft));
-}
-
+/* a letter, on the paper its writer chose (stationery.css has each one's colours) */
+.letter-sheet { --edge: var(--pl); --rule: calc(var(--letter-size, 21px) * 1.5); background: var(--p2); color: var(--pk); }
+.letter-sheet[data-paper="deckle"] { border-color: transparent; background: none; box-shadow: none; }
+.letter-sheet__ground { position: absolute; inset: 0; overflow: hidden; border-radius: 8.5px; pointer-events: none; }
+.letter-sheet__ground > i { position: absolute; inset: 0; }
+.letter-sheet[data-paper="cream"] .letter-sheet__ground { inset: 7px; border: 1px solid var(--pa); border-radius: 5px; }
+.letter-sheet[data-paper="grid"] .letter-sheet__ground { background: linear-gradient(var(--pa) 1px, transparent 1px) 0 -1px / 100% 22px, linear-gradient(90deg, var(--pa) 1px, transparent 1px) -1px 0 / 22px 100%; opacity: 0.6; }
+.letter-sheet[data-paper="dotted"] .letter-sheet__ground { background: radial-gradient(circle, var(--pa) 1.7px, transparent 2.2px) 0 0 / 20px 20px, radial-gradient(circle, var(--pa) 1.7px, transparent 2.2px) 10px 10px / 20px 20px; opacity: 0.5; }
+.letter-sheet[data-paper="gingham"] .letter-sheet__ground { background: linear-gradient(var(--pa) 50%, transparent 50%) 0 0 / 16px 16px, linear-gradient(90deg, var(--pa) 50%, transparent 50%) 0 0 / 16px 16px; opacity: 0.42; }
+.letter-sheet[data-paper="gingham"] .letter-sheet__scroll { margin: 14px; border-radius: 3px; background: var(--p2); box-shadow: 0 0 0 1.5px var(--pa); }
+.letter-sheet[data-paper="airmail"] .letter-sheet__ground { background: repeating-linear-gradient(-55deg, var(--pa) 0 11px, transparent 11px 19px, var(--pb) 19px 30px, transparent 30px 38px); }
+.letter-sheet[data-paper="airmail"] .letter-sheet__scroll { margin: 9px; border-radius: 3px; background: var(--p2); }
+.letter-sheet[data-paper="night"] { background: var(--p); }
+.letter-sheet__sprig { position: absolute; top: 0; right: 0; width: 84px; height: 84px; }
+.letter-sheet__sprig--low { inset: auto auto 10px 38%; width: 92px; height: 34px; }
+.letter-sheet[data-paper="petals"] :is(.letter-sheet__meta, .letter-sheet__title, .letter-sheet__when) { max-width: calc(100% - 54px); }
+.letter-sheet__scroll { padding: 24px 26px 22px; }
+.letter-sheet:is([data-paper="gingham"], [data-paper="airmail"]) .letter-sheet__scroll { padding: 18px 18px 16px; }
+.letter-sheet[data-paper="lined"] .letter-sheet__scroll { padding-left: 46px; background: linear-gradient(90deg, transparent 33px, var(--pb) 33px, var(--pb) 34.5px, transparent 34.5px); }
+.letter-sheet__meta { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--pm); font: 600 12.5px/1.4 var(--font-ui); }
+.letter-sheet__title { margin: 8px 0 0; color: var(--pk); font: 700 calc(var(--letter-size, 21px) * 1.36)/1.16 var(--letter-font, var(--font-hand)); text-wrap: balance; }
+.letter-sheet__when { margin: 6px 0 0; color: var(--pm); font: 600 14px/1.35 var(--font-ui); }
+.letter-sheet__body { margin-top: 14px; }
+.letter-sheet__body p { margin: 0 0 14px; font: 400 var(--letter-size, 21px)/1.5 var(--letter-font, var(--font-hand)); white-space: pre-line; }
+.letter-sheet[data-paper="lined"] .letter-sheet__body { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), var(--pa) calc(var(--rule) - 1px) var(--rule)); }
+.letter-sheet[data-paper="lined"] .letter-sheet__body p { margin-bottom: var(--rule); line-height: var(--rule); }
+.letter-sheet[data-paper="lined"] .letter-sheet__body p:last-child { margin-bottom: 0; }
+.letter-sheet__sign { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 18px; }
+.letter-sheet__seal { rotate: -6deg; }
+.letter-sheet__names { display: grid; justify-items: end; margin-left: auto; min-width: 0; text-align: right; }
+.letter-sheet__yours { color: var(--pm); font: 500 14px/1.3 var(--font-ui); }
+.letter-sheet__name { font: 400 calc(var(--letter-size, 21px) * 1.4)/1.15 var(--letter-font, var(--font-hand)); }
 /* The writer's handwriting (shared/letters.js LETTER_FONTS), each at a size that reads alike. */
 .letter-sheet[data-font="flourish"] { --letter-size: 27px; }
 .letter-sheet[data-font="rounded"] { --letter-size: 16px; }
-/* The fine border of good stationery: one hairline in ruby, inside the paper's edge. */
-.letter-sheet::before {
-  border-color: color-mix(in srgb, var(--mat-ruby) 24%, transparent);
-}
 
-/* a letter that isn't ready yet */
-.sealed-paper {
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 18px;
-  background: linear-gradient(180deg, var(--mat-paper), var(--rose-soft));
-  box-shadow: 0 22px 40px -22px rgb(140 46 72 / 0.55);
-}
-.sealed-paper__scroll {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 22px 20px 20px;
-  text-align: center;
-}
-.sealed-paper__envelope {
-  width: min(210px, 70%);
-  margin-bottom: 10px;
-}
-.sealed-paper__from {
-  margin: 0;
-  color: var(--reveal-muted);
-  font: 600 11.5px/1.4 var(--font-ui);
-}
-.sealed-paper__title {
-  margin: 0;
-  color: var(--reveal-ink);
-  font: 700 20px/1.15 var(--font-ui);
-  text-wrap: balance;
-}
-.sealed-paper__when {
-  margin: 6px 0 0;
-  color: var(--mat-ruby);
-  font: 400 17px/1.2 var(--font-ui);
-}
-.sealed-paper__count {
-  margin: 6px 0 4px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--mat-cream);
-  color: var(--mat-gold-ink);
-  font: 600 13.5px/1 var(--font-ui);
-}
-.sealed-paper__note {
-  margin: 4px 0 0;
-  max-width: 30em;
-  color: var(--reveal-muted);
-  font: 400 14px/1.5 var(--font-ui);
-}
+/* a letter that isn't ready yet: its wrapped envelope, and its day underneath */
+.sealed { display: grid; justify-items: center; gap: 22px; width: 100%; pointer-events: none; }
+.sealed__envelope { width: min(276px, 74vw); padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 50%; }
+.sealed__shake { display: block; transform-origin: 50% 90%; }
+.sealed__words { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.sealed__words :is(p, h2) { margin: 0; }
+.sealed__from { color: var(--reveal-muted); font: 600 13px/1.4 var(--font-ui); }
+.sealed__title { font: 700 27px/1.15 var(--font-hand); text-wrap: balance; }
+.sealed__words .sealed__when { margin-top: 6px; font: 600 16px/1.35 var(--font-ui); }
+.sealed__words .sealed__count { margin: 10px 0 8px; padding: 9px 18px; border-radius: 18px; background: color-mix(in oklab, var(--mat-gold) 34%, var(--surface)); color: var(--warning); font: 700 14px/1 var(--font-ui); }
+.sealed__note { max-width: 30em; color: var(--reveal-muted); font: 500 14px/1.5 var(--font-ui); text-wrap: balance; }
 
 /* a few quiet words */
-.message-paper {
-  border: 1px solid var(--mat-cream-edge);
-  border-radius: 6px;
-  background: var(--mat-paper);
-  box-shadow: 0 22px 40px -22px rgb(140 46 72 / 0.55);
-}
-.message-paper__scroll {
-  padding: 28px 22px 22px;
-  text-align: center;
-}
-.message-paper__title {
-  margin: 0 0 6px;
-  color: var(--reveal-ink);
-  font: 700 20px/1.15 var(--font-ui);
-  text-wrap: balance;
-}
-.message-paper p {
-  margin: 0;
-  color: var(--reveal-muted);
-  font: 400 15px/1.5 var(--font-ui);
-}
-
-/* ---------- a sealed letter's first opening (Envelope.jsx), over the waiting letter ---------- */
-.envelope-opening {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: 50%;
-  width: min(300px, 86%);
-  translate: -50% -50%;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.envelope-opening__art {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.envelope-opening__seal {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: envelope-seal 400ms 520ms ease-in forwards;
-}
-.envelope-opening__flap {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: envelope-flap-close 240ms 860ms ease-in forwards;
-}
-.envelope-opening__flap-back {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transform: scaleY(0);
-  animation: envelope-flap-open 280ms 1090ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-}
-.envelope-opening__paper {
-  animation: envelope-paper 480ms 1300ms cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
-}
-.envelope-opening[data-leaving] {
-  pointer-events: none;
-  animation: envelope-sink 480ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
-}
-.envelope-opening[data-leaving] .envelope-opening__paper {
-  visibility: hidden;
-}
+.message-paper { --edge: var(--border); background: var(--surface); }
+.message-paper__scroll { padding: 24px; text-align: center; }
+.message-paper .note-art { margin: 0 auto 12px; }
+.message-paper__title { margin: 0 0 6px; font: 700 20px/1.2 var(--font-ui); text-wrap: balance; }
+.message-paper p { margin: 0; color: var(--reveal-muted); font: 400 15px/1.5 var(--font-ui); }
 
 /* ---------- motion ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .mail-reveal__veil,
-  .mail-reveal__close {
-    animation-duration: 160ms;
-    animation-delay: 0ms;
-  }
-  .reveal-card {
-    animation: reveal-fade-in 180ms ease-out both;
-  }
-  .mail-reveal__after {
-    transform: none;
-    transition: opacity 180ms ease-out;
-  }
-}
-.mail-reveal[data-exit] {
-  pointer-events: none;
-}
-.mail-reveal[data-exit] .mail-reveal__veil,
-.mail-reveal[data-exit] .mail-reveal__close {
-  animation: reveal-fade-out 240ms ease-in forwards;
-}
-.mail-reveal[data-exit="fade"] .mail-reveal__stage {
-  animation: reveal-out 220ms ease-in forwards;
-}
-.mail-reveal[data-exit="swipe"] .mail-reveal__stage {
-  animation: reveal-swipe-out 240ms ease-in forwards;
+.mail-reveal[data-exit] { pointer-events: none; }
+.mail-reveal[data-exit] .mail-reveal__veil { animation: reveal-fade-out calc(var(--exit, 220ms) * 0.6) ease-in calc(var(--exit, 220ms) * 0.36) both; }
+.mail-reveal[data-exit] .mail-reveal__close { animation: reveal-fade-out 140ms ease-in both; }
+@media (prefers-reduced-motion: no-preference) {
+  .sealed__shake[data-no] { animation: reveal-no 520ms linear both; }
+  .jar-finding__note { animation: reveal-bob 900ms ease-in-out infinite alternate; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mail-reveal[data-exit="fade"] .mail-reveal__stage,
-  .mail-reveal[data-exit="swipe"] .mail-reveal__stage {
-    animation: reveal-fade-out 160ms ease-in forwards;
-  }
+  .mail-reveal__veil, .mail-reveal__close { animation-duration: 160ms; animation-delay: 0ms; }
+  .reveal-card, .sealed { animation: reveal-fade-in 180ms ease-out both; }
+  .mail-reveal__after { transform: none; transition: opacity 180ms ease-out; }
+  .mail-reveal[data-exit] .mail-reveal__stage { animation: reveal-fade-out 160ms ease-in both; }
+  .mail-reveal[data-exit] .mail-reveal__veil { animation: reveal-fade-out 160ms ease-in both; }
 }
+html[data-little-motion="off"] .mail-reveal[data-exit] :is(.mail-reveal__stage, .mail-reveal__veil) { animation: reveal-fade-out 160ms ease-in both; }
 
-@keyframes reveal-veil-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes reveal-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes reveal-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes reveal-out {
-  to {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0) scale(0.96);
-  }
-}
-@keyframes reveal-swipe-out {
-  from {
-    transform: translate3d(0, var(--drag, 0px), 0);
-  }
-  to {
-    opacity: 0.4;
-    transform: translate3d(0, 100vh, 0);
-  }
-}
-@keyframes reveal-tape {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(1.18);
-  }
-}
-@keyframes reveal-heart {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.5);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc((var(--i) - 2.5) * 7px), -54px) scale(1.1) rotate(calc((var(--i) - 2.5) * 12deg));
-  }
-}
-@keyframes reveal-bob {
-  from {
-    transform: translateY(-4px) rotate(-3deg);
-  }
-  to {
-    transform: translateY(4px) rotate(3deg);
-  }
-}
-@keyframes envelope-seal {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.22);
-  }
-  100% {
-    transform: scale(0.2) rotate(30deg);
-    opacity: 0;
-  }
-}
-@keyframes envelope-flap-close {
-  to {
-    transform: scaleY(0);
-  }
-}
-@keyframes envelope-flap-open {
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes envelope-paper {
-  to {
-    transform: translateY(-58px);
-  }
-}
-@keyframes envelope-sink {
-  to {
-    opacity: 0;
-    transform: translateY(46px) scale(0.92);
-  }
+@keyframes reveal-veil-in { from { opacity: 0; } }
+@keyframes reveal-fade-in { from { opacity: 0; } }
+@keyframes reveal-fade-out { to { opacity: 0; } }
+@keyframes reveal-goodbye { 20%, 70% { opacity: 0.86; } 100% { opacity: 0; } }
+@keyframes reveal-tray { from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.96); } }
+@keyframes reveal-bob { from { transform: translate3d(0, -4px, 0) rotate(-3deg); } to { transform: translate3d(0, 4px, 0) rotate(3deg); } }
+@keyframes reveal-no {
+  0%, 100% { transform: none; }
+  18% { transform: rotate(-3.4deg); }
+  40% { transform: rotate(2.8deg); }
+  62% { transform: rotate(-1.6deg); }
+  82% { transform: rotate(0.7deg); }
 }

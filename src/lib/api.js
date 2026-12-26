@@ -255,7 +255,7 @@ const PUBLIC_PATH = /^\/pages(\/(privacy|terms|support)\/text)?$/;
 /** Whether `path` is one of the site's public pages, read without a session. */
 export const isPublicPath = (path) => PUBLIC_PATH.test(path);
 
-export async function api(path, { method = "GET", body, signal } = {}, retried = false) {
+export async function api(path, { method = "GET", body, signal, keepalive } = {}, retried = false) {
   await restoreSession();
   const open = method === "GET" && isPublicPath(path);
   // #352: while paused, a request first asks whether it's lifted; it goes only once it is.
@@ -268,6 +268,8 @@ export async function api(path, { method = "GET", body, signal } = {}, retried =
   const response = await fetch(apiUrl(path), {
     method,
     signal,
+    // Goes through even as the page is put away (a few words only: lib/presence.js).
+    ...(keepalive ? { keepalive } : {}),
     credentials: "omit",
     headers: {
       Accept: "application/json",
@@ -281,8 +283,8 @@ export async function api(path, { method = "GET", body, signal } = {}, retried =
   // The access token ran out: one refresh, then the same request again.
   if (!open && response.status === 401 && !retried && tokens?.refreshToken && !path.startsWith("/auth/")) {
     if (refreshing) await refreshing;
-    if (tokens?.accessToken && tokens.accessToken !== sentWith) return api(path, { method, body, signal }, true);
-    if (await refresh()) return api(path, { method, body, signal }, true);
+    if (tokens?.accessToken && tokens.accessToken !== sentWith) return api(path, { method, body, signal, keepalive }, true);
+    if (await refresh()) return api(path, { method, body, signal, keepalive }, true);
   }
   if (!response.ok) throw new ApiError(response.status, data);
   return data;

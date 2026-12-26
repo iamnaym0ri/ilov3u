@@ -108,6 +108,19 @@ export const OFFERINGS = Object.freeze([
   { key: "fireflies", label: "a jar of fireflies" },
   { key: "bunny", label: "a little bunny" },
   { key: "globe", label: "a snow globe" },
+  // round 2: twelve that suit any two people.
+  { key: "cat", label: "a sleeping cat" },
+  { key: "birds", label: "two little birds" },
+  { key: "mugs", label: "two mugs" },
+  { key: "ramen", label: "a bowl of ramen" },
+  { key: "mixtape", label: "a mixtape" },
+  { key: "record", label: "a little gramophone" },
+  { key: "snapshot", label: "a photo of a good day" },
+  { key: "ticket", label: "two train tickets" },
+  { key: "book", label: "a book with a ribbon" },
+  { key: "boat", label: "a paper boat" },
+  { key: "plant", label: "a little plant" },
+  { key: "lantern", label: "a lantern" },
   { key: "snowflake", label: "a snowflake", season: "winter" },
   { key: "pumpkin", label: "a tiny pumpkin", season: "autumn" },
 ]);
@@ -126,16 +139,34 @@ export const FRAMES = Object.freeze([
   // request 445 B2 (lists/144 note 2): the frames are the jewellery, each with its own art and its own
   // gentle idle motion (stage/frames.css). The keys stay as they were saved; the labels say what they are.
   { key: "plain", label: "simple", free: true },
-  { key: "crochet", label: "crochet", free: true },
   { key: "ribbon", label: "satin ribbon", free: true },
-  { key: "candle-lace", label: "lace", animated: true },
-  { key: "gold-foil", label: "gold filigree", animated: true },
-  { key: "vine", label: "flower wreath", animated: true },
-  { key: "starry", label: "drifting stars", animated: true },
-  { key: "hearts", label: "rising hearts", animated: true },
+  { key: "crochet", label: "crochet", free: true },
+  { key: "cat-nap", label: "cat nap", animated: true },
+  { key: "night-train", label: "night train", animated: true },
+  { key: "vine", label: "wildflowers", animated: true },
+  { key: "koi", label: "koi pond", animated: true },
+  { key: "sun-moon", label: "sun and moon", animated: true },
+  { key: "theatre", label: "paper theatre", animated: true },
+  { key: "campsite", label: "campsite", animated: true },
+  { key: "star-chart", label: "our stars", animated: true },
+  { key: "two-birds", label: "two birds", animated: true },
+  { key: "mixtape", label: "mixtape", animated: true },
+  { key: "gold-foil", label: "gold locket", animated: true },
+  { key: "two-boats", label: "two boats", animated: true },
+  { key: "first-snow", label: "first snow", animated: true },
+  { key: "player-two", label: "player two", animated: true },
+  { key: "stained-glass", label: "stained glass", animated: true },
+  { key: "two-foxes", label: "two foxes", animated: true },
+  { key: "candle-lace", label: "candlelit lace", animated: true },
+  { key: "diner", label: "late-night diner", animated: true },
+  { key: "morning-tea", label: "morning tea", animated: true },
+  { key: "airmail", label: "airmail", animated: true },
+  { key: "petals", label: "cherry blossom", animated: true },
   { key: "pearls", label: "pearls", animated: true },
+  { key: "tomatoes", label: "kitchen garden", animated: true },
+  { key: "starry", label: "drifting stars", animated: true },
   { key: "fairy-lights", label: "fairy lights", animated: true },
-  { key: "petals", label: "drifting petals", animated: true },
+  { key: "hearts", label: "heart balloons", animated: true },
 ]);
 /** 5b's frames, each read as the nearest new one (an older phone's hero keeps a frame). */
 export const OLD_FRAMES = Object.freeze({ paper: "plain", polaroid: "plain", lace: "crochet", scallop: "plain", heart: "hearts", film: "plain", gilded: "gold-foil", flutter: "ribbon" });
@@ -143,27 +174,45 @@ export const OLD_FRAMES = Object.freeze({ paper: "plain", polaroid: "plain", lac
 export const FRAME_TILT = -2;
 const frameKey = (key) => (FRAMES.some((f) => f.key === key) ? key : OLD_FRAMES[key] ?? "plain");
 
-/** Backdrops behind the shrine (lists/72: free 2, plus more). */
+/**
+ * Backdrops behind the shrine: places and papers, each drawn in layers with a small life of its own
+ * (src/shrine/stage/scenes/*.js). The keys stay as they were saved; the labels say what they are now.
+ */
 export const BACKGROUNDS = Object.freeze([
-  { key: "lilac", label: "blush", free: true },
-  { key: "cream", label: "cream paper", free: true },
-  // request 445 B1: more of them, every one drawn here (CSS gradients and shapes, nothing borrowed).
-  { key: "peach", label: "peach fizz" },
-  { key: "mint", label: "mint milk" },
-  { key: "dots", label: "sky dots" },
-  { key: "gingham", label: "gingham" },
-  { key: "stars", label: "starry night" },
-  { key: "petals", label: "petals" },
+  { key: "lilac", label: "morning light", free: true },
+  { key: "cream", label: "writing desk", free: true },
+  { key: "city", label: "city lights" },
+  { key: "harbour", label: "harbour" },
+  { key: "cabin", label: "forest cabin" },
   { key: "clouds", label: "clouds" },
+  { key: "library", label: "library" },
   { key: "sunset", label: "sunset" },
-  { key: "hearts", label: "little hearts" },
-  { key: "confetti", label: "confetti" },
-  { key: "bubbles", label: "bubbles" },
-  { key: "waves", label: "soft waves" },
+  { key: "rain", label: "rainy window" },
+  { key: "kitchen", label: "our kitchen" },
+  { key: "train", label: "night train" },
   { key: "meadow", label: "meadow" },
+  { key: "snow", label: "first snow" },
+  { key: "camp", label: "campfire" },
+  { key: "nap", label: "cat nap" },
+  { key: "waves", label: "paper boats" },
+  { key: "stars", label: "starry night" },
+  { key: "diner", label: "late diner" },
+  { key: "peaks", label: "mountains" },
+  { key: "lanterns", label: "paper lanterns" },
+  { key: "gingham", label: "picnic cloth" },
+  { key: "desert", label: "desert stars" },
+  { key: "reef", label: "under the sea" },
   { key: "aurora", label: "aurora" },
-  { key: "candy", label: "candy stripes" },
+  { key: "orbit", label: "two planets" },
+  { key: "candy", label: "sweet shop" },
+  { key: "bubbles", label: "bath time" },
+  { key: "petals", label: "cherry branch" },
   { key: "moon", label: "moonlit" },
+  { key: "mint", label: "mint milk" },
+  { key: "peach", label: "peach fizz" },
+  { key: "hearts", label: "paper hearts" },
+  { key: "confetti", label: "party" },
+  { key: "dots", label: "sky dots" },
   { key: "custom", label: "your own" },
 ]);
 /** A backdrop of their own (request 445 B1): a photo, or a video of at most 15 s (muted, looped). */
@@ -187,6 +236,35 @@ export const FONTS = Object.freeze([
   { key: "notebook", label: "notebook" },
   { key: "chalk", label: "chalk" },
   { key: "elegant", label: "elegant" },
+  // round 2: more of iPhone's own faces (stage/nameArt.css sets each one's size, weight and place on the line).
+  { key: "pen", label: "fine pen" },
+  { key: "felt", label: "felt pen" },
+  { key: "storybook", label: "storybook" },
+  { key: "novel", label: "novel" },
+  { key: "typewriter", label: "typewriter" },
+  { key: "magazine", label: "magazine" },
+  { key: "bubble", label: "bubble" },
+  { key: "marker", label: "marker" },
+  { key: "blackboard", label: "blackboard" },
+  { key: "modern", label: "modern" },
+  { key: "poster", label: "poster" },
+  { key: "engraved", label: "engraved" },
+  { key: "diploma", label: "diploma" },
+  { key: "party", label: "party" },
+]);
+/** What the name is made of (stage/NameArt.jsx); it works with every font and every ink. */
+export const EFFECTS = Object.freeze([
+  { key: "plain", label: "ink", free: true },
+  { key: "duo", label: "two inks" },
+  { key: "outline", label: "drawn line" },
+  { key: "foil", label: "gold foil" },
+  { key: "stitch", label: "stitched" },
+  { key: "neon", label: "neon" },
+  { key: "press", label: "letterpress" },
+  { key: "sticker", label: "sticker" },
+  { key: "starlight", label: "starlight" },
+  { key: "tide", label: "high tide" },
+  { key: "print", label: "two prints" },
 ]);
 /** 5b's name fonts, read as the new ones ("default" was the plain sans: now the default script, Allura). */
 const OLD_FONTS = Object.freeze({ default: "flourish" });
@@ -200,13 +278,20 @@ export const COLOURS = Object.freeze([
   { key: "honey", label: "honey" },
 ]);
 
-/** The shrine's animations: none is free; the rest are paid (counted, not gated). */
+/**
+ * What drifts through the page (stage/Air.jsx). "none", as every shrine so far has it, is the backdrop's own
+ * air (snow in the snow, embers over the fire); "still" is none at all.
+ */
 export const ANIMATIONS = Object.freeze([
-  { key: "none", label: "still", free: true },
-  { key: "hearts", label: "floating hearts" },
+  { key: "none", label: "its own", free: true },
+  { key: "still", label: "still air", free: true },
+  { key: "hearts", label: "rising hearts" },
   { key: "sparkles", label: "sparkles" },
   { key: "petals", label: "falling petals" },
   { key: "bubbles", label: "bubbles" },
+  { key: "snow", label: "snow" },
+  { key: "leaves", label: "leaves" },
+  { key: "fireflies", label: "fireflies" },
 ]);
 
 /** The named inks as colours, for the full picker's quick row (request 445 B1). */
@@ -233,7 +318,7 @@ export function cropStyle(crop = CROP_DEFAULT) {
 /** The nearest old focus, for a phone that only knows that. */
 export const focusOf = (crop) => (crop.y < 34 ? "top" : crop.y > 66 ? "bottom" : "center");
 
-export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none" });
+export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none", effect: "plain" });
 
 const known = (list, key, fallback) => (list.some((item) => item.key === key) ? key : fallback);
 const bodyOf = (item) => (item?.body && typeof item.body === "object" ? item.body : {});
@@ -272,6 +357,20 @@ export function cleanPin(body = {}) {
     slot: body.ledge && Number.isInteger(body.slot) && body.slot >= 0 && body.slot < 7 ? body.slot : null,
   };
 }
+
+/**
+ * A song's chosen part: `{ start, length, whole? }` in whole seconds. Phones from before round 2 only know lengths of
+ * 15, 30, 45 and 60: a shorter one is kept as 15 for them, with its real length beside it in `seconds`.
+ */
+const CLIP_KEPT = [15, 30, 45, 60];
+const CLIP_SHORT = [5, 10, 20];
+export function clipOf(clip) {
+  if (!clip || typeof clip !== "object" || !Number.isFinite(Number(clip.start)) || !CLIP_KEPT.includes(Number(clip.length))) return null;
+  const length = CLIP_SHORT.includes(Number(clip.seconds)) ? Number(clip.seconds) : Number(clip.length);
+  return { start: Math.max(0, Math.round(Number(clip.start))), length, ...(clip.whole === true ? { whole: true } : {}) };
+}
+/** The same, as it's written on the song's item. */
+export const clipToKeep = (clip) => (clip && CLIP_SHORT.includes(clip.length) ? { ...clip, length: 15, seconds: clip.length } : clip);
 
 /** When an item was made, in ms: the writer's clock (`setAt`), else when the space took it. */
 const madeAt = (item) => {
@@ -347,6 +446,7 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
         ? { media: lookBody.backdrop.media, kind: lookBody.backdrop.kind }
         : null,
     animation: known(ANIMATIONS, lookBody.animation, SHRINE_DEFAULTS.animation),
+    effect: known(EFFECTS, lookBody.effect, SHRINE_DEFAULTS.effect),
     by: lookItem ? (lookItem.mine ? "me" : "partner") : null,
   };
 
@@ -386,7 +486,7 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
     .sort(newer)
     .map((item) => {
       const b = bodyOf(item);
-      const clip = b.clip && typeof b.clip === "object" && Number.isFinite(Number(b.clip.start)) && [15, 30, 45, 60].includes(Number(b.clip.length)) ? { start: Math.max(0, Math.round(Number(b.clip.start))), length: Number(b.clip.length), ...(b.clip.whole === true ? { whole: true } : {}) } : null;
+      const clip = clipOf(b.clip);
       return { id: item.id, url: b.url, title: b.title ?? null, artist: b.artist ?? null, cover: b.cover ?? null, preview: b.preview ?? null, catalogId: b.catalogId ?? null, duration: Number.isFinite(b.duration) ? b.duration : null, clip, mine: item.mine };
     });
 

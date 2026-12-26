@@ -297,7 +297,7 @@ export function MascotBuddy({ compact = false, birthday = false }) {
   };
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.4),
+      (reports) => setInView(reports.at(-1).isIntersecting && reports.at(-1).intersectionRatio >= 0.4),
       { threshold: 0.4 },
     );
     observer.observe(ref.current);

@@ -1,0 +1,258 @@
+/* The composer's plus and its menu (round 2). Only transform and opacity move. */
+.composer__plus {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-accent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.composer__plus::before {
+  content: "";
+  position: absolute;
+  inset: 5px 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--chat-accent) 12%, var(--chat-field));
+  transition: transform var(--t-tap) var(--go);
+}
+.composer__plus svg {
+  position: relative;
+  transition: transform var(--t-panel) var(--pop);
+}
+.composer__plus:active::before { transform: scale(.88); }
+.composer__plus[aria-expanded="true"] svg { transform: rotate(135deg); }
+/* Something the menu switched on (the words go as a secret): a small red dot stays on the button. */
+.composer__plus[data-on]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--chat-accent);
+  box-shadow: 0 0 0 2px var(--chat-bg);
+}
+
+.plus {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% - 2px);
+  z-index: 5;
+  display: grid;
+  padding: 6px;
+  min-width: 196px;
+  transform-origin: 20px calc(100% + 24px);
+  animation: plus-in var(--t-panel) var(--go) both;
+}
+.plus__paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 22px;
+  border: .5px solid var(--chat-line);
+  background: var(--chat-field);
+  box-shadow: 0 1px 2px rgb(73 21 28 / 8%), 0 14px 34px -10px rgb(73 21 28 / 28%);
+}
+.plus__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 18px 4px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--chat-field-ink);
+  font: 500 16px/1.2 var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: plus-item-in var(--t-panel) var(--go) calc(40ms + var(--i) * var(--stagger)) both;
+}
+.plus__item:active { background: color-mix(in srgb, var(--chat-accent) 9%, transparent); }
+.plus__item:disabled { opacity: .4; }
+.plus__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--plus-soft);
+  color: var(--plus-ink);
+}
+.plus__item[data-item="photos"] { --plus-soft: var(--mat-butter); --plus-ink: var(--mat-butter-ink); }
+.plus__item[data-item="emoji"] { --plus-soft: var(--look-lilac); --plus-ink: var(--look-lilac-ink); }
+.plus__item[data-item="draw"] { --plus-soft: var(--accent-red-fill); --plus-ink: var(--primary-ink); }
+.plus__item[data-item="secret"] { --plus-soft: var(--look-mint); --plus-ink: var(--look-mint-ink); }
+.plus__item[aria-checked="true"] .plus__icon { background: var(--plus-ink); color: var(--plus-soft); }
+
+/* Each picture does its own small thing once as it arrives. */
+.plus__stroke { stroke-dasharray: 1; animation: plus-draw 620ms var(--move) 260ms both; }
+.plus__pen { transform-box: fill-box; transform-origin: 0 100%; animation: plus-pen 620ms var(--move) 260ms both; }
+.plus__blink { transform-box: fill-box; transform-origin: center; animation: plus-blink 360ms ease 420ms both; }
+.plus__lashes { transform-box: fill-box; transform-origin: 50% 0; animation: plus-lash 420ms var(--pop) 300ms both; }
+.plus__sun { transform-box: fill-box; transform-origin: center; animation: plus-sun 420ms var(--pop) 340ms both; }
+
+.plus[data-leaving] { pointer-events: none; animation: plus-out var(--t-out) var(--leave) both; }
+
+/* The words go as a secret: a small shut eye at the field's end, a tap opens it again. */
+.composer__secret {
+  flex: none;
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-accent);
+  cursor: pointer;
+  animation: chat-pop 260ms var(--chat-spring) both;
+}
+
+@keyframes plus-in { from { opacity: 0; transform: scale(.55) translateY(10px); } 45% { opacity: 1; } }
+@keyframes plus-out { to { opacity: 0; transform: scale(.7) translateY(8px); } }
+@keyframes plus-item-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes plus-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes plus-pen { from { transform: translate(-5px, 1px) rotate(-8deg); } 60% { transform: translate(1px, 0) rotate(5deg); } }
+@keyframes plus-blink { 50% { transform: scaleY(.1); } }
+@keyframes plus-lash { from { transform: scaleY(.2); } }
+@keyframes plus-sun { from { transform: translateY(5px) scale(.4); } }
+
+/* The presence mark on their photo (header.jsx Face). The cut in the photo and the pill share a width. */
+.chat__face { width: 44px; height: 44px; }
+.chat__photo { display: block; width: 44px; height: 44px; overflow: visible; }
+.chat__photo-edge { fill: none; stroke: var(--chat-line); stroke-width: .75; }
+.chat__initial-back { fill: color-mix(in srgb, var(--chat-accent) 14%, var(--chat-bg)); }
+text.chat__initial { width: auto; height: auto; box-shadow: none; fill: var(--chat-accent); font: 400 27px/1 "Allura", var(--font-ui), sans-serif; }
+.chat__cut { x: 27.5px; width: 17px; transition: x var(--t-small) var(--go), width var(--t-small) var(--go); }
+.chat__pill { x: 30px; width: 12px; fill: var(--chat-active, #2f9e63); transform-box: fill-box; transform-origin: center; transition: x var(--t-small) var(--go), width var(--t-small) var(--go), opacity var(--t-tap), transform var(--t-small) var(--pop); }
+.chat__pill-dots circle { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity var(--t-tap); }
+.chat__moon { fill: var(--chat-sleep, #e2a033); }
+.chat__ring { fill: none; stroke: color-mix(in srgb, var(--chat-meta) 78%, var(--chat-bg)); stroke-width: 3; }
+.chat__moon, .chat__ring { opacity: 0; transform: scale(.3); transform-box: fill-box; transform-origin: center; transition: opacity var(--t-tap), transform var(--t-small) var(--pop); }
+.chat__face[data-state="typing"] .chat__cut { x: 21.5px; width: 27px; }
+.chat__face[data-state="typing"] .chat__pill { x: 24px; width: 22px; }
+.chat__face[data-state="typing"] .chat__pill-dots circle { opacity: 1; animation: chat-type 1.2s ease-in-out infinite; }
+.chat__pill-dots circle:nth-child(2) { animation-delay: .16s !important; }
+.chat__pill-dots circle:nth-child(3) { animation-delay: .32s !important; }
+.chat__face:is([data-state="idle"], [data-state="inactive"]) .chat__pill { opacity: 0; transform: scale(.4); }
+.chat__face[data-state="idle"] .chat__moon,
+.chat__face[data-state="inactive"] .chat__ring { opacity: 1; transform: none; }
+/* Away for a moment: the moon rocks to sleep. Here: the dot breathes, once in a while. */
+.chat__face[data-state="idle"] .chat__moon { animation: chat-doze 6s ease-in-out infinite; }
+.chat__face[data-state="active"] .chat__pill { animation: chat-here 6s ease-in-out infinite; }
+@keyframes chat-type { 0%, 60%, 100% { transform: none; opacity: .55; } 30% { transform: translateY(-1.4px); opacity: 1; } }
+@keyframes chat-doze { 0%, 55%, 100% { rotate: 0deg; } 70% { rotate: -14deg; } 85% { rotate: 4deg; } }
+@keyframes chat-here { 0%, 78%, 100% { scale: 1; } 86% { scale: 1.16; } 93% { scale: .97; } }
+@media (prefers-reduced-motion: reduce) {
+  .plus, .plus__item { animation: plus-fade var(--t-small) both; }
+  .plus[data-leaving] { animation: plus-fade var(--t-out) reverse both; }
+  .plus__item svg * { animation: none; }
+}
+@keyframes plus-fade { from { opacity: 0; } }
+
+/* ---------- the secret eye, beside the field where it always was; the GIFs, inside it ---------- */
+.composer__eye {
+  position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 44px; margin-left: -2px; padding: 0; border: 0; background: none;
+  color: var(--chat-bar-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--t-small), transform var(--t-small) var(--go), opacity var(--t-tap);
+}
+/* Shut: it lies in a soft round of its own, like the plus. */
+.composer__eye::before { content: ""; position: absolute; inset: 5px 2px; border-radius: 50%; background: color-mix(in srgb, var(--chat-accent) 12%, var(--chat-field)); opacity: 0; transform: scale(.5); transition: opacity var(--t-tap), transform var(--t-small) var(--pop); }
+.composer__eye[aria-pressed="true"]::before { opacity: 1; transform: none; }
+.composer__eye svg { position: relative; }
+.composer__eye:active { transform: scale(.86); }
+/* While it records, the field takes the eye's place. */
+.composer__field { transition: border-color 160ms, box-shadow 160ms, margin-left var(--t-small) var(--go); }
+.composer__row[data-recording] .composer__eye { opacity: 0; transform: scale(.4) translateX(20px); }
+.composer__row[data-recording] .composer__field { margin-left: -34px; }
+.composer__inside { flex: none; align-self: flex-end; display: flex; margin-right: 4px; transition: transform var(--t-small) var(--go), opacity var(--t-tap); }
+.composer__in {
+  position: relative; display: grid; place-items: center; width: 36px; height: 42px; padding: 0; border: 0; background: none;
+  color: color-mix(in srgb, var(--chat-field-ink) 62%, transparent); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--t-small), transform var(--t-tap) var(--go);
+}
+.composer__in:active { transform: scale(.84); }
+.composer__in[aria-pressed="true"] { color: var(--chat-accent); }
+/* While there are words, the room is theirs. */
+.composer__inside[data-short] { display: none; }
+.composer__eye svg { transition: none; animation: none !important; }
+.composer__eye g { transform-origin: 12px 12px; transition: transform var(--t-small) var(--pop), opacity var(--t-tap); }
+.eye__shut { opacity: 0; transform: translateY(-3px) scaleY(.4); }
+.composer__eye[aria-pressed="true"] .eye__open { opacity: 0; transform: scaleY(.1); }
+.composer__eye[aria-pressed="true"] .eye__shut { opacity: 1; transform: none; }
+
+/* ---------- a line more, and a whole page (bigField.js) ---------- */
+/* The words hang from the field's top edge: as it rises a line, they rise with it and the new line comes in below. */
+.composer__input { align-content: start; overflow: clip; border-radius: inherit; }
+.composer__field :is(.composer__rich, textarea) { max-height: 148px; }
+/* The way to the page: a small round handle on the field's corner, there once a message gets long. */
+.composer__turn {
+  position: absolute; z-index: 2; top: -18px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--chat-line); border-radius: 50%;
+  background: var(--chat-field); color: var(--chat-accent); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 12px -6px rgb(73 21 28 / 40%); animation: turn-in var(--t-panel) var(--pop) both;
+}
+.composer__turn::after { content: ""; position: absolute; inset: -8px; }
+.composer__turn path { transform-box: view-box; transform-origin: 16.2px 7.8px; transition: transform var(--t-panel) var(--go); }
+.composer__turn .turn__b { transform-origin: 7.8px 16.2px; }
+.composer__turn:active { transform: scale(.88); }
+@keyframes turn-in { from { opacity: 0; transform: translateY(10px) scale(.4); } }
+.composer__top, .composer__ground { display: none; }
+.composer:is([data-page], [data-page-leaving]) .composer__ground {
+  display: block; position: absolute; z-index: -1; inset: auto 0 0; height: var(--page-ground); background: var(--chat-bg); touch-action: none; animation: ground-in 260ms ease-out both;
+}
+.composer[data-page-leaving] .composer__ground { animation: ground-out 380ms ease-in both; }
+@keyframes ground-in { from { opacity: 0; } }
+@keyframes ground-out { 40% { opacity: 1; } to { opacity: 0; } }
+.composer:is([data-page], [data-page-leaving]) .composer__field {
+  position: absolute; z-index: 1; left: 8px; right: 8px; bottom: var(--page-bottom); height: var(--page-h); margin: 0; flex-direction: column; box-sizing: border-box; border-radius: 24px; overflow: clip;
+}
+/* The keyboard's own curve, so the page's edge and the keys move as one. */
+.composer[data-page] .composer__field { transition: height 260ms cubic-bezier(.38, .7, .125, 1), border-color 160ms, box-shadow 160ms; }
+.composer:is([data-page], [data-page-leaving]) .composer__top {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 52px 0 18px; color: color-mix(in srgb, var(--chat-field-ink) 66%, transparent); font: 500 13.5px/1 var(--font-ui); touch-action: none; user-select: none; -webkit-user-select: none; animation: ground-in 260ms ease-out 80ms both;
+}
+.composer__top b { color: var(--chat-field-ink); font-weight: 700; }
+.composer__top em { color: var(--chat-accent); font-style: normal; font-weight: 600; white-space: nowrap; }
+.composer:is([data-page], [data-page-leaving]) .composer__input { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; border-top: 1px solid var(--chat-line); border-radius: 0; }
+.composer:is([data-page], [data-page-leaving]) .composer__field .composer__input :is(.composer__rich, textarea, .composer__placeholder) { box-sizing: border-box; padding: 14px 18px 22px; font-size: 17px; line-height: 1.5; }
+.composer:is([data-page], [data-page-leaving]) .composer__input :is(.composer__rich, textarea) { height: 100% !important; max-height: none; border-radius: 0; }
+.composer:is([data-page], [data-page-leaving]) :is(.composer__signal, .composer__inside) { display: none; }
+.composer:is([data-page], [data-page-leaving]) .composer__send { margin-left: auto; }
+.composer:is([data-page], [data-page-leaving]) .composer__turn { top: 8px; right: 10px; border-color: transparent; box-shadow: none; background: color-mix(in srgb, var(--chat-accent) 10%, var(--chat-field)); }
+.composer[data-page-leaving] .composer__turn { animation: turn-out 160ms var(--leave) both; }
+@keyframes turn-out { to { opacity: 0; transform: scale(.6); } }
+/* Out for more room, in to go back: each arrow turns about the middle. */
+.composer[data-page] :is(.turn__a, .turn__b) { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .composer__turn, .composer__ground, .composer__top { animation: none !important; } }
+
+/* ---------- the field records: what was in it gives way, the plus is a bin, the microphone sends ---------- */
+.composer__cross, .composer__bin { transform-origin: 12px 12px; transition: transform var(--t-small) var(--pop), opacity var(--t-tap); }
+.composer__bin { opacity: 0; transform: scale(.4) rotate(40deg); }
+.composer__plus[data-recording] .composer__cross { opacity: 0; transform: scale(.4) rotate(-45deg); }
+.composer__plus[data-recording] .composer__bin { opacity: 1; transform: none; }
+.composer__signal, .composer__input { transition: transform var(--t-small) var(--go), opacity var(--t-tap); }
+.composer__field[data-recording] { border-color: color-mix(in srgb, var(--chat-accent) 55%, var(--chat-line)); }
+.composer__field[data-recording] :is(.composer__signal, .composer__input, .composer__inside) { opacity: 0; pointer-events: none; }
+.composer__field[data-recording] .composer__signal { transform: scale(.5); }
+.composer__field[data-recording] .composer__input { transform: translateX(-10px); }
+.composer__field[data-recording] .composer__inside { transform: translateX(10px); }
+.rec { position: absolute; inset: 0; display: flex; align-items: center; gap: 9px; padding: 0 16px 0 14px; border-radius: inherit; color: var(--chat-field-ink); pointer-events: none; animation: rec-in var(--t-small) var(--go) 60ms both; }
+.rec__dot { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--chat-accent); animation: rec-dot 520ms var(--pop) both; }
+.rec__dot i { position: absolute; inset: 0; border-radius: 50%; background: var(--chat-accent); animation: rec-beat 1.6s ease-out infinite; }
+.rec__time { flex: none; min-width: 34px; font: 650 15px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.rec__wave { flex: 1; min-width: 0; height: 28px; color: var(--chat-accent); }
+.rec[data-leaving] { animation: rec-out 180ms var(--leave) both; }
+@keyframes rec-in { from { opacity: 0; transform: translateX(16px); } }
+@keyframes rec-out { to { opacity: 0; transform: scaleX(.6); } }
+@keyframes rec-dot { from { transform: translateX(-2px) scale(2); } }
+@keyframes rec-beat { from { opacity: .5; transform: none; } to { opacity: 0; transform: scale(2.6); } }

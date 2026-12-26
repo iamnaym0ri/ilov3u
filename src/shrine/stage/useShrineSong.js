@@ -3,9 +3,12 @@
 // another app plays, and once the shrine is left or the app goes to the background. What plays is
 // said in lib/shrineAudio.js: the 30-second preview for everyone, the whole song from its chosen
 // part only for an Apple Music subscriber whose designer picked a part past the preview.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cleanClip, isMuted, loadPreview, onMuted, playPart, audioContext } from "../../lib/shrineAudio.js";
 import { musicStatus, otherAudioPlaying, pauseFull, playFull } from "../../lib/music.js";
+
+/** How long one song goes out while the next one comes in, as the page turns, in seconds. */
+const CROSS = 0.9;
 
 const visibleNow = () => typeof document === "undefined" || !document.hidden;
 
@@ -22,6 +25,8 @@ export function useShrineSong(song, { enabled = true } = {}) {
   const [round, setRound] = useState(null);
   const kind = !song ? null : song.preview || song.catalogId ? "loop" : "link";
   const clipKey = JSON.stringify(song?.clip ?? null);
+  const now = useRef(null);
+  now.current = song?.id ?? null;
 
   useEffect(() => onMuted(setMutedNow), []);
   useEffect(() => {
@@ -80,7 +85,8 @@ export function useShrineSong(song, { enabled = true } = {}) {
       live = false;
       clearTimeout(again);
       if (waitTap) document.removeEventListener("pointerdown", waitTap, true);
-      part?.stop();
+      // Another shrine's song takes over: they cross. Anything else (muted, held, left): a soft end.
+      part?.stop(now.current && now.current !== song?.id ? CROSS : undefined);
       if (full) pauseFull();
       setPlaying(false);
       setRound(null);
@@ -88,4 +94,14 @@ export function useShrineSong(song, { enabled = true } = {}) {
   }, [enabled, kind, song?.id, song?.preview, song?.catalogId, clipKey, muted, held, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { kind, playing, muted, held, setHeld, round };
+}
+
+/** The other shrine's song, opened ahead (its preview only), so that turning to it has no silence in the middle. */
+export function useSongAhead(song, wanted) {
+  const preview = wanted ? song?.preview : null;
+  useEffect(() => {
+    if (!preview) return undefined;
+    const timer = setTimeout(() => loadPreview(preview).catch(() => {}), 1800);
+    return () => clearTimeout(timer);
+  }, [preview]);
 }

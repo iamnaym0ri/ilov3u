@@ -781,6 +781,11 @@ fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
     let (again, _) = b1.on_push(&mut nse, payload);
     assert_eq!((again.processed, again.opened), (0, true));
 
+    // The open app's island (request 498) reads the same words; a person's own item has none.
+    let w = b1.engine.words(&id).unwrap().expect("words for the partner's message");
+    assert_eq!((w.presentation.title.as_deref(), w.presentation.body.as_str(), w.locked), (Some("Sam"), words, false));
+    assert!(a1.engine.words(&id).unwrap().is_none());
+
     // A signal: its own words, sound and buttons.
     let before = pushes(&server).len();
     let hug = a1.send("signal", json!({ "signal": "hug" }));
@@ -844,6 +849,8 @@ fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
     assert!(r.opened && r.locked);
     assert_eq!((r.presentation.title.as_deref(), r.presentation.body.as_str(), r.text.as_deref()), (None, "something new ♡", None));
     assert_eq!(b1.text(&hidden).as_deref(), Some("not on the lock screen"), "the app still reads it");
+    let w = nse.words(&hidden).unwrap().expect("neutral words");
+    assert_eq!((w.presentation.title.as_deref(), w.presentation.body.as_str(), w.locked), (None, "something new ♡", true));
     let snapshot: Value = serde_json::from_str(&nse.widget_snapshot().unwrap()).unwrap();
     assert_eq!((snapshot["locked"].as_bool(), snapshot["fromPartner"].get("text")), (Some(true), None));
     nse.set_locked_notifications(false).unwrap();
@@ -2562,6 +2569,7 @@ fn days_moods_and_distance_go_between_both_phones_and_nothing_plain_reaches_the_
     assert!(b1.engine.share_location(&json!({ "lat": 48.8566, "lon": 2.3522 }).to_string()).is_err(), "B's is off");
     for phone in [&a1, &b1] {
         assert!(distance_of(phone)["km"].is_null(), "{}: hidden", phone.name);
+        assert!(distance_of(phone)["sky"].is_null(), "{}: nor the sky (request 503)", phone.name);
     }
     assert_eq!(distance_of(&b1)["theirs"], true);
     assert_eq!(distance_of(&b1)["mine"], false);
@@ -2579,6 +2587,9 @@ fn days_moods_and_distance_go_between_both_phones_and_nothing_plain_reaches_the_
         let km = d["km"].as_f64().unwrap_or_else(|| panic!("{}: {d}", phone.name));
         assert!((km - 344.0).abs() < 5.0, "{}: {km}", phone.name);
     }
+    // The sky's colours: whole degrees, each phone's own side first.
+    assert_eq!(distance_of(&a1)["sky"], json!({ "mine": { "lat": 52, "lon": 0 }, "theirs": { "lat": 49, "lon": 2 } }));
+    assert_eq!(distance_of(&b1)["sky"]["mine"], json!({ "lat": 49, "lon": 2 }));
 
     // Only the latest per device: A moves (to Brussels), and a2 shares from Lyon; the server keeps
     // one row per device, and B goes by A's newest.
@@ -2644,7 +2655,7 @@ fn days_moods_and_distance_go_between_both_phones_and_nothing_plain_reaches_the_
         assert!(d["km"].is_null() && d["theirsAt"].is_null(), "{}: B's location is gone here too: {d}", phone.name);
     }
     let d = distance_of(&b1);
-    assert!(d["km"].is_null() && d["mineAt"].is_null() && d["theirsAt"].is_null(), "and on B's: {d}");
+    assert!(d["km"].is_null() && d["mineAt"].is_null() && d["theirsAt"].is_null() && d["sky"].is_null(), "and on B's: {d}");
     for phone in [&a1, &a2, &b1] {
         assert!(phone.warnings().is_empty(), "{}: {:?}", phone.name, phone.warnings());
     }

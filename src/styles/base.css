@@ -224,7 +224,7 @@ a {
   line-height: 1;
   font-size: var(--size, 18px);
   color: var(--tone, var(--pink-500));
-  text-shadow: 0 1px 2px rgb(46 0 29 / 0.25);
+  text-shadow: 0 1px 2px rgb(51 0 8 / 0.25);
   animation: burst-fly 0.85s cubic-bezier(0.15, 0.75, 0.3, 1) forwards;
 }
 
@@ -268,5 +268,5 @@ a {
     drop-shadow(-2px 0 0 var(--white))
     drop-shadow(0 2px 0 var(--white))
     drop-shadow(0 -2px 0 var(--white))
-    drop-shadow(0 5px 8px rgb(46 0 29 / 0.22));
+    drop-shadow(0 5px 8px rgb(51 0 8 / 0.22));
 }

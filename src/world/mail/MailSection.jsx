@@ -7,9 +7,11 @@ import MailHome from "./MailHome.jsx";
 import { AllNotesScreen } from "./MailScreens.jsx";
 import { JarEditor, LetterEditor, NoteComposer } from "./MailWrite.jsx";
 import { RevealLayer } from "./Reveal.jsx";
+import SendOff from "./SendOff.jsx";
 import { JarReveal, LetterReveal, MessageReveal, NoteReveal } from "./Reveals.jsx";
 import { useJar } from "./useJar.js";
 import { useCancelNote, useMail } from "./useMail.js";
+import { useStats } from "../../lib/days.js";
 import { onItsWay, opensIn } from "./format.js";
 import "./Mail.css";
 import "./Reveal.css";
@@ -31,15 +33,26 @@ import "./Reveal.css";
 const COMPOSERS = new Set(["note", "letter", "jar"]);
 const LINK_PARAMS = ["letter", "note", "jar", "item"];
 
+/** A line that comes up over the tab bar and goes again; it leaves as softly as it came. */
 function Toast({ message }) {
-  if (!message) return null;
+  const [shown, setShown] = useState(message);
+  useEffect(() => {
+    if (message) {
+      setShown(message);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShown(""), 200);
+    return () => clearTimeout(timer);
+  }, [message]);
+  if (!shown && !message) return null;
   return (
-    <p className="mail-toast" role="status">
-      {message}
+    <p className="mail-toast" role="status" data-leaving={!message || undefined}>
+      {message || shown}
     </p>
   );
 }
 
+/** The page's own shape, breathing, while the mailbox opens. */
 function RootSkeleton() {
   return (
     <div className="app-section app-section--mail mail" aria-busy="true">
@@ -47,9 +60,14 @@ function RootSkeleton() {
         <h1 className="app-section__title">notes &amp; letters</h1>
         <p className="app-section__subtitle">opening your mailbox…</p>
       </header>
-      <div className="app-section__body">
-        <div className="app-card mail-skeleton mail-skeleton--tall" />
-        <div className="app-card mail-skeleton" />
+      <div className="app-section__body mail-skeletons" aria-hidden="true">
+        <i style={{ height: 188 }} />
+        <i style={{ height: 104 }} />
+        <span>
+          {[0, 1, 2, 3].map((i) => (
+            <i key={i} style={{ height: 128 }} />
+          ))}
+        </span>
       </div>
     </div>
   );
@@ -77,13 +95,19 @@ export default function MailSection() {
   const people = usePeople();
   const clock = usePartnerClock();
   const jar = useJar();
+  const stats = useStats().data;
   const cancel = useCancelNote();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [sheet, setSheet] = useState(null); // { kind: "note" | "letter" | "jar", letterId? }
   const [reveal, setReveal] = useState(null); // { kind: "jar" | "letter" | "note" | "message", … }
-  const [greetJar, setGreetJar] = useState(0);
+  // What the jar on the page does (Jar.jsx): it says hello, or takes a note back.
+  const [jarAct, setJarAct] = useState(null);
+  const jarSpot = useRef(null);
+  // What was just written, on its way out of the screen (SendOff.jsx), and what to say once it's gone.
+  const [sending, setSending] = useState(null);
+  const sendOff = (kind, item, words) => setSending({ key: Date.now(), kind, item: { id: "sending", from: "me", at: new Date(), createdAt: new Date(), ...item }, signature: mail.mySignature, words });
   const [toast, setToast] = useState("");
   const sticky = useRef(new Set());
 
@@ -153,7 +177,7 @@ export default function MailSection() {
     } else {
       // The jar (a jar note's notification, a jar link): whatever was open closes, so it shows.
       setReveal(null);
-      setGreetJar((n) => n + 1);
+      setJarAct({ name: "no" });
     }
     recheck.current = false;
     const next = new URLSearchParams(params);
@@ -192,13 +216,14 @@ export default function MailSection() {
     setReveal({ kind: "note", id: note.id, sent, origin });
   };
   const pull = (origin) => {
+    jarSpot.current = origin;
     jar.pull(origin);
     setReveal({ kind: "jar" });
   };
   const closeReveal = () => setReveal(null);
   useEffect(() => {
     if (!reveal && jar.entry) {
-      const timer = setTimeout(jar.close, 300);
+      const timer = setTimeout(jar.close, 700);
       return () => clearTimeout(timer);
     }
     return undefined;
@@ -209,7 +234,7 @@ export default function MailSection() {
   let label = "";
   if (reveal?.kind === "jar" && jar.entry) {
     label = "a note from the jar";
-    revealed = <JarReveal entry={jar.entry} onAnother={(origin) => jar.pull(origin)} onReact={jar.react} />;
+    revealed = <JarReveal entry={jar.entry} home={jarSpot.current} onHome={() => setJarAct({ name: "back" })} onAnother={(origin) => jar.pull(origin)} onReact={jar.react} />;
   } else if (reveal?.kind === "letter") {
     const letter =
       reveal.id === "mascot" && mail.mascot
@@ -253,10 +278,12 @@ export default function MailSection() {
       <NoteComposer
         open={activeSheet?.kind === "note"}
         onClose={closeSheet}
-        onSent={(result, { to, mode }) => {
+        onSent={(result, { to, mode, draft }) => {
           haptic("success");
           const at = result?.note?.sendAt;
-          setToast(
+          sendOff(
+            "note",
+            draft,
             to === "me"
               ? "sent to your phone ♡"
               : mode === "now"
@@ -269,15 +296,10 @@ export default function MailSection() {
         open={activeSheet?.kind === "letter"}
         letterId={activeSheet?.letterId ?? null}
         onClose={closeSheet}
-        onSaved={(_saved, { created, unlockAt }) => {
+        onSaved={(_saved, { created, unlockAt, draft }) => {
           haptic("success");
-          setToast(
-            !created
-              ? "saved ♡ your partner sees it next time they open it"
-              : unlockAt
-                ? `sealed ♡ it ${opensIn(opensAtMidnight(unlockAt, clock.tz))}`
-                : "sealed ♡ your partner’s phone gets a little envelope",
-          );
+          if (!created) setToast("saved ♡ your partner sees it next time they open it");
+          else sendOff("letter", { ...draft, whenKey: draft.whenKey === "own" ? null : draft.whenKey, unlockAt: null }, unlockAt ? `sealed ♡ it ${opensIn(opensAtMidnight(unlockAt, clock.tz))}` : "sealed ♡ your partner’s phone gets a little envelope");
         }}
         onDeleted={() => {
           setToast("the letter is gone");
@@ -285,6 +307,13 @@ export default function MailSection() {
         }}
       />
       <JarEditor open={activeSheet?.kind === "jar"} onClose={closeSheet} />
+      <SendOff
+        sending={sending}
+        onDone={() => {
+          setToast(sending?.words ?? "");
+          setSending(null);
+        }}
+      />
     </>
   );
 
@@ -322,10 +351,11 @@ export default function MailSection() {
     <div className="app-section app-section--mail mail">
       <MailHome
         mail={mail}
+        stats={stats}
         jar={jar.summary}
+        jarAct={jarAct}
         fresh={jar.summary.data?.fresh ?? 0}
         newIds={sticky.current}
-        greetJar={greetJar}
         onOpenLetter={openLetter}
         onOpenNote={openNote}
         onPull={pull}

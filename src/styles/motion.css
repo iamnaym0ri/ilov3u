@@ -1,0 +1,12 @@
+/* One motion language for the whole app (round 2). Only transform and opacity move. */
+[data-resting], [data-resting] :is(*, *::before, *::after) { animation-play-state: paused !important; } /* resting.js */
+:root {
+  --go: cubic-bezier(.22, 1, .36, 1);        /* arriving: fast start, long soft landing */
+  --leave: cubic-bezier(.5, 0, .75, 0);      /* leaving: always quicker than arriving */
+  --move: cubic-bezier(.65, 0, .35, 1);      /* from one place to another on screen */
+  --pop: cubic-bezier(.34, 1.45, .64, 1);    /* a small thing that lands with a tiny bounce */
+  --t-tap: 120ms; --t-small: 220ms; --t-panel: 380ms; --t-page: 480ms; --t-out: 180ms;
+  --stagger: 32ms;                           /* between neighbours arriving together, 6 at most */
+  --idle: 6s;                                /* the slow breath; idle loops are 1x, 1.5x or 2x of it */
+  --r-card: 24px;                            /* every card that lies on a page; what sits in it is rounder by less */
+}

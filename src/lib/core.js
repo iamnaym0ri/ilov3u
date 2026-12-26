@@ -29,6 +29,9 @@ export class CoreError extends Error {
  */
 export const ITEM_STATES = ["open", "waiting", "held", "deleted", "viewed", "hidden"];
 
+/** distance()'s `sky`: on since the owner's yes to its privacy words (request 509); off, Us uses the time zone's own city. */
+const SKY = true;
+
 const unavailable = new Proxy({}, { get: () => () => Promise.reject(new CoreError("unavailable", "The core isn't available here yet")) });
 
 let plugin = null;
@@ -203,6 +206,8 @@ export function createCore(backend, { request = appApi } = {}) {
     markRead: async (through) => (await call("markRead", { through })).id ?? null,
     /** Keeps `parent` in our memories (`keep` false lets it go): the memory's id, or null. */
     remember: async (parent, keep = true) => (await call("remember", { parent, keep: Boolean(keep) })).id ?? null,
+    /** How the partner's item reads as a notification: { title, subtitle, body, category, picture, locked }, or null when it would have been none. */
+    words: async (id) => (await call("words", { id })).words ?? null,
     /** The partner's chat messages and signals since this person's read receipt (99 at most). */
     unread: async () => (await call("unread")).count ?? 0,
     /** The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes. */
@@ -215,8 +220,15 @@ export function createCore(backend, { request = appApi } = {}) {
     refreshLocations: () => call("refreshLocations"),
     /** Distance turned off: this person's locations go, here and on the server. */
     forgetLocations: () => call("forgetLocations"),
-    /** { mine, theirs, km, mineAt, theirsAt }: km once both have distance on and a location from the last day. */
-    distance: async () => parse((await call("distance")).distance),
+    /**
+     * { mine, theirs, km, sky, mineAt, theirsAt }: km, and `sky` ({ mine: { lat, lon }, theirs: { lat, lon } }
+     * in whole degrees, to colour each side by its sunrise and sunset; never shown as a place), once both
+     * have distance on and a location from the last day; null until then. `sky` is null while SKY is off.
+     */
+    distance: async () => {
+      const state = parse((await call("distance")).distance);
+      return state && !SKY ? { ...state, sky: null } : state;
+    },
     /** The counts on `today` (YYYY-MM-DD, this phone's) at `offsetMinutes` from UTC (crate::stats). */
     stats: async (today, offsetMinutes) => parse((await call("stats", { today, offsetMinutes })).stats),
     /** { policy: "off" | "on", blur } for one of the item's files (phase 6b, src/lib/sensitive.js). */
@@ -367,10 +379,19 @@ export function createCore(backend, { request = appApi } = {}) {
     /** Forgets this phone's opened copies of an item's files (a view-once photo once seen). */
     mediaForget: (id) => call("mediaForget", { id }),
     /**
-     * The Love note widgets (request 491): after the store changed, the partner's newest drawing
-     * keeps its picture sealed for them, and they draw again when what they show changed.
+     * The Love note widgets (requests 491, 503): after the store changed, this person's own screenshots
+     * are kept sealed for them, and they draw again when what they show changed.
      */
     loveNote: () => call("loveNote"),
+    /**
+     * Drawings on this person's screen (request 503): the switch, set with `on`: { on: true | false |
+     * null (never asked), live: iOS allows Live Activities, wallpaper: a photo was chosen }.
+     */
+    drawnPrefs: ({ on } = {}) => call("drawnPrefs", typeof on === "boolean" ? { on } : {}),
+    /** The drawing was wiped off: it leaves the lock screen too. */
+    drawnWiped: () => call("drawnWiped"),
+    /** The photo for the wallpaper Shortcut, a staged JPEG kept on this phone only; null lets it go. */
+    wallpaperPhoto: (stage) => call("wallpaperPhoto", stage ? { stage } : {}),
     /**
      * lists/100 A7: everything this phone has opened as one zip, with its photos, videos and voice
      * notes, made natively and offered in the share sheet. Resolves `{ completed, files, missing }`.

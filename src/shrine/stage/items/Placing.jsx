@@ -31,8 +31,8 @@ export function Place({ where, n, chosen, makesWay = false, style }) {
         setScene((s) => (s.placing && !s.placing.leaving ? { placing: { ...s.placing, spot: { where, n } } } : {}));
       }}
     >
-      <i className="item-place__light" />
       <i className="item-place__ring" />
+      <i className="item-place__light" />
       <i className="item-place__box" />
     </button>
   );
@@ -139,7 +139,7 @@ export function InHand({ placing }) {
       ref={ref}
       className="in-hand"
       data-where={spot.where}
-      data-leaving={placing.leaving || undefined}
+      data-up={!placing.leaving || undefined}
       aria-hidden="true"
       onPointerDown={(event) => {
         if (placing.leaving || !at.current) return;

@@ -1,0 +1,34 @@
+/* A voice note (Voice.jsx). It takes its colours from where it is: --vn-ink, --vn-play, --vn-play-ink. */
+.vn { --p: 0; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; color: var(--vn-ink, var(--text)); }
+.vn__play {
+  position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--vn-play, var(--primary)); color: var(--vn-play-ink, var(--text-on-primary)); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-tap) var(--go);
+}
+.vn__play::after { content: ""; position: absolute; inset: -4px; }
+.vn__play:active { transform: scale(.9); }
+.vn__play:disabled { opacity: .55; }
+.vn__play svg > * { transform-origin: 12px 12px; transition: transform var(--t-small) var(--pop), opacity var(--t-tap); }
+.vn__tri { fill: currentColor; }
+.vn__bars { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; opacity: 0; transform: scale(.4) rotate(-60deg); }
+.vn[data-playing] .vn__tri { opacity: 0; transform: scale(.4) rotate(60deg); }
+.vn[data-playing] .vn__bars { opacity: 1; transform: none; }
+.vn__wave { position: relative; flex: 1; min-width: 60px; height: 34px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.vn__wave::before { content: ""; position: absolute; inset: -6px 0; }
+.vn__wave svg { display: block; width: 100%; height: 34px; overflow: visible; }
+.vn__wave path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.vn__wave > svg { opacity: .32; }
+/* The played part: the same drawing under a window that slides open, so only transforms move. */
+.vn__played, .vn__played > span { position: absolute; inset: 0; display: block; }
+.vn__played { overflow: hidden; transform: translateX(calc((var(--p) - 1) * 100%)); }
+.vn__played > span { transform: translateX(calc((1 - var(--p)) * 100%)); }
+.vn__side { position: relative; flex: none; display: grid; justify-items: end; width: 36px; font: 650 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.vn__time { transition: transform var(--t-small) var(--go); }
+.vn[data-started] .vn__time { transform: translateY(-9px); }
+.vn__rate {
+  position: absolute; right: -2px; top: 1px; min-width: 32px; height: 19px; padding: 0 6px; border: 0; border-radius: 10px; opacity: 0; transform: translateY(6px) scale(.8);
+  background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font: 700 11px/19px var(--font-ui); pointer-events: none; transition: opacity var(--t-tap), transform var(--t-small) var(--pop);
+}
+.vn__rate::after { content: ""; position: absolute; inset: -8px -8px -14px; }
+.vn[data-started] .vn__rate { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .vn * { transition: none !important; } }

@@ -5,39 +5,39 @@
   perceptual (OKLCH) steps, so any two shades of the same colour sit well together. Contrast on white: 600 ≈ 6:1, 700 ≈ 8:1, so body text uses 700+ and 500 is decoration.
 */
 :root {
-  --purple-50: #fef3f9;
-  --purple-100: #fee5f2;
-  --purple-200: #fbcde6;
-  --purple-300: #eab0d0;
-  --purple-400: #dc85b2;
-  --purple-500: #ba6693;
-  --purple-600: #a4447a;
-  --purple-700: #892c63;
-  --purple-800: #6f104c;
-  --purple-900: #4f0234;
-  --purple-950: #2e001d;
+  --purple-50: #fff3f4;
+  --purple-100: #fee7e7;
+  --purple-200: #ffced0;
+  --purple-300: #f3b0b3;
+  --purple-400: #e6858b;
+  --purple-500: #c4656d;
+  --purple-600: #ae424f;
+  --purple-700: #93293a;
+  --purple-800: #780925;
+  --purple-900: #550015;
+  --purple-950: #330008;
 
-  --pink-50: #fff3f8;
-  --pink-100: #ffe5ef;
-  --pink-200: #ffcce0;
-  --pink-300: #ffa4c9;
-  --pink-400: #f96cab;
-  --pink-500: #e52f8c;
-  --pink-600: #c2006f;
-  --pink-700: #9c0057;
-  --pink-800: #770040;
-  --pink-900: #52002a;
-  --pink-950: #300015;
+  --pink-50: #fef4f4;
+  --pink-100: #ffe6e7;
+  --pink-200: #ffced0;
+  --pink-300: #ffa9ad;
+  --pink-400: #ff6f7f;
+  --pink-500: #ef2b56;
+  --pink-600: #c80340;
+  --pink-700: #a10031;
+  --pink-800: #7b0023;
+  --pink-900: #550015;
+  --pink-950: #320009;
 
   --mist-50: #f8f5fb;
   --mist-100: #eeebf2;
-  --mist-200: #e3d9de;
+  --mist-200: #e5d9d9;
   --mist-300: #c6c2cd;
-  --mist-400: #b09fa7;
-  --mist-500: #947f89;
-  --mist-600: #78656e;
-  --mist-700: #605058;
-  --mist-800: #493b42;
+  --mist-400: #b29fa0;
+  --mist-500: #977f80;
+  --mist-600: #7b6566;
+  --mist-700: #625051;
+  --mist-800: #4b3b3c;
   --mist-900: #2c2831;
   --mist-950: #17151a;
 

@@ -1,0 +1,61 @@
+/* Us, round 2: the bar at the top, the shared card and the pencil. The page is one column on a 16 pt
+   margin; the memories run from edge to edge. Only transform and opacity move. */
+.us-home::before { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
+.us-page { gap: 16px; padding: 6px 0 0; }
+.us-hero { margin: 4px auto 6px; }
+.us-half__bits { min-height: 44px; align-items: flex-start; }
+
+.us-bar { display: flex; align-items: center; min-height: 48px; margin-right: -8px; }
+.us-bar h1 { flex: 1; margin: 0; color: var(--text); font: 700 36px/1.08 var(--font-hand); letter-spacing: -.02em; }
+.us-bar__gear { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); -webkit-tap-highlight-color: transparent; }
+.us-bar__gear svg { transition: transform var(--t-page) var(--pop); }
+.us-bar__gear:active svg { transform: rotate(60deg); }
+
+.streak { position: relative; }
+.streak__button {
+  display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 0 6px 0 4px; border: 0; background: none;
+  color: var(--text); font: 750 19px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.streak__button[data-state="out"] { color: var(--text-faint); }
+.streak__button:active .flame { transform: scale(.86); }
+.streak__tip {
+  position: absolute; z-index: 6; top: calc(100% + 2px); right: -34px; width: max-content; max-width: 220px; padding: 9px 13px;
+  border-radius: 16px; background: var(--text); color: var(--bg); font: 600 13px/1.3 var(--font-ui);
+  transform-origin: calc(100% - 66px) -4px; animation: tip-in var(--t-small) var(--pop) both;
+}
+.streak__tip::before { content: ""; position: absolute; top: -4px; right: 62px; width: 12px; height: 12px; border-radius: 3px; background: inherit; rotate: 45deg; }
+@keyframes tip-in { from { opacity: 0; transform: scale(.7) translateY(-4px); } }
+
+/* A living flame: three tongues that never move together, and two sparks once in a while. */
+.flame { overflow: visible; transition: transform var(--t-tap) var(--go); }
+.flame * { transform-box: fill-box; transform-origin: 50% 100%; }
+.flame__glow { opacity: .2; transform-origin: 50% 50%; animation: flame-glow 2.6s ease-in-out infinite; }
+.flame__outer { animation: flame-a 1.7s ease-in-out infinite; }
+.flame__mid { animation: flame-b 1.25s ease-in-out infinite; }
+.flame__core { animation: flame-c .95s ease-in-out infinite; }
+.flame__spark { opacity: 0; animation: flame-spark 3.4s ease-out .6s infinite; }
+.flame__spark--b { animation-delay: 2.3s; animation-duration: 4.1s; }
+.flame[data-state="low"] .flame__outer { opacity: .5; scale: .84 .72; }
+.flame[data-state="low"] .flame__mid { scale: .9 .74; }
+.flame[data-state="low"] .flame__spark, .flame[data-state="out"] .flame__glow { display: none; }
+@keyframes flame-a { 0%, 100% { transform: none; } 30% { transform: scale(.95, 1.06) skewX(-3deg); } 62% { transform: scale(1.04, .95) skewX(3.5deg); } }
+@keyframes flame-b { 0%, 100% { transform: none; } 35% { transform: scale(1.05, .93) skewX(5deg); } 70% { transform: scale(.93, 1.08) skewX(-4deg); } }
+@keyframes flame-c { 0%, 100% { transform: none; } 50% { transform: scale(.9, 1.14); } }
+@keyframes flame-glow { 0%, 100% { transform: scale(.92); } 50% { transform: scale(1.12); } }
+@keyframes flame-spark { 0% { opacity: 0; transform: translateY(8px); } 12% { opacity: 1; } 34% { opacity: 0; transform: translate(3px, -9px) scale(.4); } 100% { opacity: 0; } }
+
+.profile-card {
+  position: relative; display: block; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-card, 24px);
+  background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 10px 26px -20px var(--shadow); color: var(--text);
+  font-family: var(--font-ui); text-align: left; -webkit-tap-highlight-color: transparent;
+}
+button.profile-card { cursor: pointer; transition: transform var(--t-small) var(--go); }
+button.profile-card:active { transform: scale(.985); }
+.profile-pencil {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 50%;
+  background: none; color: var(--primary-ink); cursor: pointer; transition: transform var(--t-tap) var(--go);
+}
+.profile-pencil:active { transform: scale(.86) rotate(-10deg); }
+.us-seal { margin: 18px 0 6px; }
+@media (prefers-reduced-motion: reduce) { .flame *, .streak__tip { animation: none; } .flame__spark { display: none; } }
+[data-little-motion="off"] .flame * { animation-play-state: paused; }

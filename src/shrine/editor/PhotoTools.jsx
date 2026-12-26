@@ -1,11 +1,13 @@
 // The photo and its frame (shrine v3): the portrait above is the photo at its real size, in its real frame; a
 // finger anywhere over it moves the photo, two pinch it (around where they are), and what's shown is what's
-// kept. Under it: the photo's own buttons and the frames in a strip, each with this photo in it.
-import { useEffect, useRef, useState } from "react";
+// kept. Under it: the photo's own buttons and the frames, each with this photo in it.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CROP_DEFAULT, FRAMES, cleanCrop, cropStyle } from "../../../shared/shrine.js";
 import { haptic } from "../../lib/native.js";
 import { FrameThumb } from "../stage/frames.jsx";
-import { CentreStrip, Icon, still } from "./parts.jsx";
+import { Icon, still } from "./parts.jsx";
+import { Picker } from "./Picker.jsx";
+import { grouped } from "./groups.js";
 import { useGate } from "./gate.jsx";
 
 const ZOOM_MOST = 3;
@@ -143,27 +145,34 @@ export function usePhotoHands({ glass, img, crop, scale, onCrop, onStart, enable
   }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+const FRAME_GROUPS = grouped("frame", FRAMES);
+
 export function PhotoTools({ shrine, name, draft, set, pickerRef }) {
   const gate = useGate(shrine, "frame");
   const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
   const src = draft.down ? null : draft.src;
   const nudge = (change) => set({ crop: cleanCrop({ ...draft.crop, ...change }) });
-  const width = window.innerHeight < 700 ? 66 : 84;
+  // (Drawn again only for another photo or another place of it, not each time a frame is chosen.)
+  const { x, y, zoom } = draft.crop;
+  const render = useMemo(() => (item) => <FrameThumb frame={item.key} photo={src} crop={{ x, y, zoom }} size={60} />, [src, x, y, zoom]);
   return (
     <>
-      <div className="tool-row">
-        <button type="button" className="tool-button" data-main={!src || undefined} onClick={() => pickerRef.current?.click()} disabled={busy}>
-          <Icon name="photo" />
-          {busy ? "opening…" : src ? "change the photo" : "choose a photo"}
-        </button>
-        {src ? (
-          <button type="button" className="tool-quiet" onClick={() => (haptic("light"), set({ down: true, file: null }))}>
-            take it down
+      {!all && (
+        <div className="tool-row">
+          <button type="button" className="tool-button" data-main={!src || undefined} onClick={() => pickerRef.current?.click()} disabled={busy}>
+            <Icon name="photo" />
+            {busy ? "opening…" : src ? "change the photo" : "choose a photo"}
           </button>
-        ) : (
-          <span className="tool-help">{draft.down && shrine.hero ? "it comes down when you save" : draft.frame === "plain" ? "then pick its frame" : "the frame goes up with its photo"}</span>
-        )}
-      </div>
+          {src ? (
+            <button type="button" className="tool-quiet" onClick={() => (haptic("light"), set({ down: true, file: null }))}>
+              take it down
+            </button>
+          ) : (
+            <span className="tool-help">{draft.down && shrine.hero ? "it’s gone once you save" : draft.frame === "plain" ? "then pick its frame" : "the frame waits for a photo"}</span>
+          )}
+        </div>
+      )}
       {src && (
         <div className="sr-only" role="group" aria-label="where the photo sits in its frame">
           <button type="button" onClick={() => nudge({ zoom: draft.crop.zoom + 0.2 })}>Bigger</button>
@@ -174,15 +183,17 @@ export function PhotoTools({ shrine, name, draft, set, pickerRef }) {
           <button type="button" onClick={() => nudge({ y: draft.crop.y + 10 })}>Show more of the bottom</button>
         </div>
       )}
-      <CentreStrip
-        items={FRAMES}
+      <Picker
+        groups={FRAME_GROUPS}
         value={draft.frame}
-        width={width}
-        gap={14}
-        label="frame"
-        className="frame-choices"
         onPick={(key) => gate.pick(FRAMES.find((f) => f.key === key), () => set({ frame: key }))}
-        render={(item) => <FrameThumb frame={item.key} photo={src} crop={draft.crop} size={width} />}
+        render={render}
+        width={76}
+        height={88}
+        label="frame"
+        open={all}
+        setOpen={setAll}
+        className="frame-choices"
       />
       {gate.note}
       <input

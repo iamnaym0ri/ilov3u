@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useSearchParams } from "react-router";
 import { useNames } from "../lib/account.js";
+import { setPendingRestore } from "../shared/AppFrame.jsx";
 import { flushShrineNotices, useShrine, useShrineActions } from "../lib/shrine.js";
 import { timings, useTimings } from "../lib/optimistic.js";
 import GlanceCard from "../world/home/GlanceCard.jsx";
@@ -14,7 +16,8 @@ import { Ledge, frameGifts } from "./stage/Ledge.jsx";
 import { FrameGifts } from "./stage/FrameGifts.jsx";
 import { AboutBoard } from "./stage/AboutBoard.jsx";
 import { MuteButton, SongCard } from "./stage/SongCard.jsx";
-import { useShrineSong } from "./stage/useShrineSong.js";
+import { SHRINES, usePager } from "./stage/pager.js";
+import { useSongAhead, useShrineSong } from "./stage/useShrineSong.js";
 import { setMuted } from "../lib/shrineAudio.js";
 import { mediaUrl } from "../lib/media.js";
 import { paletteVars, toneOf, usePhotoPalette } from "../lib/palette.js";
@@ -27,15 +30,20 @@ import "./stage/stage.css";
 import "./stage/backdrops.css";
 import "./stage/scene.css";
 import "./stage/air.css";
+import "./stage/portrait.css";
 import "./stage/frames.css";
 import "./stage/song.css";
 
 // The shrine (lists/69, 71, 72, 74, 75; refs v7 shrine-portrait.png): the app's home page. Each person
 // has a shrine made for them by their partner; the tab opens on your partner's (the one you design),
 // and "you" shows the one they made for you, a gift you visit. Top to bottom: whose it is, the
-// person's name, the portrait in its frame, the caption, the candle and offering ledge, the pinboard
-// about them, their song. No numbers (they live in Us). Every part is a sealed item in the space
+// person's name, the portrait in its frame, the caption, the candle and offering ledge, their song, the
+// pinboard about them. No numbers (they live in Us). Every part is a sealed item in the space
 // (src/lib/shrine.js); edits reach the partner as one notice per session, gestures at once.
+//
+// Both shrines are on the page, side by side, and a finger turns from one to the other (stage/pager.js): the one
+// in front is in the page's flow, the other waits beside it, still. The switch, the pencil and the speaker at the
+// top belong to both.
 //
 // The opening (lists/72, 4): the light fades up, the frame settles into its tilt, the name writes
 // itself in and the candles flicker on, all inside 1.2 s; with Reduce Motion it's simply there.
@@ -51,6 +59,74 @@ export function storyDays(since, today = phoneDay()) {
 // The opening plays once, when the app first shows a shrine; coming back to the tab, it's simply there.
 let opened = false;
 
+/** The app's bars take the colours of the shrine in front (while it's there: this is mounted by it). */
+function OnBars(props) {
+  useSceneOnBars(props);
+  return null;
+}
+
+const NOBODY = Object.freeze({ kind: null, playing: false, muted: false, held: false, setHeld() {}, setMuted() {}, round: null });
+
+/**
+ * One of the two, whole, with its own backdrop. `front`: this is the one in front (its things live, its song
+ * plays, its colours are on the bars); `home`: it's the one the page scrolls by; the other lies beside it.
+ */
+const Shrine = memo(function Shrine({ which, view, front, home, opening, ready, name, partner, by, days, actions, song, retry, children }) {
+  const stage = useRef(null);
+  const own = which === "mine";
+  const { hero, look } = view;
+  const backdropPhoto = look.background === "custom" && look.backdrop?.kind === "photo" ? look.backdrop : null;
+  const palette = usePhotoPalette(hero ? { key: hero.photo, src: mediaUrl(hero.photo, "full") } : null, backdropPhoto ? { key: backdropPhoto.media, src: mediaUrl(backdropPhoto.media, "full") } : null);
+  const side = sceneSide({ look, scheme: usePageScheme(), tone: backdropPhoto ? toneOf(backdropPhoto.media) : null });
+  const playing = front && song.kind === "loop" && song.playing && !song.muted;
+  useScenePulse(stage, playing);
+  const empty = !hero && !view.bio && !view.pins.length && !view.songs.length && !view.ledge.candles.length && !view.ledge.offerings.length;
+  const inked = isHexColour(look.colour);
+  const gifts = useMemo(() => frameGifts(view.ledge), [view.ledge]);
+  return (
+    <div
+      ref={stage}
+      className="home shrine shrine--stage"
+      data-page={which}
+      data-whose={which}
+      data-off={home ? undefined : true}
+      data-front={front || undefined}
+      inert={home ? undefined : true}
+      data-opening={opening || undefined}
+      data-bg={look.background}
+      data-font={look.font}
+      data-colour={inked ? "custom" : look.colour}
+      data-side={side}
+      data-playing={playing ? "true" : "false"}
+      data-own={(look.background === "custom" && Boolean(look.backdrop)) || undefined}
+      data-empty={empty || undefined}
+      data-pal={palette ? true : undefined}
+      style={{ ...(palette ? paletteVars(palette) : {}), ...(inked ? { "--stage-name": look.colour } : {}) }}
+    >
+      <div className="shrine-back">
+        <Scene look={look} />
+      </div>
+      <div className="app-section__body home__body shrine-stage shrine-page">
+        <div className="shrine-headroom" />
+        <ShrineName name={name} by={empty ? null : by} days={days} look={look} front={home} />
+        <Portrait hero={hero} name={name} canEdit={!own} gifts={<FrameGifts gifts={gifts} own={own} front={front} onTap={(gift) => actions.thank(gift.id, true)} />} />
+        <Caption bio={view.bio} name={name} canEdit={!own} />
+        {own && empty && <p className="shrine-waiting-line">{`${partner} hasn’t decorated your shrine yet. it’s coming ♡`}</p>}
+        <Ledge ledge={view.ledge} own={own} name={name} partner={partner} actions={actions} front={front && home} ready={ready} />
+        <SongCard songs={view.songs} name={name} designer={!own} player={front ? song : NOBODY} front={home} />
+        <AboutBoard pins={view.pins} wishes={view.wishes} name={name} designer={!own} own={own} actions={actions} front={home} />
+        {retry}
+      </div>
+      <div className="shrine-front">
+        <Air look={look} where="front" />
+      </div>
+      {front && <OnBars background={look.background ?? "lilac"} side={side} palette={palette} />}
+      {front && <SceneTop look={look} />}
+      {children}
+    </div>
+  );
+});
+
 export default function ProfilePage() {
   const names = useNames();
   const query = useShrine();
@@ -58,40 +134,68 @@ export default function ProfilePage() {
   const actions = useShrineActions();
   const [params, setParams] = useSearchParams();
   // A shrine notice opens your own ("{name} changed your shrine" opens the "you" view).
-  const whose = params.get("whose") === "mine" ? "mine" : "theirs";
-  const setWhose = (next) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next === "mine") copy.set("whose", "mine");
-        else copy.delete("whose");
-        // The other shrine opens at its top.
-        copy.delete("at");
-        return copy;
-      },
-      { replace: true },
-    );
+  const asked = params.get("whose") === "mine" ? "mine" : "theirs";
+  // The one that stands. A turn settles here at once, and the address follows when React gets to it; an address
+  // from outside (a link) is followed too.
+  const [whose, setHome] = useState(asked);
+  const turned = useRef(-Infinity); // when it last turned here: the address that follows is no news
+  useEffect(() => {
+    if (performance.now() - turned.current > 3000) setHome(asked);
+  }, [asked]);
+  useEffect(() => {
+    if (whose === asked) return undefined;
+    // (a new address would scroll to the top: it's told to stay where the page is by then)
+    const keep = () => setPendingRestore(window.scrollY);
+    window.addEventListener("scroll", keep, { passive: true });
+    return () => window.removeEventListener("scroll", keep);
+  }, [whose, asked]);
+  const stand = useCallback(
+    (next, y = 0) => {
+      flushSync(() => setHome(next));
+      window.scrollTo(0, y);
+      turned.current = performance.now();
+      setPendingRestore(y);
+      setParams(
+        (current) => {
+          const copy = new URLSearchParams(current);
+          if (next === "mine") copy.set("whose", "mine");
+          else copy.delete("whose");
+          copy.delete("at");
+          return copy;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
   // `?at=ledge|board|song`: opened at that part (NOTIFICATIONS.md 1: "a tap opens the shrine at the
   // thing that changed"), once the shrine has its items.
   const at = params.get("at");
   const together = useSpaceValues({ enabled: available }).data?.together;
   const [tab, setTab] = useState(null);
   const [opening, setOpening] = useState(!opened);
-  const stage = useRef(null);
+  // The other shrine is made a moment after the first, so opening the app draws one.
+  const [both, setBoth] = useState(opened);
+  // Whose song plays and whose colours are on the bars: changes as the middle is passed.
+  const [front, setFront] = useState(whose);
+  const root = useRef(null);
   useEffect(() => {
     document.title = "the shrine ♡";
     opened = true;
     const timer = setTimeout(() => setOpening(false), OPENING_MS);
+    const later = setTimeout(() => setBoth(true), OPENING_MS + 400);
     // iOS shows :active (a pin's press) only once the page listens for touches.
     const touch = () => {};
     document.addEventListener("touchstart", touch, { passive: true });
     // Leaving the shrine ends the decorating session: the partner hears of it now.
     return () => {
       clearTimeout(timer);
+      clearTimeout(later);
       flushShrineNotices();
       document.removeEventListener("touchstart", touch);
     };
   }, []);
+  const turn = usePager({ root, whose, enabled: available && both && !tab, onFront: setFront, onSettle: stand });
 
   // After the frame's own scroll for a new link (AppFrame: to the top), so each link lands where it says.
   const { key } = useLocation();
@@ -100,20 +204,14 @@ export default function ProfilePage() {
     document.getElementById(`shrine-${at}`)?.scrollIntoView({ block: "start" });
   }, [at, query.isPending, key]);
 
-  const shown = available ? (whose === "mine" ? query.mine : query.theirs) : null;
-  const hero = shown?.hero ?? null;
-  const backdropPhoto = shown?.look?.background === "custom" && shown.look.backdrop?.kind === "photo" ? shown.look.backdrop : null;
-  const palette = usePhotoPalette(hero ? { key: hero.photo, src: mediaUrl(hero.photo, "full") } : null, backdropPhoto ? { key: backdropPhoto.media, src: mediaUrl(backdropPhoto.media, "full") } : null);
+  const views = { theirs: available ? query.theirs : null, mine: available ? query.mine : null };
+  const heard = views[front]?.songs?.[0] ?? null;
   // The song plays by itself while the shrine is open, never while the editor is (it plays its own).
-  const song = useShrineSong(shown?.songs?.[0] ?? null, { enabled: available && !tab });
-  const player = { ...song, setMuted };
-  const playing = song.kind === "loop" && song.playing && !song.muted;
-  useScenePulse(stage, playing);
-  const look = shown?.look;
-  const side = sceneSide({ look, scheme: usePageScheme(), tone: backdropPhoto ? toneOf(backdropPhoto.media) : null });
-  useSceneOnBars({ background: look?.background ?? "lilac", side, palette });
-  // The other shrine's frame opens ahead, so switching shows it at once.
-  const otherFrame = (available && (whose === "mine" ? query.theirs : query.mine)?.hero?.frame) || null;
+  const song = useShrineSong(heard, { enabled: available && !tab });
+  useSongAhead(available && both ? (views[front === "mine" ? "theirs" : "mine"]?.songs?.[0] ?? null) : null, !song.muted);
+  const player = useMemo(() => ({ ...song, setMuted }), [song.kind, song.playing, song.muted, song.held, song.round]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The other shrine's frame opens ahead, so turning to it shows it at once.
+  const otherFrame = views[whose === "mine" ? "theirs" : "mine"]?.hero?.frame || null;
   useEffect(() => {
     if (otherFrame) openFrame(otherFrame);
   }, [otherFrame]);
@@ -134,60 +232,53 @@ export default function ProfilePage() {
 
   const partner = names.partner ?? "your person";
   const me = names.myName ?? "you";
-  const own = whose === "mine";
-  const view = own ? query.mine : query.theirs;
-  // The name in the frame: the designer's nickname for them, else their own.
-  const name = view.look.name ?? (own ? me : partner);
-  const by = own ? partner : me;
-  const designer = !own;
-  const edit = (to) => () => setTab(to);
-  const empty = !view.hero && !view.bio && !view.pins.length && !view.songs.length && !view.ledge.candles.length && !view.ledge.offerings.length;
-  const frame = view.hero?.frame ?? "plain";
-  const inked = isHexColour(view.look.colour);
-
+  const days = storyDays(together?.since);
   return (
     // data-opening-wait: the app's opening animation stays up until the shrine has its items (capped).
-    <div
-      ref={stage}
-      className="app-section app-section--home home shrine shrine--stage"
-      data-opening-wait={query.isPending || undefined}
-      data-opening={opening || undefined}
-      data-whose={whose}
-      data-bg={view.look.background}
-      data-font={view.look.font}
-      data-colour={inked ? "custom" : view.look.colour}
-      data-side={side}
-      data-playing={playing ? "true" : "false"}
-      data-own={(view.look.background === "custom" && Boolean(view.look.backdrop)) || undefined}
-      data-empty={empty || undefined}
-      data-pal={palette ? true : undefined}
-      style={{ ...(palette ? paletteVars(palette) : {}), ...(inked ? { "--stage-name": view.look.colour } : {}) }}
-    >
-      <Scene look={view.look} />
-      <Air frame={frame} where="behind" />
-      <div className="app-section__body home__body shrine-stage">
-        <div className="shrine-top" id="shrine-top">
-          <WhoseSwitch whose={whose} partner={partner} onChange={setWhose} />
-          {designer && <EditButton name={partner} onClick={edit("photo")} />}
-          {song.kind === "loop" && <MuteButton muted={song.muted} onToggle={() => setMuted(!song.muted)} />}
-        </div>
-        <ShrineName name={name} by={empty ? null : by} days={storyDays(together?.since)} />
-        <Portrait hero={view.hero} name={name} canEdit={designer} gifts={<FrameGifts gifts={frameGifts(view.ledge)} own={own} onTap={(gift) => actions.thank(gift.id, true)} />} />
-        <Caption bio={view.bio} name={name} canEdit={designer} />
-        {own && empty && <p className="shrine-waiting">{`${partner} hasn’t decorated your shrine yet. it’s coming ♡`}</p>}
-        <Ledge ledge={view.ledge} own={own} name={name} partner={partner} actions={actions} />
-        <AboutBoard pins={view.pins} wishes={view.wishes} name={name} designer={designer} own={own} actions={actions} />
-        <SongCard songs={view.songs} name={name} designer={designer} player={player} />
-        {query.isError && (
-          <button type="button" className="quiet-button profile-retry" onClick={() => query.refetch()}>
-            The shrine couldn’t open · try again
-          </button>
-        )}
+    <div ref={root} className="app-section app-section--home shrines" data-opening-wait={query.isPending || undefined}>
+      {SHRINES.map((which) => {
+        if (which !== whose && !both) return null;
+        const own = which === "mine";
+        const view = views[which];
+        return (
+          <Shrine
+            key={which}
+            which={which}
+            view={view}
+            front={which === front}
+            home={which === whose}
+            opening={opening && which === whose}
+            ready={!query.isPending}
+            // The name in the frame: the designer's nickname for them, else their own.
+            name={view.look.name ?? (own ? me : partner)}
+            partner={partner}
+            by={own ? partner : me}
+            days={days}
+            actions={actions}
+            song={which === front ? player : NOBODY}
+            retry={
+              query.isError && (
+                <button type="button" className="quiet-button profile-retry" onClick={() => query.refetch()}>
+                  The shrine couldn’t open · try again
+                </button>
+              )
+            }
+          >
+            {tab && !own && <Decorate tab={tab} setTab={setTab} shrine={query.theirs} name={partner} counts={query.counts} actions={actions} onClose={() => setTab(null)} />}
+          </Shrine>
+        );
+      })}
+      <div className="shrine-top" id="shrine-top">
+        <EditButton name={partner} onClick={() => setTab("photo")} data-only="theirs" inert={whose === "mine" ? true : undefined} />
+        <WhoseSwitch whose={whose} partner={partner} onChange={turn} />
+        {song.kind === "loop" && <MuteButton muted={song.muted} onToggle={() => setMuted(!song.muted)} />}
       </div>
-      <Air frame={frame} where="front" />
-      <SceneTop look={view.look} />
+      <span className="shrine-thread" aria-hidden="true">
+        <svg height="100" width="10" focusable="false">
+          <path pathLength="1" />
+        </svg>
+      </span>
       {import.meta.env.DEV && <Timings />}
-      {tab && designer && <Decorate tab={tab} setTab={setTab} shrine={query.theirs} name={partner} counts={query.counts} actions={actions} onClose={() => setTab(null)} />}
     </div>
   );
 }

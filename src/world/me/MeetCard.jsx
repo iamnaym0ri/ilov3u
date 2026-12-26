@@ -122,7 +122,7 @@ function Countdown({ left }) {
 }
 
 /** Either of them sets when they meet (on either one's clock), and optionally when they were last together. */
-function MeetSheet({ open, onClose, meeting, mine, theirs }) {
+export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = null }) {
   const zones = { [mine]: "your clock", ...(theirs !== mine ? { [theirs]: "their clock" } : {}) };
   const [zone, setZone] = useState(meeting?.zone ?? mine);
   const [at, setAt] = useState("");
@@ -182,6 +182,12 @@ function MeetSheet({ open, onClose, meeting, mine, theirs }) {
         <button type="button" className="me-link-button" onClick={() => setSince("")}>
           leave the last time empty
         </button>
+      )}
+      {distance && (
+        <div className="edit-field">
+          <span className="edit-field__label">how far apart</span>
+          <Distance state={distance} />
+        </div>
       )}
     </EditSheet>
   );

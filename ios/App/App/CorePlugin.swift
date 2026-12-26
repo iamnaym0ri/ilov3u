@@ -36,7 +36,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "hide", "markRead", "remember", "unread", "badge",
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
-        "live", "sending", "sendAgain", "loveNote",
+        "live", "sending", "sendAgain", "loveNote", "words", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -311,6 +311,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             // The partner's picture copy, its ids and what iOS was given (N1).
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
+            DrawnOnScreen.wipe()
             call.resolve()
         }
     }
@@ -442,6 +443,16 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// The partner's chat messages and signals since this person's read receipt (99 at most).
     @objc func unread(_ call: CAPPluginCall) {
         read(call) { host in ["count": Int(try host.core.unread())] }
+    }
+
+    /// How the partner's item reads as a notification, for the open app's island (request 498):
+    /// `{ words: { title, subtitle, body, category, picture, locked } }`, null when it would have been none.
+    @objc func words(_ call: CAPPluginCall) {
+        run(call) { host in
+            guard let w = try host.core.words(id: try CorePlugin.string(call, "id")) else { return ["words": NSNull()] }
+            return ["words": ["title": w.title ?? NSNull(), "subtitle": w.subtitle ?? NSNull(), "body": w.body,
+                              "category": w.category ?? NSNull(), "picture": w.picture ?? NSNull(), "locked": w.locked] as [String: Any]]
+        }
     }
 
     /// The icon's badge on `day` (YYYY-MM-DD): unread chat, unopened notes and letters, fresh jar notes.
@@ -801,6 +812,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         queue.async {
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
+            DrawnOnScreen.wipe()
             call.resolve()
         }
     }
@@ -838,6 +850,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             PartnerAvatarStore.shared?.forget()
             CorePlugin.forgetExports()
             LoveNotes.forget()
+            DrawnOnScreen.wipe()
             return [:]
         }
     }
@@ -850,6 +863,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             try host.leave(block: call.getBool("block") ?? false)
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
+            DrawnOnScreen.wipe()
             return CorePlugin.status(try host.core.status())
         }
     }
@@ -1193,14 +1207,61 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// The Love note widgets (request 491): after the store changed, the partner's newest drawing
-    /// keeps its picture sealed in the App Group (the others go), and the widgets draw again when
-    /// what they show changed. Off the core's queue (it may download the picture).
+    #if ILOV3U_WALLPAPER
+    static let wallpapers = true
+    #else
+    static let wallpapers = false
+    #endif
+
+    /// The switch for drawings on this person's screen (request 503): with `on` (true, false) it's set;
+    /// answers `{ on: true | false | null, live, lock, wallpapers, wallpaper }`: null until they were asked,
+    /// whether iOS allows Live Activities, whether this build puts drawings on the lock screen and has the
+    /// wallpaper action (request 506: neither yet), and whether a wallpaper photo was chosen.
+    @objc func drawnPrefs(_ call: CAPPluginCall) {
+        if let on = call.getBool("on") {
+            DrawnPrefs.on = on
+            if !on { DrawnOnScreen.wipe() }
+        }
+        call.resolve(["on": DrawnPrefs.on.map { $0 as Any } ?? NSNull(), "live": DrawnOnScreen.allowed,
+                      "lock": DrawnPrefs.lockScreen, "wallpapers": Self.wallpapers,
+                      "wallpaper": LoveNotes.wallpaper.map { FileManager.default.fileExists(atPath: $0.path) } ?? false])
+    }
+
+    /// The drawing was wiped off: it leaves the lock screen too.
+    @objc func drawnWiped(_ call: CAPPluginCall) {
+        DrawnOnScreen.wipe()
+        call.resolve()
+    }
+
+    /// The photo for "our newest drawing on my wallpaper" (App/WallpaperIntent.swift): a staged JPEG kept on
+    /// this phone only; without `stage` it goes.
+    @objc func wallpaperPhoto(_ call: CAPPluginCall) {
+        guard let to = LoveNotes.wallpaper else { return call.reject("No place for it", "core") }
+        guard call.getString("stage") != nil else {
+            try? FileManager.default.removeItem(at: to)
+            return call.resolve()
+        }
+        guard let file = takeStaged(call.getString("stage")) else { return call.reject("No such file", "not_found") }
+        do {
+            try? FileManager.default.removeItem(at: to)
+            try FileManager.default.moveItem(at: file, to: to)
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: to.path)
+            call.resolve()
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            call.reject("That photo couldn't be kept", "core")
+        }
+    }
+
+    /// The Love note widgets (requests 491, 503): after the store changed, this person's own screenshots
+    /// are kept sealed in the App Group, and the widgets draw again when what they show changed. Off
+    /// the core's queue (it may download a screenshot).
     @objc func loveNote(_ call: CAPPluginCall) {
         uploadQueue.async { [self] in
             guard let host = try? hostForUploads() else { return call.resolve(["changed": false]) }
             let changed = LoveNotes.refresh(host)
             if changed { WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind) }
+            DrawnOnScreen.tidy(host)
             #if DEBUG
             CorePlugin.previewLoveNotePush(host: host)
             #endif
@@ -1211,8 +1272,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     #if DEBUG
     /// The simulator run (request 491): no notification extension runs for `simctl push` on the
     /// Intel iMac, so with `--ui-test-love-push` the Debug app shows a newly arrived love note's
-    /// notification as the extension builds it (the same words, its picture opened from the same
-    /// sealed copy, the partner's picture as a Communication Notification), once each, when it locks.
+    /// notification as the extension builds it (the same words, its picture painted the
+    /// same way, the partner's picture as a Communication Notification), once each, when it locks.
     static func previewLoveNotePush(host: CoreHost) {
         guard ProcessInfo.processInfo.arguments.contains("--ui-test-love-push"), !LoveNotes.locked(host),
               let note = LoveNotes.newest(host), UserDefaults.standard.string(forKey: "loveNotePreviewed") != note.id else { return }
@@ -1220,12 +1281,13 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let name = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let content = UNMutableNotificationContent()
         content.title = PartnerAvatar.displayName(name)
-        content.body = "drew you a little love note ♡"
+        content.body = DrawnPrefs.words(note) ?? (note.drawing.on == nil ? "drew you a little love note ♡" : "drew on your screen ♡")
+        DrawnOnScreen.preview(note)
         content.categoryIdentifier = "CHAT_DRAWING"
         content.threadIdentifier = "chat"
         content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "chat.caf"))
         content.userInfo = ["itemId": note.id, "kind": "chat", "core": true, "navigate": "/world/draw?item=\(note.id.lowercased())"]
-        if let url = LoveNotes.keep(note, host: host, timeout: 10, open: true).opened,
+        if let url = LoveNotes.attachment(note, host: host),
            let attachment = try? UNNotificationAttachment(identifier: "thumb", url: url, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]) {
             content.attachments = [attachment]
         }

@@ -78,7 +78,7 @@ test("the shrine's actions name each change's type, and leaving the shrine or th
   assert.match(lib, /body\?\.type === "photo" \? "polaroid"/);
   assert.doesNotMatch(lib, /await notice\(/, "a change no longer waits on its notice");
   assert.match(lib, /visibilityState === "hidden"\) flushShrineNotices\(\)/);
-  assert.match(read("../src/shrine/ProfilePage.jsx"), /return \(\) => \{\s*clearTimeout\(timer\);\s*flushShrineNotices\(\);/);
+  assert.match(read("../src/shrine/ProfilePage.jsx"), /return \(\) => \{\s*clearTimeout\(timer\);\s*clearTimeout\(later\);\s*flushShrineNotices\(\);/);
   assert.equal(noticeWords({ part: "hero", action: "framed", mine: false }, "Sam"), "Sam reframed the hero photo");
   assert.equal(noticeWords({ part: "shrine", action: "changed", mine: true }), "You decorated the shrine");
 });

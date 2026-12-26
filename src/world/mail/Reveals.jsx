@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useOpenNote, useReactToNote } from "../../lib/notes.js";
 import { haptic } from "../../lib/native.js";
 import { EditPencil } from "../../shared/edit/EditPencil.jsx";
 import ReactionBar from "../../shared/ReactionBar.jsx";
 import { Icon } from "../../shared/WorldPrimitives.jsx";
-import { EnvelopeOpening, toneFor } from "./Envelope.jsx";
-import JarMini from "./JarMini.jsx";
-import { JarPaper, LetterPaper, MessagePaper, NotePaper, SealedPaper } from "./Papers.jsx";
-import { RevealCard, SweptPaper, rectOf, reducedMotion } from "./Reveal.jsx";
+import EnvelopeArt, { lookOf } from "./Envelope.jsx";
+import { JarMini } from "./Jar.jsx";
+import LetterScene from "./LetterScene.jsx";
+import { JarPaper, LetterPaper, MessagePaper, NOTE_DATA, NotePaper, SealedWords, jarPaperOf } from "./Papers.jsx";
+import { FoldCard, SweptPaper, rectOf, reducedMotion, useLeaving, wayHere } from "./Reveal.jsx";
+import { CARRY, LEAVE, MOVE, again, during, lift, mix, putBack, sampled, together } from "./flight.js";
 import { useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
 import { DELETE_LINE } from "./mailItems.js";
 
 // What opens in the middle of the screen in notes & letters (inside RevealLayer): a note from the
-// jar, a little note, a letter. Each is its paper (Papers.jsx) and, once it has unfolded, what goes
+// jar, a little note, a letter. Each is its paper (Papers.jsx) and, once it has opened, what goes
 // under it: the reader's reaction, and for the jar "another one". On a note or letter this person
 // sent, the partner's reaction shows (only the partner changes it); their own letters carry the
 // pencil and their own notes a delete. ("Save to our memories" comes back when memories are items,
@@ -33,7 +35,7 @@ function After({ shown, children }) {
 
 // ---------- the jar ----------
 
-export function JarReveal({ entry, onAnother, onReact }) {
+export function JarReveal({ entry, home, onHome, onAnother, onReact }) {
   const cards = useRef(null);
   const [shownKey, setShownKey] = useState(null);
   const [ghost, setGhost] = useState(null);
@@ -44,7 +46,7 @@ export function JarReveal({ entry, onAnother, onReact }) {
     const box = cards.current?.getBoundingClientRect();
     const rect = rectOf(card);
     if (rect && box && entry.note) setGhost({ key: entry.key, entry, rect: { ...rect, left: rect.left - box.left, top: rect.top - box.top } });
-    onAnother(rectOf(event.currentTarget.querySelector(".jar-mini"), { x: 0.3, y: 0.15, w: 0.4, h: 0.2 }));
+    onAnother(rectOf(event.currentTarget.querySelector(".jar-mini"), { x: 0.1, y: 0, w: 0.8, h: 0.5 }));
   };
 
   const after =
@@ -62,13 +64,13 @@ export function JarReveal({ entry, onAnother, onReact }) {
       <div ref={cards} className="mail-reveal__cards" data-status={entry.status}>
         {ghost && <SweptPaper key={ghost.key} rect={ghost.rect} paper={() => <JarPaper entry={ghost.entry} />} onGone={() => setGhost(null)} />}
         {entry.status === "empty" ? (
-          <RevealCard key={entry.key} mode="rise" origin={entry.origin} onShown={() => setShownKey(entry.key)} paper={() => (
+          <FoldCard key={entry.key} folded={false} origin={entry.origin} home={home} onHome={onHome} onShown={() => setShownKey(entry.key)} paper={() => (
             <MessagePaper title="the jar is filling up…">
               <p>new little notes are on their way. one small note at a time, written just for you ♡</p>
             </MessagePaper>
           )} />
         ) : entry.note ? (
-          <RevealCard key={entry.key} origin={entry.origin} onShown={() => { setShownKey(entry.key); haptic("light"); }} paper={() => <JarPaper entry={entry} />} />
+          <FoldCard key={entry.key} foldBack origin={entry.origin} home={home} onHome={onHome} stock={{ "data-jar": jarPaperOf(entry.note.id) }} onShown={() => { setShownKey(entry.key); haptic("light"); }} paper={() => <JarPaper entry={entry} />} />
         ) : (
           <div key={`${entry.key}-finding`} className="jar-finding" role="status">
             <span className="jar-finding__note" aria-hidden="true" />
@@ -81,7 +83,7 @@ export function JarReveal({ entry, onAnother, onReact }) {
         <div className="mail-reveal__row">
           {entry.status !== "empty" && (
             <button type="button" className="mail-reveal__pill mail-reveal__pill--jar" onClick={another}>
-              <JarMini />
+              <JarMini size={24} />
               another one <span aria-hidden="true">♡</span>
             </button>
           )}
@@ -99,6 +101,8 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   const remove = useDeleteNote();
   const marked = useRef(false);
   const [shown, setShown] = useState(false);
+  // Still folded in its row when it was tapped: it opens; read before, the open sheet just comes up.
+  const [folded] = useState(() => !sent && !note.openedAt);
   // A note to this person counts as read; one they sent stays as their partner left it.
   useEffect(() => {
     if (marked.current || sent || note.openedAt) return;
@@ -108,7 +112,7 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   return (
     <>
       <div className="mail-reveal__cards">
-        <RevealCard origin={origin} onShown={() => setShown(true)} paper={() => <NotePaper note={note} signature={signature} />} />
+        <FoldCard folded={folded} origin={origin} className="note-art" stock={{ "data-note": NOTE_DATA[note.colour] ?? "butter" }} onShown={() => setShown(true)} paper={() => <NotePaper note={note} signature={signature} />} />
       </div>
       <After shown={shown}>
         <ReactionBar
@@ -162,26 +166,94 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
 
 // ---------- a letter ----------
 
+/**
+ * A dated letter that isn't ready yet: its envelope comes up as it is, wrapped and under its gold seal, and
+ * the day it opens stands beneath. A tap on it and it shakes its head.
+ */
+function SealedLetter({ letter, mine, signature, origin, onShown }) {
+  const env = useRef(null);
+  const words = useRef(null);
+  const moving = useRef(null);
+  const [no, setNo] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const travel = (ms, way, here) => {
+    const node = env.current;
+    return together([
+      node.animate(
+        sampled(ms, (t) => {
+          const p = here(t);
+          const up = way.far ? 0 : Math.sin(Math.PI * p) * Math.min(46, Math.abs(way.dy) * 0.12 + 12);
+          return { transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up).toFixed(2)}px, 0) scale(${mix(way.k, 1, p).toFixed(4)})`, opacity: way.far ? during(p, 0, 0.5) : 1 };
+        }),
+        { duration: ms, fill: "both", easing: "linear" },
+      ),
+    ]);
+  };
+  useLayoutEffect(() => {
+    if (reducedMotion()) {
+      onShown?.();
+      return undefined;
+    }
+    lift(origin);
+    const run = travel(480, wayHere(env.current.getBoundingClientRect(), origin), (t) => during(t, 0, 480, CARRY));
+    [...words.current.children].forEach((node, i) => run.all.push(node.animate([{ opacity: 0, transform: "translate3d(0, 10px, 0)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 260 + i * 48, fill: "both", easing: "cubic-bezier(0.22, 1, 0.36, 1)" })));
+    moving.current = run;
+    const timer = setTimeout(() => onShown?.(), 520);
+    return () => {
+      clearTimeout(timer);
+      putBack(origin);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLeaving(() => {
+    if (leaving) return 0;
+    setLeaving(true);
+    moving.current?.drop();
+    const to = again(origin);
+    const way = wayHere(env.current.getBoundingClientRect(), to);
+    if (way.far) way.dy = 50;
+    travel(380, way, (t) => 1 - during(t, 40, 380, way.far ? LEAVE : MOVE));
+    words.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "both", easing: "ease-in" });
+    setTimeout(() => putBack(origin), 350);
+    return 390;
+  });
+  return (
+    <div className="sealed">
+      <button
+        ref={env}
+        type="button"
+        className="sealed__envelope reveal-card"
+        aria-label="still sealed"
+        onClick={() => {
+          haptic("light");
+          setNo((n) => n + 1);
+        }}
+      >
+        <span key={no} className="sealed__shake" data-no={no > 0 || undefined}>
+          <EnvelopeArt {...lookOf(letter, signature)} idle />
+        </span>
+      </button>
+      <div ref={words} className="sealed__words">
+        <SealedWords letter={letter} mine={mine} signature={signature} />
+      </div>
+    </div>
+  );
+}
+
 export function LetterReveal({ letter, signature, origin, onEdit }) {
   const open = useOpenLetter();
   const react = useReactToLetter();
   const mascot = letter.author === "mascot";
   const mine = letter.from === "me";
-  // A sealed letter opens with its envelope the first time (for its writer, once per visit).
-  const [stage, setStage] = useState(() =>
-    letter.locked
-      ? { phase: "sealed", origin }
-      : !letter.openedAt && !mascot && !reducedMotion() && !(mine && openedHere.has(letter.id))
-        ? { phase: "envelope", origin: null, envelope: true }
-        : { phase: "paper", origin },
-  );
+  // A sealed letter breaks its wax the first time (for its writer, once per visit).
+  const first = () => !letter.openedAt && !mascot && !(mine && openedHere.has(letter.id));
+  const [stage, setStage] = useState(() => (letter.locked ? { phase: "sealed", origin } : { phase: "letter", sealed: first(), origin }));
   const [shown, setShown] = useState(false);
   // Its time came while it was open, sealed (the phone caught up after the link opened it): the
   // envelope opens now, as it would have.
   useEffect(() => {
     if (letter.locked || stage.phase !== "sealed") return;
     setShown(false);
-    setStage(!letter.openedAt && !mascot && !reducedMotion() ? { phase: "envelope", origin: null, envelope: true } : { phase: "paper", origin: null });
+    setStage({ phase: "letter", sealed: first(), origin: null });
   }, [letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = useRef(false);
   useEffect(() => {
@@ -197,26 +269,9 @@ export function LetterReveal({ letter, signature, origin, onEdit }) {
     <>
       <div className="mail-reveal__cards">
         {stage.phase === "sealed" ? (
-          <RevealCard mode="rise" origin={stage.origin} onShown={() => setShown(true)} paper={() => <SealedPaper letter={letter} mine={mine} signature={signature} />} />
+          <SealedLetter letter={letter} mine={mine} signature={signature} origin={stage.origin} onShown={() => setShown(true)} />
         ) : (
-          <RevealCard
-            origin={stage.origin}
-            hold={stage.phase === "envelope"}
-            sticker={mascot ? "✦" : "heart"}
-            onShown={() => setShown(true)}
-            paper={() => <LetterPaper letter={letter} signature={signature} />}
-          />
-        )}
-        {stage.envelope && (
-          <EnvelopeOpening
-            tone={toneFor(letter)}
-            origin={origin}
-            leaving={stage.phase !== "envelope"}
-            onDone={(paper) => {
-              setStage({ phase: "paper", origin: paper, envelope: true });
-              setTimeout(() => setStage((current) => ({ ...current, envelope: false })), 520);
-            }}
-          />
+          <LetterScene look={lookOf(letter, signature)} sealed={stage.sealed} origin={stage.origin} onShown={() => setShown(true)} paper={() => <LetterPaper letter={letter} signature={signature} />} />
         )}
       </div>
       <After shown={shown}>
@@ -246,7 +301,7 @@ export function MessageReveal({ title, text, origin }) {
   return (
     <>
       <div className="mail-reveal__cards">
-        <RevealCard mode="rise" origin={origin} onShown={() => setShown(true)} paper={() => (
+        <FoldCard folded={false} origin={origin} onShown={() => setShown(true)} paper={() => (
           <MessagePaper title={title}>
             <p>{text}</p>
           </MessagePaper>

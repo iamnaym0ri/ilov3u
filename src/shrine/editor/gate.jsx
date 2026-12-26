@@ -9,12 +9,13 @@ export function useGate(shrine, what) {
   const paid = usePaid();
   const [gated, setGated] = useState(false);
   return {
-    /** `item`: the list's own entry (null: one that isn't in the list, as any colour at all). */
+    /** `item`: the list's own entry (null: one that isn't in the list, as any colour at all). Says whether it's theirs to pick. */
     pick(item, onPick) {
       const ok = shrineAllows(shrine, what, item?.key ?? "custom", { paid });
       setGated(!ok);
       if (ok) onPick();
       else openPaywall(`shrine:${what}`);
+      return ok;
     },
     note: PLUS_ON && gated ? (
       <p className="tool-note" role="status">

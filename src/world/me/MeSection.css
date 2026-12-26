@@ -4,28 +4,61 @@
   the profile card, row icons and switches, the companion and icon pickers, the widget previews.
 */
 
+/* ---------- the ground ----------
+   Settings stay plain and quick: cream, white groups, one drawn icon a row. */
+:root { --ground: color-mix(in oklab, var(--base-bg), var(--feeling, var(--base-bg)) 3%); }
+.me-screen {
+  --app-card-bg: var(--surface);
+  --app-card-line: var(--border);
+  --app-card-shadow: 0 1px 2px var(--shadow);
+  --app-hairline: var(--divider);
+  --theme-line: var(--border);
+  position: relative;
+  isolation: isolate;
+}
+.me-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(color-mix(in oklab, var(--base-header-bg) 55%, var(--ground)), var(--ground) 240px);
+  pointer-events: none;
+}
+html.app-shell .me-screen .app-section__body { gap: 20px; }
+
 /* ---------- rows ---------- */
+/* A drawn icon: its line, and the same colour laid flat inside it. */
 .me-icon {
   display: block;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.65;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.me-tile .me-icon { fill: color-mix(in srgb, var(--tile-ink) 20%, transparent); fill-rule: evenodd; }
 html.app-shell .me-tile {
-  --tile-bg: #f6ddea;
-  --tile-ink: #924670;
+  --tile-bg: #ebe3fb;
+  --tile-ink: #6b4aa3;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   background: var(--tile-bg);
   color: var(--tile-ink);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--tile-ink) 18%, transparent);
 }
-html.app-shell .me-tile[data-tone="pink"] { --tile-bg: #fbe1ea; --tile-ink: #a8466f; }
-html.app-shell .me-tile[data-tone="mint"] { --tile-bg: #dcf1ea; --tile-ink: #2f7c6a; }
-html.app-shell .me-tile[data-tone="peach"] { --tile-bg: #fde6d8; --tile-ink: #a55c3a; }
-html.app-shell .me-tile[data-tone="sky"] { --tile-bg: #e0e8fa; --tile-ink: #4a62a3; }
-html.app-shell .me-tile[data-tone="plum"] { --tile-bg: #f0d7e4; --tile-ink: #6d3553; }
-html.app-shell .me-tile[data-tone="butter"] { --tile-bg: #fbf0cf; --tile-ink: #8f6b17; }
+html.app-shell .me-tile[data-tone="pink"] { --tile-bg: #fde1e1; --tile-ink: #b3213f; }
+html.app-shell .me-tile[data-tone="mint"] { --tile-bg: #dcefd6; --tile-ink: #3f6f3a; }
+html.app-shell .me-tile[data-tone="peach"] { --tile-bg: #fde5d3; --tile-ink: #a3532a; }
+html.app-shell .me-tile[data-tone="sky"] { --tile-bg: #dce8f8; --tile-ink: #3c5f95; }
+html.app-shell .me-tile[data-tone="plum"] { --tile-bg: #f1e2e4; --tile-ink: #843a49; }
+html.app-shell .me-tile[data-tone="butter"] { --tile-bg: #fbedc2; --tile-ink: #835c10; }
+:root[data-scheme="dark"].app-shell .me-tile { --tile-bg: #413557; --tile-ink: #d3c0f7; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="pink"] { --tile-bg: #5b272c; --tile-ink: #ffb3bd; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="mint"] { --tile-bg: #30442c; --tile-ink: #bcdcae; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="peach"] { --tile-bg: #54362a; --tile-ink: #f6c4a5; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="sky"] { --tile-bg: #2d3f59; --tile-ink: #b9d2f5; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="plum"] { --tile-bg: #4d3032; --tile-ink: #eeb9c0; }
+:root[data-scheme="dark"].app-shell .me-tile[data-tone="butter"] { --tile-bg: #4d3d1c; --tile-ink: #f2d38e; }
 
 .me-row__label { overflow-wrap: anywhere; }
 html.app-shell .me-row .app-row__detail {
@@ -35,8 +68,7 @@ html.app-shell .me-row .app-row__detail {
   white-space: nowrap;
   font-size: 15px;
 }
-html.app-shell .me-row--danger { color: #a53a62; }
-html.app-shell .me-row--danger .me-row__label { color: #a53a62; font-weight: 600; }
+html.app-shell .me-row--danger .me-row__label { color: var(--danger); font-weight: 600; }
 .me-signal { display: inline-block; vertical-align: -4px; }
 
 /* A row that holds a switch: the whole row is its label. */
@@ -53,7 +85,7 @@ html.app-shell .me-row--switch { padding: 0; }
   -webkit-tap-highlight-color: transparent;
 }
 /* A plain tick or choice in such a row (the report's picks): the theme's colour, not the system blue. */
-.me-row__switch-label > input[type="checkbox"],
+.me-row__switch-label > input[type="checkbox"]:not(.me-switch),
 .me-row__switch-label > input[type="radio"] {
   flex: none;
   width: 22px;
@@ -61,7 +93,7 @@ html.app-shell .me-row--switch { padding: 0; }
   margin: 0 0 0 auto;
   accent-color: var(--lead);
 }
-/* #359 (lists/113 fix 4): a choice is drawn, not the system's: an empty ring until it's picked (the
+/* lists/113 fix 4: a choice is drawn, not the system's: an empty ring until it's picked (the
    system's filled a dark-mode one solid, as if chosen), then the theme's colour with a dot. */
 .me-row__switch-label > input[type="radio"] {
   -webkit-appearance: none;
@@ -91,7 +123,7 @@ html.app-shell .me-row--switch { padding: 0; }
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
-  transition: background-color 200ms ease;
+  transition: background-color var(--t-small) ease;
 }
 .me-switch::before {
   content: "";
@@ -102,8 +134,8 @@ html.app-shell .me-row--switch { padding: 0; }
   height: 27px;
   border-radius: 50%;
   background: var(--toggle-knob);
-  box-shadow: 0 2px 5px rgb(77 22 54 / 0.22), 0 0 0 0.5px rgb(77 22 54 / 0.06);
-  transition: transform 220ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  box-shadow: 0 1px 3px rgb(83 21 30 / 0.24);
+  transition: transform var(--t-panel) var(--go);
 }
 .me-switch:checked { background: var(--toggle-on); box-shadow: none; }
 .me-switch:checked::before { transform: translateX(20px); }
@@ -120,176 +152,11 @@ html.app-shell .me-group > .app-group-title { margin: 8px 16px 0; }
   font: 400 13px/1.45 var(--font-ui);
 }
 .me-note { margin: -6px 16px 0; }
-.me-note--error { color: #a3265f; font-weight: 600; }
+.me-note--error { color: var(--danger); font-weight: 600; }
 html.app-shell .app-section__body > .app-group-title { margin: 8px 16px -8px; }
 
 .me-sheet-text { margin: 0; font: 400 15px/1.55 var(--font-ui); color: var(--theme-ink); }
 .me-card-text { margin: 0; font: 400 15px/1.55 var(--font-ui); color: var(--theme-ink); }
-
-/* ---------- the profile card ---------- */
-html.app-shell .me-profile {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 16px 4px;
-  background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--theme-soft) 70%, transparent) 0%, transparent 60%),
-    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, #f8d9e8 55%, transparent) 0%, transparent 70%),
-    var(--app-card-bg);
-}
-/* A few hand-drawn sparkles in the corner. */
-.me-profile::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 64px;
-  height: 46px;
-  opacity: 0.55;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46' fill='none' stroke='%23b57997' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M48 4c.6 4 2.2 6 6.4 7-4.2 1-5.8 3-6.4 7-.6-4-2.2-6-6.4-7 4.2-1 5.8-3 6.4-7z'/%3E%3Cpath d='M28 26c.3 2.2 1.2 3.3 3.5 3.8-2.3.5-3.2 1.6-3.5 3.8-.3-2.2-1.2-3.3-3.5-3.8 2.3-.5 3.2-1.6 3.5-3.8z'/%3E%3Cpath d='M58 33h.01M20 10h.01'/%3E%3C/svg%3E") no-repeat center / contain;
-}
-.me-profile__top {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-}
-.me-profile__avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
-  padding: 3px;
-  box-sizing: border-box;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-accent) 45%, transparent);
-  background: var(--theme-paper);
-}
-.me-profile__avatar img,
-.me-profile__monogram {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.me-profile__monogram {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(150deg, #f9dfec, #f9dbe9);
-  color: var(--theme-accent);
-  font: 700 38px/1 var(--font-hand);
-  padding-bottom: 4px;
-  box-sizing: border-box;
-}
-.me-profile__bloom {
-  position: absolute;
-  right: -5px;
-  bottom: -3px;
-  padding: 2px;
-  border-radius: 50%;
-  background: var(--theme-paper);
-  fill: #f6c9dc;
-  stroke: #c0628d;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-}
-.me-profile__who { display: grid; gap: 4px; justify-items: start; min-width: 0; }
-.me-profile__tag {
-  font: 10px/1 var(--font-pixel);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--theme-hand);
-}
-.me-profile__name {
-  margin: 0;
-  color: var(--theme-ink);
-  font: 700 32px/1 var(--font-hand);
-  letter-spacing: -0.01em;
-}
-.me-profile__theirs {
-  margin: 6px 0 0;
-  font-size: 0.82rem;
-  color: var(--ink-soft, #715965);
-}
-
-.me-profile__feeling {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 30px;
-  padding: 3px 11px 3px 6px;
-  border: 1px solid color-mix(in srgb, var(--theme-line) 85%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-paper) 80%, transparent);
-  color: var(--theme-muted);
-  font: 500 13px/1.2 var(--font-ui);
-  cursor: pointer;
-  position: relative;
-}
-.me-profile__feeling::after { content: ""; position: absolute; inset: -7px -2px; }
-.me-profile__feeling > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me-profile__feeling:active { background: var(--app-press); }
-.me-profile__feeling-face {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--theme-soft) 80%, transparent);
-  color: var(--theme-accent);
-  /* System emoji only: the site's subset emoji font has no glyph for some of them on iOS. */
-  font: 15px/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-}
-.me-profile__edit { align-self: start; }
-
-.me-profile__stats {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 16px -16px 0;
-  border-top: 1px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
-}
-.me-stat {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding: 10px 2px 11px;
-  color: var(--theme-ink);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.me-stat + .me-stat::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 14px;
-  bottom: 14px;
-  border-left: 1px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
-}
-.me-stat:active { background: var(--app-press); }
-.me-stat strong { font: 700 29px/1 var(--font-hand); color: var(--theme-accent); font-variant-numeric: tabular-nums; }
-.me-stat span { font: 500 12px/1.2 var(--font-ui); color: var(--theme-muted); }
-
-.me-profile__ribbon {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  min-height: 44px;
-  margin: 0 -16px;
-  padding: 4px 16px;
-  border-top: 1px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
-  color: var(--theme-accent);
-  font: 700 19px/1.2 var(--font-hand);
-}
-.me-profile__ribbon .edit-pencil { margin-left: auto; }
-.me-profile__days span { color: #c0628d; }
-.me-profile__days--unset { color: var(--theme-muted); font-weight: 400; }
-.me-profile__birthday { color: #b0507f; }
 
 /* ---------- partner A's companion ---------- */
 .me-cast {
@@ -346,33 +213,31 @@ html.app-shell .me-profile {
 
 /* ---------- app icon ---------- */
 html.app-shell .me-icons {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 8px;
-  padding: 20px 10px 16px;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 0;
+  padding: 18px 8px 16px;
 }
+/* one ring, going to the chosen one */
+.me-icons__ring { position: absolute; top: 12px; left: 8px; width: calc((100% - 16px) / var(--n)); height: 66px; pointer-events: none; transform: translate3d(calc(var(--at) * 100%), 0, 0); transition: transform var(--t-panel) var(--go); }
+.me-icons__ring::before { content: ""; position: absolute; top: 0; left: 50%; width: 66px; height: 66px; margin-left: -33px; box-sizing: border-box; border: 2.5px solid var(--primary-ink); border-radius: 20px; }
 .me-icons__choice {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--theme-ink);
-  font: 500 13px/1.2 var(--font-ui);
+  color: var(--text-muted);
+  font: 600 12.5px/1.2 var(--font-ui);
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.me-icons__choice img {
-  width: 64px;
-  height: 64px;
-  border-radius: 15px;
-  box-shadow: 0 4px 12px rgb(84 51 68 / 0.18);
-  transition: transform 150ms ease;
-}
-.me-icons__choice:active img { transform: scale(0.92); }
-.me-icons__choice[aria-checked="true"] img { outline: 3px solid var(--theme-accent); outline-offset: 3px; }
-.me-icons__choice[aria-checked="true"] span { color: var(--theme-accent); font-weight: 700; }
+.me-icons__choice img { width: 54px; height: 54px; border-radius: 14px; box-shadow: 0 0 0 1px var(--border); transition: transform var(--t-tap) var(--go); }
+.me-icons__choice:active img { transform: scale(0.9); }
+.me-icons__choice[aria-checked="true"] { color: var(--text); font-weight: 800; }
 
 /* ---------- small controls ---------- */
 .me-select {
@@ -405,7 +270,7 @@ html.app-shell .me-icons {
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
 }
-.me-segments button[aria-checked="true"] { background: var(--theme-paper); box-shadow: 0 1px 4px rgb(77 22 54 / 0.16); color: var(--theme-accent); }
+.me-segments button[aria-checked="true"] { background: var(--theme-paper); box-shadow: 0 1px 4px rgb(83 21 30 / 0.16); color: var(--theme-accent); }
 
 /* Passphrase fields: label on the left, the field filling the row. */
 html.app-shell .me-field { gap: 10px; padding-block: 0; }
@@ -421,62 +286,27 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   font: 16px/1.2 var(--font-ui);
   outline: none;
 }
-.me-field__input[aria-invalid="true"] { color: #a3265f; }
+.me-field__input[aria-invalid="true"] { color: var(--danger); }
 .me-passphrase { display: grid; gap: 16px; min-width: 0; }
 .me-button {
   justify-self: stretch;
   min-height: 50px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 25px;
   background: var(--primary);
   color: var(--text-on-primary);
-  font: 700 17px/1 var(--font-ui);
-  box-shadow: 0 3px 0 var(--theme-deep);
+  font: 700 16px/1 var(--font-ui);
+  transition: transform var(--t-tap) var(--go);
   cursor: pointer;
 }
-.me-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--theme-deep); }
-.me-button:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--theme-deep); }
+.me-button:active { transform: scale(0.98); }
+.me-button:disabled { opacity: 0.45; cursor: default; transform: none; }
 
 .me-dot { flex: none; width: 10px; height: 10px; margin: 0 11px; border-radius: 50%; background: var(--mist-300, #c6c2cd); }
 .me-dot--ok { background: #5fb08f; box-shadow: 0 0 0 3px #dcf1ea; }
 
-/* Photo thumbnails in a list. */
-.me-photo__thumb {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--theme-soft);
-  color: var(--theme-accent);
-}
-.me-photo__thumb--round { border-radius: 50%; }
-.me-photo__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.me-photo__pick {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-soft) 80%, transparent);
-  color: var(--theme-accent);
-  font: 700 14px/1 var(--font-ui);
-  cursor: pointer;
-}
-.me-photo__pick::after { content: ""; position: absolute; inset: -5px; }
-.me-photo__pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.me-photo__pick:has(input:focus-visible) { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
-
 /* ---------- widget previews ---------- */
-.me-widgets {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
+.me-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .me-widget {
   position: relative;
   aspect-ratio: 1;
@@ -484,60 +314,31 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
   align-content: start;
   gap: 4px;
   min-width: 0;
-  padding: 14px;
-  border-radius: 22px;
-  overflow: hidden;
   box-sizing: border-box;
-  background: var(--theme-paper);
-  box-shadow: 0 1px 2px rgb(97 52 76 / 0.08), 0 10px 24px -12px rgb(97 52 76 / 0.4);
-  color: var(--theme-ink);
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--text);
 }
-.me-widget small { font: 10px/1 var(--font-pixel); letter-spacing: 0.1em; text-transform: uppercase; color: var(--theme-hand); }
-.me-widget strong { font: 700 19px/1.1 var(--font-hand); overflow-wrap: anywhere; }
-.me-widget p { margin: 0; font: 12.5px/1.4 var(--font-ui); color: var(--theme-muted); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.me-widget em { font: 600 11px/1.2 var(--font-ui); font-style: normal; color: #b0507f; margin-top: auto; }
-.me-widget__empty { color: var(--theme-muted); }
-.me-widget--note {
-  background:
-    linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, #f0a7c4 55%, transparent) 22px 23px, transparent 23px) 0 0 / 100% 100% no-repeat,
-    #fffaf3;
-  padding: 20px 14px 14px 32px;
-}
-.me-widget__tape {
-  position: absolute;
-  top: -4px;
-  left: 50%;
-  width: 54px;
-  height: 18px;
-  transform: translateX(-50%) rotate(-3deg);
-  background: color-mix(in srgb, #f4bfd6 70%, transparent);
-  border-radius: 2px;
-}
-.me-widget--jar { background: linear-gradient(170deg, #e5f5ef, #fdf8ff 75%); justify-items: start; }
-.me-widget__jar { position: relative; color: #3b8a74; margin: 6px 0 2px; }
-.me-widget__heart { position: absolute; right: -8px; top: -2px; color: #e0476f; font-size: 15px; }
-.me-widget--signals { background: linear-gradient(165deg, #fde4ee, #ffedf6 80%); }
-.me-widget__taps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.me-widget__taps span {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding: 6px 2px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.75);
-  font: 500 10px/1.15 var(--font-ui);
-  color: var(--theme-muted);
-  text-align: center;
-}
-/* The widget mock's signals: their drawn pictures, as in the chat (#289). */
+.me-widget small { color: var(--text-muted); font: 600 12px/1.2 var(--font-ui); }
+.me-widget strong { font: 700 20px/1.15 var(--font-hand); overflow-wrap: anywhere; }
+.me-widget p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; margin: 0; overflow: hidden; color: var(--text-muted); font: 500 13px/1.4 var(--font-ui); }
+.me-widget em { margin-top: auto; color: var(--primary-ink); font: 700 12px/1.2 var(--font-ui); font-style: normal; }
+.me-widget__empty { color: var(--text-muted); }
+.me-widget--ticket { grid-template-rows: auto auto 1fr auto; height: 100%; }
+.me-widget__note { justify-self: start; margin: 4px 0 2px -4px; }
+.me-widget--pull { grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; }
+.me-widget--pull small { justify-self: start; }
+.me-widget__jar { align-self: center; width: 84px; }
+.me-widget__signals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.me-widget__signals span { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 6px 2px; border-radius: 14px; background: var(--surface-sunken); color: var(--text-muted); font: 600 10.5px/1.15 var(--font-ui); text-align: center; }
+/* The widget mock's signals: their drawn pictures, as in the chat (request 289). */
 .me-widget__signal { display: block; }
-.me-widget--con {
-  border: 0;
-  background:
-    radial-gradient(circle at 0 62%, var(--theme-page) 0 8px, transparent 8.5px),
-    radial-gradient(circle at 100% 62%, var(--theme-page) 0 8px, transparent 8.5px),
-    linear-gradient(165deg, #fbe1ee, #fff8fc 80%);
-}
+.me-widget--ticket { background: var(--mat-kraft); box-shadow: 0 0 0 1px var(--mat-kraft-edge); color: var(--mat-kraft-ink); }
+.me-widget--ticket small, .me-widget--ticket p, .me-widget--ticket em { color: inherit; }
+.me-widget--ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: 48px; border-top: 1.5px dashed var(--mat-kraft-line); opacity: 0.6; }
 
 /* ---------- the website's settings pieces, dressed for the app ---------- */
 html.app-shell .me-screen--legacy .settings-card {
@@ -562,7 +363,7 @@ html.app-shell .me-screen--legacy .settings-card__head { grid-template-columns: 
   font: 400 11.5px/1.4 var(--font-ui);
   text-align: center;
 }
-.me-foot__line { font: 400 21px/1.2 var(--font-hand); color: var(--theme-hand); }
+.me-foot__line { font: 400 21px/1.2 var(--font-hand); color: var(--text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .me-switch,
@@ -576,14 +377,14 @@ html.app-shell .me-meet {
   padding-bottom: 14px;
   background:
     radial-gradient(110% 80% at 0% 0%, color-mix(in srgb, #dfe8fa 45%, transparent) 0%, transparent 60%),
-    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, #fbe1ea 55%, transparent) 0%, transparent 60%),
+    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, #fde1e2 55%, transparent) 0%, transparent 60%),
     var(--app-card-bg);
 }
 html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
 /* Distance (phase 5c): a rounded number next to the countdown once both say yes, never a map. */
 .me-meet__distance-row { display: grid; gap: 4px; justify-items: center; margin: 10px 0 0; }
 .me-meet__distance { margin: 0; font: 700 20px/1.2 var(--font-hand); color: var(--theme-accent); text-align: center; }
-.me-meet__distance[data-close] { color: #c0507f; }
+.me-meet__distance[data-close] { color: #c6505e; }
 .me-meet__distance--quiet { font: 500 13px/1.4 var(--font-ui); color: var(--theme-muted); }
 .me-meet__note { margin: 0; max-width: 32ch; text-align: center; font: 12px/1.4 var(--font-ui); color: var(--theme-muted); }
 .me-meet__empty .me-meet__distance-row { justify-items: start; }
@@ -604,17 +405,17 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
 .me-meet__unit[data-quiet] { opacity: 0.38; }
 
 .me-meet__progress { display: grid; gap: 6px; margin-top: 14px; }
-.me-meet__track { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--theme-soft) 80%, transparent); box-shadow: inset 0 1px 2px rgb(97 52 76 / 0.12); }
+.me-meet__track { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--theme-soft) 80%, transparent); box-shadow: inset 0 1px 2px rgb(102 52 56 / 0.12); }
 .me-meet__fill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #d592b3, #e48cb1);
+  background: linear-gradient(90deg, #dd9296, #eb8c92);
   transform-origin: left center;
   transition: transform 900ms ease;
 }
 .me-meet__legend { display: flex; justify-content: space-between; align-items: baseline; font: 12px var(--font-ui); color: var(--theme-muted); }
-.me-meet__legend strong { font: 700 18px var(--font-hand); color: #c0507f; font-variant-numeric: tabular-nums; }
+.me-meet__legend strong { font: 700 18px var(--font-hand); color: #c6505e; font-variant-numeric: tabular-nums; }
 .me-meet__when { display: grid; gap: 1px; margin: 10px 0 0; text-align: center; font: 12px/1.45 var(--font-ui); color: var(--theme-muted); }
 .me-meet__together { margin: 2px 8px 0; text-align: center; font: 400 14px/1.5 var(--font-ui); color: var(--theme-muted); }
 .me-meet__empty { display: grid; gap: 12px; justify-items: start; }
@@ -651,11 +452,14 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
   font: 400 15px/1.3 var(--font-ui);
   text-align: right;
 }
+html.app-shell .me-row:has(> :is(.me-row__field, .me-row__times)) { padding: 0; }
 .me-row__times {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
+  min-height: 52px;
+  align-items: center;
   padding: 10px 16px;
   box-sizing: border-box;
   font: 400 15px/1.3 var(--font-ui);
@@ -716,69 +520,51 @@ html.app-shell .me-meet .app-card__head { margin-bottom: 2px; }
 .me-stats__us dd { margin: 0; font: 700 22px var(--font-hand); color: var(--theme-accent); font-variant-numeric: tabular-nums; text-align: right; }
 .me-stats__us dd small { font: 12px var(--font-ui); color: var(--theme-muted); }
 
-/* The little drawer (phase 5c): the old home's surprise envelope and keepsake. */
-.me-drawer {
+/* The little drawer (DrawerCard.jsx): it slides open, and the day's keepsake looks out of it. */
+.me-drawer { padding: 0 !important; overflow: hidden; }
+.me-drawer__button {
   display: grid;
-  justify-items: center;
-  gap: 12px;
-}
-
-.me-drawer__env {
-  display: inline-flex;
+  grid-template-columns: 112px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 4px 14px 4px 8px;
+  gap: 16px;
+  width: 100%;
+  min-height: 116px;
+  padding: 14px 18px 14px 14px;
   border: 0;
-  border-radius: 14px;
   background: none;
-  color: var(--theme-hand);
-  font: 21px/1.1 var(--font-hand);
+  color: inherit;
+  text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-
-.me-drawer__env:active {
-  background: rgb(255 255 255 / 0.4);
+.me-drawer__button:active .me-drawer__front { transform: translate3d(0, 3px, 0); }
+.me-drawer__art { position: relative; display: block; width: 112px; height: 92px; }
+.me-drawer__art > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.me-drawer__front { transition: transform var(--t-page) var(--go); }
+.me-drawer__button[aria-expanded="true"] .me-drawer__front { transform: translate3d(0, 24px, 0) scale(1.03); }
+.me-drawer__knob { transform-box: fill-box; transform-origin: 50% 0; }
+.me-drawer__sticker { position: absolute; left: 50%; bottom: 36px; margin-left: -31px; opacity: 0; transform: translate3d(0, 44px, 0) scale(0.6); }
+.me-drawer__sticker[data-out] { opacity: 1; transform: none; transition: transform var(--t-page) var(--pop) 160ms, opacity 120ms ease 160ms; }
+.me-drawer__words { display: grid; gap: 3px; min-width: 0; }
+.me-drawer__title { color: var(--text); font: 700 22px/1.15 var(--font-hand); }
+.me-drawer__line { margin: 0; color: var(--text-muted); font: 500 14px/1.45 var(--font-ui); text-wrap: pretty; }
+.me-drawer__words strong { color: var(--text); font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-little-motion="off"]) .me-drawer__button[aria-expanded="false"] .me-drawer__knob { animation: me-knob calc(var(--idle) * 1.5) ease-in-out 1.5s infinite; }
+  html:not([data-little-motion="off"]) .me-drawer__button[aria-expanded="true"] .me-drawer__sticker > svg { animation: me-peek calc(var(--idle) * 1.5) var(--move) 2s infinite; }
 }
-
-.me-drawer__art {
-  width: 52px;
-  height: 36px;
-  rotate: -6deg;
-  filter: drop-shadow(1px 2px 1px rgb(60 20 40 / 0.18));
-}
-
-.me-drawer__flap {
-  transform-origin: 36px 8px;
-  transition: transform 300ms ease;
-}
-
-.me-drawer__env[data-open] .me-drawer__flap {
-  transform: scaleY(-1);
-}
-
-.me-drawer__keepsake {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  max-width: 260px;
-  padding: 14px 18px 12px;
-  border-radius: 4px;
-  background: #fffaf1;
-  box-shadow: 3px 7px 14px -8px rgb(84 51 68 / 0.45);
-  color: var(--theme-ink);
-  font: 19px/1.2 var(--font-hand);
-  text-align: center;
-  rotate: 1.5deg;
-}
-
-.me-drawer__keepsake small {
-  font: 12px/1.4 var(--font-ui);
-  color: var(--theme-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .me-drawer__flap {
-    transition: none;
-  }
+  .me-drawer__front, .me-drawer__sticker[data-out] { transition: none; }
 }
+@keyframes me-knob {
+  0%, 74%, 100% { transform: none; }
+  79% { transform: rotate(16deg); }
+  84% { transform: rotate(-12deg); }
+  89% { transform: rotate(7deg); }
+  94% { transform: rotate(-3deg); }
+}
+@keyframes me-peek {
+  0%, 62%, 100% { transform: none; }
+  72%, 84% { transform: translate3d(0, 7px, 0) rotate(-6deg); }
+}
+.me-count { flex: none; width: 138px; }

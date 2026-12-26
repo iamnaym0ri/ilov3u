@@ -38,14 +38,14 @@ export function AccountGroup() {
   const closing = life.data?.space?.status === "closing";
   return (
     <Group title="account">
-      <Row to="/world/me/you" icon="calendar" tone="lilac" label="you" hint="time zone, quiet hours, notifications" />
+      <Row to="/world/me/you" icon="person" tone="lilac" label="you" hint="time zone, quiet hours, notifications" />
       <Row to="/world/me/devices" icon="phones" tone="sky" label="devices" />
       <Row to="/world/me/space" icon="heart" tone="pink" label="space" detail={closing ? "closed" : ""} />
-      <Row to="/world/me/report" icon="speech" tone="peach" label="report something" />
-      <Row to="/world/me/data" icon="bookmark" tone="mint" label="your data" />
-      <Row to="/world/me/delete" icon="lock" tone="plum" label="delete account" danger />
+      <Row to="/world/me/report" icon="flag" tone="peach" label="report something" />
+      <Row to="/world/me/data" icon="box" tone="mint" label="your data" />
+      <Row to="/world/me/delete" icon="bin" tone="plum" label="delete account" danger />
       {/* lists/100 B: the privacy policy, the terms and help, read inside the app (LegalSheet). */}
-      <Row to="/world/me/legal" icon="letter" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
+      <Row to="/world/me/legal" icon="paper" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
     </Group>
   );
 }
@@ -223,7 +223,7 @@ export function YouScreen() {
       </Group>
 
       <Group title="quiet hours" note="During quiet hours, notifications arrive silently, and anything scheduled waits until they end.">
-        <SwitchRow icon="bell" tone="plum" label="quiet hours" hint={quiet ? `${quiet.start} to ${quiet.end}` : "off"} checked={Boolean(quiet)} disabled={!account.data || patch.isPending} onChange={(on) => patch.mutate({ quietHours: on ? QUIET_DEFAULT : null })} />
+        <SwitchRow icon="moon" tone="sky" label="quiet hours" hint={quiet ? `${quiet.start} to ${quiet.end}` : "off"} checked={Boolean(quiet)} disabled={!account.data || patch.isPending} onChange={(on) => patch.mutate({ quietHours: on ? QUIET_DEFAULT : null })} />
         {quiet && (
           <li className="app-row me-row">
             <span className="me-row__times">
@@ -302,8 +302,8 @@ function LockedNotifications({ onNote }) {
       title="privacy on this phone"
       note="Locked notifications: they only say “something new ♡”, a card needs Face ID before it opens, and the widgets don’t show what came. Lock with Face ID: ilov3u asks for Face ID each time it opens. With either on, the app switcher shows a cover, not the app. Both are yours alone, on all your phones."
     >
-      <SwitchRow icon="lock" tone="plum" label="locked notifications" checked={account.data?.lockedNotifications === true} disabled={busy} onChange={(on) => save.mutate({ lockedNotifications: on })} />
-      <SwitchRow icon="lock" tone="plum" label="lock with Face ID" checked={account.data?.appLock === true} disabled={busy} onChange={(on) => save.mutate({ appLock: on })} />
+      <SwitchRow icon="lock" tone="lilac" label="locked notifications" checked={account.data?.lockedNotifications === true} disabled={busy} onChange={(on) => save.mutate({ lockedNotifications: on })} />
+      <SwitchRow icon="faceid" tone="sky" label="lock with Face ID" checked={account.data?.appLock === true} disabled={busy} onChange={(on) => save.mutate({ appLock: on })} />
     </Group>
   );
 }
@@ -455,7 +455,7 @@ export function SpaceScreen() {
           {space.partner?.id && !blocks.data?.some((b) => b.userId === space.partner.id) && (
             <Row
               onClick={() => act("block", () => api("/blocks", { method: "POST", body: { userId: space.partner.id } }).then(() => blocks.refetch()), `${card?.name ?? "They"} can’t invite you or pair with you again.`)}
-              icon="lock"
+              icon="block"
               tone="plum"
               label={busy === "block" ? "blocking…" : `block ${card?.name ?? "your partner"}`}
               hint="they can’t invite you or pair with you again"
@@ -465,20 +465,20 @@ export function SpaceScreen() {
           {!space.leftByMe && space.reopenRequested && (
             <>
               <Row onClick={() => act("accept", acceptReopen, "The space is open again.")} icon="heart" tone="pink" label={busy === "accept" ? "reopening…" : "accept: reopen the space"} hint="your partner asked to undo leaving" />
-              <Row onClick={() => act("decline", declineReopen, "Declined.")} icon="lock" tone="plum" label="decline" />
+              <Row onClick={() => act("decline", declineReopen, "Declined.")} icon="block" tone="plum" label="decline" />
             </>
           )}
         </Group>
       ) : (
         <Group title="your space">
-          <Row to="/world/me/safety" icon="eye" tone="mint" label="safety code" hint="compare it with your partner" />
+          <Row to="/world/me/safety" icon="shield" tone="mint" label="safety code" hint="compare it with your partner" />
           <Row to="/world/me/recovery" icon="key" tone="butter" label="recovery code" />
         </Group>
       )}
       <Group>
-        <Row to="/world/me/report" icon="speech" tone="peach" label="report something" />
-        <Row to="/world/me/blocked" icon="eye" tone="sky" label="people you’ve blocked" detail={blocks.data?.length ? String(blocks.data.length) : ""} />
-        {!closing && <Row onClick={() => setLeaving(true)} icon="lock" tone="plum" label="leave the space" danger />}
+        <Row to="/world/me/report" icon="flag" tone="peach" label="report something" />
+        <Row to="/world/me/blocked" icon="block" tone="sky" label="people you’ve blocked" detail={blocks.data?.length ? String(blocks.data.length) : ""} />
+        {!closing && <Row onClick={() => setLeaving(true)} icon="door" tone="plum" label="leave the space" danger />}
       </Group>
       <Note>{note?.state === spaceStateOf(space) ? note.text : null}</Note>
 
@@ -562,7 +562,7 @@ export function BlockedScreen() {
           <Row
             key={b.userId}
             onClick={() => unblock(b.userId)}
-            icon="lock"
+            icon="block"
             tone="plum"
             label={partnerId === b.userId && card?.name ? card.name : "someone you blocked"}
             hint={`since ${when(b.createdAt)}`}
@@ -621,7 +621,7 @@ export function RecoveryScreen() {
           tone="butter"
           label="show my recovery code"
         />
-        <Row onClick={() => setMaking(true)} icon="key" tone="plum" label="make a new recovery code" />
+        <Row onClick={() => setMaking(true)} icon="again" tone="butter" label="make a new recovery code" />
       </Group>
       <Note>{note}</Note>
       <Group>
@@ -798,7 +798,7 @@ export function ReportScreen() {
         ))}
       </Group>
       <Group>
-        <Row onClick={busy || !reason || !coreAvailable() ? undefined : send} icon="speech" tone="peach" label={busy ? "sending…" : "send the report"} hint={!reason ? "pick what happened first" : ""} />
+        <Row onClick={busy || !reason || !coreAvailable() ? undefined : send} icon="flag" tone="peach" label={busy ? "sending…" : "send the report"} hint={!reason ? "pick what happened first" : ""} />
       </Group>
       <Note tone="error">{note}</Note>
       <PageRows links={[{ name: "terms", section: 7, label: "what happens after a report" }, { name: "support", label: "help & contact" }]} />
@@ -822,7 +822,7 @@ export function PageRows({ links, note }) {
     <>
       <Group note={note}>
         {shown.map((l) => (
-          <Row key={`${l.name}-${l.section ?? ""}`} onClick={() => setOpen(l)} icon={l.name === "support" ? "letter" : "bookmark"} tone="lilac" label={l.label} />
+          <Row key={`${l.name}-${l.section ?? ""}`} onClick={() => setOpen(l)} icon={l.name === "support" ? "letter" : "paper"} tone="lilac" label={l.label} />
         ))}
       </Group>
       <LegalSheet name={open?.name ?? null} section={open?.section ?? null} onClose={() => setOpen(null)} />
@@ -833,14 +833,14 @@ export function PageRows({ links, note }) {
 /** The three pages, each read in the app (LegalSheet), never on the website. */
 export function LegalScreen() {
   const [page, setPage] = useState(null);
-  // #276: a page that isn't published yet (the owner's details unset) has no row; help too (#359).
+  // a page that isn't published yet (the owner's details unset) has no row; help too (#359).
   const pages = usePagesPublished();
   const legal = pages.privacy && pages.terms && pages.support;
   return (
     <Screen title="privacy, terms & help">
       <Group note={legal ? "The same text as on ilov3u.love, kept on this phone so it opens without a connection." : "The privacy policy, terms and help appear here once they’re published."}>
-        {pages.privacy && <Row onClick={() => setPage("privacy")} icon="lock" tone="plum" label="Privacy Policy" hint="what we can and can’t see" />}
-        {pages.terms && <Row onClick={() => setPage("terms")} icon="bookmark" tone="mint" label="Terms of Use" />}
+        {pages.privacy && <Row onClick={() => setPage("privacy")} icon="shield" tone="mint" label="Privacy Policy" hint="what we can and can’t see" />}
+        {pages.terms && <Row onClick={() => setPage("terms")} icon="paper" tone="butter" label="Terms of Use" />}
         {pages.support && <Row onClick={() => setPage("support")} icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />}
       </Group>
       <LegalSheet name={page} onClose={() => setPage(null)} />
@@ -899,17 +899,17 @@ export function DataScreen() {
   return (
     <Screen title="your data">
       <Group title="from our server" note="Your account’s own records as JSON: sign-ins, devices, settings. Your space’s content isn’t in it: our server can’t read it.">
-        <Row onClick={() => run("export", async () => saveFile({ name: "ilov3u-account.json", text: JSON.stringify(await api("/account/export"), null, 2) }))} icon="bookmark" tone="mint" label={busy === "export" ? "preparing…" : "download your account data"} />
+        <Row onClick={() => run("export", async () => saveFile({ name: "ilov3u-account.json", text: JSON.stringify(await api("/account/export"), null, 2) }))} icon="save" tone="mint" label={busy === "export" ? "preparing…" : "download your account data"} />
       </Group>
       <Group title="on this phone" note="A zip of everything this phone has opened, with its photos, videos and voice notes, made right here.">
         <Row
           onClick={coreAvailable() ? () => run("zip", saveWhatsHere) : undefined}
-          icon="photo"
+          icon="save"
           tone="peach"
           label={busy === "zip" ? "making the zip…" : "save what’s on this phone"}
           hint={coreAvailable() ? "" : "in the iPhone app"}
         />
-        {!active && coreAvailable() && <Row onClick={() => setErasing(true)} icon="lock" tone="plum" label="delete what’s on this phone" danger />}
+        {!active && coreAvailable() && <Row onClick={() => setErasing(true)} icon="bin" tone="plum" label="delete what’s on this phone" danger />}
       </Group>
       <Note>{note}</Note>
       <EditSheet

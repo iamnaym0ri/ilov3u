@@ -66,8 +66,8 @@ struct NotesWidgetPalette {
         var palette = base(look)
         if !look.background && !look.tinted {
             // StandBy: no desk behind the words written beside the note, only black.
-            palette.deskInk = rgb(0xfce6f1)
-            palette.deskSoft = rgb(0xddadc7)
+            palette.deskInk = rgb(0xfdeeed)
+            palette.deskSoft = rgb(0xe0c3c6)
         }
         return palette
     }
@@ -87,18 +87,18 @@ struct NotesWidgetPalette {
             return NotesWidgetPalette(
                 paper: rgb(0xf6eef3), paperShade: rgb(0xeee0e7), paperBack: rgb(0xe7d2dd),
                 paperEdge: rgb(0xe0c1d1), fibre: rgb(0xffffff, 0.55), rule: rgb(0xead0de), margin: rgb(0xeaa3c0, 0.75),
-                ink: rgb(0x5c2845), title: rgb(0x592141), soft: rgb(0x915374), wave: rgb(0xec8db6),
+                ink: rgb(0x571f35), title: rgb(0x46152a), soft: rgb(0x6a4150), wave: rgb(0xec8db6),
                 heart: rgb(0xe2445c), heartDeep: rgb(0xb3243f), gloss: rgb(0xffffff, 0.7), shadow: rgb(0x000000, 0.45),
                 flap: rgb(0xefe2e9), flapShade: rgb(0xe0c8d4), stamp: rgb(0xd8395a),
-                sparkle: rgb(0xe2a6c7, 0.75), deskInk: rgb(0xfce6f1), deskSoft: rgb(0xddadc7), tinted: false)
+                sparkle: rgb(0xe2a6c7, 0.75), deskInk: rgb(0xfdeeed), deskSoft: rgb(0xe0c3c6), tinted: false)
         }
         return NotesWidgetPalette(
             paper: rgb(0xfffafd), paperShade: rgb(0xfcf1f7), paperBack: rgb(0xf3e3ee),
             paperEdge: rgb(0xefd6e3), fibre: rgb(0xffffff, 0.9), rule: rgb(0xf3dde8), margin: rgb(0xf5b3cc, 0.8),
-            ink: rgb(0x67324e), title: rgb(0x612848), soft: rgb(0x915374), wave: rgb(0xf49ac1),
-            heart: rgb(0xe2445c), heartDeep: rgb(0xb8263f), gloss: rgb(0xffffff, 0.75), shadow: rgb(0x612848, 0.2),
+            ink: rgb(0x571f35), title: rgb(0x46152a), soft: rgb(0x6a4150), wave: rgb(0xf49ac1),
+            heart: rgb(0xe2445c), heartDeep: rgb(0xb8263f), gloss: rgb(0xffffff, 0.75), shadow: rgb(0x46152a, 0.2),
             flap: rgb(0xfaeff6), flapShade: rgb(0xefdbe5), stamp: rgb(0xd8395a),
-            sparkle: rgb(0xdf9ac1, 0.8), deskInk: rgb(0x612848), deskSoft: rgb(0x915374), tinted: false)
+            sparkle: rgb(0xdf9ac1, 0.8), deskInk: rgb(0x46152a), deskSoft: rgb(0x6a4150), tinted: false)
     }
 }
 
@@ -111,11 +111,11 @@ struct NotesWidgetDesk: View {
         let c = NotesWidgetPalette.rgb
         ZStack {
             if dark {
-                LinearGradient(colors: [c(0x4f1d39, 1), c(0x320e22, 1)], startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [c(0xac5986, 0.30), c(0xac5986, 0)], center: UnitPoint(x: 0.5, y: 0.18),
+                LinearGradient(colors: [c(0x29161c, 1), c(0x1d0f14, 1)], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [c(0x8a3a48, 0.30), c(0x8a3a48, 0)], center: UnitPoint(x: 0.5, y: 0.18),
                                startRadius: 0, endRadius: 260)
             } else {
-                LinearGradient(colors: [c(0xfcf5fb, 1), c(0xf6ddea, 1)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [c(0xfff8f3, 1), c(0xffeee8, 1)], startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [Color.white.opacity(0.65), Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.2),
                                startRadius: 0, endRadius: 240)
             }

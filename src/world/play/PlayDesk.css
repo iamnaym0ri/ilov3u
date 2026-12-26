@@ -19,19 +19,19 @@
 }
 .play-desk__heading p {
   font: 22px var(--font-hand);
-  color: #986383;
+  color: #a16266;
 }
 .pixel-label {
   display: block;
   font: 10px/1.6 var(--font-pixel);
   letter-spacing: 0.1em;
-  color: #96617c;
+  color: #9c6164;
 }
 .play-window {
-  border: 1px solid #cd92af;
+  border: 1px solid #d49295;
   background: var(--surface);
   border-radius: 9px;
-  box-shadow: 5px 6px 0 #d6b4c666;
+  box-shadow: 5px 6px 0 #dbb4b566;
   min-width: 0;
   overflow: hidden;
 }
@@ -41,10 +41,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 11px 18px;
-  background: #eeccde;
-  border-bottom: 1px solid #d9aac3;
+  background: #f3cccd;
+  border-bottom: 1px solid #e0aaac;
   font: 11px var(--font-pixel);
-  color: #7e4262;
+  color: #854147;
 }
 .palette-party__inside {
   padding: 26px 30px 20px;
@@ -66,13 +66,13 @@
 }
 .palette-heading h2 em {
   font-weight: 400;
-  color: #a35e82;
+  color: #ab5e63;
   font-style: normal;
   white-space: nowrap;
 }
 .palette-party__intro {
   font-size: 13px;
-  color: #8b6277;
+  color: #906264;
   line-height: 1.7;
   margin-top: 14px;
   max-width: 420px;
@@ -84,7 +84,7 @@
   margin-top: 18px;
 }
 .palette-progress > span {
-  border: 1px dashed #d7abc3;
+  border: 1px dashed #deabad;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -97,7 +97,7 @@
 .palette-progress > span[data-current="true"],
 .palette-progress > span[data-done="true"] {
   opacity: 1;
-  background: #f6e3ed;
+  background: #f9e3e3;
   border-style: solid;
 }
 .palette-progress small {
@@ -112,7 +112,7 @@
 .palette-progress b {
   font: 24px var(--font-hand);
   margin-left: auto;
-  color: #a06182;
+  color: #a76165;
 }
 .palette-match {
   display: flex;
@@ -130,7 +130,7 @@
   border-radius: 43% 57% 59% 41% / 47% 37% 63% 53%;
   box-shadow:
     inset 0 0 0 5px #fff3,
-    2px 3px 0 #54334414;
+    2px 3px 0 #58333514;
   transition:
     background 0.12s,
     transform 0.3s;
@@ -142,11 +142,11 @@
   display: block;
   font: 20px var(--font-hand);
   margin-top: 5px;
-  color: #965d7a;
+  color: #9d5d61;
 }
 .palette-match__arrow {
   font: 35px var(--font-hand);
-  color: #c48ea9;
+  color: #cb8e91;
   transform: rotate(-15deg);
 }
 .paint-slider {
@@ -159,13 +159,13 @@
   height: 24px;
   border-radius: 50%;
   flex: 0 0 24px;
-  outline: 1px solid #54334415;
+  outline: 1px solid #58333515;
   outline-offset: 3px;
 }
 .paint-slider input {
   width: 100%;
   height: 44px;
-  accent-color: #b36c91;
+  accent-color: #bb6c71;
   cursor: ew-resize;
 }
 .palette-actions {
@@ -183,14 +183,14 @@
   font-size: 12px;
   line-height: 1.7;
   margin-top: 13px;
-  color: #955878;
+  color: #9c585c;
 }
 .palette-verdict {
   display: flex;
   align-items: center;
   gap: 16px;
   margin-top: 18px;
-  border-top: 1px dashed #e3bfd2;
+  border-top: 1px dashed #e9bfc0;
   padding-top: 12px;
   min-height: 89px;
 }
@@ -200,11 +200,11 @@
 .palette-verdict small {
   display: block;
   font: 9px var(--font-pixel);
-  color: #a2788d;
+  color: #a7787a;
   margin-top: 7px;
 }
 .palette-verdict .mascot__svg {
-  filter: drop-shadow(0 3px 3px #54334414);
+  filter: drop-shadow(0 3px 3px #58333514);
 }
 .palette-complete {
   display: flex;
@@ -243,10 +243,10 @@
   position: relative;
   background: #fffaf6;
   padding: 28px 30px 25px;
-  border: 1px solid #dac8d3;
+  border: 1px solid #dec8c8;
   box-shadow:
     4px 5px 0 var(--surface),
-    5px 6px 0 #ddbbcd;
+    5px 6px 0 #e2bbbc;
   rotate: 1deg;
   min-width: 0;
   isolation: isolate;
@@ -265,16 +265,16 @@
 }
 .mini-sketchbook h2 em {
   font-style: normal;
-  color: #ae759b;
+  color: #b97478;
 }
 .mini-sketchbook > p {
   font-size: 12px;
-  color: #8e6a7c;
+  color: #936a6c;
   margin: 2px 0 18px;
 }
 .doodle-paper {
   position: relative;
-  border: 1px solid #e3d5dc;
+  border: 1px solid #e5d5d5;
   background: #fff;
   padding: 8px 8px 8px 23px;
   border-radius: 0 8px 8px 0;
@@ -282,7 +282,7 @@
 .doodle-paper .canvas-wrap {
   border-radius: 0;
   box-shadow: none;
-  background-image: radial-gradient(#e7ccda66 0.8px, transparent 0.8px);
+  background-image: radial-gradient(#ebcccd66 0.8px, transparent 0.8px);
   background-size: 15px 15px;
 }
 .notebook-rings {
@@ -298,9 +298,9 @@
 .notebook-rings i {
   width: 22px;
   height: 9px;
-  border: 2px solid #b99eab;
+  border: 2px solid #bd9e9f;
   border-radius: 9px;
-  background: #f9edf3;
+  background: #fbeded;
   box-shadow: 0 1px 0 #fff;
 }
 .doodle-invitation {
@@ -312,7 +312,7 @@
   flex-direction: column;
   pointer-events: none;
   font: 28px/1.05 var(--font-hand);
-  color: #cdb5c2;
+  color: #d1b5b6;
   rotate: -5deg;
 }
 .doodle-invitation b {
@@ -344,7 +344,7 @@
   border: 3px solid #fffaf6;
 }
 .doodle-tools button[aria-pressed="true"]::after {
-  outline: 1px dashed #8c4d6f;
+  outline: 1px dashed #934c52;
   outline-offset: 2px;
 }
 .doodle-actions {

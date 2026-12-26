@@ -25,7 +25,7 @@ function GifVideo({ item }) {
  * Full screen, for the pictures of one saved memory (an album can hold up to ten): swipe or use
  * the arrows to move between them, swipe down or ✕ to close, and remove the memory from here.
  */
-export function Viewer({ memory, items, start = 0, caption, meta, onClose, onRemove }) {
+export function Viewer({ memory, items, start = 0, caption, meta, from = null, onClose, onRemove }) {
   const ref = useRef(null);
   const [index, setIndex] = useState(start);
   const [asking, setAsking] = useState(false);
@@ -50,6 +50,8 @@ export function Viewer({ memory, items, start = 0, caption, meta, onClose, onRem
     <dialog
       ref={ref}
       className="mem-viewer"
+      data-from={from ? "" : undefined}
+      style={from ? { "--fx": `${from.x}px`, "--fy": `${from.y}px`, "--fs": from.s } : undefined}
       tabIndex={-1}
       aria-label={`${meta}${count > 1 ? `, picture ${index + 1} of ${count}` : ""}`}
       onCancel={(event) => {

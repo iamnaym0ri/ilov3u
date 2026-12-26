@@ -1,0 +1,72 @@
+/*
+  Leaving something (GiftPicker.jsx). The card's background is its own sheet: it grows out of the button that was
+  tapped and goes back into it, while what's on it only fades. Three across, all the same size, on a 4 px grid;
+  one soft shape marks what's chosen and travels.
+*/
+.leave { position: fixed; left: 0; right: 0; top: var(--leave-top, 0px); z-index: 2147483000; display: grid; align-items: end; justify-items: center; box-sizing: border-box; height: var(--leave-height, 100dvh); padding: calc(env(safe-area-inset-top, 0px) + 48px) 8px max(env(safe-area-inset-bottom, 0px), 8px); overscroll-behavior: contain; }
+.leave:not([data-open]) { pointer-events: none; }
+.leave__scrim { position: absolute; inset: -100px 0; background: rgb(56 14 32 / .4); opacity: 0; transition: opacity var(--t-out) ease-in; }
+.leave[data-open] .leave__scrim { opacity: 1; transition: opacity var(--t-panel) ease-out; }
+:root[data-scheme="dark"] .leave__scrim { background: rgb(10 3 7 / .62); }
+.leave__card { position: relative; box-sizing: border-box; width: min(100%, 414px); height: min(100%, 632px); outline: none; color: var(--text); transition: transform var(--t-panel) var(--go); }
+.leave__plate { position: absolute; inset: 0; border-radius: 28px; background: var(--ground, var(--bg)); box-shadow: 0 0 0 1.5px var(--border), 0 18px 44px -18px var(--shadow); transform-origin: 0 0; }
+.leave__inside { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px; }
+.leave__top { position: relative; flex: none; display: grid; place-items: center; height: 56px; padding: 8px 56px 0; touch-action: none; }
+.leave__grab { position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: currentColor; opacity: .18; }
+.leave__top h2 { max-width: 100%; margin: 0; overflow: hidden; color: inherit; font: 700 17px/24px var(--font-ui); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.leave__close { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); -webkit-tap-highlight-color: transparent; }
+.leave__close svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.leave__close:active { opacity: .5; }
+:is(.leave__close, .leave-cell, .leave__chips button):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 16px; }
+
+/* the groups' names: the one in sight is marked */
+.leave__chips { position: relative; flex: none; display: flex; height: 44px; padding: 4px 12px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.leave__chips::-webkit-scrollbar { display: none; }
+.leave__chips button { position: relative; flex: none; height: 36px; padding: 0 12px; border: 0; background: none; color: var(--text-muted); font: 600 13px/36px var(--font-ui); white-space: nowrap; transition: color var(--t-small); -webkit-tap-highlight-color: transparent; }
+.leave__chips button[data-here] { color: var(--primary-ink); }
+.leave__thumb { position: absolute; left: 0; bottom: 6px; width: 100px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent 12%, var(--primary) 12% 88%, transparent 88%); transform-origin: 0 50%; transition: transform var(--t-panel) var(--go); }
+.leave__chips::after { content: ""; flex: none; width: 4px; }
+
+.leave__list { position: relative; flex: 1; min-height: 0; padding: 0 12px 16px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 1.5px solid transparent; transition: border-color .2s; }
+.leave[data-scrolled] .leave__list { border-color: var(--divider); }
+.leave__list::-webkit-scrollbar { display: none; }
+.leave[data-chosen] .leave__list { padding-bottom: 104px; }
+.leave__list h3 { margin: 0; padding: 16px 4px 4px; color: var(--text-muted); font: 600 13px/20px var(--font-ui); }
+.leave__row { --it-w: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.leave-cell { position: relative; display: grid; justify-items: center; align-content: end; box-sizing: border-box; min-width: 0; height: 124px; margin: 0; padding: 0 4px 8px; border: 0; background: none; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.leave-cell__art { display: block; width: var(--it-w); transform-origin: 50% 93.3%; }
+.leave-cell[data-gone] .leave-cell__art { visibility: hidden; }
+.leave-cell__name { max-width: 100%; margin-top: 2px; overflow: hidden; color: var(--text-muted); font: 500 13px/20px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; transition: color var(--t-small); }
+.leave-cell[aria-pressed="true"] .leave-cell__name { color: var(--on-primary-soft); }
+/* only the chosen candle's flame moves */
+.leave-cell:not([aria-pressed="true"]) .it-fire * { animation: none; }
+.leave__mark { position: absolute; left: 0; top: 0; z-index: -1; display: block; width: 0; height: 0; transition: transform var(--t-panel) var(--go); }
+.leave__mark i { position: absolute; inset: 0; border-radius: 20px; background: var(--primary-soft); }
+.leave__list { isolation: isolate; }
+.leave__season { --it-w: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 4px; margin-top: 4px; }
+.leave__season p { grid-column: 2 / 4; margin: 0; padding-left: 8px; color: var(--text-muted); font: 400 20px/26px var(--font-hand); }
+
+/* what's chosen: its name, one line about it, and on it goes */
+.leave__foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; box-sizing: border-box; min-height: 92px; padding: 16px 16px 20px 20px; background: var(--surface); box-shadow: 0 -1.5px 0 var(--border); opacity: 0; transform: translate3d(0, 100%, 0); transition: transform var(--t-small) var(--leave), opacity .1s linear .12s; }
+.leave[data-chosen] .leave__foot { opacity: 1; transform: none; transition: transform var(--t-panel) var(--go), opacity .1s linear; }
+.leave__what { display: grid; min-width: 0; }
+.leave__what strong { overflow: hidden; font: 700 16px/22px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.leave__what small { color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-wrap: balance; }
+.leave__take { flex: none; padding: 0 18px; }
+.leave__words { grid-column: 1 / -1; box-sizing: border-box; width: 100%; padding: 12px 16px 10px; border: 0; border-radius: 12px; resize: none; background: var(--mat-paper); box-shadow: inset 0 0 0 1.5px var(--mat-paper-edge); color: var(--mat-paper-ink); font: 400 21px/28px var(--font-hand); outline-offset: 2px; }
+.leave__words::placeholder { color: inherit; opacity: .55; }
+.leave__words:focus-visible { outline: 2px solid var(--focus-ring); }
+/* a keyboard up, or a very low window: the words and the button come first */
+@media (max-height: 460px) { .leave__chips { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .leave *,
+  .leave *::before,
+  .leave *::after { animation: none !important; transition-duration: .01s !important; }
+  .leave__card { opacity: 0; transition: opacity .15s !important; }
+  .leave[data-open] .leave__card { opacity: 1; }
+}
+html[data-little-motion="off"] .leave *,
+html[data-little-motion="off"] .leave *::before { animation: none !important; transition-duration: .01s !important; }
+html[data-little-motion="off"] .leave__card { opacity: 0; transition: opacity .15s !important; }
+html[data-little-motion="off"] .leave[data-open] .leave__card { opacity: 1; }

@@ -1,0 +1,6 @@
+.roll { display: inline-flex; line-height: 1; font-variant-numeric: tabular-nums; }
+.roll__cell { display: inline-flex; height: 1.12em; overflow: hidden; }
+.roll__drum { display: block; transform: translateY(calc(var(--d) * -1.12em)); transition: transform calc(var(--t-page) + var(--o) * 90ms) var(--go); }
+.roll__drum i { display: block; height: 1.12em; line-height: 1.12em; font-style: normal; text-align: center; }
+.roll__comma { align-self: flex-start; line-height: 1.12em; }
+@media (prefers-reduced-motion: reduce) { .roll__drum { transition: none; } }

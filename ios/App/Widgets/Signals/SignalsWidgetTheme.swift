@@ -13,20 +13,20 @@ enum SignalsWidgetPalette {
               opacity: alpha)
     }
 
-    static let plum = rgb(0x612848)
-    static let ink = rgb(0x67324e)
-    static let softInk = rgb(0x915374)
-    static let soft = rgb(0xa26283)
+    static let plum = rgb(0x46152a)
+    static let ink = rgb(0x571f35)
+    static let softInk = rgb(0x6a4150)
+    static let soft = rgb(0x775961)
     static let heart = rgb(0xe2445c)
     static let heartDeep = rgb(0xb8243f)
     static let heartLight = rgb(0xff7d8f)
     static let cream = rgb(0xfff6e8)
 
     // Night: the Mascot envelope's plum, for dark mode.
-    static let night = rgb(0x361828)
-    static let nightDeep = rgb(0x240f1a)
-    static let nightTile = rgb(0x472035)
-    static let nightText = rgb(0xfeedf6)
+    static let night = rgb(0x29161c)
+    static let nightDeep = rgb(0x1d0f14)
+    static let nightTile = rgb(0x38232a)
+    static let nightText = rgb(0xfdeeed)
 }
 
 /// How the system is going to draw the widget, gathered from the environment once at the top.
@@ -69,7 +69,7 @@ extension SignalsWidgetLook {
 
     var quiet: Color {
         switch ink {
-        case .color: return dark ? SignalsWidgetPalette.rgb(0xd0a0ba) : SignalsWidgetPalette.soft
+        case .color: return dark ? SignalsWidgetPalette.rgb(0xc5a4a9) : SignalsWidgetPalette.soft
         case .accented, .vibrant: return .white.opacity(0.7)
         }
     }
@@ -122,7 +122,7 @@ extension SignalsWidgetLook {
     /// Under each button, so it sits on the paper like a sticker.
     var tileShadow: Color {
         switch ink {
-        case .color: return dark ? .black.opacity(0.35) : SignalsWidgetPalette.rgb(0x892c63, 0.13)
+        case .color: return dark ? .black.opacity(0.35) : SignalsWidgetPalette.rgb(0x4a171f, 0.13)
         case .accented, .vibrant: return .clear
         }
     }
@@ -134,12 +134,12 @@ extension SignalsWidgetLook {
             ZStack {
                 LinearGradient(colors: [SignalsWidgetPalette.night, SignalsWidgetPalette.nightDeep],
                                startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [SignalsWidgetPalette.rgb(0x733658, 0.55), SignalsWidgetPalette.rgb(0x733658, 0)],
+                RadialGradient(colors: [SignalsWidgetPalette.rgb(0x53232d, 0.55), SignalsWidgetPalette.rgb(0x53232d, 0)],
                                center: UnitPoint(x: 0.5, y: 0.0), startRadius: 0, endRadius: 260)
             }
         } else {
             ZStack {
-                LinearGradient(colors: [SignalsWidgetPalette.rgb(0xfdf6fb), SignalsWidgetPalette.rgb(0xf7e1ec)],
+                LinearGradient(colors: [SignalsWidgetPalette.rgb(0xfff8f3), SignalsWidgetPalette.rgb(0xffeee8)],
                                startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [Color.white.opacity(0.75), Color.white.opacity(0)],
                                center: UnitPoint(x: 0.5, y: 0.08), startRadius: 0, endRadius: 240)

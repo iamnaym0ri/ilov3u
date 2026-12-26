@@ -6,9 +6,7 @@
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  background:
-    radial-gradient(120% 70% at 50% 0%, var(--bg-blush) 0%, transparent 70%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-gradient-bottom) 100%);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
   touch-action: manipulation;
@@ -28,7 +26,7 @@
   border-radius: var(--r-pill);
   border: 0;
   background: var(--surface);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
   color: var(--text-muted);
   display: grid;
   place-items: center;
@@ -68,25 +66,22 @@
   width: min(100%, calc(100dvh - 330px), 560px);
   min-width: 220px;
   transform: rotate(-1.2deg);
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--t-panel) var(--move);
 }
 .draw[data-mode="back"] .draw__sheet { transform: rotate(0.8deg); }
 .note-paper {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   overflow: visible;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--white) 60%, transparent) inset,
-    0 18px 40px -12px color-mix(in srgb, var(--primary) 34%, transparent),
-    0 4px 12px color-mix(in srgb, var(--primary) 14%, transparent);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-2);
 }
 .note-paper canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   display: block;
 }
 .note-paper__ink {
@@ -106,9 +101,19 @@
     color-mix(in srgb, var(--rose) 70%, var(--pink-200));
   opacity: 0.88;
   clip-path: polygon(0 8%, 4% 0, 96% 0, 100% 10%, 97% 50%, 100% 90%, 96% 100%, 4% 100%, 0 92%, 3% 50%);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 18%, transparent);
   pointer-events: none;
 }
+/* Their phone (request 503): the same ink on a screen instead of paper. */
+.draw__shapes { display: flex; justify-content: center; gap: 6px; padding: var(--s-2) var(--s-4) 0; }
+.draw__shapes button { height: 34px; padding: 0 13px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font: 600 14px/1 var(--font-ui); white-space: nowrap; }
+.draw__shapes button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-ink); }
+.draw[data-on] .draw__desk { padding: var(--s-2) var(--s-4); }
+.draw[data-on] .draw__sheet { transform: none; min-width: 0; width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 262px) / var(--tall))); }
+.draw[data-on] .draw__inks { gap: 8px; }
+.note-paper[data-screen],
+.note-paper[data-screen] canvas { border-radius: 30px; }
+.note-paper[data-screen] { outline: 5px solid var(--surface-raised); }
+.draw[data-on] .draw__hint { inset: auto 0 22%; color: var(--white); text-shadow: 0 1px 8px color-mix(in srgb, var(--primary-ink) 55%, transparent); }
 .draw__hint {
   position: absolute;
   inset: auto 0 14%;
@@ -149,10 +154,10 @@
   border: 0;
   padding: 0;
   background: var(--surface);
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
   display: grid;
   place-items: center;
-  transition: transform var(--dur-1) var(--ease-out);
+  transition: transform var(--t-tap) var(--go);
 }
 .draw-ink span {
   width: 22px;
@@ -163,7 +168,7 @@
 }
 .draw-ink[aria-pressed="true"] {
   transform: translateY(-3px) scale(1.08);
-  box-shadow: 0 0 0 2.5px var(--ink), 0 6px 14px color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow: 0 0 0 2.5px var(--ink);
 }
 .draw__row {
   display: flex;
@@ -176,7 +181,7 @@
   padding: 4px;
   border-radius: var(--r-pill);
   background: var(--surface);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--primary) 12%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .draw__pen,
 .draw__tool {
@@ -222,8 +227,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--primary) 70%, transparent);
-  transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1);
+  transition: transform var(--t-tap) var(--go), opacity var(--t-tap);
 }
 .draw__send:active { transform: scale(0.96); }
 .draw__send:disabled { opacity: 0.5; }
@@ -231,7 +235,7 @@
 .draw__send--soft {
   background: var(--surface);
   color: var(--primary-ink);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .draw-mark {
   width: 20px;
@@ -246,7 +250,7 @@
   display: flex;
   justify-content: center;
   gap: 10px;
-  animation: draw-rise var(--dur-2) var(--ease-out);
+  animation: draw-rise var(--t-panel) var(--go);
 }
 .draw__paper {
   display: flex;
@@ -263,13 +267,13 @@
   height: 44px;
   border-radius: 10px;
   background: radial-gradient(circle, var(--mark) 1.2px, transparent 1.6px) 0 0 / 9px 9px, var(--paper);
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
   transform: rotate(-3deg);
 }
 .draw__paper[data-paper="cream"] span,
 .draw__paper[data-paper="blush"] span { background: var(--paper); }
 .draw__paper[data-paper="lined"] span { background: repeating-linear-gradient(180deg, transparent 0 8px, var(--mark) 8px 9px), var(--paper); }
-.draw__paper[aria-pressed="true"] span { box-shadow: 0 0 0 2.5px var(--primary), 0 4px 12px color-mix(in srgb, var(--primary) 26%, transparent); }
+.draw__paper[aria-pressed="true"] span { box-shadow: 0 0 0 2.5px var(--primary); }
 .draw__toast {
   position: absolute;
   left: 50%;
@@ -282,8 +286,8 @@
   color: var(--text);
   font-size: 15px;
   white-space: nowrap;
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent);
-  animation: draw-rise var(--dur-2) var(--ease-out);
+  box-shadow: var(--shadow-2);
+  animation: draw-rise var(--t-panel) var(--go);
 }
 @keyframes draw-rise {
   from { opacity: 0; transform: translate(var(--x, 0), 8px); }

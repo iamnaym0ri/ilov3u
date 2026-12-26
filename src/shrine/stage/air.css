@@ -1,34 +1,66 @@
 /*
-  The air (Air.jsx). Eighteen flakes, each one small layer with two animations: `translate` falls at an even
-  pace (it never eases, so nothing ever hangs), `transform` sways and turns on its own clock. They start
-  part-way through their fall, so the air is full from the first moment.
+  The air (Air.jsx): seven small things at most. Each is one layer: `translate` carries it at an even pace
+  (it never eases, so nothing hangs in the air), `transform` swings and turns it on its own clock. They start
+  part-way, so the air is there from the first moment, and enter and leave the screen whole.
 */
-.shrine-air { --fall: 20s; --dye: var(--air, #f0a3bc); position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.shrine-air { --fall: 22s; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; }
 .shrine-air[data-where="front"] { z-index: 2; }
-.shrine--stage { --air: color-mix(in oklab, var(--dye) 52%, #ee86a6); }
-:root[data-scheme="dark"] .shrine--stage,
-.shrine--stage[data-side="dark"] { --air: color-mix(in oklab, var(--dye) 46%, #fff3ea); }
+:is(.shrine-back, .shrine-front, .scene) > .shrine-air { position: absolute; }
+.shrine--stage[data-off] .shrine-air * { animation-play-state: paused !important; }
+html.edit-sheet-open .shrine--stage.shrine--stage:not(.live-shrine) .shrine-air .air-mote, html.edit-sheet-open .shrine--stage.shrine--stage:not(.live-shrine) .shrine-air i { animation-play-state: running !important; }
 .shrine-air i {
   position: absolute;
   top: -48px;
   display: block;
   will-change: transform;
-  transition: opacity .35s ease;
-  animation: air-fall calc(var(--fall) * var(--pace)) linear infinite, air-sway var(--time) ease-in-out infinite alternate;
+  animation: air-fall calc(var(--fall) * var(--pace)) linear infinite, air-sway var(--time) ease-in-out infinite;
   animation-delay: calc(var(--fall) * var(--pace) * var(--done) * -1), calc(var(--time) * var(--done) * -2);
 }
-.shrine-air i[data-depth="far"] { opacity: .78; }
-.shrine-air i[data-depth="middle"] { opacity: .92; }
-.shrine-air i[data-depth="near"] { opacity: .96; }
-.shrine-air i[data-away="true"] { opacity: 0; transition-duration: .2s; }
-.shrine-air i:nth-child(3n + 2) .mote[data-kind="spark"],
-.shrine-air i .mote:is([data-kind="star"], [data-kind="spark"]) { --dye: color-mix(in oklab, var(--pal-spark, #f0b96a) 78%, #ffe2a0); }
-.shrine-air[data-rise] i { animation-direction: reverse, alternate; }
+.air-mote, .air-mote svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.shrine-air i[data-depth="far"] { opacity: .7; }
+.shrine-air i[data-depth="middle"] { opacity: .88; }
+
 @keyframes air-fall { from { translate: 0 0; } to { translate: 0 calc(100vh + 96px); } }
-@keyframes air-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(calc(var(--lean) * -26deg)); } to { transform: translateX(var(--sway)) rotate(calc(var(--lean) * 30deg)); } }
+/* Swinging down like paper: lowest and flattest in the middle, a little lift at each end. */
+@keyframes air-sway {
+  0%, 100% { transform: translate(calc(var(--sway) * -1), calc(var(--sway) * -.34)) rotate(calc(var(--turn) * var(--lean) * -.5)); }
+  25%, 75% { transform: translate(0, calc(var(--sway) * .22)) rotate(0deg); }
+  50% { transform: translate(var(--sway), calc(var(--sway) * -.34)) rotate(calc(var(--turn) * var(--lean) * .5)); }
+}
+.shrine-air i[data-flip] { animation-name: air-fall, air-flip; }
+@keyframes air-flip {
+  0%, 100% { transform: translateX(calc(var(--sway) * -1)) rotate(calc(var(--lean) * 20deg)) rotateX(0deg); }
+  50% { transform: translateX(var(--sway)) rotate(calc(var(--lean) * -30deg)) rotateX(180deg); }
+}
+
+.shrine-air[data-way="rise"] i { top: calc(100vh + 48px); animation-name: air-rise, air-sway; }
+@keyframes air-rise { from { translate: 0 0; } to { translate: 0 calc(-100vh - 96px); } }
+
+/* An ember climbs from the fire's side of the page, winking, and goes out half-way up. */
+.shrine-air[data-way="ember"] { --fall: 11s; }
+.shrine-air[data-way="ember"] i { top: 86vh; animation-name: air-ember, air-sway; }
+@keyframes air-ember { 0% { translate: 0 0; opacity: 0; } 6% { opacity: 1; } 28% { opacity: .55; } 40% { opacity: 1; } 78% { opacity: .7; } 100% { translate: 0 -46vh; opacity: 0; } }
+
+.shrine-air[data-way="rain"] { --fall: 1.5s; rotate: 6deg; inset: -30px -40px; }
+.shrine-air[data-way="rain"] i { animation: air-fall calc(var(--fall) * var(--pace)) linear infinite; animation-delay: calc(var(--fall) * var(--pace) * var(--done) * -1); }
+.shrine-air[data-way="rain"] i[data-depth="far"] { opacity: .45; }
+
+/* What hovers wanders round its own place; a glowing one comes and goes. */
+.shrine-air[data-way="hover"] i { animation: air-wander var(--time) ease-in-out var(--from) infinite; }
+.shrine-air[data-way="hover"] i[data-glow] .air-mote { animation: air-glow calc(var(--time) * .5) ease-in-out var(--from) infinite; }
+@keyframes air-wander {
+  0%, 100% { transform: translate(0, 0); }
+  22% { transform: translate(calc(var(--lean) * 14px), -16px); }
+  48% { transform: translate(calc(var(--lean) * 4px), -30px); }
+  74% { transform: translate(calc(var(--lean) * -10px), -13px); }
+}
+@keyframes air-glow { 0%, 100% { opacity: 0; scale: .6; } 34%, 52% { opacity: 1; scale: 1; } 78% { opacity: .1; } }
+
 /* The day's mood sets the pace, as it does for the app's own charms. */
-:root[data-feeling="happy"] .shrine-air { --fall: 18s; }
-:root[data-feeling="excited"] .shrine-air { --fall: 14s; }
-:root[data-feeling="peaceful"] .shrine-air { --fall: 24s; }
-:root[data-feeling="stressed"] .shrine-air { --fall: 26s; }
+:root[data-feeling="excited"] .shrine-air { --fall: 17s; }
+:root[data-feeling="peaceful"] .shrine-air { --fall: 26s; }
+:root[data-feeling="stressed"] .shrine-air { --fall: 28s; }
 :root[data-feeling="stressed"] .shrine-air i:nth-child(odd) { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .shrine-air { display: none; } }
+html[data-little-motion="off"] .shrine-air { display: none; }

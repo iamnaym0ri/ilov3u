@@ -36,20 +36,19 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf("}", at));
 };
 
-test("left to right: the photo, the name and its streak, presence and E2E, then design, then memories", () => {
+test("left to right: the photo with presence on its corner, the name and its streak, then E2E and design (memories live in Us)", () => {
   const html = draw({ streak: 128, state: "active", picture: "data:image/png;base64,AAAA" });
-  const order = ['class="chat__face"', 'class="chat__name"', 'class="chat__streak"', 'class="chat__status"', 'class="chat__e2e"', 'aria-label="chat design"', 'aria-label="memories"'].map((part) => html.indexOf(part));
+  const order = ['class="chat__face"', 'class="chat__name"', 'class="chat__streak"', 'class="chat__e2e"', 'aria-label="chat design"'].map((part) => html.indexOf(part));
   assert.ok(order.every((at) => at !== -1), `every part is there: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, "in that order");
-  // Both buttons: one style, icon only (no "memories" text pill).
-  assert.equal((html.match(/class="chat__icon-button"/g) ?? []).length, 2);
+  assert.equal((html.match(/class="chat__icon-button"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /chat__memories|<span>memories<\/span>/);
-  assert.match(html, /href="\/world\/memories"/);
+  assert.doesNotMatch(html, /href="\/world\/memories"/);
 });
 
 test("the photo: their picture, or a soft initial; a tap opens Us", () => {
-  assert.match(draw({ picture: "data:image/png;base64,AAAA" }), /<button type="button" class="chat__face" aria-label="Sam: open us"><img src="data:image\/png;base64,AAAA" alt="" draggable="false"\/><\/button>/);
-  assert.match(draw({ picture: null }), /<span class="chat__initial" aria-hidden="true">s<\/span>/);
+  assert.match(draw({ picture: "data:image/png;base64,AAAA" }), /<button type="button" class="chat__face" data-state="inactive" aria-label="Sam: open us"><svg [^>]*aria-hidden="true">.*<image href="data:image\/png;base64,AAAA"/);
+  assert.match(draw({ picture: null }), /<text class="chat__initial"[^>]*>s<\/text>/);
   assert.equal(initialOf("your partner"), "y");
   assert.equal(initialOf("  Émile"), "é");
   assert.equal(initialOf(""), "");
@@ -64,15 +63,15 @@ test("the streak: a flame and its number right after the name; nothing at 0", ()
   // A button since #277 (a tap shows the bubble): VoiceOver reads its label, not the bare number.
   assert.match(html, /<span class="chat__streak-wrap"><button type="button" class="chat__streak" aria-label="128 days in a row"><svg class="chat__flame"[^>]*>.*<\/svg><b aria-hidden="true">128<\/b><\/button><\/span>/);
   assert.doesNotMatch(html, /chat__streak-tip/, "the bubble only after a tap");
-  assert.ok(html.indexOf("chat__streak") > html.indexOf("chat__name") && html.indexOf("chat__streak") < html.indexOf("chat__sub"), "on the name's line");
+  assert.ok(html.indexOf("chat__streak") > html.indexOf("chat__name") && html.indexOf("chat__streak") < html.indexOf("</h1>"), "on the name's line");
   assert.equal(streakLabel(1), "1 day in a row");
 });
 
-test("presence in the source app's words, and the E2E tag (NOTIFICATIONS.md §3.1)", () => {
-  for (const [state, words] of [["typing", "typing…"], ["active", "active"], ["sleep", "sleep"], ["inactive", "inactive"]]) {
-    assert.match(draw({ state }), new RegExp(`data-state="${state}"[^>]*>.*<span class="chat__state">${words}</span>`));
+test("presence as a mark on the photo, said only to VoiceOver, and the E2E tag (NOTIFICATIONS.md §3.1)", () => {
+  for (const [state, words] of [["typing", "typing"], ["active", "active"], ["idle", "away for a moment"], ["inactive", "not here right now"], ["nonsense", "not here right now"]]) {
+    assert.match(draw({ state }), new RegExp(`data-state="${state === "nonsense" ? "inactive" : state}"[^>]*>.*<span class="sr-only" role="status">${words}</span>`));
   }
-  assert.match(draw({ state: "sleep" }), /class="chat__moon"/);
+  assert.match(draw({ state: "idle" }), /class="chat__moon"/);
   const html = draw({});
   assert.match(html, /<button type="button" class="chat__e2e" aria-label="end-to-end encrypted" aria-describedby="([^"]+)">.*<span aria-hidden="true">E2E<\/span><span id="\1" hidden="">shows who can read this chat<\/span><\/button>/);
 });
@@ -94,7 +93,7 @@ test("a long name gives way with an ellipsis; the photo, the streak and both but
   assert.ok(button.includes("min-width: 44px;") && button.includes("min-height: 44px;"), "44 pt buttons");
   // Over a clean bg with a hairline under it; it never scrolls with the messages (outside the scroller).
   assert.ok(rule(".chat__head").includes("border-bottom: 0.5px solid var(--chat-line);"));
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.chat__dot::after,\n {2}\.chat__flame \{\n {4}animation: none !important;/, "the flame stills for Reduce Motion");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n {2}(?:[^{}]*,\n {2})?\.chat__flame \{\n {4}animation: none !important;/, "the flame stills for Reduce Motion");
 });
 
 test("ChatPage draws this header with real data: their card's picture, the stats' streak", () => {

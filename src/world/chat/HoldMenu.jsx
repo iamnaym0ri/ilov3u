@@ -42,7 +42,11 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
   useLayoutEffect(() => {
     const host = lifted.current;
     if (!host || !element) return;
-    const rect = element.getBoundingClientRect();
+    // Its own size, not the pressed one's (.msg[data-pressed] is at 97 %): a copy that much narrower breaks
+    // its words over one line more, and the menu covers them.
+    const seen = element.getBoundingClientRect();
+    const [w, h] = [element.offsetWidth || seen.width, element.offsetHeight || seen.height];
+    const rect = { left: seen.left + (seen.width - w) / 2, top: seen.top + (seen.height - h) / 2, width: w, height: h };
     const copy = element.cloneNode(true);
     copy.style.transform = "";
     copy.style.transition = "";

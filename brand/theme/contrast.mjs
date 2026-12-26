@@ -86,12 +86,14 @@ function oklchHex(L, C, H) {
   return '#' + linRgb(L, C, H).map(x => Math.round(Math.min(1, Math.max(0, toGam(Math.min(1, Math.max(0, x))))) * 255)
     .toString(16).padStart(2, '0')).join('');
 }
-// CSS color-mix(in oklch, base, feel p%), shorter hue arc.
+// CSS color-mix(in oklab, base, feel p%).
 function mix(base, feel, p) {
   if (p <= 0) return base;
   const [L1, C1, H1] = oklch(base), [L2, C2, H2] = oklch(feel), t = p / 100;
   let d = H2 - H1; if (d > 180) d -= 360; if (d < -180) d += 360;
-  return oklchHex(L1 + (L2 - L1) * t, C1 + (C2 - C1) * t, (H1 + d * t + 360) % 360);
+  // In oklab (round 2): straight across, so a nearly neutral ground keeps its own hue.
+  const rad = Math.PI / 180, a = C1 * Math.cos(H1 * rad) * (1 - t) + C2 * Math.cos(H2 * rad) * t, b = C1 * Math.sin(H1 * rad) * (1 - t) + C2 * Math.sin(H2 * rad) * t;
+  return oklchHex(L1 + (L2 - L1) * t, Math.hypot(a, b), (Math.atan2(b, a) / rad + 360) % 360);
 }
 
 // --- checks ---
@@ -135,7 +137,7 @@ for (const m of MODES) {
 }
 
 const samples = { ...P.mood.samples, ...feelingTints, ...feelings };
-console.log(`\nmood tint: color-mix(in oklch, base, feeling P%) on ${P.mood['tint-full'].length} tokens, P/2 on ${P.mood['tint-half'].length}` +
+console.log(`\nmood tint: color-mix(in oklab, base, feeling P%) on ${P.mood['tint-full'].length} tokens, P/2 on ${P.mood['tint-half'].length}` +
   (optional.length ? `, ${optional.join(' and ')} tested at 0, P/2 and P` : ''));
 console.log('feeling'.padEnd(22) + 'mode   P   lowest tinted pair at P'.padEnd(52) + 'max safe P');
 for (const [name, feel] of Object.entries(samples)) {

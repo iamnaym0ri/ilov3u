@@ -156,7 +156,7 @@ test("#281 A4 every built-in signal is drawn in the line set, never an emoji; a 
   assert.equal(renderToStaticMarkup(createElement(signals.SignalGlyph, { tap: own })), '<span class="signal-glyph__own">🥞</span>');
   // The places that draw a signal use the drawn picture: the card's splash, the memories shelf.
   assert.match(read("src/world/chat/Message.jsx"), /<SignalGlyph tap=\{tap\} size=\{13\} \/>/);
-  assert.match(read("src/world/chat/MemoriesPage.jsx"), /<SignalGlyph tap=\{tap\} size=\{16\} \/>/);
+  assert.match(read("src/world/me/us/MemoryGrid.jsx"), /<SignalGlyph /);
   // The picker's "name one" plus and looks → privacy's lock are drawn too.
   assert.doesNotMatch(read("src/world/chat/Composer.jsx"), /＋/);
   assert.doesNotMatch(read("src/world/chat/lock/LockSettings.jsx"), /🔒/);
@@ -178,7 +178,7 @@ test("#281 A3 a day with a feeling tints the default look's header, messages and
   const ruleOf = (selector) => chat.match(new RegExp(`\\n${selector.replace(/[.]/g, "\\.")} \\{\\n([^}]*)\\}`))?.[1] ?? "";
   assert.match(ruleOf(".chat__head"), /background: var\(--chat-bar\);/);
   assert.match(ruleOf(".composer"), /background: var\(--chat-bar\);/);
-  assert.match(read("src/styles/palette.css"), /--tab-bar-bg: color-mix\(in oklch, var\(--base-tab-bar-bg\), var\(--feeling, var\(--base-tab-bar-bg\)\) var\(--mood\)\);/);
+  assert.match(read("src/styles/palette.css"), /--tab-bar-bg: color-mix\(in oklab, var\(--base-tab-bar-bg\), var\(--feeling, var\(--base-tab-bar-bg\)\) var\(--mood\)\);/);
   // Under the chat, the tab bar takes bg too: its own tab-bar-bg starts from white, not bg's pink.
   assert.match(tint, /:root\[data-feeling\] body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
   // A2, then #289 B3: the strip behind the clock (the app shell's own; the chat hides it under its
@@ -208,9 +208,9 @@ test("#281 A11 and A12: the viewer's ✕ is white, level with its counter; pink 
 test("#281 A8 and A9: their half has the ✕ and the lock in its footer; \"your half\" has the lock and the Us title bar", () => {
   const partner = read("src/world/me/us/PartnerSheet.jsx");
   assert.match(partner, /className="us-psheet__close" aria-label="close" onClick=\{\(\) => onClose\?\.\(\)\}/);
-  assert.match(partner, /<p className="us-psheet__foot">\s*<LockIcon \/>/);
+  assert.match(partner, /<p className="us-psheet__foot" data-rise="">\s*<LockIcon \/>/);
   // Both buttons on one row (us.css), the comfort first, "message" opens the chat.
-  assert.match(partner, /<div className="us-psheet__buttons">[\s\S]*?onClick=\{send\}[\s\S]*?onClick=\{\(\) => navigate\("\/world\/chat"\)\}/);
+  assert.match(partner, /<div className="us-psheet__buttons" data-rise="">[\s\S]*?onClick=\{send\}[\s\S]*?onClick=\{\(\) => navigate\("\/world\/chat"\)\}/);
   const half = read("src/world/me/us/HalfSheet.jsx");
   assert.match(half, /variant="us"/);
   assert.match(half, /<p className="us-own__note">\s*<LockIcon \/>/);

@@ -1,9 +1,14 @@
-// The small pieces every tool of the shrine's editor is made of (shrine v3): the strip that always has its
-// chosen one in the middle, the keyboard's footprint, the button that puts the keyboard away, the icons.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { haptic } from "../../lib/native.js";
+// The small pieces every tool of the shrine's editor is made of (shrine v3, round 2): the icons, how high the
+// keyboard comes, the tick that puts it away, a few choices side by side with a mark that travels between them.
+// (The long strips of choices are in Picker.jsx.)
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { pageSlides } from "../../lib/keyboardSlide.js";
+import { still, useTravel } from "../../shared/edit/motion.js";
 
-export const still = () => Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+export { still };
+/** The tools' glide (shared/edit/motion.js useGlide), for a tool that wants to measure right after it changed. */
+export const GlideContext = createContext(null);
+export const useToolGlide = () => useContext(GlideContext);
 
 // ---------- icons (drawn here, one line weight) ----------
 const ICONS = {
@@ -22,6 +27,9 @@ const ICONS = {
   pause: <path d="M9.2 7.2v9.6M14.8 7.2v9.6" />,
   undo: <path d="M8.6 6 5 9.6l3.6 3.6M5.4 9.6h8.2a4.4 4.4 0 0 1 0 8.8h-3" />,
   redo: <path d="M15.4 6 19 9.6l-3.6 3.6M18.6 9.6h-8.2a4.4 4.4 0 0 0 0 8.8h3" />,
+  grid: <><rect x="5" y="5" width="6" height="6" rx="1.8" /><rect x="13" y="5" width="6" height="6" rx="1.8" /><rect x="5" y="13" width="6" height="6" rx="1.8" /><rect x="13" y="13" width="6" height="6" rx="1.8" /></>,
+  less: <path d="M5.5 9.2 12 15.4l6.5-6.2" />,
+  clip: <path d="M4 12h1.6M8 8.4v7.2M12 5.6v12.8M16 8.4v7.2M18.4 12H20" />,
   heart: <path className="is-full" d="M12 18.8C7 15.2 4.8 12.6 4.8 9.8a3.6 3.6 0 0 1 7.2-1 3.6 3.6 0 0 1 7.2 1c0 2.8-2.2 5.4-7.2 9Z" />,
 };
 export function Icon({ name }) {
@@ -42,116 +50,107 @@ export function doneTyping() {
   return true;
 }
 
-let tallest = 0; // what this phone's keyboard took last time
-const guess = () => (window.innerHeight >= 880 ? 346 : window.innerHeight >= 800 ? 336 : 260);
+const GAP = 12; // between what's typed in and the keyboard
 /**
- * `{ height, up }`: how much of the screen the keyboard takes here (what it last took, or this iPhone's usual),
- * known before it ever comes up. A field stands right above that height, and the tools under it lie where the
- * keyboard will: so nothing moves when it comes and goes.
+ * `{ up, lift }`: whether the keyboard is there, and how far the tools stand up for it, so that the field being
+ * typed in is right above it (in an app that slides its page: lib/keyboardSlide.js; an older one squeezes the
+ * page itself, and the tools with it). `tools`: the panel, `place`: anything that moves the field in it.
  */
-export function useKeyboard() {
-  const read = () => {
+export function useKeyboard(tools, place) {
+  const [state, setState] = useState({ up: false, lift: 0 });
+  const read = useRef(null); // (always the latest, for listeners that live as long as the editor)
+  read.current = () => {
     const up = document.body.classList.contains("keyboard-open");
-    const now = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kb")) || 0;
-    if (up && now > 150) tallest = now;
-    return { height: tallest || guess(), up };
+    const tall = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kb")) || 0;
+    const field = document.activeElement;
+    const panel = tools.current;
+    let lift = 0;
+    if (up && tall && pageSlides() && panel && field?.matches?.(FIELD) && panel.contains(field)) {
+      const row = field.closest("[data-typed]") ?? field;
+      // From the bottom of the screen to the bottom of the field, as they lie (no motion counts).
+      let y = 0;
+      for (let at = row; at && at !== panel; at = at.offsetParent) y += at.offsetTop;
+      const scroller = field.closest("[data-scrolls]");
+      const under = panel.offsetHeight - y - row.offsetHeight + (scroller?.scrollTop ?? 0);
+      lift = Math.max(0, Math.round(tall + GAP - under));
+    }
+    setState((was) => (was.up === up && was.lift === lift ? was : { up, lift }));
   };
-  const [state, setState] = useState(read);
   useEffect(() => {
-    const again = () => setState((was) => { const now = read(); return now.height === was.height && now.up === was.up ? was : now; });
+    const again = () => read.current();
     const watch = new MutationObserver(again);
     watch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
-    return () => watch.disconnect();
+    document.addEventListener("focusin", again);
+    again();
+    return () => {
+      watch.disconnect();
+      document.removeEventListener("focusin", again);
+    };
   }, []);
+  // A line more, a longer line: the panel is another height now.
+  useEffect(() => {
+    if (!tools.current || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => read.current());
+    watch.observe(tools.current);
+    return () => watch.disconnect();
+  }, [tools]);
+  useEffect(() => read.current(), [place]);
   return state;
 }
 
-/** While a field is being typed in: the tick beside it that puts the keyboard away. */
+/** In a field that's being typed in: the tick that puts the keyboard away. Its room is always there. */
 export function Done({ show, label = "Done typing" }) {
-  return show ? (
+  return (
     // (Kept from taking the focus itself, so the keyboard goes once, in one move.)
-    <button type="button" className="tool-done" aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={doneTyping}>
+    <button type="button" className="tool-done" data-show={show || undefined} inert={!show} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={doneTyping}>
       <Icon name="tick" />
     </button>
-  ) : null;
+  );
 }
 
-// ---------- the strip ----------
+// ---------- one of a few ----------
 /**
- * A sideways strip that snaps: whatever is in the middle is the chosen one. Sliding picks it (with a light
- * tick as each passes), and a tap brings one to the middle. `items`: `[{ key, label }]`; `render(item, chosen)`
- * draws one, `width` px wide.
+ * A few choices of one kind side by side: `items`: `[{ key, label, say?, far? }]`. The raised one is a piece of
+ * its own that slides under the next. `tabs`: they lead to something, rather than being chosen.
  */
-export function CentreStrip({ items, value, onPick, render, width, gap = 12, label, className = "" }) {
-  const strip = useRef(null);
-  const step = width + gap;
-  const index = Math.max(0, items.findIndex((i) => i.key === value));
-  const [at, setAt] = useState(index);
-  const hand = useRef({ now: index, own: true, timer: 0, quiet: 0 });
-  const latest = useRef({});
-  latest.current = { items, value, onPick };
-
-  // Chosen elsewhere (its section opened, "as it was"): straight to it.
-  useLayoutEffect(() => {
-    const node = strip.current;
-    if (!node || hand.current.now === index) {
-      if (node && hand.current.own) node.scrollLeft = index * step;
-      return;
-    }
-    hand.current.now = index;
-    setAt(index);
-    hand.current.own = true;
-    node.scrollTo({ left: index * step, behavior: still() ? "auto" : "smooth" });
-  }, [index, step, items.length]);
-
-  const onScroll = () => {
-    const h = hand.current;
-    const i = Math.max(0, Math.min(items.length - 1, Math.round(strip.current.scrollLeft / step)));
-    if (!h.own && i !== h.now) {
-      h.now = i;
-      setAt(i);
-      haptic("selection");
-    }
-    clearTimeout(h.timer);
-    h.timer = setTimeout(() => {
-      if (h.own) return void (h.own = false);
-      const { items: list, value: was, onPick: pick } = latest.current;
-      if (list[h.now] && list[h.now].key !== was) pick(list[h.now].key);
-    }, 90);
-  };
-  useEffect(() => () => clearTimeout(hand.current.timer), []);
-  const go = (i) => {
-    const h = hand.current;
-    h.now = i;
-    h.own = true;
-    setAt(i);
-    haptic("selection");
-    strip.current.scrollTo({ left: i * step, behavior: still() ? "auto" : "smooth" });
-    if (items[i].key !== value) onPick(items[i].key);
-  };
+export function Switch({ items, value, onPick, label, tabs = false, className = "" }) {
+  const at = Math.max(0, items.findIndex((item) => item.key === value));
   return (
-    <div className={`centre-strip ${className}`} style={{ "--w": `${width}px`, "--gap": `${gap}px` }}>
-      <div
-        ref={strip}
-        className="centre-strip__row"
-        role="radiogroup"
-        aria-label={label}
-        data-sheet-no-drag
-        onScroll={onScroll}
-        onTouchStart={() => (hand.current.own = false)}
-        onPointerDown={() => (hand.current.own = false)}
-        onWheel={() => (hand.current.own = false)}
-      >
-        {items.map((item, i) => (
-          <button key={item.key} type="button" role="radio" aria-checked={value === item.key} aria-label={item.label} className="centre-strip__one" data-on={i === at || undefined} onClick={() => go(i)} onFocus={(e) => e.target.matches(":focus-visible") && !hand.current.own && go(i)}>
-            {render(item, i === at)}
+    <div className={`tool-switch ${className}`} role={tabs ? "tablist" : "radiogroup"} aria-label={label} style={{ "--n": items.length }}>
+      <i className="tool-switch__thumb" style={{ transform: `translate3d(${at * 100}%, 0, 0)` }} aria-hidden="true" />
+      {items.map((item) => (
+        <button key={item.key} type="button" role={tabs ? "tab" : "radio"} {...{ [tabs ? "aria-selected" : "aria-checked"]: item.key === value }} aria-label={item.say} data-far={item.far || undefined} onClick={() => onPick(item.key)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Small words in a row, the chosen one on a soft pill that travels. `onPick(key)`. */
+export function Chips({ items, value, onPick, label }) {
+  const row = useRef(null);
+  const inner = useRef(null);
+  const mark = useTravel(inner, "[data-on]", [value, items.length]);
+  useEffect(() => {
+    const on = row.current?.querySelector("[data-on]");
+    if (on) row.current.scrollTo?.({ left: on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2, behavior: still() ? "auto" : "smooth" });
+  }, [value]);
+  return (
+    <div ref={row} className="chips" role="group" aria-label={label}>
+      <div ref={inner} className="chips__in">
+        <span ref={mark} className="pill" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        {items.map((item) => (
+          <button key={item.key} type="button" data-on={item.key === value || undefined} aria-pressed={item.key === value} onClick={() => onPick(item.key)}>
+            {item.label}
           </button>
         ))}
       </div>
-      <p className="centre-strip__label" aria-hidden="true">
-        {items[at]?.label}
-      </p>
     </div>
   );
 }

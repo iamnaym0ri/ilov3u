@@ -43,6 +43,9 @@ export function bearerToken(c) {
 // locations and the vault stay with the app's session.
 const EXTENSION_ROUTES = [
   ["POST", /^\/api\/widget\/push-token$/],
+  // "Closed", said by the app as iOS ends it (request 498).
+  ["POST", /^\/api\/widget\/presence$/],
+  ["POST", /^\/api\/widget\/live-start$/],
   // A sealed file's download link (thumbnails in the notification cards and widgets).
   ["GET", /^\/api\/media\/[A-Za-z0-9_-]{22}$/],
   ["GET", /^\/api\/mls\/(inbox|space)$/],

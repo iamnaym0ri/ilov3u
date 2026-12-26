@@ -13,60 +13,60 @@
   --theme-muted: var(--text-muted);
   /* The handwriting, the deep plum (dark objects, the press-down edge) and the visible line keep the
      old roles' lightness in the plum-rose family. */
-  --theme-hand: #a06a86;
-  --theme-deep: #623c50;
+  --theme-hand: color-mix(in oklab, var(--text-muted), var(--primary-ink) 35%);
+  --theme-deep: #673c3f;
   --theme-page: var(--bg);
   --theme-paper: var(--surface);
   /* The notebook's paper is cream, not pink: it keeps its own stock. */
   --theme-notebook: var(--base-notebook);
   --theme-soft: var(--primary-soft);
-  --theme-line: #e1bbcf;
+  --theme-line: var(--border);
   --scene-wash: var(--bg);
   /* #289 B4: the inks of a paper that stays light in dark (the notebook, the cream boards, the white
      chips): the light scheme's text, text-muted and primary-ink, fixed, so they never flip. */
-  --paper-ink: #481531;
-  --paper-ink-muted: #674154;
-  --paper-ink-accent: #943569;
+  --paper-ink: #46152a;
+  --paper-ink-muted: #6a4150;
+  --paper-ink-accent: #b3213f;
 }
 /* happy: the pink leans pink, petals drifting down */
 :root[data-feeling="happy"] {
   --feeling: var(--base-feel-happy-glow);
-  --charm-color: #b27494; --charm-1: "✿"; --charm-2: "☼"; --charm-3: "✧"; --charm-4: "♡";
+  --charm-color: #ba7478; --charm-1: "✿"; --charm-2: "☼"; --charm-3: "✧"; --charm-4: "♡";
 }
 /* peaceful (the corner's content): the pink goes a touch calmer, leaves floating slowly */
 :root[data-feeling="peaceful"] {
   --feeling: var(--base-feel-peaceful-glow);
-  --charm-color: #ab7992; --charm-1: "❦"; --charm-2: "✿"; --charm-3: "❧"; --charm-4: "❀";
+  --charm-color: #b1797c; --charm-1: "❦"; --charm-2: "✿"; --charm-3: "❧"; --charm-4: "❀";
 }
 /* excited: the pink warms up, confetti stars spinning down */
 :root[data-feeling="excited"] {
   --feeling: var(--base-feel-excited-glow);
-  --charm-color: #b37293; --charm-1: "★"; --charm-2: "✦"; --charm-3: "✶"; --charm-4: "✧";
+  --charm-color: #bb7276; --charm-1: "★"; --charm-2: "✦"; --charm-3: "✶"; --charm-4: "✧";
 }
 /* sad: the pink leans blue, gentle rain */
 :root[data-feeling="sad"] {
   --feeling: var(--base-feel-sad-glow);
-  --charm-color: #ad7692; --charm-1: ""; --charm-2: "♡"; --charm-3: ""; --charm-4: "";
+  --charm-color: #b47679; --charm-1: ""; --charm-2: "♡"; --charm-3: ""; --charm-4: "";
 }
 /* grumpy (the corner's angry): the pink goes rosier, embers rising */
 :root[data-feeling="grumpy"] {
   --feeling: var(--base-feel-grumpy-glow);
-  --charm-color: #b47194; --charm-1: "✦"; --charm-2: "•"; --charm-3: "✹"; --charm-4: "•";
+  --charm-color: #bc7176; --charm-1: "✦"; --charm-2: "•"; --charm-3: "✹"; --charm-4: "•";
 }
 /* anxious: the pink cools, slow breathing bubbles */
 :root[data-feeling="anxious"] {
   --feeling: var(--base-feel-anxious-glow);
-  --charm-color: #ae7692; --charm-1: "○"; --charm-2: "◦"; --charm-3: "○"; --charm-4: "°";
+  --charm-color: #b57679; --charm-1: "○"; --charm-2: "◦"; --charm-3: "○"; --charm-4: "°";
 }
 /* stressed (the corner's overwhelmed): the pink turned down a whisper, a few soft lights */
 :root[data-feeling="stressed"] {
   --feeling: var(--base-feel-stressed-glow);
-  --charm-color: #a87890; --charm-1: "●"; --charm-2: "●"; --charm-3: "●"; --charm-4: "●";
+  --charm-color: #ae787b; --charm-1: "●"; --charm-2: "●"; --charm-3: "●"; --charm-4: "●";
 }
 /* silly (the corner's playful): the pink at its pinkest, hearts bouncing about */
 :root[data-feeling="silly"] {
   --feeling: var(--base-feel-silly-glow);
-  --charm-color: #b56e93; --charm-1: "♡"; --charm-2: "\2665\FE0E"; --charm-3: "✦"; --charm-4: "☆";
+  --charm-color: #bd6e73; --charm-1: "♡"; --charm-2: "\2665\FE0E"; --charm-3: "✦"; --charm-4: "☆";
 }
 /* Theme v5 (#259): the day's feeling tints the app with its feel-X-glow (brand/theme/palette.json
    "feelings"), safe as the mood tint at 14%. The 16 feelings of the Us tab, one block each (the four
@@ -98,7 +98,7 @@
 :root .lilac-scene { background: transparent; }
 :root .lilac-scene::before, :root .lilac-scene::after { content: none; }
 /* Filled buttons: the soft pink with plum ink (brand/theme/README.md, rule 2). */
-:root .button-plum, :root .btn--primary { background: var(--primary); border-color: var(--primary); color: var(--text-on-primary); box-shadow: 0 3px 0 var(--primary-pressed); }
+:root .button-plum, :root .btn--primary { background: var(--primary); border-color: var(--primary); color: var(--text-on-primary); box-shadow: none; }
 :root .button-plum:hover, :root .btn--primary:hover, :root .button-plum:active, :root .btn--primary:active { background: var(--primary-pressed); }
 :root .tiny-wordmark, :root .home-welcome h1, :root .identity-name, :root .section-heading h1, :root .section-heading h2, :root .play-desk__heading h2 { color: var(--theme-ink); }
 :root .handwritten, :root .home-welcome__line em, :root .home-welcome h1 > span, :root .section-heading em, :root .birthday-forever, :root .identity-hello, :root .palette-heading h2 em, :root .mini-sketchbook h2 em { color: var(--theme-hand); }
@@ -158,13 +158,11 @@
    surface and everything on it. scripts/test-dark-paper.mjs finds every such surface and fails on one
    that isn't here. */
 :root[data-scheme="dark"] :is(
-  .play-doodle__open, .play-doodle__news, .play-gallery__news, .gallery-news, .gallery-add__pick,
+  .play-doodle__news, .play-gallery__news, .gallery-news, .gallery-add__pick,
   .decorate-count, .decorate-row button, .decorate-mine button, .decorate-tabs button, .decorate-segments button, .decorate-choices button,
   .shrine-board__add, .home-board, .home-board__title, .home-board__hint, .home-pin,
-  .me-drawer__keepsake, .me-profile__monogram, .me-widget--note, .me-widget--jar, .me-widget--signals, .me-widget--con, .me-widget__taps span,
   .intro-splash, .intro-splash__enter,
   .made-chip, .made-field input, .made-field textarea,
-  .mail-chip, .mail-seg button[aria-checked="true"], .mail-toggle, .mail-soft-button,
   .cc-pot__buttons button, .doodle__last, .doodle__choice, .doodle__their-tries > span, .doodle__tile, .doodle__again, .doodle__thumb-gone,
   .fold__name input, .pieces-pick, .ink-page__hint,
   .letters .envelope[data-tone="pink"]

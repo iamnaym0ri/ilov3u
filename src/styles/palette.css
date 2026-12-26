@@ -1,52 +1,51 @@
 /*
-  ilov3u's colours (setup 2j; theme v5 since 2l): ilov3u theme v5. Written by
+  ilov3u's colours (setup 2j; theme v5 since 2l): ilov3u theme v6: love. Written by
   scripts/make-palette-css.mjs from brand/theme/palette.json; don't edit by hand. Roles and
   never-use rules: brand/theme/README.md; materials are the colours of real things only
   (brand/theme/README.md "Materials"). The day's feeling tints the backgrounds by --mood and the
   surfaces by half of it; text, inks, reds, edges, focus, tabs, switches, status colours, materials,
-  looks and feelings never move. --mood is the palette's 14% (#259): the day's feeling is its
-  feel-X-glow (daily-style.css), and brand/theme/contrast.mjs passes all 16 of them at 14% in light
-  and dark. Dark: :root[data-scheme="dark"] (src/lib/scheme.js).
+  looks and feelings never move. --mood is the palette's own amount (4 % light, 7 % dark): the
+  day's feeling is its feel-X-glow (daily-style.css), and brand/theme/contrast.mjs passes all 16 at it. Dark: :root[data-scheme="dark"] (src/lib/scheme.js).
 */
 :root {
   color-scheme: light;
-  --mood: 14%;
-  --base-bg: #fcf4f8;
-  --base-header-bg: #fbeaf5;
-  --base-bg-gradient-bottom: #fcf4f8;
-  --base-bg-blush: #ffe7ee;
+  --mood: 4%;
+  --base-bg: #fff8f3;
+  --base-header-bg: #ffeee8;
+  --base-bg-gradient-bottom: #fff6ef;
+  --base-bg-blush: #ffe4e2;
   --base-surface: #ffffff;
   --base-surface-raised: #ffffff;
-  --base-surface-sunken: #f7eef2;
-  --base-border: #e7d6df;
-  --base-divider: #f0e7ec;
-  --base-border-strong: #996a84;
+  --base-surface-sunken: #f9f0eb;
+  --base-border: #ecdad4;
+  --base-divider: #f5eae5;
+  --base-border-strong: #9c6a70;
   --base-focus-ring: #8c64b7;
   --base-brand-outline: #b08ade;
-  --base-text: #481531;
-  --base-text-muted: #674154;
-  --base-text-faint: #765969;
-  --base-text-on-primary: #42162e;
-  --base-text-on-red: #b11f4b;
-  --base-primary: #f4bedf;
-  --base-primary-pressed: #f0acd4;
-  --base-primary-ink: #943569;
-  --base-primary-soft: #f3dcf4;
-  --base-on-primary-soft: #6d3562;
-  --base-accent-red: #e3385f;
-  --base-accent-red-fill: #ffe1e6;
-  --base-rose: #f2a7c6;
-  --base-rose-soft: #ffe7ef;
-  --base-bubble-mine: #fce3ee;
-  --base-bubble-mine-text: #481531;
+  --base-text: #46152a;
+  --base-text-muted: #6a4150;
+  --base-text-faint: #775961;
+  --base-text-on-primary: #fffaf7;
+  --base-text-on-red: #b01c40;
+  --base-primary: #c32344;
+  --base-primary-pressed: #a81b39;
+  --base-primary-ink: #b3213f;
+  --base-primary-soft: #ffe0e0;
+  --base-on-primary-soft: #7d2038;
+  --base-accent-red: #db2f51;
+  --base-accent-red-fill: #ffe1e1;
+  --base-rose: #f4a5b4;
+  --base-rose-soft: #ffe9e8;
+  --base-bubble-mine: #ffe2e3;
+  --base-bubble-mine-text: #46152a;
   --base-bubble-theirs: #ffffff;
-  --base-bubble-theirs-text: #481531;
+  --base-bubble-theirs-text: #46152a;
   --base-input-bg: #ffffff;
   --base-tab-bar-bg: #ffffff;
-  --base-tab-active: #943569;
-  --base-tab-inactive: #765969;
+  --base-tab-active: #b3213f;
+  --base-tab-inactive: #775961;
   --base-toggle-on: #9c72b6;
-  --base-toggle-off: #f9e7f0;
+  --base-toggle-off: #f6e6e2;
   --base-toggle-knob: #ffffff;
   --base-success: #036f4f;
   --base-success-soft: #daf6e9;
@@ -54,10 +53,10 @@
   --base-warning-soft: #fdecd1;
   --base-danger: #af3628;
   --base-danger-soft: #ffebe6;
-  --base-overlay: #2e0f2266;
-  --base-shadow: #4a173817;
-  --base-fill-disabled: #f3ebef;
-  --base-text-disabled: #a48e99;
+  --base-overlay: #2c0f1a66;
+  --base-shadow: #4a171f17;
+  --base-fill-disabled: #f4ece8;
+  --base-text-disabled: #a48e93;
   --base-mat-paper: #fffcf8;
   --base-mat-paper-ink: #4c283a;
   --base-mat-paper-line: #805d6d;
@@ -92,7 +91,7 @@
   --base-mat-yarn: #fadfe9;
   --base-mat-yarn-ink: #64374c;
   --base-mat-yarn-line: #a96c87;
-  --base-look-blush: #fce3ee;
+  --base-look-blush: #ffe4e2;
   --base-look-blush-ink: #481531;
   --base-look-lilac: #f0e8ff;
   --base-look-lilac-ink: #5f4a7e;
@@ -201,40 +200,41 @@
 }
 :root[data-scheme="dark"] {
   color-scheme: dark;
-  --base-bg: #201019;
-  --base-header-bg: #2b1622;
-  --base-bg-gradient-bottom: #201019;
-  --base-bg-blush: #35161e;
-  --base-surface: #2e1c26;
-  --base-surface-raised: #3a2531;
-  --base-surface-sunken: #37252e;
-  --base-border: #5a3e4d;
-  --base-divider: #412d38;
-  --base-border-strong: #ac8398;
+  --mood: 7%;
+  --base-bg: #1d0f14;
+  --base-header-bg: #29161c;
+  --base-bg-gradient-bottom: #1d0f14;
+  --base-bg-blush: #38161c;
+  --base-surface: #2c1a20;
+  --base-surface-raised: #38232a;
+  --base-surface-sunken: #342228;
+  --base-border: #583b42;
+  --base-divider: #3f2a30;
+  --base-border-strong: #b0838b;
   --base-focus-ring: #c6a7eb;
   --base-brand-outline: #b08ade;
-  --base-text: #fcedf5;
-  --base-text-muted: #dfc1d0;
-  --base-text-faint: #c4a3b4;
-  --base-text-on-primary: #2d0f25;
-  --base-text-on-red: #ffc6d1;
-  --base-primary: #f4bedf;
-  --base-primary-pressed: #e7a7cd;
-  --base-primary-ink: #f4bedf;
-  --base-primary-soft: #4c2a45;
-  --base-on-primary-soft: #fae4f2;
-  --base-accent-red: #f6587a;
-  --base-accent-red-fill: #5a1d2c;
-  --base-rose: #f2a7c6;
-  --base-rose-soft: #401f2d;
-  --base-bubble-mine: #522c42;
-  --base-bubble-mine-text: #fff2f8;
-  --base-bubble-theirs: #3a2531;
-  --base-bubble-theirs-text: #fcedf5;
-  --base-input-bg: #14090f;
-  --base-tab-bar-bg: #26141e;
-  --base-tab-active: #f4bedf;
-  --base-tab-inactive: #c4a3b4;
+  --base-text: #fdeeed;
+  --base-text-muted: #e0c3c6;
+  --base-text-faint: #c5a4a9;
+  --base-text-on-primary: #fffaf7;
+  --base-text-on-red: #ffc6cc;
+  --base-primary: #cf2f4b;
+  --base-primary-pressed: #b32740;
+  --base-primary-ink: #ffa3b0;
+  --base-primary-soft: #53232d;
+  --base-on-primary-soft: #ffe5e6;
+  --base-accent-red: #f65c76;
+  --base-accent-red-fill: #5a1d29;
+  --base-rose: #f2a3b1;
+  --base-rose-soft: #43202a;
+  --base-bubble-mine: #56282f;
+  --base-bubble-mine-text: #fff3f2;
+  --base-bubble-theirs: #38232a;
+  --base-bubble-theirs-text: #fdeeed;
+  --base-input-bg: #13090c;
+  --base-tab-bar-bg: #24131a;
+  --base-tab-active: #ffa3b0;
+  --base-tab-inactive: #c5a4a9;
   --base-toggle-on: #a67bc0;
   --base-toggle-off: #4d3241;
   --base-toggle-knob: #ffffff;
@@ -282,8 +282,8 @@
   --base-mat-yarn: #5d3c4a;
   --base-mat-yarn-ink: #fdedf3;
   --base-mat-yarn-line: #d29cb3;
-  --base-look-blush: #522c42;
-  --base-look-blush-ink: #fff2f8;
+  --base-look-blush: #552c35;
+  --base-look-blush-ink: #fff1f1;
   --base-look-lilac: #392b44;
   --base-look-lilac-ink: #d8cae5;
   --base-look-apricot: #452923;
@@ -390,13 +390,13 @@
   --base-feel-sick-glow: #99bc6c;
 }
 :root {
-  --bg: color-mix(in oklch, var(--base-bg), var(--feeling, var(--base-bg)) var(--mood));
-  --header-bg: color-mix(in oklch, var(--base-header-bg), var(--feeling, var(--base-header-bg)) var(--mood));
-  --bg-gradient-bottom: color-mix(in oklch, var(--base-bg-gradient-bottom), var(--feeling, var(--base-bg-gradient-bottom)) var(--mood));
-  --bg-blush: color-mix(in oklch, var(--base-bg-blush), var(--feeling, var(--base-bg-blush)) var(--mood));
-  --surface: color-mix(in oklch, var(--base-surface), var(--feeling, var(--base-surface)) calc(var(--mood) / 2));
-  --surface-raised: color-mix(in oklch, var(--base-surface-raised), var(--feeling, var(--base-surface-raised)) calc(var(--mood) / 2));
-  --surface-sunken: color-mix(in oklch, var(--base-surface-sunken), var(--feeling, var(--base-surface-sunken)) var(--mood));
+  --bg: color-mix(in oklab, var(--base-bg), var(--feeling, var(--base-bg)) var(--mood));
+  --header-bg: color-mix(in oklab, var(--base-header-bg), var(--feeling, var(--base-header-bg)) var(--mood));
+  --bg-gradient-bottom: color-mix(in oklab, var(--base-bg-gradient-bottom), var(--feeling, var(--base-bg-gradient-bottom)) var(--mood));
+  --bg-blush: color-mix(in oklab, var(--base-bg-blush), var(--feeling, var(--base-bg-blush)) var(--mood));
+  --surface: color-mix(in oklab, var(--base-surface), var(--feeling, var(--base-surface)) calc(var(--mood) / 2));
+  --surface-raised: color-mix(in oklab, var(--base-surface-raised), var(--feeling, var(--base-surface-raised)) calc(var(--mood) / 2));
+  --surface-sunken: color-mix(in oklab, var(--base-surface-sunken), var(--feeling, var(--base-surface-sunken)) var(--mood));
   --border: var(--base-border);
   --divider: var(--base-divider);
   --border-strong: var(--base-border-strong);
@@ -410,18 +410,18 @@
   --primary: var(--base-primary);
   --primary-pressed: var(--base-primary-pressed);
   --primary-ink: var(--base-primary-ink);
-  --primary-soft: color-mix(in oklch, var(--base-primary-soft), var(--feeling, var(--base-primary-soft)) var(--mood));
+  --primary-soft: color-mix(in oklab, var(--base-primary-soft), var(--feeling, var(--base-primary-soft)) var(--mood));
   --on-primary-soft: var(--base-on-primary-soft);
   --accent-red: var(--base-accent-red);
   --accent-red-fill: var(--base-accent-red-fill);
   --rose: var(--base-rose);
   --rose-soft: var(--base-rose-soft);
-  --bubble-mine: color-mix(in oklch, var(--base-bubble-mine), var(--feeling, var(--base-bubble-mine)) var(--mood));
+  --bubble-mine: color-mix(in oklab, var(--base-bubble-mine), var(--feeling, var(--base-bubble-mine)) var(--mood));
   --bubble-mine-text: var(--base-bubble-mine-text);
-  --bubble-theirs: color-mix(in oklch, var(--base-bubble-theirs), var(--feeling, var(--base-bubble-theirs)) calc(var(--mood) / 2));
+  --bubble-theirs: color-mix(in oklab, var(--base-bubble-theirs), var(--feeling, var(--base-bubble-theirs)) calc(var(--mood) / 2));
   --bubble-theirs-text: var(--base-bubble-theirs-text);
-  --input-bg: color-mix(in oklch, var(--base-input-bg), var(--feeling, var(--base-input-bg)) calc(var(--mood) / 2));
-  --tab-bar-bg: color-mix(in oklch, var(--base-tab-bar-bg), var(--feeling, var(--base-tab-bar-bg)) var(--mood));
+  --input-bg: color-mix(in oklab, var(--base-input-bg), var(--feeling, var(--base-input-bg)) calc(var(--mood) / 2));
+  --tab-bar-bg: color-mix(in oklab, var(--base-tab-bar-bg), var(--feeling, var(--base-tab-bar-bg)) var(--mood));
   --tab-active: var(--base-tab-active);
   --tab-inactive: var(--base-tab-inactive);
   --toggle-on: var(--base-toggle-on);
@@ -435,7 +435,7 @@
   --danger-soft: var(--base-danger-soft);
   --overlay: var(--base-overlay);
   --shadow: var(--base-shadow);
-  --fill-disabled: color-mix(in oklch, var(--base-fill-disabled), var(--feeling, var(--base-fill-disabled)) var(--mood));
+  --fill-disabled: color-mix(in oklab, var(--base-fill-disabled), var(--feeling, var(--base-fill-disabled)) var(--mood));
   --text-disabled: var(--base-text-disabled);
   --mat-paper: var(--base-mat-paper);
   --mat-paper-ink: var(--base-mat-paper-ink);

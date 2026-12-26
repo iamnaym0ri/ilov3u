@@ -203,8 +203,8 @@ export function renderMarkdown(markdown, values) {
 
 // The v3 palette (brand/theme, setup 2j): text, text-muted, border, bg and primary-ink, light and dark.
 const STYLE = `
-:root{color-scheme:light dark;--ink:#4e1b38;--soft:#6d4359;--line:#f1dae6;--bg:#fdf3f8;--link:#943569}
-@media (prefers-color-scheme:dark){:root{--ink:#fcedf5;--soft:#dfc1d0;--line:#513645;--bg:#201019;--link:#f4bedf}}
+:root{color-scheme:light dark;--ink:#46152a;--soft:#6a4150;--line:#ecdad4;--bg:#fff8f3;--link:#b3213f}
+@media (prefers-color-scheme:dark){:root{--ink:#fdeeed;--soft:#e0c3c6;--line:#583b42;--bg:#1d0f14;--link:#ffa3b0}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:44rem;margin:0 auto;padding:2rem 1.25rem 4rem}h1{font-size:1.9rem;line-height:1.2}h2{margin-top:2.2rem;font-size:1.3rem}h3{font-size:1.1rem}
 a{color:var(--link)}hr{border:0;border-top:1px solid var(--line);margin:2rem 0}code{font:inherit}

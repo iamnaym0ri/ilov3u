@@ -117,7 +117,7 @@ app.route("/webhooks/revenuecat", revenuecatRoutes);
 
 // The space: its life (GET, leave, reopen) for anyone who has or just had one; the live bits for
 // members only.
-const SPACE_LIVE = new Set(["/api/space/typing", "/api/space/live"]);
+const SPACE_LIVE = new Set(["/api/space/typing", "/api/space/live", "/api/space/presence"]);
 app.use("/space", requireAccount());
 app.use("/space/*", (c, next) => (SPACE_LIVE.has(c.req.path) ? requireMember() : requireAccount())(c, next));
 app.route("/space", spaceRoutes);

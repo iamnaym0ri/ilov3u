@@ -179,7 +179,7 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
     spoilerCaption: body.spoilerCaption === true,
     emoji: cleanEmojiMap(body.emoji),
     // A love note drawn by hand (request 491): its photo shows as a note, and opens to its replay.
-    ...(kind === "image" && body.drawing && typeof body.drawing === "object" && Array.isArray(body.drawing.strokes) ? { drawing: true } : {}),
+    ...(kind === "image" && body.drawing && typeof body.drawing === "object" && Array.isArray(body.drawing.strokes) ? { drawing: true, ...(["lock", "home"].includes(body.drawing.on) ? { drawnOn: body.drawing.on } : {}) } : {}),
   };
 }
 

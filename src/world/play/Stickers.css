@@ -23,7 +23,7 @@
   border: 1px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
   border-radius: 22px;
   background: color-mix(in srgb, var(--theme-paper) 96%, transparent);
-  box-shadow: 0 14px 36px -12px rgb(97 52 76 / 0.45), 0 2px 6px rgb(97 52 76 / 0.08);
+  box-shadow: 0 14px 36px -12px rgb(102 52 56 / 0.45), 0 2px 6px rgb(102 52 56 / 0.08);
   color: var(--theme-ink);
   text-align: left;
   cursor: pointer;

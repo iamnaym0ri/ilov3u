@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { checkForUpdate, markAppReady, onNewerBuild } from "../lib/appUpdates.js";
 import { useSession } from "../lib/session.js";
 import { useAccount } from "../lib/account.js";
 import AppLock from "./AppLock.jsx";
+import ScreenArrivals from "../world/draw/ScreenArrivals.jsx";
 import { setNativeCover } from "../lib/appChat.js";
 import { updateBadge, useAppLive } from "../lib/appLive.js";
 import { useDistanceRegion, useShareLocationOnOpen } from "../lib/days.js";
 import { appPath } from "../lib/appLinks.js";
 import { defaultCore } from "../lib/core.js";
+import { useIncomingNews } from "../lib/incoming.js";
 import { pushAtLaunch } from "../lib/pushQuestion.js";
 import { useOwnZone } from "../lib/ownZone.js";
+import { usePresence } from "../lib/presence.js";
 import { refreshPhoneUnits } from "../lib/region.js";
 import {
   ensureWidgetKey,
@@ -48,6 +51,10 @@ export default function NativeApp() {
   const paired = open && Boolean(session.data?.space?.id);
   // The app's one live connection (lib/appLive.js): "sync" wakes the chat, the cards, the widgets.
   useAppLive({ enabled: paired });
+  // Whether the app is open here, for the partner, and theirs for this phone (lib/presence.js).
+  usePresence({ enabled: paired, partner: session.data?.partner?.id ?? null });
+  // What arrives while the app is open somewhere else than the chat (the message island).
+  useIncomingNews({ enabled: paired });
   // Distance (phase 5c): with it on, one approximate location when the app opens or comes back; never in the background.
   useDistanceRegion(paired);
   useShareLocationOnOpen(paired);
@@ -57,6 +64,7 @@ export default function NativeApp() {
   useOwnZone(me?.id ?? null, account.data);
   // Where a notification, widget, shortcut or link asked to go, held until someone is signed in.
   const [pending, setPending] = useState(null);
+  const [locked, setLocked] = useState(true); // until the app's own lock has said it isn't
   const [newerBuild, setNewerBuild] = useState(null);
   const [later, setLater] = useState(null); // the store build the note was dismissed for
   useEffect(() => onNewerBuild(setNewerBuild), []);
@@ -177,9 +185,13 @@ export default function NativeApp() {
     }
   }, [open, pending, onFrontPage, here, navigate, queryClient]);
 
+  const hours = account.data?.quietHours;
+  const person = useMemo(() => (hours ? { tz: account.data?.tz ?? null, quietStart: hours.start, quietEnd: hours.end } : null), [hours, account.data?.tz]);
   return (
     <>
-      <AppLock enabled={account.data ? Boolean(account.data.appLock) : undefined} />
+      <AppLock enabled={account.data ? Boolean(account.data.appLock) : undefined} onChange={setLocked} />
+      {/* Request 503: drawings on this person's screen. */}
+      {paired && account.data ? <ScreenArrivals locked={locked} person={person} /> : null}
       {paired && newerBuild && later !== newerBuild ? <NewBuildNote onLater={() => setLater(newerBuild)} /> : null}
     </>
   );

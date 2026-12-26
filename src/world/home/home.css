@@ -6,7 +6,7 @@
 
 html.app-shell .home {
   --home-paper: var(--app-card-bg, var(--theme-paper));
-  --home-plum: color-mix(in srgb, var(--theme-ink) 88%, #331425);
+  --home-plum: color-mix(in srgb, var(--theme-ink) 88%, #361417);
 }
 /* More room between the big blocks than between ordinary cards: a companion walks across here. */
 html.app-shell .app-section--home .home__body {
@@ -18,8 +18,8 @@ html.app-shell .app-section--home .home__body {
 .home-glance__count {
   padding: 3px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, #f3c4d8 55%, var(--theme-paper));
-  color: #9b4870;
+  background: color-mix(in srgb, #f8c4c6 55%, var(--theme-paper));
+  color: #a24851;
   font: 700 12px/1.2 var(--font-ui);
 }
 html.app-shell .home-glance .app-card__head {
@@ -65,35 +65,35 @@ html.app-shell .home-glance .app-list {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d64a7c;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d64a7c 18%, transparent);
+  background: #db4a5f;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #db4a5f 18%, transparent);
 }
 .home-glance__calm .app-row__text small {
   white-space: normal;
 }
-html.app-shell .home-glance .app-row__icon[data-kind="chat"] { background: #f7ddeb; color: #964472; }
-html.app-shell .home-glance .app-row__icon[data-kind="notes"] { background: #fbe2ec; color: #a4497a; }
+html.app-shell .home-glance .app-row__icon[data-kind="chat"] { background: #fbddde; color: #9f434d; }
+html.app-shell .home-glance .app-row__icon[data-kind="notes"] { background: #fee2e3; color: #ad4853; }
 html.app-shell .home-glance .app-row__icon[data-kind="letters"] { background: #fbf0d4; color: #94703a; }
-html.app-shell .home-glance .app-row__icon[data-kind="jar"] { background: #f6dfea; color: #a5517e; }
+html.app-shell .home-glance .app-row__icon[data-kind="jar"] { background: #f9dfe0; color: #ae5059; }
 html.app-shell .home-glance .app-row__icon[data-kind="quiz"] { background: #dff1ea; color: #3e7a68; }
-html.app-shell .home-glance .app-row__icon[data-kind="song"] { background: #f7dcea; color: #943e6e; }
+html.app-shell .home-glance .app-row__icon[data-kind="song"] { background: #fbdcdd; color: #9d3d48; }
 html.app-shell .home-glance .app-row__icon[data-kind="pin"] { background: #fde4e4; color: #b04f5e; }
 html.app-shell .home-glance .app-row__icon[data-kind="con"] { background: #dcefe7; color: #3f7465; }
-html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e6f1; color: #b06b98; }
+html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #fae6e6; color: #bc6a70; }
 
 /* ---------- the pinboard ---------- */
 .home-board {
   position: relative;
   padding: 14px 14px 18px;
   border-radius: 24px;
-  border: 6px solid color-mix(in srgb, #ddaec7 82%, var(--theme-paper));
-  background-color: color-mix(in srgb, #efd3e2 82%, var(--theme-soft));
+  border: 6px solid color-mix(in srgb, #e4aeb0 82%, var(--theme-paper));
+  background-color: color-mix(in srgb, #f4d3d4 82%, var(--theme-soft));
   background-image:
     radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.42) 0 0.9px, transparent 1.3px),
-    radial-gradient(circle at 70% 60%, rgb(141 75 110 / 0.12) 0 0.8px, transparent 1.2px);
+    radial-gradient(circle at 70% 60%, rgb(148 74 81 / 0.12) 0 0.8px, transparent 1.2px);
   background-size: 9px 9px, 13px 11px;
   box-shadow:
-    inset 0 2px 10px rgb(97 52 76 / 0.16),
+    inset 0 2px 10px rgb(102 52 56 / 0.16),
     0 1px 0 var(--surface),
     var(--app-card-shadow);
 }
@@ -113,7 +113,7 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   background: #fffaf1;
   color: var(--theme-ink);
   font: 700 22px/1.2 var(--font-hand);
-  box-shadow: 2px 3px 0 rgb(97 52 76 / 0.12);
+  box-shadow: 2px 3px 0 rgb(102 52 56 / 0.12);
   rotate: -2deg;
 }
 .home-board__title::before {
@@ -125,8 +125,8 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   height: 11px;
   margin-left: -5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffd6e8 0 18%, #d9719e 38%, #a94473 100%);
-  box-shadow: 1px 2px 2px rgb(60 20 40 / 0.3);
+  background: radial-gradient(circle at 35% 30%, #ffd8d9 0 18%, #e1717b 38%, #b04351 100%);
+  box-shadow: 1px 2px 2px rgb(63 20 25 / 0.3);
 }
 .home-board__notes {
   display: grid;
@@ -141,7 +141,7 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
 }
 .home-pin {
   --paper: #fffaf1;
-  --edge: rgb(97 52 76 / 0.1);
+  --edge: rgb(102 52 56 / 0.1);
   position: relative;
   margin: 0;
   padding: 24px 18px 12px;
@@ -149,15 +149,15 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   background: var(--paper);
   box-shadow:
     0 0 0 1px var(--edge),
-    0 1px 1px rgb(49 19 35 / 0.05),
-    3px 7px 14px -8px rgb(84 51 68 / 0.45);
+    0 1px 1px rgb(52 19 22 / 0.05),
+    3px 7px 14px -8px rgb(88 51 53 / 0.45);
   color: var(--theme-ink);
   rotate: var(--tilt, 0deg);
   translate: var(--shift, 0) 0;
   min-width: 0;
 }
-.home-pin[data-colour="lilac"] { --paper: #fbe7f1; }
-.home-pin[data-colour="pink"] { --paper: #fdebf2; }
+.home-pin[data-colour="lilac"] { --paper: #fee7e8; }
+.home-pin[data-colour="pink"] { --paper: #ffebec; }
 .home-pin[data-colour="mint"] { --paper: #e6f4ee; }
 .home-pin[data-colour="butter"] { --paper: #fff5d4; }
 .home-pin[data-colour="sky"] { --paper: #e7effb; }
@@ -173,7 +173,7 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
 .home-pin__text {
   margin: 0;
   font: 22px/1.25 var(--font-hand);
-  color: color-mix(in srgb, var(--theme-ink) 92%, #8d496e);
+  color: color-mix(in srgb, var(--theme-ink) 92%, #95484f);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -197,11 +197,11 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   height: 16px;
   margin-left: -8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe0ee 0 16%, #e27aa6 40%, #a9406f 100%);
-  box-shadow: 2px 3px 3px rgb(60 20 40 / 0.28);
+  background: radial-gradient(circle at 35% 30%, #fee2e3 0 16%, #e97a83 40%, #af3f4e 100%);
+  box-shadow: 2px 3px 3px rgb(63 20 25 / 0.28);
 }
 .home-pin[data-colour="pink"] .home-pin__pushpin {
-  background: radial-gradient(circle at 35% 30%, #fbe0ee 0 16%, #c46f9c 40%, #8c2f65 100%);
+  background: radial-gradient(circle at 35% 30%, #fee0e1 0 16%, #ce6e76 40%, #952d3c 100%);
 }
 .home-pin__tape {
   position: absolute;
@@ -212,17 +212,17 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   margin-left: -48px;
   background:
     repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.34) 0 5px, transparent 5px 10px),
-    color-mix(in srgb, #eab1d0 78%, transparent);
+    color-mix(in srgb, #f3b1b4 78%, transparent);
   opacity: 0.88;
   rotate: -3deg;
   clip-path: polygon(0 8%, 4% 0, 8% 9%, 12% 0, 16% 8%, 20% 0, 80% 0, 84% 9%, 88% 0, 92% 8%, 96% 0, 100% 9%, 100% 92%, 96% 100%, 92% 91%, 88% 100%, 84% 92%, 80% 100%, 20% 100%, 16% 91%, 12% 100%, 8% 92%, 4% 100%, 0 91%);
-  box-shadow: 0 1px 2px rgb(60 20 40 / 0.1);
+  box-shadow: 0 1px 2px rgb(63 20 25 / 0.1);
 }
 .home-pin[data-colour="lilac"] .home-pin__tape,
 .home-pin[data-colour="sky"] .home-pin__tape {
   background:
     repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.34) 0 5px, transparent 5px 10px),
-    color-mix(in srgb, #f2b8cf 78%, transparent);
+    color-mix(in srgb, #f7b8bb 78%, transparent);
 }
 @keyframes home-new-stamp {
   from {
@@ -235,7 +235,7 @@ html.app-shell .home-glance .app-row__icon[data-kind="heart"] { background: #f6e
   right: -8px;
   bottom: -12px;
   rotate: 10deg;
-  filter: drop-shadow(1px 2px 1px rgb(60 20 40 / 0.22));
+  filter: drop-shadow(1px 2px 1px rgb(63 20 25 / 0.22));
   pointer-events: none;
 }
 .home-board__hint {

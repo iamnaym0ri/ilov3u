@@ -15,6 +15,7 @@ const SCREEN_NAMES = {
   "/world/me/companion": "companion",
   "/world/me/notifications": "notifications",
   "/world/me/widgets": "widgets",
+  "/world/me/drawings": "drawings",
   "/world/me/stats": "our stats",
   "/world/me/you": "you",
   "/world/me/devices": "devices",

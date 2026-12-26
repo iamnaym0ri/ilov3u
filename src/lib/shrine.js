@@ -262,7 +262,8 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     },
     setLook(look) {
       const current = foldShrine(items(), { whose: "theirs" }).look;
-      const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, ...(current.backdrop ? { backdrop: current.backdrop } : {}), ...look };
+      const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, effect: current.effect, ...(current.backdrop ? { backdrop: current.backdrop } : {}), ...look };
+      if (!next.effect || next.effect === "plain") delete next.effect;
       if (!next.backdrop) delete next.backdrop;
       // The name as the designer writes it: plain letters only (lists/71: fancy letters are fonts).
       if ("name" in look) next.name = plainLetters(look.name ?? "").trim().slice(0, 40) || null;
@@ -277,7 +278,7 @@ export function useShrineActions({ core = defaultCore() } = {}) {
           const { id } = await setOwn(SHRINE_LOOK, body);
           // The backdrop (its animation with it), and the names' font and colour: each its own line.
           const scenery = next.background !== current.background || next.animation !== current.animation;
-          const name = next.font !== current.font || next.colour !== current.colour || (next.name ?? null) !== (current.name ?? null);
+          const name = next.font !== current.font || next.colour !== current.colour || (next.effect ?? "plain") !== (current.effect ?? "plain") || (next.name ?? null) !== (current.name ?? null);
           if (scenery) notice("look", "changed", id, "background");
           if (name) notice("look", "changed", id, "name");
           return id;
@@ -367,7 +368,7 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       if (!file) return Promise.reject(new Error("Choose a photo or a video first."));
       const shown = localPhoto(file);
       const current = foldShrine(items(), { whose: "theirs" }).look;
-      const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.name ? { name: current.name } : {}), backdrop: { media: shown, kind }, setAt: now() };
+      const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.effect && current.effect !== "plain" ? { effect: current.effect } : {}), ...(current.name ? { name: current.name } : {}), backdrop: { media: shown, kind }, setAt: now() };
       return o.act({
         what: "backdrop",
         failWords: kind === "video" ? "couldn’t save the video, try again" : "couldn’t save the photo, try again",

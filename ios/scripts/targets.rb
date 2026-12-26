@@ -74,7 +74,7 @@ end
 
 # --- App target -------------------------------------------------------------------------------
 app_group = main_group.children.find { |g| g.display_name == "App" && g.isa == "PBXGroup" }
-%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift].each do |name|
+%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift WallpaperIntent.swift].each do |name|
   add_source(app, file_in(app_group, name))
 end
 add_resource(app, file_in(app_group, "PrivacyInfo.xcprivacy"))
@@ -139,6 +139,10 @@ widgets_group = subgroup(main_group, "Widgets")
   add_source(widgets, file_in(widgets_group, name))
 end
 add_resource(widgets, file_in(widgets_group, "PrivacyInfo.xcprivacy"))
+# The note jar's pictures (brand/jar, made by scripts/make-ios-assets.mjs --only jar).
+jar_group = subgroup(widgets_group, "Jar")
+SCANNED << jar_group
+Dir.children(File.join(IOS, "App", "Widgets", "Jar")).sort.grep(/\.png\z/).each { |file| add_resource(widgets, file_in(jar_group, file)) }
 file_in(widgets_group, "Widgets-Info.plist")
 file_in(widgets_group, "Widgets.entitlements")
 shared_refs.each { |ref| add_source(widgets, ref) }
@@ -239,6 +243,12 @@ core_swift = file_in(shared, "Core.swift")
 # widgets and the notification service.
 love_note = file_in(shared, "LoveNote.swift")
 [app, widgets, service].each { |target| add_source(target, love_note) }
+# request 503: the drawing on the lock screen (a Live Activity): the app ends it, the widgets draw it.
+drawn_activity = file_in(shared, "DrawnActivity.swift")
+[app, widgets].each { |target| add_source(target, drawn_activity) }
+# The partner's picture (N1): on their notifications, and small on the Love note widgets.
+partner_avatar = file_in(shared, "PartnerAvatar.swift")
+[app, widgets, service].each { |target| add_source(target, partner_avatar) }
 [app, widgets, service, content].each do |target|
   add_source(target, core_swift)
   next if target.package_product_dependencies.any? { |d| d.product_name == "Ilov3uKit" }

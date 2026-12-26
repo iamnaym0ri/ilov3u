@@ -33,19 +33,19 @@ test("the extension and the app declare INSendMessageIntent", async () => {
   assert.match(await read("ios/App/App/Info.plist"), /<key>NSUserActivityTypes<\/key>\s*<array>\s*<string>INSendMessageIntent<\/string>/);
 });
 
-test("PartnerAvatar.swift is built into the app and the extension, not the widgets", async () => {
+test("PartnerAvatar.swift is built into the app, the extension and the widgets (the Love note widget shows it small, request 503)", async () => {
   const project = await read("ios/App/App.xcodeproj/project.pbxproj");
   const ref = project.match(/(\w{24}) \/\* PartnerAvatar\.swift \*\/ = \{isa = PBXFileReference/)?.[1];
   assert.ok(ref, "file reference");
   const builds = [...project.matchAll(new RegExp(`(\\w{24}) /\\* PartnerAvatar\\.swift in Sources \\*/ = \\{isa = PBXBuildFile; fileRef = ${ref}`, "g"))].map((m) => m[1]);
-  assert.equal(builds.length, 2);
+  assert.equal(builds.length, 3);
   const phase = (id) => project.match(new RegExp(`${id} /\\* Sources \\*/ = \\{[\\s\\S]*?files = \\(([\\s\\S]*?)\\);`))?.[1] ?? "";
   const app = phase("504EC3001FED79650016851F");
   const nse = phase("DA0F548C15B187AEDDBB57C9");
   const widgets = phase("3AE92971D3C75622102FF90E");
   assert.ok(builds.some((b) => app.includes(b)), "app");
   assert.ok(builds.some((b) => nse.includes(b)), "extension");
-  assert.ok(!builds.some((b) => widgets.includes(b)), "not the widgets");
+  assert.ok(builds.some((b) => widgets.includes(b)), "widgets");
   assert.match(await read("ios/scripts/card-tests.rb"), /PartnerAvatar\.swift/);
   assert.match(await read("ios/scripts/card-tests.rb"), /PartnerAvatarTests\.swift/);
 });

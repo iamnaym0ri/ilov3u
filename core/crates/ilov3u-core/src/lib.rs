@@ -340,6 +340,18 @@ fn load<T: DeserializeOwned>(p: &Provider, name: &str) -> Result<Option<T>> {
     }
 }
 
+/// The item's notification words, whoever shows them. The last line shown per type stays here, so
+/// the next is never the same.
+fn worded(p: &Provider, r: &ItemRecord, body: &Value, prefs: &Prefs) -> Result<Presentation> {
+    let mut rotation: notify::Rotation = load_or(p, "rotation")?;
+    let before = rotation.clone();
+    let words = notify::present_rotating(r.kind.as_deref(), body, r.view_once, prefs.partner_name.as_deref().unwrap_or(""), prefs.locked_notifications, &mut rotation);
+    if rotation != before {
+        save(p, "rotation", &rotation)?;
+    }
+    Ok(words)
+}
+
 /// What a reply's notification quotes: the start of this person's own message it answers, when
 /// that one is open here, has words and keeps none of them hidden (a spoiler, a photo seen once).
 fn reply_quote(p: &Provider, body: &Value) -> Result<Option<String>> {
@@ -2529,6 +2541,8 @@ fn check_body(kind: &str, body: &Value) -> Result<()> {
         items::DISTANCE => items::check_distance(body),
         items::STATUS => items::check_status(body),
         items::PLAY => items::check_play(body),
+        items::MILESTONE => items::check_milestone(body),
+        items::SCREEN => items::check_screen(body),
         items::LOCATION => Err(CoreError::NotAllowed("a location is shared with share_location")),
         _ => Ok(()),
     }
@@ -3144,6 +3158,22 @@ impl Engine {
         })
     }
 
+    /// How the partner's item reads as a notification, for the app's own island while it's open
+    /// (request 498): the same words, from the same lines, as its push would show. `None` for this
+    /// person's own item, one that isn't open here, and a kind that asks for no push.
+    pub fn words(&mut self, id: &str) -> Result<Option<PushResult>> {
+        tx(&mut self.provider, |p| {
+            let Some(r) = item(p, id)? else { return Ok(None) };
+            let body = r.body.as_deref().map(|b| json_body(b.as_bytes())).unwrap_or(Value::Null);
+            if r.mine || r.state != ItemState::Open || !items::asks_for_push(r.kind.as_deref(), &body) {
+                return Ok(None);
+            }
+            let prefs: Prefs = load_or(p, "prefs")?;
+            let presentation = worded(p, &r, &body, &prefs)?;
+            Ok(Some(PushResult { item_id: Some(r.id.clone()), kind: r.kind.clone(), opened: true, locked: prefs.locked_notifications, presentation, ..PushResult::default() }))
+        })
+    }
+
     /// A content push (ENCRYPTION.md §6; the layout is Appendix B, "Pushes"), in the notification
     /// service extension: processes the MLS messages it carries (skipping any the inbox already
     /// brought), opens the item from the sealed copy it carries when it can, and says how the
@@ -3215,13 +3245,7 @@ impl Engine {
                     if !prefs.locked_notifications && !hidden {
                         result.text = str_field(&body, "text");
                     }
-                    // The last line shown per type stays here, so the next is never the same.
-                    let mut rotation: notify::Rotation = load_or(p, "rotation")?;
-                    let before = rotation.clone();
-                    result.presentation = notify::present_rotating(r.kind.as_deref(), &body, r.view_once, prefs.partner_name.as_deref().unwrap_or(""), prefs.locked_notifications, &mut rotation);
-                    if rotation != before {
-                        save(p, "rotation", &rotation)?;
-                    }
+                    result.presentation = worded(p, r, &body, &prefs)?;
                     if r.kind.as_deref() == Some(items::CHAT) && !prefs.locked_notifications && !hidden {
                         result.subtitle = reply_quote(p, &body)?;
                     }

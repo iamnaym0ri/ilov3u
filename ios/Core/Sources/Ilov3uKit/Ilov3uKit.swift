@@ -958,6 +958,12 @@ public protocol CoreProtocol: AnyObject, Sendable {
     
     func widgetSnapshot() throws  -> String
     
+    /**
+     * How the partner's item reads as a notification, for the open app's island; `None` when it
+     * would have been none.
+     */
+    func words(id: String) throws  -> PushOutcome?
+    
 }
 /**
  * The engine for one store (one device). Every method takes the store's cross-process lock for
@@ -1848,6 +1854,20 @@ open func widgetSnapshot()throws  -> String  {
         uniffiCallStatus in
     uniffi_ilov3u_ffi_fn_method_core_widget_snapshot(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * How the partner's item reads as a notification, for the open app's island; `None` when it
+     * would have been none.
+     */
+open func words(id: String)throws  -> PushOutcome?  {
+    return try  FfiConverterOptionTypePushOutcome.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ilov3u_ffi_fn_method_core_words(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
     )
 })
 }
@@ -3402,6 +3422,30 @@ fileprivate struct FfiConverterOptionTypeCoreItem: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypePushOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = PushOutcome?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePushOutcome.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePushOutcome.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -4031,6 +4075,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_method_core_widget_snapshot() != 3177) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ilov3u_ffi_checksum_method_core_words() != 24623) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ilov3u_ffi_checksum_constructor_core_open() != 7045) {

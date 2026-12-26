@@ -31,7 +31,7 @@ test("The shrine's name is in Allura unless a shrine saved the script", () => {
   assert.equal(FONTS.find((f) => f.key === "flourish").free, true);
   assert.equal(FONTS.filter((f) => f.free).length, 3, "three free, as lists/71 has it");
   assert(FONTS.some((f) => f.key === "script"), "Parisienne stays in the list");
-  const stage = read("src/shrine/stage/stage.css").toString();
+  const stage = read("src/shrine/stage/nameArt.css").toString();
   assert.match(stage, /\[data-font="script"\] \{ --shrine-names: "Parisienne"/);
   assert.match(read("src/shrine/shrine.css").toString(), /--shrine-names: "Allura"/);
 });
@@ -43,7 +43,7 @@ test("Parisienne is only the shrine's chosen script: no other CSS writes in it",
     const text = read(file).toString().replace(/\/\*[\s\S]*?\*\//g, "");
     for (const line of text.split("\n")) if (/"Parisienne"/.test(line)) uses.push(`${file}: ${line.trim()}`);
   }
-  assert.deepEqual(uses.map((u) => u.replace(/^src\/shrine\/stage\/stage\.css: .*data-font="script".*$/, "script")), ["script"]);
+  assert.deepEqual(uses.map((u) => u.replace(/^src\/shrine\/stage\/nameArt\.css: .*data-font="(\w+)".*$/, "$1")), ["script", "party"], "party falls back to it where iOS lacks its own");
 });
 
 test("No name's font falls back to the system's cursive", () => {

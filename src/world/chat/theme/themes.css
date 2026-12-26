@@ -8,7 +8,7 @@
    bar and menus are a touch see-through over the chat's blur. --chat-backdrop and --chat-glow are
    this folder's own: the theme's background when "the theme's own" is picked, and a soft tint.
    --chat-send/--chat-send-ink (optional) colour the send button; without them it takes the accent.
-   The first theme (key "lilac", shown as "pink") is the app's palette (setup 2j, theme v5). Every
+   The first theme (key "lilac", shown as "ilov3u") is the app's palette (setup 2j, theme v5). Every
    other theme is a chosen look and keeps its own full palette (#259 U2: white and dark are back on
    theirs). The day's looks (iris, night, cloud) re-balance the first theme inside the chat only, in
    their own colours, below, on a day without a feeling (#289 B2). */
@@ -20,34 +20,34 @@
 
 .chat[data-theme="lilac"],
 :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #fdf3f8;
-  --chat-ink: #4e1b38;
-  --chat-meta: #6d4359;
-  --chat-line: #f1dae6;
-  --chat-accent: #943569;
+  --chat-bg: #fff8f3;
+  --chat-ink: #46152a;
+  --chat-meta: #6a4150;
+  --chat-line: #f0ded8;
+  --chat-accent: #b3213f;
   --chat-accent-ink: #ffffff;
-  --chat-mine: #fce3ee;
-  --chat-mine-ink: #4e1b38;
+  --chat-mine: #ffe1e1;
+  --chat-mine-ink: #46152a;
   --chat-theirs: #ffffff;
-  --chat-theirs-ink: #4e1b38;
-  --chat-bar: #fdf3f8;
-  --chat-bar-ink: #4e1b38;
+  --chat-theirs-ink: #46152a;
+  --chat-bar: #fff8f3;
+  --chat-bar-ink: #46152a;
   --chat-field: #ffffff;
-  --chat-field-ink: #4e1b38;
+  --chat-field-ink: #46152a;
   --chat-menu: #ffffffef;
-  --chat-menu-ink: #4e1b38;
-  --chat-reply: #f2a7c6;
+  --chat-menu-ink: #46152a;
+  --chat-reply: #f4a5b4;
   --chat-danger: #af3628;
-  --chat-active: #2d8655;
-  --chat-sleep: #a86a12;
+  --chat-active: #26875a;
+  --chat-sleep: #bd7a0c;
   --chat-active-ink: #226c46;
   --chat-sleep-ink: #85540e;
-  --chat-glow: #ffe7ee;
-  /* The send button: the palette's filled pink with plum ink (setup 2j). */
-  --chat-send: #f4bedf;
-  --chat-send-ink: #42162e;
+  --chat-glow: #ffe4e2;
+  /* The send button: the palette's love red. */
+  --chat-send: #c32344;
+  --chat-send-ink: #fffaf7;
   /* #268 fix 2: the default look is the flat bg; the header sits on the same bg over a hairline. */
-  --chat-backdrop: #fdf3f8;
+  --chat-backdrop: #fff8f3;
 }
 
 
@@ -414,30 +414,30 @@
    re-balance (iris, night, cloud), which never matches in dark anyway (#289 B2). */
 :root[data-scheme="dark"] .chat[data-theme="lilac"],
 :root[data-scheme="dark"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
-  --chat-bg: #201019;
-  --chat-ink: #fcedf5;
-  --chat-meta: #dfc1d0;
-  --chat-line: #412d38;
-  --chat-accent: #f4bedf;
-  --chat-accent-ink: #2d0f25;
-  --chat-mine: #522c42;
-  --chat-mine-ink: #fff2f8;
-  --chat-theirs: #3a2531;
-  --chat-theirs-ink: #fcedf5;
-  --chat-bar: #201019;
-  --chat-bar-ink: #fcedf5;
-  --chat-field: #14090f;
-  --chat-field-ink: #fcedf5;
-  --chat-menu: #3a2531f2;
-  --chat-menu-ink: #fcedf5;
-  --chat-reply: #f2a7c6;
-  --chat-danger: #ff8aa3;
-  --chat-active: #6fd39b;
-  --chat-sleep: #e8b45a;
+  --chat-bg: #1d0f14;
+  --chat-ink: #fdeeed;
+  --chat-meta: #e0c3c6;
+  --chat-line: #3f2a30;
+  --chat-accent: #ffa3b0;
+  --chat-accent-ink: #2a0a12;
+  --chat-mine: #5d2832;
+  --chat-mine-ink: #fff3f2;
+  --chat-theirs: #38232a;
+  --chat-theirs-ink: #fdeeed;
+  --chat-bar: #1d0f14;
+  --chat-bar-ink: #fdeeed;
+  --chat-field: #2c1a20;
+  --chat-field-ink: #fdeeed;
+  --chat-menu: #38232af2;
+  --chat-menu-ink: #fdeeed;
+  --chat-reply: #f2a3b1;
+  --chat-danger: #ff8f8a;
+  --chat-active: #5fce92;
+  --chat-sleep: #f0b64e;
   --chat-active-ink: #8fe0b3;
   --chat-sleep-ink: #f0c47a;
-  --chat-glow: #35161e;
-  --chat-send: #f4bedf;
-  --chat-send-ink: #2d0f25;
-  --chat-backdrop: #201019;
+  --chat-glow: #38161c;
+  --chat-send: #cf2f4b;
+  --chat-send-ink: #fffaf7;
+  --chat-backdrop: #1d0f14;
 }

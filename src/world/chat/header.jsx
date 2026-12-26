@@ -1,10 +1,12 @@
 // The chat's header (#270, the owner's final word on it). Left to right:
-// 1. their round photo, 40 pt, from their profile (Us); a soft initial when there's none. A tap opens Us.
+// 1. their round photo, 40 pt, from their profile (Us); a soft initial when there's none. A tap opens
+//    Us. On its corner, cut out of it, their presence as a small drawn mark (round 2): a green dot
+//    (the app is open), an amber moon (it's in the background), a grey ring (closed); while they type
+//    the dot stretches into a pill with three dots. No words: VoiceOver says them.
 // 2. their display name, with the streak right after it (a small flame and its number, gently
-//    flickering; nothing at 0). Under the name, small: their presence, in the source app's words
-//    ("typing…", "active", "sleep", "inactive"), and the E2E tag (NOTIFICATIONS.md §3.1).
-// 3. far right, two icon buttons of one size and style: chat design (the palette), then memories
-//    (the bookmark). 44 pt targets, no text pill.
+//    flickering; nothing at 0), in the middle of the header's height, level with the photo.
+// 3. far right: the E2E tag (NOTIFICATIONS.md §3.1) and one icon button, chat design (the palette).
+//    Memories moved to Us (round 2).
 // A long name gives way with "…"; the photo, the streak and both buttons never move or shrink.
 // It's the view only: ChatPage's ChatHeader brings the data (and HeaderLab draws it for the shots).
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -13,7 +15,8 @@ import { haptic } from "../../lib/native.js";
 import { ChatIcon } from "./parts.jsx";
 import { closesTip, createStreakTip, tipShift } from "./streakTip.js";
 
-const STATE_WORDS = { typing: "typing…", active: "active", sleep: "sleep", inactive: "inactive" };
+const STATE_WORDS = { typing: "typing", active: "active", idle: "away for a moment", inactive: "not here right now" };
+const stateOf = (state) => (STATE_WORDS[state] ? state : "inactive");
 
 /** The first letter of a name, for the photo's stand-in ("y" for "your partner"; none for no name). */
 export const initialOf = (name) => Array.from(String(name ?? "").trim())[0]?.toLocaleLowerCase() ?? "";
@@ -100,10 +103,51 @@ function useFittedName(name, line, box, probe, streak) {
   return shown;
 }
 
-function Face({ name, picture, onOpen }) {
+/**
+ * The photo and the presence mark on its corner, one drawing (44 x 44, the photo is the middle 40), so
+ * the photo is really cut out around the mark on any header, a wallpaper's too. The cut and the pill
+ * share one width, so they stretch together as typing starts and ends.
+ */
+function Face({ name, picture, state, onOpen }) {
+  const id = useId();
+  const now = stateOf(state);
   return (
-    <button type="button" className="chat__face" onClick={onOpen} aria-label={`${name}: open us`}>
-      {picture ? <img src={picture} alt="" draggable="false" /> : <span className="chat__initial" aria-hidden="true">{initialOf(name)}</span>}
+    <button type="button" className="chat__face" data-state={now} onClick={onOpen} aria-label={`${name}: open us`}>
+      <svg className="chat__photo" viewBox="0 0 44 44" aria-hidden="true">
+        <defs>
+          <clipPath id={`${id}r`}>
+            <circle cx="22" cy="22" r="20" />
+          </clipPath>
+          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="44">
+            <rect width="52" height="44" fill="#fff" />
+            <rect className="chat__cut" y="27.5" height="17" rx="8.5" fill="#000" />
+          </mask>
+        </defs>
+        <g mask={`url(#${id}m)`}>
+          {picture ? (
+            <image href={picture} x="2" y="2" width="40" height="40" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}r)`} />
+          ) : (
+            <>
+              <circle className="chat__initial-back" cx="22" cy="22" r="20" />
+              <text className="chat__initial" x="22" y="31" textAnchor="middle">
+                {initialOf(name)}
+              </text>
+            </>
+          )}
+          <circle className="chat__photo-edge" cx="22" cy="22" r="19.75" />
+        </g>
+        <rect className="chat__pill" y="30" height="12" rx="6" />
+        <g className="chat__pill-dots">
+          <circle cx="29.5" cy="36" r="1.7" />
+          <circle cx="35" cy="36" r="1.7" />
+          <circle cx="40.5" cy="36" r="1.7" />
+        </g>
+        <path className="chat__moon" d="M36.6 30.2a6 6 0 1 0 5.1 7.6 4.9 4.9 0 0 1-5.1-7.6Z" />
+        <circle className="chat__ring" cx="36" cy="36" r="4.4" />
+      </svg>
+      <span className="sr-only" role="status">
+        {STATE_WORDS[now]}
+      </span>
     </button>
   );
 }
@@ -201,21 +245,6 @@ function E2ETag({ onOpen }) {
   );
 }
 
-function Presence({ state }) {
-  return (
-    <span className="chat__status" data-state={state} role="status">
-      {state === "sleep" ? (
-        <svg className="chat__moon" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M8.6 1.2a5 5 0 1 0 2.2 7.9A4.2 4.2 0 0 1 8.6 1.2Z" />
-        </svg>
-      ) : (
-        <i className="chat__dot" aria-hidden="true" />
-      )}
-      <span className="chat__state">{STATE_WORDS[state] ?? STATE_WORDS.inactive}</span>
-    </span>
-  );
-}
-
 /** Their name, cut to fit with "…" just before the flame (VoiceOver reads it whole), then the streak. */
 function NameLine({ name, streak, streakTipOpen }) {
   const line = useRef(null);
@@ -235,7 +264,7 @@ function NameLine({ name, streak, streakTipOpen }) {
   );
 }
 
-export function ChatHeaderView({ name, picture = null, streak = 0, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, memoriesTo = "/world/memories", streakTipOpen = false }) {
+export function ChatHeaderView({ name, picture = null, streak = 0, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, streakTipOpen = false }) {
   return (
     <header className="chat__head">
       {!app && (
@@ -243,21 +272,15 @@ export function ChatHeaderView({ name, picture = null, streak = 0, state = "inac
           <ChatIcon name="back" />
         </Link>
       )}
-      <Face name={name} picture={picture} onOpen={onOpenUs} />
+      <Face name={name} picture={picture} state={state} onOpen={onOpenUs} />
       <div className="chat__who">
         <NameLine name={name} streak={streak} streakTipOpen={streakTipOpen} />
-        <div className="chat__sub">
-          <Presence state={state} />
-          <E2ETag onOpen={onOpenE2E} />
-        </div>
       </div>
       <div className="chat__actions">
+        <E2ETag onOpen={onOpenE2E} />
         <button type="button" className="chat__icon-button" aria-label="chat design" onClick={onOpenDesign}>
           <ChatIcon name="palette" />
         </button>
-        <Link className="chat__icon-button" to={memoriesTo} aria-label="memories">
-          <ChatIcon name="memories" />
-        </Link>
       </div>
     </header>
   );

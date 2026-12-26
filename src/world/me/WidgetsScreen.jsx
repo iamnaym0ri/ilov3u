@@ -9,9 +9,11 @@ import { SIGNALS as TAPS } from "../../../shared/taps.js";
 import { BRAND } from "../../../shared/brand.js";
 import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { localDay } from "../mail/mailItems.js";
-import { Group, MeIcon, Note, Row, Screen } from "./parts.jsx";
+import { Group, Note, Row, Screen } from "./parts.jsx";
 import { WIDGET_KINDS, MEETING, TOGETHER, clearedBody, daysTogether, daysUntil, localInput, meetingBody, ownItem, togetherBody, tomorrowEvening } from "./widgetValues.js";
 import { SignalIcon } from "../chat/signals.jsx";
+import Jar from "../mail/Jar.jsx";
+import { NoteArt } from "../mail/stationery.jsx";
 
 // The Home Screen widgets, the same for both of us: what my phone's widgets show right now (the
 // core's widget snapshot on this phone, the same one the widgets read; phase 4b, no plain route),
@@ -134,9 +136,9 @@ function MeetingSheet({ open, onClose, meeting }) {
 
 function NotePreview({ note }) {
   return (
-    <div className="me-widget me-widget--note">
-      <span className="me-widget__tape" aria-hidden="true" />
+    <div className="me-widget me-widget--sticky">
       <small>little note</small>
+      <NoteArt className="me-widget__note" colour="butter" folded={Boolean(note) && !note.opened} size={40} />
       {note ? (
         <>
           <strong>{note.title || "a little note"}</strong>
@@ -152,11 +154,10 @@ function NotePreview({ note }) {
 
 function JarPreview({ fresh }) {
   return (
-    <div className="me-widget me-widget--jar">
+    <div className="me-widget me-widget--pull">
       <small>note jar</small>
       <span className="me-widget__jar" aria-hidden="true">
-        <MeIcon name="jar" size={40} />
-        {fresh > 0 && <span className="me-widget__heart">♥</span>}
+        <Jar total={Math.max(5, fresh)} fresh={fresh} />
       </span>
       <strong>{fresh > 0 ? `${fresh} new ${fresh === 1 ? "note" : "notes"}` : "pull a note"}</strong>
     </div>
@@ -167,7 +168,7 @@ function ConPreview({ meeting, together }) {
   const days = daysUntil(meeting?.at);
   const since = daysTogether(together?.since);
   return (
-    <div className="me-widget me-widget--con">
+    <div className="me-widget me-widget--ticket">
       <small>next meeting</small>
       {days != null ? (
         <>
@@ -177,16 +178,16 @@ function ConPreview({ meeting, together }) {
       ) : (
         <p className="me-widget__empty">nothing set yet</p>
       )}
-      {since != null && <em>together {since.toLocaleString("en-GB")} {since === 1 ? "day" : "days"} ♡</em>}
+      {since != null && <em>together {since === 1 ? "from today" : `${since.toLocaleString("en-GB")} days`} ♡</em>}
     </div>
   );
 }
 
 function SignalsPreview({ taps = TAPS }) {
   return (
-    <div className="me-widget me-widget--signals">
+    <div className="me-widget me-widget--taps">
       <small>thinking of you</small>
-      <div className="me-widget__taps">
+      <div className="me-widget__signals">
         {taps.slice(0, 4).map((tap) => (
           <span key={tap.key}>
             <SignalIcon signal={tap.key} size={22} className="me-widget__signal" />
@@ -235,8 +236,8 @@ export function WidgetsScreen() {
 
       {native && !locked && (
         <Group title="for the next meeting widget" note="either of you can set these. they’re sealed on this phone, like a note; the server can’t read them.">
-          <Row onClick={() => setEditing(TOGETHER)} icon="heart" tone="pink" label="together since" detail={since != null ? `${since.toLocaleString("en-GB")} days` : "not set"} />
-          <Row onClick={() => setEditing(MEETING)} icon="sparkle" tone="lilac" label="next meeting" detail={until != null ? (until > 0 ? `in ${until} ${until === 1 ? "day" : "days"}` : "today") : "not set"} />
+          <Row onClick={() => setEditing(TOGETHER)} icon="heart" tone="pink" label="together since" detail={since != null ? (since === 1 ? "from today" : `${since.toLocaleString("en-GB")} days`) : "not set"} />
+          <Row onClick={() => setEditing(MEETING)} icon="calendar" tone="sky" label="next meeting" detail={until != null ? (until > 0 ? `in ${until} ${until === 1 ? "day" : "days"}` : "today") : "not set"} />
         </Group>
       )}
       {editing === TOGETHER && <TogetherSheet open onClose={() => setEditing(null)} since={data?.together?.since ?? null} story={data?.together?.story} />}
@@ -275,8 +276,8 @@ export function WidgetsScreen() {
             if (native) snapshot.refetch();
             setRefreshed(true);
           }}
-          icon="sparkle"
-          tone="lilac"
+          icon="again"
+          tone="mint"
           label={isNativeApp() ? "refresh the widgets on my phone" : "refresh"}
           detail={refreshed ? "done ♡" : null}
         />

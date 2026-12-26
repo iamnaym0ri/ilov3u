@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router";
-import MeHome, { MeetScreen, SettingsHome } from "./MeHome.jsx";
+import MeHome, { SettingsHome } from "./MeHome.jsx";
 import CharacterScreen from "./CharacterScreen.jsx";
 import { IconScreen, NotificationsScreen } from "./SettingsScreens.jsx";
 import { WidgetsScreen } from "./WidgetsScreen.jsx";
+import ScreenSettings from "../draw/ScreenSettings.jsx";
 import StatsScreen from "./StatsScreen.jsx";
 import { BlockedScreen, DataScreen, DeleteScreen, DevicesScreen, LegalScreen, RecoveryScreen, ReportScreen, SafetyScreen, SpaceScreen, YouScreen } from "./AccountScreens.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
@@ -43,13 +44,15 @@ export default function MeSection() {
     <Routes>
       <Route index element={<MeHome />} />
       <Route path="settings" element={<SettingsHome />} />
-      <Route path="meet" element={<MeetScreen />} />
+      {/* The countdown lives on the page itself (round 2): its old address, and the widget's, opens its sheet. */}
+      <Route path="meet" element={<Navigate to="/world/me?open=meet" replace />} />
       <Route path="icon" element={<IconScreen />} />
       <Route path="companion" element={COMPANIONS_ON ? <CharacterScreen /> : <Navigate to="/world/me" replace />} />
       <Route path="notifications" element={<NotificationsScreen />} />
       {/* Songs moved into the shrine (phase 5b): the old link lands on home. */}
       <Route path="songs" element={<Navigate to="/world" replace />} />
       <Route path="widgets" element={<WidgetsScreen />} />
+      <Route path="drawings" element={<ScreenSettings />} />
       <Route path="stats" element={<StatsScreen />} />
       <Route path="you" element={<YouScreen />} />
       <Route path="devices" element={<DevicesScreen />} />

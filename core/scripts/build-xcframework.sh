@@ -9,7 +9,7 @@
 # The framework is a build output (git-ignored): run this before building the iOS app. The
 # arm64-sim slice compiles on this Intel Mac but can't run here.
 #
-# Each slice carries its dSYM (setup 2h U3), so Apple's crash reports name the core's functions and
+# The iPhone's slice carries its dSYM (setup 2h U3; the simulator's never ships, so it has none), so Apple's crash reports name the core's functions and
 # lines: the release build keeps line tables (CARGO_PROFILE_RELEASE_DEBUG, for this script only;
 # the shipped binary is stripped of them), dsymutil gathers them before the strip, and the archive
 # takes the dSYM from the xcframework. Every path in it is mapped (/ilov3u/core, /cargo, /rustup);
@@ -85,6 +85,7 @@ make_framework() {
   mkdir -p "$fw/Headers" "$fw/Modules"
   mv "$slice_dir/libilov3u_ffi.dylib" "$fw/$NAME"
   install_name_tool -id "@rpath/$NAME.framework/$NAME" "$fw/$NAME" 2> /dev/null
+  if [ "$platform" = iPhoneOS ]; then
   # The dSYM before the strip (U3): same UUIDs as the shipped binary (strip and codesign keep them).
   work="$DSYM_WORK/$(basename "$slice_dir")"
   mkdir -p "$work"
@@ -94,6 +95,7 @@ make_framework() {
   if grep -rlF "$HOME" "$slice_dir/$NAME.framework.dSYM" > /dev/null; then
     echo "core: this Mac's home folder is in $NAME.framework.dSYM ($(grep -rlF "$HOME" "$slice_dir/$NAME.framework.dSYM" | sed "s|$slice_dir/||" | tr '\n' ' '))"
     exit 1
+  fi
   fi
   strip -S -x "$fw/$NAME" 2> /dev/null
   cp "$STAGE/bindings/$NAME.h" "$fw/Headers/$NAME.h"
@@ -134,7 +136,7 @@ make_framework "$STAGE/ios-simulator" iPhoneSimulator
 rm -rf "$STAGE/$NAME.xcframework"
 xcodebuild -create-xcframework \
   -framework "$STAGE/ios-arm64/$NAME.framework" -debug-symbols "$STAGE/ios-arm64/$NAME.framework.dSYM" \
-  -framework "$STAGE/ios-simulator/$NAME.framework" -debug-symbols "$STAGE/ios-simulator/$NAME.framework.dSYM" \
+  -framework "$STAGE/ios-simulator/$NAME.framework" \
   -output "$STAGE/$NAME.xcframework" > /dev/null
 # Nothing of this Mac's home folder in the shipped binaries either (the strip took the debug map).
 if grep -rlF "$HOME" "$STAGE/$NAME.xcframework" > /dev/null; then

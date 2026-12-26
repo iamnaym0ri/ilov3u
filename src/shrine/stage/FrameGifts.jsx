@@ -7,11 +7,12 @@ import { haptic } from "../../lib/native.js";
 import { RubyHeart } from "./art.jsx";
 import { Item, heldBy, offsetOf } from "./items/gifts.jsx";
 import { giftLabel } from "./items/ItemCard.jsx";
-import { fx, mat, tone } from "./items/materials.js";
-import { answerHung, hang, press } from "./items/motion.js";
+import { ink } from "./items/materials.js";
+import { answerHung, hang, heartOn, press } from "./items/motion.js";
 import { layFrame, thingKey } from "./items/places.js";
 import { Place } from "./items/Placing.jsx";
 import { aboutThing, forget, setScene, slotOf, useScene } from "./items/scene.js";
+import { live, reply } from "./items/stories.js";
 
 /** How far down the frame each pin sits, in per cent. */
 const DOWN = [10, 40, 70];
@@ -20,16 +21,20 @@ const sideOf = (n) => (n < 3 ? "left" : "right");
 
 const Pin = () => (
   <svg className="frame-gift__pin" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-    <ellipse cx="11.6" cy="12.8" rx="8" ry="6.4" fill={fx("contact")} />
-    <circle cx="10" cy="10" r="6" fill={tone("gold", 5)} />
-    <circle cx="9.8" cy="9.6" r="5.7" fill={mat("gold", "s")} />
-    <ellipse cx="8" cy="7.4" rx="2" ry="1.4" transform="rotate(-32 8 7.4)" fill="var(--it-shine)" opacity=".9" />
+    <circle cx="10" cy="10" r="6.6" fill={ink("gold", 3)} />
+    <circle cx="9.2" cy="9.2" r="5.4" fill={ink("gold", 2)} />
+    <circle cx="10" cy="10" r="6.6" fill="none" stroke={ink("gold", 4)} strokeWidth="2.4" />
+    <circle cx="8" cy="8" r="1.5" fill="var(--it-shine)" />
   </svg>
 );
 
 function Gift({ gift, place, own, hidden, onTap }) {
   const ref = useRef(null);
   const before = useRef(gift.accepted);
+  useEffect(() => {
+    if (gift.accepted && !before.current) heartOn(ref.current?.querySelector(".frame-gift__heart"));
+    before.current = gift.accepted;
+  }, [gift.accepted]);
   const how = heldBy(gift.offering);
   const key = thingKey(gift);
   const arrive = aboutThing(gift)?.arrive;
@@ -49,16 +54,18 @@ function Gift({ gift, place, own, hidden, onTap }) {
       data-how={how}
       data-hidden={hidden || undefined}
       data-thing={key}
+      data-n={place * 4}
       style={{ ...at(place), "--off": offsetOf(key) }}
       onPointerDown={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
         answerHung(ref.current, how);
+        reply(ref.current);
         haptic("light");
         if (own && !gift.accepted) onTap?.(gift);
         const { left, top, width, height, bottom } = ref.current.getBoundingClientRect();
-        setScene({ card: { thing: { ...gift, kind: "offering", hung: true }, rect: { left, top, width, height, bottom } } });
+        setScene({ card: { own, thing: { ...gift, kind: "offering", hung: true }, rect: { left, top, width, height, bottom } } });
       }}
       aria-label={`${giftLabel(gift.offering)}${gift.offering === "note" && gift.text ? `: ${gift.text}` : ""}, by the frame${gift.accepted ? (own ? ", you sent a heart back" : ", a heart came back") : own ? ". send a heart back" : ""}`}
     >
@@ -67,7 +74,7 @@ function Gift({ gift, place, own, hidden, onTap }) {
           <Item gift={gift.offering} pose="hang" offset={offsetOf(`${key}.`)} />
         </span>
         {how !== "tape" && how !== "stick" && gift.offering !== "note" && <Pin />}
-        {gift.accepted && <RubyHeart className={`frame-gift__heart${before.current ? "" : " is-new"}`} />}
+        {gift.accepted && <RubyHeart className="frame-gift__heart" />}
       </span>
     </button>
   );
@@ -77,17 +84,23 @@ function Gift({ gift, place, own, hidden, onTap }) {
  * Inside the frame, always mounted: while somebody is choosing a place, the free ones glow here.
  * `gifts`: frameGifts(view.ledge); `own`: one's own shrine; `onTap(gift)`: a gift not yet thanked, there.
  */
-export function FrameGifts({ gifts = [], own = false, onTap }) {
+export function FrameGifts({ gifts = [], own = false, front = true, onTap }) {
   const root = useRef(null);
   const kept = useRef(new Map());
   const [onScreen, setOnScreen] = useState(false);
   const { placing } = useScene();
   useEffect(() => {
     if (!root.current || typeof IntersectionObserver === "undefined") return setOnScreen(true);
-    const watcher = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin: "40px" });
+    const watcher = new IntersectionObserver((seen) => setOnScreen(seen.at(-1).isIntersecting), { rootMargin: "40px -2px" });
     watcher.observe(root.current);
     return () => watcher.disconnect();
   }, []);
+  // What hangs here has a quieter life than the ledge: a draught, a small story, long rests.
+  const awake = onScreen && front && gifts.length > 0 && !placing;
+  useEffect(() => {
+    if (!awake || !root.current) return undefined;
+    return live(() => [...root.current.querySelectorAll(".frame-gift")].map((gift) => ({ node: gift.querySelector(".frame-gift__act"), n: Number(gift.dataset.n) })), { first: 4200, every: [6500, 11000] });
+  }, [awake]);
   const around = layFrame(gifts, slotOf, kept.current);
   const moving = placing?.moving ? thingKey(placing.moving) : null;
   const choosing = !own && placing && !placing.leaving && placing.kind !== "candle";

@@ -16,7 +16,7 @@
 > countries in `countries.md`. The parts that name the EEA, the UK or Switzerland are kept on
 > purpose. They're true for someone travelling, and ready for when those places are added.
 
-**Last updated, and in effect from:** `<effective date>`
+**Last updated:** 26 December 2026. **In effect from:** `<effective date>`
 
 ---
 
@@ -156,7 +156,12 @@ server, and the IP address it came from. Section 11 says how long those last.
 **Live updates.** While the app is open, a live connection tells your phone that something new has
 arrived. It also shows your partner when you're in the app, when you're typing, and which game you have
 open. While you play, it carries quick signals, such as where your finger is pointing or how far you've
-turned a dial. None of this is stored, and it never carries what you write.
+turned a dial. Our server remembers only whether you last had the app open, left it or closed it, for an
+hour at most. None of the rest is stored, and it never carries what you write.
+
+**Drawings on the lock screen.** If you let your partner's drawings onto your screen, your phone asks
+our server to have Apple show each new one there. So our server learns that a phone put something on its
+lock screen, and when, never the drawing.
 
 ---
 
@@ -239,7 +244,8 @@ GIFs come from a company called **Klipy**, and they work differently from everyt
   you're using the app. Your phone then rounds it to the nearest kilometre or so before locking it.
 - **Locked.** We can't read it. Our server keeps only the latest locked location for each device and
   deletes it within about 25 hours.
-- **A number, not a map,** like "about 120 km".
+- **A number and the colour of each other's sky, not a map,** like "about 120 km" and a sunset on their
+  side.
 - **Turning it off** deletes your location from our server and stops sharing it.
 - Distance isn't available in South Korea.
 

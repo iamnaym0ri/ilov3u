@@ -1,0 +1,216 @@
+/*
+  The shrine's fonts and the big name's lettering (NameArt.jsx).
+
+  1. The faces: every iPhone from iOS 17 has them, nothing is downloaded; the ones after it in a list are what
+     the app ships, for other machines. Each face brings its own size (so names look equally big), weight,
+     spacing and a touch of stroke where its lines are hairlines.
+  2. The line: an empty strut sets where every name stands, whatever the face's own metrics.
+  3. The inks, and what the letters are made of. Only `transform` and `opacity` move.
+*/
+.name-art, .shrine-editor__font { --face-scale: .74; --face-weight: 400; --face-style: normal; --face-gap: 0em; --face-stroke: 0px; --face-lift: 0em; --face-x: .5em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="flourish"] { --shrine-names: "Allura", "Snell Roundhand", var(--font-ui), sans-serif; --face-scale: 1; --face-stroke: .7px; --face-x: .34em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="script"] { --shrine-names: "Parisienne", "Allura", var(--font-ui), sans-serif; --face-scale: .9; --face-stroke: .5px; --face-x: .38em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="handwritten"] { --shrine-names: "Gaegu", "Noteworthy", sans-serif; --face-scale: .96; --face-weight: 700; --face-x: .4em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="rounded"] { --shrine-names: var(--font-ui); --face-scale: .76; --face-weight: 700; --face-gap: -.01em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="pixel"] { --shrine-names: var(--font-pixel); --face-scale: .76; --face-stroke: .4px; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="blackletter"] { --shrine-names: var(--font-mark); --face-scale: 1.02; --face-x: .38em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="roundhand"] { --shrine-names: "Snell Roundhand", "Allura", var(--font-ui), sans-serif; --face-scale: .94; --face-weight: 700; --face-x: .36em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="notebook"] { --shrine-names: "Noteworthy", "Gaegu", sans-serif; --face-scale: .8; --face-weight: 700; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="chalk"] { --shrine-names: "Chalkboard SE", "Gaegu", sans-serif; --face-scale: .78; --face-weight: 700; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="elegant"] { --shrine-names: "Didot", "Bodoni 72", Georgia, serif; --face-scale: .84; --face-stroke: .3px; --face-gap: -.01em; }
+/* round 2 */
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="pen"] { --shrine-names: "Savoye LET", "SavoyeLetPlain", "Allura", var(--font-ui), sans-serif; --face-scale: 1.28; --face-stroke: .5px; --face-x: .24em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="felt"] { --shrine-names: "Bradley Hand", "Bradley Hand ITC", "Gaegu", var(--font-ui), sans-serif; --face-scale: .88; --face-weight: 700; --face-x: .4em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="storybook"] { --shrine-names: "Hoefler Text", "Baskerville", Georgia, serif; --face-scale: .88; --face-style: italic; --face-stroke: .2px; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="novel"] { --shrine-names: "Baskerville", "Cochin", Georgia, serif; --face-scale: .84; --face-weight: 600; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="typewriter"] { --shrine-names: "American Typewriter", "Courier New", monospace; --face-scale: .72; --face-weight: 600; --face-gap: -.02em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="magazine"] { --shrine-names: "Bodoni 72", "Bodoni MT", "Didot", Georgia, serif; --face-scale: .88; --face-weight: 700; --face-gap: -.015em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="bubble"] { --shrine-names: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "M PLUS Rounded 1c", sans-serif; --face-scale: .76; --face-weight: 800; --face-stroke: 1.1px; --face-gap: .01em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="marker"] { --shrine-names: "Marker Felt", "Gaegu", sans-serif; --face-scale: .84; --face-weight: 700; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="blackboard"] { --shrine-names: "Chalkduster", "Gaegu", sans-serif; --face-scale: .68; --face-gap: -.02em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="modern"] { --shrine-names: "Futura", "Century Gothic", var(--font-ui), sans-serif; --face-scale: .76; --face-weight: 500; --face-gap: -.02em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="poster"] { --shrine-names: "Avenir Next Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif; --face-scale: .94; --face-weight: 800; --face-gap: -.005em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="engraved"] { --shrine-names: "Copperplate", "Copperplate Gothic Light", Georgia, serif; --face-scale: .8; --face-weight: 700; --face-gap: .01em; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="diploma"] { --shrine-names: "Academy Engraved LET", "AcademyEngravedLetPlain", "Baskerville", Georgia, serif; --face-scale: .86; }
+:is(.shrine.shrine--stage, .shrine-editor__font.shrine-editor__font, .name-art.name-art)[data-font="party"] { --shrine-names: "Party LET", "PartyLetPlain", "Parisienne", var(--font-ui), sans-serif; --face-scale: 1.02; --face-x: .34em; }
+
+/* ---------- the line ---------- */
+.name-art {
+  --fs: calc(var(--size, 52px) * var(--face-scale) * var(--fit, 1));
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  height: calc(var(--size, 52px) * 1.22);
+  max-width: 100%;
+  color: var(--ink);
+  font: var(--face-style) var(--face-weight) var(--fs) / 0 var(--shrine-names, "Allura", var(--font-ui), sans-serif);
+  font-synthesis: none;
+  letter-spacing: var(--face-gap);
+  text-align: center;
+  white-space: nowrap;
+  text-rendering: geometricPrecision;
+  -webkit-text-stroke: 0 transparent;
+}
+/* The strut: its foot is the line every name stands on (a smaller name stands a little higher, in the middle). */
+.name-art::before { content: ""; width: 0; height: calc(var(--size, 52px) * (.76 + .12 * var(--fit, 1))); }
+/* (The letters' own box takes no height, or a large face would push its line down.) */
+.name-art__stack { position: relative; display: inline-grid; margin-top: -1em; translate: 0 calc(var(--face-lift) * -1); }
+.na { grid-area: 1 / 1; display: block; position: relative; }
+/* Every copy's box is one em tall and stands on the line, so what is laid over it lands on the letters of any face. */
+.na::before, .na__inside::before { content: ""; display: inline-block; width: 0; height: 1em; }
+/* Room round the letters: a swash that leaves its box still takes the paint. */
+.na__t { padding: .34em .3em; margin: 0 -.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.na[data-part="main"] .na__t { -webkit-text-stroke: var(--face-stroke) currentColor; }
+.name-art :is(.na:not([data-part="main"]), .na__spark, .na__needle) { pointer-events: none; -webkit-user-select: none; user-select: none; }
+
+/* ---------- the inks ---------- */
+.name-art { --ink: var(--ink-l, var(--text, #46152a)); --mate: #8f63c9; --paper: #fffaf4; }
+.name-art[data-ink="rose"] { --ink-l: #be2e4d; --ink-d: #ff9fae; }
+.name-art[data-ink="sage"] { --ink-l: #2c7353; --ink-d: #a5dcbd; }
+.name-art[data-ink="ocean"] { --ink-l: #2c5f8e; --ink-d: #a6d0f4; }
+.name-art[data-ink="honey"] { --ink-l: #a45f12; --ink-d: #ffd58a; }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art { --ink: var(--ink-d, #fff1e4); --mate: #cdb3f3; --paper: color-mix(in oklab, var(--scene-top, #2c1a20) 88%, #000); }
+
+/* ---------- a window sliding over a copy ---------- */
+.na__window, .na__inside { position: absolute; display: block; }
+.na__window { inset: -.5em -.4em -.6em; overflow: hidden; }
+.na__inside { inset: 0; padding: .5em .4em 0; }
+
+/* 1. two inks: their colours, slowly, change places. */
+.name-art[data-effect="duo"] { --second: color-mix(in oklab, var(--ink) 14%, var(--mate)); }
+.name-art[data-effect="duo"] .na__t { color: transparent; -webkit-text-stroke-color: transparent; background: linear-gradient(176deg, var(--ink) 42%, var(--second) 62%); -webkit-background-clip: text; background-clip: text; }
+.name-art[data-effect="duo"] .na[data-part="turn"] { opacity: 0; animation: na-turn 14s ease-in-out infinite; }
+.name-art[data-effect="duo"] .na[data-part="turn"] .na__t { background-image: linear-gradient(176deg, var(--second) 42%, var(--ink) 62%); }
+@keyframes na-turn { 0%, 16%, 100% { opacity: 0; } 50%, 66% { opacity: 1; } }
+
+/* 2. a drawn line: hollow letters; now and then somebody colours them in, and the colour runs out again. */
+.name-art[data-effect="outline"] .na__t { -webkit-text-stroke: calc(1.1px + var(--face-stroke)) currentColor; stroke-linejoin: round; }
+.name-art[data-effect="outline"] .na[data-part="line"] .na__t { -webkit-text-stroke-width: calc(3.9px + var(--face-stroke)); }
+.name-art[data-effect="outline"] .na[data-part="main"] { color: var(--paper); }
+.name-art[data-effect="outline"] .na--window { color: color-mix(in oklab, var(--mate) 48%, var(--paper)); }
+.name-art[data-effect="outline"] .na__window { animation: na-colour 13s infinite; }
+.name-art[data-effect="outline"] .na__inside { animation: na-colour-back 13s infinite; }
+@keyframes na-colour { 0%, 30% { transform: translateX(-104%); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 44%, 72% { transform: translateX(0); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 86%, 100% { transform: translateX(104%); } }
+@keyframes na-colour-back { 0%, 30% { transform: translateX(104%); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 44%, 72% { transform: translateX(0); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 86%, 100% { transform: translateX(-104%); } }
+
+/* 3. gold foil (or a foil of the chosen ink): flat facets, a dark edge, a glint that crosses and ends in a spark. */
+.name-art[data-effect="foil"] { --foil: var(--ink); --hi: color-mix(in oklab, var(--foil) 34%, #fff6e2); --lo: color-mix(in oklab, var(--foil) 84%, #3a2050); --deep: color-mix(in oklab, var(--foil) 58%, #2a0f10); }
+.name-art[data-effect="foil"][data-ink="plum"] { --foil: #c08324; --hi: #f3cd7c; --lo: #a86b17; --deep: #7c4a0e; }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="foil"][data-ink="plum"] { --foil: #e5b04e; --hi: #fff0c4; --lo: #d0923a; --deep: #7a4a16; }
+.name-art[data-effect="foil"] .na[data-part="main"] .na__t { color: transparent; -webkit-text-stroke-color: transparent; background: linear-gradient(176deg, var(--foil) 34%, var(--hi) 34.5% 46%, var(--foil) 46.5% 58%, var(--lo) 58.5%); -webkit-background-clip: text; background-clip: text; }
+.name-art[data-effect="foil"] .na[data-part="edge"] { translate: 0 1.2px; color: var(--deep); }
+.name-art[data-effect="foil"] .na[data-part="edge"] .na__t { -webkit-text-stroke: calc(var(--face-stroke) + .5px) var(--deep); }
+/* (The window is a seventh as wide as the copy in it: 100 % of its way is 14 % of the copy's.) */
+.na[data-part="glint"] .na__window { width: 14%; right: auto; animation: na-glint 9s linear infinite; }
+.na[data-part="glint"] .na__inside { width: 714.3%; right: auto; transform-origin: 7% 50%; animation: na-glint-back 9s linear infinite; }
+.na[data-part="glint"] .na__t { color: #ffefc4; }
+@keyframes na-glint { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 80%, 100% { transform: translateX(760%) skewX(-18deg); } }
+@keyframes na-glint-back { 0%, 62% { transform: skewX(18deg) translateX(19.6%); } 80%, 100% { transform: skewX(18deg) translateX(-106.4%); } }
+.na__spark { position: absolute; right: -.14em; top: .02em; width: .42em; height: .42em; opacity: 0; animation: na-spark 9s ease-out infinite; }
+.na__spark svg { display: block; width: 100%; height: 100%; fill: var(--hi, #fff0c4); }
+:root:not([data-scheme="dark"]) .shrine:not([data-side="dark"]) .na__spark svg { fill: #e8a93a; }
+@keyframes na-spark { 0%, 75% { opacity: 0; scale: .2; rotate: -30deg; } 80% { opacity: 1; scale: 1; rotate: 0deg; } 90%, 100% { opacity: 0; scale: .3; rotate: 30deg; } }
+
+/* 4. stitched: satin stitch in two threads, a hem, and a needle that comes by. */
+.name-art[data-effect="stitch"] { --light-thread: color-mix(in oklab, var(--ink) 66%, #fff3ea); --hem: color-mix(in oklab, var(--ink) 86%, #1a0710); }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="stitch"] { --light-thread: color-mix(in oklab, var(--ink) 70%, #5b3a52); --hem: color-mix(in oklab, var(--ink) 40%, #1a0710); }
+.name-art[data-effect="stitch"] .na[data-part="main"] .na__t { color: transparent; -webkit-text-stroke-color: transparent; background: repeating-linear-gradient(116deg, var(--ink) 0 1.5px, var(--light-thread) 1.5px 2.5px); -webkit-background-clip: text; background-clip: text; }
+.name-art[data-effect="stitch"] .na[data-part="hem"] .na__t { color: var(--hem); -webkit-text-stroke: calc(var(--face-stroke) + 1.6px) var(--hem); }
+.na__needle { position: absolute; left: 0; right: 0; bottom: -.42em; height: 16px; opacity: 0; animation: na-needle 17s linear infinite; }
+.na__needle svg { display: block; width: 52px; height: 13px; animation: na-dip 1.02s ease-in-out infinite; }
+.na__steel { fill: #a9a3b6; }
+.na__thread { fill: none; stroke: var(--accent-red, #db2f51); stroke-width: 1.5; stroke-linecap: round; }
+.na__eye { stroke: #fff; stroke-width: 1; stroke-linecap: round; }
+@keyframes na-needle { 0%, 44% { transform: translateX(-14%); opacity: 0; } 47% { opacity: 1; } 67% { opacity: 1; } 71%, 100% { transform: translateX(92%); opacity: 0; } }
+@keyframes na-dip { 0%, 100% { transform: translateY(-2.5px) rotate(9deg); } 50% { transform: translateY(2.5px) rotate(-9deg); } }
+
+/* 5. neon: a pale tube and the light round it; it warms up, and hiccups once in a long while. */
+.name-art[data-effect="neon"] { --tube: var(--ink); --core: color-mix(in oklab, var(--tube) 90%, #fff); --aura: color-mix(in oklab, var(--tube) 46%, #fff); }
+.name-art[data-effect="neon"][data-ink="plum"] { --tube: #e0304f; }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="neon"] { --core: color-mix(in oklab, var(--tube) 24%, #fff); --aura: var(--tube); }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="neon"][data-ink="plum"] { --tube: #ff5a78; }
+.name-art[data-effect="neon"] .na[data-part="main"] { color: var(--core); }
+.name-art[data-effect="neon"] .na[data-part="glow"] { color: transparent; animation: na-hum 12s linear infinite; }
+.name-art[data-effect="neon"] .na[data-part="glow"] .na__t { text-shadow: 0 0 .05em var(--tube), 0 0 .16em var(--aura), 0 0 .3em var(--aura); }
+.name-art[data-effect="neon"] .na[data-part="halo"] { color: transparent; animation: na-breathe 6s ease-in-out infinite; }
+.name-art[data-effect="neon"] .na[data-part="halo"] .na__t { text-shadow: 0 0 .5em color-mix(in oklab, var(--aura) 74%, transparent); }
+@keyframes na-hum { 0%, 71.5% { opacity: 1; } 72.2% { opacity: .35; } 73% { opacity: .95; } 73.8% { opacity: .5; } 75%, 100% { opacity: 1; } }
+@keyframes na-breathe { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+
+/* 6. letterpress: a hatched shadow to the right; now and then the letters are pressed down into it. */
+.name-art[data-effect="press"] .na[data-part="cast"] { translate: .068em .068em; }
+.name-art[data-effect="press"] .na[data-part="cast"] .na__t { color: transparent; background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--ink) 72%, transparent) 0 1px, transparent 1px 2.7px); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: calc(var(--face-stroke) + .6px) transparent; }
+.name-art[data-effect="press"] .na[data-part="main"] { animation: na-press 10s ease-in-out infinite; }
+@keyframes na-press { 0%, 70% { transform: translate(0, 0); } 73%, 76% { transform: translate(.05em, .05em); animation-timing-function: cubic-bezier(.34, 1.45, .64, 1); } 80%, 100% { transform: translate(0, 0); } }
+
+/* 7. sticker: a white die-cut edge; one side lifts a little, and is smoothed down again. */
+.name-art[data-effect="sticker"] { --edge: calc(.12em + 2.6px + var(--face-stroke)); --rim: #fffdfa; }
+.name-art[data-effect="sticker"] .na[data-part="rim"] .na__t { color: var(--rim); -webkit-text-stroke: var(--edge) var(--rim); stroke-linejoin: round; }
+.name-art[data-effect="sticker"] .na[data-part="peel"] { translate: 0 1.8px; }
+.name-art[data-effect="sticker"] .na[data-part="peel"] .na__t { color: var(--peel); -webkit-text-stroke: var(--edge) var(--peel); stroke-linejoin: round; }
+.name-art[data-effect="sticker"] { --peel: color-mix(in oklab, var(--scene-top, #f0ddd2) 78%, #5a2234); }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="sticker"] { --ink: var(--ink-l, #46152a); }
+.name-art[data-effect="sticker"] :is(.na[data-part="rim"], .na[data-part="main"], .na--window) { transform-origin: 0 60%; animation: na-peel 11s ease-in-out infinite; }
+.name-art[data-effect="sticker"] .na[data-part="glint"] .na__t { color: color-mix(in oklab, var(--ink) 46%, #fff); }
+.name-art[data-effect="sticker"] :is(.na__window, .na__inside) { animation-duration: 11s; }
+@keyframes na-peel { 0%, 56%, 100% { transform: none; } 66% { transform: rotate(-2.2deg) translateY(-1px); } 74% { transform: rotate(-1.7deg) translateY(-.5px); } 80% { transform: rotate(.35deg); } 85% { transform: none; } }
+
+/* 8. starlight: the night inside the letters; its stars take turns. */
+.name-art[data-effect="starlight"] { --sky: color-mix(in oklab, var(--ink) 40%, #2a2a68); --sky2: color-mix(in oklab, var(--ink) 34%, #6a4a9a); }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="starlight"] { --sky: #2b2b66; --sky2: color-mix(in oklab, var(--ink) 24%, #5b469a); }
+.name-art[data-effect="starlight"] .na[data-part="main"] .na__t { color: transparent; -webkit-text-stroke-color: transparent; background: linear-gradient(170deg, var(--sky) 30%, var(--sky2) 78%); -webkit-background-clip: text; background-clip: text; }
+.name-art[data-effect="starlight"] .na[data-part="rim"] { opacity: 0; }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="starlight"] .na[data-part="rim"] { opacity: 1; }
+.name-art[data-effect="starlight"] .na[data-part="rim"] .na__t { color: var(--ink); -webkit-text-stroke: calc(var(--face-stroke) + 3.4px) var(--ink); stroke-linejoin: round; }
+.name-art[data-effect="starlight"] .na:is([data-part="stars"], [data-part="stars2"]) .na__t { color: transparent; background: radial-gradient(circle, #fff 0 1px, transparent 1.4px) 2px 3px / 11px 9px, radial-gradient(circle, #ffe6ac 0 1.4px, transparent 1.8px) 8px 14px / 19px 17px; -webkit-background-clip: text; background-clip: text; }
+.name-art[data-effect="starlight"] .na[data-part="stars2"] .na__t { background-position: 9px 8px, 19px 3px; background-size: 17px 13px, 29px 23px; }
+.name-art[data-effect="starlight"] .na[data-part="stars"] { animation: na-stars 5s ease-in-out infinite; }
+.name-art[data-effect="starlight"] .na[data-part="stars2"] { animation: na-stars 5s ease-in-out -2.5s infinite; }
+@keyframes na-stars { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+/* 9. high tide: letters of pale glass, half full; the ink leans one way, then the other. */
+.name-art[data-effect="tide"] { --glass: color-mix(in oklab, var(--ink) 44%, var(--paper)); }
+:is(:root[data-scheme="dark"], .shrine[data-side="dark"]) .name-art[data-effect="tide"] { --glass: color-mix(in oklab, var(--ink) 60%, var(--paper)); }
+.name-art[data-effect="tide"] .na[data-part="main"] { color: var(--glass); }
+.name-art[data-effect="tide"] .na--window .na__t { -webkit-text-stroke: var(--face-stroke) currentColor; }
+.name-art[data-effect="tide"] .na__window { inset: calc(1em - var(--face-x) * .66) -20% -1em; transform-origin: 50% 0; animation: na-tide 7s ease-in-out infinite; }
+.name-art[data-effect="tide"] .na__inside { padding: 0; top: calc(var(--face-x) * .66 - 1em); bottom: auto; height: 100%; transform-origin: 50% calc(1em - var(--face-x) * .66); animation: na-tide-back 7s ease-in-out infinite; }
+@keyframes na-tide { 0%, 100% { transform: translateY(.015em) rotate(-2.6deg); } 50% { transform: translateY(-.045em) rotate(2.6deg); } }
+@keyframes na-tide-back { 0%, 100% { transform: rotate(2.6deg) translateY(-.015em); } 50% { transform: rotate(-2.6deg) translateY(.045em); } }
+
+/* 10. two prints, red and lavender, that find each other: apart, together, apart. */
+.name-art[data-effect="print"] .na[data-part="left"] { --by: -.062em; color: #ee5b74; animation: na-print 9s cubic-bezier(.65, 0, .35, 1) infinite; }
+.name-art[data-effect="print"] .na[data-part="right"] { --by: .062em; color: #b08ade; animation: na-print 9s cubic-bezier(.65, 0, .35, 1) infinite; }
+.name-art[data-effect="print"] .na:not([data-part="main"]) .na__t { -webkit-text-stroke: var(--face-stroke) currentColor; }
+@keyframes na-print { 0%, 34%, 100% { transform: translate(var(--by), calc(var(--by) * -.5)); } 52%, 66% { transform: translate(0, 0); } 78% { transform: translate(calc(var(--by) * 1.25), calc(var(--by) * -.6)); } }
+
+/* ---------- the entrances: with the page's opening, or when the effect is chosen ---------- */
+:is(.shrine--stage[data-opening] .name-art, .name-art[data-fresh]) .name-art__stack { animation: na-in .52s var(--go, ease-out) both; }
+@keyframes na-in { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+:is(.shrine--stage[data-opening] .name-art, .name-art[data-fresh])[data-effect="neon"] .name-art__stack { animation: na-warm 1.15s linear both; }
+@keyframes na-warm { 0% { opacity: .15; } 14% { opacity: .85; } 19% { opacity: .25; } 34% { opacity: .3; } 40% { opacity: 1; } 47% { opacity: .45; } 60% { opacity: .75; } 100% { opacity: 1; } }
+:is(.shrine--stage[data-opening] .name-art, .name-art[data-fresh])[data-effect="sticker"] .name-art__stack { animation: na-slap .5s var(--pop, ease-out) both; }
+@keyframes na-slap { from { opacity: 0; transform: rotate(-7deg) scale(1.22); } 40% { opacity: 1; } }
+:is(.shrine--stage[data-opening] .name-art, .name-art[data-fresh])[data-effect="press"] .name-art__stack { animation: na-stamp .46s var(--pop, ease-out) both; }
+@keyframes na-stamp { from { opacity: 0; transform: translateY(-9px) scale(1.06); } 45% { opacity: 1; } }
+
+/* ---------- still ---------- */
+.name-art[data-sample] * { animation: none !important; }
+.name-art[data-sample][data-effect="outline"] .na__window { transform: translateX(-46%); }
+.name-art[data-sample][data-effect="outline"] .na__inside { transform: translateX(46%); }
+.name-art[data-sample] .na[data-part="glint"] { display: none; }
+.name-art[data-sample] .na__spark { opacity: 1; }
+.name-art[data-sample][data-effect="tide"] .na__window { transform: rotate(-2.6deg); }
+.name-art[data-sample][data-effect="tide"] .na__inside { transform: rotate(2.6deg); }
+.name-art[data-sample][data-effect="print"] .na:not([data-part="main"]) { transform: translate(var(--by), calc(var(--by) * -.5)); }
+.name-art[data-sample][data-effect="starlight"] .na[data-part="stars2"] { opacity: .5; }
+@media (prefers-reduced-motion: reduce) {
+  .name-art * { animation: none !important; }
+  .name-art .na[data-part="glint"] .na__window { opacity: 0; }
+  .name-art[data-effect="outline"] .na__window { opacity: 0; }
+  .name-art[data-effect="print"] .na:not([data-part="main"]) { transform: translate(var(--by), calc(var(--by) * -.5)); }
+}
+/* The shrine beside this one rests. */
+.shrine--stage[data-off] .name-art * { animation-play-state: paused !important; }
+html[data-little-motion="off"] .name-art * { animation: none !important; }
+html[data-little-motion="off"] .name-art :is(.na[data-part="glint"], .na[data-part="colour"]) .na__window { opacity: 0; }

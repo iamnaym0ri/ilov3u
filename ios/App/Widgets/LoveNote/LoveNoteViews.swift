@@ -1,134 +1,54 @@
 import SwiftUI
 import WidgetKit
 
-// How the Love note widgets look: paper, ink and a ribbon. The Home Screen's in colour (the picture
-// keeps its colours when the Home Screen is tinted or clear: `widgetAccentedRenderingMode(.fullColor)`);
-// the Lock Screen's are the strokes as line art in its tint, with the lines thickened enough to read
-// at that size.
+// How the Love note widgets look (request 503): the paper is the widget, to every edge. Small: their
+// newest drawing. Medium: theirs and this person's last one, joined by a thin red thread with a heart.
+// Large: the drawing, whose it is, when, and "draw back". "No paper": only the ink, on iOS's clear
+// glass or over the piece of their Home Screen's picture behind the widget. Every drawing is painted
+// from its strokes (Shared/LoveNote.swift) and shown in its own colours when the Home Screen is tinted
+// or clear (`widgetAccentedRenderingMode(.fullColor)`). The Lock Screen's are the strokes as line art
+// in its tint, with the lines thickened enough to read at that size.
 
 struct LoveNoteView: View {
     let entry: LoveNoteEntry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var rendering
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         content
-            .widgetURL(entry.link)
             .containerBackground(for: .widget) {
                 switch family {
                 case .accessoryCircular, .accessoryRectangular, .accessoryInline: Color.clear
-                default: LoveNoteDesk()
+                default: LoveNoteTone(scheme).paper
                 }
             }
     }
 
     @ViewBuilder private var content: some View {
         switch family {
-        case .accessoryRectangular: LoveNoteLockRectangle(entry: entry)
-        case .accessoryCircular: LoveNoteLockCircle(entry: entry)
+        case .accessoryRectangular: LoveNoteLockRectangle(entry: entry).widgetURL(entry.link)
+        case .accessoryCircular: LoveNoteLockCircle(entry: entry).widgetURL(entry.link)
         case .systemMedium: LoveNoteMedium(entry: entry)
         case .systemLarge: LoveNoteLarge(entry: entry)
-        default: LoveNoteCard(entry: entry, words: false).padding(14)
+        default: LoveNoteSmall(entry: entry).widgetURL(entry.link)
         }
     }
 }
 
-/// The widget's desk: the app's soft pink paper, or its deep plum night (the note stays paper).
-struct LoveNoteDesk: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        if scheme == .dark {
-            LinearGradient(colors: [LoveNoteTone.nightTop, LoveNoteTone.night], startPoint: .top, endPoint: .bottom)
-        } else {
-            LinearGradient(colors: [AppTheme.paper, AppTheme.lilac], startPoint: .top, endPoint: .bottom)
-        }
-    }
-}
-
-/// The words on the desk, in the app's light or dark tokens (src/styles/palette.css).
+/// The widget's own colours, day and night.
 struct LoveNoteTone {
-    static let night = Color(red: 0.125, green: 0.063, blue: 0.098)      // #201019 bg
-    static let nightTop = Color(red: 0.169, green: 0.086, blue: 0.133)   // #2b1622 header-bg
-    let ink: Color, soft: Color, ribbon: Color
+    let paper: Color, red: Color, text: Color
+    let dark: Bool
     init(_ scheme: ColorScheme) {
-        if scheme == .dark {
-            ink = Color(red: 0.988, green: 0.929, blue: 0.961)     // #fcedf5 text
-            soft = Color(red: 0.875, green: 0.757, blue: 0.816)    // #dfc1d0 text-muted
-            ribbon = Color(red: 0.949, green: 0.655, blue: 0.776)  // #f2a7c6 rose
-        } else {
-            ink = AppTheme.plum
-            soft = AppTheme.soft
-            ribbon = AppTheme.lid
-        }
+        dark = scheme == .dark
+        paper = Color(LoveNoteDrawing.color(dark ? LoveNotePaper.night : LoveNotePaper.cream))
+        red = Color(LoveNoteDrawing.color(dark ? LoveNotePaper.nightRed : LoveNotePaper.red))
+        text = Color(LoveNoteDrawing.color(dark ? LoveNotePaper.nightText : LoveNotePaper.wine))
     }
 }
 
 enum LoveNoteType {
     static func hand(_ size: CGFloat) -> Font { .custom("Gaegu-Bold", size: size) }
-}
-
-/// The note itself: a square sheet a little crooked, the picture (or its strokes, or an empty page),
-/// washi tape across its top.
-struct LoveNoteCard: View {
-    let entry: LoveNoteEntry
-    var words = true
-    @Environment(\.widgetRenderingMode) private var rendering
-
-    private var paperColor: Color {
-        let key = entry.drawing?.paper ?? "cream"
-        return Color(LoveNoteDrawing.color(LoveNoteDrawing.papers[key] ?? 0xFFF6EA))
-    }
-
-    var body: some View {
-        GeometryReader { box in
-            let side = min(box.size.width, box.size.height)
-            ZStack(alignment: .top) {
-                sheet(side)
-                    .frame(width: side, height: side)
-                    .clipShape(RoundedRectangle(cornerRadius: side * 0.09, style: .continuous))
-                    .shadow(color: AppTheme.lid.opacity(rendering == .fullColor ? 0.32 : 0), radius: 8, x: 0, y: 5)
-                LoveNoteTape()
-                    .frame(width: side * 0.36, height: max(12, side * 0.1))
-                    .offset(y: -side * 0.04)
-            }
-            .rotationEffect(.degrees(-2.2))
-            .frame(width: box.size.width, height: box.size.height)
-        }
-    }
-
-    @ViewBuilder private func sheet(_ side: CGFloat) -> some View {
-        switch entry.shows {
-        case .note:
-            if let picture = entry.picture {
-                LoveNoteFullColor(image: picture)
-            } else if let drawing = entry.drawing {
-                ZStack { paperColor; LoveNoteInk(drawing: drawing, colour: true, padding: side * 0.08) }
-            } else {
-                paperColor
-            }
-        case .empty:
-            ZStack {
-                Color(LoveNoteDrawing.color(0xFFF6EA))
-                VStack(spacing: side * 0.05) {
-                    LoveNoteHeart(dashed: true).stroke(AppTheme.lid, style: StrokeStyle(lineWidth: max(2, side * 0.022), lineCap: .round, dash: [side * 0.05, side * 0.045]))
-                        .frame(width: side * 0.34, height: side * 0.3)
-                    if words {
-                        Text("no love notes yet").font(LoveNoteType.hand(side * 0.1)).foregroundStyle(AppTheme.soft)
-                    }
-                    Text(words ? "tap to draw one ♡" : "draw one ♡").font(LoveNoteType.hand(side * (words ? 0.085 : 0.11))).foregroundStyle(AppTheme.lid)
-                }
-            }
-        case .locked, .notSetUp:
-            ZStack {
-                Color(LoveNoteDrawing.color(0xFFF6EA))
-                VStack(spacing: side * 0.06) {
-                    LoveNotePencil().stroke(AppTheme.lid, style: StrokeStyle(lineWidth: max(2, side * 0.022), lineCap: .round, lineJoin: .round))
-                        .frame(width: side * 0.26, height: side * 0.26)
-                    Text(entry.shows == .notSetUp ? "open ilov3u once ♡" : "tap to draw ♡").font(LoveNoteType.hand(side * 0.1)).foregroundStyle(AppTheme.soft)
-                }
-            }
-        }
-    }
 }
 
 /// The picture in its own colours, also when the Home Screen is tinted or clear (iOS 18+).
@@ -143,34 +63,220 @@ struct LoveNoteFullColor: View {
     }
 }
 
-/// Washi tape: pink, see-through, its ends torn.
-struct LoveNoteTape: View {
+/// One drawing filling its box: on its own paper to every edge, or only its ink.
+struct LoveNoteSheet: View {
+    let drawing: LoveNoteDrawing
+    var progress: CGFloat = 1
+    /// Only the ink; with `behind`, over that piece of the Home Screen.
+    var bare = false
+    var behind: UIImage? = nil
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var rendering
+
     var body: some View {
-        LoveNoteTapeShape()
-            .fill(Color(red: 0.965, green: 0.714, blue: 0.812).opacity(0.88))
-            .overlay(LoveNoteTapeShape().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).padding(3))
-            .rotationEffect(.degrees(-4))
-            .shadow(color: AppTheme.lid.opacity(0.18), radius: 2, y: 1)
+        GeometryReader { box in
+            // On the clear or tinted Home Screen the glass itself is behind the ink; in full colour iOS
+            // gives a widget no way to see through, so without the Home Screen's picture it keeps paper.
+            let glass = bare && rendering != .fullColor
+            if bare, glass || behind != nil {
+                ZStack {
+                    if !glass, let behind { Image(uiImage: behind).resizable().scaledToFill().frame(width: box.size.width, height: box.size.height).clipped() }
+                    LoveNoteFullColor(image: drawing.inkImage(size: box.size, padding: box.size.height * 0.09, progress: progress))
+                }
+            } else {
+                LoveNoteFullColor(image: LoveNotePaper.picture(drawing, size: box.size, dark: scheme == .dark, scale: 3, progress: progress))
+            }
+        }
     }
 }
 
-struct LoveNoteTapeShape: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let notch = r.width * 0.03
-        p.move(to: CGPoint(x: r.minX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-        for i in 1...4 { p.addLine(to: CGPoint(x: r.maxX - (i % 2 == 1 ? notch : 0), y: r.minY + r.height * CGFloat(i) / 4)) }
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        for i in 1...3 { p.addLine(to: CGPoint(x: r.minX + (i % 2 == 1 ? notch : 0), y: r.maxY - r.height * CGFloat(i) / 4)) }
-        p.closeSubpath()
-        return p
+/// Nothing yet: a dotted red heart, "draw me one".
+struct LoveNoteEmpty: View {
+    var words = "draw me one"
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        GeometryReader { box in
+            let side = min(box.size.width, box.size.height)
+            let red = LoveNoteTone(scheme).red
+            VStack(spacing: side * 0.07) {
+                LoveNoteHeart().stroke(red, style: StrokeStyle(lineWidth: max(2, side * 0.018), lineCap: .round, dash: [0.1, max(5, side * 0.045)]))
+                    .frame(width: side * 0.4, height: side * 0.35)
+                Text(words).font(LoveNoteType.hand(max(15, side * 0.115))).foregroundStyle(red).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(width: box.size.width, height: box.size.height)
+        }
+    }
+}
+
+/// Locked notifications, or not set up yet: neutral.
+struct LoveNoteNeutral: View {
+    let entry: LoveNoteEntry
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let tone = LoveNoteTone(scheme)
+        VStack(spacing: 9) {
+            LoveNotePencil().stroke(tone.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 34, height: 34)
+            Text(entry.shows == .notSetUp ? "open ilov3u once ♡" : "tap to draw ♡").font(LoveNoteType.hand(17)).foregroundStyle(tone.text).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The partner's photo, small and round, in a corner.
+struct LoveNoteFace: View {
+    let photo: UIImage?
+    var size: CGFloat = 22
+    var body: some View {
+        if let photo {
+            LoveNoteFullColor(image: photo)
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1.5))
+        }
+    }
+}
+
+struct LoveNoteSmall: View {
+    let entry: LoveNoteEntry
+    var body: some View {
+        switch entry.shows {
+        case .note:
+            if let drawing = entry.drawing {
+                LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind)
+                    .overlay(alignment: .bottomTrailing) { LoveNoteFace(photo: entry.photo).padding(11) }
+                    .accessibilityElement()
+                    .accessibilityLabel("a drawing from \(entry.partner ?? "your person")")
+            }
+        case .empty: LoveNoteEmpty()
+        case .locked, .notSetUp: LoveNoteNeutral(entry: entry)
+        }
+    }
+}
+
+/// Theirs and mine side by side, a thin red thread between them, a heart in its middle.
+struct LoveNoteMedium: View {
+    let entry: LoveNoteEntry
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        switch entry.shows {
+        case .locked, .notSetUp: LoveNoteNeutral(entry: entry).widgetURL(entry.link)
+        case .empty, .note:
+            ZStack {
+                if entry.bare, let behind = entry.behind { LoveNoteBehind(image: behind) }
+                HStack(spacing: 0) {
+                    Link(destination: entry.link) {
+                        if let drawing = entry.drawing {
+                            LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                                .overlay(alignment: .bottomLeading) { LoveNoteFace(photo: entry.photo).padding(11) }
+                        } else {
+                            LoveNoteEmpty()
+                        }
+                    }
+                    .accessibilityLabel(entry.drawing == nil ? "no drawing yet" : "a drawing from \(entry.partner ?? "your person")")
+                    Link(destination: entry.mineLink) {
+                        if let mine = entry.mine {
+                            LoveNoteSheet(drawing: mine, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                        } else {
+                            LoveNoteEmpty(words: "draw them one")
+                        }
+                    }
+                    .accessibilityLabel(entry.mine == nil ? "draw them one" : "your last drawing")
+                }
+                LoveNoteThread(tone: LoveNoteTone(scheme))
+            }
+        }
+    }
+}
+
+/// The piece of the Home Screen behind a widget with no paper (full colour only; the glass needs none).
+struct LoveNoteBehind: View {
+    static let nothing = UIImage()
+    let image: UIImage
+    @Environment(\.widgetRenderingMode) private var rendering
+    var body: some View {
+        if rendering == .fullColor { Image(uiImage: image).resizable().scaledToFill() }
+    }
+}
+
+struct LoveNoteThread: View {
+    let tone: LoveNoteTone
+    var body: some View {
+        GeometryReader { box in
+            let w = box.size.width, h = box.size.height
+            Path { p in
+                p.move(to: CGPoint(x: w * 0.34, y: h + 2))
+                p.addCurve(to: CGPoint(x: w * 0.5, y: h * 0.5), control1: CGPoint(x: w * 0.36, y: h * 0.72), control2: CGPoint(x: w * 0.45, y: h * 0.78))
+                p.addCurve(to: CGPoint(x: w * 0.66, y: -2), control1: CGPoint(x: w * 0.55, y: h * 0.22), control2: CGPoint(x: w * 0.64, y: h * 0.28))
+            }
+            .stroke(tone.red, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            LoveNoteHeart().fill(tone.red)
+                .frame(width: 19, height: 17)
+                .background(LoveNoteHeart().stroke(tone.paper, style: StrokeStyle(lineWidth: 5, lineJoin: .round)))
+                .position(x: w * 0.5, y: h * 0.5)
+        }
+        .widgetAccentable()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The drawing, then whose it is, when it came, and "draw back".
+struct LoveNoteLarge: View {
+    let entry: LoveNoteEntry
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var rendering
+
+    /// When it came, calmly: "today at 7:18 am", "yesterday", "dec 24" (the timeline turns over at midnight).
+    static func when(_ at: Date, now: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDate(at, inSameDayAs: now) { return "today at \(at.formatted(date: .omitted, time: .shortened).lowercased())" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(at, inSameDayAs: yesterday) { return "yesterday" }
+        return at.formatted(.dateTime.month(.abbreviated).day()).lowercased()
+    }
+    var body: some View {
+        switch entry.shows {
+        case .locked, .notSetUp: LoveNoteNeutral(entry: entry).widgetURL(entry.link)
+        case .empty: LoveNoteEmpty().widgetURL(entry.link)
+        case .note:
+            let tone = LoveNoteTone(scheme)
+            // No paper under the words either: light ones on whatever is behind.
+            let bare = entry.bare && (entry.behind != nil || rendering != .fullColor)
+            let words = bare ? Color.white : tone.text
+            ZStack {
+                if entry.bare, let behind = entry.behind { LoveNoteBehind(image: behind) }
+                VStack(spacing: 0) {
+                    Link(destination: entry.link) {
+                        if let drawing = entry.drawing {
+                            LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                        }
+                    }
+                    .accessibilityLabel("a drawing from \(entry.partner ?? "your person")")
+                    HStack(spacing: 9) {
+                        LoveNoteFace(photo: entry.photo, size: 30)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(entry.partner ?? "your person").font(LoveNoteType.hand(19)).foregroundStyle(words).lineLimit(1)
+                            if let at = entry.at { Text(Self.when(at, now: entry.date)).font(AppTheme.rounded(11, .medium)).foregroundStyle(words.opacity(bare ? 0.85 : 0.65)).lineLimit(1) }
+                        }
+                        Spacer(minLength: 6)
+                        Link(destination: entry.backLink) {
+                            Text("draw back").font(AppTheme.rounded(14, .semibold)).foregroundStyle(tone.dark ? Color(LoveNoteDrawing.color(LoveNotePaper.night)) : .white)
+                                .padding(.horizontal, 15).padding(.vertical, 9)
+                                .background(Capsule().fill(tone.red))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 58)
+                    .background(bare ? Color.clear : tone.paper)
+                    .shadow(color: .black.opacity(bare ? 0.35 : 0), radius: 3)
+                }
+            }
+        }
     }
 }
 
 /// A hand-drawn heart outline (the empty page's).
 struct LoveNoteHeart: Shape {
-    var dashed = false
     func path(in r: CGRect) -> Path {
         var p = Path()
         let w = r.width, h = r.height, x = r.minX, y = r.minY
@@ -197,108 +303,26 @@ struct LoveNotePencil: Shape {
     }
 }
 
-/// The strokes, fitted to the space with `padding` around the ink. `colour`: in their own inks;
-/// otherwise in the foreground (the Lock Screen's tint). Lines never thinner than `minWidth` points.
+/// The strokes, fitted to the space with `padding` around the ink, in the foreground (the
+/// Lock Screen's tint). Lines never thinner than `minWidth` points.
 struct LoveNoteInk: View {
     let drawing: LoveNoteDrawing
-    var colour = false
     var padding: CGFloat = 4
     var minWidth: CGFloat = 1.6
-    /// Fit the ink itself (the Lock Screen) rather than the whole page.
-    var fitInk = false
 
     var body: some View {
         Canvas { ctx, size in
             let area = CGRect(origin: .zero, size: size).insetBy(dx: padding, dy: padding)
-            let box = fitInk ? drawing.bounds : CGRect(x: 0, y: 0, width: LoveNoteDrawing.page, height: LoveNoteDrawing.page)
+            let box = drawing.bounds
             guard box.width > 0, box.height > 0, area.width > 0, area.height > 0 else { return }
             let scale = min(area.width / box.width, area.height / box.height)
             let offset = CGPoint(x: area.midX - box.width * scale / 2, y: area.midY - box.height * scale / 2)
             for stroke in drawing.strokes {
                 let path = Path(LoveNoteDrawing.path(stroke, scale: scale, origin: box.origin)).offsetBy(dx: offset.x, dy: offset.y)
                 // Thin lines read on the Lock Screen: a little heavier than drawn, never under minWidth.
-                let width = max(minWidth, LoveNoteDrawing.sizes[stroke.size] * scale * (colour ? 1 : 1.2))
+                let width = max(minWidth, LoveNoteDrawing.sizes[stroke.size] * scale * 1.2)
                 let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
-                if colour {
-                    ctx.stroke(path, with: .color(Color(LoveNoteDrawing.color(LoveNoteDrawing.inks[stroke.ink]))), style: style)
-                } else {
-                    ctx.stroke(path, with: .foreground, style: style)
-                }
-            }
-        }
-    }
-}
-
-struct LoveNoteMedium: View {
-    let entry: LoveNoteEntry
-    var body: some View {
-        HStack(spacing: 16) {
-            LoveNoteCard(entry: entry, words: false)
-                .aspectRatio(1, contentMode: .fit)
-            LoveNoteWords(entry: entry)
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 18)
-    }
-}
-
-struct LoveNoteLarge: View {
-    let entry: LoveNoteEntry
-    var body: some View {
-        VStack(spacing: 12) {
-            LoveNoteCard(entry: entry, words: entry.shows != .note)
-                .padding(.horizontal, 10)
-                .padding(.top, 8)
-            if entry.shows == .note { LoveNoteWords(entry: entry, row: true) }
-        }
-        .padding(16)
-    }
-}
-
-/// "a love note from {name}", how long ago, "tap to watch".
-struct LoveNoteWords: View {
-    let entry: LoveNoteEntry
-    var row = false
-    @Environment(\.colorScheme) private var scheme
-
-    /// When it came, calmly: "today at 7:18 am", "yesterday", "dec 24" (the timeline turns over at midnight).
-    static func when(_ at: Date, now: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDate(at, inSameDayAs: now) { return "today at \(at.formatted(date: .omitted, time: .shortened).lowercased())" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(at, inSameDayAs: yesterday) { return "yesterday" }
-        return at.formatted(.dateTime.month(.abbreviated).day()).lowercased()
-    }
-    var body: some View {
-        let from = entry.partner.map { "from \($0)" } ?? "from your person"
-        let tone = LoveNoteTone(scheme)
-        Group {
-            if row {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("a love note \(from)").font(LoveNoteType.hand(20)).foregroundStyle(tone.ink)
-                    Spacer()
-                    if let at = entry.at { Text(LoveNoteWords.when(at, now: entry.date)).font(AppTheme.rounded(12, .medium)).foregroundStyle(tone.soft) }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    switch entry.shows {
-                    case .note:
-                        Text("a love note").font(LoveNoteType.hand(22)).foregroundStyle(tone.ink)
-                        Text(from).font(AppTheme.rounded(13, .semibold)).foregroundStyle(tone.soft).lineLimit(1)
-                        if let at = entry.at { Text(LoveNoteWords.when(at, now: entry.date)).font(AppTheme.rounded(11)).foregroundStyle(tone.soft.opacity(0.8)) }
-                        Spacer(minLength: 2)
-                        Text("tap to watch ♡").font(LoveNoteType.hand(16)).foregroundStyle(tone.ribbon)
-                    case .empty:
-                        Text("no love notes yet").font(LoveNoteType.hand(21)).foregroundStyle(tone.ink)
-                        Text("draw them one, it shows up right here on their phone").font(AppTheme.rounded(12)).foregroundStyle(tone.soft)
-                        Spacer(minLength: 2)
-                        Text("tap to draw ♡").font(LoveNoteType.hand(16)).foregroundStyle(tone.ribbon)
-                    case .locked, .notSetUp:
-                        Text("love notes").font(LoveNoteType.hand(22)).foregroundStyle(tone.ink)
-                        Spacer(minLength: 2)
-                        Text(entry.shows == .notSetUp ? "open ilov3u once ♡" : "tap to draw ♡").font(LoveNoteType.hand(16)).foregroundStyle(tone.ribbon)
-                    }
-                }
+                ctx.stroke(path, with: .foreground, style: style)
             }
         }
     }
@@ -310,7 +334,7 @@ struct LoveNoteLockRectangle: View {
     let entry: LoveNoteEntry
     var body: some View {
         if entry.shows == .note, let drawing = entry.drawing {
-            LoveNoteInk(drawing: drawing, padding: 3, minWidth: 1.7, fitInk: true)
+            LoveNoteInk(drawing: drawing, padding: 3, minWidth: 1.7)
                 .widgetAccentable()
                 .accessibilityLabel(entry.partner.map { "a love note from \($0)" } ?? "a love note")
         } else {
@@ -334,7 +358,7 @@ struct LoveNoteLockCircle: View {
         ZStack {
             AccessoryWidgetBackground()
             if entry.shows == .note, let drawing = entry.drawing {
-                LoveNoteInk(drawing: drawing, padding: 9, minWidth: 1.5, fitInk: true).widgetAccentable()
+                LoveNoteInk(drawing: drawing, padding: 9, minWidth: 1.5).widgetAccentable()
             } else {
                 LoveNoteHeart().stroke(.primary, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 3]))
                     .frame(width: 26, height: 23)

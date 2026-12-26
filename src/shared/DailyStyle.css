@@ -19,7 +19,7 @@
 .corner-sheet__shade {
   position: absolute;
   inset: 0;
-  background: rgb(46 0 29 / 0.3);
+  background: rgb(51 0 8 / 0.3);
   opacity: 0;
   transition: opacity 300ms ease;
   pointer-events: auto;
@@ -47,7 +47,7 @@
   background: var(--theme-paper);
   color: var(--theme-ink);
   /* The second shadow is paper under the bottom edge, for when partner A pulls the sheet up a little. */
-  box-shadow: 0 -10px 40px rgb(84 51 68 / 0.2), 0 40px 0 var(--theme-paper);
+  box-shadow: 0 -10px 40px rgb(88 51 53 / 0.2), 0 40px 0 var(--theme-paper);
   outline: none;
   pointer-events: auto;
   transform: translate3d(0, 105%, 0);
@@ -170,7 +170,7 @@
   padding: 10px max(20px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   border-top: 1px solid color-mix(in srgb, var(--theme-line) 85%, transparent);
   background: var(--theme-paper);
-  box-shadow: 0 -12px 22px -18px rgb(84 51 68 / 0.35);
+  box-shadow: 0 -12px 22px -18px rgb(88 51 53 / 0.35);
 }
 
 /* The page under the sheet holds still. */
@@ -289,7 +289,7 @@ html.corner-sheet-open body {
   background: var(--theme-accent);
 }
 .corner-view__battery[data-energy="0"] i[data-lit] {
-  background: #d1708f;
+  background: #d57179;
 }
 .corner-view__note {
   margin: 0;

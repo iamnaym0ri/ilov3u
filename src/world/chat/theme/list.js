@@ -13,7 +13,7 @@ const priced = (kind, list) => Object.freeze(list.map((item) => Object.freeze({ 
 /** Whole-chat themes: [key, name, what it's like, three colours for its chip]. The first one's key stays
  *  "lilac" (people's saved looks name it), though since setup 2j it is the pink v3 palette. */
 export const THEMES = priced("themes", [
-  { key: "lilac", label: "pink", note: "the original", swatch: ["#fdf3f8", "#f4bedf", "#ffffff"] },
+  { key: "lilac", label: "ilov3u", note: "the original", swatch: ["#fff8f3", "#c32344", "#ffffff"] },
   { key: "white", label: "pure white", note: "clean & bright", swatch: ["#ffffff", "#6e46a0", "#f1f0f4"] },
   { key: "cream", label: "cream", note: "warm paper", swatch: ["#faf3e6", "#ecd5b5", "#95583a"] },
   { key: "dark", label: "dark", note: "easy at night", swatch: ["#15121a", "#6a478c", "#27222f"] },
@@ -109,7 +109,7 @@ export const SOUNDS = priced("sound", [
 ]);
 
 /** A theme of their own colours (the paid theme editor): the chat's paper, their bubbles and the other's. */
-export const CUSTOM_DEFAULTS = { paper: "#fdf3f8", mine: "#fce3ee", theirs: "#ffffff" };
+export const CUSTOM_DEFAULTS = { paper: "#fff8f3", mine: "#ffe1e1", theirs: "#ffffff" };
 const HEX = /^#[0-9a-f]{6}$/i;
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));

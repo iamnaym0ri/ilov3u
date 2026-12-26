@@ -1,5 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useModal } from "./modal.js";
+import { TIME, drawnAt, still, useGlide } from "./motion.js";
 import "./EditPencil.css";
 
 // Changing things in place: the home's words, pins and songs, letters, the jar, the secret words.
@@ -67,8 +69,6 @@ export function EditField({ label, hint, children, className = "" }) {
 }
 
 const EXIT_MS = 240;
-let openSheets = 0; // the page stays still while any sheet is up
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Pins the sheet to what's actually visible: in Safari the keyboard covers the page without
@@ -108,9 +108,10 @@ function useVisibleViewport(ref, active) {
 /**
  * Drag the sheet down to dismiss it, like any iPhone sheet: from the grabber and title bar always,
  * and from the content once it's scrolled to the top. Touch drives it on the phone (so a scroll
- * that starts at the top can turn into a dismiss), the mouse on a computer.
+ * that starts at the top can turn into a dismiss), the mouse on a computer. A sheet still on its way up is
+ * caught where it is.
  */
-function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
+function useDragToDismiss({ sheet, panel, body, enabled, held, onDismiss }) {
   useEffect(() => {
     const panelNode = panel.current;
     const sheetNode = sheet.current;
@@ -121,8 +122,9 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
     const typing = (target) => Boolean(target.closest?.("input, textarea, select, [contenteditable='true'], [data-sheet-no-drag]"));
 
     function begin(y, target) {
+      if (target.closest?.(".edit-sheet__ask")) return;
       if (!fromHandle(target) && (typing(target) || !body.current?.contains(target))) return;
-      drag = { y0: y, last: y, lastT: performance.now(), velocity: 0, dy: 0, moving: false, handle: fromHandle(target) };
+      drag = { y0: y, last: y, lastT: performance.now(), velocity: 0, dy: 0, base: 0, moving: false, handle: fromHandle(target) };
     }
     function move(y, event) {
       if (!drag) return;
@@ -135,12 +137,17 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
         }
         if (Math.abs(dy) < 6) return;
         drag.moving = true;
+        drag.base = drawnAt(panelNode).y;
         drag.y0 = y;
+        held.current = true;
+        // (A glide under way stops there too: from here on the finger has it.)
+        panelNode.getAnimations?.().forEach((motion) => !(globalThis.CSSTransition && motion instanceof CSSTransition) && motion.cancel());
         panelNode.classList.add("is-dragging");
+        sheetNode.classList.add("is-held");
       }
       event?.cancelable && event.preventDefault();
       const now = performance.now();
-      const raw = y - drag.y0;
+      const raw = drag.base + y - drag.y0;
       // Pulling up past the top stretches a little and no further.
       drag.dy = raw < 0 ? -Math.min(24, Math.sqrt(-raw) * 2.4) : raw;
       drag.velocity = (y - drag.last) / Math.max(1, now - drag.lastT);
@@ -148,7 +155,7 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
       drag.lastT = now;
       panelNode.style.transform = `translate3d(0, ${drag.dy}px, 0)`;
       const height = panelNode.offsetHeight || 1;
-      sheetNode.style.setProperty("--sheet-shade", String(Math.max(0, 1 - drag.dy / height)));
+      sheetNode.style.setProperty("--sheet-shade", String(Math.max(0, Math.min(1, 1 - drag.dy / height))));
     }
     function end() {
       if (!drag) return;
@@ -157,7 +164,9 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
       const velocity = performance.now() - drag.lastT > 90 ? 0 : drag.velocity;
       drag = null;
       if (!moving) return;
+      held.current = false;
       panelNode.classList.remove("is-dragging");
+      sheetNode.classList.remove("is-held");
       const height = panelNode.offsetHeight || 1;
       if (dy > Math.min(160, height * 0.3) || (velocity > 0.55 && dy > 24)) {
         onDismiss();
@@ -194,7 +203,41 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
       panelNode.removeEventListener("touchcancel", onTouchEnd);
       panelNode.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [sheet, panel, body, enabled, onDismiss]);
+  }, [sheet, panel, body, enabled, held, onDismiss]);
+}
+
+/**
+ * A question at the foot of a sheet, two answers side by side. It comes up over what's there and goes the same
+ * way (it stays a moment after `show` is off, for that).
+ */
+export function AskCard({ show, label, words, keep, go, onKeep, onGo }) {
+  const [here, setHere] = useState(show);
+  const last = useRef({});
+  if (show) last.current = { label, words, keep, go };
+  useEffect(() => {
+    if (show) return void setHere(true);
+    if (!here) return undefined;
+    const timer = setTimeout(() => setHere(false), TIME.out);
+    return () => clearTimeout(timer);
+  }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!show && !here) return null;
+  const said = last.current;
+  return (
+    <div className="edit-sheet__asking" data-leaving={!show || undefined} inert={!show}>
+      <span className="edit-sheet__asking-shade" onClick={onKeep} aria-hidden="true" />
+      <div className="edit-sheet__ask" role="alertdialog" aria-label={said.label}>
+        <p>{said.words}</p>
+        <div>
+          <button type="button" className="edit-sheet__ask-keep" onClick={onKeep} autoFocus>
+            {said.keep}
+          </button>
+          <button type="button" className="edit-sheet__ask-go" onClick={onGo}>
+            {said.go}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -202,13 +245,16 @@ function useDragToDismiss({ sheet, panel, body, enabled, onDismiss }) {
  *
  * - `open`, `onClose`: controlled by the caller. Cancel, Escape, a tap on the dimmed page and a
  *   swipe down all call `onClose`; the sheet plays its own exit.
- * - `onSave`: shows the Save button. It may return a promise: the sheet shows "Saving…" until it
+ * - `onSave`: shows the Save button. It may return a promise: the sheet shows it's saving until it
  *   settles, closes itself when it resolves (resolve to `false` to stay open), and stays open with
  *   the error's message if it rejects. Or drive it yourself with `saving` and `error`.
  * - `error`: a string or an Error, shown at the bottom of the sheet.
  * - Optional: `saveDisabled`, `dirty` (a swipe or tap outside then asks before throwing the
  *   changes away), `onDelete` + `deleteLabel` (a red action at the end of the sheet; it asks once
  *   before calling, in `deleteWarning`'s words), `subtitle`.
+ *
+ * It's exactly as tall as what's in it. When that changes (a line more, an error, a longer answer) it glides
+ * there and what's in it keeps its place (motion.js useGlide).
  */
 export function EditSheet({
   open,
@@ -225,18 +271,18 @@ export function EditSheet({
   onDelete,
   deleteLabel = "Delete",
   deleteWarning = "are you sure? this can’t be undone.",
-  // "us": the Us tab's own bar (#281 A9, us-profile v2 B1): the title in the UI font, no dashed
-  // line under it, and a hairline only once the body scrolls (B2).
+  // "us": the Us tab's own bar (us-profile v2 B1). Every sheet has that bar since round 2; the name
+  // stays for what a page styles by it.
   variant = null,
   // A sheet only for reading (lists/100 B: the legal pages): "Done" alone, no "Cancel" beside it.
   doneOnly = false,
   // request 354: a question only its own buttons answer: no "Cancel" or "Done", no swipe, no tap outside.
   fixed = false,
-  // request 445 B1 (the shrine editor): the title at the start, no "Cancel" (a swipe down closes it,
-  // asking first if something changed), and save on the right, greyed until something changes.
+  // request 445 B1: the title at the start, no "Cancel" (a swipe down closes it, asking first if something
+  // changed), and save on the right, greyed until something changes.
   titleStart = false,
-  // shrine v3 (the shrine editor): `fill`: the sheet stands at its full height and its contents lay themselves
-  // out in it (no padding, no scrolling of its own); `beside`: something small to the left of save.
+  // shrine v3: `fill`: the sheet stands at its full height and its contents lay themselves out in it (no
+  // padding, no scrolling of its own); `beside`: something small to the left of save.
   fill = false,
   beside = null,
 }) {
@@ -245,12 +291,15 @@ export function EditSheet({
   const panel = useRef(null);
   const body = useRef(null);
   const [mounted, setMounted] = useState(open);
+  const [here, setHere] = useState(false); // it's on its way up, or up
   const [leaving, setLeaving] = useState(false);
   const [pending, setPending] = useState(false);
+  const [finished, setFinished] = useState(false); // it saved: the little heart says so while the sheet goes
   const [ownError, setOwnError] = useState(null);
   const [asking, setAsking] = useState(null); // "discard" | "delete" | null
   const [scrolled, setScrolled] = useState(false);
   const dismissed = useRef(false);
+  const held = useRef(false);
 
   // Mount on open; on close, play the exit before unmounting.
   useEffect(() => {
@@ -258,18 +307,29 @@ export function EditSheet({
       dismissed.current = false;
       setMounted(true);
       setLeaving(false);
+      setFinished(false);
       setOwnError(null);
       setAsking(null);
       return undefined;
     }
     if (!mounted) return undefined;
     setLeaving(true);
-    const timer = setTimeout(() => {
-      setMounted(false);
-      setLeaving(false);
-    }, dismissed.current || reducedMotion() ? 120 : EXIT_MS);
+    const timer = setTimeout(
+      () => {
+        setMounted(false);
+        setHere(false);
+        setLeaving(false);
+      },
+      dismissed.current || still() ? 200 : EXIT_MS,
+    );
     return () => clearTimeout(timer);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Laid out below the screen first, then let go: a transition, so a finger or a quick close takes it over.
+  useLayoutEffect(() => {
+    if (!mounted || !panel.current) return;
+    void panel.current.offsetHeight;
+    setHere(true);
+  }, [mounted]);
 
   const close = useCallback(() => onClose?.(), [onClose]);
   const busy = saving || pending;
@@ -300,50 +360,8 @@ export function EditSheet({
   }, [busy, dirty, close]);
 
   useVisibleViewport(sheet, mounted);
-  useDragToDismiss({ sheet, panel, body, enabled: mounted && !leaving && !fixed, onDismiss: dragDismiss });
-
-  // The latest handlers, for listeners that live as long as the sheet.
-  const latest = useRef({});
-  latest.current = { asking, requestClose };
-
-  // Focus, Escape, Tab kept inside, and the page underneath held still.
-  useEffect(() => {
-    if (!mounted || leaving) return undefined;
-    const previous = document.activeElement;
-    const node = panel.current;
-    if (!node.contains(document.activeElement)) node.focus({ preventScroll: true });
-    const onKey = (event) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        if (latest.current.asking) setAsking(null);
-        else latest.current.requestClose();
-      }
-      if (event.key === "Tab") {
-        const items = [...node.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter(
-          (item) => !item.disabled && item.offsetParent !== null,
-        );
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    openSheets += 1;
-    document.documentElement.classList.add("edit-sheet-open");
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      openSheets -= 1;
-      if (openSheets <= 0) document.documentElement.classList.remove("edit-sheet-open");
-      previous?.focus?.({ preventScroll: true });
-    };
-  }, [mounted, leaving]);
+  useDragToDismiss({ sheet, panel, body, enabled: mounted && !leaving && !fixed, held, onDismiss: dragDismiss });
+  useModal(panel, mounted && !leaving, () => (asking ? setAsking(null) : requestClose()));
 
   async function save() {
     if (!onSave || busy) return;
@@ -360,7 +378,10 @@ export function EditSheet({
     try {
       const value = await result;
       setPending(false);
-      if (value !== false) close();
+      if (value !== false) {
+        setFinished(true);
+        close();
+      }
     } catch (err) {
       setPending(false);
       setOwnError(err?.message || "That didn’t save. Try again?");
@@ -383,18 +404,19 @@ export function EditSheet({
 
   if (!mounted) return null;
   const message = ownError || (typeof error === "string" ? error : error?.message) || null;
+  const deleting = asking === "delete";
 
   return createPortal(
     <div
       ref={sheet}
-      className={`edit-sheet${leaving ? " is-leaving" : ""}${dismissed.current ? " is-dismissed" : ""}`}
+      className={`edit-sheet${here ? " is-here" : ""}${leaving ? " is-leaving" : ""}${dismissed.current ? " is-dismissed" : ""}`}
       role="presentation"
       onClick={(event) => event.target === event.currentTarget && requestClose()}
     >
       <div ref={panel} className={`edit-sheet__panel${variant ? ` edit-sheet--${variant}` : ""}${fill ? " edit-sheet--fill" : ""}${scrolled ? " is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="edit-sheet__grab-zone">
           <div className="edit-sheet__grabber" aria-hidden="true" />
-          <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}${titleStart ? " edit-sheet__head--start" : ""}`}>
+          <header className={`edit-sheet__head${fixed ? " edit-sheet__head--fixed" : ""}${titleStart ? " edit-sheet__head--start" : ""}${titleStart && beside ? " edit-sheet__head--beside" : ""}`}>
             {fixed || titleStart ? null : doneOnly ? (
               <span className="edit-sheet__cancel" aria-hidden="true" />
             ) : (
@@ -408,8 +430,13 @@ export function EditSheet({
             </div>
             {beside && <div className="edit-sheet__beside">{beside}</div>}
             {fixed ? null : onSave ? (
-              <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled}>
-                {busy ? <span className="edit-sheet__saving">Saving…</span> : saveLabel}
+              <button type="button" className="edit-sheet__save" onClick={save} disabled={busy || saveDisabled} data-busy={busy || undefined} data-done={finished || undefined}>
+                {/* (The words keep their room while the ring or the heart stands in it, so the title never shifts.) */}
+                <span className="edit-sheet__save-words">{busy ? <span className="edit-sheet__saving">Saving…</span> : saveLabel}</span>
+                <span className="edit-sheet__ring" aria-hidden="true" />
+                <svg className="edit-sheet__tied" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 19.4C6.6 15.6 4 12.8 4 9.6a4 4 0 0 1 8-1.2 4 4 0 0 1 8 1.2c0 3.2-2.6 6-8 9.8Z" />
+                </svg>
               </button>
             ) : (
               <button type="button" className="edit-sheet__save edit-sheet__save--done" onClick={close}>
@@ -418,7 +445,7 @@ export function EditSheet({
             )}
           </header>
         </div>
-        <div ref={body} className="edit-sheet__body" onScroll={variant ? (event) => setScrolled(event.currentTarget.scrollTop > 2) : undefined}>
+        <div ref={body} className="edit-sheet__body" onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 2)}>
           {children}
           {onDelete && (
             <button type="button" className="edit-sheet__delete" onClick={() => setAsking("delete")} disabled={busy}>
@@ -431,31 +458,28 @@ export function EditSheet({
             {message}
           </p>
         )}
-        {asking && (
-          <div className="edit-sheet__ask" role="alertdialog" aria-label={asking === "delete" ? deleteLabel : "Discard changes?"}>
-            <p>{asking === "delete" ? deleteWarning : "throw away what you changed?"}</p>
-            <div>
-              <button type="button" className="edit-sheet__ask-keep" onClick={() => setAsking(null)} autoFocus>
-                {asking === "delete" ? "keep it" : "keep editing"}
-              </button>
-              <button
-                type="button"
-                className="edit-sheet__ask-go"
-                onClick={() => {
-                  if (asking === "delete") confirmDelete();
-                  else {
-                    setAsking(null);
-                    close();
-                  }
-                }}
-              >
-                {asking === "delete" ? deleteLabel.toLowerCase() : "discard"}
-              </button>
-            </div>
-          </div>
-        )}
+        <AskCard
+          show={Boolean(asking)}
+          label={deleting ? deleteLabel : "Discard changes?"}
+          words={deleting ? deleteWarning : "throw away what you changed?"}
+          keep={deleting ? "keep it" : "keep editing"}
+          go={deleting ? deleteLabel.toLowerCase() : "discard"}
+          onKeep={() => setAsking(null)}
+          onGo={() => {
+            if (deleting) return confirmDelete();
+            setAsking(null);
+            close();
+          }}
+        />
       </div>
+      <Glide panel={panel} held={held} />
     </div>,
     document.body,
   );
+}
+
+/** The sheet's glide, for as long as the sheet is there (rendered after the panel, so the panel exists by then). */
+function Glide({ panel, held }) {
+  useGlide(panel, { rows: ".edit-sheet__grab-zone, .edit-sheet__body > *, .edit-sheet__error", rest: () => held.current });
+  return null;
 }

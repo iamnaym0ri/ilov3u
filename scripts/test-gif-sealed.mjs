@@ -24,7 +24,7 @@ test("Direct mode: the item holds the GIF's slug and its KLIPY address, and noth
   assert.deepEqual(body.gif, picked);
   // Anything else that rides along is dropped; an address off KLIPY's media host can't be sent.
   assert.deepEqual(itemOfMessage({ kind: "gif", media: { ...picked, giphyId: "x", extra: 1, still: "https://evil.example/s.jpg" } }, { uploads: [] }).body.gif, { slug: picked.slug, url: KLIPY, mime: "video/mp4", width: 480, height: 270, alt: "a cat waves" });
-  for (const url of ["https://media.giphy.com/media/abc/giphy.mp4", "https://static.klipy.com.evil.example/x.mp4", "http://static.klipy.com/x.mp4", "https://evil.example/static.klipy.com/x.mp4"])
+  for (const url of ["https://media.giphy.com/media/abc/giphy.mp4", "https://static3.klipy.com/x.mp4", "https://static.klipy.com.evil.example/x.mp4", "http://static.klipy.com/x.mp4", "https://evil.example/static.klipy.com/x.mp4"])
     assert.throws(() => itemOfMessage({ kind: "gif", media: { ...picked, url } }, { uploads: [] }), /can’t be sent/, url);
   assert.throws(() => itemOfMessage({ kind: "gif", media: { ...picked, slug: "" } }, { uploads: [] }), /can’t be sent/);
 });

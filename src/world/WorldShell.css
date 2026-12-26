@@ -5,7 +5,7 @@
   opacity: 0.37;
 }
 .world::after {
-  background: #f8eaf1a8;
+  background: #faeaeaa8;
 }
 .world-mast {
   position: sticky;
@@ -18,8 +18,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 30px;
-  border-bottom: 1px solid #d6b3c568;
-  background: #f9f3f9eb;
+  border-bottom: 1px solid #dbb3b468;
+  background: #fcf3f3eb;
   backdrop-filter: blur(14px);
 }
 .world-bookmarks {
@@ -27,7 +27,7 @@
   gap: 28px;
 }
 .world-bookmarks a {
-  color: #8e697b;
+  color: #93696b;
   font-size: 12px;
   text-decoration: none;
   min-height: 44px;
@@ -68,9 +68,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  border-top: 1px solid #d6b3c5;
+  border-top: 1px solid #dbb3b4;
   padding: 25px 0 36px;
-  color: #8e697b;
+  color: #93696b;
   font-size: 11px;
 }
 .world-footer a {
@@ -158,21 +158,21 @@
     right: 0;
     padding: 10px 22px 24px;
     background: var(--surface);
-    border-bottom: 1px solid #d6b3c5;
-    box-shadow: 0 20px 30px #54334412;
+    border-bottom: 1px solid #dbb3b4;
+    box-shadow: 0 20px 30px #58333512;
   }
   .world-mobile-menu a {
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-height: 49px;
-    border-bottom: 1px solid #f4e1eb;
+    border-bottom: 1px solid #f7e1e1;
     color: var(--text);
     text-decoration: none;
     font-size: 14px;
   }
   .world-mobile-menu a.active {
-    color: #a37089;
+    color: #a97073;
   }
 }
 
@@ -188,7 +188,7 @@
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #b77ea6;
+  background: #c37d81;
   color: var(--surface);
   font-size: 10px;
   line-height: 17px;
@@ -320,7 +320,7 @@ html.app-shell .home-corner__battery i[data-lit] {
   background: var(--theme-accent);
 }
 html.app-shell .home-corner__battery[data-energy="0"] i[data-lit] {
-  background: #d1708f;
+  background: #d57179;
 }
 
 /* The 7 read-only days after someone leaves (AccountScreens.jsx ClosingBanner). */
@@ -333,8 +333,8 @@ html.app-shell .home-corner__battery[data-energy="0"] i[data-lit] {
   margin: max(8px, env(safe-area-inset-top)) 12px 8px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: #f7e7ef;
-  color: #6a2f4c;
+  background: #fae7e7;
+  color: #6f2f35;
   font: 400 13px/1.45 var(--font-ui, system-ui);
 }
 .space-closing p {
@@ -343,7 +343,7 @@ html.app-shell .home-corner__battery[data-energy="0"] i[data-lit] {
 }
 .space-closing a {
   flex: none;
-  color: #6a2f4c;
+  color: #6f2f35;
   font-weight: 700;
 }
 /* The safety code changed, and "Help restore" (AccountScreens.jsx SafetyBanner). */

@@ -9,7 +9,7 @@
 //   unless something sets data-scheme (src/lib/scheme.js: only a test or preview switch, until every
 //   screen reads its colours from here).
 // - `--<token>`: what the app paints with. The day's feeling (`--feeling`, set per feeling in
-//   daily-style.css) is mixed in with color-mix(in oklch) the way the palette's "mood" rules say:
+//   daily-style.css) is mixed in with color-mix(in oklab) the way the palette's "mood" rules say:
 //   the full amount (`--mood`) on the backgrounds, half on the surfaces, and never on text, inks,
 //   reds, edges, focus, the tab colours, switches, status colours, materials, looks or feelings.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -24,7 +24,7 @@ export function tokensOf(palette, mode) {
 }
 
 /** The CSS for a palette (the parsed palette.json) and the app's mood amount. */
-export function paletteCss(palette, { mood = `${palette.mood.percent.light}%` } = {}) {
+export function paletteCss(palette, { mood = `${palette.mood.percent.light}%`, dark: moodDark = `${palette.mood.percent.dark}%` } = {}) {
   const light = tokensOf(palette, "light");
   const dark = tokensOf(palette, "dark");
   const full = new Set(palette.mood["tint-full"]);
@@ -32,8 +32,8 @@ export function paletteCss(palette, { mood = `${palette.mood.percent.light}%` } 
   const base = (values) => Object.entries(values).map(([name, value]) => `  --base-${name}: ${value};`);
   const live = Object.keys(light).map((name) => {
     const b = `var(--base-${name})`;
-    if (full.has(name)) return `  --${name}: color-mix(in oklch, ${b}, var(--feeling, ${b}) var(--mood));`;
-    if (half.has(name)) return `  --${name}: color-mix(in oklch, ${b}, var(--feeling, ${b}) calc(var(--mood) / 2));`;
+    if (full.has(name)) return `  --${name}: color-mix(in oklab, ${b}, var(--feeling, ${b}) var(--mood));`;
+    if (half.has(name)) return `  --${name}: color-mix(in oklab, ${b}, var(--feeling, ${b}) calc(var(--mood) / 2));`;
     return `  --${name}: ${b};`;
   });
   return `/*
@@ -42,9 +42,8 @@ export function paletteCss(palette, { mood = `${palette.mood.percent.light}%` } 
   never-use rules: brand/theme/README.md; materials are the colours of real things only
   (brand/theme/README.md "Materials"). The day's feeling tints the backgrounds by --mood and the
   surfaces by half of it; text, inks, reds, edges, focus, tabs, switches, status colours, materials,
-  looks and feelings never move. --mood is the palette's 14% (#259): the day's feeling is its
-  feel-X-glow (daily-style.css), and brand/theme/contrast.mjs passes all 16 of them at 14% in light
-  and dark. Dark: :root[data-scheme="dark"] (src/lib/scheme.js).
+  looks and feelings never move. --mood is the palette's own amount (4 % light, 7 % dark): the
+  day's feeling is its feel-X-glow (daily-style.css), and brand/theme/contrast.mjs passes all 16 at it. Dark: :root[data-scheme="dark"] (src/lib/scheme.js).
 */
 :root {
   color-scheme: light;
@@ -53,6 +52,7 @@ ${base(light).join("\n")}
 }
 :root[data-scheme="dark"] {
   color-scheme: dark;
+  --mood: ${moodDark};
 ${base(dark).join("\n")}
 }
 :root {

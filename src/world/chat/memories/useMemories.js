@@ -102,3 +102,28 @@ export function picturesOf(memory) {
   if (s.kind === "sticker") return [{ type: "sticker", ...s.media }];
   return [{ type: "image", ...s.media }];
 }
+
+/** What a memory is on the grid: "photo", "video", "voice" or "words" (a message, a letter, a note). */
+export function sortOf(memory) {
+  const shelf = shelfOf(memory);
+  if (shelf === "voice") return "voice";
+  if (shelf !== "pictures") return "words";
+  return picturesOf(memory)[0]?.type === "video" ? "video" : "photo";
+}
+
+/** Every memory at once, newest first (round 2: the grid on Us). */
+export function useMemories() {
+  const queryClient = useQueryClient();
+  return useInfiniteQuery({
+    queryKey: memoriesKey("all"),
+    enabled: coreAvailable(),
+    queryFn: async () => {
+      const session = queryClient.getQueryData(sessionKey);
+      const { memories } = await readMemories({ me: session?.me?.id ?? null, partner: session?.partner?.id ?? null });
+      return { items: memories, next: null };
+    },
+    initialPageParam: null,
+    getNextPageParam: () => undefined,
+    ...fromStore(["memory", "chat", "signal", "letter", "note", "jar"]),
+  });
+}

@@ -170,5 +170,5 @@ await test("Until we meet (phase 5c, a sealed meeting item): the card's rules, t
   // "Together since": a real day; counted from day 1 on the card.
   assert.deepEqual(togetherBody("2024-02-14", { now }), { since: "2024-02-14", setAt: now / 1000 });
   assert.equal(togetherBody("14 Feb", { now }), null);
-  assert.equal(daysTogether("2026-12-09", { now }), 0);
+  assert.equal(daysTogether("2026-12-09", { now }), 1);
 });

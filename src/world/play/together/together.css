@@ -6,12 +6,12 @@
 .duo-waiting,
 .duo,
 .duo-menu {
-  --duo-a: #ec5f95;
-  --duo-a-soft: #ffdbe8;
-  --duo-a-ink: #a3305f;
-  --duo-b: #b4618d;
-  --duo-b-soft: #f6dcea;
-  --duo-b-ink: #8d2f66;
+  --duo-a: #f25f71;
+  --duo-a-soft: #feddde;
+  --duo-a-ink: #a83043;
+  --duo-b: #bd6068;
+  --duo-b-soft: #fadcdd;
+  --duo-b-ink: #972d3d;
 }
 [data-owner="a"] {
   --owner: var(--duo-a);
@@ -79,7 +79,7 @@
   color: var(--theme-ink);
   text-align: left;
   font: inherit;
-  box-shadow: 0 2px 10px rgb(97 52 76 / 0.08);
+  box-shadow: 0 2px 10px rgb(102 52 56 / 0.08);
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -147,16 +147,16 @@
   opacity: 0.55;
 }
 .play-shelf[data-shelf="duo-versus"] {
-  --shelf-tint: #fde3ec;
-  --shelf-ink: #b4416b;
+  --shelf-tint: var(--look-blush);
+  --shelf-ink: var(--look-blush-ink);
 }
 .play-shelf[data-shelf="duo-fun"] {
-  --shelf-tint: #fff0dc;
-  --shelf-ink: #a8682a;
+  --shelf-tint: var(--look-apricot);
+  --shelf-ink: var(--look-apricot-ink);
 }
 .play-shelf[data-shelf="duo-team"] {
-  --shelf-tint: #e2eefb;
-  --shelf-ink: #3f6f9e;
+  --shelf-tint: var(--look-sky);
+  --shelf-ink: var(--look-sky-ink);
 }
 .duo-tile__chip {
   /* Top-right, so it never covers the game's picture. */
@@ -172,7 +172,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.16);
+  box-shadow: 0 1px 3px rgb(102 52 56 / 0.16);
 }
 /* With a label up top, the picture sits a touch lower and smaller, so the two never overlap. */
 .duo-tile .play-tile__art:has(.duo-tile__chip) > svg {
@@ -448,13 +448,13 @@
 .duo-burst__bit[data-sparkle] {
   color: #fff;
   font: 14px/1 var(--font-ui);
-  text-shadow: 0 0 6px rgb(255 214 236 / 0.9);
+  text-shadow: 0 0 6px rgb(254 217 218 / 0.9);
 }
 .duo-burst__bit .duo-mark {
   width: 100%;
   height: 100%;
   fill: var(--owner);
-  filter: drop-shadow(0 1px 1px rgb(97 52 76 / 0.2));
+  filter: drop-shadow(0 1px 1px rgb(102 52 56 / 0.2));
 }
 @keyframes duo-burst {
   0% {
@@ -525,13 +525,11 @@
   background: var(--primary);
   color: var(--text-on-primary);
   font: 600 15px/1 var(--font-ui);
-  box-shadow: 0 2px 0 var(--theme-deep);
   cursor: pointer;
   transition: transform 120ms ease, opacity 120ms ease;
 }
 .duo-button:active {
-  transform: translateY(1px) scale(0.98);
-  box-shadow: 0 1px 0 var(--theme-deep);
+  transform: scale(0.965);
 }
 .duo-button:disabled {
   opacity: 0.55;
@@ -547,20 +545,18 @@
   box-shadow: none;
 }
 .duo-button--rose {
-  background: #c94f72;
-  box-shadow: 0 2px 0 #95334f;
+  background: #cc505f;
 }
 .duo-text-button {
   min-height: 44px;
   border: 0;
   background: none;
-  color: #a3405f;
+  color: #a6404c;
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
 }
 .duo-button--danger {
   background: #d9475e;
-  box-shadow: 0 2px 0 #9a2b3c;
 }
 .duo-menu-button {
   justify-self: end;
@@ -595,7 +591,7 @@
   height: 128px;
   border-radius: 36px;
   background:
-    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%),
     color-mix(in srgb, var(--theme-soft) 70%, transparent);
 }
 .duo-lobby__art > svg {
@@ -683,7 +679,7 @@
   z-index: 20;
   display: flex;
   align-items: flex-end;
-  background: rgb(50 21 36 / 0.32);
+  background: rgb(53 21 24 / 0.32);
   animation: duo-fade 180ms ease backwards;
 }
 .duo-menu__panel {
@@ -696,7 +692,7 @@
   box-sizing: border-box;
   border-radius: 28px;
   outline: none;
-  box-shadow: 0 10px 40px rgb(50 21 36 / 0.25);
+  box-shadow: 0 10px 40px rgb(53 21 24 / 0.25);
   background: var(--theme-paper);
   animation: duo-rise 260ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
 }

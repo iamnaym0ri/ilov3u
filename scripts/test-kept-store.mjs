@@ -221,5 +221,5 @@ test("the sheet: the owner's words, go back first, the erase quiet and in the da
   assert.match(edit, /\{fixed \|\| titleStart \? null : doneOnly \? \(/);
   assert.match(edit, /\{fixed \? null : onSave \? \(/);
   // Its title is the question itself: it wraps, never trails off (the first picture cut it short).
-  assert.match(read("src/shared/edit/EditPencil.css"), /\.edit-sheet__head--fixed \.edit-sheet__titles h2 \{ white-space: normal; text-wrap: balance; line-height: 1\.25; \}/);
+  assert.match(read("src/shared/edit/EditPencil.css"), /\.edit-sheet__head--fixed \.edit-sheet__titles h2 \{ white-space: normal; text-wrap: balance; line-height: 1\.3; \}/);
 });

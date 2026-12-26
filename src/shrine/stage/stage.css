@@ -1,8 +1,8 @@
 /*
-  The shrine's centre stage (lists/69, 71, 72, 74, 75; refs v7): theme and material tokens only, every
-  picture drawn here or in art.jsx. The source app's centre stage sets the feel: a big framed portrait
-  on a dotted paper mat with a double edge and a tinted offset shadow, a bow at its corner, the caption
-  fading in under it. Frames move with transform and opacity only; with Reduce Motion all of it rests.
+  The shrine's page: both shrines side by side, the switch, the name's place, the caption, the pills, the board
+  and its pins. The portrait is in portrait.css, the lettering in nameArt.css, the ledge in items.css, the song in
+  song.css. Everything stands on a 4 px grid: 16 from the edges, 12 between neighbours, 32 between the parts.
+  What moves, moves with transform and opacity only; with Reduce Motion all of it rests.
 */
 
 /* The flourish face (OFL, shipped in public/fonts): it loads only when a name uses it. */
@@ -20,82 +20,122 @@
   --stage-muted: var(--text-muted);
   /* lists/101 B9: the name is in the text's own ink unless the designer picked a colour. */
   --stage-name: var(--text);
-  --shrine-names: "Allura", var(--font-ui), sans-serif;
   color: var(--stage-ink);
+  /* Everything on the first screen but the frame, so it can be as big as leaves the ledge and its buttons whole (portrait.css). */
+  --shrine-around: 430px;
 }
-/* The accent: the name's ink and the frame's shadow. */
+/* The accent: the name's ink. */
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="rose"] { --stage-name: var(--mat-ruby); }
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="sage"] { --stage-name: var(--success); }
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="ocean"] { --stage-name: var(--mat-glass-ink); }
 :is(.shrine.shrine--stage, .shrine-editor__colour)[data-colour="honey"] { --stage-name: var(--mat-gold-line); }
 
-/* The name's fonts (lists/71): a readable script by default; another script's letters use the system's. */
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="script"] { --shrine-names: "Parisienne", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="handwritten"] { --shrine-names: "Gaegu", system-ui, sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="rounded"] { --shrine-names: var(--font-ui); }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="flourish"] { --shrine-names: "Allura", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="pixel"] { --shrine-names: var(--font-pixel); }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="blackletter"] { --shrine-names: var(--font-mark); }
-
-/* ---------- the stage ---------- */
-html.app-shell .app-section--home .shrine-stage {
-  gap: 0;
-  padding-bottom: 28px;
+/* ---------- two shrines, side by side (pager.js) ---------- */
+html.app-shell .shrines {
+  --gut-l: max(var(--app-gutter), env(safe-area-inset-left));
+  --gut-r: max(var(--app-gutter), env(safe-area-inset-right));
+  position: relative;
+  max-width: none;
+  min-height: 100%;
+  padding-inline: 0;
+  overflow-x: clip;
+  overflow-y: visible;
+  /* a finger going up or down is the browser's; sideways is ours */
+  touch-action: pan-y;
 }
+.shrines > .shrine--stage { width: 100%; }
+/* Its walls and its air fill the screen, whatever the page does; they only ever go sideways, and keep to their own side. */
+:is(.shrine-back, .shrine-front) { position: fixed; inset: 0; z-index: 0; overflow-x: clip; overflow-y: visible; pointer-events: none; }
+.shrine-front { z-index: 2; }
+.shrine.shrine--stage > .shrine-page { position: relative; z-index: 1; box-sizing: border-box; }
+/* The one that waits: beside the screen, unseen and still, and no part of the page's height. */
+.shrines > .shrine--stage[data-off] { position: absolute; inset: 0; min-height: 0; overflow: clip; visibility: hidden; }
+.shrines > .shrine--stage[data-off] > :is(.shrine-back, .shrine-page, .shrine-front) { transform: translate3d(112%, 0, 0); }
+.shrines > .shrine--stage[data-off][data-page="theirs"] > :is(.shrine-back, .shrine-page, .shrine-front) { transform: translate3d(-112%, 0, 0); }
+.shrines:is([data-near], [data-moving]) > .shrine--stage[data-off] { overflow: visible; visibility: visible; }
+.shrines[data-moving] > .shrine--stage > :is(.shrine-back, .shrine-page, .shrine-front) { will-change: transform; }
+.shrines:not([data-moving]) > .shrine--stage[data-off] *,
+.shrines:not([data-moving]) > .shrine--stage[data-off] *::before,
+.shrines:not([data-moving]) > .shrine--stage[data-off] *::after { animation-play-state: paused !important; }
+/* While the page turns, the strips at the screen's top belong to neither. */
+:is(.scene-top, .app-topbar) { transition: opacity .16s ease-out; }
+html[data-shrine-turning] :is(.scene-top, .app-topbar) { opacity: 0; }
+
+/* ---------- the row at the top, both shrines' own ---------- */
+.shrine-top, .shrine-headroom { height: 44px; margin: 0; }
+html.app-shell .app-section--home .shrine-stage { gap: 0; padding: 4px var(--gut-r, 0px) 32px var(--gut-l, 0px); }
 .shrine-stage > * { margin-inline: auto; width: 100%; max-width: 430px; }
 /* Opened at a part (`?at=`): it lands under the top bar, not behind it. */
-.shrine-stage > :is(section, .shrine-top) { scroll-margin-top: 76px; }
-
-.shrine-top {
+.shrine-stage > section { scroll-margin-top: calc(var(--app-safe-top, 0px) + 60px); }
+.shrines > .shrine-top {
+  position: absolute;
+  top: 4px;
+  left: max(var(--gut-l, 16px), calc(50% - 215px));
+  right: max(var(--gut-r, 16px), calc(50% - 215px));
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  min-height: 44px;
-  margin-bottom: 2px;
 }
 .shrine-switch {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--r-pill);
-  background: color-mix(in oklch, var(--surface) 82%, transparent);
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 8px var(--shadow);
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(72px, 1fr);
+  box-sizing: border-box;
+  max-width: calc(100% - 112px);
+  height: 44px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border);
 }
+.shrine-switch__thumb { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 18px; background: var(--primary-soft); }
+.shrine-switch:has(> [role="tab"]:last-child[aria-selected="true"]) .shrine-switch__thumb { transform: translate3d(100%, 0, 0); }
 .shrine-switch button {
-  min-height: 38px;
-  min-width: 64px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--text-muted);
-  font: 600 14px/1 var(--font-ui);
+  border-radius: 18px;
+  background: none;
+  font: 600 14px/36px var(--font-ui);
+  -webkit-tap-highlight-color: transparent;
 }
-.shrine-switch button[aria-selected="true"] {
-  background: var(--primary-soft);
-  color: var(--on-primary-soft);
-}
-.shrine-switch button:focus-visible,
-.shrine-edit:focus-visible,
-.shrine-pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.shrine-edit {
+/* 44 px to tap */
+.shrine-switch button::after { content: ""; position: absolute; inset: -4px 0; }
+.shrine-switch button > span { grid-area: 1 / 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shrine-switch__name { color: var(--text-muted); }
+.shrine-switch__on { color: var(--on-primary-soft); opacity: 0; }
+.shrine-switch [aria-selected="true"] .shrine-switch__on { opacity: 1; }
+:is(.shrine-edit, .shrine-mute) {
   position: absolute;
-  right: 2px;
-  top: 50%;
-  translate: 0 -50%;
+  top: 0;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--primary-ink);
-  box-shadow: 0 2px 8px var(--shadow);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  -webkit-tap-highlight-color: transparent;
 }
+.shrine-edit { left: 0; }
+.shrine-edit[inert] { opacity: 0; }
 .shrine-edit .art { width: 20px; height: 20px; }
+.shrine-mute { right: 0; }
+:is(.shrine-edit, .shrine-mute):active { background: var(--primary-soft); }
+.shrine-mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shrine-mute__speaker { fill: currentColor; }
+:is(.shrine-mute__on, .shrine-mute__off) { opacity: 0; transform: scale(.7); transform-box: fill-box; transform-origin: 0 50%; transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
+:is(.shrine-mute__on, .shrine-mute__off)[data-shown] { opacity: 1; transform: none; }
+:is(.shrine-switch button, .shrine-edit, .shrine-mute, .shrine-pill):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* The art's strokes and fills (art.jsx), from the materials. */
 .art { display: block; fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -113,112 +153,7 @@ html.app-shell .app-section--home .shrine-stage {
 .art-candle__flame { fill: var(--mat-gold); stroke: var(--mat-gold-line); stroke-width: .6; }
 .art-candle__core { fill: var(--mat-paper); }
 .art-candle__glow { fill: var(--mat-gold); opacity: .28; }
-.art-stem { stroke: var(--success); stroke-width: 1.4; }
-.art-leaf { fill: color-mix(in oklch, var(--success) 60%, var(--mat-paper)); }
-.art-petal { fill: var(--mat-satin); stroke: var(--mat-satin-line); stroke-width: .7; }
-.art-glass { fill: color-mix(in oklch, var(--mat-glass) 70%, transparent); stroke: var(--mat-glass-line); stroke-width: 1; }
-.art-steam { stroke: var(--text-faint); stroke-width: 1.2; }
-.art-cup { fill: var(--mat-paper); stroke: var(--mat-paper-line); stroke-width: 1.1; }
-.art-cake { fill: var(--mat-kraft); stroke: var(--mat-kraft-line); stroke-width: 1; }
-.art-cream { fill: var(--mat-paper); stroke: var(--mat-paper-line); stroke-width: .8; }
-.art-paper { fill: var(--mat-paper); stroke: var(--mat-paper-line); stroke-width: 1; }
-.art-paper-fold { stroke: var(--mat-paper-line); stroke-width: 1; }
-.art-blush { fill: var(--mat-satin); }
-.art-pumpkin { fill: var(--mat-gold); stroke: var(--mat-gold-line); stroke-width: 1; }
-.art-vinyl__disc { fill: var(--mat-vinyl); }
-.art-vinyl__groove { stroke: var(--mat-vinyl-line); stroke-width: .8; }
-.art-vinyl__label { fill: var(--mat-satin); }
-.art-vinyl__hole { fill: var(--mat-vinyl-ink); }
 .art-swash__line { stroke: currentColor; stroke-width: 1.6; }
-
-/* ---------- the name ---------- */
-.shrine-name {
-  display: grid;
-  justify-items: center;
-  margin: 0 auto 2px;
-  color: var(--stage-name);
-  text-align: center;
-}
-.shrine-name h1 {
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  font: 400 var(--name-size, 48px) / 1.18 var(--shrine-names);
-  letter-spacing: 0;
-  padding-inline: 10px;
-  /* Parisienne's strokes are hairline at this size: a touch of weight, in its own ink. */
-  -webkit-text-stroke: .7px currentColor;
-}
-.shrine.shrine--stage:is([data-font="pixel"], [data-font="blackletter"], [data-font="rounded"]) .shrine-name h1 { font-size: calc(var(--name-size, 48px) * .8); }
-.shrine-name__swash { width: min(62%, 210px); height: auto; margin-top: -6px; }
-.shrine-name__by {
-  margin: 4px 0 0;
-  color: var(--stage-muted);
-  font: 500 13px/1 var(--font-ui);
-  letter-spacing: .04em;
-}
-
-/* ---------- the caption ---------- */
-.shrine-caption {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  margin: 0 auto 6px;
-  max-width: 330px;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--stage-ink);
-  text-align: center;
-}
-button.shrine-caption { cursor: pointer; }
-.shrine-caption__line {
-  font: 400 23px/1.18 var(--font-hand);
-  animation: stage-caption .6s ease both;
-}
-.shrine-caption__place {
-  color: var(--stage-muted);
-  font: 500 12px/1.2 var(--font-ui);
-  letter-spacing: .06em;
-}
-.shrine-caption--empty {
-  font: 400 19px/1.2 var(--font-hand);
-  color: var(--primary-ink);
-  text-decoration: underline dashed color-mix(in oklch, var(--primary-ink) 40%, transparent);
-  text-underline-offset: 5px;
-}
-.shrine-waiting {
-  margin: -6px auto 16px;
-  color: var(--stage-muted);
-  font: 400 18px/1.25 var(--font-hand);
-  text-align: center;
-}
-
-/* ---------- pills ---------- */
-/* lists/101 B3: a small white pill (refs v7 "light a candle"): a flame and primary-ink words. Ruby
-   is for real hearts and seals only. */
-.shrine-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 15px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--primary-ink);
-  font: 600 14px/1 var(--font-ui);
-  box-shadow: 0 3px 10px -4px color-mix(in oklch, var(--primary) 38%, transparent);
-}
-.shrine-pill:active { translate: 0 1px; box-shadow: 0 1px 4px -2px color-mix(in oklch, var(--primary) 38%, transparent); }
-.shrine-pill:disabled { opacity: .6; }
-.shrine-pill .art-flame { width: 12px; height: 15px; }
-.shrine-pill--quiet { color: var(--primary-ink); }
-.shrine-plus { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; }
-
-/* ---------- the ledge ---------- */
 .art-candle[data-lit] .art-candle__flame,
 .art-candle[data-lit] .art-candle__core {
   transform-box: fill-box;
@@ -226,241 +161,258 @@ button.shrine-caption { cursor: pointer; }
   animation: stage-flicker 1.9s ease-in-out infinite alternate;
 }
 .art-candle[data-lit] .art-candle__glow { animation: stage-glow 2.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-.art-offering .art-shine { fill: none; stroke: var(--mat-paper); stroke-width: 1.3; stroke-linecap: round; opacity: .85; }
-.art-offering .art-gold-ring { fill: none; stroke: var(--mat-gold-line); stroke-width: 1.4; }
-.art-offering[data-offering="key"] .art-gold-ink { fill: none; stroke: var(--mat-gold-line); stroke-width: 2.6; stroke-linecap: round; }
-.shrine--stage[data-pal] .art-candle__glow { fill: var(--pal-spark); opacity: .4; }
-.shrine-pin__wish-form input {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: var(--input-bg);
-  color: var(--text);
-  font: 400 16px/1 var(--font-ui);
-}
 
-/* ---------- the board ---------- */
-/* lists/101 B7: the pins sit on the page itself, "about mochi" and "4 pins" plain text above them. */
-.shrine-board {
-  margin: 0 auto 24px;
-  padding: 0 2px;
-  color: var(--stage-ink);
-}
-.shrine-board__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; min-height: 40px; }
-.shrine-board__head h2 { margin: 0; font: 700 17px/1.1 var(--font-ui); letter-spacing: -.01em; }
-.shrine-board__count { margin-left: auto; color: var(--stage-muted); font: 500 13px/1 var(--font-ui); }
-.shrine-board__count + .shrine-board__add { margin-left: 4px; }
-.shrine-board__add {
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px dashed var(--border-strong);
+/* ---------- the name, and the red thread under it ---------- */
+.shrine-name { display: grid; justify-items: center; margin: 0 auto; color: var(--stage-name); text-align: center; }
+.shrine-name h1 { max-width: 100%; margin: 0; font-weight: 400; white-space: nowrap; }
+.shrines, .shrine--stage { --thread: var(--mat-ruby); }
+.shrine--stage[data-side="dark"], :root[data-scheme="dark"] .shrines { --thread: #f0667c; }
+.shrine.shrine--stage .shrine-name .shrine-name__swash { width: 200px; height: 22px; margin-top: -8px; color: var(--thread); }
+.shrine.shrine--stage .shrine-name .shrine-name__swash .art-ruby { fill: var(--thread); stroke: none; }
+.shrine.shrine--stage .shrine-name .shrine-name__swash .art-swash__line { stroke-width: 1.5; }
+/* (Between the two names, only while the page turns.) */
+.shrine-thread { position: absolute; z-index: 2; display: block; opacity: 0; pointer-events: none; }
+.shrine-thread svg { display: block; max-width: none; overflow: visible; }
+.shrine-thread path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-linecap: round; }
+.shrine-story { display: flex; align-items: center; justify-content: center; gap: 6px; height: 24px; margin: 4px 0 0; color: var(--stage-muted); font: 400 18px/24px var(--font-hand); white-space: nowrap; }
+.shrine-story__days {
+  position: relative;
+  height: 24px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
   background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border);
   color: var(--primary-ink);
+  font: 700 14px/24px var(--font-ui);
+  rotate: -2deg;
+  -webkit-tap-highlight-color: transparent;
 }
-.shrine-board__add .art { width: 24px; height: 24px; }
-.shrine-board__empty {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 18px 14px;
-  border: 1.5px dashed var(--border-strong);
-  border-radius: var(--r-md);
-  background: color-mix(in oklch, var(--surface) 70%, transparent);
-  color: var(--text-muted);
-  font: 400 18px/1.25 var(--font-hand);
-  text-align: center;
-}
-.shrine-board__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px 12px;
-  align-items: start;
+.shrine-story__days::after { content: ""; position: absolute; inset: -10px -4px; }
+.shrine-name__by { margin: 4px 0 0; color: var(--stage-muted); font: 500 13px/16px var(--font-ui); letter-spacing: .02em; }
+/* Short screens (an iPhone SE, the window on an iPad): the story and who made it share a line, so the ledge's
+   buttons stay whole above the tabs. */
+@media (max-height: 700px) {
+  .shrine-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 8px; }
+  .shrine-name h1 { flex: 0 0 100%; }
+  .shrine.shrine--stage .shrine-name .shrine-name__swash { flex: none; margin-inline: calc(50% - 100px); }
+  .shrine-story { font-size: 16px; }
+  .shrine-name__by { max-width: calc(100% - 262px); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shrine-portrait { margin: 16px auto 14px; }
+  .shrine-portrait .shrine-portrait__frame { width: max(52%, min(86%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - var(--shrine-around, 412px)) * .8263))); }
 }
 
-.shrine-pin {
-  position: relative;
-  margin: 0;
-  padding: 14px 12px 12px;
-  border-radius: 4px;
-  background: var(--mat-paper);
-  color: var(--mat-paper-ink);
-  border: 1px solid var(--mat-paper-edge);
-  box-shadow: 0 4px 10px -4px var(--shadow);
-  text-align: left;
-  rotate: var(--tilt, 0deg);
-}
-.shrine-pin h3 { margin: 0 0 6px; font: 700 18px/1.1 var(--font-hand); }
-.shrine-pin ul,
-.shrine-pin ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 400 17px/1.2 var(--font-hand); }
-.shrine-pin__label { display: block; margin-bottom: 4px; color: var(--mat-paper-line); font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: lowercase; }
-.shrine-washi {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 54px;
-  height: 16px;
-  translate: -50% 0;
-  rotate: -4deg;
-  background: color-mix(in oklch, var(--mat-satin) 78%, transparent);
-  border-left: 2px dotted var(--mat-paper);
-  border-right: 2px dotted var(--mat-paper);
-}
-.shrine-washi[data-tone="gingham"] {
-  background:
-    linear-gradient(90deg, color-mix(in oklch, var(--mat-butter-line) 30%, transparent) 50%, transparent 0) 0 0 / 8px 8px,
-    linear-gradient(0deg, color-mix(in oklch, var(--mat-butter-line) 30%, transparent) 50%, transparent 0) 0 0 / 8px 8px,
-    color-mix(in oklch, var(--mat-butter) 80%, transparent);
-}
-/* reasons: the paper strip across the top, one reason at a time. */
-.shrine-pin--reasons {
+/* ---------- the portrait's place ---------- */
+.shrine-place { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.shrine-waiting.shrine-waiting { grid-template-columns: minmax(0, 1fr); padding: 0; background: color-mix(in oklab, var(--bg) 40%, var(--mat-paper)); }
+.shrine-waiting__tap { --it-w: 132px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 4px; box-sizing: border-box; width: 100%; height: 100%; padding: 0 24px 24px; border: 0; background: none; color: inherit; font: inherit; }
+.shrine-waiting__birds { margin: -40px 0 12px; }
+.shrine-waiting__words { font: 400 22px/28px var(--font-hand); text-wrap: balance; }
+.shrine-waiting__how { opacity: .72; font: 500 13px/18px var(--font-ui); }
+/* The small phone's portrait is 150 wide: smaller birds and words, all of them inside. */
+@media (max-height: 700px) { .shrine-waiting__tap { --it-w: 88px; padding: 0 10px 12px; } .shrine-waiting__birds { margin: -14px 0 6px; } .shrine-waiting__words { font: 400 18px/22px var(--font-hand); } .shrine-waiting__how { display: none; } }
+
+/* ---------- the caption ---------- */
+.shrine-caption {
   display: grid;
-  width: 100%;
-  margin-bottom: 14px;
-  padding: 16px 16px 12px;
-  border-radius: 3px;
-  cursor: pointer;
-  rotate: -.6deg;
-}
-.shrine-pin__reason { font: 400 22px/1.2 var(--font-hand); animation: stage-caption .45s ease both; }
-.shrine-pin__turn { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; justify-self: end; color: var(--mat-paper-line); font: 500 11px/1 var(--font-ui); }
-.shrine-pin__turn .art { width: 12px; height: 12px; }
-/* polaroid: white, a ruby pin, a little caption. */
-.shrine-pin--polaroid { padding: 8px 8px 10px; background: var(--mat-paper); }
-.shrine-pin__pinhead { position: absolute; left: 50%; top: -11px; translate: -50% 0; width: 14px; height: 20px; color: var(--mat-paper-line); }
-.shrine-pin__photo { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 2px; background: var(--surface-sunken); }
-.shrine-pin__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.shrine-pin--polaroid figcaption { margin-top: 6px; text-align: center; font: 400 16px/1.15 var(--font-hand); }
-/* favourites: a butter note. */
-.shrine-pin--favourites { background: var(--mat-butter); color: var(--mat-butter-ink); border-color: var(--mat-butter-edge); rotate: 1.4deg; }
-.shrine-pin--favourites li::before { content: "·"; margin-right: 6px; color: var(--mat-butter-line); }
-/* amazing at: sticker badges, paper with a ruby heart and gold foil. */
-/* lists/101 B8: round scalloped stickers (refs v7): paper with a ruby heart, gold foil with a star.
-   A line too long for two short lines falls back to the pill. */
-.shrine-pin--amazing { background: none; border: 0; box-shadow: none; padding: 0; }
-.shrine-pin--amazing .shrine-pin__label { display: block; text-align: center; color: var(--stage-muted); }
-/* build 6 fix 5: a little air between rows, so a long line's pill never touches the sticker above it. */
-.shrine-pin--amazing ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 2px; }
-.shrine-sticker {
-  --sticker-paper: var(--mat-paper);
-  --sticker-rim: var(--mat-paper-edge);
-  --sticker-ink: var(--mat-paper-ink);
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 2px;
-  rotate: var(--tilt);
-  color: var(--sticker-ink);
-  font: 700 15px/1.05 var(--font-hand);
-  text-align: center;
-}
-.shrine-sticker[data-foil] { --sticker-paper: var(--mat-gold); --sticker-rim: var(--mat-gold-line); --sticker-ink: var(--mat-gold-ink); }
-.shrine-sticker[data-shape="round"] { width: 86px; height: 86px; padding: 14px; }
-.shrine-sticker__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px var(--shadow)); }
-.shrine-sticker__rim { fill: var(--sticker-rim); }
-.shrine-sticker__fill { fill: var(--sticker-paper); }
-.shrine-sticker[data-foil] .shrine-sticker__fill { fill: color-mix(in oklch, var(--mat-gold), var(--mat-paper) 30%); }
-/* build 6 fix 4: in dark the foil is the theme's own dark gold (refs v7 "ramen chef"), not gold mixed into the
-   dark paper (salmon), and its star and words are in the gold's ink. */
-:root[data-scheme="dark"] .shrine-sticker[data-foil] .shrine-sticker__fill { fill: var(--mat-gold); }
-:root[data-scheme="dark"] .shrine-sticker[data-foil] .art-gold-ink { fill: var(--mat-gold-ink); stroke: none; }
-.shrine-sticker__stitch { fill: none; stroke: var(--sticker-rim); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .7; }
-.shrine-sticker__mark, .shrine-sticker__text { position: relative; }
-.shrine-sticker__mark { width: 14px; height: 13px; }
-.shrine-sticker__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; overflow-wrap: anywhere; }
-.shrine-sticker[data-shape="pill"] {
-  display: inline-flex;
-  gap: 5px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 7px 12px;
-  border: 2px solid var(--sticker-rim);
-  border-radius: var(--r-pill);
-  background: var(--sticker-paper);
-  box-shadow: 0 2px 4px var(--shadow);
-  text-align: left;
-}
-.art-gold-ink { fill: var(--mat-gold-line); stroke: var(--mat-gold-ink); stroke-width: .6; }
-/* things they say: a quote card. */
-.shrine-pin--says blockquote { margin: 0 0 4px; font: 400 18px/1.2 var(--font-hand); }
-.shrine-pin--says blockquote::before { content: "“"; color: var(--mat-ruby); margin-right: 2px; }
-.shrine-pin--says blockquote::after { content: "”"; color: var(--mat-ruby); margin-left: 2px; }
-/* the paper lists: cheer-up and wishlist, ruled. */
-/* lists/101 B4: one rule under each row, so it follows the words at every size. */
-.shrine-pin--list {
-  background: var(--mat-paper);
-  rotate: -1deg;
-}
-.shrine-pin--list li { border-bottom: 1px solid color-mix(in oklch, var(--mat-paper-line) 26%, transparent); }
-.shrine-pin--list ol { counter-reset: line; }
-.shrine-pin--list li { display: block; }
-.shrine-pin--list li > button,
-.shrine-pin--list li > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 32px;
-  padding: 5px 0;
+  justify-items: center;
+  gap: 4px;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 0 8px;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  color: var(--stage-ink);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
 }
-/* lists/101 B5: the ✓ sits inside its box, and a ticked row reads the same on both phones. */
-.shrine-pin__box {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  border: 1.5px solid var(--mat-paper-line);
-  border-radius: 4px;
-  background: var(--mat-paper);
-}
-.shrine-pin__box .art-tick { width: 13px; height: 13px; color: var(--primary-ink); }
-.shrine-pin--list li[data-done] .shrine-pin__box { border-color: var(--primary-ink); }
-.shrine-pin--list li[data-done] .shrine-pin__text { text-decoration: line-through; text-decoration-color: color-mix(in oklch, var(--primary-ink) 60%, transparent); color: var(--mat-paper-ink); opacity: .78; }
-.shrine-pin__wish > :is(button, span) { font-style: italic; }
-.shrine-pin__add-wish {
+button.shrine-caption { position: relative; cursor: pointer; }
+button.shrine-caption::after { content: ""; position: absolute; inset: -8px 0; }
+.shrine-caption__line { display: block; font: 400 23px/28px var(--font-hand); text-wrap: balance; }
+.shrine-caption__place { color: var(--stage-muted); font: 500 12px/16px var(--font-ui); letter-spacing: .04em; }
+.shrine-caption--empty { color: var(--primary-ink); font: 400 20px/28px var(--font-hand); }
+.shrine-waiting-line { margin: 0 auto; color: var(--stage-muted); font: 400 20px/26px var(--font-hand); text-align: center; text-wrap: balance; }
+
+/* ---------- pills ---------- */
+/* lists/101 B3: a small white pill. */
+.shrine-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  margin-top: 6px;
-  padding: 0 10px;
-  border: 1px dashed var(--mat-paper-line);
-  border-radius: var(--r-pill);
-  background: none;
-  color: var(--mat-paper-ink);
-  /* build 6 fix 3: the app's own face, as on "light one back". */
-  font: 600 13px/1 var(--font-ui);
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  color: var(--primary-ink);
+  font: 600 14px/1 var(--font-ui);
+  transition: transform var(--t-tap) ease-out;
 }
-.shrine-pin__add-wish .art { width: 14px; height: 14px; }
-.shrine-pin__wish-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
-.shrine-pin__wish-form input { min-width: 0; }
-.shrine-pin--note p { margin: 0; font: 400 17px/1.25 var(--font-hand); }
+.shrine-pill:active { transform: scale(.965); }
+.shrine-pill:disabled { opacity: .6; }
+.shrine-plus { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; }
+
+/* ---------- the board ---------- */
+/* lists/101 B7: the pins sit on the page itself, "about mochi" in plain text above them. */
+.shrine-board { margin: 32px auto 0; color: var(--stage-ink); }
+.shrine-board__head { position: relative; display: grid; place-items: center; height: 28px; margin-bottom: 14px; }
+.shrine-board__head h2 { max-width: 100%; margin: 0; overflow: hidden; font: 400 24px/28px var(--font-hand); text-overflow: ellipsis; white-space: nowrap; }
+.shrine-board__add { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--primary-ink); }
+.shrine-board__add .art { width: 24px; height: 24px; }
+.shrine-board__none { margin: 0; color: var(--stage-muted); font: 400 19px/26px var(--font-hand); text-align: center; }
+.shrine-board__empty { display: grid; justify-items: center; gap: 4px; box-sizing: border-box; width: 100%; margin: 0; padding: 24px 24px 20px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--text); text-align: center; }
+.shrine-board__empty strong { max-width: 280px; font: 400 20px/26px var(--font-hand); text-wrap: balance; }
+.shrine-board__empty small { color: var(--text-muted); font: 500 13px/18px var(--font-ui); }
+.shrine-board__ghosts { display: flex; gap: 12px; margin-bottom: 12px; }
+.shrine-board__ghosts i { display: grid; place-items: center; width: 48px; height: 56px; border-radius: 8px; background: var(--mat-butter); box-shadow: inset 0 0 0 1.5px var(--mat-butter-edge); }
+.shrine-board__ghosts i:nth-child(1) { rotate: -5deg; }
+.shrine-board__ghosts i:nth-child(2) { width: 56px; border-radius: 50%; background: var(--look-sky); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-sky) 80%, var(--look-sky-ink)); }
+.shrine-board__ghosts i:nth-child(3) { rotate: 4deg; background: var(--look-lilac); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--look-lilac) 80%, var(--look-lilac-ink)); }
+.shrine-board__ghosts svg { width: 20px; height: 20px; }
+.shrine-board__ghosts .art-tick { width: 26px; height: 26px; color: var(--primary-ink); }
+.shrine-board__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.shrine-board__grid[data-one] { grid-template-columns: minmax(0, 1fr); }
+.shrine-board__grid > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* What's left of the shorter column goes to a photo in it, or to its last card: both end on one line. */
+.shrine-board__grid > div:not([data-photo]) > :last-child:not(.shrine-pin--amazing),
+.shrine-board__grid > div > .shrine-pin--polaroid { flex: 1 0 auto; }
+
+/* ---------- a pin ---------- */
+.shrine-pin {
+  --card: var(--surface);
+  --edge: var(--border);
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--text);
+  text-align: left;
+  rotate: var(--tilt, 0deg);
+  transition: opacity var(--t-panel) ease-out, transform var(--t-page) var(--go);
+}
+.shrine-pin[data-wait] { opacity: 0; transform: translateY(20px); }
+.shrine-pin h3 { margin: 0 0 8px; color: inherit; font: 700 18px/22px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin ul, .shrine-pin ol { margin: 0; padding: 0; list-style: none; }
+.shrine-washi {
+  --tape: var(--i-lilac-2);
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 56px;
+  height: 15px;
+  margin-left: -28px;
+  rotate: -3deg;
+  background: linear-gradient(90deg, rgb(255 255 255 / .28) 0 50%, transparent 0) 0 0 / 8px 100%, var(--tape);
+  clip-path: polygon(0 0, 2px 25%, 0 50%, 2px 75%, 0 100%, 100% 100%, calc(100% - 2px) 75%, 100% 50%, calc(100% - 2px) 25%, 100% 0);
+}
+.shrine-washi[data-tone="dusk"] { --tape: var(--i-dusk-2); }
+.shrine-washi[data-tone="red"] { --tape: var(--i-red-1); rotate: 2deg; }
+
+/* reasons: a small stack of cards across the top, one reason at a time. */
+.shrine-pin--reasons { display: grid; width: 100%; margin: 0 0 16px; padding: 0; background: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shrine-pin--reasons[data-many] { padding-bottom: 8px; }
+.shrine-pin--reasons[data-many]::before, .shrine-pin--reasons[data-many]::after { content: ""; position: absolute; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.shrine-pin--reasons[data-many]::before { inset: 8px 12px 0; }
+.shrine-pin--reasons[data-many]::after { inset: 4px 6px 4px; }
+.shrine-pin__sheet { position: relative; z-index: 1; display: grid; padding: 14px 16px 16px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.shrine-pin__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding-right: 64px; color: var(--text-muted); font: 600 13px/20px var(--font-ui); }
+.shrine-pin__bullet { width: 15px; height: 14px; }
+.shrine-pin__reasons { display: grid; }
+.shrine-pin__reason { grid-area: 1 / 1; visibility: hidden; font: 400 23px/28px var(--font-hand); text-wrap: pretty; overflow-wrap: anywhere; }
+.shrine-pin__reason[data-shown] { visibility: visible; }
+.shrine-pin__turn { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font: 500 12px/20px var(--font-ui); }
+.shrine-pin__turn .art { width: 13px; height: 13px; }
+
+/* polaroid: white, a red pin, a little caption; it hangs from the pin. */
+.shrine-pin--polaroid { --card: var(--mat-paper); --edge: var(--mat-paper-edge); display: grid; grid-template: 1fr auto / minmax(0, 1fr); padding: 8px 8px 12px; border-radius: 6px; color: var(--mat-paper-ink); transform-origin: 50% 0; }
+.shrine-pin__pinhead { position: absolute; z-index: 1; left: 50%; top: -10px; width: 18px; height: 22px; margin-left: -9px; }
+.shrine-pin__photo { position: relative; display: block; overflow: hidden; border-radius: 3px; background: var(--surface-sunken); }
+.shrine-pin__photo::before { content: ""; display: block; padding-top: 100%; }
+.shrine-pin__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.shrine-pin--polaroid figcaption { margin-top: 8px; font: 400 18px/22px var(--font-hand); text-align: center; overflow-wrap: anywhere; }
+
+/* favourites: a butter note, its small words and their answers. */
+.shrine-pin--favourites { --card: var(--mat-butter); --edge: var(--mat-butter-edge); --tilt: .8deg; border-radius: 6px 6px 6px 16px; color: var(--mat-butter-ink); }
+.shrine-pin--favourites li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 3px 0; font: 400 18px/22px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin--favourites li > span { min-width: 0; }
+.shrine-pin--favourites small { flex: none; opacity: .74; font: 500 12px/22px var(--font-ui); }
+
+/* amazing at: rosettes straight on the page. */
+.shrine-pin--amazing { padding: 4px 0; background: none; box-shadow: none; color: var(--stage-ink); }
+.shrine-pin--amazing h3 { text-align: center; }
+.shrine-pin--amazing ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 4px; }
+.shrine-sticker { position: relative; display: grid; place-items: center; align-content: center; gap: 1px; rotate: var(--tilt); transform-origin: 50% 40%; color: #46152a; font: 700 17px/1.02 var(--font-hand); text-align: center; -webkit-tap-highlight-color: transparent; }
+.shrine-sticker[data-shape="round"] { box-sizing: border-box; width: 88px; height: 92px; padding: 0 14px 11px; }
+.shrine-sticker__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.shrine-sticker__mark, .shrine-sticker__text { position: relative; }
+.shrine-sticker__mark { flex: none; width: 13px; height: 12px; }
+.shrine-sticker[data-shape="round"] .shrine-sticker__text { width: 58px; }
+.shrine-sticker[data-shape="pill"] { display: inline-flex; color: var(--text); gap: 6px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 8px 14px; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); font-size: 17px; line-height: 20px; text-align: left; }
+.art-gold-ink { fill: var(--i-gold-2); stroke: var(--i-gold-4); stroke-width: 1.4; }
+
+/* things they say: a speech bubble. */
+.shrine-pin--says { margin-bottom: 8px; }
+.shrine-pin--says blockquote { margin: 0; font: 400 19px/24px var(--font-hand); overflow-wrap: anywhere; }
+.shrine-pin--says blockquote + blockquote { margin-top: 8px; padding-top: 8px; border-top: 1.5px dotted var(--border); }
+.shrine-pin--says blockquote::before { content: "“"; margin-right: 1px; color: var(--mat-ruby); }
+.shrine-pin--says blockquote::after { content: "”"; margin-left: 1px; color: var(--mat-ruby); }
+.shrine-pin__tail { position: absolute; left: 22px; top: calc(100% - 1.6px); width: 22px; height: 14px; overflow: visible; fill: var(--card); stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; }
+
+/* the paper lists: cheer-up and wishlist, one rule between rows, so it follows the words at every size. */
+.shrine-pin--list { --card: var(--mat-paper); --edge: var(--mat-paper-edge); --tilt: -.6deg; padding-bottom: 12px; border-radius: 6px; color: var(--mat-paper-ink); }
+.shrine-pin--list h3 { margin-bottom: 4px; }
+.shrine-pin--list li + li { border-top: 1.5px solid color-mix(in oklab, var(--mat-paper-edge) 62%, transparent); }
+.shrine-pin--list li > :is(button, span) { display: flex; align-items: flex-start; gap: 8px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 0; border: 0; background: none; color: inherit; font: 400 18px/22px var(--font-hand); text-align: left; -webkit-tap-highlight-color: transparent; }
+.shrine-pin__hint { margin: 0 0 8px; opacity: .72; font: 400 17px/22px var(--font-hand); }
+/* lists/101 B5: the ✓ sits inside its box, and a ticked row reads the same on both phones. */
+.shrine-pin__box { position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--mat-paper-line); border-radius: 6px; }
+.shrine-pin__box::before { content: ""; position: absolute; inset: -1.5px; border-radius: 6px; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
+.shrine-pin__box .art-tick { position: relative; width: 14px; height: 14px; color: var(--text-on-primary); opacity: 0; transform: scale(.3); transition: opacity var(--t-out), transform var(--t-small) var(--pop); }
+.shrine-pin__box .art-tick .art-ink { stroke-width: 2.4; }
+li[data-done] :is(.shrine-pin__box::before, .art-tick) { opacity: 1; transform: none; }
+li[data-done] .shrine-pin__box::before { opacity: 1; transform: none; }
+.shrine-pin__text { position: relative; min-width: 0; overflow-wrap: anywhere; transition: opacity var(--t-small); }
+li[data-done] .shrine-pin__text { opacity: .62; }
+.shrine-pin__strike { position: absolute; left: -2px; right: -2px; top: 12px; height: 1.5px; border-radius: 1px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t-small) var(--move); }
+li[data-done] .shrine-pin__strike { transform: none; }
+/* build 6 fix 3: the app's own face, as on "light one back". */
+.shrine-pin__add-wish { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 40px; margin: 4px 0; padding: 0 14px 0 10px; border: 0; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 600 13px/1 var(--font-ui); }
+.shrine-pin__add-wish .art { width: 18px; height: 18px; }
+.shrine-pin__wish-form { display: grid; gap: 8px; margin-top: 8px; }
+.shrine-pin__wish-form .shrine-pin__add-wish { margin: 0; padding: 0 14px; }
+.shrine-pin__wish-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--input-bg); color: var(--text); font: 400 16px/1 var(--font-ui); }
+.shrine-pin--note { --card: var(--mat-paper); --edge: var(--mat-paper-edge); color: var(--mat-paper-ink); }
+.shrine-pin--note p { margin: 0; font: 400 18px/24px var(--font-hand); overflow-wrap: anywhere; }
+
+/* our firsts: ticket stubs. */
+.shrine-pin--firsts ul { display: grid; gap: 8px; }
+.shrine-ticket { display: grid; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 16px 8px; border: 0; border-radius: 8px; background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat; color: var(--mat-butter-ink); text-align: start; -webkit-tap-highlight-color: transparent; }
+.shrine-ticket__no { opacity: .7; font: 600 11px/14px var(--font-ui); }
+.shrine-ticket__text { font: 400 18px/20px var(--font-hand); overflow-wrap: anywhere; }
+/* Just placed (request 445 A5): it settles onto the board. */
+.shrine-pin-new > .shrine-pin { animation: pin-in .6s var(--pop) both; }
+@keyframes pin-in { from { opacity: 0; transform: translateY(-14px) rotate(-5deg) scale(.86); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
 
 /* ---------- the opening (lists/72, 4: all of it inside 1.2 s) ---------- */
-.shrine--stage[data-opening] .shrine-name h1 { animation: stage-write .75s ease-out .15s both; }
-.shrine--stage[data-opening] .shrine-name__swash .art-swash__line { stroke-dasharray: 1; animation: stage-draw .5s ease-out .6s both; }
-.shrine--stage[data-opening] .shrine-name__swash .art-ruby { transform-box: fill-box; transform-origin: center; animation: stage-pop .3s ease-out .9s both; }
-.shrine--stage[data-opening] .shrine-caption__line { animation-delay: .5s; }
-
-@keyframes stage-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.shrine--stage[data-opening] .shrine-name__swash .art-swash__line { stroke-dasharray: 1; animation: stage-draw .5s ease-out .5s both; }
+.shrine--stage[data-opening] .shrine-name__swash .art-ruby { transform-box: fill-box; transform-origin: center; animation: stage-pop .3s ease-out .86s both; }
+.shrine--stage[data-opening] :is(.shrine-story, .shrine-name__by) { animation: stage-in .4s var(--go) .44s both; }
+.shrine--stage[data-opening] .shrine-caption { animation: stage-in .4s var(--go) .56s both; }
+.shrine--stage[data-opening] .ledge { animation: stage-in .44s var(--go) .66s both; }
 @keyframes stage-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes stage-pop { from { scale: 0; } 70% { scale: 1.2; } to { scale: 1; } }
-@keyframes stage-glow { from { opacity: .55; scale: .9; } to { opacity: 1; scale: 1.08; } }
-@keyframes stage-flame-on { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
-@keyframes stage-caption { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+@keyframes stage-pop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: none; } }
+@keyframes stage-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes stage-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 @keyframes stage-flicker { 0% { scale: 1 1; opacity: 1; } 40% { scale: .92 1.06; } 70% { scale: 1.04 .95; opacity: .9; } 100% { scale: .97 1.03; opacity: 1; } }
-@keyframes stage-eq { from { scale: 1 .25; } to { scale: 1 1; } }
+@keyframes stage-glow { from { opacity: .55; scale: .9; } to { opacity: 1; scale: 1.08; } }
 
 /* Reduce Motion: everything rests where it ends; the frame shows its tilt. */
 @media (prefers-reduced-motion: reduce) {
@@ -468,8 +420,6 @@ button.shrine-caption { cursor: pointer; }
   .shrine--stage *::before,
   .shrine--stage *::after { animation: none !important; transition: none !important; }
 }
-
-:root[data-scheme="dark"] .shrine--stage .shrine-board__add { background: color-mix(in oklch, var(--mat-paper) 60%, transparent); color: var(--mat-kraft-ink); }
 
 /* ---------- the editor (Decorate.jsx) ---------- */
 .shrine-editor { display: grid; gap: 14px; }
@@ -490,76 +440,3 @@ button.shrine-caption { cursor: pointer; }
   .shrine-editor *::before,
   .shrine-editor *::after { animation: none !important; }
 }
-
-/* ---------- the pins (request 445 B1): a settle when placed, and every pin answers a press ---------- */
-.shrine-pin-new > .shrine-pin { animation: pal-pin-in .7s cubic-bezier(.3, 1.6, .5, 1) both; }
-.shrine-pin { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
-.shrine-pin:active { scale: .97; }
-.shrine-sticker { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1), rotate .3s cubic-bezier(.3, 1.6, .5, 1); }
-.shrine-sticker:active { scale: 1.1; rotate: 0deg; }
-
-/* ---------- one line of their story ---------- */
-.shrine-story { margin: 4px 0 0; color: var(--stage-muted); font: 400 18px/1.25 var(--font-hand); }
-.shrine-story__days {
-  display: inline-block;
-  margin: 0 3px;
-  padding: 1px 10px 3px;
-  border: 1.5px solid var(--pal-line);
-  border-radius: var(--r-pill);
-  background: var(--pal-soft);
-  color: var(--pal-ink);
-  box-shadow: 0 2px 0 var(--pal-line), 0 6px 14px -8px var(--pal-glow);
-  font: 700 15px/1.3 var(--font-ui);
-  rotate: -3deg;
-}
-.shrine-story__days[data-hop] { animation: pal-hop .6s ease-out; }
-
-/* The pencil at the top left, the mute at the top right (request 445 B1). */
-.shrine-top .shrine-edit { left: 2px; right: auto; }
-.shrine-mute {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--pal-ink);
-  box-shadow: 0 2px 8px var(--shadow);
-}
-.shrine-mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.shrine-mute__speaker { fill: currentColor; }
-.shrine-mute:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-
-/* ---------- the eighth pin: our firsts, ticket stubs ---------- */
-.shrine-pin--firsts ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.shrine-ticket {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px dashed var(--mat-gold-line);
-  border-radius: 10px;
-  background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat;
-  color: var(--mat-paper-ink);
-  text-align: start;
-  rotate: var(--tilt, 0deg);
-  transition: rotate .4s cubic-bezier(.3, 1.6, .5, 1), scale .4s cubic-bezier(.3, 1.6, .5, 1);
-}
-.shrine-ticket[data-open] { rotate: 0deg; scale: 1.04; }
-.shrine-ticket__no { flex: none; color: var(--mat-gold-line); font: 700 11px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
-.shrine-ticket__text { font: 400 17px/1.2 var(--font-hand); }
-
-/* The name's iPhone faces (request 445 B1): every iPhone has them; elsewhere a near one stands in. */
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="roundhand"] { --shrine-names: "Snell Roundhand", "Allura", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="notebook"] { --shrine-names: "Noteworthy", "Gaegu", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="chalk"] { --shrine-names: "Chalkboard SE", var(--font-ui), sans-serif; }
-:is(.shrine.shrine--stage, .shrine-editor__font)[data-font="elegant"] { --shrine-names: "Didot", "Bodoni 72", Georgia, serif; }
-
-@keyframes pal-hop { 0% { translate: 0 0; } 40% { translate: 0 -7px; rotate: 3deg; } 70% { translate: 0 1px; } 100% { translate: 0 0; } }
-@keyframes pal-pin-in { from { opacity: 0; scale: .6; rotate: -8deg; translate: 0 -16px; } 60% { opacity: 1; } to { opacity: 1; scale: 1; rotate: 0deg; translate: 0 0; } }

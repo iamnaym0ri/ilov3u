@@ -62,7 +62,7 @@ test("fix 5: every tile holds both bubbles whole, and the sewn button sits on th
 
 test("fix 6: ornaments are drawn, never glyphs, in the bubbles, typing, signals, memories and the preview", () => {
   const glyph = /content:\s*"[^"]*[^\x00-\x7f][^"]*"/;
-  for (const path of ["src/world/chat/theme/bubbles.css", "src/world/chat/theme/typing.css", "src/world/chat/Chat.css", "src/world/chat/memories/memories.css"]) {
+  for (const path of ["src/world/chat/theme/bubbles.css", "src/world/chat/theme/typing.css", "src/world/chat/Chat.css", "src/world/me/us/memories.css"]) {
     const css = read(path);
     const hit = css.match(glyph);
     assert.equal(hit, null, `${path}: ${hit?.[0]}`);
@@ -76,7 +76,6 @@ test("fix 6: ornaments are drawn, never glyphs, in the bubbles, typing, signals,
   const preview = read("src/world/chat/theme/Preview.jsx");
   assert.doesNotMatch(preview, /\p{Extended_Pictographic}/u, "the preview's own words carry no emoji");
   assert.doesNotMatch(look, /🔕|"♪"/, "the sounds' icons are drawn");
-  assert.match(read("src/world/chat/MemoriesPage.jsx"), /--orn-flower/);
 });
 
 test("fix 6: the kitty paws show at rest (Reduce Motion, still mode), not only mid-animation", () => {

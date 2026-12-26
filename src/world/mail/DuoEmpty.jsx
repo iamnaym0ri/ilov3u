@@ -2,9 +2,8 @@ import { characterMarkup } from "../../shared/logo/duo.js";
 import { GLYPH_BOX } from "../../shared/logo/art.js";
 import "../../shared/logo/duo.css";
 
-// The two little characters of the logo ("<" and "3", shared/logo/duo.js), standing side by side
-// with happy faces, over an empty state's words (#413: they show in the notes & letters section's
-// empty states only). A still picture: no movement, so nothing to turn off for Reduce Motion.
+// The two little characters of the logo ("<" and "3", shared/logo/duo.js), standing side by side with happy
+// faces, over an empty state's words. Now and then they lean on each other (Mail.css), long pauses between.
 const CAST = ["lt", "three"];
 const HEIGHT = 46;
 

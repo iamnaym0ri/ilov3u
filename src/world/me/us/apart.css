@@ -1,0 +1,101 @@
+/* Two skies, the land between them and the two who walk it (ApartCard.jsx, land.jsx). */
+.apart__sky { position: relative; height: 0; padding-bottom: 64.8%; overflow: hidden; background: linear-gradient(var(--tt), var(--tm) 46%, var(--tf) 78%); isolation: isolate; }
+.apart__half { position: absolute; inset: 0; background: linear-gradient(var(--mt), var(--mm) 46%, var(--mf) 78%); -webkit-mask-image: linear-gradient(90deg, #000 26%, transparent 74%); mask-image: linear-gradient(90deg, #000 26%, transparent 74%); }
+.apart__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.apart__art--front { z-index: 3; pointer-events: none; }
+/* (Four of a side twinkle, the rest just shine: a sky is mostly still.) */
+.apart__star { transform-box: fill-box; transform-origin: center; opacity: .85; }
+.apart__star:nth-child(3n + 1) { animation: apart-star 6s ease-in-out calc(var(--i) * -1.37s) infinite; }
+.apart__falling { opacity: 0; animation: apart-fall 17s ease-in 5s infinite; }
+.apart__halo { transform-box: fill-box; transform-origin: center; animation: apart-halo 6s ease-in-out infinite; }
+.apart__cloud { animation: apart-cloud 30s ease-in-out infinite alternate; }
+.apart__birds { animation: apart-birds 24s linear infinite; }
+.apart__heart { transform-box: fill-box; transform-origin: center; animation: apart-beat 6s ease-in-out infinite; }
+.apart__thread { opacity: 0; transition: opacity var(--t-small) 1450ms; }
+.apart__line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--move) 1450ms; }
+[data-seen] > .apart__art .apart__thread { opacity: 1; }
+[data-seen] > .apart__art .apart__line { stroke-dashoffset: 0; }
+.apart__step { fill: #fff; opacity: .34; }
+.apart__step[data-done] { fill: #c32344; opacity: 0; transition: opacity 160ms calc(160ms + var(--i) * 70ms); }
+[data-seen] > .apart__art .apart__step[data-done] { opacity: .82; }
+
+.apart__who { position: absolute; z-index: 2; width: 58px; height: 65px; margin: 0 0 0 -29px; padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(var(--from)); -webkit-tap-highlight-color: transparent; transition: transform var(--walk) cubic-bezier(.3, .5, .5, 1); }
+.apart__who::after { content: ""; position: absolute; inset: -6px -4px; }
+[data-seen] > .apart__who { transform: none; }
+.apart__shade { position: absolute; left: 9px; right: 9px; bottom: -1px; height: 8px; border-radius: 50%; background: rgb(70 21 42 / 20%); }
+.apart__who .cr { position: relative; transition: transform var(--t-tap) var(--go); }
+.apart__who:active .cr { transform: scale(1.04, .94); }
+
+.apart__time { position: absolute; z-index: 1; top: 13px; display: grid; gap: 1px; margin: 0; color: #3a1524; }
+.apart__time[data-side="mine"] { left: 16px; }
+.apart__time[data-side="theirs"] { right: 16px; text-align: right; }
+.apart__time b { font: 750 20px/1.12 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.apart__time span { max-width: 128px; overflow: hidden; font: 650 12.5px/1.25 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; opacity: .9; }
+.apart__sky[data-ink-mine="light"] .apart__time[data-side="mine"],
+.apart__sky[data-ink-theirs="light"] .apart__time[data-side="theirs"] { color: #fff8f3; }
+
+/* What stands there. */
+.land__words { font: 700 8.6px/1 var(--font-ui); }
+.land__window { transition: opacity 1.2s; }
+.land__sway, .land__flag, .land__smoke circle, .land__glow, .land__drift g g, .land__wings { transform-box: fill-box; }
+.land__sway { transform-origin: 50% 100%; animation: land-sway 7s ease-in-out calc(var(--i) * -1.7s) infinite; }
+.land__flag { transform-origin: 0 50%; animation: land-flag 3.4s ease-in-out infinite; }
+.land__smoke circle { transform-origin: center; opacity: 0; animation: land-smoke 5.4s ease-out infinite; }
+.land__smoke circle:nth-child(2) { animation-delay: 1.8s; }
+.land__smoke circle:nth-child(3) { animation-delay: 3.6s; }
+.land__glow { transform-origin: 50% 100%; animation: apart-halo 2s ease-in-out infinite; }
+.land__drift g g { animation: land-fall 13s linear calc(var(--i) * -2.3s) infinite; }
+.land__drift[data-kind="autumn"] g g, .land__drift[data-kind="spring"] g g { animation-name: land-leaf; animation-duration: 15s; }
+.land__drift[data-kind="firefly"] g g { animation: land-firefly 7s ease-in-out calc(var(--i) * -1.9s) infinite; }
+.land__drift[data-kind="butterfly"] g g { animation: land-flutter 16s ease-in-out infinite; }
+.land__drift .land__wings { transform-origin: 50% 50%; animation: land-wings 260ms ease-in-out infinite alternate !important; }
+
+.apart__paper { padding: 16px; }
+.apart__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.apart__far, .apart__share { margin: 0; color: var(--text); font: 800 28px/1.08 var(--font-ui); letter-spacing: -.025em; }
+.apart__share { color: var(--primary-ink); text-align: right; }
+.apart__share .roll { vertical-align: bottom; }
+.apart__far b, .apart__share b { font-weight: inherit; }
+.apart__far small, .apart__share small { display: block; margin-top: 4px; color: var(--text-faint); font: 550 13px/1.3 var(--font-ui); letter-spacing: 0; }
+.apart__quiet { margin: 4px 0 0; color: var(--text-muted); font: 600 15px/1.35 var(--font-ui); }
+.apart__ask { flex: 1; min-width: 0; }
+.apart__fine { margin: 8px 0 0; color: var(--text-faint); font: 500 12.5px/1.4 var(--font-ui); }
+.apart__soft { min-height: 40px; margin-top: 8px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 14px/1 var(--font-ui); cursor: pointer; }
+
+/* The wait, one strip. */
+.strip { position: relative; margin-top: 14px; padding: 13px 0 0; overflow: hidden; border-radius: 22px; background: var(--primary); color: var(--text-on-primary); }
+.strip__row { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; }
+.strip__unit { position: relative; display: grid; justify-items: center; gap: 2px; font: 800 29px/1 var(--font-ui); letter-spacing: -.02em; }
+.strip__unit + .strip__unit::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 0; border-left: 2px dotted color-mix(in srgb, currentColor 46%, transparent); }
+.strip__unit small { font: 650 12.5px/1.2 var(--font-ui); letter-spacing: 0; opacity: .92; }
+.strip__thread { position: relative; height: 30px; margin: 4px 24px 0; }
+.strip__thread::before { content: ""; position: absolute; inset: 13px 0 auto; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 32%, transparent); }
+.strip__thread i { position: absolute; inset: 13px 0 auto; height: 3px; border-radius: 2px; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform 1300ms var(--go) 200ms; }
+.strip__thread span { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); transition: transform 1300ms var(--go) 200ms; }
+.strip__thread svg { position: absolute; left: -10px; top: 5px; fill: var(--text-on-primary); stroke: var(--primary); stroke-width: 3; paint-order: stroke; animation: apart-beat 6s ease-in-out infinite; }
+.apart__when { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0 -8px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14.5px/1.35 var(--font-ui); cursor: pointer; }
+.apart__when svg { flex: none; color: var(--primary-ink); }
+.apart__set { display: block; width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: var(--r-card, 24px); background: var(--primary); color: var(--text-on-primary); font: 700 16.5px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
+.apart__set:active { transform: scale(.97); }
+
+@keyframes apart-star { 0%, 100% { opacity: .95; } 50% { opacity: .25; transform: scale(.7); } }
+@keyframes apart-fall { 0% { opacity: 0; transform: none; } 1% { opacity: 1; } 4%, 100% { opacity: 0; transform: translate(-60px, 30px); } }
+@keyframes apart-halo { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.12); } }
+@keyframes apart-cloud { from { transform: none; } to { transform: translateX(var(--w)); } }
+@keyframes apart-birds { 0% { transform: translate(-70px, 12px); } 100% { transform: translate(210px, -18px); } }
+@keyframes apart-beat { 0%, 42%, 100% { transform: none; } 46% { transform: scale(1.22); } 50% { transform: scale(.95); } 54% { transform: scale(1.12); } 60% { transform: none; } }
+/* One wind, one snowfall, one chimney at a time: the days card's land keeps still under the two who walk on it, the
+   houses share one puff each, and the battery's cells glow together (the drawings here are one layer on an iPhone,
+   so every small thing that moves costs the whole picture). */
+.days :is(.land__sway, .land__drift g g) { animation: none; }
+.land__smoke circle:not(:first-child) { animation: none; }
+@keyframes land-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes land-flag { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(7deg) scaleX(.9); } }
+@keyframes land-smoke { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 22% { opacity: .85; } 100% { opacity: 0; transform: translate(9px, -14px) scale(1.7); } }
+@keyframes land-fall { from { transform: none; } 50% { transform: translate(9px, 126px); } to { transform: translate(-4px, 252px); } }
+@keyframes land-leaf { from { transform: none; } 25% { transform: translate(18px, 62px) rotate(120deg); } 50% { transform: translate(-6px, 126px) rotate(210deg); } 75% { transform: translate(20px, 190px) rotate(330deg); } to { transform: translate(4px, 252px) rotate(430deg); } }
+@keyframes land-firefly { 0%, 100% { opacity: 0; transform: none; } 30% { opacity: 1; transform: translate(9px, -8px); } 60% { opacity: .3; transform: translate(-6px, -15px); } 80% { opacity: 1; transform: translate(4px, -5px); } }
+@keyframes land-flutter { 0%, 100% { transform: none; } 20% { transform: translate(26px, -22px); } 45% { transform: translate(54px, 6px); } 70% { transform: translate(22px, 18px); } }
+@keyframes land-wings { from { transform: none; } to { transform: scaleX(.45); } }
+@media (prefers-reduced-motion: reduce) { .apart__sky *, .strip * { animation: none !important; transition: none !important; } }
+[data-little-motion="off"] .apart__sky * { animation-play-state: paused !important; }

@@ -68,6 +68,15 @@ function FirstNotice({ onOk, onClose }) {
   );
 }
 
+/** What went wrong, in their words. 429: more searches than KLIPY allows the app in an hour. */
+export const troubleSays = (error) =>
+  error?.status === 503 ? "GIFs aren’t switched on yet ♡" : error?.status === 429 ? "that was a lot of GIFs for one hour ♡ try again in a little while." : "GIFs couldn’t load just now.";
+const Again = ({ onClick }) => (
+  <button type="button" className="gif-again" onClick={onClick}>
+    try again
+  </button>
+);
+
 export default function GifPicker(props) {
   const [told, setTold] = useState(toldAboutGifs);
   if (!told)
@@ -105,11 +114,15 @@ function Picker({ onPick, onClose }) {
     retry: false,
     meta: { persist: false },
   });
-  useEffect(() => scroller.current?.scrollTo?.({ top: 0 }), [term]);
+  // (In braces: newer browsers answer scrollTo with a promise, and React would take that for the clean-up and fall over.)
+  useEffect(() => {
+    scroller.current?.scrollTo?.({ top: 0 });
+  }, [term]);
   const list = gifs.data?.pages.flatMap((page) => page.gifs) ?? [];
   const unique = uniqueGifs(list);
   const onScroll = (event) => {
-    if (gifs.hasNextPage && !gifs.isFetchingNextPage && nearEnd(event.currentTarget)) gifs.fetchNextPage();
+    // (After one that failed, the next try is theirs: scrolling on wouldn't ask again and again.)
+    if (gifs.hasNextPage && !gifs.isFetchingNextPage && !gifs.isFetchNextPageError && nearEnd(event.currentTarget)) gifs.fetchNextPage();
   };
   return (
     <div className="sheet sheet--gif" role="dialog" aria-label="GIFs">
@@ -138,8 +151,12 @@ function Picker({ onPick, onClose }) {
         </div>
       )}
       <div ref={scroller} className="gif-grid" onScroll={onScroll} aria-busy={gifs.isFetching || undefined}>
-        {config.isError || gifs.isError ? (
-          <p className="sheet__note">{(config.error ?? gifs.error)?.status === 503 ? "GIFs aren’t switched on yet ♡" : "GIFs couldn’t load just now. try again in a moment?"}</p>
+        {/* Only when there's nothing to show: a page that fails further down leaves what's there. */}
+        {config.isError || (gifs.isError && !list.length) ? (
+          <div className="gif-trouble" role="status">
+            <p className="sheet__note">{troubleSays(config.error ?? gifs.error)}</p>
+            {(config.error ?? gifs.error)?.status !== 503 && <Again onClick={() => (config.isError ? config.refetch() : gifs.refetch())} />}
+          </div>
         ) : config.isPending || gifs.isPending ? (
           <div className="gif-grid__cols" aria-hidden="true">
             {[0, 1, 2].map((c) => (
@@ -163,6 +180,12 @@ function Picker({ onPick, onClose }) {
                 ))}
               </div>
             ))}
+          </div>
+        )}
+        {gifs.isFetchNextPageError && list.length > 0 && (
+          <div className="gif-trouble" role="status">
+            <p className="sheet__note">the next ones didn’t come.</p>
+            <Again onClick={() => gifs.fetchNextPage()} />
           </div>
         )}
         <p className="sheet__credit">Powered by KLIPY</p>

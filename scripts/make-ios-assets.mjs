@@ -29,6 +29,23 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), "ilov3u-assets-"));
 const rel = (file) => path.relative(root, file);
 const say = (file) => console.log("wrote", rel(file), `${Math.round(statSync(file).size / 1024)} KB`);
 
+// The note jar widget's jar (round 2): brand/jar's own drawings as pictures, 3x of the widget's size.
+//   node scripts/make-ios-assets.mjs --only jar
+if (!only || only === "jar") {
+  const out = path.join(root, "ios/App/Widgets/Jar");
+  mkdirSync(out, { recursive: true });
+  for (const much of ["some", "more", "full"])
+    for (const ground of ["light", "dark"]) {
+      const file = path.join(out, `jar-${much}-${ground}.png`);
+      execFileSync("sips", ["-s", "format", "png", "-z", "348", "264", path.join(root, `brand/jar/jar-${much}-${ground}.svg`), "--out", file], { stdio: "ignore" });
+      say(file);
+    }
+}
+if (only === "jar") {
+  rmSync(tmp, { recursive: true, force: true });
+  process.exit(0);
+}
+
 // ---------------------------------------------------------------- pictures (SVG → PNG with sips)
 function png(svg, file, size, { opaque = false } = {}) {
   mkdirSync(path.dirname(file), { recursive: true });

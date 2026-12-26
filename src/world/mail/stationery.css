@@ -1,0 +1,53 @@
+/* What notes & letters is made of (stationery.jsx): each paper's own colours, light and dark, for the
+   envelope, the letter in it and the writing sheet alike.
+   --p paper · --p2 its lighter side · --pl outline · --pi lining · --pa --pb --pc print · --pk ink · --pm soft ink */
+.stationery {
+  --p: #fdf2df; --p2: #fffaf0; --pl: #d3b48a; --pi: #f0b9b3; --pa: #ecd6b4; --pb: #c32344; --pc: #e9b85c; --pk: #46291f; --pm: #7d5c45;
+}
+.stationery[data-paper="lined"] { --p: #fffdf8; --p2: #ffffff; --pl: #a9b8d4; --pi: #c5d5f2; --pa: #c9d7ef; --pb: #ee9aa2; --pk: #2f3a55; --pm: #5b6886; }
+.stationery[data-paper="grid"] { --p: #edf3fd; --p2: #f8fbff; --pl: #98afd9; --pi: #b3c7ec; --pa: #cbdaf4; --pb: #7f9bd1; --pk: #2a3a5e; --pm: #546793; }
+.stationery[data-paper="deckle"] { --p: #f3dfc7; --p2: #faeddb; --pl: #bd926a; --pi: #dba877; --pa: #d9b692; --pb: #a9774b; --pk: #4b3121; --pm: #7e5838; }
+.stationery[data-paper="gingham"] { --p: #fffaf1; --p2: #fffdf8; --pl: #d4878f; --pi: #ec9aa2; --pa: #e2707d; --pb: #c32344; --pk: #4c2230; --pm: #85505b; }
+.stationery[data-paper="airmail"] { --p: #fffdf6; --p2: #ffffff; --pl: #a8b1c8; --pi: #cfdcf3; --pa: #d63c50; --pb: #4a6fb5; --pk: #2b3352; --pm: #5b6483; }
+.stationery[data-paper="petals"] { --p: #f5f3e5; --p2: #fbfaf1; --pl: #a9b487; --pi: #cfdbb0; --pa: #ef9fae; --pb: #8aa96c; --pc: #f2c868; --pk: #37402b; --pm: #65704d; }
+.stationery[data-paper="dotted"] { --p: #f0e8fc; --p2: #f9f5ff; --pl: #a98fd8; --pi: #cdb8ef; --pa: #d2bff0; --pb: #8c64b7; --pk: #3d2c5c; --pm: #6e5a95; }
+.stationery[data-paper="night"] { --p: #3f3863; --p2: #4d4578; --pl: #8b7fc0; --pi: #2d2749; --pa: #f3d58b; --pb: #f3d58b; --pk: #f5efff; --pm: #cfc4ec; }
+.stationery[data-paper="wrap"] { --p: #ebd2b4; --p2: #f4e2ca; --pl: #ae8357; --pi: #cfa273; --pa: #d9b78f; --pb: #a87443; --pk: #4b3121; --pm: #7a5535; }
+:root[data-scheme="dark"] .stationery { --p: #4b3b37; --p2: #5c4943; --pl: #b7947e; --pi: #7d3e48; --pa: #6b544a; --pb: #f47c8e; --pc: #cf9d49; --pk: #fcebdf; --pm: #d8bbab; }
+:root[data-scheme="dark"] .stationery[data-paper="lined"] { --p: #373b49; --p2: #454a5b; --pl: #8794b5; --pi: #475475; --pa: #4e5974; --pb: #a95b68; --pk: #eef2fc; --pm: #b9c3dc; }
+:root[data-scheme="dark"] .stationery[data-paper="grid"] { --p: #2f3b55; --p2: #3b4a6b; --pl: #8299cb; --pi: #4c609a; --pa: #43537c; --pb: #7890ca; --pk: #ebf1ff; --pm: #b6c4e6; }
+:root[data-scheme="dark"] .stationery[data-paper="deckle"] { --p: #4c392c; --p2: #5d4738; --pl: #bb926f; --pi: #845939; --pa: #6d513d; --pb: #b18660; --pk: #f9e6d5; --pm: #d6b294; }
+:root[data-scheme="dark"] .stationery[data-paper="gingham"] { --p: #4a353b; --p2: #5a424a; --pl: #c3828b; --pi: #8a4350; --pa: #c35c6b; --pb: #f47c8e; --pk: #ffefef; --pm: #dfb8bc; }
+:root[data-scheme="dark"] .stationery[data-paper="airmail"] { --p: #3a3d4a; --p2: #494c5b; --pl: #9097af; --pi: #47577a; --pa: #dd5f70; --pb: #7294d6; --pk: #f2f3fb; --pm: #bfc4d8; }
+:root[data-scheme="dark"] .stationery[data-paper="petals"] { --p: #3c4135; --p2: #4a5041; --pl: #96a37a; --pi: #5a6845; --pa: #cc8290; --pb: #8aa970; --pc: #cda04c; --pk: #f2f6e8; --pm: #c3cdaa; }
+:root[data-scheme="dark"] .stationery[data-paper="dotted"] { --p: #3f3558; --p2: #4e426c; --pl: #a28ad2; --pi: #6550a0; --pa: #5e4e84; --pb: #bca0ea; --pk: #f4edff; --pm: #cabaea; }
+:root[data-scheme="dark"] .stationery[data-paper="night"] { --p: #2d2748; --p2: #3b3460; --pl: #7f73b6; --pi: #1f1a35; --pa: #e9c878; }
+:root[data-scheme="dark"] .stationery[data-paper="wrap"] { --p: #59432f; --p2: #6b523d; --pl: #c69b6c; --pi: #8a6239; --pa: #755637; --pb: #c08a55; --pk: #f9e6d5; --pm: #d6b294; }
+
+/* Little notes: the four sticky-note papers. */
+.note-art { --n: #fbeeb4; --n2: #fef8dc; --nl: #cfa953; --ni: #7b5a1b; }
+.note-art[data-note="cream"] { --n: #fbeedb; --n2: #fffaf0; --nl: #cda97c; --ni: #7a5733; }
+.note-art[data-note="white"] { --n: #ffffff; --n2: #f1f4fb; --nl: #aab5cc; --ni: #56627f; }
+.note-art[data-note="kraft"] { --n: #efd9c1; --n2: #f9ecdc; --nl: #b88f69; --ni: #6f4c2e; }
+:root[data-scheme="dark"] .note-art { --n: #665029; --n2: #7a6236; --nl: #d9b56a; --ni: #ffeec4; }
+:root[data-scheme="dark"] .note-art[data-note="cream"] { --n: #58443a; --n2: #6b5548; --nl: #c9a489; --ni: #ffecdc; }
+:root[data-scheme="dark"] .note-art[data-note="white"] { --n: #474b5a; --n2: #585d6f; --nl: #a2abc4; --ni: #eff2fc; }
+:root[data-scheme="dark"] .note-art[data-note="kraft"] { --n: #5d4431; --n2: #715541; --nl: #c89f7a; --ni: #fbe6d3; }
+
+.note-art, .bundle, .wax-seal, .topic-icon { display: block; flex: none; overflow: visible; }
+
+/* Wax: a base, the pressed middle, the shade under it, one light. */
+.wax { --wax: #c42a49; --wax-in: #b41f3e; --wax-deep: #8c1731; --wax-light: #ee8b9b; color: #ffe9e6; }
+.wax[data-wax="gold"] { --wax: #edbb5c; --wax-in: #e2a945; --wax-deep: #b0762a; --wax-light: #fff0c6; color: #7a4a12; }
+:root[data-scheme="dark"] .wax { --wax: #cf3f5b; --wax-in: #bd2f4c; --wax-deep: #7d1c31; --wax-light: #f7a5b0; }
+:root[data-scheme="dark"] .wax[data-wax="gold"] { --wax: #e4b25a; --wax-in: #d59d43; --wax-deep: #96621f; --wax-light: #ffeab8; color: #5d370a; }
+.wax__initial { font: 800 19px/1 var(--font-ui); }
+.wax__month { font: 800 7px/1 var(--font-ui); letter-spacing: 0.06em; fill: currentColor; }
+.wax__day { font: 800 13px/1 var(--font-ui); letter-spacing: -0.03em; fill: currentColor; }
+
+/* Tags and their topics. */
+:root { --tag-ink: #5a3a34; --tag-blue: #c9ddf6; --tag-lilac: #dccbf5; --tag-rose: #f8c1c4; --tag-gold: #fbd98d; --tag-green: #cfe3b8; --tag-paper: #fffaf0; --tag-line: #c9a679; }
+:root[data-scheme="dark"] { --tag-ink: #fff0e6; --tag-blue: #4d6a92; --tag-lilac: #6c5699; --tag-rose: #96505a; --tag-gold: #94702f; --tag-green: #5b7446; --tag-paper: #5a4740; --tag-line: #c9a68e; }
+
+/* A bundle that just got one more settles down. */
+.bundle__top { transform-box: fill-box; transform-origin: 50% 100%; }

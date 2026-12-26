@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import Ilov3uKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -12,6 +13,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // (Notifications.swift).
         AppNotificationCategories.register()
         NotificationDelegate.shared.install()
+        // Drawings on the lock screen (request 503).
+        DrawnOnScreen.start()
         return true
     }
 
@@ -34,7 +37,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
-        // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
+        // Closed (request 498): the partner's phone shows it at once. The page is already gone, so it's
+        // said here, and iOS waits a moment for it. A suspended app isn't told it was swiped away: then
+        // the server lets "in the background" run out by itself.
+        PresenceWord.sayClosed()
     }
 
     // Native notifications (@capacitor/push-notifications): hand Apple's device token, or the
@@ -54,5 +60,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
         return config
+    }
+}
+
+/// The app's last word to the server as iOS ends it: POST /widget/presence with this device's narrow
+/// extension key. Whether the app is open, and nothing else.
+enum PresenceWord {
+    static func sayClosed() {
+        guard let base = CoreHostConfig.extensionApiBase(allowedHosts: RustCore.allowedApiHosts), let key = AppKeychain.extensionKey() else { return }
+        var request = URLRequest(url: base.appendingPathComponent("widget/presence"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(#"{"state":"inactive"}"#.utf8)
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
+        _ = done.wait(timeout: .now() + 2)
     }
 }

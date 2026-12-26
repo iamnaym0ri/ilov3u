@@ -2,36 +2,30 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// MARK: - Note jar: a jar with a red heart while new notes wait.
+// MARK: - Note jar: the app's own jar (brand/jar), with a red heart while new notes wait.
 
 struct JarDrawing: View {
+    @Environment(\.colorScheme) private var scheme
     let fresh: Int
-    private static let tilts: [Double] = [-14, 9, -6, 12]
+
+    /// The widget knows how many are new, not how many lie in the jar: more new ones, a fuller jar.
+    private var picture: UIImage {
+        let name = "jar-\(fresh == 0 ? "some" : fresh < 3 ? "more" : "full")-\(scheme == .dark ? "dark" : "light")"
+        return Bundle.main.path(forResource: name, ofType: "png").flatMap(UIImage.init(contentsOfFile:)) ?? UIImage()
+    }
+    private var jar: some View {
+        Group {
+            if #available(iOS 18.0, *) {
+                Image(uiImage: picture).resizable().widgetAccentedRenderingMode(.fullColor)
+            } else {
+                Image(uiImage: picture).resizable()
+            }
+        }
+        .aspectRatio(132 / 174, contentMode: .fit)
+    }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(AppTheme.lid)
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(AppTheme.plum, lineWidth: 2))
-                    .frame(width: 40, height: 10)
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.white.opacity(0.6))
-                    .overlay(alignment: .bottom) {
-                        HStack(spacing: -4) {
-                            ForEach(0..<4, id: \.self) { index in
-                                RoundedRectangle(cornerRadius: 3)
-                                    .fill(AppTheme.noteColors[index])
-                                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(AppTheme.plum, lineWidth: 1))
-                                    .frame(width: 18, height: 13)
-                                    .rotationEffect(.degrees(Self.tilts[index]))
-                            }
-                        }
-                        .padding(.bottom, 9)
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppTheme.plum, lineWidth: 2.5))
-                    .frame(width: 66, height: 64)
-            }
+        jar.overlay(alignment: .topTrailing) {
             if fresh > 0 {
                 ZStack {
                     Image(systemName: "heart.fill")
@@ -42,7 +36,7 @@ struct JarDrawing: View {
                         .foregroundStyle(.white)
                         .offset(y: -1)
                 }
-                .offset(x: 16, y: -8)
+                .offset(x: 16, y: -2)
             }
         }
     }
@@ -64,7 +58,7 @@ struct NoteJarView: View {
             if !entry.isSetUp {
                 OpenTheAppFirst()
             } else {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     JarDrawing(fresh: fresh)
                         .frame(maxHeight: .infinity)
                     Text(line)

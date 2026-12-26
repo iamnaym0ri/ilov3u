@@ -1,20 +1,25 @@
 .reaction-bar { display: grid; gap: 8px; justify-items: start; }
 .reaction-bar__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.reaction-bar__heart, .reaction-bar__more { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 6px 14px; border: 1px dashed var(--theme-line); border-radius: 999px; background: color-mix(in srgb, var(--theme-paper) 80%, transparent); color: var(--theme-accent); font: 19px var(--font-hand); transition: background-color .2s, transform .2s; }
+.reaction-bar__heart, .reaction-bar__more { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); color: var(--primary-ink); font: 650 15px/20px var(--font-ui); transition: background-color .2s, transform .2s; }
 .reaction-bar__more { min-width: 44px; padding-inline: 12px; font-size: 17px; }
-.reaction-bar__heart[aria-pressed="true"] { border-style: solid; background: var(--theme-soft); }
-.reaction-bar__heart[aria-pressed="true"] svg { fill: #c18aae; stroke: #a76085; }
-.reaction-bar__more[aria-pressed="true"] { border-style: solid; background: var(--theme-soft); }
+.reaction-bar__heart[aria-pressed="true"] { background: var(--primary-soft); box-shadow: none; }
+.reaction-bar__heart[aria-pressed="true"] svg { fill: var(--accent-red); stroke: var(--accent-red); }
+.reaction-bar__more[aria-pressed="true"] { background: var(--primary-soft); box-shadow: none; }
 .reaction-bar__heart:disabled, .reaction-bar__more:disabled { cursor: default; opacity: .75; }
-.reaction-bar__tray { display: grid; grid-template-columns: repeat(8, 44px); gap: 4px; padding: 6px; border: 1px solid var(--theme-line); border-radius: 18px; background: var(--theme-paper); box-shadow: 0 6px 16px #5433441a; }
+.reaction-bar__tray { display: grid; grid-template-columns: repeat(8, 44px); gap: 4px; padding: 6px; border-radius: 20px; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border), 0 12px 28px -18px var(--shadow); transform-origin: 64px 0; animation: reaction-tray-in var(--t-small) var(--go); }
 .reaction-bar__tray button { width: 44px; height: 44px; border-radius: 50%; }
 .reaction-bar__tray button[aria-pressed="true"] { background: var(--theme-soft); }
 .reaction-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 24px; line-height: 1; }
 .reaction-bar__note { font-size: 12px; color: var(--theme-muted); }
 .reaction-mark { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 5px; border-radius: 999px; background: var(--theme-paper); border: 1px solid var(--theme-line); font: 17px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-.reaction-mark[data-heart="true"] { color: #b9719f; font-family: var(--font-hand); font-size: 20px; }
+.reaction-mark[data-heart="true"] { color: var(--accent-red); font-family: var(--font-hand); font-size: 20px; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-little-motion="on"] .reaction-bar__heart[aria-pressed="true"] svg { animation: reaction-pop .35s ease-out; }
 }
 @media (max-width: 480px) { .reaction-bar__tray { grid-template-columns: repeat(4, 44px); } }
 @keyframes reaction-pop { 0% { scale: .6; } 60% { scale: 1.25; } 100% { scale: 1; } }
+.reaction-bar__tray[data-leaving] { animation: reaction-tray-out var(--t-out) var(--leave) forwards; }
+@keyframes reaction-tray-in { from { opacity: 0; transform: translateY(-6px) scale(.94); } }
+@keyframes reaction-tray-out { to { opacity: 0; transform: translateY(-4px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .reaction-bar__tray, .reaction-bar__tray[data-leaving] { animation-name: reaction-fade; animation-duration: 1ms; } }
+@keyframes reaction-fade { to { opacity: 1; } }

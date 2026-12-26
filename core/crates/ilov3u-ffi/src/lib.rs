@@ -310,6 +310,29 @@ pub struct PushOutcome {
     pub locked: bool,
 }
 
+impl From<ilov3u_core::PushResult> for PushOutcome {
+    fn from(r: ilov3u_core::PushResult) -> Self {
+        let n = r.presentation;
+        PushOutcome {
+            item_id: r.item_id,
+            kind: r.kind,
+            text: r.text,
+            opened: r.opened,
+            processed: r.processed,
+            title: n.title,
+            body: n.body,
+            sound: n.sound,
+            category: n.category,
+            thread: n.thread,
+            picture: n.picture,
+            subtitle: r.subtitle,
+            needs_fetch: r.needs_fetch,
+            held: r.held,
+            locked: r.locked,
+        }
+    }
+}
+
 /// One notification the extension showed lately.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct CoreNotified {
@@ -546,27 +569,15 @@ impl Core {
         Ok(self.engine().handle_response(id, status, &body)?)
     }
 
+    /// How the partner's item reads as a notification, for the open app's island; `None` when it
+    /// would have been none.
+    pub fn words(&self, id: String) -> Result<Option<PushOutcome>, CoreError> {
+        Ok(self.engine().words(&id)?.map(PushOutcome::from))
+    }
+
     /// A content push, in the notification service extension (ENCRYPTION.md §6).
     pub fn handle_push(&self, payload: Vec<u8>) -> Result<PushOutcome, CoreError> {
-        let r = self.engine().handle_push(&payload)?;
-        let n = r.presentation;
-        Ok(PushOutcome {
-            item_id: r.item_id,
-            kind: r.kind,
-            text: r.text,
-            opened: r.opened,
-            processed: r.processed,
-            title: n.title,
-            body: n.body,
-            sound: n.sound,
-            category: n.category,
-            thread: n.thread,
-            picture: n.picture,
-            subtitle: r.subtitle,
-            needs_fetch: r.needs_fetch,
-            held: r.held,
-            locked: r.locked,
-        })
+        Ok(self.engine().handle_push(&payload)?.into())
     }
 
     /// The requests the extension makes for a push: the inbox, its ack, the pushed item.

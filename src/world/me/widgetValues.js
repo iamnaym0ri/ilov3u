@@ -78,13 +78,13 @@ export function countdownBody({ atMs, zone, sinceMs = null, previous = null, now
 /** Takes the value away for both phones. */
 export const clearedBody = ({ now = Date.now() } = {}) => ({ cleared: true, setAt: seconds(now) });
 
-/** Whole days from `since` (YYYY-MM-DD) to `now`'s local day; null before it or when unset. */
+/** Which day together `now`'s local day is: `since` (YYYY-MM-DD) is day 1, as in the core's stats; null before it or when unset. */
 export function daysTogether(since, { now = Date.now() } = {}) {
   if (!DAY.test(String(since ?? ""))) return null;
   const [y, m, d] = since.split("-").map(Number);
   const today = new Date(now);
   const days = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(y, m - 1, d)) / 86_400_000);
-  return days >= 0 ? days : null;
+  return days >= 0 ? days + 1 : null;
 }
 
 /** Whole local days until a meeting's instant (0 on the day); null once it's past or unset. */

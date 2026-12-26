@@ -11,6 +11,7 @@ import { leaveSpace } from "./spaceLife.js";
 import { forgetUploadsOf } from "./mediaObjects.js";
 import { heldUserIds } from "./holds.js";
 import { signupClosedError } from "../auth/signupGate.js";
+import { forgetPresence } from "./presence.js";
 import { pagesPublished, termsVersion } from "../pages.js";
 
 const { closedAppleAccounts, users, userIdentities } = schema;
@@ -292,6 +293,7 @@ export async function deleteAccount(db, userId, { appleCode = null, appleRevoked
   });
   // 3. Everything that signs in or holds keys.
   await step(db, userId, "devices", () => revokeAllDevices(db, userId));
+  forgetPresence(userId);
   await step(db, userId, "keys", async () => {
     const devices = await db.select({ id: schema.devices.id }).from(schema.devices).where(eq(schema.devices.userId, userId));
     if (devices.length) await db.delete(schema.keyPackages).where(inArray(schema.keyPackages.deviceId, devices.map((d) => d.id)));

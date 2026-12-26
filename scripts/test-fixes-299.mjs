@@ -8,20 +8,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { US_FEELINGS } from "../shared/feelings.js";
-import { distance, mix } from "./lib/oklch.mjs";
 import { parentPath, screenName } from "../src/world/me/screens.js";
 import { previousEntry } from "../src/lib/appLinks.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 const noComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
-
-const palette = noComments(read("src/styles/palette.css"));
-const darkAt = palette.indexOf(':root[data-scheme="dark"]');
-const baseOf = (text) => Object.fromEntries([...text.matchAll(/--base-([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2].toLowerCase()]));
-const BASE = { light: baseOf(palette.slice(0, darkAt)), dark: { ...baseOf(palette.slice(0, darkAt)), ...baseOf(palette.slice(darkAt, palette.indexOf("}", darkAt))) } };
-const MOOD = Number(/--mood:\s*(\d+)%/.exec(palette)[1]);
 
 test("A1 with a feeling, the tab bar takes the page's own bg on every tab; a chosen chat look keeps its own", () => {
   const tabs = noComments(read("src/shared/AppTabBar.css"));
@@ -31,16 +23,6 @@ test("A1 with a feeling, the tab bar takes the page's own bg on every tab; a cho
   assert.match(tabs, /\.app-tabs \{[^}]*background: color-mix\(in srgb, var\(--tab-bar-bg\) 94%, transparent\);/);
   // The chat's own rule stays (it also covers a mood without a feeling).
   assert.match(read("src/world/chat/theme/tint.css"), /body:has\(\.chat\[data-theme="lilac"\]\) \.app-tabs \{\s*--tab-bar-bg: var\(--bg\);/);
-  // Why: the old token (white + the glow) is visibly off the page (bg + the glow) for every feeling.
-  for (const scheme of ["light", "dark"]) {
-    const base = BASE[scheme];
-    for (const { key } of US_FEELINGS) {
-      const glow = base[`feel-${key}-glow`];
-      const page = mix(base.bg, glow, MOOD / 100);
-      const old = mix(base["tab-bar-bg"], glow, MOOD / 100);
-      if (scheme === "light") assert.ok(distance(page, old) > 0.02, `${key} ${scheme}: the old bar differed from the page`);
-    }
-  }
 });
 
 test("A2 the charms drift behind the page in the app: no top layer, no portal, below every card", () => {

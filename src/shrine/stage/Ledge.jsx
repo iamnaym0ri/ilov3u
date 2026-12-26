@@ -3,7 +3,7 @@
 // they left, and a tap sends a heart back (a thank-you, a gift accepted), or you light one back in
 // theirs. A candle burns down over 24 hours and lights whatever stands beside it, the shelf and, through
 // --candlelight on the shrine, the portrait above.
-// Its drawings, places and moments live in stage/items/; its looks in stage/items.css.
+// Its drawings, places, stories and moments live in stage/items/; its looks in stage/items.css.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CANDLES } from "../../../shared/shrine.js";
 import { candleAllowed, LIMITS_ON, shrineFree } from "../../../shared/limits.js";
@@ -16,11 +16,12 @@ import { GiftPicker } from "./GiftPicker.jsx";
 import { wickAt } from "./items/candles.jsx";
 import { Item, offsetOf } from "./items/gifts.jsx";
 import { ItemCard, candleLabel, giftLabel, untilWords } from "./items/ItemCard.jsx";
-import { answer, land, liftAway, makeRoom, still } from "./items/motion.js";
+import { answer, heartOn, land, liftAway, makeRoom, still } from "./items/motion.js";
 import { bestFramePlace, bestLedgePlace, burnsUntil, candleLeft, frameGifts, LEDGE_PLACES, layFrame, layLedge, ledgeThings, thingKey } from "./items/places.js";
 import { InHand, Place } from "./items/Placing.jsx";
 import { aboutThing, addSeen, forget, readSeen, remember, sceneNow, setScene, slotOf, useScene } from "./items/scene.js";
 import { Match, Shelf } from "./items/Shelf.jsx";
+import { live, reply } from "./items/stories.js";
 import "./items.css";
 
 export { frameGifts, season } from "./items/places.js";
@@ -31,14 +32,23 @@ export const ledgeRow = ledgeThings;
 const MATCH_MS = 1420;
 const MATCH_GONE_MS = 2700;
 /** How much of a candle's light reaches a thing one, two, three places away. */
-const REACH = [0, 0.82, 0.42, 0.18];
+const REACH = [0, 0.92, 0.5, 0.2];
+/** Gifts that hold a light of their own, and how high up their sheet it is. */
+const GLOWS = { fireflies: 72, lantern: 80 };
+
+/** How big things stand: as big as the closest two leave room for (their size on the ledge, 1 is the smallest). */
+export function sizeOf(places) {
+  const row = [...places].sort((a, b) => a - b);
+  const gap = Math.min(7, ...row.slice(1).map((n, i) => n - row[i]));
+  return gap <= 1 ? (row.length <= 4 ? 1.06 : 1) : gap === 2 ? 1.22 : 1.3;
+}
 
 /** Stops everything on the ledge while it isn't on the screen; tells once it's been seen. */
 function useOnScreen(ref) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!ref.current || typeof IntersectionObserver === "undefined") return setOn(true);
-    const watcher = new IntersectionObserver(([entry]) => setOn(entry.isIntersecting), { rootMargin: "40px" });
+    const watcher = new IntersectionObserver((seen) => setOn(seen.at(-1).isIntersecting), { rootMargin: "40px -2px" });
     watcher.observe(ref.current);
     return () => watcher.disconnect();
   }, [ref]);
@@ -62,6 +72,16 @@ function useCandleClock(candles) {
   return now;
 }
 
+/** The small flame on "light a candle". */
+const PillFlame = () => (
+  <i className="ledge-pill__flame" aria-hidden="true">
+    <svg viewBox="0 0 12 20" focusable="false">
+      <path d="M6.3.6C6.7 5 11.4 7.8 11.4 13.2C11.4 17.2 9.2 19.4 6 19.4C2.8 19.4.6 17.2.6 13.4C.6 9 5.6 6 6.3.6Z" fill="var(--it-flame-mid)" />
+      <path d="M6.1 9.4C6.4 11.6 8.4 12.6 8.4 15.2C8.4 17.2 7.4 18.2 6 18.2C4.6 18.2 3.6 17.2 3.6 15.2C3.6 13 5.8 11.8 6.1 9.4Z" fill="var(--it-flame-white)" />
+    </svg>
+  </i>
+);
+
 /** One thing in its place: a button that answers, with the heart it was thanked with. */
 function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden, giving, demo, onTap, onArrive }) {
   const ref = useRef(null);
@@ -74,6 +94,10 @@ function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden,
   const candle = thing.kind === "candle";
   const thanked = candle ? thing.thanked : thing.accepted;
   const before = useRef(thanked); // a heart from earlier is simply there; a new one arrives
+  useEffect(() => {
+    if (thanked && !before.current) heartOn(ref.current?.parentElement.querySelector(".ledge-thing__heart"));
+    before.current = thanked;
+  }, [thanked]);
   const left = candle ? candleLeft(thing.at, now) : 1;
   const label = candle ? `${candleLabel(thing.candle)}, ${thing.lit ? `burns until ${untilWords(thing.at, now)}` : "burnt down"}` : `${giftLabel(thing.offering)}${thing.offering === "note" && thing.text ? `: ${thing.text}` : ""}`;
   const said = thanked ? (own ? ", you sent a heart back" : `, ${name} sent a heart back`) : own ? ". send a heart back" : "";
@@ -95,7 +119,7 @@ function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden,
           />
           {match && <Match x={wick.x} y={wick.y} />}
         </span>
-        {thanked && <RubyHeart className={`ledge-thing__heart${before.current ? "" : " is-new"}`} />}
+        {thanked && <RubyHeart className="ledge-thing__heart" />}
       </button>
     </div>
   );
@@ -108,12 +132,14 @@ const onlyShows = (actions) => typeof actions.lightCandle !== "function" || type
 /**
  * The ledge. `own`: this is your shrine (hearts back, and "light one back" in theirs); otherwise you're
  * the one lighting candles and leaving gifts here. Without real `actions` it only shows (the editor's
- * live copy): no id, no events, nothing saved, nothing shared with the page behind it.
+ * live copy): no id, no events, nothing saved, nothing shared with the page behind it. `front`: this shrine is
+ * the one in front (the other waits beside it); `ready`: its things have been read.
  */
-export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
+export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = true, ready = true }) {
   const demo = onlyShows(actions);
   const paid = usePaid();
   const root = useRef(null);
+  const opener = useRef(null);
   const kept = useRef(new Map());
   const keptFrame = useRef(new Map());
   const timers = useRef(new Set());
@@ -121,7 +147,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
   const now = useCandleClock(ledge?.candles ?? []);
   const scene = useScene();
   const placing = demo || own ? null : scene.placing;
-  const card = demo ? null : scene.card;
+  const card = demo || scene.card?.own !== own ? null : scene.card;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fires, setFires] = useState({});
@@ -143,6 +169,16 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
 
   const things = useMemo(() => ledgeThings(ledge, now), [ledge, now]);
   const hung = useMemo(() => frameGifts(ledge), [ledge]);
+  // Something the other one leaves while this is open is set down before your eyes; the rest is simply there.
+  const stood = useRef(null);
+  if (ready && !demo) {
+    if (stood.current)
+      for (const thing of things) {
+        const key = thingKey(thing);
+        if (!stood.current.has(key) && !aboutThing(thing) && !thing.mine) remember(key, { arrive: "come" });
+      }
+    stood.current = new Set([...(stood.current ?? []), ...things.map(thingKey)]);
+  }
   const row = layLedge(things, slotOf, kept.current);
   const around = layFrame(hung, slotOf, keptFrame.current);
 
@@ -194,12 +230,20 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
     return { left: from(-1), right: from(1) };
   };
 
+  // ---------- its life: one small story at a time ----------
+  const awake = onScreen && front && !placing && !picking;
+  useEffect(() => {
+    if (!awake || !root.current) return undefined;
+    return live(() => [...root.current.querySelectorAll(".ledge__slot")].map((slot) => ({ node: slot.querySelector(".ledge-thing__act"), n: Number(slot.dataset.n) })).sort((a, b) => a.n - b.n));
+  }, [awake]);
+
   // ---------- arriving ----------
   const thingNode = (place) => root.current?.querySelector(`[data-n="${place}"] .ledge-thing__act`);
   const onArrive = (thing, place, how, node) => {
+    const held = Boolean(sceneNow().placing?.leaving);
     setScene((s) => (s.placing?.leaving ? { placing: null } : {}));
-    land(node);
-    after(250, () => {
+    land(node, held);
+    after(held ? 300 : 510, () => {
       haptic("light");
       makeRoom(thingNode(place - 1), -1);
       makeRoom(thingNode(place + 1), 1);
@@ -319,11 +363,12 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
 
   const tap = (thing, node) => {
     if (demo || placing) return;
-    answer(node, thing.kind === "candle" ? (thing.lit ? "candle" : "stub") : thing.offering);
+    answer(node, thing.kind === "candle" ? "candle" : thing.offering);
+    reply(node);
     haptic("light");
     if (own && !(thing.kind === "candle" ? thing.thanked : thing.accepted)) actions.thank?.(thing.id, true);
     const rect = node.getBoundingClientRect();
-    setScene({ card: { thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
+    setScene({ card: { own, thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
   };
   const move = (thing, rect) =>
     pickUp({
@@ -336,7 +381,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
     });
   const takeBack = (thing) => {
     setScene({ card: null });
-    const node = document.querySelector(`.shrine--stage:not(.live-shrine) [data-thing="${CSS.escape(thingKey(thing))}"] :is(.ledge-thing__act, .frame-gift__act)`);
+    const node = root.current?.closest(".shrine--stage")?.querySelector(`[data-thing="${CSS.escape(thingKey(thing))}"] :is(.ledge-thing__act, .frame-gift__act)`);
     haptic("light");
     liftAway(node).then(() => Promise.resolve(actions.removePin?.(thing.id)).catch(() => {}));
   };
@@ -352,23 +397,24 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
   }
   const movingKey = placing?.moving ? thingKey(placing.moving) : null;
   const lit = ledge?.litToday ?? 0;
-  let line = lit > 0 ? `${lit} lit today` : null;
+  let line = lit > 0 ? `${lit} lit today` : own ? null : "a candle burns for a whole day";
   if (said) line = said.back ? `lit on ${partner}’s shrine` : `burns until ${untilWords(said.at)}`;
   if (placing) line = full ? (placing.kind === "candle" ? "the ledge is full: the oldest makes way" : "the ledge is full: hang it by the frame, or the oldest makes way") : placing.kind === "candle" ? "tap a glowing place, or drag it there" : "tap a glowing place: the ledge, or by the frame";
 
   const empty = !things.length;
+  const size = sizeOf(placing ? [...row.taken.keys(), placing.spot.where === "ledge" ? placing.spot.n : -9].filter((n) => n >= 0) : row.taken.keys());
   return (
-    <section ref={root} className="ledge" id={demo ? undefined : "shrine-ledge"} data-still={!onScreen || undefined} data-placing={placing ? true : undefined} data-few={things.length <= 3 ? "3" : things.length <= 5 ? "5" : undefined} aria-label={own ? `What ${partner} left for you` : `Candles and gifts for ${name}`}>
+    <section ref={root} className="ledge" id={demo || !front ? undefined : "shrine-ledge"} data-still={!onScreen || undefined} data-placing={placing ? true : undefined} style={{ "--size": size }} aria-label={own ? `What ${partner} left for you` : `Candles and gifts for ${name}`}>
       <div className="ledge__scene">
         <div className="ledge__row ledge__row--light" aria-hidden="true">
           {things
-            .filter((thing) => thing.kind === "candle" || thing.offering === "fireflies")
+            .filter((thing) => thing.kind === "candle" || thing.offering in GLOWS)
             .map((thing) => {
               const place = row.at.get(thingKey(thing));
               const candle = thing.kind === "candle";
-              const y = candle ? wickAt(thing.candle, candleLeft(thing.at, now)).y : 74;
+              const y = candle ? wickAt(thing.candle, candleLeft(thing.at, now)).y - 8 : GLOWS[thing.offering];
               const on = !candle || burningAt.includes(place);
-              return <i key={thingKey(thing)} className="ledge-halo" data-on={on || undefined} data-kind={candle ? "candle" : "fireflies"} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES), "--wick": (112 - y) / 96, "--off": offsetOf(thingKey(thing)) }} />;
+              return <i key={thingKey(thing)} className="ledge-halo" data-on={on || undefined} data-kind={candle ? "candle" : thing.offering} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES), "--wick": (112 - y) / 96, "--off": offsetOf(thingKey(thing)) }} />;
             })}
         </div>
         <Shelf />
@@ -420,11 +466,11 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
         ) : (
           <>
             <button type="button" className="ledge-pill ledge-pill--first" onClick={() => !demo && lightCandle(CANDLES[0].key)} disabled={busy} tabIndex={demo ? -1 : undefined}>
-              <i className="ledge-pill__flame" aria-hidden="true" />
+              <PillFlame />
               {own ? "light one back" : "light a candle"}
             </button>
             {!own && (
-              <button type="button" className="ledge-pill" onClick={() => !demo && setPicking(true)} disabled={busy} tabIndex={demo ? -1 : undefined}>
+              <button ref={opener} type="button" className="ledge-pill" data-open={picking || undefined} onClick={() => !demo && setPicking(true)} disabled={busy} tabIndex={demo ? -1 : undefined}>
                 leave something
               </button>
             )}
@@ -438,7 +484,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING }) {
           </span>
         )}
       </p>
-      {picking && <GiftPicker name={name} onChoose={pickUp} onClose={() => setPicking(false)} />}
+      {picking && <GiftPicker name={name} from={() => opener.current?.getBoundingClientRect() ?? root.current?.querySelector(".ledge__acts")?.getBoundingClientRect()} onChoose={pickUp} onClose={() => setPicking(false)} />}
       {placing && <InHand placing={placing} />}
       {card && <ItemCard card={card} own={own} name={name} partner={partner} onMove={move} onTakeBack={takeBack} />}
     </section>

@@ -42,12 +42,14 @@ function render(screens) {
     globalThis.document = { body: { classList: { contains: () => false } }, documentElement: { dataset: {}, classList: { contains: () => false } }, getElementById: () => ({}) };
     globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
     globalThis.window = { innerWidth: 414, innerHeight: 896 };
+    globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
     try {
       return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(MemoryRouter, null, createElement(component, props))));
     } finally {
       delete globalThis.document;
       delete globalThis.getComputedStyle;
       delete globalThis.window;
+      delete globalThis.matchMedia;
     }
   };
   const me = { name: "bun", picture: null, ring: "plain" };
@@ -84,7 +86,7 @@ test("the test reaches every place: with plus on, each of those screens names it
   const named = ["us, your half open", "settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles"];
   // (The shrine's editor since lists/152 says it only once a plus choice is tapped: editor/gate.jsx.)
   for (const name of named) assert.ok(plusIn(screens[name]).length > 0, `${name} names plus when it's on`);
-  assert.match(seen(screens["us, your half open"]), /notifications, privacy, theme, plus/);
+  assert.match(seen(screens.settings), /ilov3u plus/);
 });
 
 test("no other screen or native part names plus outside a PLUS_ON check", () => {
@@ -98,7 +100,7 @@ test("no other screen or native part names plus outside a PLUS_ON check", () => 
     lines.forEach((line, at) => {
       const code = line.replace(/\/\/.*$|^\s*\*.*$|\/\*.*?\*\//g, "");
       // (An import's path, "../plus/open.js", is code, not words anyone reads.)
-      if (!/["'`>][^"'`<]*(?<![-\w])plus(?![-\w])/i.test(code) || /M PLUS|name="plus"|name: "plus"|\bplus: </.test(code) || /^\s*import .* from "[^"]*";\s*$/.test(code)) return;
+      if (!/["'`>][^"'`<]*(?<![-\w])plus(?![-\w])/i.test(code) || /M PLUS|name="plus"|name: "plus"|\bplus: <|panel === "plus"|now === "plus"|className="plus"|"\.\/plus\.css"/.test(code) || /^\s*import .* from "[^"]*";\s*$/.test(code)) return;
       if (/\.swift$/.test(file) || !source.includes("PLUS_ON")) loose.push(`${file}:${at + 1}`);
     });
   }

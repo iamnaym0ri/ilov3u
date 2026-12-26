@@ -27,7 +27,7 @@
   -webkit-user-drag: none;
 }
 .gallery-tile--ghost {
-  background: #f9e9f1;
+  background: #fce9e9;
   /* opacity only, so the phone doesn't repaint every frame while the gallery opens */
   animation: gallery-pulse 1.1s ease-in-out infinite alternate;
   cursor: default;
@@ -45,7 +45,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: #fbedf4;
+  background: #fdeded;
 }
 .art-thumb img {
   animation: art-thumb-in 0.22s ease-out;
@@ -65,7 +65,7 @@
   height: 24px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--theme-paper) 94%, transparent);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.25);
+  box-shadow: 0 1px 3px rgb(102 52 56 / 0.25);
   font-size: 12px;
   line-height: 1;
 }
@@ -77,7 +77,7 @@
 .gallery-tile__heart {
   right: 5px;
   bottom: 5px;
-  color: #d0457e;
+  color: #d6455a;
 }
 .gallery-tile__note {
   top: 5px;
@@ -85,8 +85,8 @@
   font-size: 11px;
 }
 .gallery-tile__note[data-new] {
-  background: #ffcce0;
-  box-shadow: 0 0 0 2px #e0457b;
+  background: #ffced0;
+  box-shadow: 0 0 0 2px #e4455e;
 }
 
 /* ---------- the play section's entry card ---------- */
@@ -158,7 +158,7 @@
   box-sizing: border-box;
   border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, #ffcce0 55%, var(--theme-paper));
+  background: color-mix(in srgb, #ffced0 55%, var(--theme-paper));
   color: var(--theme-ink);
   font: 600 14px/1.3 var(--font-ui);
   text-align: left;
@@ -179,7 +179,7 @@
 }
 .gallery-news__go {
   flex: none;
-  color: #b23d6e;
+  color: #b83d4e;
   font-size: 13px;
 }
 .play-gallery__strip {
@@ -205,7 +205,6 @@
 .gallery-tile--strip {
   width: 96px;
   height: 96px;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--theme-line) 55%, transparent);
 }
 .gallery-tile--more {
   display: grid;
@@ -240,8 +239,7 @@
   border-radius: 99px;
   background: var(--primary);
   color: var(--text-on-primary);
-  font: 600 14px/1 var(--font-ui);
-  box-shadow: 0 2px 0 var(--theme-deep);
+  font: 650 15px/1 var(--font-ui);
   cursor: pointer;
 }
 
@@ -291,7 +289,7 @@
 }
 .gallery-filter[aria-selected="true"] small,
 .gallery-filter[aria-selected="true"] svg {
-  color: #fee3f1;
+  color: #ffe5e5;
 }
 .gallery-month {
   display: grid;
@@ -452,7 +450,7 @@ html.gallery-viewer-open body {
   object-fit: contain;
   border-radius: 14px;
   background: #fffdfb;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-line) 70%, transparent), 0 18px 40px -20px rgb(111 16 76 / 0.5);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-line) 70%, transparent), 0 18px 40px -20px rgb(120 9 37 / 0.5);
   -webkit-user-drag: none;
   pointer-events: none;
 }
@@ -467,7 +465,7 @@ html.gallery-viewer-open body {
   border: 0;
   border-radius: 50%;
   background: color-mix(in srgb, var(--theme-paper) 86%, transparent);
-  box-shadow: 0 2px 8px rgb(97 52 76 / 0.22);
+  box-shadow: 0 2px 8px rgb(102 52 56 / 0.22);
   color: var(--theme-accent);
   cursor: pointer;
 }
@@ -485,7 +483,7 @@ html.gallery-viewer-open body {
   border: 1px solid var(--theme-line);
   border-radius: 20px;
   background: var(--theme-paper);
-  box-shadow: 0 10px 26px -20px rgb(111 16 76 / 0.5);
+  box-shadow: 0 10px 26px -20px rgb(120 9 37 / 0.5);
 }
 .gallery-viewer__title {
   margin: 0;
@@ -511,7 +509,7 @@ html.gallery-viewer-open body {
   margin: 0;
   padding: 10px 12px;
   border-radius: 14px;
-  background: color-mix(in srgb, #ffcce0 40%, var(--theme-paper));
+  background: color-mix(in srgb, #ffced0 40%, var(--theme-paper));
   font: 600 14px/1.3 var(--font-ui);
 }
 .gallery-viewer__glyph {
@@ -524,7 +522,7 @@ html.gallery-viewer-open body {
   font-size: 16px;
 }
 .gallery-viewer__glyph[data-heart] {
-  color: #d0457e;
+  color: #d6455a;
 }
 .gallery-viewer__notes {
   display: grid;
@@ -554,7 +552,7 @@ html.gallery-viewer-open body {
 .gallery-note__new {
   padding: 3px 7px;
   border-radius: 99px;
-  background: #e0457b;
+  background: #e4455e;
   color: #fff;
   font-weight: 700;
   font-size: 10.5px;
@@ -585,18 +583,18 @@ html.gallery-viewer-open body {
   background: color-mix(in srgb, var(--theme-soft) 50%, var(--theme-paper));
 }
 .gallery-viewer__action--danger {
-  color: #a03a6c;
+  color: #a73948;
 }
 .gallery-viewer__action--danger[data-asking] {
-  border-color: #e0457b;
-  background: #ffe3ee;
+  border-color: #e4455e;
+  background: #fee5e5;
 }
 .gallery-viewer__action:disabled {
   opacity: 0.55;
 }
 .gallery-viewer__error {
   margin: 0;
-  color: #a03a6c;
+  color: #a73948;
   font: 500 13px/1.4 var(--font-ui);
 }
 .gallery-viewer__note-edit {

@@ -64,8 +64,8 @@ for (const { selector, decls } of bubblesCss) {
 
 // The parser really found what it checks (a guard against a test that passes on nothing).
 assert.equal(Object.keys(themeVars).length, THEMES.length + MOOD_LOOKS.length + 1);
-assert.equal(themeVars["lilac@dark"]?.["--chat-bg"], "#201019", "the default look's dark values were read");
-assert.equal(themeVars.lilac["--chat-bg"], "#fdf3f8", "and kept apart from its light ones");
+assert.equal(themeVars["lilac@dark"]?.["--chat-bg"], "#1d0f14", "the default look's dark values were read");
+assert.equal(themeVars.lilac["--chat-bg"], "#fff8f3", "and kept apart from its light ones");
 for (const key of ["*/kawaii/mine", "*/kawaii/theirs", "*/fairy/mine", "*/lovey/mine", "*/melody/mine", "*/jelly/mine"]) assert(paint[key]?.length >= 2, key);
 assert.equal(bubbleVars.ribbon?.["--chat-mine-ink"], "#561b3a");
 assert(BUBBLES.length >= 14, "five new bubble designs");
@@ -191,8 +191,8 @@ test("Each keeps one look item (phase 5b): the newest of each person's wins, and
   assert.equal(custom["data-custom"], "");
   // (Setup 2j: the inks and the starting colours are the v3 palette's: plum, its pink-white, the page.)
   assert.deepEqual([custom.style["--chat-bg"], custom.style["--chat-ink"], custom.style["--chat-mine"], custom.style["--chat-mine-ink"], custom.style["--chat-theirs"]], ["#101820", "#fff2f8", "#ffd1e8", "#4e1b38", "#ffffff"]);
-  assert.equal(customStyle(undefined)["--chat-bg"], "#fdf3f8");
-  for (const hex of ["#000000", "#ffffff", "#8a4f9e", "#f6eefa", "#fdf3f8", "#fce3ee", "#943569"]) assert.ok(wcagContrast(hex, inkOn(hex)) >= 4.5, `ink on ${hex}`);
+  assert.equal(customStyle(undefined)["--chat-bg"], "#fff8f3");
+  for (const hex of ["#000000", "#ffffff", "#8a4f9e", "#f6eefa", "#fff8f3", "#ffe1e1", "#b3213f"]) assert.ok(wcagContrast(hex, inkOn(hex)) >= 4.5, `ink on ${hex}`);
   // The sounds are notes, drawn on the phone: none of them a file.
   assert.ok(soundNotes("chime").length > 0);
   assert.deepEqual(soundNotes("none"), []);

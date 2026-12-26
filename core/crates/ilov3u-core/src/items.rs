@@ -115,6 +115,13 @@ pub const PLAY_MAX_BYTES: usize = 64 * 1024;
 pub const PLAY_TEXT_MAX: usize = 200;
 /// The sealed kind of a location (`crate::location`): never one of the space's stored items.
 pub const LOCATION: &str = "location";
+/// A day worth keeping, for the Us page (request 503): `{ "title", "date": "YYYY-MM-DD", "charm",
+/// "setAt" }`. Quiet; kept, synced and backed up like any item, and ignored by older phones.
+pub const MILESTONE: &str = "milestone";
+/// A screenshot of this person's lock or home screen, for their partner to draw over (request 503):
+/// `{ "which": "lock" | "home", "width", "height", "setAt" }` with the picture as its sealed file.
+/// One of each per person; deleting it takes it back on both phones. Quiet.
+pub const SCREEN: &str = "screen";
 /// The quiet kinds of a person's own day and settings (phase 5c).
 pub const DAY_QUIET: [&str; 3] = [MOOD, STATUS, DISTANCE];
 /// How many sealed files one item may carry (full sizes and thumbnails).
@@ -134,7 +141,7 @@ pub fn is_child_kind(kind: Option<&str>) -> bool {
 /// "together since", read receipts and the catalogue's named signals.
 pub fn is_quiet_kind(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY))
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(SCREEN))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -148,7 +155,7 @@ pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(SCREEN))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -302,6 +309,10 @@ pub fn check_chat(body: &Value) -> Result<()> {
         if kind != "image" || strokes.is_none_or(Vec::is_empty) || drawing.to_string().len() > DRAWING_MAX_BYTES {
             return Err(CoreError::Format("a drawing is its strokes on a picture, 96 KB at most".into()));
         }
+        // Drawn over the partner's screen (request 503): which one.
+        if drawing.get("on").is_some_and(|on| !on.as_str().is_some_and(|on| SCREENS.contains(&on))) {
+            return Err(CoreError::Format("a drawing is on a lock or a home screen".into()));
+        }
     }
     if kind == "song" {
         let song = body.get("song").cloned().unwrap_or_default();
@@ -351,6 +362,27 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// The screens a drawing can lie on, and a screenshot can be of.
+pub const SCREENS: [&str; 2] = ["lock", "home"];
+
+/// A milestone's title and day, and the charm it hangs on (request 503).
+pub fn check_milestone(body: &Value) -> Result<()> {
+    let day = body.get("date").and_then(Value::as_str).unwrap_or("");
+    let day_ok = day.len() == 10 && day.char_indices().all(|(i, c)| if matches!(i, 4 | 7) { c == '-' } else { c.is_ascii_digit() });
+    if chars(body, "title") == 0 || chars(body, "title") > 120 || !day_ok || chars(body, "charm") > 40 {
+        return Err(CoreError::Format("a milestone has a title (120 characters at most), a day and a charm".into()));
+    }
+    Ok(())
+}
+
+/// A screenshot says which screen it is of.
+pub fn check_screen(body: &Value) -> Result<()> {
+    if !body.get("which").and_then(Value::as_str).is_some_and(|w| SCREENS.contains(&w)) {
+        return Err(CoreError::Format("a screen is the lock or the home screen".into()));
     }
     Ok(())
 }
@@ -726,6 +758,12 @@ mod tests {
         assert!(is_quiet_kind(Some(PLAY)));
         assert!(is_not_news(Some(PLAY)));
         assert!(check_play(&json!({ "game": "meet-in-the-middle", "part": "word", "text": "lantern" })).is_ok());
+        // Request 503: the Us page's milestones and the screens to draw on.
+        assert!(check_milestone(&json!({ "title": "first hug", "date": "2024-02-14", "charm": "heart", "setAt": 1 })).is_ok());
+        assert!(check_milestone(&json!({ "title": "", "date": "2024-02-14" })).is_err());
+        assert!(check_milestone(&json!({ "title": "x", "date": "soon" })).is_err());
+        assert!(check_screen(&json!({ "which": "home" })).is_ok() && check_screen(&json!({ "which": "watch" })).is_err());
+        assert!(is_quiet_kind(Some(MILESTONE)) && is_not_news(Some(SCREEN)) && !asks_for_push(Some(SCREEN), &Value::Null));
         assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
         assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());
         assert!(check_play(&json!({ "game": "doodle-post", "part": "photograph" })).is_err());

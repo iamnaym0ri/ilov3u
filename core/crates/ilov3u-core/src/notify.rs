@@ -181,6 +181,10 @@ fn chat_words(body: &Value, view_once: bool) -> (String, &'static str, bool) {
     // A love note drawn by hand (src/world/draw): a picture that also carries its strokes. Older
     // phones see it as the photo it also is.
     if kind == "image" && !view_once && !spoiler && body.get("drawing").is_some_and(Value::is_object) {
+        // Over this person's own lock or home screen (request 503).
+        if body.pointer("/drawing/on").is_some_and(Value::is_string) {
+            return (with("drew on your screen ♡".into(), " · "), "CHAT_DRAWING", true);
+        }
         return (with("drew you a little love note ♡".into(), " · "), "CHAT_DRAWING", true);
     }
     match kind {
@@ -733,6 +737,12 @@ mod tests {
         let drawing = json!({ "type": "image", "drawing": { "v": 1, "strokes": [[0, 0, 10, 10]] }, "album": [{ "type": "image", "part": 0 }] });
         assert_eq!(read(drawing.clone(), false), ("drew you a little love note ♡".into(), "CHAT_DRAWING".into(), thumb.clone()));
         assert_eq!(read(drawing.clone(), true).1, "CHAT_ONCE");
+        let mut on_screen = drawing.clone();
+        on_screen["drawing"]["on"] = json!("lock");
+        assert_eq!(read(on_screen.clone(), false), ("drew on your screen ♡".into(), "CHAT_DRAWING".into(), thumb.clone()));
+        assert!(crate::check_body("chat", &on_screen).is_ok());
+        on_screen["drawing"]["on"] = json!("fridge");
+        assert!(crate::check_body("chat", &on_screen).is_err());
         let mut with_words = drawing.clone();
         with_words["text"] = json!("for you");
         assert_eq!(read(with_words, false).0, "drew you a little love note ♡ · for you");

@@ -7,6 +7,8 @@
 //   phone replays it at the speed it was drawn. kit = ink * 2 + size; ink 0–6 is a colour of INKS.
 // - under: a draw-back's bottom layer, the drawing it answers (its strokes, painted first, no replay).
 // - back: the id of the drawing it answers.
+// Drawn over the partner's screen (request 503) it's { v: 1, w: 1000, h, on: "lock" | "home", strokes,
+// back? }: the page as tall as their screen, and only the ink, no paper; its picture is the ink alone.
 // The picture that goes with it (the photo the chat shows, the notification's and the widgets'
 // thumbnail) is painted from the same strokes on the same paper, with a little ribbon.
 //
@@ -31,6 +33,10 @@ export const PAPERS = {
   dots: { label: "dotty", fill: "#fffbfd", mark: "#ecd0dd", ink: 0 },
   night: { label: "night", fill: "#2e1c26", mark: "#5a3e4d", ink: 6 },
 };
+/** The screens a drawing can lie on, and how tall one is when they gave no picture of theirs. */
+export const SCREENS = ["lock", "home"];
+export const SCREEN_TALL = 2174;
+const tall = (h) => (Number.isFinite(h) ? Math.round(clamp(h, 1000, 3000)) : SCREEN_TALL);
 export const PAPER_KEYS = Object.keys(PAPERS);
 /** The ribbon across the top of every note: washi tape in the brand's pink. */
 export const RIBBON = { fill: "#f6b6cf", edge: "#ee98bb" };
@@ -97,8 +103,8 @@ export function recorder() {
 export const chars = (strokes) => JSON.stringify(strokes).length;
 
 /** A drawing as it's sent: mine on top, a draw-back's bottom layer under it, made to fit. */
-export function drawingBody({ strokes, paper, under = null, back = null }) {
-  const body = { v: VERSION, w: PAGE, h: PAGE, paper: PAPERS[paper] ? paper : "cream", strokes };
+export function drawingBody({ strokes, paper, under = null, back = null, on = null, h = null }) {
+  const body = SCREENS.includes(on) ? { v: VERSION, w: PAGE, h: tall(h), on, strokes } : { v: VERSION, w: PAGE, h: PAGE, paper: PAPERS[paper] ? paper : "cream", strokes };
   if (under?.length) body.under = under;
   if (back) body.back = back;
   return fitDrawing(body);
@@ -119,13 +125,14 @@ export function fitDrawing(body, maxChars = LIMITS.chars) {
   return JSON.stringify(fitted).length <= maxChars ? fitted : null;
 }
 
-/** A drawing read back from an item, checked: { paper, strokes, under, back } or null. */
+/** A drawing read back from an item, checked: { paper, on, h, strokes, under, back } or null. */
 export function readDrawing(drawing) {
   if (!drawing || typeof drawing !== "object" || !Array.isArray(drawing.strokes)) return null;
   const good = (list) => (Array.isArray(list) ? list.filter((s) => Array.isArray(s) && s.length >= 4 && (s.length - 4) % 3 === 0 && s.every(Number.isFinite)) : []);
   const strokes = good(drawing.strokes);
   if (!strokes.length) return null;
-  return { paper: PAPERS[drawing.paper] ? drawing.paper : "cream", strokes, under: good(drawing.under), back: typeof drawing.back === "string" ? drawing.back : null };
+  const on = SCREENS.includes(drawing.on) ? drawing.on : null;
+  return { paper: PAPERS[drawing.paper] ? drawing.paper : "cream", on, h: on ? tall(drawing.h) : PAGE, strokes, under: good(drawing.under), back: typeof drawing.back === "string" ? drawing.back : null };
 }
 
 /**
@@ -314,8 +321,9 @@ export function paintRibbon(ctx, width) {
   ctx.restore();
 }
 
-/** The picture that goes with a love note: paper, the bottom layer, the strokes and the ribbon. */
-export function paintPicture(ctx, { paper, strokes, under = [] }, width) {
+/** The picture that goes with a love note: paper, the bottom layer, the strokes and the ribbon; only the ink for one on a screen. */
+export function paintPicture(ctx, { paper, strokes, under = [], on = null }, width) {
+  if (on) return paintStrokes(ctx, strokes, width);
   paintPaper(ctx, paper, width);
   if (under.length) paintStrokes(ctx, under, width);
   paintStrokes(ctx, strokes, width);
@@ -325,10 +333,45 @@ export function paintPicture(ctx, { paper, strokes, under = [] }, width) {
 /** The picture as a PNG file (the photo the chat shows; the app makes its thumbnail). */
 export async function pictureFile(drawing, width = PAGE) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = width;
+  canvas.width = width;
+  canvas.height = Math.round((width * drawing.h) / PAGE);
   paintPicture(canvas.getContext("2d"), drawing, width);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   canvas.width = canvas.height = 0;
   if (!blob) throw new Error("the picture couldn’t be made, try again?");
   return new File([blob], `love-note-${Date.now()}.png`, { type: "image/png" });
+}
+
+// ---------- wiped off like a wet window (request 503) ----------
+
+/** How far a hand wipes around where it is, in page units, and how much wiped is all of it. */
+export const WIPE = { reach: 150, enough: 0.5, travel: 1500 };
+
+/**
+ * What a finger has wiped: `move(x, y)` in page units says how much of the ink is gone (0–1), told by the
+ * strokes' own points; `done()` once half of it is, or the hand has gone a good way across.
+ */
+export function wiper(strokes, { reach = WIPE.reach, enough = WIPE.enough, travel = WIPE.travel } = {}) {
+  const left = strokes.flatMap((stroke) => decodeStroke(stroke).points.map(([x, y]) => [x, y]));
+  const all = Math.max(1, left.length);
+  let last = null;
+  let gone = 0;
+  const near = (x, y) => {
+    for (let i = left.length - 1; i >= 0; i -= 1) if (Math.hypot(left[i][0] - x, left[i][1] - y) <= reach) left.splice(i, 1);
+  };
+  return {
+    lift() {
+      last = null;
+    },
+    move(x, y) {
+      const far = last ? Math.hypot(x - last[0], y - last[1]) : 0;
+      gone += far;
+      // A quick swipe leaves big steps: everything between them is wiped too.
+      const steps = Math.max(1, Math.ceil(far / (reach / 2)));
+      for (let i = 1; i <= steps; i += 1) near(last ? last[0] + ((x - last[0]) * i) / steps : x, last ? last[1] + ((y - last[1]) * i) / steps : y);
+      last = [x, y];
+      return 1 - left.length / all;
+    },
+    done: () => 1 - left.length / all >= enough || gone >= travel,
+  };
 }

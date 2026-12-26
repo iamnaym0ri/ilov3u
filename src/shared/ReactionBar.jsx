@@ -18,10 +18,16 @@ export function ReactionMark({ reaction, className = "" }) {
  */
 export default function ReactionBar({ reaction = null, onReact, what = "this", readOnly = false, note = null, error = null }) {
   const [picking, setPicking] = useState(false);
+  // The tray stays a moment after it's closed, to fold away as it came.
+  const [leaving, setLeaving] = useState(false);
+  const show = (open) => {
+    if (picking && !open) setLeaving(true);
+    setPicking(open);
+  };
   const trayId = useId();
   const emoji = reaction && reaction !== HEART ? reaction : null;
   const choose = (value) => {
-    setPicking(false);
+    show(false);
     onReact(reaction === value ? null : value);
   };
   return (
@@ -39,13 +45,21 @@ export default function ReactionBar({ reaction = null, onReact, what = "this", r
           aria-label={emoji ? `Your reaction is ${emoji}. Pick a different emoji` : "React with an emoji instead"}
           aria-pressed={Boolean(emoji)}
           disabled={readOnly}
-          onClick={() => setPicking(!picking)}
+          onClick={() => show(!picking)}
         >
           {emoji ? <span className="reaction-emoji" aria-hidden="true">{emoji}</span> : <span aria-hidden="true">+ emoji</span>}
         </button>
       </div>
-      {picking && (
-        <div id={trayId} className="reaction-bar__tray" role="group" aria-label="Pick an emoji">
+      {(picking || leaving) && (
+        <div
+          id={trayId}
+          className="reaction-bar__tray"
+          data-leaving={!picking || undefined}
+          inert={!picking}
+          onAnimationEnd={(event) => event.target === event.currentTarget && setLeaving(false)}
+          role="group"
+          aria-label="Pick an emoji"
+        >
           {REACTION_EMOJI.map((item) => (
             <button key={item} type="button" className="reaction-emoji" aria-pressed={reaction === item} aria-label={item} onClick={() => choose(item)}>
               {item}

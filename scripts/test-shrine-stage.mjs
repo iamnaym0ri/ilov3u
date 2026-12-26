@@ -82,13 +82,13 @@ test("whose shrine: this phone designs the partner's from its own items, and vis
   assert.deepEqual(mine.pins.map((p) => p.about), ["favourites"]);
   // The page: the pencil, the editor and every "add" are the designer's, in the partner's shrine only.
   const page = read("../src/shrine/ProfilePage.jsx");
-  assert.match(page, /const designer = !own;/);
-  assert.match(page, /\{designer && <EditButton /);
-  assert.match(page, /\{tab && designer && <Decorate [^>]*shrine=\{query\.theirs\}/);
+  assert.match(page, /designer=\{!own\}/);
+  assert.match(page, /<EditButton [\s\S]*?data-only="theirs" inert=\{whose === "mine" \? true : undefined\} \/>/);
+  assert.match(page, /\{tab && !own && <Decorate [^>]*shrine=\{query\.theirs\}/);
   assert.match(page, /params\.get\("whose"\) === "mine" \? "mine" : "theirs"/, "it opens on the partner's; a shrine notice opens one's own");
   assert.match(page, /<WhoseSwitch whose=\{whose\} partner=\{partner\}/);
-  // The mock's order: whose → name → portrait → caption → ledge → board → song; no numbers, no notices.
-  const order = ["<WhoseSwitch", "<ShrineName", "<Portrait", "<Caption", "<Ledge", "<AboutBoard", "<SongCard"].map((tag) => page.indexOf(tag));
+  // Round 2's order: name → portrait → caption → ledge → song → board, and the switch stays outside the swipe.
+  const order = ["<ShrineName", "<Portrait", "<Caption", "<Ledge", "<SongCard", "<AboutBoard"].map((tag) => page.indexOf(tag));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.ok(order.every((at) => at > 0));
   const stage = page.slice(page.indexOf("const partner ="));
@@ -270,7 +270,7 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
 });
 
 test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the font gate stops a plus font only when limits are on", () => {
-  assert.deepEqual(FRAMES.filter((f) => f.free).map((f) => f.key), ["plain", "crochet", "ribbon"]);
+  assert.deepEqual(FRAMES.filter((f) => f.free).map((f) => f.key), ["plain", "ribbon", "crochet"]);
   assert.ok(FRAMES.filter((f) => f.animated).length >= 8);
   assert.ok(FRAMES.every((f) => f.free !== f.animated), "a free frame is still, a plus one moves");
   assert.deepEqual([SHRINE_LIMITS.frames, SHRINE_LIMITS.backgrounds, SHRINE_LIMITS.fonts], [3, 2, 3]);

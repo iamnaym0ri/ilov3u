@@ -19,7 +19,7 @@ const LONG = "Bartholomew-Maximilian Featherstonehaugh";
 export const HEADER_SAMPLES = [
   { label: "short name · streak 0 · no photo", name: "Sam", streak: 0, state: "active", picture: null },
   { label: "short name · streak 128", name: "Sam", streak: 128, state: "typing", picture: SAMPLE_PHOTO },
-  { label: "very long name · streak 128", name: LONG, streak: 128, state: "sleep", picture: SAMPLE_PHOTO },
+  { label: "very long name · streak 128", name: LONG, streak: 128, state: "idle", picture: SAMPLE_PHOTO },
   { label: "very long name · streak 0", name: LONG, streak: 0, state: "inactive", picture: null },
   { label: "very long name · streak 128 · large text", name: LONG, streak: 128, state: "active", picture: SAMPLE_PHOTO, large: true },
   { label: "a chosen look (denim & stitches) · streak 7", name: "Sam", streak: 7, state: "active", picture: SAMPLE_PHOTO, theme: "denim" },

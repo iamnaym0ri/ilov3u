@@ -1,8 +1,13 @@
-// The shrine being made, live above the tools (shrine v3): the page's own parts, laid out at the phone's own
-// width, under a camera that moves to whatever is being changed. What shows here is what will show there,
-// because it is the same drawing with the draft laid over it.
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+// The shrine being made, live behind the tools (shrine v3, round 2): the page's own parts, at the page's own size,
+// lying exactly over the page until the editor opens. Then the camera steps back to whatever is being changed, and
+// goes home when it closes. What shows here is what will show there, because it is the same drawing with the
+// draft laid over it.
+//
+// Three layers, as on the page: what's behind (it fills the glass and stands still), the page (the camera moves
+// it), what floats in front. For the backdrop's own tools they move as one, as the whole phone, small.
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { paletteVars } from "../../lib/palette.js";
+import { EASE, TIME, drawnAt, still } from "../../shared/edit/motion.js";
 import { cropStyle, isHexColour } from "../../../shared/shrine.js";
 import { Caption, PortraitFrame, ShrineName } from "../stage/Stage.jsx";
 import { Scene, sceneSide } from "../stage/Scene.jsx";
@@ -17,28 +22,21 @@ import { SongCard } from "../stage/SongCard.jsx";
 export const inkOf = (colour) => (isHexColour(colour) ? { colour: "custom", style: { "--stage-name": colour } } : { colour, style: null });
 
 const Name = memo(ShrineName);
-const Words = memo(function Words({ line, name }) {
-  return <Caption bio={line ? { lines: [line] } : null} name={name} canEdit />;
+const Words = memo(function Words({ words, name }) {
+  return <Caption bio={words ? { lines: words.split("\n") } : null} name={name} canEdit />;
 });
 const Board = memo(function Board({ pins, wishes, name, focus }) {
   return <AboutBoard pins={pins} wishes={wishes} name={name} designer own={false} actions={NO_ACTIONS} editing focus={focus} />;
 });
 const Song = memo(SongCard);
-const Behind = memo(function Behind({ look, frame }) {
-  return (
-    <>
-      <Scene look={look} />
-      <Air frame={frame} where="behind" />
-    </>
-  );
-});
+const Behind = memo(Scene);
 const Before = memo(Air);
 const Shelf = memo(function Shelf({ ledge, name }) {
   return <Ledge ledge={ledge} own={false} name={name} partner={name} actions={NO_ACTIONS} />;
 });
-const Portrait = memo(function Portrait({ src, frame, crop, name, gifts, imgRef }) {
+const Portrait = memo(function Portrait({ src, frame, crop, name, gifts, imgRef, away }) {
   return (
-    <PortraitFrame frame={frame} focus="center" extra={<FrameGifts gifts={gifts} own={false} />}>
+    <PortraitFrame frame={frame} focus="center" away={away} extra={<FrameGifts gifts={gifts} own={false} front={!away} />}>
       <div className="shrine-portrait__window">
         {src ? (
           <img ref={imgRef} src={src} alt="" style={cropStyle(crop)} decoding="sync" draggable={false} />
@@ -63,61 +61,126 @@ function boxIn(root, node) {
   }
   return { x, y, w: node.offsetWidth, h: node.offsetHeight };
 }
+/** The name itself with the thread under it, as wide as it's written (its row is as wide as the page). */
+function nameBox(root) {
+  const words = root.querySelector(".shrine-name h1");
+  if (!words) return null;
+  const box = boxIn(root, words);
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  const scale = words.getBoundingClientRect().width / Math.max(1, words.offsetWidth) || 1; // (the camera's, mid-motion or not)
+  const wide = Math.min(box.w, Math.max(...[...range.getClientRects()].map((r) => r.width / scale), 0)) || box.w;
+  const thread = root.querySelector(".shrine-name__swash");
+  const under = thread ? boxIn(root, thread.closest("svg") ?? thread) : null;
+  const low = under?.h ? under.y + under.h : box.y + box.h;
+  const w = Math.max(wide, 200);
+  return { x: box.x + box.w / 2 - w / 2, y: box.y, w, h: Math.max(box.h, Number.isFinite(low) ? low - box.y : box.h) };
+}
 
-const TARGET = { photo: ".shrine-portrait__frame", name: ".shrine-name", caption: ".shrine-caption", song: ".shrine-song" };
+const TARGET = { photo: ".shrine-portrait__frame", caption: ".shrine-caption", song: ".shrine-song" };
 /** What a tap on the live shrine means, from the top of the page down. */
-const PARTS_AT = [["name", ".shrine-name"], ["photo", ".shrine-portrait"], ["caption", ".shrine-caption"], ["pins", ".shrine-board"], ["song", ".shrine-song"]];
+const PARTS_AT = [["name", ".shrine-name"], ["photo", ".shrine-portrait"], ["caption", ".shrine-caption"], ["song", ".shrine-song"], ["pins", ".shrine-board"]];
+
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+const BESIDE = 100; // save's width, its margin and a little air
 
 /**
  * Where the camera stands for a part: `{ x, y, s }`, the page's top left corner on the glass and its scale.
- * `room`: the glass above the tools, `screen`: the phone's own.
+ * `room`: what's free of the glass, `{ w, top, bottom }` (from under the buttons to the tools' edge); `screen`: the
+ * phone's own; `page`: all of the page.
  */
 export function cameraFor(part, box, { room, screen, page }) {
+  const tall = room.bottom - room.top;
   if (part === "backdrop") {
-    const s = (room.h - 26) / screen.h;
-    return { x: (room.w - screen.w * s) / 2, y: 10, s };
+    // The whole phone, between close and save, which stand beside its head.
+    const s = Math.min(1, (tall - 12) / screen.h, (room.w - 2 * BESIDE) / screen.w);
+    return { x: (room.w - screen.w * s) / 2, y: room.top + (tall - 12 - screen.h * s) / 2, s };
   }
   const middle = (s) => (room.w - page.w * s) / 2;
   if (!box) return { x: middle(1), y: 0, s: 1 };
+  /** The page never ends above the tools: no bare ground under its last thing. */
+  const kept = (y, s) => Math.max(y, room.bottom - page.h * s);
   if (part === "photo") {
-    const s = Math.min(1, (room.h - 34) / box.h); // (34: the frame's tilt and a little air)
-    return { x: middle(s), y: room.h / 2 - (box.y + box.h / 2) * s, s };
+    const s = Math.min(1, (tall - 20) / (box.h + 12)); // (12: the frame's own reach past its box)
+    return { x: middle(s), y: room.top + tall / 2 - (box.y + box.h / 2) * s, s };
   }
-  if (part === "name") return { x: 0, y: Math.max(16, Math.min(room.h * 0.16, 64)) - box.y, s: 1 };
-  if (part === "caption") return { x: 0, y: room.h - Math.max(34, room.h * 0.16) - (box.y + box.h), s: 1 };
-  const s = Math.min(1, (room.h - 28) / box.h);
-  return { x: middle(s), y: room.h / 2 - (box.y + box.h / 2) * s, s };
+  if (part === "name") {
+    // The name, large: as wide as the glass allows.
+    const s = clamp(Math.min((room.w - 56) / box.w, (tall * 0.5) / box.h), 0.8, 1.7);
+    return { x: room.w / 2 - (box.x + box.w / 2) * s, y: room.top + tall * 0.4 - (box.y + box.h / 2) * s, s };
+  }
+  if (part === "caption") {
+    const s = clamp(Math.min((room.w - 40) / Math.max(1, box.w), 1.14), 1, 1.14);
+    return { x: middle(s), y: kept(room.top + tall * 0.68 - (box.y + box.h / 2) * s, s), s };
+  }
+  const s = Math.min(1, (tall - 16) / box.h);
+  return { x: middle(s), y: kept(room.top + tall / 2 - (box.y + box.h / 2) * s, s), s };
 }
 
-export default function LiveShrine({ view, part, days, by, tools, imgRef, focus, player, palette, tone, onCamera }) {
+const mix = (a, b, t) => Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * t]));
+const as = ({ x, y, s }) => `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+const WAYS = {
+  go: `transform ${TIME.panel}ms ${EASE.go}, opacity ${TIME.panel}ms ${EASE.go}`,
+  far: `transform ${TIME.page}ms ${EASE.go}, opacity ${TIME.page}ms ${EASE.go}`,
+  keys: `transform ${TIME.keys}ms ${EASE.keys}, opacity ${TIME.keys}ms ${EASE.keys}`,
+};
+
+/**
+ * `open`: the camera is at its part; else it's home, where the page is (`home()`: where its name is on the glass).
+ * `tools`: the panel over the glass, `lift`: how far that stands up for the keyboard, `topOf()`: where the free
+ * glass begins. The ref: `{ root, top, hold(), pull(p), free() }`, for a finger that closes the editor.
+ */
+export default forwardRef(function LiveShrine({ view, part, open = true, home = null, topOf = null, lift = 0, days, by, tools, imgRef, focus, player, palette, tone, onCamera }, handle) {
   const glass = useRef(null);
-  const camera = useRef(null);
+  const stage = useRef(null);
   const page = useRef(null);
   const behind = useRef(null);
   const before = useRef(null);
-  const settled = useRef(false);
+  const mat = useRef(null);
+  const top = useRef(null);
+  const last = useRef({ pose: null, open: null, lift: 0 });
+  const held = useRef(null);
+
+  /** Puts the three layers somewhere: the page at `x y s`, what's behind and before it at `bx by bs`. */
+  const put = useCallback((pose, how) => {
+    const way = how && !still() ? WAYS[how] : "none";
+    for (const node of [page.current, behind.current, before.current, mat.current]) node.style.transition = way;
+    page.current.style.transform = as(pose);
+    const scene = as({ x: pose.bx, y: pose.by, s: pose.bs });
+    for (const node of [behind.current, before.current, mat.current]) node.style.transform = scene;
+    mat.current.style.opacity = pose.m.toFixed(3);
+  }, []);
+
+  const poseFor = useCallback(
+    (isOpen) => {
+      const [g, p] = [glass.current, page.current];
+      const screen = { w: g.clientWidth, h: g.clientHeight };
+      if (!isOpen) {
+        // Its name over the page's name: then everything lies over itself.
+        const there = home?.();
+        const here = there && boxIn(p, p.querySelector(".shrine-name"));
+        return { x: there ? there.x - here.x : 0, y: there ? there.y - here.y : 0, s: 1, bx: 0, by: 0, bs: 1, m: 0 };
+      }
+      const room = { w: screen.w, top: topOf?.(part) ?? 0, bottom: screen.h - (tools.current?.offsetHeight ?? 0) - lift };
+      const pin = part === "pins" && focus?.id ? p.querySelector(`[data-pin="${CSS.escape(focus.id)}"]`) : null;
+      const node = part === "backdrop" || part === "name" ? null : part === "pins" ? (pin ?? p.querySelector(".shrine-board__head")) : p.querySelector(TARGET[part]);
+      const at = cameraFor(part, part === "name" ? nameBox(p) : node && boxIn(p, node), { room, screen, page: { w: p.offsetWidth, h: p.offsetHeight } });
+      return part === "backdrop" ? { ...at, bx: at.x, by: at.y, bs: at.s, m: 1 } : { ...at, bx: 0, by: 0, bs: 1, m: 0 };
+    },
+    [part, focus, lift, home, topOf, tools],
+  );
 
   const aim = useCallback(() => {
-    const [g, c, p] = [glass.current, camera.current, page.current];
-    if (!g || !p) return;
-    const screen = { w: window.innerWidth, h: window.innerHeight };
-    const room = { w: g.clientWidth, h: g.clientHeight - (tools.current?.offsetHeight ?? 0) + 18 }; // (the tools' rounded top lies over it)
-    const pin = part === "pins" && focus?.id ? p.querySelector(`[data-pin="${CSS.escape(focus.id)}"]`) : null;
-    const node = part === "backdrop" ? null : part === "pins" ? (pin ?? p.querySelector(".shrine-board__head")) : p.querySelector(TARGET[part]);
-    const at = cameraFor(part, node && boxIn(p, node), { room: { ...room, h: room.h - 18 }, screen, page: { w: p.offsetWidth } });
-    c.style.transitionDuration = settled.current ? "" : "0s";
-    c.style.transform = `translate3d(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px, 0) scale(${at.s.toFixed(4)})`;
-    g.style.setProperty("--phone-h", `${screen.h}px`);
-    g.style.setProperty("--cut", `${Math.max(0, p.offsetHeight - screen.h)}px`);
-    // The backdrop, its glow and the air stay where the page is looked at, as they stay on the glass there.
-    const stays = part === "backdrop" ? { x: 0, y: 0, s: 1 } : { x: -at.x / at.s, y: -at.y / at.s, s: 1 / at.s };
-    for (const layer of [behind.current, before.current]) {
-      layer.style.transitionDuration = c.style.transitionDuration;
-      layer.style.transform = `translate3d(${stays.x.toFixed(2)}px, ${stays.y.toFixed(2)}px, 0) scale(${stays.s.toFixed(4)})`;
-    }
-    onCamera?.(at);
-    settled.current = true;
-  }, [part, focus]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!glass.current || !page.current || held.current) return;
+    const pose = poseFor(open);
+    const was = last.current;
+    const same = was.pose && Object.keys(pose).every((key) => Math.abs(pose[key] - was.pose[key]) < (key === "s" || key === "bs" || key === "m" ? 0.001 : 0.4));
+    if (same) return;
+    const how = was.pose === null ? null : was.open !== open ? "far" : was.lift !== lift ? "keys" : "go";
+    put(pose, how);
+    last.current = { pose, open, lift };
+    onCamera?.(pose);
+  }, [open, lift, poseFor, put, onCamera]);
 
   useLayoutEffect(aim);
   useEffect(() => {
@@ -129,49 +192,81 @@ export default function LiveShrine({ view, part, days, by, tools, imgRef, focus,
     return () => watch.disconnect();
   }, [aim, tools]);
 
+  useImperativeHandle(handle, () => ({
+    root: stage,
+    top,
+    /** Stops it where it is, mid-motion or not. */
+    hold() {
+      const at = drawnAt(page.current);
+      const scene = drawnAt(behind.current);
+      const now = { x: at.x, y: at.y, s: at.s, bx: scene.x, by: scene.y, bs: scene.s, m: Number(getComputedStyle(mat.current).opacity) };
+      held.current = { now, home: poseFor(false), edit: poseFor(true) };
+      put(now, null);
+    },
+    /** `p`: 0 as it was taken hold of, 1 all the way home, below 0 further into the editor. */
+    pull(p) {
+      if (held.current) put(p >= 0 ? mix(held.current.now, held.current.home, Math.min(1, p)) : mix(held.current.now, held.current.edit, Math.min(1, -p)), null);
+    },
+    /** Lets go: it goes on to wherever it belongs now. */
+    free() {
+      held.current = null;
+      last.current = { ...last.current, pose: { x: NaN } };
+    },
+    aim: () => aim(),
+  }));
+
   // The scene answers the song here as it will there.
-  useScenePulse(page, Boolean(player?.playing));
+  useScenePulse(stage, Boolean(player?.playing));
 
   const { look, hero } = view;
   const ink = inkOf(look.colour);
   const side = sceneSide({ look, scheme: usePageScheme(), tone });
   return (
-    <div ref={glass} className="live" data-part={part} aria-hidden="true">
-      <div ref={camera} className="live__camera">
-        <div
-          ref={page}
-          className="app-section app-section--home home shrine shrine--stage live-shrine"
-          data-whose="theirs"
-          data-bg={look.background}
-          data-font={look.font}
-          data-colour={ink.colour}
-          data-side={side}
-          data-own={look.backdrop ? true : undefined}
-          data-pal={palette ? true : undefined}
-          data-playing={player?.playing ? "true" : "false"}
-          style={{ ...(palette ? paletteVars(palette) : {}), ...(ink.style ?? {}) }}
-          inert
-        >
-          <div ref={behind} className="live__behind">
-            <Behind look={look} frame={hero.frame} />
-          </div>
+    <div ref={glass} className="live" data-part={open ? part : "home"} aria-hidden="true">
+      <div
+        ref={stage}
+        className="app-section app-section--home home shrine shrine--stage live-shrine"
+        data-whose="theirs"
+        data-bg={look.background}
+        data-font={look.font}
+        data-colour={ink.colour}
+        data-side={side}
+        data-own={look.backdrop ? true : undefined}
+        data-pal={palette ? true : undefined}
+        data-playing={player?.playing ? "true" : "false"}
+        style={{ ...(palette ? paletteVars(palette) : {}), ...(ink.style ?? {}) }}
+        inert
+      >
+        <div ref={behind} className="live__layer live__behind">
+          <Behind look={look} />
+        </div>
+        <div ref={page} className="live__page">
           <div className="app-section__body home__body shrine-stage">
-            <div className="shrine-top" />
-            <Name name={view.name} by={by} days={days} />
-            <Portrait src={hero.src} frame={hero.frame} crop={hero.crop} name={view.name} gifts={view.gifts} imgRef={imgRef} />
-            <Words line={view.line} name={view.name} />
+            <div ref={top} className="shrine-top" />
+            <Name name={view.name} by={by} days={days} look={look} />
+            <Portrait src={hero.src} frame={hero.frame} crop={hero.crop} name={view.name} gifts={view.gifts} imgRef={imgRef} away={open && (part === "pins" || part === "song")} />
+            <Words words={view.words} name={view.name} />
             <Shelf ledge={view.ledge} name={view.name} />
-            <Board pins={view.pins} wishes={view.wishes} name={view.name} focus={focus} />
             <Song songs={view.songs} name={view.name} designer player={player} />
-          </div>
-          <div ref={before} className="live__behind live__before">
-            <Before frame={hero.frame} where="front" />
+            <Board pins={view.pins} wishes={view.wishes} name={view.name} focus={focus} />
           </div>
         </div>
+        <div ref={before} className="live__layer live__before">
+          <Before look={look} frame={hero.frame} where="front" />
+          <span className="live__clock" />
+        </div>
+      </div>
+      {/* For the backdrop: the phone's round corners, and nothing of the page past its foot. */}
+      <div ref={mat} className="live__layer live__mat">
+        <i />
+        <i />
+        <i />
+        <i />
+        <b />
       </div>
     </div>
   );
-}
+});
 
 /** Which part of the live shrine is under a finger (the page is `inert`, so it's looked up by place). */
 export function partAt(glass, x, y) {

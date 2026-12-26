@@ -16,6 +16,8 @@ import { FeelingMark, feelVars } from "./Feeling.jsx";
 import BatteryPicker from "./BatteryPicker.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
 import LoveLink from "./LoveLink.jsx";
+import { Picks } from "../../mail/soft.jsx";
+import "./sheets.css";
 
 // "your half" (B1, B2): today first (the 16 feelings, then the social battery), both saved as
 // they're chosen; then the rest of this person's half, which waits for "done": the "tell <them>
@@ -42,9 +44,14 @@ function fieldsOf(card) {
 
 const same = (a, b) => ["name", "picture", "address", "line", "ring", "notify", "month", "day"].every((key) => a[key] === b[key]);
 
+/** The sixteen, four by four, and one ring that goes to the chosen one, in that feeling's own colour. */
 function Tiles({ chosen, onChoose }) {
+  const at = US_FEELINGS.findIndex((feeling) => feeling.key === chosen);
+  const last = useRef(0);
+  if (at >= 0) last.current = at;
   return (
     <div className="us-tiles" role="group" aria-label="how are you feeling?">
+      <span className="us-tiles__ring" data-none={at < 0 || undefined} aria-hidden="true" style={{ ...feelVars(US_FEELINGS[last.current].key), "--col": last.current % 4, "--row": Math.floor(last.current / 4) }} />
       {US_FEELINGS.map((feeling) => {
         const on = chosen === feeling.key;
         return (
@@ -56,9 +63,6 @@ function Tiles({ chosen, onChoose }) {
             aria-pressed={on}
             onClick={() => onChoose(on ? null : feeling.key)}
           >
-            <span className="us-tile__glow" aria-hidden="true">
-              <span className="us-aura" />
-            </span>
             <span className="us-tile__face" aria-hidden="true">
               <FeelingMark feeling={feeling.key} size={36} symbol={13} />
             </span>
@@ -248,22 +252,13 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
         </EditField>
 
         <div className="edit-field">
-          <span className="edit-field__label" id="us-ring">
-            photo ring
-          </span>
-          <div className="us-chips" role="radiogroup" aria-labelledby="us-ring">
-            {RINGS.map((ring) => (
-              <button key={ring} type="button" role="radio" aria-checked={fields.ring === ring} className="us-chip us-chip--ring" data-ring={ring} onClick={() => (LIMITS_ON && !paid && ring !== "plain" ? openPaywall("ring") : (haptic("selection"), set({ ring })))}>
-                <span className="us-chip__ring" aria-hidden="true" />
-                {RING_LABEL[ring]}
-                {PLUS_ON && ring !== "plain" && (
-                  <span className="us-plus" title={LIMITS_ON ? "with ilov3u plus" : "with ilov3u plus · yours anyway while everything's free"}>
-                    plus
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          <span className="edit-field__label">photo ring</span>
+          <Picks
+            label="photo ring"
+            value={fields.ring}
+            onChange={(ring) => (LIMITS_ON && !paid && ring !== "plain" ? openPaywall("ring") : set({ ring }))}
+            options={RINGS.map((ring) => [ring, PLUS_ON && ring !== "plain" ? `${RING_LABEL[ring]} · plus` : RING_LABEL[ring], <Photo key={ring} picture={fields.picture} name={fields.name || "you"} ring={ring === "plain" ? null : ring} size={52} />])}
+          />
         </div>
 
         <EditField label="birthday" hint={`${them} gets a little reminder. the year stays yours.`}>

@@ -25,5 +25,16 @@ struct AppShortcuts: AppShortcutsProvider {
             shortTitle: "Check in",
             systemImageName: "sun.and.horizon"
         )
+        #if ILOV3U_WALLPAPER
+        // Request 503: for "Set Wallpaper Photo" in an automation.
+        AppShortcut(
+            intent: DrawingOnWallpaperIntent(),
+            phrases: [
+                "Our newest drawing with \(.applicationName)",
+            ],
+            shortTitle: "Drawing on my wallpaper",
+            systemImageName: "scribble.variable"
+        )
+        #endif
     }
 }

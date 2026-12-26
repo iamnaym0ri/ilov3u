@@ -11,6 +11,7 @@ import { clientIpHash, limited, tooMany } from "../auth/rateLimit.js";
 import { agreedTerms, findOrCreateAppleUser, userForAppleSub } from "../lib/account.js";
 import { mayMakeAccount, signupClosedError } from "../auth/signupGate.js";
 import { deleteAccount } from "../lib/account.js";
+import { sayPresence } from "../lib/presence.js";
 import { suspendedNotices, suspensionWords } from "../lib/moderation.js";
 import { SEEDED_USERS } from "../db/seed.js";
 
@@ -181,6 +182,8 @@ authRoutes.post("/signout", async (c) => {
   const db = await getDb();
   const asked = await c.req.json().catch(() => null);
   const undo = asked?.undo === true;
+  // Signed out is closed, for the partner (request 498).
+  sayPresence(auth, "inactive");
   if (undo && (await forgetUnusedDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, forgotten: true });
   // #445 A1: the app's own sign-out keeps the device (tokens.js endSessionKeepDevice).
   if (!undo && asked?.keep === true && (await endSessionKeepDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, kept: true });

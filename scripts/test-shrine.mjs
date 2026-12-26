@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { oklch, parse, wcagContrast } from "culori";
+import { oklch, wcagContrast } from "culori";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { build } from "vite";
@@ -148,10 +148,7 @@ test("simple-icons: a brand logo only ever links to the user's own profile", () 
   assert.deepEqual(elsewhere, [], "No other part of the app uses simple-icons");
 });
 
-// The lilac band from the source app's palette test: violet to pink, or close to grey.
-const inLilacBand = (colour) => { const { c, h } = oklch(colour); return c < 0.015 || (h >= 290 && h <= 355); };
-
-test("Partner A's public mood and presentation cards use the same lilac tints", () => {
+test("Partner A's public mood and presentation cards are readable tints of the love palette", () => {
   const status = source("PublicStatus.css");
   const tones = Object.fromEntries(
     [...status.matchAll(/data-tone="(\w+)"\]\s*\{\s*--tone:\s*(#\w+);\s*--tone-soft:\s*(#\w+);\s*--tone-line:\s*(#\w+);/g)].map(([, key, tone, soft, line]) => [key, { tone, soft, line }]),
@@ -159,7 +156,6 @@ test("Partner A's public mood and presentation cards use the same lilac tints", 
   for (const key of [...FEELINGS.map((feeling) => feeling.key), "rose", "iris", "night", "cloud"]) {
     const card = tones[key];
     assert.ok(card, `the ${key} card has a tint`);
-    for (const [name, colour] of Object.entries(card)) assert.ok(inLilacBand(parse(colour)), `${key} card --tone${name === "tone" ? "" : `-${name}`} leaves the lilac band (hue ${oklch(colour).h?.toFixed(0)})`);
     assert.ok(oklch(card.tone).c >= 0.03, `${key} card still reads as a colour, not grey`);
     assert.ok(wcagContrast(card.tone, card.soft) >= 4.5, `${key} card: label text`);
     assert.ok(wcagContrast("#fffaff", card.tone) >= 4.5, `${key} card: pill text`);
@@ -169,7 +165,8 @@ test("Partner A's public mood and presentation cards use the same lilac tints", 
 test("Every frame, background, font and colour the shrine offers is drawn in its CSS, from tokens (lists/71, 72)", async () => {
   const { FRAMES, BACKGROUNDS, FONTS, COLOURS } = await import("../shared/shrine.js");
   // request 445 B2: the frames' jewellery, the palette and the new backdrops live in frames.css.
-  const stage = source("stage/stage.css") + source("stage/frames.css");
+  const stage = source("stage/stage.css") + source("stage/portrait.css") + source("stage/frames.css");
+  const names = source("stage/nameArt.css");
   // lists/152: each frame is drawn in pictures of our own (stage/frameArt.js, public/frames), each backdrop
   // in stage/backdrops.css over public/backdrops; both are drawings, so their colours are their own.
   const art = source("stage/frameArt.js");
@@ -178,12 +175,12 @@ test("Every frame, background, font and colour the shrine offers is drawn in its
   for (const { key } of FRAMES) assert.match(art, new RegExp(`^  "?${key}"?: \\{`, "m"), `frame ${key}`);
   for (const { key } of BACKGROUNDS.filter((b) => b.key !== "lilac")) assert.match(backdrops, new RegExp(`data-bg="${key}"`), `background ${key}`);
   for (const [, file] of (art + stage + backdrops).matchAll(/["(](\/(?:frames|backdrops)\/[\w-]+\.(?:webp|svg))/g)) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
-  for (const { key } of FONTS) assert.match(stage, new RegExp(`data-font="${key}"`), `font ${key}`);
+  for (const { key } of FONTS) assert.match(names, new RegExp(`data-font="${key}"`), `font ${key}`);
   for (const { key } of COLOURS.filter((c) => c.key !== "plum")) assert.match(stage, new RegExp(`data-colour="${key}"`), `colour ${key}`);
   // CUTE AND CLEAN: theme and material tokens only, no colour of its own; no outside art (a font file isn't art).
   const rules = stage.replace(/\/\*[\s\S]*?\*\//g, "");
   // (The frames are drawings since lists/152: their light and their dyes are their own.)
-  assert.doesNotMatch(source("stage/stage.css").replace(/\/\*[\s\S]*?\*\//g, ""), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
+  assert.doesNotMatch(source("stage/stage.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--thread: #f0667c;|color: #46152a;|rgb\(255 255 255 \/ [.\d]+\)/g, ""), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, "colours come from tokens");
   assert.doesNotMatch(rules.replace(/url\("\/fonts\/[a-z0-9-]+\.woff2"\)/g, ""), /url\((?!"data:)/, "every frame and background is drawn here");
   // The frames move with transform and opacity only (lists/71): no animated layout or paint.
   for (const [, name, body] of rules.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
@@ -192,7 +189,7 @@ test("Every frame, background, font and colour the shrine offers is drawn in its
     for (const prop of props) assert.ok(allowed.includes(prop), `${name} animates ${prop}`);
   }
   // Reduce Motion: everything rests.
-  assert.match(stage, /prefers-reduced-motion: reduce\) \{\s*\.shrine--stage \*,[\s\S]*animation: none !important[\s\S]*\.shrine-portrait \* \{ animation: none !important; transition: none !important; \}/);
+  assert.match(stage, /prefers-reduced-motion: reduce\) \{\s*\.shrine--stage \*,[\s\S]*animation: none !important[\s\S]*\.shrine-portrait \*::after \{ animation: none !important; transition: none !important; \}/);
 });
 
 test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait, the caption, the ledge, the board, the song", async () => {
@@ -200,11 +197,11 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   const actions = new Proxy({}, { get: () => async () => {} });
   // Whose: the partner's first; "you" is one's own.
   const tabs = html(shrine.WhoseSwitch, { whose: "theirs", partner: "mochi", onChange: () => {} });
-  assert.match(tabs, /aria-selected="true"[^>]*>mochi<\/button>[\s\S]*aria-selected="false"[^>]*>you</);
+  assert.match(tabs, /aria-selected="true"[^>]*><span class="shrine-switch__name">mochi<[\s\S]*aria-selected="false"[^>]*><span class="shrine-switch__name">you</);
   assert.match(html(shrine.EditButton, { name: "mochi", onClick: () => {} }), /aria-label="Decorate mochi’s shrine"/);
   // The name: big, one line, shrinking for a long one; another script's letters run wider.
   const name = html(shrine.ShrineName, { name: "mochi", by: "bun" });
-  assert.match(name, /--name-size:52px/);
+  assert.match(name, /data-font="flourish"[^>]*style="--size:52px"/);
   assert.match(name, /class="art art-swash shrine-name__swash"[\s\S]*class="art-ruby"/, "the swash ends in a ruby heart");
   assert.match(name, /by bun/);
   assert.equal(shrine.nameSize("mochi"), 52);
@@ -214,20 +211,19 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   const photo = html(shrine.Portrait, { hero: { photo: "media:0b9c4f8e-1d8a-4c5e-9f1a-2b3c4d5e6f70", frame: "fairy-lights", focus: "top" }, name: "mochi" });
   assert.match(photo, /data-frame="fairy-lights"/);
   assert.match(photo, /data-loading="true"/);
-  // lists/152: the frame is its own pictures, over the photo's edge, and says nothing to VoiceOver.
-  assert.match(photo, /class="shrine-portrait__window"[\s\S]*class="fr-layer fr-front" aria-hidden="true"[\s\S]*src="\/frames\/fairy-lights\.webp" alt=""/);
-  assert.match(photo, /class="fr-bulbs"/, "the garland's bulbs");
+  // lists/152: the frame is its own drawing, behind and over the photo's edge, and says nothing to VoiceOver.
+  assert.match(photo, /class="fr" data-fr="fairy-lights" data-side="back"[^>]*aria-hidden="true"[\s\S]*class="shrine-portrait__window"[\s\S]*class="fr" data-fr="fairy-lights" data-side="front"[^>]*aria-hidden="true"/);
   assert.doesNotMatch(photo, /media:/);
   // request 445 B1: the editor opens only from the pencil; an empty portrait says where it is.
-  assert.match(html(shrine.Portrait, { hero: null, name: "mochi", canEdit: true }), /the pencil, top left, puts mochi’s photo here/);
-  assert.doesNotMatch(html(shrine.Portrait, { hero: null, name: "mochi", canEdit: true }), /<button/);
+  assert.match(html(shrine.Portrait, { hero: null, name: "mochi", canEdit: true }), /<button[^>]*aria-label="mochi’s photo goes here\. The pencil, top left, puts it there"/);
+  assert.doesNotMatch(html(shrine.Portrait, { hero: null, name: "you" }), /<button/, "nothing to tap on one's own");
   assert.match(html(shrine.Portrait, { hero: null, name: "you" }), /your portrait goes here/);
   // The caption, its place and date; lines take turns.
   assert.equal(shrine.placeLine({ place: "The Little Bakery", date: "2025-06-14" }), "the little bakery · 14 june 2025");
   const caption = html(shrine.Caption, { bio: { lines: ["my favourite person"], place: "since the day by the lake", date: "2025-06-14" }, name: "mochi" });
   assert.match(caption, /<p class="shrine-caption">[\s\S]*my favourite person[\s\S]*since the day by the lake · 14 june 2025/);
   assert.match(html(shrine.Caption, { bio: { lines: ["one", "two"] }, name: "mochi" }), /<button[^>]*aria-label="(one|two)\. Show the next line"/);
-  assert.match(html(shrine.Caption, { bio: null, name: "mochi", canEdit: true }), /<p class="shrine-caption shrine-caption--empty">a line about mochi goes here/);
+  assert.match(html(shrine.Caption, { bio: null, name: "mochi", canEdit: true }), /<button type="button" class="shrine-caption shrine-caption--empty">a line about mochi goes here/);
   assert.equal(html(shrine.Caption, { bio: null, name: "you" }), "");
   // The ledge: lighting and leaving in theirs; a heart back and "light one back" in one's own.
   const now = Date.now();
@@ -256,10 +252,10 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   );
   const board = html(shrine.AboutBoard, { pins: pins.pins, wishes: [], name: "mochi", designer: true, own: false, actions, onAdd: () => {} });
   assert.match(board, /about mochi/);
-  assert.match(board, /3 pins/);
+  assert.doesNotMatch(board, /3 pins/, "no count");
   assert.match(board, /aria-label="Pin something about mochi"/);
   assert.match(board, /reasons i love you, 1 of 2: your laugh/);
-  assert.match(board, /class="shrine-sticker" data-foil="true" data-shape="round"[\s\S]*?<span class="shrine-sticker__text">naps<\/span>/);
+  assert.match(board, /class="shrine-sticker" data-shape="round"[\s\S]*?<span class="shrine-sticker__text">naps<\/span>/);
   assert.match(board, /how to cheer mochi up[\s\S]*data-done="true"[\s\S]*a walk/);
   const visit = html(shrine.AboutBoard, { pins: [], wishes: [], name: "you", designer: false, own: true, actions, onAdd: () => {} });
   assert.doesNotMatch(visit, /Pin something/, "only the designer pins");
@@ -276,7 +272,7 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   assert.doesNotMatch(ownWish, /Tick it off/, "nothing to tick on one's own shrine");
   const theirWish = html(shrine.AboutBoard, { pins: [], wishes: [{ ...wish[0], mine: false }], name: "mochi", designer: true, own: false, actions, onAdd: () => {} });
   assert.match(theirWish, /aria-label="mochi’s wish: a picnic. Tick it off"/);
-  assert.match(html(shrine.AboutBoard, { pins: [], wishes: [], name: "mochi", designer: true, own: false, actions }), /reasons you love mochi, their favourites, their wishes: the pencil, top left, pins them here/);
+  assert.match(html(shrine.AboutBoard, { pins: [], wishes: [], name: "mochi", designer: true, own: false, actions }), /reasons you love mochi, what they’re amazing at, their little wishes<\/strong><small>the pencil, top left, pins them here/);
   // request 445 B1: the eighth pin, our firsts, as ticket stubs that answer a tap.
   const firsts = foldShrine([{ id: "f1", kind: "pin", mine: true, state: "open", createdAt: 1, place: 1, body: { type: "note", about: "firsts", items: ["the bakery queue"] } }], { whose: "theirs" });
   assert.match(html(shrine.AboutBoard, { pins: firsts.pins, wishes: [], name: "mochi", designer: true, own: false, actions }), /our firsts[\s\S]*<button type="button" class="shrine-ticket"[\s\S]*no\. 1[\s\S]*the bakery queue/);
@@ -294,12 +290,12 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   assert.match(playing, /data-playing="true"[\s\S]*class="shrine-song__progress" style="--length:15s"/);
   assert.match(html(shrine.StageSong, { songs: [{ ...tune, url: "https://open.spotify.com/track/x", preview: null }], name: "mochi", player: { kind: "link" } }), /class="shrine-pill shrine-song__listen"[^>]*>listen</, "Spotify keeps listen");
   assert.match(html(shrine.EqBars, { playing: true }), /data-playing="true"/);
-  assert.match(html(shrine.StageSong, { songs: [], name: "mochi", designer: true }), /a song for mochi goes here/);
+  assert.match(html(shrine.StageSong, { songs: [], name: "mochi", designer: true }), /<button type="button" class="shrine-song shrine-song--empty">/);
   assert.equal(html(shrine.StageSong, { songs: [], name: "you", designer: false }), "");
 });
 
 test("The editor: six tabs in the stage's order; the frames are the real frames; plus choices say nothing while plus is off (#381)", async () => {
-  const { foldShrine } = await import("../shared/shrine.js");
+  const { FRAMES, FONTS, foldShrine } = await import("../shared/shrine.js");
   const { countShrine, PLUS_ON } = await import("../shared/limits.js");
   assert.equal(PLUS_ON, false, "scripts/test-no-plus.mjs renders them with it on too");
   const theirs = foldShrine([], { whose: "theirs" });
@@ -321,12 +317,12 @@ test("The editor: six tabs in the stage's order; the frames are the real frames;
   };
   const photo = html(shrine.DecoratePanel, { ...props, tab: "photo" });
   assert.equal((photo.match(/, with plus"|shrine-plus/g) ?? []).length, 0, "the animated frames carry no plus mark");
-  for (const label of ["simple", "crochet", "satin ribbon", "lace", "gold filigree", "flower wreath", "drifting stars", "rising hearts", "pearls", "fairy lights", "drifting petals"]) assert.match(photo, new RegExp(`aria-label="${label}"`), label);
+  for (const { label } of FRAMES) assert.match(photo, new RegExp(`aria-label="${label}"`), label);
   assert.match(photo, /aria-label="Choose a photo of mochi"/);
   // lists/152: the shrine itself, live, above the tools; it's only a picture (no taps, nothing for VoiceOver).
   assert.match(photo, /class="live" data-part="photo" aria-hidden="true"[\s\S]*live-shrine"[^>]*inert=""/);
   const name = html(shrine.DecoratePanel, { ...props, tab: "name" });
-  for (const font of ["flourish", "script", "handwritten", "rounded", "pixel", "blackletter", "soft cursive", "notebook", "chalk", "elegant"]) assert.match(name, new RegExp(`aria-label="${font}"`), font);
+  for (const { label } of FONTS) assert.match(name, new RegExp(`aria-label="${label}"`), label);
   const pins = html(shrine.DecoratePanel, { ...props, tab: "pins" });
   assert.equal((pins.match(/aria-label="Pin: /g) ?? []).length, 8, "eight kinds of pin");
   assert.match(pins, /aria-label="Pin: amazing at"/);
@@ -335,12 +331,12 @@ test("The editor: six tabs in the stage's order; the frames are the real frames;
   assert.match(caption, /<textarea/);
   assert.doesNotMatch(caption, /type="date"/);
   assert.match(html(shrine.DecoratePanel, { ...props, tab: "song" }), /it plays softly whenever mochi opens the shrine/);
-  assert.match(html(shrine.DecoratePanel, { ...props, tab: "backdrop" }), /aria-label="cream paper"/);
+  assert.match(html(shrine.DecoratePanel, { ...props, tab: "backdrop" }), /aria-label="writing desk"/);
 });
 
-test("eleven frames with their own art; gifts by the frame; the story line's days; the drag's lean", async () => {
+test("29 frames with their own art; gifts by the frame; the story line's days; the drag's lean", async () => {
   const { FRAMES, FRAME_SPOTS, OFFERINGS, foldShrine } = await import("../shared/shrine.js");
-  assert.equal(FRAMES.length, 11);
+  assert.equal(FRAMES.length, 29);
   assert.ok(["crochet", "candle-lace", "gold-foil", "vine", "starry", "hearts", "pearls", "ribbon"].every((key) => FRAMES.some((f) => f.key === key)));
   for (const key of ["rose", "tulips", "heart", "cherry", "moon", "shell", "key", "bow"]) assert.ok(OFFERINGS.some((o) => o.key === key), key);
   const gift = (id, at, spot) => ({ id, kind: "pin", mine: true, state: "open", createdAt: at, place: at, body: { type: "note", ledge: "offering", offering: "moon", board: false, ...(spot ? { spot } : {}), setAt: at } });

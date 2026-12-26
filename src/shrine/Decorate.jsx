@@ -1,18 +1,18 @@
 // Making your partner's shrine: the editor behind the pencil, the designer's only way in (request 445 B1; shrine
-// v3). One sheet, and in it the shrine itself, live: its real parts with the changes laid over them
-// (editor/LiveShrine.jsx), under a camera that goes to whatever is being changed. Below it the tools of one
-// part, and at the bottom the six parts, one tap apart, each with a small red dot once it holds a change.
-// Tapping a part of the live shrine goes to its tools too.
+// v3; round 2). The shrine itself steps back and stays alive behind the tools: its real parts with the changes laid
+// over them (editor/LiveShrine.jsx), under a camera that goes to whatever is being changed. The tools of one part
+// stand on the bottom, exactly as tall as they need to be, and under them the six parts, one tap apart, each with a
+// small red dot once it holds a change. Tapping a part of the shrine goes to its tools too.
 //
-// The title stands at the start, save at the end (grey until something changed), "undo" beside it puts the
-// part in front back as it was (and "redo" brings the change back, to compare). A swipe down closes the
-// sheet; with changes it asks once. Changes pile up while they work; save writes them all at once, and the
-// shrine shows them at once (lib/shrine.js, optimistic), the partner hearing of them once the session ends.
+// Where the page has its pencil, its names and its speaker, the editor has close, "undo" and save (red once
+// something changed). "Undo" puts the part in front back as it was, and "redo" brings the change back, to compare.
+// A pull down closes it; with changes it asks once. Changes pile up while they work; save writes them all at once,
+// and the shrine shows them at once (lib/shrine.js, optimistic), the partner hearing of them once the session ends.
 //
-// The keyboard never covers what's written or what it changes: a field stands right above the keyboard's
-// place, the tools under it lie in that place, so nothing moves when it comes (editor/parts.jsx useKeyboard).
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { EditSheet } from "../shared/edit/EditPencil.jsx";
+// The keyboard never covers what's written: the tools stand up with it, on its own curve, until the field is right
+// above it, and the shrine makes room above them (editor/parts.jsx useKeyboard).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TIME, useGlide } from "../shared/edit/motion.js";
 import { useNames } from "../lib/account.js";
 import { phoneDay, useSpaceValues } from "../lib/days.js";
 import { mediaUrl } from "../lib/media.js";
@@ -22,13 +22,14 @@ import { paletteVars } from "../lib/palette.js";
 import { BackdropTools } from "./editor/BackdropTools.jsx";
 import LiveShrine, { frameGifts, partAt, pinAt } from "./editor/LiveShrine.jsx";
 import { PhotoTools, usePhotoHands } from "./editor/PhotoTools.jsx";
-import SongSearch from "./editor/SongSearch.jsx";
-import { PART, SongTools, usePlayer } from "./editor/SongTools.jsx";
+import { SongFinder, SongTools } from "./editor/SongTools.jsx";
+import Studio from "./editor/Studio.jsx";
 import { CaptionTools, NameTools, PinsTools } from "./editor/WordTools.jsx";
 import { PARTS, captionLines, minePins, pinsOf, saveDraft, songOf, useDraft } from "./editor/draft.js";
-import { Icon, doneTyping, still, useKeyboard } from "./editor/parts.jsx";
+import { GlideContext, Icon, doneTyping, still, useKeyboard } from "./editor/parts.jsx";
 import { saySaved } from "./editor/saved.js";
 import { hush, songPlayable } from "./editor/songs.js";
+import { PART, usePlayer } from "./editor/usePlayer.js";
 import { useDraftPalette } from "./editor/useDraftPalette.js";
 import "./editor/editor.css";
 
@@ -51,50 +52,67 @@ function useView({ shrine, draft, partner, part }) {
     const own = backdrop.key === "custom" && backdrop.src;
     const kept = own && !backdrop.file ? shrine.look.backdrop : null;
     const stored = kept?.kind === "photo" ? { key: kept.media, src: mediaUrl(kept.media, "full") } : null;
-    return { background: backdrop.key, font: name.font, colour: name.colour, backdrop: own ? { media: kept?.media ?? backdrop.src, kind: backdrop.kind, src: backdrop.src, stored } : null };
-  }, [backdrop, name.font, name.colour, shrine]);
+    return { background: backdrop.key, font: name.font, colour: name.colour, effect: name.effect, animation: backdrop.air, backdrop: own ? { media: kept?.media ?? backdrop.src, kind: backdrop.kind, src: backdrop.src, stored } : null };
+  }, [backdrop, name.font, name.colour, name.effect, shrine]);
   const board = useMemo(() => pinsOf(shrine, pins, part === "pins"), [shrine, pins, part === "pins"]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = useMemo(() => songOf(shrine, song), [shrine, song]);
   const songs = useMemo(() => (now ? [now] : []), [now]);
   const gifts = useMemo(() => frameGifts(shrine.ledge), [shrine]);
-  const line = caption.lines[caption.at]?.trim() || caption.lines.find((l) => l.trim())?.trim() || null;
-  return { name: name.name.trim() || partner, hero, look, line, pins: board, wishes: shrine.wishes, songs, song: now, gifts, ledge: shrine.ledge };
+  // (On a new, still empty line the one before it stays.)
+  const line = [...caption.lines.slice(0, caption.at + 1).reverse(), ...caption.lines].find((l) => l.trim())?.trim() ?? null;
+  // Anywhere but at the caption it shows the one the page shows today.
+  const words = part === "caption" ? line : caption.lines.filter((l) => l.trim()).map((l) => l.trim()).join("\n") || null;
+  return { name: name.name.trim() || partner, hero, look, words, pins: board, wishes: shrine.wishes, songs, song: now, gifts, ledge: shrine.ledge };
 }
 
-/** The card the tools stand on glides to its new height when another part's tools come (a transform, no layout). */
-function useGlide(card, part) {
-  const tall = useRef(0);
-  useLayoutEffect(() => {
-    const node = card.current;
-    if (!node) return;
-    const by = node.offsetHeight - tall.current;
-    if (tall.current && by && !still()) node.animate?.([{ transform: `translate3d(0, ${by}px, 0)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.3, .9, .3, 1)" });
-    tall.current = node.offsetHeight;
-  }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
+const NONE = Object.freeze({ open: true });
+const OUT_MS = 150; // the old tools are gone by then
+
+/** Which tools are leaving under the ones in front, for a moment. */
+function useLeaving(now) {
+  const [seen, setSeen] = useState({ now, was: null });
+  if (seen.now !== now) setSeen({ now, was: still() ? null : seen.now });
+  useEffect(() => {
+    if (!seen.was) return undefined;
+    const timer = setTimeout(() => setSeen((s) => ({ ...s, was: null })), OUT_MS);
+    return () => clearTimeout(timer);
+  }, [seen]);
+  return seen.now === now ? seen.was : seen.now;
 }
 
 /** The editor's inside: the live shrine, one part's tools, the six parts (rendered alone by the tests). */
-export function DecoratePanel({ tab, setTab, shrine, name: partner, state }) {
+export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell = NONE }) {
   const own = useDraft(shrine);
   const d = state ?? own;
   const { draft } = d;
   const [part, setPart] = useState(PARTS.includes(tab) ? tab : "photo");
   const [searching, setSearching] = useState(false);
+  // The tools in front: a part's, or, for the song, finding one.
+  const front = part === "song" && searching ? "find" : part;
+  const was = useLeaving(front);
+  // (The first ones come up on their card, whole; only later ones arrive piece by piece.)
+  const [opened] = useState(front);
+  const turned = useRef(false);
+  turned.current ||= front !== opened;
   const [status, setStatus] = useState(null);
-  const [touched, setTouched] = useState(false); // they've moved the photo: the hint has done its work
   const view = useView({ shrine: d.shrine, draft, partner, part });
   const { palette, tone } = useDraftPalette(view);
   const names = useNames();
   const days = daysSince(useSpaceValues({ enabled: true }).data?.together?.since);
-  const keyboard = useKeyboard();
   const player = usePlayer();
   const glass = useRef(null);
-  const tools = useRef(null);
+  const ownTools = useRef(null);
+  const ownLive = useRef(null);
+  const tools = shell.tools ?? ownTools;
+  const live = shell.live ?? ownLive;
   const card = useRef(null);
   const img = useRef(null);
   const picker = useRef(null);
   const camera = useRef({ x: 0, y: 0, s: 1 });
-  useGlide(card, part);
+  const keyboard = useKeyboard(tools, `${front}:${draft.caption.at}:${draft.pins.at}:${draft.pins.on}`);
+  const typed = useRef(false); // from the first time the keyboard came: the tools move on its curve
+  typed.current ||= keyboard.up;
+  const glide = useGlide(card, { rows: ".kit:not([data-leaving]) > *" });
 
   const songless = !view.song && !draft.song.off;
   useEffect(() => {
@@ -110,7 +128,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state }) {
     setPart(next);
     setTab?.(next);
     // No song yet: straight to finding one.
-    if (next === "song" && songless) setSearching(true);
+    setSearching(next === "song" && songless);
   };
 
   usePhotoHands({
@@ -119,7 +137,6 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state }) {
     crop: draft.photo.crop,
     enabled: part === "photo" && Boolean(view.hero.src),
     scale: () => camera.current.s,
-    onStart: () => setTouched(true),
     onCrop: (crop) => d.set("photo", { crop }),
   });
   /** A tap on the live shrine: away with the keyboard first, else to the part that was tapped. */
@@ -138,61 +155,50 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state }) {
 
   const { song } = view;
   // ("by you" comes with the first thing on it, as on the page.)
-  const bare = !view.hero.src && !view.line && !view.pins.some((pin) => !pin.ghost) && !song && !view.ledge.candles.length && !view.ledge.offerings.length;
+  const bare = !view.hero.src && !view.words && !view.pins.some((pin) => !pin.ghost) && !song && !view.ledge.candles.length && !view.ledge.offerings.length;
   const round = part === "song" && player.key === PART && !player.loading ? player.round : null;
   const record = useMemo(() => ({ kind: !song ? null : songPlayable(song) ? "loop" : "link", playing: Boolean(round), muted: false, held: !round, round }), [song, round]);
   const focus = useMemo(() => (part === "pins" ? { id: draft.pins.on, line: draft.pins.at } : null), [part, draft.pins.on, draft.pins.at]);
   const onCamera = useCallback((at) => (camera.current = at), []);
-  const set = (change) => d.set(part, change);
-  const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up, draft: draft[part], set };
+  const tool = (key) => {
+    const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change) => d.set(key, change) };
+    if (key === "photo") return <PhotoTools {...common} pickerRef={picker} />;
+    if (key === "name") return <NameTools {...common} />;
+    if (key === "caption") return <CaptionTools {...common} />;
+    if (key === "pins") return <PinsTools {...common} />;
+    if (key === "backdrop") return <BackdropTools {...common} />;
+    if (key === "song") return <SongTools {...common} song={song} status={status} onSearch={() => setSearching(true)} resting={front !== key} />;
+    return <SongFinder {...common} song={song} status={status} setStatus={setStatus} set={(change) => d.set("song", change)} onClose={() => setSearching(false)} />;
+  };
   return (
-    <div className="studio" data-part={part} data-typing={keyboard.up || undefined} data-pal={palette ? true : undefined} style={{ "--kb-room": `${keyboard.height}px`, ...(palette ? paletteVars(palette) : {}) }}>
+    <div className="shrine-studio" data-part={part} data-front={front} data-typing={keyboard.up || undefined} data-keys={typed.current || undefined} data-pal={palette ? true : undefined} style={{ "--lift": `${keyboard.lift}px`, ...(palette ? paletteVars(palette) : {}) }}>
       <div ref={glass} className="studio__glass" data-sheet-no-drag={(part === "photo" && Boolean(view.hero.src)) || undefined} onClick={onGlass}>
-        <LiveShrine view={view} part={part} days={days} by={bare ? null : (names.myName ?? "you")} tools={tools} imgRef={img} focus={focus} player={record} palette={palette} tone={tone} onCamera={onCamera} />
-        {part === "photo" && view.hero.src && (
-          <p key={view.hero.src} className="studio__hint" data-gone={touched || undefined} aria-hidden="true">
-            drag to place it, pinch to zoom
-          </p>
-        )}
+        <LiveShrine ref={live} view={view} part={part} open={shell.open} home={shell.home} topOf={shell.topOf} lift={keyboard.lift} days={days} by={bare ? null : (names.myName ?? "you")} tools={tools} imgRef={img} focus={focus} player={record} palette={palette} tone={tone} onCamera={onCamera} />
       </div>
-      <div ref={tools} className="studio__tools">
+      <div ref={tools} className="studio__tools" data-rides-keyboard>
         <div ref={card} className="studio__card">
-          <section key={part} className="tool" data-tool={part} aria-label={part}>
-            {part === "photo" && <PhotoTools {...common} pickerRef={picker} />}
-            {part === "name" && <NameTools {...common} />}
-            {part === "caption" && <CaptionTools {...common} />}
-            {part === "pins" && <PinsTools {...common} />}
-            {part === "song" && <SongTools {...common} song={song} status={status} onSearch={() => setSearching(true)} resting={searching} />}
-            {part === "backdrop" && <BackdropTools {...common} />}
-          </section>
+          <div className="studio__grab" aria-hidden="true" />
+          <GlideContext.Provider value={glide}>
+            {[front, was].filter(Boolean).map((key) => (
+              <section key={key} className="kit" data-tool={key} data-leaving={key !== front || undefined} data-first={!turned.current || undefined} inert={key !== front} aria-label={key === "find" ? "find a song" : key}>
+                {tool(key)}
+              </section>
+            ))}
+          </GlideContext.Provider>
         </div>
         <div className="studio__parts" role="tablist" aria-label="parts of the shrine">
+          <i className="studio__here" style={{ transform: `translate3d(${PARTS.indexOf(part) * 100}%, 0, 0)` }} aria-hidden="true" />
           {PARTS.map((key) => (
             <button key={key} type="button" role="tab" aria-selected={part === key} aria-label={d.changed[key] ? `${key}, changed` : key} onClick={() => go(key)}>
-              <Icon name={key} />
+              <span className="studio__mark">
+                <Icon name={key} />
+                <i className="studio__dot" data-on={d.changed[key] || undefined} aria-hidden="true" />
+              </span>
               <span>{key}</span>
-              {d.changed[key] && <i className="studio__dot" aria-hidden="true" />}
             </button>
           ))}
         </div>
       </div>
-      <SongSearch
-        open={searching}
-        name={view.name}
-        songs={d.shrine.songs.filter((s) => s.mine)}
-        current={song}
-        status={status}
-        setStatus={setStatus}
-        onClose={() => setSearching(false)}
-        onPick={(picked, older) => {
-          setSearching(false);
-          // The one that's there already: nothing to change.
-          if (older && older.id === d.shrine.songs.find((s) => s.mine)?.id) return d.set("song", { add: null, from: null, clip: null, off: false });
-          const { url, title, artist, cover, preview, catalogId, duration } = picked;
-          const add = { url, title, artist, cover, preview, ...(catalogId ? { catalogId } : {}), ...(duration ? { duration } : {}) };
-          d.set("song", { add, from: older?.id ?? null, clip: older?.clip ?? null, off: false });
-        }}
-      />
     </div>
   );
 }
@@ -201,11 +207,26 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state }) {
 // again the next time the pencil is tapped, while the app runs.
 let waiting = null;
 
+/** "undo", "redo" or nothing: what leaves stays a moment, for its way out. */
+function Middle({ show, children }) {
+  const [kept, setKept] = useState(null);
+  const last = useRef(null);
+  if (show) last.current = children;
+  useEffect(() => {
+    if (show) return void setKept(null);
+    if (!last.current) return undefined;
+    setKept(last.current);
+    last.current = null;
+    const timer = setTimeout(() => setKept(null), TIME.out);
+    return () => clearTimeout(timer);
+  }, [show]);
+  return show ? children : kept && <div className="studio__middle-out" inert>{kept}</div>;
+}
+
 /** The editor, open at `tab`. `shrine` is the partner's (the one this phone makes). */
 export default function Decorate({ tab, setTab, shrine, name: partner, actions, onClose }) {
   const state = useDraft(shrine, waiting);
   const [back] = useState(Boolean(waiting));
-  const [open, setOpen] = useState(true);
   const [part, setPart] = useState(PARTS.includes(tab) ? tab : "photo");
   const done = useRef(false);
   const latest = useRef(state);
@@ -217,64 +238,63 @@ export default function Decorate({ tab, setTab, shrine, name: partner, actions, 
     };
   }, []);
   const changed = state.changed[part];
-  const again = !changed && state.aside[part];
-  const leave = () => {
-    done.current = true;
-    hush();
-    setOpen(false);
-    // The sheet slides away first, then the page has itself back.
-    setTimeout(() => onClose?.(), still() ? 130 : 260);
-  };
+  const again = !changed && Boolean(state.aside[part]);
+  const hint = !back && part === "photo" && Boolean(state.draft.photo.src) && !state.draft.photo.down;
   return (
-    <EditSheet
-      open={open}
+    <Studio
       title={`${state.draft.name.name.trim() || partner}’s shrine`}
-      variant="us"
-      titleStart
-      fill
-      saveLabel="save"
       dirty={state.dirty}
-      saveDisabled={!state.dirty}
-      onClose={leave}
-      onSave={() => {
-        doneTyping();
-        saveDraft({ shrine: state.shrine, draft: state.draft, changed: state.changed, actions });
-        haptic("success");
-        saySaved();
-        return Promise.resolve();
+      onClose={() => {
+        done.current = true;
+        hush();
       }}
-      beside={
-        changed || again ? (
-          <button
-            type="button"
-            className="studio-undo"
-            aria-label={changed ? `Put the ${part} back as it was` : `Bring back the ${part} you changed`}
-            onClick={() => {
-              haptic("light");
-              if (changed) state.back(part);
-              else state.again(part);
-            }}
-          >
-            <Icon name={changed ? "undo" : "redo"} />
-            {changed ? "undo" : "redo"}
-          </button>
-        ) : back ? (
-          <span className="studio-back" role="status">
-            as you left it
-          </span>
-        ) : null
+      onGone={onClose}
+      onSave={() => {
+        saveDraft({ shrine: state.shrine, draft: state.draft, changed: state.changed, actions });
+        saySaved();
+        return changed ? part : null;
+      }}
+      middle={
+        <Middle show={changed || again || back || hint}>
+          {changed || again ? (
+            <button
+              type="button"
+              className="studio-undo"
+              aria-label={changed ? `Put the ${part} back as it was` : `Bring back the ${part} you changed`}
+              onClick={() => {
+                haptic("light");
+                if (changed) state.back(part);
+                else state.again(part);
+              }}
+            >
+              <Icon name={changed ? "undo" : "redo"} />
+              {changed ? "undo" : "redo"}
+            </button>
+          ) : hint ? (
+            <p key={state.draft.photo.src} className="studio__hint" aria-hidden="true">
+              drag and pinch to place it
+            </p>
+          ) : (
+            <span className="studio-back" role="status">
+              as you left it
+            </span>
+          )}
+        </Middle>
       }
     >
-      <DecoratePanel
-        tab={part}
-        setTab={(next) => {
-          setPart(next);
-          setTab?.(next);
-        }}
-        shrine={shrine}
-        name={partner}
-        state={state}
-      />
-    </EditSheet>
+      {(shell) => (
+        <DecoratePanel
+          tab={part}
+          setTab={(next) => {
+            setPart(next);
+            setTab?.(next);
+          }}
+          shrine={shrine}
+          name={partner}
+          state={state}
+          shell={shell}
+        />
+      )}
+    </Studio>
   );
 }

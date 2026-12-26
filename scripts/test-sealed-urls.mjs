@@ -68,7 +68,7 @@ test("The page's Content-Security-Policy keeps pictures, video and sound to know
   assert.deepEqual(Object.keys(directives), ["img-src", "media-src"]);
   for (const name of ["img-src", "media-src"]) {
     const sources = directives[name];
-    for (const needed of ["'self'", "data:", "blob:", "ilov3u-media:", "https://ilov3u.love", "https://static.klipy.com"]) assert(sources.includes(needed), `${name} ${needed}`);
+    for (const needed of ["'self'", "data:", "blob:", "ilov3u-media:", "https://ilov3u.love", "https://static.klipy.com", "https://static1.klipy.com", "https://static2.klipy.com"]) assert(sources.includes(needed), `${name} ${needed}`);
     assert(!sources.some((s) => s === "*" || s === "https:" || s === "http:" || s.includes("unsafe")), `${name}: ${sources}`);
   }
   for (const host of MUSIC_COVER_HOSTS) assert(directives["img-src"].includes(host));

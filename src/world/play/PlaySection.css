@@ -10,9 +10,9 @@
   margin: 0 12px 12px;
   padding: 12px 14px 12px 10px;
   box-sizing: border-box;
-  border: 1.5px dashed color-mix(in srgb, var(--theme-line) 90%, transparent);
-  border-radius: 18px;
-  background: var(--theme-notebook);
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-sunken);
   color: var(--theme-ink);
   text-align: left;
   font: inherit;
@@ -44,12 +44,11 @@
 .play-doodle__cta {
   justify-self: start;
   margin-top: 6px;
-  padding: 7px 14px;
+  padding: 9px 16px;
   border-radius: 99px;
   background: var(--primary);
   color: var(--text-on-primary);
-  font: 600 13px/1.2 var(--font-ui);
-  box-shadow: 0 2px 0 var(--theme-deep);
+  font: 650 14px/18px var(--font-ui);
 }
 .play-doodle__news {
   display: flex;
@@ -62,7 +61,7 @@
   box-sizing: border-box;
   border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, #ffcce0 55%, var(--theme-paper));
+  background: color-mix(in srgb, #ffced0 55%, var(--theme-paper));
   color: var(--theme-ink);
   font: 600 14px/1.3 var(--font-ui);
   text-align: left;
@@ -118,14 +117,14 @@
   height: 22px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--theme-paper) 94%, transparent);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.25);
+  box-shadow: 0 1px 3px rgb(102 52 56 / 0.25);
   font-size: 12px;
   line-height: 1;
 }
 .play-doodle__mark {
   right: 4px;
   bottom: 4px;
-  color: #d0457e;
+  color: #d6455a;
 }
 .play-doodle__note {
   top: 4px;
@@ -133,8 +132,8 @@
   font-size: 11px;
 }
 .play-doodle__note[data-new] {
-  background: #ffcce0;
-  box-shadow: 0 0 0 2px #e0457b;
+  background: #ffced0;
+  box-shadow: 0 0 0 2px #e4455e;
 }
 
 /* partner B's sheet for a doodle. */
@@ -148,7 +147,7 @@
   place-items: center;
   border-radius: 18px;
   background: #fff;
-  border: 1px solid var(--purple-100, #fee5f2);
+  border: 1px solid var(--purple-100, #fee7e7);
   overflow: hidden;
 }
 .doodle-notes-sheet__picture img {
@@ -166,8 +165,8 @@
   border: 0;
   border-radius: 50%;
   background: color-mix(in srgb, #fff 86%, transparent);
-  box-shadow: 0 2px 8px rgb(97 52 76 / 0.2);
-  color: var(--purple-700, #892c63);
+  box-shadow: 0 2px 8px rgb(102 52 56 / 0.2);
+  color: var(--purple-700, #93293a);
   font: 600 24px/1 var(--font-ui);
   cursor: pointer;
 }
@@ -187,7 +186,7 @@
 .doodle-notes-sheet__notes li {
   padding: 10px 12px;
   border-radius: 14px;
-  background: var(--purple-100, #fee5f2);
+  background: var(--purple-100, #fee7e7);
 }
 .doodle-notes-sheet__notes p {
   margin: 0 0 4px;
@@ -200,14 +199,14 @@
   gap: 8px;
 }
 .doodle-notes-sheet__notes small {
-  color: var(--mist-600, #78656e);
+  color: var(--mist-600, #7b6566);
 }
 .doodle-notes-sheet__notes button {
   min-height: 36px;
   padding: 0 8px;
   border: 0;
   background: none;
-  color: var(--pink-700, #9c0057);
+  color: var(--pink-700, #a10031);
   font: 600 13px/1 var(--font-ui);
   cursor: pointer;
 }
@@ -221,7 +220,7 @@
 .doodle-notes-sheet__notify input {
   width: 20px;
   height: 20px;
-  accent-color: var(--purple-600, #a4447a);
+  accent-color: var(--purple-600, #ae424f);
 }
 
 /* The sketchbook inside its sheet: the website's notebook, given room. */
@@ -247,27 +246,27 @@
   letter-spacing: -0.015em;
 }
 .play-shelf {
-  --shelf-tint: #f8e4ef;
-  --shelf-ink: #955275;
+  --shelf-tint: var(--look-lilac);
+  --shelf-ink: var(--look-lilac-ink);
   display: grid;
   gap: 10px;
   min-width: 0;
 }
 .play-shelf[data-shelf="brain"] {
-  --shelf-tint: #f5e4ed;
-  --shelf-ink: #8e4c6f;
+  --shelf-tint: var(--look-sky);
+  --shelf-ink: var(--look-sky-ink);
 }
 .play-shelf[data-shelf="luck"] {
-  --shelf-tint: #fbe5ef;
-  --shelf-ink: #a24d7a;
+  --shelf-tint: var(--look-apricot);
+  --shelf-ink: var(--look-apricot-ink);
 }
 .play-shelf[data-shelf="artsy"] {
-  --shelf-tint: #f8e5ef;
-  --shelf-ink: #9d527a;
+  --shelf-tint: var(--look-blush);
+  --shelf-ink: var(--look-blush-ink);
 }
 .play-shelf[data-shelf="dexterity"] {
-  --shelf-tint: #e2f1ee;
-  --shelf-ink: #3f7f78;
+  --shelf-tint: var(--look-mint);
+  --shelf-ink: var(--look-mint-ink);
 }
 .play-shelf__head {
   display: grid;
@@ -353,13 +352,13 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%),
     var(--shelf-tint);
 }
 .play-tile__art > svg {
   width: 74px;
   height: 74px;
-  filter: drop-shadow(0 2px 2px rgb(97 52 76 / 0.12));
+  filter: drop-shadow(0 2px 2px rgb(102 52 56 / 0.12));
 }
 .play-tile__glyph {
   color: var(--shelf-ink);
@@ -371,11 +370,10 @@
   left: 8px;
   padding: 2px 8px;
   border-radius: 99px;
-  background: #e0457b;
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font: 700 10.5px/1.5 var(--font-ui);
   letter-spacing: 0.02em;
-  box-shadow: 0 1px 3px rgb(160 40 90 / 0.3);
 }
 .play-tile__text {
   display: grid;

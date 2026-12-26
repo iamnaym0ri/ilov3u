@@ -331,11 +331,12 @@ function LoveNote({ message, mine }) {
     <button
       type="button"
       className="msg__lovenote"
-      aria-label={mine ? "your love note, tap to watch it again" : "a love note for you, tap to watch it"}
+      data-on={message.drawnOn}
+      aria-label={message.drawnOn ? (mine ? "your drawing on their screen, tap to watch it again" : "a drawing on your screen, tap to watch it") : mine ? "your love note, tap to watch it again" : "a love note for you, tap to watch it"}
       onClick={() => ready && navigate(`/world/draw?item=${encodeURIComponent(message.id)}`)}
     >
       <span className="msg__lovenote-card">{picture?.url ? <img src={picture.url} alt="" draggable="false" /> : null}</span>
-      <span className="msg__lovenote-tape" aria-hidden="true" />
+      {!message.drawnOn && <span className="msg__lovenote-tape" aria-hidden="true" />}
       <span className="msg__lovenote-words" aria-hidden="true">{message.failed ? "didn’t go yet ♡" : ready ? "tap to watch ♡" : "sending…"}</span>
     </button>
   );

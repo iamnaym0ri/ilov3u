@@ -49,7 +49,7 @@ test("The report screen lists what's sent: the reporter first, then who, why, th
 
 test("The report's picks wear the theme's colour, not the system blue, and their dates are short (lists/100 D run)", async () => {
   const css = await readFile(new URL("../src/world/me/MeSection.css", import.meta.url), "utf8");
-  const rule = css.match(/\.me-row__switch-label > input\[type="checkbox"\],\s*\.me-row__switch-label > input\[type="radio"\] \{([^}]*)\}/)?.[1] ?? "";
+  const rule = css.match(/\.me-row__switch-label > input\[type="checkbox"\]:not\(\.me-switch\),\s*\.me-row__switch-label > input\[type="radio"\] \{([^}]*)\}/)?.[1] ?? "";
   assert.match(rule, /accent-color: var\(--lead\);/);
   const screens = await readFile(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
   // A short date and the phone's own clock (lists/125, shared/phoneUnits.js).

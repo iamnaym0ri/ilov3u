@@ -1,0 +1,149 @@
+/*
+  The portrait: the photo's window, the frame's layers round it, the light on the wall, a tap's answer, the editor's
+  small ones, and what stands still when. The frames themselves are in frameArt.js, their time in frames.css.
+  The mount is 352 x 426 units and the photo's window 28 in from every edge; --u is one unit, so a frame is the
+  same at 350 px and at 60.
+*/
+
+/* ---------- the portrait ---------- */
+.shrine-portrait {
+  --dye: var(--dye-l, #f6bac8);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: 24px auto 20px;
+}
+:root[data-scheme="dark"] .shrine-portrait { --dye: var(--dye-d, #e3a9bd); }
+.shrine-portrait__frame {
+  --u: calc(100cqw / 352);
+  position: relative;
+  z-index: 1;
+  container-type: inline-size;
+  /* As wide as the page allows, yet low enough that the caption, the ledge (152 px) and its buttons sit
+     whole above the tab bar at rest: 412 px of the screen's height are everything but the frame. */
+  width: max(56%, min(86%, 372px, calc((100svh - var(--app-safe-top, 0px) - var(--app-bottom, 0px) - var(--shrine-around, 412px)) * .8263)));
+  aspect-ratio: 352 / 426;
+  rotate: -2deg;
+  transform: perspective(900px) rotateY(var(--lean-x, 0deg)) rotateX(var(--lean-y, 0deg));
+  transition: transform .75s cubic-bezier(.34, 1.45, .64, 1);
+  touch-action: pan-y;
+}
+.shrine-portrait[data-dragging] .shrine-portrait__frame { transition: transform .1s ease-out; }
+/* A cat, an owl, a robin on the top edge: a touch smaller, standing on the same line, so they never reach the words above. */
+.shrine-portrait:is([data-frame="cat-nap"], [data-frame="campsite"], [data-frame="two-birds"]):not([data-sample]) .shrine-portrait__frame { scale: .955; translate: 0 2.25%; }
+.shrine-portrait__window {
+  position: absolute;
+  inset: 6.573% 7.955%;
+  overflow: hidden;
+  border-radius: 2.9cqw;
+  background: color-mix(in oklch, var(--dye) 34%, var(--mat-paper, #fff8f4));
+}
+.shrine-portrait__window img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; transition: opacity .35s ease; }
+.shrine-portrait[data-focus="top"] .shrine-portrait__window img { object-position: 50% 18%; }
+.shrine-portrait[data-focus="bottom"] .shrine-portrait__window img { object-position: 50% 82%; }
+.shrine-portrait__window[data-loading] img { opacity: 0; }
+/* While the sealed photo opens on this phone: the empty paper breathes. */
+.shrine-portrait__window[data-loading]::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 24%, color-mix(in oklch, var(--mat-paper, #fff8f4) 75%, transparent), transparent 70%); animation: fr-wait 1.8s ease-in-out infinite alternate; }
+@keyframes fr-wait { from { opacity: .25; } to { opacity: 1; } }
+.shrine-portrait__empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 14%;
+  border: 0;
+  background: radial-gradient(90% 70% at 40% 20%, color-mix(in oklch, var(--mat-paper, #fff8f4) 60%, transparent), transparent 72%);
+  color: var(--mat-paper-ink, #6b4a58);
+  font: 400 21px/1.2 var(--font-hand);
+  text-align: center;
+}
+
+/* ---------- the frame's layers and pieces ---------- */
+.fr { position: absolute; inset: 0; display: block; pointer-events: none; }
+.fr {
+  /* Yarn and satin take the photo's colour, in four flat tones. */
+  --d0: color-mix(in oklab, var(--dye) 52%, #fffaf4);
+  --d1: var(--dye);
+  --d2: color-mix(in oklab, var(--dye) 74%, #8a3f5f);
+  --d3: color-mix(in oklab, var(--dye) 48%, #6f2c4c);
+}
+.fr[data-leaving] { animation: fr-out .18s ease-in both; }
+@keyframes fr-out { to { opacity: 0; } }
+/* (The shapes it draws more than once. Not display: none, or older WebKit won't find them.) */
+.fr-shapes { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* A piece: --a is its own time (frames.css), run only while the frame is alive. */
+.fp { --a: none; position: absolute; display: block; font-style: normal; }
+.fp > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.fp[data-clip] { overflow: hidden; }
+.fp-glow { position: absolute; inset: 0; display: block; }
+.fr[data-live] .fp,
+:is([data-on] .frame-thumb, .frame-thumb[data-chosen]) .fp { animation: var(--a); }
+/* With the shrine's song, a few of them swell a little. */
+.shrine[data-playing="true"] .fr[data-live] .fp[data-beat] > :is(svg, .fp-glow) { transform-origin: inherit; transform: scale(calc(1 + var(--pulse, 0) * var(--beat, .05))); transition: transform .24s linear; }
+.shrine[data-playing="true"] .shrine-portrait { animation: fr-breath 2.8s ease-in-out .15s; }
+@keyframes fr-breath { 0%, 100% { scale: 1; } 38% { scale: 1.014; } }
+
+/* ---------- light on the wall ---------- */
+/* One thin contact and one soft shadow, so the drawing stays crisp and still stands off the page. */
+.fr-ground { position: absolute; inset: calc(var(--u) * 6); display: block; border-radius: calc(var(--u) * 16); box-shadow: 0 1px 2px rgb(70 21 42 / .16), 0 7px 16px -4px rgb(70 21 42 / .2); pointer-events: none; }
+:root[data-scheme="dark"] .fr-ground { box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 18px -4px rgb(0 0 0 / .5); }
+/* Light on the wall around it, stronger with the song. */
+.fr-halo {
+  position: absolute;
+  inset: -15% -22%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--light, #fff3e6) 92%, transparent) 52%, color-mix(in oklab, var(--light, #fff3e6) 34%, transparent) 74%, transparent);
+  opacity: calc(.4 + .5 * var(--pulse, 0));
+  transition: opacity .25s linear;
+  pointer-events: none;
+}
+:root[data-scheme="dark"] .fr-halo,
+[data-side="dark"] .fr-halo { opacity: calc(.1 + .3 * var(--pulse, 0)); }
+/* A candle burning on the ledge lights the frame's foot (--candlelight, Ledge.jsx). */
+.fr-hearth { position: absolute; inset: 44% -16% -30%; background: radial-gradient(closest-side, rgb(255 190 110 / .4), rgb(255 190 110 / .17) 48%, rgb(255 190 110 / .04) 78%, transparent); opacity: calc(var(--candlelight, 0) * .5); transition: opacity 1.6s; pointer-events: none; }
+
+/* ---------- a tap's answer, and the air's small things ---------- */
+.shrine-burst { position: absolute; inset: 0; pointer-events: none; }
+.shrine-burst i { position: absolute; width: 6.4%; aspect-ratio: 1; margin: -3%; opacity: 0; animation: fr-leave 1.7s cubic-bezier(.22, 1, .36, 1) calc(var(--i) * 32ms) both; }
+.shrine-burst i:nth-child(3n) { width: 4.6%; }
+.shrine-burst i:nth-child(4n + 1) { width: 7.8%; }
+@keyframes fr-leave { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 14% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--out) * 11cqw), -19cqw) rotate(calc(var(--out) * 60deg)) scale(1); } }
+/* Three flat tones of the dye; leaves, embers, notes and bubbles keep their own colour. */
+.mote { display: block; width: 100%; height: 100%; overflow: visible; }
+.mote .a { fill: var(--dye, #f0a3bc); }
+.mote .b { fill: color-mix(in oklab, var(--dye, #f0a3bc) 58%, #fffaf4); }
+.mote .c { fill: color-mix(in oklab, var(--dye, #f0a3bc) 30%, #f3c062); }
+.mote :is(.l, .ring) { fill: none; stroke: color-mix(in oklab, var(--dye, #f0a3bc) 46%, #fffaf4); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mote .leaf { fill: #83b06c; }
+.mote .vein { fill: none; stroke: #528858; stroke-width: 1.4; stroke-linecap: round; }
+.mote .ember { fill: #f08a3c; }
+.mote .ink { fill: color-mix(in oklab, var(--dye, #f0a3bc) 60%, #6b2440); }
+.mote .ring { stroke: #8bb3da; }
+.mote .water { fill: #8bb3da; }
+.mote .paper { fill: #fffaf0; }
+.mote .fold { fill: #c6d5e6; }
+
+/* ---------- small: the editor's strip ---------- */
+.shrine-portrait[data-sample] { margin: 0; width: 100%; }
+.shrine-portrait[data-sample] .shrine-portrait__frame { display: block; width: 100%; rotate: 0deg; transform: none; transition: none; }
+.shrine-portrait[data-sample] .fr-ground { box-shadow: 0 1px 2px rgb(70 21 42 / .2); }
+.shrine-portrait[data-sample] :is(.fr-fine, .fp[data-fine]) { display: none; }
+.frame-thumb { display: grid; place-items: center; width: var(--thumb, 84px); height: calc(var(--thumb, 84px) * 1.25); }
+.frame-thumb > .shrine-portrait { width: 82%; }
+.frame-thumb .fr { animation: fr-in .2s ease-out; }
+@keyframes fr-in { from { opacity: 0; } }
+.frame-thumb .shrine-portrait__window { display: block; }
+.frame-thumb .shrine-portrait__window[data-empty] { background: color-mix(in oklab, var(--dye) 26%, #fff8f1); }
+
+/* Out of sight, nothing moves. */
+.shrine-portrait[data-away] * { animation-play-state: paused !important; }
+
+/* Reduce Motion, on the phone or in the app: every piece rests in its prettiest still (frames.css). */
+@media (prefers-reduced-motion: reduce) {
+  .shrine-portrait,
+  .shrine-portrait *,
+  .shrine-portrait *::after { animation: none !important; transition: none !important; }
+  .shrine-portrait__frame { transform: none; }
+  .shrine-burst { display: none; }
+}
+html[data-little-motion="off"] :is(.shrine-portrait, .shrine-portrait *, .shrine-portrait *::after) { animation: none !important; transition: none !important; }
+html[data-little-motion="off"] .shrine-burst { display: none; }

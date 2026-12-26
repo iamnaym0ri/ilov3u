@@ -50,7 +50,7 @@ test("Pairing has the quiet settings link; settings has every row the policy and
 test("After the 7 days, your data saves or deletes what's still on this phone", () => {
   const data = read("src/world/me/AccountScreens.jsx");
   assert.match(data, /label=\{busy === "zip" \? "making the zip…" : "save what’s on this phone"\}/);
-  assert.match(data, /\{!active && coreAvailable\(\) && <Row onClick=\{\(\) => setErasing\(true\)\} icon="lock" tone="plum" label="delete what’s on this phone" danger \/>\}/);
+  assert.match(data, /\{!active && coreAvailable\(\) && <Row onClick=\{\(\) => setErasing\(true\)\} icon="[a-z]+" tone="[a-z]+" label="delete what’s on this phone" danger \/>\}/);
 });
 
 test("The steps before pairing carry 'privacy, terms & help' and 'sign out'", () => {

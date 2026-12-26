@@ -60,11 +60,11 @@ struct ConWidgetEntry: TimelineEntry {
     let state: State
     var relevance: TimelineEntryRelevance?
 
-    /// Days together on this entry's day ("together since"), when it's set and not in the future.
+    /// Which day together this entry's day is ("together since" is day 1), when it's set and not in the future.
     var togetherDays: Int? {
         guard state == .ready, let since = feed.togetherSince else { return nil }
         let days = since.days(to: ConWidgetDay(containing: date))
-        return days >= 0 ? days : nil
+        return days >= 0 ? days + 1 : nil
     }
 }
 

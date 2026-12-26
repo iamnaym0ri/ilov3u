@@ -1,31 +1,33 @@
-// A love note drawn by hand (request 491; src/world/draw/ink.js): the newest one from the partner,
-// for the Love note widgets (Widgets/LoveNote) and the notification extension.
+// A drawing made by hand (requests 491 and 503; src/world/draw/ink.js), read from the core's store on
+// this phone: a square love note, or one drawn over a lock or home screen (`on`). For the Love note
+// widgets, the Live Activity, the notification extension and the wallpaper's intent.
 //
-// - What it is comes from the core's store (sealed at rest): the chat photo whose body carries
-//   `drawing` (its strokes, timing and paper), mine or not, its state. Nothing is copied out.
-// - Its picture (the photo's thumbnail) is kept here still sealed, as the server holds it: the
-//   notification extension or the app downloads it into the App Group, and the widget opens it
-//   (with the key in the item, in the store) into memory only while it draws. No plain picture is
-//   written anywhere, and a drawing deleted for both is gone from the store, so the widget shows it
-//   no more and the sealed copy goes at the next look.
-// - With locked notifications, no picture is kept and the widgets stay neutral.
+// - Everything is painted here from the strokes in the store (sealed at rest): no picture of a drawing
+//   is downloaded, kept or written; a drawing deleted for both is gone from the store, so it shows no
+//   more anywhere.
+// - This person's own screenshots (the `screen` items they gave their partner to draw over) wait in the
+//   App Group still sealed, as the server holds them, and are opened (with the key in the item) into
+//   memory only while something is painted on them.
+// - With locked notifications nothing is shown: neutral.
 import Foundation
+import ImageIO
 import UIKit
 #if canImport(Ilov3uKit)
 import Ilov3uKit
 #endif
 
-/// A love note's strokes, decoded for drawing: page units (1000 wide), each stroke its ink, size and points.
+/// A drawing's strokes, decoded: page units (1000 wide, `height` tall), each stroke its ink, size and points.
 struct LoveNoteDrawing {
     struct Stroke { let ink: Int; let size: Int; let points: [CGPoint] }
     static let page: CGFloat = 1000
     /// The page's inks (src/world/draw/ink.js INKS) and line widths.
     static let inks: [UInt32] = [0x46304F, 0xF0649A, 0x4FA3EA, 0x4CB87C, 0xF7C63E, 0xA66C4C, 0xFFF3E2]
     static let sizes: [CGFloat] = [9, 24]
-    /// The papers' colours (ink.js PAPERS).
-    static let papers: [String: UInt32] = ["cream": 0xFFF6EA, "blush": 0xFFEEF1, "lined": 0xFFFAF4, "dots": 0xFFFBFD, "night": 0x2E1C26]
 
     var paper: String
+    /// "lock" or "home" when it was drawn over this person's screen.
+    var on: String?
+    var height: CGFloat = LoveNoteDrawing.page
     var strokes: [Stroke]
 
     /// From the item's `drawing` (its bottom layer first, then its strokes); nil when there's nothing to draw.
@@ -33,7 +35,7 @@ struct LoveNoteDrawing {
         func decode(_ list: Any?) -> [Stroke] {
             guard let list = list as? [[Any]] else { return [] }
             return list.compactMap { raw in
-                let n = raw.compactMap { ($0 as? NSNumber)?.intValue }
+                let n = raw.compactMap { ($0 as? NSNumber)?.doubleValue }.filter { abs($0) < 1_000_000 }.map { Int($0) }
                 guard n.count >= 4, n.count == raw.count, (n.count - 4) % 3 == 0 else { return nil }
                 var x = n[2], y = n[3]
                 var points = [CGPoint(x: x, y: y)]
@@ -49,6 +51,8 @@ struct LoveNoteDrawing {
         strokes = decode(drawing["under"]) + decode(drawing["strokes"])
         guard !strokes.isEmpty else { return nil }
         paper = drawing["paper"] as? String ?? "cream"
+        on = (drawing["on"] as? String).flatMap { ["lock", "home"].contains($0) ? $0 : nil }
+        if on != nil, let h = (drawing["h"] as? NSNumber)?.doubleValue, h >= 1000, h <= 3000 { height = h }
     }
 
     /// Where the ink is, padded by the lines' widths (page units).
@@ -58,8 +62,11 @@ struct LoveNoteDrawing {
             let pad = Self.sizes[stroke.size] / 2
             for p in stroke.points { box = box.union(CGRect(x: p.x - pad, y: p.y - pad, width: pad * 2, height: pad * 2)) }
         }
-        return box.isNull ? CGRect(x: 0, y: 0, width: Self.page, height: Self.page) : box
+        return box.isNull ? CGRect(x: 0, y: 0, width: Self.page, height: height) : box
     }
+
+    /// The whole page.
+    var sheet: CGRect { CGRect(x: 0, y: 0, width: Self.page, height: height) }
 
     static func color(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
@@ -79,17 +86,189 @@ struct LoveNoteDrawing {
         path.addLine(to: pts[pts.count - 1])
         return path
     }
+
+    // ---------- painting ----------
+
+    /// The points along a stroke's smooth line, close enough together to change width between them.
+    private static func along(_ stroke: Stroke) -> [CGPoint] {
+        let pts = stroke.points
+        guard pts.count > 1 else { return pts }
+        var out = [pts[0]]
+        var from = pts[0]
+        for i in 1..<pts.count {
+            let control = pts[i - 1]
+            let to = i == pts.count - 1 ? pts[i] : CGPoint(x: (pts[i - 1].x + pts[i].x) / 2, y: (pts[i - 1].y + pts[i].y) / 2)
+            let length = hypot(control.x - from.x, control.y - from.y) + hypot(to.x - control.x, to.y - control.y)
+            let steps = min(12, max(1, Int(length / 9)))
+            for s in 1...steps {
+                let t = CGFloat(s) / CGFloat(steps), u = 1 - t
+                out.append(CGPoint(x: u * u * from.x + 2 * u * t * control.x + t * t * to.x, y: u * u * from.y + 2 * u * t * control.y + t * t * to.y))
+            }
+            from = to
+        }
+        return out
+    }
+
+    /// The ink, painted with the page's pen: a round line that thins at both ends (as ink.js `outline`).
+    /// `box` (page units) fills `rect`, centred. `progress` 0–1: how much of it is drawn yet.
+    /// `ink`: another colour for an ink (the plum one on a dark paper).
+    func paint(in ctx: CGContext, box: CGRect, rect: CGRect, progress: CGFloat = 1, minWidth: CGFloat = 0, ink: (Int) -> UIColor = { LoveNoteDrawing.color(LoveNoteDrawing.inks[$0]) }) {
+        guard box.width > 0, box.height > 0, rect.width > 0, rect.height > 0 else { return }
+        let scale = min(rect.width / box.width, rect.height / box.height)
+        ctx.saveGState()
+        ctx.translateBy(x: rect.midX - box.midX * scale, y: rect.midY - box.midY * scale)
+        ctx.scaleBy(x: scale, y: scale)
+        ctx.setLineCap(.round)
+        let total = strokes.reduce(0) { $0 + $1.points.count }
+        var left = progress >= 1 ? total : Int(CGFloat(total) * max(0, progress))
+        for stroke in strokes {
+            guard left > 0 else { break }
+            let part = left >= stroke.points.count ? stroke : Stroke(ink: stroke.ink, size: stroke.size, points: Array(stroke.points.prefix(left)))
+            left -= stroke.points.count
+            let width = max(Self.sizes[stroke.size], minWidth / scale)
+            let pts = Self.along(part)
+            ctx.setStrokeColor(ink(stroke.ink).cgColor)
+            guard pts.count > 1 else {
+                ctx.setLineWidth(width * 0.84)
+                ctx.strokeLineSegments(between: [pts[0], CGPoint(x: pts[0].x + 0.1, y: pts[0].y)])
+                continue
+            }
+            var at: [CGFloat] = [0]
+            for i in 1..<pts.count { at.append(at[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)) }
+            let length = at[at.count - 1]
+            let head = min(width * 2.2, length / 2), tail = min(width * 3, length / 2)
+            for i in 1..<pts.count {
+                let mid = (at[i] + at[i - 1]) / 2
+                let ease = min(1, head > 0 ? mid / head : 1, tail > 0 ? (length - mid) / tail : 1)
+                ctx.setLineWidth(width * (0.35 + 0.5 * sin(max(0, ease) * .pi / 2)))
+                ctx.strokeLineSegments(between: [pts[i - 1], pts[i]])
+            }
+        }
+        ctx.restoreGState()
+    }
+
+    /// The ink on its own as a picture (nothing behind it), its lines filling `size` points.
+    func inkImage(size: CGSize, scale: CGFloat = 3, padding: CGFloat = 8, progress: CGFloat = 1, minWidth: CGFloat = 1.6, ink: (Int) -> UIColor = { LoveNoteDrawing.color(LoveNoteDrawing.inks[$0]) }) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { r in
+            paint(in: r.cgContext, box: bounds, rect: CGRect(origin: .zero, size: size).insetBy(dx: padding, dy: padding), progress: progress, minWidth: minWidth, ink: ink)
+        }
+    }
+
+    /// The page's ink over `photo` (a screenshot, a wallpaper), laid as it was drawn: the page's width is
+    /// the photo's, from its middle. `width`: the picture's, in pixels.
+    func over(_ photo: UIImage, width: CGFloat? = nil) -> UIImage {
+        let pixels = CGSize(width: photo.size.width * photo.scale, height: photo.size.height * photo.scale)
+        let w = min(width ?? pixels.width, pixels.width)
+        let size = CGSize(width: w, height: (pixels.height * w / max(1, pixels.width)).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { r in
+            photo.draw(in: CGRect(origin: .zero, size: size))
+            paint(in: r.cgContext, box: sheet, rect: CGRect(origin: .zero, size: size))
+        }
+    }
 }
 
-/// The newest love note from the partner, as the widgets show it.
+/// How the drawings' papers look at day and at night (request 503): the paper is the widget.
+struct LoveNotePaper {
+    static let cream: UInt32 = 0xFFF8F3, red: UInt32 = 0xC32344, wine: UInt32 = 0x46152A
+    static let night: UInt32 = 0x1D0F14, nightRed: UInt32 = 0xF47C8E, nightText: UInt32 = 0xFDEEED
+
+    let fill: UInt32
+    let mark: UInt32
+    let dark: Bool
+
+    /// Day papers turn to the night paper in the dark; the night paper stays itself.
+    init(_ key: String, dark: Bool) {
+        switch (dark, key) {
+        case (_, "night"): fill = 0x2E1C26; mark = 0x5A3E4D; self.dark = false
+        case (true, _): fill = Self.night; mark = 0x3A222B; self.dark = true
+        case (false, "blush"): fill = 0xFFEEF1; mark = 0xF6CFD8; self.dark = false
+        case (false, _): fill = Self.cream; mark = 0xEFDCD2; self.dark = false
+        }
+    }
+
+    /// The plum ink doesn't show on the night paper: there it's the page's light one.
+    func ink(_ index: Int) -> UIColor {
+        LoveNoteDrawing.color(dark && index == 0 ? Self.nightText : LoveNoteDrawing.inks[index])
+    }
+
+    /// The paper, its lines or dots, over all of `rect`.
+    func paint(_ key: String, in ctx: CGContext, rect: CGRect) {
+        ctx.setFillColor(LoveNoteDrawing.color(fill).cgColor)
+        ctx.fill(rect)
+        ctx.setFillColor(LoveNoteDrawing.color(mark).cgColor)
+        let step: CGFloat = 15
+        if key == "lined" {
+            for y in stride(from: rect.minY + 24, to: rect.maxY, by: step * 1.4) { ctx.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: 0.7)) }
+        } else if key == "dots" || key == "night" {
+            for y in stride(from: rect.minY + step / 2, to: rect.maxY, by: step) {
+                for x in stride(from: rect.minX + step / 2, to: rect.maxX, by: step) { ctx.fillEllipse(in: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6)) }
+            }
+        }
+    }
+
+    /// A drawing on its own paper, the paper to every edge, as the notification and the widgets show it.
+    static func picture(_ drawing: LoveNoteDrawing, size: CGSize, dark: Bool = false, scale: CGFloat = 2, progress: CGFloat = 1) -> UIImage {
+        let paper = LoveNotePaper(drawing.paper, dark: dark)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { r in
+            let rect = CGRect(origin: .zero, size: size)
+            paper.paint(drawing.paper, in: r.cgContext, rect: rect)
+            // A square note keeps its page; one drawn on a screen (or a wide box) shows its ink.
+            let square = drawing.on == nil && abs(size.width - size.height) < size.width * 0.15
+            drawing.paint(in: r.cgContext, box: square ? drawing.sheet : drawing.bounds, rect: square ? rect : rect.insetBy(dx: size.width * 0.09, dy: size.height * 0.09),
+                          progress: progress, minWidth: 1.8, ink: paper.ink)
+        }
+    }
+}
+
+/// A drawing in the store, as the widgets and the lock screen show it.
 struct LoveNote {
     let id: String
+    let mine: Bool
     let at: Date
     let drawing: LoveNoteDrawing
-    /// The sealed thumbnail's reference and object (native only; never leaves this phone's processes).
-    #if canImport(Ilov3uKit)
-    let thumb: MediaFile?
-    #endif
+}
+
+/// The switch "let their drawings onto my screen" (src/world/draw/ScreenSettings.jsx) and what the lock
+/// screen shows: small values in the App Group, no content.
+enum DrawnPrefs {
+    static var defaults: UserDefaults? { UserDefaults(suiteName: "group.love.ilov3u.app") }
+    /// Apple's push-to-start for the lock screen: on since the owner's yes to its line in the privacy policy
+    /// (request 509, 26 Dec 2026). Off, nothing asks the server and no Live Activity starts; the notification
+    /// and the full-screen drawing don't need it.
+    static let lockScreen = true
+    /// nil until this person was asked (when the first one arrives).
+    static var on: Bool? {
+        get { defaults?.object(forKey: "drawnOnScreen") as? Bool }
+        set { if let newValue { defaults?.set(newValue, forKey: "drawnOnScreen") } else { defaults?.removeObject(forKey: "drawnOnScreen") } }
+    }
+    /// The token that starts a Live Activity on this phone (iOS 17.2+; the app keeps it fresh).
+    static var startToken: String? {
+        get { defaults?.string(forKey: "drawnStartToken") }
+        set { defaults?.set(newValue, forKey: "drawnStartToken") }
+    }
+    /// The opaque id the push carries → the drawing it stands for, on this phone only (the last few).
+    static func remember(_ opaque: String, item: String) {
+        var map = (defaults?.dictionary(forKey: "drawnShown") as? [String: String]) ?? [:]
+        if map.count > 8 { map = [:] }
+        map[opaque] = item
+        defaults?.set(map, forKey: "drawnShown")
+    }
+    /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
+    static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
+    static func item(_ opaque: String) -> String? { (defaults?.dictionary(forKey: "drawnShown") as? [String: String])?[opaque] }
+    static func forget() {
+        for key in ["drawnOnScreen", "drawnShown", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
+    }
 }
 
 enum LoveNotes {
@@ -98,8 +277,8 @@ enum LoveNotes {
     /// How far back the store is looked through for the newest one (the last chat items learned).
     static let lookBack: UInt32 = 150
 
-    /// The App Group folder where the sealed pictures wait (readable after the first unlock, like
-    /// the partner's picture copy; never backed up).
+    /// The App Group folder where this person's own sealed screenshots, and the photo they chose for the
+    /// wallpaper, wait (readable after the first unlock; never backed up).
     static var folder: URL? {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.love.ilov3u.app") else { return nil }
         var dir = container.appendingPathComponent("Library/Application Support/love-notes", isDirectory: true)
@@ -113,104 +292,141 @@ enum LoveNotes {
         return dir
     }
 
-    static func sealedFile(_ id: String) -> URL? {
-        guard UUID(uuidString: id) != nil else { return nil }
-        return folder?.appendingPathComponent("\(id.lowercased()).sealed")
-    }
+    /// The photo for "our newest drawing on my wallpaper": their own, chosen in settings, on this phone only.
+    static var wallpaper: URL? { folder?.appendingPathComponent("wallpaper.jpg") }
 
-    /// Every kept picture goes (sign-out, leaving, the store erased).
+    /// Everything goes (sign-out, leaving, the store erased).
     static func forget() {
+        DrawnPrefs.forget()
         guard let dir = folder else { return }
         try? FileManager.default.removeItem(at: dir)
     }
 
-    /// The pictures of every drawing but `keep` go.
-    static func prune(keeping keep: String?) {
-        guard let dir = folder, let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
-        let kept = keep.map { "\($0.lowercased()).sealed" }
-        for name in names where name != kept { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    /// A picture file at most `edge` pixels long, decoded at that size only.
+    static func image(at url: URL, edge: CGFloat) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: edge,
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     #if canImport(Ilov3uKit)
-    /// The newest love note from the partner in the store, still open; nil when there's none.
-    static func newest(_ host: CoreHost) -> LoveNote? {
+    /// The newest drawing in the store, still open, from the partner (or, with `mine`, from this person);
+    /// `onScreen`: only one drawn over a screen. nil when there's none.
+    static func newest(_ host: CoreHost, mine: Bool = false, onScreen: Bool = false) -> LoveNote? {
         guard let items = try? host.core.itemsWhere(kinds: ["chat"], since: nil, limit: lookBack, before: nil) else { return nil }
-        for item in items.sorted(by: { $0.place > $1.place }) {
-            if let note = note(item) { return note }
+        for item in items.sorted(by: { $0.place > $1.place }) where item.mine == mine {
+            if let note = note(item), !onScreen || note.drawing.on != nil { return note }
         }
         return nil
     }
 
-    /// One item as a love note from the partner, or nil (mine, gone, to be seen once, or not a drawing).
+    /// One item as a drawing, or nil (gone, to be seen once, or not a drawing).
     static func note(_ item: CoreItem) -> LoveNote? {
-        guard !item.mine, item.state == "open", !item.viewOnce, item.kind == "chat",
+        guard item.state == "open", !item.viewOnce, item.kind == "chat",
               let text = item.body, text.contains("\"drawing\""),
               let body = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
               body["type"] as? String == "image", let raw = body["drawing"] as? [String: Any],
               let drawing = LoveNoteDrawing(raw) else { return nil }
-        let thumb = CoreHost.mediaFiles(item.media).filter { $0.role == "thumb" }.min(by: { $0.part < $1.part })
-        return LoveNote(id: item.id, at: Date(timeIntervalSince1970: TimeInterval(item.createdAt)), drawing: drawing, thumb: thumb)
+        return LoveNote(id: item.id, mine: item.mine, at: Date(timeIntervalSince1970: TimeInterval(item.createdAt)), drawing: drawing)
     }
 
-    /// Notifications are locked on this phone: no picture is kept or shown.
+    /// The drawing an opaque Live Activity id stands for, still open.
+    static func shown(_ opaque: String, host: CoreHost) -> LoveNote? {
+        guard let id = DrawnPrefs.item(opaque), let item = try? host.core.openItem(id: id) else { return nil }
+        return note(item)
+    }
+
+    /// Notifications are locked on this phone: nothing of a drawing is shown.
     static func locked(_ host: CoreHost) -> Bool { (try? host.core.lockedNotifications()) ?? true }
 
-    /// Keeps `note`'s picture sealed in the App Group (downloaded once) and lets the others go:
-    /// whether it's there now, and with `open`, a temporary opened copy for a notification (the
-    /// system moves an attachment's file into its own store).
-    @discardableResult
-    static func keep(_ note: LoveNote, host: CoreHost, timeout: TimeInterval, open: Bool = false) -> (kept: Bool, opened: URL?) {
-        prune(keeping: note.id)
-        guard let thumb = note.thumb, thumb.size > 0, thumb.size <= CoreHost.pushThumbnailMaxBytes,
-              let file = sealedFile(note.id) else { return (false, nil) }
-        if !FileManager.default.fileExists(atPath: file.path) {
-            let part = file.appendingPathExtension("part")
-            do {
-                try host.downloadSealed(thumb, to: part, timeout: timeout)
-                try? FileManager.default.removeItem(at: file)
-                try FileManager.default.moveItem(at: part, to: file)
-            } catch {
-                try? FileManager.default.removeItem(at: part)
-                return (false, nil)
+    // ---------- this person's own screenshots ----------
+
+    /// This person's newest `screen` item for "lock" or "home".
+    private static func screenItem(_ which: String, _ host: CoreHost) -> CoreItem? {
+        guard let items = try? host.core.itemsWhere(kinds: ["screen"], since: nil, limit: nil, before: nil) else { return nil }
+        return items.filter { $0.mine && $0.state == "open" && ($0.body ?? "").contains("\"which\":\"\(which)\"") }
+            .max { ($0.createdAt, $0.place) < ($1.createdAt, $1.place) }
+    }
+
+    private static func sealed(_ item: CoreItem, role: String) -> (file: MediaFile, at: URL)? {
+        guard UUID(uuidString: item.id) != nil, let dir = folder,
+              let file = CoreHost.mediaFiles(item.media).first(where: { $0.role == role }) else { return nil }
+        return (file, dir.appendingPathComponent("\(item.id.lowercased()).\(role).sealed"))
+    }
+
+    /// The app keeps both pictures of each of this person's screens here, sealed; older ones go.
+    static func keepScreens(_ host: CoreHost, timeout: TimeInterval) -> [String] {
+        guard let dir = folder else { return [] }
+        var keep: Set<String> = [wallpaper?.lastPathComponent ?? ""], have: [String] = []
+        for which in ["lock", "home"] {
+            guard let item = screenItem(which, host) else { continue }
+            for role in ["thumb", "full"] {
+                guard let (file, at) = sealed(item, role: role) else { continue }
+                keep.insert(at.lastPathComponent)
+                if !FileManager.default.fileExists(atPath: at.path) {
+                    let part = at.appendingPathExtension("part")
+                    defer { try? FileManager.default.removeItem(at: part) }
+                    guard (try? host.downloadSealed(file, to: part, timeout: timeout)) != nil,
+                          (try? FileManager.default.moveItem(at: part, to: at)) != nil else { continue }
+                }
+                have.append(at.lastPathComponent)
             }
         }
-        guard open else { return (true, nil) }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("love-note-\(UUID().uuidString).jpg")
-        return (true, (try? openFile(mediaRef: thumb.reference, input: file.path, output: out.path)) != nil ? out : nil)
-    }
-
-    /// The kept picture, opened into memory (a temporary file that goes at once): nil when there's none.
-    static func picture(_ note: LoveNote) -> UIImage? {
-        guard let thumb = note.thumb, let file = sealedFile(note.id), FileManager.default.fileExists(atPath: file.path) else { return nil }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("love-note-\(UUID().uuidString).jpg")
-        defer { try? FileManager.default.removeItem(at: out) }
-        guard (try? openFile(mediaRef: thumb.reference, input: file.path, output: out.path)) != nil,
-              let data = try? Data(contentsOf: out) else { return nil }
-        return UIImage(data: data)
-    }
-
-    /// The app's look after the store changed (a note came, one was deleted, the lock changed): the
-    /// newest one's picture kept sealed, the others gone. True when the widgets should draw again.
-    static func refresh(_ host: CoreHost, timeout: TimeInterval = 15) -> Bool {
-        let isLocked = locked(host)
-        let note = isLocked ? nil : newest(host)
-        var shown = isLocked ? "locked" : note?.id ?? "none"
-        if let note {
-            if keep(note, host: host, timeout: timeout).kept { shown += ":picture" }
-        } else {
-            prune(keeping: nil)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(name) {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
         }
-        return remember(shown)
+        return have
     }
 
-    /// What the widgets were last told about (an id, "none" or "locked", and whether the picture is
-    /// kept): true when it changed.
+    /// This person's own screenshot, opened into memory (a temporary file that goes at once): nil when they
+    /// gave none, or it isn't on this phone yet. The notification extension takes the small one ("thumb").
+    static func screen(_ which: String, host: CoreHost, role: String = "full", edge: CGFloat = 3000) -> UIImage? {
+        guard let item = screenItem(which, host), let (file, at) = sealed(item, role: role),
+              FileManager.default.fileExists(atPath: at.path) else { return nil }
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("screen-\(UUID().uuidString).jpg")
+        defer { try? FileManager.default.removeItem(at: out) }
+        guard (try? openFile(mediaRef: file.reference, input: at.path, output: out.path)) != nil else { return nil }
+        return image(at: out, edge: edge)
+    }
+
+    /// The notification's picture: the ink on this person's own screen (or its paper), as a temporary file
+    /// that the system moves into its own store.
+    /// Drawn on this person's screen, nothing of it shows until they've said yes to that (request 506).
+    static func attachment(_ note: LoveNote, host: CoreHost) -> URL? {
+        if note.drawing.on != nil, DrawnPrefs.on != true { return nil }
+        let picture: UIImage
+        if let on = note.drawing.on, let screen = screen(on, host: host, role: "thumb", edge: 1000) {
+            picture = note.drawing.over(screen)
+        } else {
+            picture = LoveNotePaper.picture(note.drawing, size: CGSize(width: 360, height: 360))
+        }
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("love-note-\(UUID().uuidString).jpg")
+        guard let data = picture.jpegData(compressionQuality: 0.9), (try? data.write(to: out)) != nil else { return nil }
+        return out
+    }
+
+    /// The app's look after the store changed (a drawing came, one was deleted, the lock changed, a
+    /// screenshot was given or taken back). True when the widgets should draw again.
+    static func refresh(_ host: CoreHost, timeout: TimeInterval = 15) -> Bool {
+        let screens = keepScreens(host, timeout: timeout)
+        return remember(shown(host, screens: screens))
+    }
+
+    private static func shown(_ host: CoreHost, screens: [String]) -> String {
+        if locked(host) { return "locked" }
+        return ([newest(host)?.id ?? "none", newest(host, mine: true)?.id ?? "none"] + screens.sorted()).joined(separator: " ")
+    }
+
+    /// What the widgets were last told about: true when it changed.
     @discardableResult
     static func remember(_ shown: String) -> Bool {
-        let defaults = UserDefaults(suiteName: "group.love.ilov3u.app")
+        let defaults = DrawnPrefs.defaults
         let changed = defaults?.string(forKey: "loveNoteShown") != shown
         defaults?.set(shown, forKey: "loveNoteShown")
-        // When (the simulator run reads it: a note sent, to its picture here and the widgets asked).
+        // When (the simulator run reads it: a note sent, to its place in this store and the widgets asked).
         if changed { defaults?.set(Date().timeIntervalSince1970, forKey: "loveNoteShownAt") }
         return changed
     }

@@ -4,8 +4,9 @@ import { api } from "../../lib/api.js";
 import { useSurprises } from "../../lib/surprises.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { useNames } from "../../lib/account.js";
-import { APP_ICONS, appIconState, chooseAppIcon, haptic, isNativeApp } from "../../lib/native.js";
+import { APP_ICONS, appIconState, chooseAppIcon, haptic } from "../../lib/native.js";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
+import { Seg } from "../mail/soft.jsx";
 import { hourText } from "../../../shared/phoneUnits.js";
 
 // Partner A's settings, one pushed screen each.
@@ -21,6 +22,8 @@ export function IconScreen() {
       () => setState((s) => ({ ...s, loaded: true })),
     );
   }, []);
+
+  const isChosen = (icon) => (state.available ? (state.current ?? null) === icon.name : icon.name === null);
 
   async function pick(name) {
     if (!state.available) {
@@ -40,9 +43,10 @@ export function IconScreen() {
 
   return (
     <Screen title="app icon" subtitle="the one on your Home Screen. your iPhone shows a little note when it changes.">
-      <div className="app-card me-icons" role="radiogroup" aria-label="App icon">
+      <div className="app-card me-icons" role="radiogroup" aria-label="App icon" style={{ "--n": APP_ICONS.length, "--at": Math.max(0, APP_ICONS.findIndex(isChosen)) }}>
+        <span className="me-icons__ring" aria-hidden="true" />
         {APP_ICONS.map((icon) => {
-          const checked = state.available ? (state.current ?? null) === icon.name : icon.name === null;
+          const checked = isChosen(icon);
           return (
             <button key={icon.label} type="button" role="radio" aria-checked={checked} className="me-icons__choice" onClick={() => pick(icon.name)}>
               <img src={icon.preview} alt="" width="64" height="64" />
@@ -152,13 +156,7 @@ export function NotificationsScreen() {
             <span className="app-row__text">
               <span className="me-row__label">a day</span>
             </span>
-            <span className="me-segments" role="radiogroup" aria-label="Surprises a day">
-              {[1, 2, 3].map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={settings.perDay === n} onClick={() => save({ perDay: n })}>
-                  {n}
-                </button>
-              ))}
-            </span>
+            <Seg className="me-count" label="Surprises a day" value={settings.perDay} options={[1, 2, 3].map((n) => [n, n])} onChange={(perDay) => save({ perDay })} />
           </li>
           <HourSelect label="not before" value={settings.startHour} hours={[7, 8, 9, 10, 11, 12]} onChange={(startHour) => save({ startHour })} />
           <HourSelect label="not after" value={settings.endHour} hours={[18, 19, 20, 21, 22, 23]} onChange={(endHour) => save({ endHour })} />

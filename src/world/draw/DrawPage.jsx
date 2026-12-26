@@ -6,16 +6,24 @@
 //
 // `?item=<id>` opens one: it replays stroke by stroke at the speed it was drawn (a tap skips; with
 // Reduce Motion it's simply there), then "draw back" puts it under a fresh layer for the answer.
+//
+// Beside the square note there's their phone (request 503; `?on=lock` or `?on=home`): their real screen
+// if they gave a picture of it, a drawn one if not, and only the ink is sent. One the partner drew on
+// this person's screen opens over everything (ScreenDrawing.jsx). `?back=<id>` starts an answer.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
-import { useSession } from "../../lib/session.js";
+import { usePartnerClock, useSession } from "../../lib/session.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { startCore, useNames } from "../../lib/account.js";
 import { haptic } from "../../lib/native.js";
 import { isStill } from "../../lib/still.js";
+import { useScreens } from "../../lib/drawnScreens.js";
 import NotePaper from "./NotePaper.jsx";
-import { INKS, INK_NAMES, PAPERS, PAPER_KEYS, SIZE_NAMES, drawingBody, pictureFile, readDrawing, recorder } from "./ink.js";
+import PhoneScreen from "./PhoneScreen.jsx";
+import { markSeen } from "./ScreenArrivals.jsx";
+import ScreenDrawing from "./ScreenDrawing.jsx";
+import { INKS, INK_NAMES, PAGE, PAPERS, PAPER_KEYS, SCREENS, SCREEN_TALL, SIZE_NAMES, drawingBody, pictureFile, readDrawing, recorder } from "./ink.js";
 import { playDemo } from "./demo.js";
 import "./draw.css";
 
@@ -71,6 +79,7 @@ export default function DrawPage() {
   const location = useLocation();
   const [params] = useSearchParams();
   const itemId = params.get("item");
+  const backTo = itemId ? null : params.get("back");
   const session = useSession();
   const core = useCoreReady(session);
   const names = useNames();
@@ -82,6 +91,11 @@ export default function DrawPage() {
   const [answering, setAnswering] = useState(null); // the drawing a draw-back sits on
   const [replaying, setReplaying] = useState(false);
   const [paper, setPaper] = useState("cream");
+  // Where it's drawn: "note" (the square paper), or their "lock" or "home" screen.
+  const [shape, setShape] = useState(SCREENS.includes(params.get("on")) ? params.get("on") : "note");
+  const [answers, setAnswers] = useState(null); // the drawing on a screen this one answers
+  const screens = useScreens();
+  const clock = usePartnerClock();
   const [ink, setInk] = useState(0);
   const [size, setSize] = useState(0);
   const [papers, setPapers] = useState(false);
@@ -89,7 +103,7 @@ export default function DrawPage() {
   const [undone, setUndone] = useState([]);
   const [toast, setToast] = useState("");
   const [sending, setSending] = useState(false);
-  const rec = useMemo(() => recorder(), [answering?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rec = useMemo(() => recorder(), [answering?.id, answers]); // eslint-disable-line react-hooks/exhaustive-deps
   const pageRef = useRef(null);
   const readyAt = useRef(null);
 
@@ -107,6 +121,7 @@ export default function DrawPage() {
   }, []);
   const asked = Number(params.get("t"));
   const [inkReady, setInkReady] = useState(null);
+  const pageAt = Math.round(performance.timeOrigin - asked); // when the web view began this page
   useEffect(() => {
     if (!Number.isFinite(asked) || asked <= 0) return undefined;
     const show = () => readyAt.current != null && setInkReady(readyAt.current - asked);
@@ -121,7 +136,33 @@ export default function DrawPage() {
     setMissing(false);
     setAnswering(null);
     setReplaying(false);
-  }, [itemId]);
+    setAnswers(null);
+  }, [itemId, backTo]);
+
+  // "draw back" from a widget or from a drawing on this person's screen: a note goes under a fresh layer;
+  // one on a screen is answered on theirs.
+  useEffect(() => {
+    if (!backTo || core.state !== "ready") return undefined;
+    let live = true;
+    defaultCore()
+      .open(backTo)
+      .then((item) => {
+        const drawing = live && item?.state === "open" ? readDrawing(item.body?.drawing) : null;
+        if (!drawing) return;
+        if (drawing.on) {
+          setAnswers(item.id);
+          setShape(drawing.on);
+          return;
+        }
+        setAnswering({ id: item.id, ...drawing });
+        setPaper(drawing.paper);
+        setInk(PAPERS[drawing.paper]?.ink ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [backTo, core.state]);
 
   // A drawing to open: read from this phone's store once the core is up.
   useEffect(() => {
@@ -147,6 +188,10 @@ export default function DrawPage() {
   }, [itemId, core.state]);
 
   const viewing = Boolean(opened) && !answering;
+  // Their phone, while drawing on it or looking at one drawn on it.
+  const on = viewing ? opened.drawing.on : answering || shape === "note" ? null : shape;
+  const theirs = on ? screens.data?.theirs[on] : null;
+  const tall = !on ? PAGE : viewing ? opened.drawing.h : (theirs?.tall ?? SCREEN_TALL);
   const under = useMemo(() => {
     if (answering) return [...answering.under, ...answering.strokes];
     if (viewing && !replaying) return [...opened.drawing.under, ...opened.drawing.strokes];
@@ -217,7 +262,7 @@ export default function DrawPage() {
       setSending(false);
       return say(state === "alone" ? "pair up first, then draw them one ♡" : "open ilov3u once, then send it ♡");
     }
-    const drawing = drawingBody({ strokes: rec.strokes.slice(), paper, under: answering ? [...answering.under, ...answering.strokes] : null, back: answering?.id ?? null });
+    const drawing = drawingBody({ strokes: rec.strokes.slice(), paper, on, h: tall, under: answering ? [...answering.under, ...answering.strokes] : null, back: answering?.id ?? answers });
     if (!drawing) {
       setSending(false);
       return say("this one is very full, try a simpler note ♡");
@@ -244,11 +289,34 @@ export default function DrawPage() {
   }
 
   const partner = names.partner || "your partner";
-  const title = answering ? "draw back ♡" : viewing ? (opened.mine ? "your love note" : `from ${partner}`) : "a love note";
+  // Drawn on this person's screen: it covers everything, on their own lock or home screen.
+  if (viewing && !opened.mine && opened.drawing.on) {
+    const gone = () => {
+      markSeen(opened.id);
+      leave();
+    };
+    return (
+      <ScreenDrawing
+        id={opened.id}
+        drawing={opened.drawing}
+        name={names.partner === "your partner" ? "your person" : names.partner}
+        behind={{ which: opened.drawing.on, picture: screens.data?.mine[opened.drawing.on]?.url ?? null }}
+        onGone={gone}
+        onDrawBack={() => {
+          markSeen(opened.id);
+          defaultCore().drawnWiped().catch(() => {});
+          navigate(`/world/draw?back=${opened.id}`, { replace: true });
+        }}
+      />
+    );
+  }
+  // Reading what was tapped: nothing of the canvas shows before the drawing does.
+  if (itemId && !opened && !missing) return <main className="draw" data-mode="wait" aria-busy="true" />;
+  const title = answering ? "draw back ♡" : viewing ? (opened.mine ? (on ? "on their screen" : "your love note") : `from ${partner}`) : on ? `${partner}’s ${on} screen` : "a love note";
   const empty = count === 0;
 
   return (
-    <main className="draw" data-mode={answering ? "back" : viewing ? "view" : "draw"}>
+    <main className="draw" data-on={on ?? undefined} data-mode={answering ? "back" : viewing ? "view" : "draw"}>
       <header className="draw__top">
         <button type="button" className="draw__close" aria-label="Close" onClick={leave}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
@@ -257,10 +325,23 @@ export default function DrawPage() {
         <span className="draw__spacer" aria-hidden="true" />
       </header>
 
+      {!viewing && !answering && !itemId && (
+        <div className="draw__shapes" role="group" aria-label="where to draw">
+          {[["note", "a note"], ["lock", "their lock screen"], ["home", "their home screen"]].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={shape === key} onClick={() => { setShape(key); setPapers(false); haptic("selection"); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <section className="draw__desk">
-        <div className="draw__sheet">
+        <div className="draw__sheet" style={on ? { "--tall": tall / PAGE } : undefined}>
           <NotePaper
+            key={on ? "phone" : "note"}
             ref={pageRef}
+            tall={tall}
+            screen={on ? <PhoneScreen which={on} picture={theirs?.url} tz={clock.tz} /> : null}
             paper={paper}
             under={under}
             rec={viewing || (itemId && !opened && !missing) ? null : rec}
@@ -271,9 +352,9 @@ export default function DrawPage() {
             onReplayDone={() => setReplaying(false)}
             onStroke={({ full }) => (full ? say("this page is full ♡ send it?") : afterStroke())}
             onReady={onReady}
-            label={viewing ? `a love note ${opened.mine ? "you drew" : `from ${partner}`}${replaying ? ", playing; tap to skip" : ""}` : "your love note: draw with your finger"}
+            label={viewing ? `a ${on ? "drawing on their screen" : "love note"} ${opened.mine ? "you drew" : `from ${partner}`}${replaying ? ", playing; tap to skip" : ""}` : "your love note: draw with your finger"}
           />
-          {!viewing && empty && !itemId && <p className="draw__hint" aria-hidden="true">draw them something ♡</p>}
+          {!viewing && empty && !itemId && <p className="draw__hint" aria-hidden="true">{on ? "it lands right on their phone ♡" : "draw them something ♡"}</p>}
           {missing && <p className="draw__hint draw__hint--gone">this love note isn’t here anymore ♡</p>}
         </div>
         {viewing && <p className="draw__caption">{replaying ? "tap to skip" : opened.mine ? "drawn by you" : `drawn for you by ${partner}`}</p>}
@@ -287,7 +368,7 @@ export default function DrawPage() {
             </button>
           )}
           {opened.mine && (
-            <button type="button" className="draw__send draw__send--soft" onClick={() => navigate("/world/draw", { replace: true })}>
+            <button type="button" className="draw__send draw__send--soft" onClick={() => navigate(on ? `/world/draw?on=${on}` : "/world/draw", { replace: true })}>
               <PencilMark /> draw another
             </button>
           )}
@@ -314,7 +395,7 @@ export default function DrawPage() {
               <button type="button" className="draw__tool" aria-label="Redo" disabled={!undone.length} onClick={redo}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>
               </button>
-              {!answering && (
+              {!answering && !on && (
                 <button type="button" className="draw__tool draw__paper-pick" aria-label="Paper" aria-expanded={papers} onClick={() => setPapers((open) => !open)} style={{ "--paper": PAPERS[paper].fill }}>
                   <span />
                 </button>
@@ -324,7 +405,7 @@ export default function DrawPage() {
               {sending ? "sending…" : "send ♡"}
             </button>
           </div>
-          {papers && (
+          {papers && !on && (
             <div className="draw__papers" role="group" aria-label="papers">
               {PAPER_KEYS.map((key) => (
                 <button key={key} type="button" className="draw__paper" data-paper={key} aria-pressed={paper === key} style={{ "--paper": PAPERS[key].fill, "--mark": PAPERS[key].mark }} onClick={() => choosePaper(key)}>
@@ -341,7 +422,7 @@ export default function DrawPage() {
           {toast}
         </p>
       )}
-      {inkReady != null && <span className="sr-only" role="status" aria-label={`ink ready ${inkReady} ms`}>{`ink ready ${inkReady} ms`}</span>}
+      {inkReady != null && <span className="sr-only" role="status" aria-label={`ink ready ${inkReady} ms, page ${pageAt} ms`}>{`ink ready ${inkReady} ms`}</span>}
     </main>
   );
 }

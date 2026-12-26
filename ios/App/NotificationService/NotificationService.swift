@@ -41,8 +41,10 @@ final class NotificationService: UNNotificationServiceExtension {
         if content.userInfo["ilov3u"] != nil {
             // Off this thread, so serviceExtensionTimeWillExpire can still hand over the neutral words.
             let info = content.userInfo
+            // Quiet hours (the server's `hush`): it arrives, and nothing lights up the lock screen.
+            let quiet = content.interruptionLevel == .passive
             DispatchQueue.global(qos: .userInitiated).async { [self] in
-                let opened = Self.openContentPush(info)
+                let opened = Self.openContentPush(info, quiet: quiet)
                 Self.present(opened, in: content)
                 let shown = Self.communicate(opened, content)
                 DispatchQueue.main.async { self.deliver(shown) }
@@ -59,6 +61,8 @@ final class NotificationService: UNNotificationServiceExtension {
         let handled: CoreHost.PushHandled
         var badge: UInt32?
         var thumbnail: URL?
+        /// Said instead of the core's words: a drawing on their screen while that's switched off.
+        var words: String?
         /// The partner's name, for a shrine line's title (NOTIFICATIONS.md 2.2) and their picture's
         /// notification (N1). It stays on the phone.
         var partner: String?
@@ -67,8 +71,9 @@ final class NotificationService: UNNotificationServiceExtension {
         var ledge: (category: String, ref: String)?
     }
 
-    /// The core's work for a content push, in budget (20 s of the extension's 30), or nil.
-    static func openContentPush(_ info: [AnyHashable: Any]) -> Opened? {
+    /// The core's work for a content push, in budget (20 s of the extension's 30), or nil. `quiet`: it's
+    /// this person's quiet hours.
+    static func openContentPush(_ info: [AnyHashable: Any], quiet: Bool = false) -> Opened? {
         var plain: [String: Any] = [:]
         for (key, value) in info { if let key = key as? String { plain[key] = value } }
         guard let host = RustCore.extensionHost(),
@@ -88,15 +93,17 @@ final class NotificationService: UNNotificationServiceExtension {
            let category = RustCore.ledgeCategory(noticeType: notice.type, opened: outcome.opened, locked: outcome.locked) {
             opened.ledge = (category, notice.ref)
         }
-        // request 491: a love note drawn by hand. Its picture is kept sealed for the Love note widgets
-        // (opened only while they draw), shown on the notification from that same download, and the
-        // widgets draw again now. With locked notifications nothing of it is kept or shown.
+        // requests 491 and 503: a drawing made by hand. It's painted here from its strokes, on this person's
+        // own screen when it was drawn over it (Shared/LoveNote.swift), and the widgets draw again now.
+        // With locked notifications, or hidden previews, nothing of it is shown.
         if outcome.category == "CHAT_DRAWING", !outcome.locked, let itemId = outcome.itemId,
-           let item = try? host.core.openItem(id: itemId), let note = LoveNotes.note(item) {
-            let kept = LoveNotes.keep(note, host: host, timeout: max(1, 20 - handled.seconds), open: !ChatPreviews.hidden)
-            opened.thumbnail = kept.opened
-            LoveNotes.remember(note.id + (kept.kept ? ":picture" : ""))
+           let item = try? host.core.openItem(id: itemId), !item.mine, let note = LoveNotes.note(item) {
+            LoveNotes.remember(note.id)
             WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
+            if ChatPreviews.hidden { return opened }
+            opened.thumbnail = LoveNotes.attachment(note, host: host)
+            opened.words = DrawnPrefs.words(note)
+            if DrawnPrefs.lockScreen, note.drawing.on != nil, DrawnPrefs.on == true, !quiet { LiveStart.ask(for: note, timeout: min(4, max(1, 24 - handled.seconds))) }
             return opened
         }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
@@ -156,7 +163,7 @@ final class NotificationService: UNNotificationServiceExtension {
             content.title = name
             content.subtitle = line
         }
-        content.body = outcome.body
+        content.body = opened.words ?? outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
         if let category = opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
         if let thread = outcome.thread { content.threadIdentifier = thread }
@@ -231,5 +238,25 @@ final class NotificationService: UNNotificationServiceExtension {
         } catch {
             return nil
         }
+    }
+}
+
+/// The drawing on the lock screen in colour (request 503): an extension can't start a Live Activity, so
+/// once the drawing is in this phone's store it asks the server to have Apple start one here. What goes
+/// up: this phone's start token and an opaque id made up for it, whose meaning stays on this phone.
+enum LiveStart {
+    static func ask(for note: LoveNote, timeout: TimeInterval) {
+        guard let token = DrawnPrefs.startToken, let base = CoreHostConfig.extensionApiBase(allowedHosts: RustCore.allowedApiHosts),
+              let key = AppKeychain.extensionKey() else { return }
+        let opaque = UUID().uuidString
+        DrawnPrefs.remember(opaque, item: note.id)
+        var request = URLRequest(url: base.appendingPathComponent("widget/live-start"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "id": opaque])
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
+        _ = done.wait(timeout: .now() + timeout)
     }
 }

@@ -1,6 +1,8 @@
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { ART, FACE, SYMBOL } from "./art.js";
+import { reducedMotion } from "../../mail/flight.js";
 import { BATTERY, batterySays, plainWords, usFeelingByKey } from "../../../../shared/feelings.js";
+import "./feeling.css";
 
 // A feeling as the Us tab draws it (us-profile v2, SPEC section 3): its face (a 36-unit disc), its
 // symbol (16 units, moving slowly), the aura behind it, and the today tag that pairs the feeling
@@ -82,12 +84,38 @@ export function todaySays({ feeling, battery }) {
 /**
  * The today tag (R4): the feeling's face radiating, the feeling, then the mini battery and its word.
  * `size` "m" sits under a photo, "l" on the partner sheet. With a battery but no feeling it's a
- * neutral tag; with neither, `invite` draws "how are you?" (your side only) and nothing otherwise.
+ * neutral tag; with neither, `invite` draws "how are you?" (your side) and `waiting` a tag of the same size that
+ * says nothing came yet (theirs), so the two halves always stand level.
  */
-export function TodayTag({ feeling, battery, size = "m", invite = false, still = false, wide = false }) {
+export function TodayTag({ feeling, battery, size = "m", invite = false, waiting = false, still = false, wide = false }) {
+  // A new feeling hops in where the last one was; the same one, or a page shown again, just stands there.
+  const face = useRef(null);
+  const was = useRef(feeling);
+  useLayoutEffect(() => {
+    if (was.current === feeling) return;
+    was.current = feeling;
+    if (!reducedMotion())
+      face.current?.animate(
+        [{ transform: "scale(0.5) rotate(-18deg)", opacity: 0 }, { transform: "scale(1.16) rotate(6deg)", opacity: 1, offset: 0.55 }, { transform: "none", opacity: 1 }],
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+  }, [feeling]);
   const row = battery != null ? BATTERY[battery] : null;
   const known = feeling && usFeelingByKey[feeling];
   if (!known && !row) {
+    if (waiting)
+      return (
+        <span className="us-tag us-tag--waiting" data-size={size}>
+          <svg className="us-tag__dozing" width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true" focusable="false">
+            <circle cx="18" cy="18" r="15" strokeWidth="1.5" strokeDasharray="3 4.4" opacity=".7" />
+            <path d="M10.6 17.4q2.2 2 4.4 0M21 17.4q2.2 2 4.4 0M15.8 23.4h4.4" />
+          </svg>
+          <span className="us-tag__words">
+            <b>not yet today</b>
+            <span>it shows here</span>
+          </span>
+        </span>
+      );
     if (!invite) return null;
     return (
       <span className="us-tag us-tag--invite" data-size={size}>
@@ -112,7 +140,7 @@ export function TodayTag({ feeling, battery, size = "m", invite = false, still =
           <span className="us-tag__glow" aria-hidden="true">
             <span className="us-aura" />
           </span>
-          <span className="us-tag__face" aria-hidden="true">
+          <span ref={face} className="us-tag__face" aria-hidden="true">
             <FeelingMark feeling={feeling} size={large ? 44 : 34} symbol={large ? 16 : 13} />
           </span>
         </>

@@ -1,41 +1,40 @@
-import { useEffect, useRef } from "react";
+import { FeelingFace, feelVars } from "../me/us/Feeling.jsx";
+import { usFeeling } from "../../../shared/feelings.js";
+import { useEffect, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
-import { EditPencil } from "../../shared/edit/EditPencil.jsx";
 import { useDailyStyle } from "../../shared/DailyStyle.jsx";
 import { ReactionMark } from "../../shared/ReactionBar.jsx";
-import { Icon } from "../../shared/WorldPrimitives.jsx";
-import EnvelopeArt, { toneFor } from "./Envelope.jsx";
-import { DELETE_LINE } from "./mailItems.js";
-import JarMini from "./JarMini.jsx";
+import { openWhenWords } from "../../../shared/letters.js";
+import EnvelopeArt, { lookOf } from "./Envelope.jsx";
 import DuoEmpty from "./DuoEmpty.jsx";
+import Jar, { JarMini } from "./Jar.jsx";
+import { letterDate, letterKind } from "./kinds.js";
+import { DELETE_LINE } from "./mailItems.js";
 import { onItsWay, opensIn, when } from "./format.js";
-import { rectOf, reducedMotion } from "./Reveal.jsx";
+import { rectOf } from "./Reveal.jsx";
+import { Seg, SoftList, useSoft } from "./soft.jsx";
+import { Bundle, NoteArt } from "./stationery.jsx";
 
-// The root of the app's notes & letters section, the same on both phones: this person's note jar
-// first, as its centrepiece (with the pencil to fill their partner's), then what's new, the letters
-// and little notes they were sent, and the ones they sent (with the partner's marks, and what's still
-// on its way). Everything opens in the middle of the screen (Reveals.jsx), flying out of where it was
-// tapped, so each opener passes its own element along.
+// The root of the app's notes & letters section, the same on both phones. In this order: what's new, lying
+// there to be opened; the note jar; the three things to write, one tap each; the letters and the little
+// notes, theirs and yours, each under its own pile that says how many the two of you have written.
+// Everything opens in the middle of the screen (Reveals.jsx), lifted from where it lay, so each opener
+// passes its own drawing along.
 
 const NOTES_ON_ROOT = 6;
-export const NOTE_KIND = {
-  note: { icon: "mail", label: "a little note" },
-  update: { icon: "star", label: "something new" },
-  surprise: { icon: "heart", label: "a little surprise" },
-};
-export const letterKind = (letter) =>
-  letter.author === "mascot" ? "a note from your mascot" : letter.kind === "birthday" ? "a birthday letter" : letter.kind === "open_when" ? "an open-when letter" : "a letter";
-export const letterDate = (letter) => letter.unlockAt ?? letter.createdAt;
+const LETTERS_ON_ROOT = 6;
+const SIDES = [["theirs", "theirs"], ["yours", "yours"]];
+
+// ---------- a little note's row ----------
 
 export function NoteRow({ note, unread, sent = false, onOpen }) {
-  const kind = NOTE_KIND[note.kind] ?? NOTE_KIND.note;
   // A note this person sent says whether their partner has read it yet.
   const status = sent ? (note.openedAt ? "your partner read it" : "not opened yet") : null;
   return (
-    <li className="app-row app-row--more mail-row" data-unread={unread || undefined}>
-      <button type="button" className="mail-row__button" onClick={(event) => onOpen(note, rectOf(event.currentTarget.querySelector(".mail-row__icon") ?? event.currentTarget))}>
-        <span className="mail-row__icon" data-kind={note.kind} aria-hidden="true">
-          <Icon name={kind.icon} size={18} />
+    <li className="app-row mail-row" data-soft={note.id} data-unread={unread || undefined}>
+      <button type="button" className="mail-row__button" onClick={(event) => onOpen(note, rectOf(event.currentTarget.querySelector(".mail-row__art")))}>
+        <span className="mail-row__art" aria-hidden="true">
+          <NoteArt colour={note.colour} kind={note.kind} folded={unread} />
         </span>
         <span className="mail-row__text">
           <span className="mail-row__top">
@@ -45,170 +44,233 @@ export function NoteRow({ note, unread, sent = false, onOpen }) {
           <span className="mail-row__preview">{note.body}</span>
           {status && <span className="mail-row__status" data-read={Boolean(note.openedAt) || undefined}>{status}</span>}
         </span>
-        <span className="mail-row__end">
-          {unread && <span className="mail-dot" aria-label="new" />}
-          <ReactionMark reaction={note.reaction} className="mail-row__reaction" />
-        </span>
+        {unread && <span className="sr-only">, new</span>}
+        <ReactionMark reaction={note.reaction} className="mail-row__reaction" />
       </button>
     </li>
   );
 }
 
-function LetterTile({ letter, isNew, onOpen }) {
+// ---------- a letter, lying in the grid ----------
+
+const envelopeOf = (letter, signature, props) => <EnvelopeArt {...lookOf(letter, signature)} open={Boolean(letter.openedAt || letter.author === "mascot") && !letter.locked} reaction={letter.reaction} {...props} />;
+
+function LetterTile({ letter, signature, onOpen }) {
   const meta = letter.locked
     ? opensIn(letter.unlockAt)
     : letter.author === "mascot"
       ? "from your mascot ♡"
-      : letter.kind === "open_when" && letter.openWhen && !letter.title.toLowerCase().includes(letter.openWhen.toLowerCase())
-        ? `open when ${letter.openWhen}`
+      : letter.kind === "open_when" && openWhenWords(letter) && !letter.title.toLowerCase().includes(openWhenWords(letter).toLowerCase())
+        ? `open when ${openWhenWords(letter)}`
         : when(letterDate(letter));
   // On a letter this person wrote: whether their partner has opened it yet.
   const mark = letter.from === "me" && !letter.locked ? (letter.openedAt ? "your partner opened it" : "not opened yet") : null;
+  const unread = !letter.locked && !letter.openedAt && letter.from === "partner";
   return (
-    <li>
-      <button type="button" className="mail-letter" data-locked={letter.locked || undefined} onClick={(event) => onOpen(letter, rectOf(event.currentTarget.querySelector(".envelope-art")))}>
-        <EnvelopeArt
-          tone={toneFor(letter)}
-          open={Boolean(letter.openedAt) && !letter.locked}
-          locked={letter.locked}
-          unlockAt={letter.unlockAt}
-          reaction={letter.reaction}
-        />
-        {isNew && <span className="mail-badge">new</span>}
+    <li data-soft={letter.id}>
+      <button type="button" className="mail-letter" data-locked={letter.locked || undefined} data-unread={unread || undefined} onClick={(event) => onOpen(letter, rectOf(event.currentTarget.querySelector(".envelope-art")))}>
+        {envelopeOf(letter, signature, { idle: !letter.openedAt })}
         <span className="mail-letter__title">{letter.title}</span>
-        <span className="mail-letter__meta">{meta}</span>
+        <span className="mail-letter__meta">
+          {unread && <b className="mail-letter__new">new</b>}
+          {meta}
+        </span>
         {mark && <span className="mail-letter__mark" data-read={Boolean(letter.openedAt) || undefined}>{mark}</span>}
       </button>
     </li>
   );
 }
 
-/** The jar's little facts wear tiny drawn icons (no font has to carry the symbols). */
-function FactIcon({ name }) {
-  const paths = {
-    notes: <path d="M3 5.5h10v7H3zM3 5.5l5 3.6 5-3.6" />,
-    heart: <path d="M8 13s-5-3.1-5-6.6A2.6 2.6 0 0 1 8 5a2.6 2.6 0 0 1 5 1.4C13 9.9 8 13 8 13Z" />,
-    pulled: <path d="M8 13V5.5M5 8l3-3 3 3M4 13h8" />,
-    always: <path d="M8 8c-1.4-1.9-2.4-2.6-3.6-2.6a2.6 2.6 0 0 0 0 5.2C5.6 10.6 6.6 9.9 8 8Zm0 0c1.4 1.9 2.4 2.6 3.6 2.6a2.6 2.6 0 0 0 0-5.2C10.4 5.4 9.4 6.1 8 8Z" />,
-    mood: (
-      <>
-        <circle cx="8" cy="8" r="5.2" />
-        <path d="M6 6.8v.4M10 6.8v.4M5.9 9.4q2.1 1.9 4.2 0" />
-      </>
-    ),
-  };
+// ---------- what's new ----------
+
+/** Envelopes and folded notes, lying side by side as they came. Opened ones stay (open) until they leave the page. */
+function NewTray({ letters, notes, signature, onOpenLetter, onOpenNote }) {
+  const things = [...letters.map((item) => ({ item, letter: true, at: item.createdAt })), ...notes.map((item) => ({ item, letter: false, at: item.at }))].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return (
-    <svg className="mail-jar__icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-      {paths[name]}
-    </svg>
-  );
-}
-
-/**
- * The note jar's island: the jar itself (bigger, and a button: a tap pulls a note out, straight
- * into the middle of the screen), what's in it, and the little facts that used to sit under the
- * jar's own page (no daily limit, how many notes, picked for their mood), all before they tap. Under
- * it, the pencil to fill their partner's jar (which they never see into).
- */
-function JarIsland({ jar, fresh, from, greet, onPull, onWrite }) {
-  const { current: feeling, open: openFeeling } = useDailyStyle();
-  const art = useRef(null);
-  const data = jar.data;
-  const total = data?.total ?? 0;
-  const empty = jar.isSuccess && !total;
-
-  // The jar reacts to every pull: a squash, the lid pops, a puff of hearts (under the veil).
-  const bounce = (big = true) => {
-    const svg = art.current?.querySelector(".jar-mini");
-    if (!svg || reducedMotion()) return;
-    svg.animate(
-      big
-        ? [{ transform: "none" }, { transform: "scale(1.06, 0.9)", offset: 0.22 }, { transform: "translateY(-8px) scale(0.96, 1.06)", offset: 0.5 }, { transform: "none" }]
-        : [{ transform: "none" }, { transform: "rotate(-5deg)", offset: 0.2 }, { transform: "rotate(5deg)", offset: 0.45 }, { transform: "rotate(-2deg)", offset: 0.7 }, { transform: "none" }],
-      { duration: big ? 520 : 620, easing: "ease-out" },
-    );
-    svg.querySelector(".jar-mini__lid-pop")?.animate(
-      big ? [{ transform: "none" }, { transform: "translateY(-14px) rotate(-12deg)", offset: 0.35 }, { transform: "translateY(-3px) rotate(4deg)", offset: 0.7 }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-4px)", offset: 0.4 }, { transform: "none" }],
-      { duration: big ? 620 : 520, easing: "ease-out" },
-    );
-    if (big) {
-      const puff = art.current.querySelector(".mail-jar__puff");
-      puff?.classList.remove("is-on");
-      void puff?.getBoundingClientRect();
-      puff?.classList.add("is-on");
-    }
-  };
-
-  useEffect(() => {
-    if (!greet) return undefined;
-    const timer = setTimeout(() => bounce(false), 450);
-    return () => clearTimeout(timer);
-  }, [greet]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pull = () => {
-    if (empty) {
-      haptic("light");
-      bounce(false);
-      return;
-    }
-    bounce(true);
-    onPull(rectOf(art.current?.querySelector(".jar-mini"), { x: 0.36, y: 0.2, w: 0.28, h: 0.14 }));
-  };
-
-  const line = jar.isPending
-    ? "a little love is waiting…"
-    : fresh > 0
-      ? `${fresh === 1 ? "a new little note" : `${fresh} new little notes`} from ${from}!`
-      : empty
-        ? "new little notes are on their way"
-        : "for the bright days, the “ugh” days, & everything in between.";
-  const label = empty ? "the jar is filling up…" : fresh > 0 ? (fresh === 1 ? "pull your new note" : "pull a new note") : "pull a note";
-
-  return (
-    <section className="app-card mail-card mail-jar" id="note-jar" aria-labelledby="mail-jar-title" data-fresh={fresh > 0 || undefined} data-empty={empty || undefined}>
-      <div className="mail-jar__art" ref={art}>
-        <button type="button" className="mail-jar__jar" onClick={pull} aria-label={empty ? "the note jar, filling up" : `the note jar: ${label}`}>
-          <JarMini fresh={fresh} />
-        </button>
-        <span className="mail-jar__puff" aria-hidden="true">
-          <span>♥</span>
-          <span>♡</span>
-          <span>♥</span>
-          <span>✦</span>
-        </span>
-      </div>
-      <span className="mail-jar__eyebrow">the note jar</span>
-      <h2 id="mail-jar-title" className="mail-jar__title">a little jar, just for u</h2>
-      <p className="mail-jar__line" data-fresh={fresh > 0 || undefined}>
-        {line}
-      </p>
-      <ul className="mail-jar__facts" aria-label="about the jar">
-        <li>
-          <FactIcon name="notes" /> {empty ? "filling up" : `${total} little ${total === 1 ? "note" : "notes"} inside`}
-        </li>
-        <li>
-          <FactIcon name="always" /> no daily limit
-        </li>
-        <li>
-          <button type="button" className="mail-jar__mood" onClick={openFeeling}>
-            {feeling?.feeling?.emoji ? <span aria-hidden="true" className="mail-jar__emoji">{feeling.feeling.emoji}</span> : <FactIcon name="mood" />}
-            {feeling?.feeling ? "picked for your mood" : "a note for your mood"}
-          </button>
-        </li>
-      </ul>
-      <button type="button" className="mail-jar__pull" onClick={pull} data-empty={empty || undefined}>
-        {label} {!empty && <span aria-hidden="true">♡</span>}
-      </button>
-      {!empty && <p className="mail-jar__hint">tap the jar as often as you like</p>}
-      <div className="mail-card__write">
-        <EditPencil label="fill your partner’s jar" onClick={() => onWrite({ kind: "jar" })} />
-      </div>
+    <section className="mail-new" aria-labelledby="mail-new-title">
+      <h2 className="mail-title" id="mail-new-title">
+        new for you
+      </h2>
+      <SoftList scale className="mail-tray" data-count={Math.min(3, things.length)}>
+        {things.map(({ item, letter }, i) => (
+          <li key={item.id} data-soft={item.id} style={{ "--i": i }}>
+            <button
+              type="button"
+              className="mail-tray__one"
+              data-kind={letter ? "letter" : "note"}
+              onClick={(event) => (letter ? onOpenLetter : onOpenNote)(item, rectOf(event.currentTarget.querySelector(letter ? ".envelope-art" : ".note-art")))}
+            >
+              <span className="mail-tray__art" aria-hidden="true">
+                {letter ? envelopeOf(item, signature, { idle: !item.openedAt }) : <NoteArt colour={item.colour} kind={item.kind} folded={!item.openedAt} size={104} line={0.72} />}
+              </span>
+              <span className="mail-tray__words">
+                <span className="mail-tray__title">{item.title}</span>
+                <span className="mail-tray__meta">{item.openedAt ? "opened just now" : letter ? letterKind(item) : when(item.at)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </SoftList>
     </section>
   );
 }
 
-export default function MailHome({ mail, jar, fresh, newIds, greetJar, onOpenLetter, onOpenNote, onPull, onAllNotes, onWrite, onCancelNote, cancelling }) {
-  const { letters, written, mascot, notes, sent, upcoming, signature } = mail;
+// ---------- the jar ----------
+
+const ACT_MS = { pull: 920, back: 680, arrive: 1560, no: 640 };
+
+/**
+ * The note jar: a tap on it (or its button) pulls a note out, straight into the middle of the screen. Each
+ * thing that happens to it is one `act` (jar.css); `act` from above is what the open note asks for.
+ */
+function JarIsland({ jar, fresh, from, act, onPull }) {
+  const { current: feeling, open: openFeeling } = useDailyStyle();
+  const art = useRef(null);
+  const [playing, setPlaying] = useState(null);
+  const timer = useRef(0);
+  const data = jar.data;
+  const total = data?.total ?? 0;
+  const empty = jar.isSuccess && !total;
+  const play = (name) => {
+    clearTimeout(timer.current);
+    setPlaying(null);
+    requestAnimationFrame(() => setPlaying(name));
+    timer.current = setTimeout(() => setPlaying(null), ACT_MS[name] + 30);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!act) return undefined;
+    const wait = setTimeout(() => play(act.name), act.name === "no" ? 420 : 0);
+    return () => clearTimeout(wait);
+  }, [act]);
+  // A note joined while they were looking: it drops in through the lid.
+  const had = useRef(null);
+  useEffect(() => {
+    if (!jar.isSuccess) return;
+    if (had.current != null && total > had.current) {
+      play("arrive");
+      setTimeout(() => haptic("light"), 610);
+    }
+    had.current = total;
+  }, [jar.isSuccess, total]);
+
+  const pull = () => {
+    if (empty) {
+      haptic("light");
+      play("no");
+      return;
+    }
+    play("pull");
+    onPull(rectOf(art.current?.querySelector(".jar"), { x: 0.32, y: 0.14, w: 0.36, h: 0.12 }));
+  };
+
+  const line = jar.isPending ? "a little love is waiting…" : empty ? "new little notes are on their way" : fresh > 0 ? `${fresh === 1 ? "a new one" : `${fresh} new ones`} from ${from}` : "for the bright days, the “ugh” days, & everything in between.";
+  const label = empty ? "the jar is filling up…" : fresh > 0 ? (fresh === 1 ? "pull your new note" : "pull a new note") : "pull a note";
+  return (
+    <section className="app-card mail-jar" id="note-jar" aria-labelledby="mail-jar-title" data-soft="jar" data-motion-region="" data-fresh={fresh > 0 || undefined} data-empty={empty || undefined}>
+      <button type="button" ref={art} className="mail-jar__jar" onClick={pull} aria-label={empty ? "the note jar, filling up" : `the note jar: ${label}`}>
+        <Jar total={total} fresh={fresh} act={playing} />
+      </button>
+      <div className="mail-jar__words">
+        <h2 id="mail-jar-title" className="mail-jar__title">
+          a little jar, just for u
+        </h2>
+        <p className="mail-jar__line" data-fresh={fresh > 0 || undefined}>
+          {line}
+        </p>
+        <button type="button" className="mail-jar__pull" onClick={pull} data-empty={empty || undefined}>
+          {label}
+        </button>
+        {!empty && <p className="mail-jar__facts">{jar.isPending ? " " : `${total} little ${total === 1 ? "note" : "notes"} inside`}</p>}
+      </div>
+      <button type="button" className="mail-jar__mood" style={feelVars(usFeeling(feeling?.feeling?.key)?.key)} onClick={openFeeling}>
+        {usFeeling(feeling?.feeling?.key) ? <FeelingFace feeling={usFeeling(feeling.feeling.key).key} size={20} /> : <MoodFace />}
+        {feeling?.feeling ? "picked for your mood" : "a note for your mood"}
+        <Chevron />
+      </button>
+    </section>
+  );
+}
+const MoodFace = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+    <circle cx="8" cy="8" r="6" />
+    <path d="M6 6.6v.5M10 6.6v.5M5.6 9.6q2.4 2 4.8 0" />
+  </svg>
+);
+const Chevron = () => (
+  <svg className="mail-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4.5 2.5 8 6 4.5 9.5" />
+  </svg>
+);
+
+// ---------- writing ----------
+
+/** The three things to write, and one pencil that wanders between them. */
+function WriteRow({ onWrite }) {
+  const choices = [
+    { kind: "note", words: "a note", says: "send a note", art: <NoteArt colour="butter" /> },
+    { kind: "letter", words: "a letter", says: "write a letter", art: <EnvelopeArt stock="airmail" seal="heart" className="mail-write-row__envelope" /> },
+    { kind: "jar", words: "their jar", says: "fill your partner’s jar", art: <JarMini size={44} /> },
+  ];
+  return (
+    <section className="mail-write-row" aria-label="write to your partner" data-soft="write" data-motion-region="">
+      {choices.map(({ kind, words, says, art }) => (
+        <button key={kind} type="button" className="mail-write-row__one" aria-label={says} onClick={() => onWrite({ kind })}>
+          <span className="mail-write-row__art" aria-hidden="true">
+            {art}
+          </span>
+          <span className="mail-write-row__words">{words}</span>
+        </button>
+      ))}
+      <span className="mail-pencil" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28">
+          <path d="M7.5 24.5 5.5 27l3-1Z" fill="var(--mat-ruby)" />
+          <path d="M6 26.5 8 18.5 21 5.5a3 3 0 0 1 4.2 0l1.3 1.3a3 3 0 0 1 0 4.2L13.5 24Z" fill="var(--mat-gold)" />
+          <path d="M6 26.5 8 18.5 13.5 24Z" fill="var(--mat-cream)" />
+          <path d="M19 7.5 24.5 13l2-2a3 3 0 0 0 0-4.2l-1.3-1.3a3 3 0 0 0-4.2 0Z" fill="var(--mat-ruby)" />
+          <path d="M6 26.5 8 18.5 21 5.5a3 3 0 0 1 4.2 0l1.3 1.3a3 3 0 0 1 0 4.2L13.5 24ZM8 18.5 13.5 24M18.5 8 24 13.5" fill="none" stroke="var(--mail-pencil-line)" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
+        </svg>
+      </span>
+    </section>
+  );
+}
+
+// ---------- the letters, the little notes ----------
+
+/** A pile's name: how thick it is says how many you two have written, and the number says it exactly. */
+function PileHead({ id, kind, title, count, side, onSide }) {
+  return (
+    <header className="mail-pile">
+      <Bundle kind={kind} count={count} />
+      <div className="mail-pile__words">
+        <h2 className="mail-title" id={id}>
+          {title}
+        </h2>
+        <p className="mail-pile__count">{count > 0 ? <><b>{count.toLocaleString("en-GB")}</b> between you<span className="sr-only">, {kind === "letters" ? "letters" : "little notes"}</span></> : "none yet"}</p>
+      </div>
+      {onSide && <Seg className="mail-pile__side" label={`whose ${kind}`} value={side} options={SIDES} onChange={onSide} />}
+    </header>
+  );
+}
+
+/** How many of a kind the two of them have written each other: the phone's own count, never less than what's here. */
+export function exchanged(stats, kind, here) {
+  const all = stats?.allTime;
+  const both = all?.mine && all?.theirs ? Number(all.mine[kind] ?? 0) + Number(all.theirs[kind] ?? 0) : Number(stats?.[kind] ?? 0);
+  return Math.max(here, Number.isFinite(both) ? both : 0);
+}
+
+const More = ({ words, onClick, open = false }) => (
+  <button type="button" className="mail-more" data-open={open || undefined} onClick={onClick}>
+    {words}
+    <Chevron />
+  </button>
+);
+
+let arrived = false; // the page's own coming in, once each time the app opens
+
+export default function MailHome({ mail, stats, jar, jarAct, fresh, newIds, onOpenLetter, onOpenNote, onPull, onAllNotes, onWrite, onCancelNote, cancelling }) {
+  const { letters, written, mascot, notes, sent, upcoming, signature, mySignature } = mail;
   const from = signature.toLowerCase();
   const unreadNotes = notes.filter((note) => !note.openedAt).length;
   const unreadLetters = letters.filter((letter) => !letter.locked && !letter.openedAt).length;
@@ -216,160 +278,111 @@ export default function MailHome({ mail, jar, fresh, newIds, greetJar, onOpenLet
   const newNotes = notes.filter((note) => newIds.has(note.id));
   // The jar's new notes count too, as on the tab's badge.
   const newCount = unreadNotes + unreadLetters + fresh;
-  // The jar's own news is on the jar itself, the first thing in the section.
   const showNew = newLetters.length + newNotes.length > 0;
   const allLetters = mascot ? [...letters, { id: "mascot", author: "mascot", kind: "note", title: mascot.title, mascot }] : letters;
   const openSent = (note, origin) => onOpenNote(note, origin, { sent: true });
+  const [letterSide, setLetterSide] = useState("theirs");
+  const [noteSide, setNoteSide] = useState("theirs");
+  const [whole, setWhole] = useState(false);
+  const [turned, setTurned] = useState(false); // a side was changed: from here on, sides slide
+  const mineL = letterSide === "yours" && written.length > 0;
+  const mineN = noteSide === "yours" && sent.length > 0;
+  const shelf = mineL ? written : allLetters;
+  const pad = mineN ? sent : notes;
+  const nothing = !allLetters.length && !written.length && !notes.length && !sent.length && !upcoming.length;
 
-  const subtitle = newCount > 0 ? `${newCount === 1 ? "something new" : `${newCount} new things`} from ${from} ♡` : `everything ${from} wrote you, kept safe`;
+  const body = useRef(null);
+  useSoft(body);
+  // The first time in: the page comes up once, a piece at a time.
+  const [coming, setComing] = useState(() => !arrived);
+  useEffect(() => {
+    arrived = true;
+    const timer = setTimeout(() => setComing(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
 
+  const subtitle = newCount > 0 ? `${newCount === 1 ? "something new" : `${newCount} new things`} from ${from} ♡` : nothing && !jar.data?.total ? "your little mailbox for two" : "all caught up. everything’s right here whenever you want it ♡";
   return (
     <>
       <header className="app-section__head mail-head">
         <h1 className="app-section__title">notes &amp; letters</h1>
         <p className="app-section__subtitle">{subtitle}</p>
       </header>
-      <div className="app-section__body mail-body">
-        <JarIsland jar={jar} fresh={fresh} from={from} greet={greetJar} onPull={onPull} onWrite={onWrite} />
+      <div ref={body} className={`app-section__body mail-body${turned ? " mail-turned" : ""}`} data-coming={coming || undefined}>
+        {showNew && (
+          <div key="new" data-soft="new" data-motion-region="">
+            <NewTray letters={newLetters} notes={newNotes} signature={signature} onOpenLetter={onOpenLetter} onOpenNote={onOpenNote} />
+          </div>
+        )}
+        <JarIsland key="jar" jar={jar} fresh={fresh} from={from} act={jarAct} onPull={onPull} />
+        <WriteRow key="write" onWrite={onWrite} />
 
-        {showNew ? (
-          <section className="app-card mail-card mail-new" aria-labelledby="mail-new-title">
-            <header className="app-card__head">
-              <h2 className="app-card__title" id="mail-new-title">new for you</h2>
-            </header>
-            <ul className="app-list mail-list">
-              {newLetters.map((letter) => (
-                <li key={letter.id} className="app-row app-row--more mail-row mail-row--letter" data-unread={!letter.openedAt || undefined}>
-                  <button type="button" className="mail-row__button" onClick={(event) => onOpenLetter(letter, rectOf(event.currentTarget.querySelector(".envelope-art")))}>
-                    <EnvelopeArt className="mail-row__envelope" tone={toneFor(letter)} open={Boolean(letter.openedAt)} reaction={letter.reaction} />
-                    <span className="mail-row__text">
-                      <span className="mail-row__eyebrow">{letter.openedAt ? "opened just now" : `${letterKind(letter)} from ${from}`}</span>
-                      <strong>{letter.title}</strong>
-                      {letter.kind === "open_when" && letter.openWhen && <span className="mail-row__preview">open when {letter.openWhen}</span>}
-                    </span>
-                    <span className="mail-row__end">
-                      {!letter.openedAt && <span className="mail-dot" aria-label="new" />}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {newNotes.map((note) => (
-                <NoteRow key={note.id} note={note} unread={!note.openedAt} onOpen={onOpenNote} />
-              ))}
-            </ul>
+        {nothing ? (
+          <section key="nothing" className="mail-nothing" data-soft="nothing">
+            <DuoEmpty>{`nothing from ${from} yet, and nothing from you. the first letter lands here the moment it’s sealed`}</DuoEmpty>
           </section>
         ) : (
-          !fresh && (
-            <p className="mail-caught-up">
-              all caught up. everything’s right here whenever you want it ♡
-            </p>
-          )
-        )}
-
-        <section className="app-card mail-card mail-letters" aria-labelledby="mail-letters-title">
-          <header className="app-card__head">
-            <h2 className="app-card__title" id="mail-letters-title">letters</h2>
-            <div className="app-card__action">
-              <EditPencil label="write a letter" onClick={() => onWrite({ kind: "letter" })} />
-            </div>
-          </header>
-          <div className="app-card__body">
-            {letters.length === 0 && <DuoEmpty className="mail-empty">{`no letters from ${from} yet. the first one lands here the moment it’s sealed`}</DuoEmpty>}
-            <ul className="mail-letters__grid">
-              {allLetters.map((letter) => (
-                <LetterTile key={letter.id} letter={letter} isNew={!letter.locked && !letter.openedAt && letter.author !== "mascot"} onOpen={onOpenLetter} />
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {written.length > 0 && (
-          <section className="app-card mail-card mail-letters mail-written" aria-labelledby="mail-written-title">
-            <header className="app-card__head">
-              <h2 className="app-card__title" id="mail-written-title">letters you wrote</h2>
-            </header>
-            <div className="app-card__body">
-              <ul className="mail-letters__grid">
-                {written.map((letter) => (
-                  <LetterTile key={letter.id} letter={letter} isNew={false} onOpen={onOpenLetter} />
-                ))}
-              </ul>
-            </div>
-          </section>
-        )}
-
-        {upcoming.length > 0 && (
-          <section className="app-card mail-card mail-upcoming" aria-labelledby="mail-upcoming-title">
-            <header className="app-card__head">
-              <h2 className="app-card__title" id="mail-upcoming-title">on its way to your partner</h2>
-            </header>
-            <ul className="app-list mail-list">
-              {upcoming.map((note) => (
-                <li key={note.id} className="app-row mail-row mail-row--upcoming">
-                  <div className="mail-row__button" role="group" aria-label={note.title}>
-                    <span className="mail-row__icon" data-kind={note.kind} aria-hidden="true">
-                      <Icon name="lock" size={17} />
-                    </span>
-                    <span className="mail-row__text">
-                      <span className="mail-row__eyebrow">{onItsWay(note.at)}</span>
-                      <strong>{note.title}</strong>
-                      <span className="mail-row__preview">{note.body}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="mail-row__cancel"
-                      disabled={cancelling}
-                      onClick={() => window.confirm(`Cancel “${note.title}”? It won’t reach your partner. ${DELETE_LINE}`) && onCancelNote(note.id)}
-                    >
-                      cancel
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section className="app-card mail-card mail-notes" aria-labelledby="mail-notes-title">
-          <header className="app-card__head">
-            <h2 className="app-card__title" id="mail-notes-title">little notes</h2>
-            <div className="app-card__action">
-              <EditPencil label="send a note" onClick={() => onWrite({ kind: "note" })} />
-            </div>
-          </header>
-          {notes.length === 0 ? (
-            <div className="app-card__body">
-              <DuoEmpty className="mail-empty">nothing here yet. when a little note finds your phone, it’s kept right here too</DuoEmpty>
-            </div>
-          ) : (
-            <ul className="app-list mail-list">
-              {notes.slice(0, NOTES_ON_ROOT).map((note) => (
-                <NoteRow key={note.id} note={note} unread={!note.openedAt} onOpen={onOpenNote} />
-              ))}
-              {notes.length > NOTES_ON_ROOT && (
-                <li className="app-row app-row--more mail-row mail-row--all">
-                  <button type="button" className="mail-row__button" onClick={onAllNotes}>
-                    <span className="mail-row__text">
-                      <strong>all {notes.length} little notes</strong>
-                    </span>
-                  </button>
-                </li>
+          <>
+            <section key="letters" className="mail-letters" aria-labelledby="mail-letters-title" data-soft="letters" data-motion-region="">
+              <PileHead id="mail-letters-title" kind="letters" title="letters" count={exchanged(stats, "letters", letters.length + written.length)} side={mineL ? "yours" : "theirs"} onSide={written.length > 0 ? (side) => { haptic("selection"); setTurned(true); setWhole(false); setLetterSide(side); } : null} />
+              {shelf.length === 0 ? (
+                <DuoEmpty className="mail-empty">{`no letters from ${from} yet. the first one lands here the moment it’s sealed`}</DuoEmpty>
+              ) : (
+                <SoftList key={mineL ? "yours" : "theirs"} scale className="mail-letters__grid" data-side={mineL ? "yours" : "theirs"}>
+                  {(whole ? shelf : shelf.slice(0, LETTERS_ON_ROOT)).map((letter) => (
+                    <LetterTile key={letter.id} letter={letter} signature={mineL ? mySignature : signature} onOpen={onOpenLetter} />
+                  ))}
+                </SoftList>
               )}
-            </ul>
-          )}
-        </section>
+              {shelf.length > LETTERS_ON_ROOT && <More words={whole ? "fewer letters" : `all ${shelf.length} letters`} open={whole} onClick={() => setWhole(!whole)} />}
+            </section>
 
-        {sent.length > 0 && (
-          <section className="app-card mail-card mail-notes mail-sent" aria-labelledby="mail-sent-title">
-            <header className="app-card__head">
-              <h2 className="app-card__title" id="mail-sent-title">notes you sent</h2>
-            </header>
-            <ul className="app-list mail-list">
-              {sent.slice(0, NOTES_ON_ROOT).map((note) => (
-                <NoteRow key={note.id} note={note} unread={false} sent onOpen={openSent} />
-              ))}
-            </ul>
-          </section>
+            {upcoming.length > 0 && (
+              <section key="upcoming" className="mail-upcoming" aria-labelledby="mail-upcoming-title" data-soft="upcoming">
+                <h2 className="mail-title" id="mail-upcoming-title">
+                  on its way to your partner
+                </h2>
+                <SoftList className="app-list mail-list">
+                  {upcoming.map((note) => (
+                    <li key={note.id} className="app-row mail-row mail-row--upcoming" data-soft={note.id}>
+                      <div className="mail-row__button" role="group" aria-label={note.title}>
+                        <span className="mail-row__art" aria-hidden="true">
+                          <NoteArt colour={note.colour} kind={note.kind} waiting />
+                        </span>
+                        <span className="mail-row__text">
+                          <strong>{note.title}</strong>
+                          <span className="mail-row__preview">{note.body}</span>
+                          <span className="mail-row__status">{onItsWay(note.at)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          className="mail-row__cancel"
+                          disabled={cancelling}
+                          onClick={() => window.confirm(`Cancel “${note.title}”? It won’t reach your partner. ${DELETE_LINE}`) && onCancelNote(note.id)}
+                        >
+                          cancel
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </SoftList>
+              </section>
+            )}
+
+            <section key="notes" className="mail-notes" aria-labelledby="mail-notes-title" data-soft="notes">
+              <PileHead id="mail-notes-title" kind="notes" title="little notes" count={exchanged(stats, "notes", notes.length + sent.length)} side={mineN ? "yours" : "theirs"} onSide={sent.length > 0 ? (side) => { haptic("selection"); setTurned(true); setNoteSide(side); } : null} />
+              {pad.length === 0 ? (
+                <DuoEmpty className="mail-empty">nothing here yet. when a little note finds your phone, it’s kept right here too</DuoEmpty>
+              ) : (
+                <SoftList key={mineN ? "yours" : "theirs"} className="app-list mail-list" data-side={mineN ? "yours" : "theirs"}>
+                  {pad.slice(0, NOTES_ON_ROOT).map((note) => (
+                    <NoteRow key={note.id} note={note} unread={!mineN && !note.openedAt} sent={mineN} onOpen={mineN ? openSent : onOpenNote} />
+                  ))}
+                </SoftList>
+              )}
+              {!mineN && notes.length > NOTES_ON_ROOT && <More words={`all ${notes.length} little notes`} onClick={onAllNotes} />}
+            </section>
+          </>
         )}
       </div>
     </>

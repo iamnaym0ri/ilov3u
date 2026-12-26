@@ -85,6 +85,30 @@ try {
     assert.deepEqual(gateway.requests.slice(again).map((r) => r.token), [TOKEN]);
   });
 
+  await test("A drawing on the lock screen (request 503): the phone asks for itself; Apple gets an opaque id, nothing is stored", async () => {
+    const start = "12".repeat(80);
+    const id = randomUUID();
+    const ask = (body, auth = `Bearer ${b.key}`) => b.call("widget/live-start", { method: "POST", body, auth });
+    const before = gateway.requests.length;
+    const row = async () => JSON.stringify((await raw.select().from(schema.devices).where(eq(schema.devices.id, b.deviceId)))[0]);
+    assert.deepEqual(await (await ask({ token: start, id })).json(), { started: true });
+    const [push] = gateway.requests.slice(before);
+    assert.equal(push.token, start);
+    assert.deepEqual([push.headers["apns-push-type"], push.headers["apns-topic"], push.headers["apns-priority"]], ["liveactivity", "love.ilov3u.app.push-type.liveactivity", "10"]);
+    const { timestamp, "stale-date": stale, ...aps } = push.payload.aps;
+    assert.equal(stale - timestamp, 8 * 3600);
+    assert.deepEqual(aps, { event: "start", "attributes-type": "DrawnAttributes", attributes: {}, "content-state": { id }, alert: { title: "something new ♡", body: "" } });
+    assert.deepEqual(Object.keys(push.payload), ["aps"]);
+    assert.doesNotMatch(await row(), new RegExp(`${start}|${id}`), "not kept");
+    for (const body of [{ token: "zz", id }, { token: start }, { token: start, id: "a drawing" }, { token: start, id, item: id }]) assert.equal((await ask(body)).status, 400);
+    assert.equal((await ask({ token: start, id }, "")).status, 401);
+    // Quiet hours: nothing lights up.
+    await raw.update(schema.users).set({ tz: "UTC", quietStart: "00:00", quietEnd: "23:59" }).where(eq(schema.users.id, SEEDED_USERS.b));
+    const { startOnLockScreen } = await import("../server/push/liveStart.js");
+    assert.deepEqual(await startOnLockScreen(db, { deviceId: b.deviceId, userId: SEEDED_USERS.b }, { token: start, id }, { now: new Date("2026-12-25T12:00:00Z") }), { started: false, reason: "quiet" });
+    await raw.update(schema.users).set({ quietStart: null, quietEnd: null }).where(eq(schema.users.id, SEEDED_USERS.b));
+  });
+
   await test("A token Apple says is gone is forgotten; signing the device out forgets it too", async () => {
     await b.call("widget/push-token", { method: "POST", body: { token: "f".repeat(64) }, auth: `Bearer ${b.key}` });
     await content.pushItem(db, { itemId: await item({ ...a, person: "a" }) });

@@ -1,6 +1,6 @@
 /*
-  The scene behind the shrine (Scene.jsx): the backdrop, one light from above left, and the page's palette.
-  Everything still is painted into one layer, once; only the glow's and the stars' opacity ever change.
+  The scene behind the shrine (Scene.jsx): the place, and the page's palette from the photo.
+  What stands still is painted once; what lives is its own small layer and only ever moves or fades.
   `--scene-top` and `--scene-low` are a backdrop's first and last colour (the bars take them); the pictures
   themselves are in backdrops.css. `html` carries the same data-bg and data-side while a shrine is open.
 */
@@ -36,34 +36,85 @@ html[data-shrine] {
 }
 .shrine.shrine--stage[data-side="dark"],
 html[data-shrine][data-side="dark"] { --own-ground: #1d1219; --pal-line: var(--pal-line-d, #63424f); --light: var(--light-d, #f0cba4); --shade: var(--shade-d, #140a11); }
-.shrine--stage .shrine-name__swash { color: var(--pal-ink); }
-.shrine--stage .shrine-name__swash .art-ruby { fill: var(--pal-heart-l, #d4587a); stroke: none; }
-:root[data-scheme="dark"] .shrine--stage .shrine-name__swash .art-ruby,
-.shrine--stage[data-side="dark"] .shrine-name__swash { color: var(--pal-ink-d, #f2c4d0); }
-.shrine--stage[data-side="dark"] .shrine-name__swash .art-ruby { fill: var(--pal-heart-d, #f3a3b8); }
 /* (The line that waits for a caption, readable on a night scene too.) */
 .shrine--stage[data-side="dark"] .shrine-caption--empty { color: var(--pal-ink-d, #f2c4d0); text-decoration-color: color-mix(in oklch, var(--pal-ink-d, #f2c4d0) 45%, transparent); }
 .shrine--stage .shrine-stage { position: relative; z-index: 1; }
 
 /* ---------- the layers ---------- */
 html:root .shrine.shrine--stage.shrine--stage::before { content: none; }
-.scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-/* Reaches past every edge: a page pulled down or up never shows where it ends. */
-.scene__paper { position: absolute; inset: -140px 0; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, var(--scene-top) 50%, var(--scene-low) 50%); }
-.scene__ground { position: absolute; inset: 140px 0; background: var(--backdrop); }
+/* `--u`: one unit of the sheet a place is drawn on (440 to the width of the screen). */
+.scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; container-type: size; }
+.scene__fade { position: absolute; inset: -140px 0; overflow: hidden; --u: calc(100cqw / 440); }
+.scene__fade[data-fresh] { animation: scene-fade var(--t-page, .48s) var(--move, ease-in-out) both; }
+.scene__place { position: absolute; inset: 140px 0; isolation: isolate; }
+/* The ground reaches past every edge: a page pulled down or up never shows where it ends. */
+.scene__place::before { content: ""; position: absolute; inset: -140px 0; background: linear-gradient(180deg, var(--from-top) 50%, var(--to-low) 50%); }
+.scene__ground { position: absolute; inset: 0; background: var(--ground); }
+.sc { position: absolute; display: block; pointer-events: none; }
+.sc > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sc--bit { will-change: transform; backface-visibility: hidden; }
+/* Their own picture. */
+.scene__paper { position: absolute; inset: -140px 0; overflow: hidden; background: var(--own-ground); }
 .scene__own { position: absolute; left: 0; top: 140px; width: 100%; height: calc(100% - 280px); object-fit: cover; }
-/* One light, above and a little left: it brightens what is there (the pattern stays whole), and the far
-   corner falls off into the scene's own dark. */
-.scene__light { position: absolute; inset: 0; mix-blend-mode: soft-light; background: radial-gradient(150% 74% at 40% 2%, rgb(255 255 255 / .62), rgb(255 255 255 / .3) 44%, transparent 80%), linear-gradient(160deg, transparent 55%, color-mix(in oklab, var(--shade) 46%, transparent) 118%); }
-.scene__tint { position: absolute; inset: 0; background: radial-gradient(116% 56% at 40% 2%, color-mix(in oklab, var(--light) 26%, transparent), color-mix(in oklab, var(--light) 9%, transparent) 50%, transparent 86%); }
-:root[data-scheme="dark"] .scene__light,
-.shrine[data-side="dark"] .scene__light { opacity: .55; }
-:root[data-scheme="dark"] .scene__tint,
-.shrine[data-side="dark"] .scene__tint { background: radial-gradient(116% 62% at 40% 0%, color-mix(in oklab, var(--light) 12%, transparent), color-mix(in oklab, var(--light) 4%, transparent) 50%, transparent 86%); }
-/* Over their own picture: no wash, only a soft ground at the top, where the name sits. */
-.scene[data-own] .scene__light { display: none; }
-.scene[data-own] .scene__tint { background: linear-gradient(180deg, color-mix(in oklab, var(--own-ground) 52%, transparent) 120px, color-mix(in oklab, var(--own-ground) 24%, transparent) 26%, transparent 42%); }
+.scene__tint { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklab, var(--own-ground) 52%, transparent) 120px, color-mix(in oklab, var(--own-ground) 24%, transparent) 26%, transparent 42%); }
 :root[data-scheme="dark"] .scene[data-own] .scene__paper::after { content: ""; position: absolute; inset: 0; background: rgb(20 10 18 / .34); }
+
+/* In the page's own full layers it moves with them. */
+.shrine-back > .scene { position: absolute; }
+/* The shrine beside this one rests; the page under the editor's copy goes on (it's hidden, so it costs nothing),
+   or its clouds would jump when the copy is taken away. */
+.shrine--stage[data-off] .scene * { animation-play-state: paused !important; }
+html.edit-sheet-open .shrine--stage.shrine--stage:not(.live-shrine) .scene .scene__place .sc { animation-play-state: running !important; }
+
+/* ---------- how things live (scenes/*.js name them; `translate`, `rotate`, `scale` and `transform` stay
+   apart, so a boat can cross while it rocks) ---------- */
+/* From one side to the other, always. */
+@keyframes sc-cross { from { translate: var(--from) var(--fromy, 0); } to { translate: var(--to) var(--toy, 0); } }
+/* Once in a while: across in a tenth of the time, then nothing for the rest. */
+@keyframes sc-pass { 0% { translate: var(--from) var(--fromy, 0); opacity: 0; } 1% { opacity: 1; } 11% { opacity: 1; } 12%, 100% { translate: var(--to) var(--toy, 0); opacity: 0; } }
+/* A walk: there, a pause, and back. */
+@keyframes sc-visit { 0%, 12% { translate: 0 0; } 30%, 58% { translate: var(--to) var(--toy, 0); } 78%, 100% { translate: 0 0; } }
+@keyframes sc-bob { 0%, 100% { transform: translateY(0) rotate(calc(var(--a, 0deg) * -1)); } 50% { transform: translateY(var(--by, -4px)) rotate(var(--a, 0deg)); } }
+@keyframes sc-sway { 0%, 100% { rotate: calc(var(--a, 2deg) * -1); } 50% { rotate: var(--a, 2deg); } }
+/* A breath of wind: still for a long while, then a swing that settles. */
+@keyframes sc-gust { 0%, 52%, 100% { rotate: 0deg; } 58% { rotate: var(--a, 6deg); } 67% { rotate: calc(var(--a, 6deg) * -.62); } 76% { rotate: calc(var(--a, 6deg) * .36); } 85% { rotate: calc(var(--a, 6deg) * -.17); } 93% { rotate: calc(var(--a, 6deg) * .06); } }
+@keyframes sc-turn { to { rotate: 360deg; } }
+@keyframes sc-breathe { 0%, 100% { scale: 1; } 50% { scale: var(--s, 1.04); } }
+@keyframes sc-swell { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(var(--by, 20px)); } }
+/* Out a little way and back, all the time (a boat on its rope). */
+@keyframes sc-swell2 { 0%, 100% { translate: 0 0; } 50% { translate: var(--far, 30px) 0; } }
+/* A lighthouse looks round: its beam opens on this side, closes, and is gone while it looks the other way. */
+@keyframes sc-beam { 0% { scale: .02 1; opacity: 0; } 8% { opacity: .9; } 25% { scale: 1 1; opacity: 1; } 42% { opacity: .9; } 50%, 100% { scale: .02 1; opacity: 0; } }
+/* A light: off, on for a good while, off. */
+@keyframes sc-lit { 0%, 6% { opacity: 0; } 8%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+/* A light that goes out now and then. */
+@keyframes sc-dim { 0%, 70% { opacity: 1; } 73%, 92% { opacity: 0; } 95%, 100% { opacity: 1; } }
+@keyframes sc-blink { 0%, 5% { opacity: 1; } 9%, 92% { opacity: .12; } 97%, 100% { opacity: 1; } }
+@keyframes sc-twinkle { 0%, 100% { opacity: .25; scale: .7; } 50% { opacity: 1; scale: 1; } }
+@keyframes sc-flicker { 0%, 100% { opacity: .82; } 18% { opacity: 1; } 31% { opacity: .74; } 47% { opacity: .96; } 68% { opacity: .8; } 83% { opacity: 1; } }
+/* Eyelids: shut, open again, shut. */
+@keyframes sc-blink2 { 0%, 47% { opacity: 0; } 47.6%, 49.4% { opacity: 1; } 50%, 53% { opacity: 0; } 53.6%, 55.4% { opacity: 1; } 56%, 100% { opacity: 0; } }
+/* Fire: taller, thinner, wider, never the same twice in a row. */
+@keyframes sc-flame { 0%, 100% { transform: scale(1, .94) skewX(0deg); } 22% { transform: scale(.94, 1.06) skewX(-3deg); } 46% { transform: scale(1.03, .9) skewX(2deg); } 71% { transform: scale(.92, 1.1) skewX(4deg); } }
+/* A bump in the rails: everything on the table answers. */
+@keyframes sc-jolt { 0%, 40%, 49%, 88%, 95%, 100% { transform: none; } 42% { transform: translateY(-1.6px) rotate(-1.2deg); } 45% { transform: translateY(.4px) rotate(.8deg); } 90% { transform: translateY(-1px) rotate(.7deg); } }
+/* A clock's second hand: sixty small steps. */
+@keyframes sc-tick { to { rotate: 360deg; } }
+/* A drop on a pane: waits, runs, waits, runs. */
+@keyframes sc-slide { 0% { transform: translateY(0); opacity: 0; } 6%, 30% { transform: translateY(0); opacity: 1; } 42%, 58% { transform: translateY(calc(var(--by) * .34)); } 80% { transform: translateY(var(--by)); opacity: 1; } 86%, 100% { transform: translateY(calc(var(--by) * 1.06)); opacity: 0; } }
+/* A paper plane: rests where it landed, then off it goes, and in again from the other side. */
+@keyframes sc-glide { 0%, 58% { translate: 0 0; rotate: 0deg; opacity: 1; } 60% { translate: calc(var(--from) * .12) calc(4 * var(--u)); rotate: 5deg; } 71% { translate: var(--to) calc(-150 * var(--u)); rotate: -14deg; opacity: 1; } 71.1% { translate: var(--to) calc(-150 * var(--u)); opacity: 0; } 71.2% { translate: var(--from) calc(-60 * var(--u)); rotate: 8deg; opacity: 0; } 71.3% { opacity: 1; } 80%, 100% { translate: 0 0; rotate: 0deg; opacity: 1; } }
+/* Two that roll off and come rolling back. */
+@keyframes sc-roll { 0%, 18% { translate: 0 0; } 34%, 52% { translate: var(--to) var(--toy, 0); } 60%, 72% { translate: calc(var(--to) * .2) var(--toy, 0); } 86%, 100% { translate: 0 0; } }
+/* Smoke and steam: small, up, wider, gone. */
+@keyframes sc-rise { 0% { transform: translate(0, 0) scale(.45); opacity: 0; } 16% { opacity: var(--full, .8); } 60% { opacity: calc(var(--full, .8) * .6); } 100% { transform: translate(var(--by, 10px), var(--up, -60px)) scale(1.25); opacity: 0; } }
+/* A drop: hangs, falls, gone. */
+@keyframes sc-drop { 0%, 40% { transform: scale(0); opacity: 0; } 41% { opacity: 1; } 64% { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 78% { opacity: 1; } 80%, 100% { transform: translateY(var(--by, 90px)) scale(1); opacity: 0; } }
+/* A tail, an ear: a small flick, twice. */
+@keyframes sc-flick { 0%, 62%, 100% { rotate: 0deg; } 68% { rotate: var(--a, 14deg); } 75% { rotate: 2deg; } 81% { rotate: calc(var(--a, 14deg) * .7); } 90% { rotate: 0deg; } }
+/* A hop to the side and, later, back. */
+@keyframes sc-hop { 0%, 30% { translate: 0 0; } 32.5% { translate: calc(var(--to) * .5) calc(var(--up, 9px) * -1); } 35%, 78% { translate: var(--to) 0; } 80.5% { translate: calc(var(--to) * .5) calc(var(--up, 9px) * -1); } 83%, 100% { translate: 0 0; } }
+
 /* The top edge, above the page: the scene again, whole behind the clock and gone just under it, so what
    scrolls up fades into it. The same size and place as the scene itself, or the pattern would jump. */
 /* (On the body, under the bars, so a card above the shrine fades there too; only on the shrine's tab.) */
@@ -72,19 +123,15 @@ html:not([data-shrine]) .scene-top { display: none; }
 .scene-top .scene { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; }
 .scene-top[data-video] { background: color-mix(in oklab, var(--own-ground) 78%, transparent); }
 /* The glow behind the person: it breathes, and swells with the song. Its edge is nowhere. */
-.scene__glow { position: absolute; left: -30%; right: -30%; top: -6%; height: 96%; background: radial-gradient(50% 50% at 48% 46%, color-mix(in oklab, var(--light) 74%, transparent), color-mix(in oklab, var(--light) 30%, transparent) 46%, transparent); opacity: calc(.24 + .56 * var(--pulse, 0)); transition: opacity .25s linear; }
+.scene__glow { position: absolute; left: -30%; right: -30%; top: -6%; height: 96%; background: radial-gradient(50% 50% at 48% 46%, color-mix(in oklab, var(--light) 74%, transparent), color-mix(in oklab, var(--light) 30%, transparent) 46%, transparent); opacity: calc(.06 + .5 * var(--pulse, 0)); transition: opacity .25s linear; }
 :root[data-scheme="dark"] .scene__glow,
-.shrine[data-side="dark"] .scene__glow { opacity: calc(.07 + .25 * var(--pulse, 0)); }
+.shrine[data-side="dark"] .scene__glow { opacity: calc(.02 + .26 * var(--pulse, 0)); }
 /* The song starts: light opens from behind the portrait, once, and settles. */
 .scene__wake { position: absolute; left: 50%; top: 44%; width: 150vw; height: 150vw; margin: -75vw; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgb(255 252 248 / .6), rgb(255 251 246 / .84) 46%, rgb(255 244 222 / .5) 64%, transparent); }
 :root[data-scheme="dark"] .scene__wake,
 .shrine[data-side="dark"] .scene__wake { background: radial-gradient(closest-side, color-mix(in oklab, var(--light) 60%, transparent), color-mix(in oklab, var(--light) 76%, transparent) 46%, color-mix(in oklab, var(--pal-spark) 30%, transparent) 64%, transparent); }
 .shrine[data-playing="true"] .scene__wake { animation: scene-wake 3.2s cubic-bezier(.16, .7, .3, 1) both; }
 @keyframes scene-wake { 0% { opacity: 0; transform: scale(.36); } 22% { opacity: .85; } 100% { opacity: 0; transform: scale(1.34); } }
-.scene__twinkles i { position: absolute; width: 14px; height: 14px; translate: -50% -50%; opacity: 0; animation: scene-twinkle 6s ease-in-out infinite; }
-.scene__twinkles svg { display: block; width: 100%; height: 100%; fill: var(--pal-spark); }
-.shrine[data-side="dark"] .scene__twinkles svg { fill: #ffe9bd; }
-@keyframes scene-twinkle { 0%, 100% { opacity: 0; scale: .5; } 45%, 55% { opacity: .85; scale: 1; } }
 
 /* ---------- the opening: once, when the app first shows a shrine ---------- */
 .shrine--stage[data-opening] .shrine-portrait__frame { animation: scene-settle .9s cubic-bezier(.3, 1.3, .5, 1) both; }
@@ -111,12 +158,11 @@ html[data-shrine] .app-topbar::before { content: ""; position: absolute; z-index
 :root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-tabs { --tab-active: #ffd9e2; --tab-inactive: #c3aebf; --divider: rgb(255 255 255 / .12); }
 :root:not([data-scheme="dark"])[data-shrine][data-side="dark"] .app-topbar { --theme-paper: color-mix(in oklab, var(--scene-top) 88%, #fff); --theme-ink: #fbeef0; --text: #fbeef0; color: #fbeef0; }
 
+/* Reduce Motion: everything rests where it is drawn, in its prettiest still. */
 @media (prefers-reduced-motion: reduce) {
-  .scene__glow { opacity: .5; transition: none; }
-  .scene__wake, .shrine-air { display: none; }
-  .scene__twinkles i:nth-child(odd) { opacity: .7; }
+  .scene__glow { opacity: .2; transition: none; }
+  .scene__wake { display: none; }
   .scene *, .shrine--stage[data-opening] * { animation: none !important; }
 }
-html[data-little-motion="off"] :is(.scene__wake, .shrine-air) { display: none; }
-html[data-little-motion="off"] .scene__twinkles i:nth-child(odd) { opacity: .7; }
+html[data-little-motion="off"] .scene__wake { display: none; }
 html[data-little-motion="off"] .scene *, html[data-little-motion="off"] .shrine--stage[data-opening] * { animation: none !important; }

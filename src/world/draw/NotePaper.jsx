@@ -9,9 +9,10 @@ import { PAGE, paintPaper, paintStroke, paintStrokes, pointsShown, timeline } fr
  * (predicted, shown only), and nothing waits behind the finger.
  *
  * With `replay`, it plays those strokes at the speed they were drawn instead (a tap ends it);
- * `onReplayDone` says when. `rec` (ink.js recorder) records what the finger draws.
+ * `onReplayDone` says when. On a screen (request 503) the page is `tall` units high, with `screen` (their
+ * phone's picture) behind the ink instead of paper. `rec` (ink.js recorder) records what the finger draws.
  */
-export default function NotePaper({ ref, paper, under = [], rec, ink, size, disabled = false, replay = null, onStroke, onReplayDone, onReady, label }) {
+export default function NotePaper({ ref, paper, under = [], rec, ink, size, disabled = false, replay = null, onStroke, onReplayDone, onReady, label, tall = PAGE, screen = null }) {
   const wrapRef = useRef(null);
   const paperRef = useRef(null);
   const inkRef = useRef(null);
@@ -21,7 +22,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
   const frame = useRef(0);
   const play = useRef(null);
   const live = useRef({});
-  live.current = { paper, under, rec, ink, size, disabled, replay, onStroke, onReplayDone };
+  live.current = { paper, under, rec, ink, size, disabled, replay, onStroke, onReplayDone, tall, screen };
 
   // The finished layer: the bottom layer and every finished stroke (or, in a replay, the strokes done).
   const finished = () => (live.current.replay ? (play.current?.done ?? 0) : live.current.rec?.strokes.length ?? 0);
@@ -30,8 +31,9 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
     if (!canvas?.width) return;
     const width = canvas.width;
     const back = layer.current.canvas ?? (layer.current.canvas = document.createElement("canvas"));
-    if (back.width !== width) {
-      back.width = back.height = width;
+    if (back.width !== width || back.height !== canvas.height) {
+      back.width = width;
+      back.height = canvas.height;
       layer.current.count = -1;
     }
     const { replay: replaying, rec: recording, under: bottom } = live.current;
@@ -40,7 +42,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
     const bctx = back.getContext("2d");
     if (layer.current.count < 0 || layer.current.count > count) {
       bctx.setTransform(1, 0, 0, 1, 0, 0);
-      bctx.clearRect(0, 0, width, width);
+      bctx.clearRect(0, 0, width, back.height);
       if (bottom?.length) paintStrokes(bctx, bottom, width);
       layer.current.count = 0;
     }
@@ -50,7 +52,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
     }
     const ctx = canvas.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, width, width);
+    ctx.clearRect(0, 0, width, canvas.height);
     ctx.drawImage(back, 0, 0);
     ctx.setTransform(width / PAGE, 0, 0, width / PAGE, 0, 0);
     if (replaying && play.current?.current) {
@@ -79,8 +81,9 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
     let ready = false;
     const observer = new ResizeObserver(([entry]) => {
       const width = Math.max(1, Math.round(entry.contentRect.width * Math.min(window.devicePixelRatio || 1, 2.5)));
-      for (const canvas of [paperRef.current, inkRef.current]) if (canvas && canvas.width !== width) canvas.width = canvas.height = width;
-      paintPaper(paperRef.current.getContext("2d"), live.current.paper, width);
+      const height = Math.round((width * live.current.tall) / PAGE);
+      for (const canvas of [paperRef.current, inkRef.current]) if (canvas && (canvas.width !== width || canvas.height !== height)) Object.assign(canvas, { width, height });
+      if (paperRef.current) paintPaper(paperRef.current.getContext("2d"), live.current.paper, width);
       layer.current.count = -1;
       paint();
       if (!ready) {
@@ -99,7 +102,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
   useEffect(() => {
     const canvas = paperRef.current;
     if (canvas?.width) paintPaper(canvas.getContext("2d"), paper, canvas.width);
-  }, [paper]);
+  }, [paper, Boolean(screen)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => redrawAll(), [under]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The replay: every frame, the strokes done so far and the one being drawn, point by point.
@@ -136,7 +139,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
   };
   useImperativeHandle(ref, () => ({ redraw: redrawAll, skip }));
 
-  const at = (event, rect) => [((event.clientX - rect.left) / rect.width) * PAGE, ((event.clientY - rect.top) / rect.height) * PAGE];
+  const at = (event, rect) => [((event.clientX - rect.left) / rect.width) * PAGE, ((event.clientY - rect.top) / rect.height) * live.current.tall];
   function down(event) {
     const { rec: recording, disabled: off, replay: replaying, ink: color, size: width } = live.current;
     if (off || replaying || !recording || pointer.current != null || (event.pointerType === "mouse" && event.button !== 0)) return;
@@ -185,8 +188,8 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
   }
 
   return (
-    <div className="note-paper" ref={wrapRef} data-paper={paper} data-replay={replay ? "" : undefined}>
-      <canvas ref={paperRef} className="note-paper__paper" aria-hidden="true" />
+    <div className="note-paper" ref={wrapRef} data-paper={paper} data-replay={replay ? "" : undefined} data-screen={screen ? "" : undefined} style={screen ? { aspectRatio: `${PAGE} / ${tall}` } : undefined}>
+      {screen ?? <canvas ref={paperRef} className="note-paper__paper" aria-hidden="true" />}
       <canvas
         ref={inkRef}
         className="note-paper__ink"
@@ -199,7 +202,7 @@ export default function NotePaper({ ref, paper, under = [], rec, ink, size, disa
         onLostPointerCapture={up}
         onClick={skip}
       />
-      <span className="note-paper__ribbon" aria-hidden="true" />
+      {!screen && <span className="note-paper__ribbon" aria-hidden="true" />}
     </div>
   );
 }

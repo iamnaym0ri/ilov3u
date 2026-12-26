@@ -245,14 +245,16 @@ export const LINE_MAX = 60;
 
 /**
  * The Us tab's half of the card (us-profile v2, SPEC section 9), cleaned: `address` (their form of address: a
- * preset or their own, up to 16), `line` (up to 60), `ring` (plain unless plus), and `notify` (tell the
+ * preset or their own, up to 16), `line` (up to 60), `ring` (plain unless plus), `critter` (their little one on the map) and `notify` (tell the
  * partner when the feeling or battery changes; on unless turned off, so only `false` is kept).
  */
 export function cleanHalf(body = {}) {
   const address = typeof body.address === "string" ? body.address.trim().slice(0, ADDRESS_MAX) : "";
   const line = typeof body.line === "string" ? body.line.trim().slice(0, LINE_MAX) : "";
   const ring = RINGS.includes(body.ring) && body.ring !== "plain" ? body.ring : null;
-  return { ...(address ? { address } : {}), ...(line ? { line } : {}), ...(ring ? { ring } : {}), ...(body.notify === false ? { notify: false } : {}) };
+  // Round 2: who they are on the map (src/world/me/us/critters.jsx); a name nobody knows shows the usual one.
+  const critter = typeof body.critter === "string" && /^[a-z]{2,20}$/.test(body.critter) ? body.critter : null;
+  return { ...(address ? { address } : {}), ...(line ? { line } : {}), ...(ring ? { ring } : {}), ...(critter ? { critter } : {}), ...(body.notify === false ? { notify: false } : {}) };
 }
 
 /**

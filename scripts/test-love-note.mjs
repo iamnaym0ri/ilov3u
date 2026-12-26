@@ -5,7 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { decodeStroke } from "../shared/duo/drawing.js";
-import { INKS, LIMITS, PAGE, chars, drawingBody, fitDrawing, inkBounds, pointsShown, readDrawing, recorder, timeline } from "../src/world/draw/ink.js";
+import { INKS, LIMITS, PAGE, chars, drawingBody, fitDrawing, inkBounds, pointsShown, readDrawing, recorder, timeline, wiper } from "../src/world/draw/ink.js";
+import { arrivalStep, nextArrival } from "../src/world/draw/arrivals.js";
+import { screensOf } from "../src/lib/drawnScreens.js";
 import { itemOfMessage, messageOf } from "../src/lib/chatItems.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -109,31 +111,115 @@ test("one tap is ink: a love-note link starts the app on the canvas, with no ope
   assert.match(main, /^import DrawPage from "\.\/world\/draw\/DrawPage\.jsx";$/m, "in the first bundle, nothing to load");
   assert.match(opening, /location\.pathname\.startsWith\("\/world\/draw"\)/);
   // The chat's composer has the draw button; the Control and the widgets open the same page.
-  assert.match(read("../src/world/chat/Composer.jsx"), /aria-label="Draw a love note"/);
+  assert.match(read("../src/world/chat/Composer.jsx"), /key: "draw", label: "draw a love note", onPick: onDraw/);
   assert.match(read("../ios/App/Widgets/LoveNote/LoveNoteControl.swift"), /OpenURLIntent\(URL\(string: "ilov3u:\/\/open\/world\/draw"\)!\)/);
 });
 
-test("the partner's phone: the picture on the notification and in the widgets, kept sealed; locked stays neutral", () => {
+test("the partner's phone: every drawing is painted from its strokes; locked stays neutral", () => {
   const service = read("../ios/App/NotificationService/NotificationService.swift");
   const store = read("../ios/App/Shared/LoveNote.swift");
   const widget = read("../ios/App/Widgets/LoveNote/LoveNoteWidget.swift");
   const views = read("../ios/App/Widgets/LoveNote/LoveNoteViews.swift");
   const plugin = read("../ios/App/App/CorePlugin.swift");
   assert.match(service, /outcome\.category == "CHAT_DRAWING", !outcome\.locked/);
-  assert.match(service, /LoveNotes\.keep\(note, host: host, timeout: max\(1, 20 - handled\.seconds\), open: !ChatPreviews\.hidden\)/);
+  assert.match(service, /if ChatPreviews\.hidden \{ return opened \}\s*opened\.thumbnail = LoveNotes\.attachment\(note, host: host\)/);
   assert.match(service, /WidgetCenter\.shared\.reloadTimelines\(ofKind: LoveNotes\.kind\)/);
   assert.match(service, /case "drawing": return itemId\.map \{ "\/world\/draw\?item=/);
-  // Sealed as the server holds it; opened only into a temporary file, gone at once.
-  assert.match(store, /try host\.downloadSealed\(thumb, to: part, timeout: timeout\)/);
+  // This person's own screenshots wait sealed; opened only into a temporary file, gone at once.
+  assert.match(store, /try\? host\.downloadSealed\(file, to: part, timeout: timeout\)/);
   assert.match(store, /defer \{ try\? FileManager\.default\.removeItem\(at: out\) \}/);
-  assert.doesNotMatch(store, /\.write\(to:/, "no plain picture is written");
-  assert.match(store, /if locked\(host\) \{\s*return remember|let isLocked = locked\(host\)/);
   assert.match(widget, /if LoveNotes\.locked\(host\) \{ return LoveNoteEntry\(date: now, shows: \.locked\) \}/);
   assert.match(widget, /\.supportedFamilies\(\[\.systemSmall, \.systemMedium, \.systemLarge, \.accessoryRectangular, \.accessoryCircular\]\)/);
   assert.match(views, /widgetAccentedRenderingMode\(\.fullColor\)/);
   assert.match(views, /ctx\.stroke\(path, with: \.foreground, style: style\)/, "the Lock Screen's tint");
-  // Gone with the person: signing out, leaving, the store erased.
-  assert.equal((plugin.match(/LoveNotes\.forget\(\)/g) ?? []).length, 4);
+  // Gone with the person: signing out, leaving, the store erased; the lock screen too.
+  assert.equal((plugin.match(/LoveNotes\.forget\(\)\n\s*DrawnOnScreen\.wipe\(\)/g) ?? []).length, 4);
   assert.match(plugin, /if changed \{ WidgetCenter\.shared\.reloadTimelines\(ofKind: LoveNotes\.kind\) \}/);
   assert.match(read("../ios/scripts/targets.rb"), /%w\[Notes Con Signals Stats LoveNote\]/);
+});
+
+// ---------- request 503: on their screen ----------
+
+const on = (id, place, more = {}) => ({ id, kind: "chat", state: "open", mine: false, place, createdAt: 1000 + place, body: { type: "image", drawing: { v: 1, w: 1000, h: 2174, on: "lock", strokes: [[2, 0, 100, 200, 50, 60, 4]] } }, ...more });
+
+test("a drawing on their screen carries only its ink, as tall as their screen", () => {
+  const rec = recorder();
+  draw(rec, [200, 1500], 20);
+  const body = drawingBody({ strokes: rec.strokes, paper: "night", on: "home", h: 2164.4 });
+  assert.deepEqual(Object.keys(body).sort(), ["h", "on", "strokes", "v", "w"], "no paper, no picture of their screen");
+  assert.equal(body.h, 2164);
+  assert.equal(drawingBody({ strokes: rec.strokes, on: "fridge" }).on, undefined);
+  assert.deepEqual([readDrawing(body).on, readDrawing(body).h], ["home", 2164]);
+  assert.equal(readDrawing({ ...body, h: 1e9 }).h, 3000);
+  assert.equal(readDrawing({ ...body, on: "x" }).on, null);
+  assert.equal(messageOf({ id: "i1", kind: "chat", state: "open", body: { type: "image", drawing: body, album: [] }, createdAt: 1 }, {}).drawnOn, "home");
+});
+
+test("wiped off like a wet window: a quick swipe over the ink is enough, a touch beside it isn't", () => {
+  const rec = recorder();
+  draw(rec, [200, 1000], 60);
+  const off = wiper(rec.strokes);
+  off.move(500, 200);
+  assert.equal(off.done(), false);
+  off.lift();
+  off.move(150, 1000);
+  assert.equal(off.done(), false);
+  off.move(800, 1000);
+  assert.equal(off.done(), true, "everything between two far points is wiped too");
+  const across = wiper(rec.strokes);
+  across.move(0, 100);
+  across.move(1000, 1700);
+  assert.equal(across.done(), true, "a hand gone right across is a wipe");
+});
+
+test("it comes by itself once, the newest only, and never where it mustn't", () => {
+  const now = 1100 * 1000;
+  assert.equal(nextArrival([on("a", 1), on("b", 2)], [], now).id, "b");
+  assert.equal(nextArrival([on("a", 1), on("b", 2)], ["b"], now), null, "an older one doesn't follow it");
+  assert.equal(nextArrival([on("a", 1, { mine: true })], [], now), null);
+  assert.equal(nextArrival([on("a", 1, { state: "deleted" })], [], now), null);
+  assert.equal(nextArrival([on("a", 1)], [], now + 4 * 86_400_000), null, "not days later");
+  const arrival = nextArrival([on("a", 1)], [], now);
+  const step = (more) => arrivalStep({ arrival, on: true, path: "/world", ...more });
+  assert.equal(step({}), "show");
+  assert.equal(step({ on: null }), "ask", "the first one asks");
+  assert.equal(step({ on: false }), null);
+  for (const no of [{ path: "/world/draw" }, { locked: true }, { chatLocked: true }, { quiet: true }, { visible: false }, { path: "/" }]) assert.equal(step(no), null, JSON.stringify(no));
+  assert.equal(step({ arrival: null }), null);
+  assert.equal(step({ arrival: null, on: null, askedBefore: true }), "ask", "the first was opened from its notification: asked after");
+});
+
+test("each person's newest screenshot per screen, by whose it is", () => {
+  const item = (id, mine, which, createdAt, state = "open") => ({ id, mine, kind: "screen", state, createdAt, body: { which, width: 1206, height: 2622 } });
+  const { mine, theirs } = screensOf([item("1", true, "lock", 1), item("2", true, "lock", 2), item("3", false, "home", 1), item("4", false, "lock", 1, "deleted")], (id) => `u:${id}`);
+  assert.deepEqual([mine.lock.id, mine.home, theirs.home.url, theirs.home.tall, theirs.lock], ["2", null, "u:3", 2174, null]);
+});
+
+test("the lock screen: the picture first, then an opaque id; off, locked, hidden or quiet, nothing", () => {
+  const service = read("../ios/App/NotificationService/NotificationService.swift");
+  assert.match(service, /if DrawnPrefs\.lockScreen, note\.drawing\.on != nil, DrawnPrefs\.on == true, !quiet \{ LiveStart\.ask/);
+  // The owner said yes to both (request 509); their words are in the privacy policy. The wallpaper action stays off.
+  const shared = read("../ios/App/Shared/LoveNote.swift");
+  assert.match(shared, /static let lockScreen = true/);
+  assert.match(shared, /if note\.drawing\.on != nil, DrawnPrefs\.on != true \{ return nil \}/);
+  assert.match(read("../ios/App/App/WallpaperIntent.swift"), /^#if ILOV3U_WALLPAPER$/m);
+  assert.match(read("../ios/App/App/AppShortcuts.swift"), /#if ILOV3U_WALLPAPER[\s\S]*DrawingOnWallpaperIntent[\s\S]*#endif/);
+  assert(!read("../ios/App/App.xcodeproj/project.pbxproj").includes("ILOV3U_WALLPAPER"));
+  assert.match(read("../src/lib/core.js"), /^const SKY = true;$/m);
+  const policy = read("../server/content/pages/privacy.md");
+  for (const words of [/that a phone put something on its\s+lock screen, and when, never the drawing/, /A number and the colour of each other's sky, not a map/, /remembers only whether you last had the app open, left it or closed it/]) assert.match(policy, words);
+  assert.match(service, /DrawnPrefs\.remember\(opaque, item: note\.id\)[\s\S]*\["token": token, "id": opaque\]/);
+  assert.match(read("../ios/App/Shared/DrawnActivity.swift"), /struct ContentState: Codable, Hashable \{ var id: String \}/);
+  assert.match(read("../ios/App/Widgets/LoveNote/LoveNoteActivity.swift"), /guard !stale, DrawnPrefs\.on == true, let host = RustCore\.extensionHost\(\), !LoveNotes\.locked\(host\)/);
+  assert.match(read("../ios/App/App/Info.plist"), /<key>NSSupportsLiveActivities<\/key>\s*<true\/>/);
+  assert.match(read("../ios/App/App/WallpaperIntent.swift"), /DrawnPrefs\.on != false.*!LoveNotes\.locked\(host\)/);
+});
+
+test("the Us page's critter stays on the profile card, and the sky reaches the page", () => {
+  const account = read("../src/lib/account.js");
+  const cleanHalf = new Function("ADDRESS_MAX", "LINE_MAX", "RINGS", `return ${account.match(/export (function cleanHalf[\s\S]*?\n\})/)[1]}`)(16, 60, ["plain", "gold"]);
+  assert.deepEqual(cleanHalf({ critter: "bunny", line: "hi" }), { critter: "bunny", line: "hi" });
+  assert.deepEqual(cleanHalf({ critter: { kind: "cat" } }).critter, undefined);
+  assert.equal(cleanHalf({ critter: "x".repeat(500) }).critter, undefined);
+  assert.match(read("../core/crates/ilov3u-core/src/location.rs"), /"sky": sky\(mine && theirs,/);
 });

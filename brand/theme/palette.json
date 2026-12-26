@@ -1,43 +1,43 @@
 {
-  "name": "ilov3u theme v5",
+  "name": "ilov3u theme v6: love",
   "matches": "brand/logo v5 colours (v5 reference render, 12 Dec 2026); v4 is crisp: white cards, defined hairlines, tight shadows, a flat page under a short pink header, and object colours (materials) in place of category tints",
   "light": {
-    "bg": "#fcf4f8",
-    "header-bg": "#fbeaf5",
-    "bg-gradient-bottom": "#fcf4f8",
-    "bg-blush": "#ffe7ee",
+    "bg": "#fff8f3",
+    "header-bg": "#ffeee8",
+    "bg-gradient-bottom": "#fff6ef",
+    "bg-blush": "#ffe4e2",
     "surface": "#ffffff",
     "surface-raised": "#ffffff",
-    "surface-sunken": "#f7eef2",
-    "border": "#e7d6df",
-    "divider": "#f0e7ec",
-    "border-strong": "#996a84",
+    "surface-sunken": "#f9f0eb",
+    "border": "#ecdad4",
+    "divider": "#f5eae5",
+    "border-strong": "#9c6a70",
     "focus-ring": "#8c64b7",
     "brand-outline": "#b08ade",
-    "text": "#481531",
-    "text-muted": "#674154",
-    "text-faint": "#765969",
-    "text-on-primary": "#42162e",
-    "text-on-red": "#b11f4b",
-    "primary": "#f4bedf",
-    "primary-pressed": "#f0acd4",
-    "primary-ink": "#943569",
-    "primary-soft": "#f3dcf4",
-    "on-primary-soft": "#6d3562",
-    "accent-red": "#e3385f",
-    "accent-red-fill": "#ffe1e6",
-    "rose": "#f2a7c6",
-    "rose-soft": "#ffe7ef",
-    "bubble-mine": "#fce3ee",
-    "bubble-mine-text": "#481531",
+    "text": "#46152a",
+    "text-muted": "#6a4150",
+    "text-faint": "#775961",
+    "text-on-primary": "#fffaf7",
+    "text-on-red": "#b01c40",
+    "primary": "#c32344",
+    "primary-pressed": "#a81b39",
+    "primary-ink": "#b3213f",
+    "primary-soft": "#ffe0e0",
+    "on-primary-soft": "#7d2038",
+    "accent-red": "#db2f51",
+    "accent-red-fill": "#ffe1e1",
+    "rose": "#f4a5b4",
+    "rose-soft": "#ffe9e8",
+    "bubble-mine": "#ffe2e3",
+    "bubble-mine-text": "#46152a",
     "bubble-theirs": "#ffffff",
-    "bubble-theirs-text": "#481531",
+    "bubble-theirs-text": "#46152a",
     "input-bg": "#ffffff",
     "tab-bar-bg": "#ffffff",
-    "tab-active": "#943569",
-    "tab-inactive": "#765969",
+    "tab-active": "#b3213f",
+    "tab-inactive": "#775961",
     "toggle-on": "#9c72b6",
-    "toggle-off": "#f9e7f0",
+    "toggle-off": "#f6e6e2",
     "toggle-knob": "#ffffff",
     "success": "#036f4f",
     "success-soft": "#daf6e9",
@@ -45,46 +45,46 @@
     "warning-soft": "#fdecd1",
     "danger": "#af3628",
     "danger-soft": "#ffebe6",
-    "overlay": "#2e0f2266",
-    "shadow": "#4a173817",
-    "fill-disabled": "#f3ebef",
-    "text-disabled": "#a48e99"
+    "overlay": "#2c0f1a66",
+    "shadow": "#4a171f17",
+    "fill-disabled": "#f4ece8",
+    "text-disabled": "#a48e93"
   },
   "dark": {
-    "bg": "#201019",
-    "header-bg": "#2b1622",
-    "bg-gradient-bottom": "#201019",
-    "bg-blush": "#35161e",
-    "surface": "#2e1c26",
-    "surface-raised": "#3a2531",
-    "surface-sunken": "#37252e",
-    "border": "#5a3e4d",
-    "divider": "#412d38",
-    "border-strong": "#ac8398",
+    "bg": "#1d0f14",
+    "header-bg": "#29161c",
+    "bg-gradient-bottom": "#1d0f14",
+    "bg-blush": "#38161c",
+    "surface": "#2c1a20",
+    "surface-raised": "#38232a",
+    "surface-sunken": "#342228",
+    "border": "#583b42",
+    "divider": "#3f2a30",
+    "border-strong": "#b0838b",
     "focus-ring": "#c6a7eb",
     "brand-outline": "#b08ade",
-    "text": "#fcedf5",
-    "text-muted": "#dfc1d0",
-    "text-faint": "#c4a3b4",
-    "text-on-primary": "#2d0f25",
-    "text-on-red": "#ffc6d1",
-    "primary": "#f4bedf",
-    "primary-pressed": "#e7a7cd",
-    "primary-ink": "#f4bedf",
-    "primary-soft": "#4c2a45",
-    "on-primary-soft": "#fae4f2",
-    "accent-red": "#f6587a",
-    "accent-red-fill": "#5a1d2c",
-    "rose": "#f2a7c6",
-    "rose-soft": "#401f2d",
-    "bubble-mine": "#522c42",
-    "bubble-mine-text": "#fff2f8",
-    "bubble-theirs": "#3a2531",
-    "bubble-theirs-text": "#fcedf5",
-    "input-bg": "#14090f",
-    "tab-bar-bg": "#26141e",
-    "tab-active": "#f4bedf",
-    "tab-inactive": "#c4a3b4",
+    "text": "#fdeeed",
+    "text-muted": "#e0c3c6",
+    "text-faint": "#c5a4a9",
+    "text-on-primary": "#fffaf7",
+    "text-on-red": "#ffc6cc",
+    "primary": "#cf2f4b",
+    "primary-pressed": "#b32740",
+    "primary-ink": "#ffa3b0",
+    "primary-soft": "#53232d",
+    "on-primary-soft": "#ffe5e6",
+    "accent-red": "#f65c76",
+    "accent-red-fill": "#5a1d29",
+    "rose": "#f2a3b1",
+    "rose-soft": "#43202a",
+    "bubble-mine": "#56282f",
+    "bubble-mine-text": "#fff3f2",
+    "bubble-theirs": "#38232a",
+    "bubble-theirs-text": "#fdeeed",
+    "input-bg": "#13090c",
+    "tab-bar-bg": "#24131a",
+    "tab-active": "#ffa3b0",
+    "tab-inactive": "#c5a4a9",
     "toggle-on": "#a67bc0",
     "toggle-off": "#4d3241",
     "toggle-knob": "#ffffff",
@@ -101,39 +101,193 @@
   },
   "checks": {
     "text": [
-      ["text", "bg", "header-bg", "bg-gradient-bottom", "bg-blush", "surface", "surface-raised", "surface-sunken", "primary-soft", "rose-soft", "input-bg", "tab-bar-bg"],
-      ["text-muted", "bg", "header-bg", "bg-gradient-bottom", "bg-blush", "surface", "surface-raised", "surface-sunken", "primary-soft", "rose-soft", "bubble-mine", "bubble-theirs"],
-      ["text-faint", "bg", "bg-gradient-bottom", "surface", "surface-raised", "surface-sunken", "input-bg", "tab-bar-bg"],
-      ["primary-ink", "bg", "bg-gradient-bottom", "surface", "surface-raised", "surface-sunken"],
-      ["text-on-primary", "primary", "primary-pressed"],
-      ["text-on-red", "accent-red-fill"],
-      ["on-primary-soft", "primary-soft"],
-      ["bubble-mine-text", "bubble-mine"],
-      ["bubble-theirs-text", "bubble-theirs"],
-      ["tab-active", "tab-bar-bg"],
-      ["tab-inactive", "tab-bar-bg"],
-      ["success", "bg", "surface", "success-soft"],
-      ["warning", "bg", "surface", "warning-soft"],
-      ["danger", "bg", "surface", "danger-soft"]
+      [
+        "text",
+        "bg",
+        "header-bg",
+        "bg-gradient-bottom",
+        "bg-blush",
+        "surface",
+        "surface-raised",
+        "surface-sunken",
+        "primary-soft",
+        "rose-soft",
+        "input-bg",
+        "tab-bar-bg"
+      ],
+      [
+        "text-muted",
+        "bg",
+        "header-bg",
+        "bg-gradient-bottom",
+        "bg-blush",
+        "surface",
+        "surface-raised",
+        "surface-sunken",
+        "primary-soft",
+        "rose-soft",
+        "bubble-mine",
+        "bubble-theirs"
+      ],
+      [
+        "text-faint",
+        "bg",
+        "bg-gradient-bottom",
+        "surface",
+        "surface-raised",
+        "surface-sunken",
+        "input-bg",
+        "tab-bar-bg"
+      ],
+      [
+        "primary-ink",
+        "bg",
+        "bg-gradient-bottom",
+        "surface",
+        "surface-raised",
+        "surface-sunken"
+      ],
+      [
+        "text-on-primary",
+        "primary",
+        "primary-pressed"
+      ],
+      [
+        "text-on-red",
+        "accent-red-fill"
+      ],
+      [
+        "on-primary-soft",
+        "primary-soft"
+      ],
+      [
+        "bubble-mine-text",
+        "bubble-mine"
+      ],
+      [
+        "bubble-theirs-text",
+        "bubble-theirs"
+      ],
+      [
+        "tab-active",
+        "tab-bar-bg"
+      ],
+      [
+        "tab-inactive",
+        "tab-bar-bg"
+      ],
+      [
+        "success",
+        "bg",
+        "surface",
+        "success-soft"
+      ],
+      [
+        "warning",
+        "bg",
+        "surface",
+        "warning-soft"
+      ],
+      [
+        "danger",
+        "bg",
+        "surface",
+        "danger-soft"
+      ]
     ],
     "ui": [
-      ["primary-ink", "bg", "header-bg", "surface", "surface-sunken", "primary-soft"],
-      ["border-strong", "bg", "surface", "surface-sunken", "input-bg"],
-      ["focus-ring", "bg", "header-bg", "surface", "surface-raised", "surface-sunken"],
-      ["accent-red", "bg", "bg-gradient-bottom", "surface", "surface-raised", "surface-sunken", "bubble-theirs", "rose-soft"],
-      ["toggle-on", "bg", "surface", "toggle-off"],
-      ["toggle-knob", "toggle-on"]
+      [
+        "primary-ink",
+        "bg",
+        "header-bg",
+        "surface",
+        "surface-sunken",
+        "primary-soft"
+      ],
+      [
+        "border-strong",
+        "bg",
+        "surface",
+        "surface-sunken",
+        "input-bg"
+      ],
+      [
+        "focus-ring",
+        "bg",
+        "header-bg",
+        "surface",
+        "surface-raised",
+        "surface-sunken"
+      ],
+      [
+        "accent-red",
+        "bg",
+        "bg-gradient-bottom",
+        "surface",
+        "surface-raised",
+        "surface-sunken",
+        "bubble-theirs",
+        "rose-soft"
+      ],
+      [
+        "toggle-on",
+        "bg",
+        "surface",
+        "toggle-off"
+      ],
+      [
+        "toggle-knob",
+        "toggle-on"
+      ]
     ]
   },
   "mood": {
-    "how": "base token = color-mix(in oklch, <base>, var(--feeling) P%). Tint only the tokens below; everything else keeps its base value.",
-    "tint-full": ["bg", "header-bg", "bg-gradient-bottom", "bg-blush", "surface-sunken", "primary-soft", "bubble-mine", "tab-bar-bg", "fill-disabled"],
-    "tint-half": ["surface", "surface-raised", "bubble-theirs", "input-bg"],
-    "tint-optional": ["primary", "primary-pressed"],
-    "never": ["text", "text-muted", "text-faint", "text-on-primary", "primary-ink", "text-on-red", "on-primary-soft", "accent-red", "accent-red-fill", "border-strong", "focus-ring", "brand-outline", "tab-active", "tab-inactive", "toggle-on", "success", "warning", "danger", "text-disabled"],
+    "how": "base token = color-mix(in oklab, <base>, var(--feeling) P%). Tint only the tokens below; everything else keeps its base value.",
+    "tint-full": [
+      "bg",
+      "header-bg",
+      "bg-gradient-bottom",
+      "bg-blush",
+      "surface-sunken",
+      "primary-soft",
+      "bubble-mine",
+      "tab-bar-bg",
+      "fill-disabled"
+    ],
+    "tint-half": [
+      "surface",
+      "surface-raised",
+      "bubble-theirs",
+      "input-bg"
+    ],
+    "tint-optional": [
+      "primary",
+      "primary-pressed"
+    ],
+    "never": [
+      "text",
+      "text-muted",
+      "text-faint",
+      "text-on-primary",
+      "primary-ink",
+      "text-on-red",
+      "on-primary-soft",
+      "accent-red",
+      "accent-red-fill",
+      "border-strong",
+      "focus-ring",
+      "brand-outline",
+      "tab-active",
+      "tab-inactive",
+      "toggle-on",
+      "success",
+      "warning",
+      "danger",
+      "text-disabled"
+    ],
     "percent": {
-      "light": 14,
-      "dark": 14
+      "light": 4,
+      "dark": 7
     },
     "samples": {
       "warm": "#f59a4a",
@@ -143,8 +297,24 @@
   },
   "materials": {
     "how": "Object colours (v4). Colour comes from what a thing is in real life, and only when the element depicts a thing. Every generic container (cards, rows, inputs, settings groups, stat cards, chips, chat bubbles) is neutral: surface, border, text. Highlight and selection use the one accent family (primary-soft, primary-ink). Each material has a fill, an ink (text or marks on the fill) and a line (outlines and line art, 3:1 on the page and on white). Sheet materials, the ones a whole card can be made of, also have an edge: the 1px hairline round that card. Materials never take the mood tint: a letter stays cream whatever the feeling.",
-    "names": ["paper", "cream", "butter", "kraft", "ruby", "gold", "glass", "vinyl", "satin", "yarn"],
-    "sheets": ["paper", "cream", "butter", "kraft"],
+    "names": [
+      "paper",
+      "cream",
+      "butter",
+      "kraft",
+      "ruby",
+      "gold",
+      "glass",
+      "vinyl",
+      "satin",
+      "yarn"
+    ],
+    "sheets": [
+      "paper",
+      "cream",
+      "butter",
+      "kraft"
+    ],
     "objects": {
       "letter, envelope, a letter card, sealed and scheduled letters": "cream",
       "wax seal (with a mat-ruby-ink motif)": "ruby",
@@ -233,9 +403,15 @@
   },
   "looks": {
     "how": "Chat looks: the colours a person picks for their own bubbles in the chat-look sheet. The one place free colour lives, because the person chose it. look-X fills the sender's bubbles, look-X-ink is the text on it. blush is the default and equals bubble-mine.",
-    "names": ["blush", "lilac", "apricot", "sky", "mint"],
+    "names": [
+      "blush",
+      "lilac",
+      "apricot",
+      "sky",
+      "mint"
+    ],
     "light": {
-      "look-blush": "#fce3ee",
+      "look-blush": "#ffe4e2",
       "look-blush-ink": "#481531",
       "look-lilac": "#f0e8ff",
       "look-lilac-ink": "#5f4a7e",
@@ -247,8 +423,8 @@
       "look-mint-ink": "#27623f"
     },
     "dark": {
-      "look-blush": "#522c42",
-      "look-blush-ink": "#fff2f8",
+      "look-blush": "#552c35",
+      "look-blush-ink": "#fff1f1",
       "look-lilac": "#392b44",
       "look-lilac-ink": "#d8cae5",
       "look-apricot": "#452923",
@@ -261,7 +437,24 @@
   },
   "feelings": {
     "how": "Feelings (v5): the one place emotional colour lives. Materials are the colours of real objects, looks are the chat colours a person chooses, and feelings are how a person is today. Use them only where a feeling is declared (the today tag, the selected feeling tile, the feeling note); nothing else takes a feeling's colour. Each feeling has six tokens: feel-X (fill of the tag and the selected tile), feel-X-ink (text and the mini battery on the fill, 4.5:1), feel-X-ring (the selected tile's 1.5pt ring, 3:1; in dark it equals glow), feel-X-face (the face disc), feel-X-line (the face's features, and symbol outlines in light, 3:1 on the face) and feel-X-glow (aura, blush, symbol fills, symbol outlines in dark). feel-X-glow is also the --feeling value for the daily mood tint. Face, line and glow are the same in both modes. Feeling colours never take the mood tint themselves. Values come from design/us-profile/SPEC.md section 3 (one hue h and chroma factor k per feeling, in OKLCH). Keys are code-safe: missing_you; labels holds the words shown.",
-    "names": ["happy", "loved", "excited", "silly", "cosy", "peaceful", "sleepy", "busy", "meh", "missing_you", "lonely", "sad", "stressed", "anxious", "grumpy", "sick"],
+    "names": [
+      "happy",
+      "loved",
+      "excited",
+      "silly",
+      "cosy",
+      "peaceful",
+      "sleepy",
+      "busy",
+      "meh",
+      "missing_you",
+      "lonely",
+      "sad",
+      "stressed",
+      "anxious",
+      "grumpy",
+      "sick"
+    ],
     "labels": {
       "happy": "happy",
       "loved": "loved",
@@ -281,9 +474,28 @@
       "sick": "sick"
     },
     "groups": {
-      "bright": ["happy", "loved", "excited", "silly", "cosy", "peaceful"],
-      "neutral": ["sleepy", "busy", "meh"],
-      "needs-care": ["missing_you", "lonely", "sad", "stressed", "anxious", "grumpy", "sick"]
+      "bright": [
+        "happy",
+        "loved",
+        "excited",
+        "silly",
+        "cosy",
+        "peaceful"
+      ],
+      "neutral": [
+        "sleepy",
+        "busy",
+        "meh"
+      ],
+      "needs-care": [
+        "missing_you",
+        "lonely",
+        "sad",
+        "stressed",
+        "anxious",
+        "grumpy",
+        "sick"
+      ]
     },
     "light": {
       "feel-happy": "#ffeced",

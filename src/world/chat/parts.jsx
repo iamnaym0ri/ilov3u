@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useMediaUrl } from "../../lib/chatMedia.js";
+import { useRef } from "react";
+import { Voice } from "../../shared/Voice.jsx";
 
 /** The chat's line icons (24 × 24, drawn here; currentColor). */
 export function ChatIcon({ name, size = 22, stroke = 1.8 }) {
@@ -112,48 +112,23 @@ export function ChatIcon({ name, size = 22, stroke = 1.8 }) {
   );
 }
 
-const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-/** A voice note: play/pause, its little waveform filling as it plays, and the time. */
+/**
+ * A voice note in its bubble (shared/Voice.jsx). When it ends, one right after it from the same person
+ * goes on by itself, so a long story told in pieces is heard in one go.
+ */
 export function VoiceNote({ media }) {
-  const src = useMediaUrl(media);
-  const audio = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [now, setNow] = useState(0);
-  const peaks = media.peaks?.length ? media.peaks : Array.from({ length: 28 }, (_, i) => 0.3 + 0.5 * Math.abs(Math.sin(i * 1.7)));
-  useEffect(() => () => audio.current?.pause(), []);
-  function toggle(event) {
-    event.stopPropagation();
-    if (!src) return;
-    if (!audio.current) {
-      audio.current = new Audio(src);
-      audio.current.addEventListener("timeupdate", () => {
-        setNow(audio.current.currentTime);
-        setProgress(audio.current.currentTime / (audio.current.duration || media.duration));
-      });
-      audio.current.addEventListener("ended", () => {
-        setPlaying(false);
-        setProgress(0);
-        setNow(0);
-      });
-    }
-    if (playing) audio.current.pause();
-    else audio.current.play().catch(() => setPlaying(false));
-    setPlaying(!playing);
-  }
+  const root = useRef(null);
+  const next = () => {
+    const row = root.current?.closest("[data-message-id], .msg");
+    const after = row?.nextElementSibling;
+    if (!after || after.dataset.mine !== row.dataset.mine) return;
+    setTimeout(() => after.querySelector(".vn__play")?.click(), 260);
+  };
   return (
-    <div className="voice">
-      <button type="button" onClick={toggle} aria-label={playing ? "Pause voice note" : "Play voice note"} disabled={!src}>
-        <ChatIcon name={playing ? "pause" : "play"} size={18} stroke={2.2} />
-      </button>
-      <span className="voice__bars" aria-hidden="true">
-        {peaks.map((peak, i) => (
-          <i key={i} style={{ "--peak": Math.max(0.14, peak) }} data-played={i / peaks.length < progress || undefined} />
-        ))}
-      </span>
-      <span className="voice__time">{minutes(playing ? now : media.duration)}</span>
-    </div>
+    <span ref={root} className="voice">
+      <Voice media={media} onEnd={next} />
+    </span>
   );
 }
 

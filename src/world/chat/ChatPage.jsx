@@ -34,7 +34,7 @@ import { withQuotes } from "../../lib/chatItems.js";
 import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
 import { useChatPrefs } from "../../lib/chatLook.js";
 import { playChatSound } from "./theme/sounds.js";
-import { usePartnerClock } from "../../lib/session.js";
+import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
 import PageLoader from "../../shared/PageLoader.jsx";
 import { useNamesById, usePartnerCard } from "../../lib/account.js";
@@ -372,43 +372,16 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
   );
 }
 
-// How long a check-in counts as "here", and the hours that count as night where they are.
-const ACTIVE_MS = 150_000;
-const hourIn = (tz, now) => {
-  try {
-    return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(now));
-  } catch {
-    return null;
-  }
-};
-
-/** "typing", "active" (green), "sleep" (amber crescent: away, and it's night where they are) or "inactive" (grey). */
-export function presenceState({ online, typing, seenAt, tz, now = Date.now() }) {
-  if (typing) return "typing";
-  if (online || (seenAt && now - Date.parse(seenAt) < ACTIVE_MS)) return "active";
-  const hour = tz ? hourIn(tz, now) : null;
-  if (hour !== null && (hour >= 23 || hour < 7)) return "sleep";
-  return "inactive";
-}
-
 /**
  * The header's data (#270): their name, photo (their profile item), the days-in-a-row streak (the
  * core's stats, on this phone), and their presence; ChatHeaderView draws it (header.jsx).
  */
-function ChatHeader({ name, online, typing, app, onOpenDesign }) {
-  // Here now is Ably presence on the app's one live connection (lib/live.js); night is their own
-  // clock, from the space data (lib/session.js usePartnerClock). No check-ins are kept anywhere.
-  const { tz } = usePartnerClock();
+function ChatHeader({ name, app, onOpenDesign }) {
   const navigate = useNavigate();
   const card = usePartnerCard();
   const stats = useStats();
   const [e2e, setE2E] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const tick = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(tick);
-  }, []);
-  const state = presenceState({ online, typing, tz, now });
+  const state = usePartnerPresence();
   return (
     <>
       <ChatHeaderView
@@ -735,7 +708,7 @@ function ChatRoom() {
     <div ref={shell} className="chat" data-app={app || undefined} {...room.look} data-locked={room.screen ? "" : undefined}>
       {room.screen}
       <div className="chat__backdrop" aria-hidden="true" />
-      <ChatHeader name={names[other]} online={live.online} typing={live.typing} app={app} onOpenDesign={() => setDesignOpen(true)} />
+      <ChatHeader name={names[other]} app={app} onOpenDesign={() => setDesignOpen(true)} />
       <MessageScroller.Provider autoScroll defaultScrollPosition="end">
         <Thread
           list={list}

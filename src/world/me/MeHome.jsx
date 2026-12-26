@@ -76,7 +76,8 @@ function MySettings() {
           onChange={() => toggle()}
         />
         <Row to="/world/me/widgets" icon="widgets" tone="sky" label="home screen widgets" />
-        <Row to="/world/me/stats" icon="sparkle" tone="peach" label="our stats" detail="this week · all time" />
+        <Row to="/world/me/drawings" icon="brush" tone="pink" label="drawings on my screen" />
+        <Row to="/world/me/stats" icon="chart" tone="peach" label="our stats" detail="this week · all time" />
       </Group>
 
       <Group title="your things">
@@ -89,7 +90,7 @@ function MySettings() {
 
       <Group>
         <Row onClick={() => setCredits(true)} icon="palette" tone="peach" label="art & credits" more />
-        <Row onClick={() => setSheet("lock")} icon="lock" tone="plum" label="sign out" danger />
+        <Row onClick={() => setSheet("lock")} icon="door" tone="plum" label="sign out" danger />
       </Group>
 
       <footer className="me-foot">

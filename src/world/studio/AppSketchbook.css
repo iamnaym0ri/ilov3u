@@ -16,10 +16,10 @@
   height: 20px;
 }
 .sk-bar .artsy-chip--primary[aria-pressed="true"] {
-  background: #f9e0ed;
-  border-color: #d698b7;
+  background: #fde0e1;
+  border-color: #de989b;
   color: var(--a-plum);
-  box-shadow: 0 2px 0 #f0d6e3;
+  box-shadow: 0 2px 0 #f4d6d7;
 }
 
 /* ---------- the page ---------- */
@@ -52,16 +52,16 @@
   display: block;
   width: 22px;
   height: 9px;
-  border: 2px solid #b99eab;
+  border: 2px solid #bd9e9f;
   border-radius: 9px;
-  background: #f9edf3;
+  background: #fbeded;
   box-shadow: 0 1px 0 #fff;
 }
 .sk-sheet {
   position: relative;
   padding: 0;
   border-radius: 4px 16px 16px 4px;
-  box-shadow: 0 0 0 1px var(--a-line), 0 3px 0 #f0d6e3, 0 18px 36px -22px rgb(111 16 76 / 0.45);
+  box-shadow: 0 0 0 1px var(--a-line), 0 3px 0 #f4d6d7, 0 18px 36px -22px rgb(120 9 37 / 0.45);
   overflow: hidden;
   background: #fff;
 }
@@ -84,7 +84,7 @@
   pointer-events: none;
   font-size: 28px;
   line-height: 1.1;
-  color: #cbadbd;
+  color: #d0adae;
   text-align: center;
   rotate: -5deg;
 }
@@ -125,13 +125,13 @@
   background: var(--swatch);
   border: 3px solid #fff;
   box-sizing: border-box;
-  box-shadow: 0 0 0 1px rgb(88 47 69 / 0.18), 0 2px 0 rgb(88 47 69 / 0.12);
+  box-shadow: 0 0 0 1px rgb(93 47 50 / 0.18), 0 2px 0 rgb(93 47 50 / 0.12);
   transform: translate(-50%, -50%);
   transition: transform 0.15s, box-shadow 0.15s;
 }
 .sk-swatch[aria-checked="true"]::before {
   transform: translate(-50%, -50%) scale(1.12);
-  box-shadow: 0 0 0 2px var(--a-plum), 0 3px 0 rgb(88 47 69 / 0.2);
+  box-shadow: 0 0 0 2px var(--a-plum), 0 3px 0 rgb(93 47 50 / 0.2);
 }
 .sk-swatch--box::before {
   display: none;
@@ -155,7 +155,7 @@
   font: 26px/1 var(--font-hand);
 }
 .sk-swatch--any::before {
-  background: conic-gradient(#f6a9c7, #efcf88, #a9dcc8, #8fb3e8, #e5aaca, #f6a9c7);
+  background: conic-gradient(#fca9ae, #efcf88, #a9dcc8, #8fb3e8, #eeaaad, #fca9ae);
   opacity: 0.55;
 }
 .sk-swatch--any span {
@@ -197,8 +197,8 @@
 }
 .sk-dock__button[data-on] {
   background: #fffafd;
-  border-color: #d698b7;
-  box-shadow: 0 0 0 2px #fbcde6;
+  border-color: #de989b;
+  box-shadow: 0 0 0 2px #ffced0;
 }
 .sk-dock__icon {
   display: grid;
@@ -238,12 +238,12 @@
   border-radius: 50%;
 }
 .sk-paper[data-paper="dots"] {
-  background-image: radial-gradient(#d7b7c8 1px, transparent 1.3px) !important;
+  background-image: radial-gradient(#dcb7b8 1px, transparent 1.3px) !important;
   background-size: 7px 7px !important;
   background-color: #fffdfb !important;
 }
 .sk-paper[data-paper="ruled"] {
-  background-image: repeating-linear-gradient(180deg, transparent 0 6px, #e4cbd8 6px 7px) !important;
+  background-image: repeating-linear-gradient(180deg, transparent 0 6px, #e8cbcc 6px 7px) !important;
   background-color: #fffaf6 !important;
 }
 
@@ -253,7 +253,7 @@
   inset: 0;
   z-index: 1;
   border: 0;
-  background: rgb(79 2 52 / 0.08);
+  background: rgb(85 0 21 / 0.08);
   animation: artsy-fade 0.15s ease-out;
 }
 .sk-pop {
@@ -267,7 +267,7 @@
   border: 1px solid var(--a-line);
   border-radius: 20px;
   background: var(--a-paper);
-  box-shadow: 0 14px 34px -14px rgb(111 16 76 / 0.45);
+  box-shadow: 0 14px 34px -14px rgb(120 9 37 / 0.45);
   animation: sk-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes sk-pop {
@@ -313,8 +313,8 @@
 }
 .sk-option[aria-checked="true"] {
   background: #fffafd;
-  border-color: #d698b7;
-  box-shadow: 0 0 0 2px #fbcde6;
+  border-color: #de989b;
+  box-shadow: 0 0 0 2px #ffced0;
 }
 .sk-pop__toggle {
   justify-self: start;
@@ -345,8 +345,8 @@
 }
 .sk-size-option[aria-checked="true"] {
   background: #fffafd;
-  border-color: #d698b7;
-  box-shadow: 0 0 0 2px #fbcde6;
+  border-color: #de989b;
+  box-shadow: 0 0 0 2px #ffced0;
 }
 .sk-slider {
   display: grid;
@@ -367,7 +367,7 @@
   width: 100%;
   min-height: 44px;
   margin: 0;
-  accent-color: #b96592;
+  accent-color: #c3646c;
 }
 .sk-all-colours {
   display: grid;
@@ -421,7 +421,7 @@
   border: 1px solid var(--a-line);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 3px 0 #f4dde9;
+  box-shadow: 0 3px 0 #f8ddde;
   color: var(--a-ink-soft);
   font-size: 20px;
   rotate: -1.5deg;
@@ -485,12 +485,12 @@
 .sk-idea__words {
   margin: 0;
   padding: 18px 20px;
-  border: 1px solid #e8d6dc;
+  border: 1px solid #e9d6d7;
   background: #fffdf6;
-  box-shadow: 2px 3px 0 #ecd8e2;
+  box-shadow: 2px 3px 0 #efd8d9;
   rotate: -1deg;
   font-size: 23px;
   line-height: 1.3;
-  color: #794761;
+  color: #7f474b;
   text-align: center;
 }

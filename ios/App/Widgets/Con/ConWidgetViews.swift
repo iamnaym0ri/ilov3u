@@ -916,7 +916,7 @@ enum ConWidgetBlank {
 
     /// "together 1,024 days ♡" ("together since").
     static func togetherLine(_ days: Int) -> String {
-        days == 0 ? "together from today ♡" : "together \(days.formatted()) \(days == 1 ? "day" : "days") ♡"
+        days == 1 ? "together from today ♡" : "together \(days.formatted()) days ♡"
     }
 
     @ViewBuilder

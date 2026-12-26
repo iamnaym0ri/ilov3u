@@ -146,7 +146,7 @@ import WORDMARK_INK_URL from "../../../brand/logo/svg/wordmark-ink.svg?url";
         <rect class="nt" x="15.6" y="20" width="6" height="4.8" rx="1" transform="rotate(10 18.6 22.4)"/>
         <rect class="nt" x="12.8" y="13.4" width="6" height="4.8" rx="1" transform="rotate(6 15.8 15.8)"/>
         <path class="gl" d="M12.4 7.6C9.4 9.1 7.6 11.8 7.6 15.4v7.3a4 4 0 0 0 4 4h8.8a4 4 0 0 0 4-4v-7.3c0-3.6-1.8-6.3-4.8-7.8"/>
-        <path class="lid" d="M10.6 3.6h10.8l1 4H9.6z"/><path class="lidg" d="M13.2 3.8l-.4 3.6M16 3.8v3.6M18.8 3.8l.4 3.6M10.2 5.6h11.6"/>
+        <path class="lid" d="M9.4 7.8C9.1 5 11.9 4.2 16 4.2S22.9 5 22.6 7.8Z"/><path class="lidg" d="M16 4C14.3 2.9 13.9 1.9 14.3 1.2 14.7.5 15.7.7 16 1.4 16.3.7 17.3.5 17.7 1.2 18.1 1.9 17.7 2.9 16 4Z"/>
       </svg>`;
     return `
     <div class="mini-phone s2-phone">

@@ -26,8 +26,8 @@ test("the next meeting: an instant with its zone and an optional place", () => {
 
 test("the days: together counts up from its day, a meeting counts down to its day", () => {
   const local = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
-  assert.equal(daysTogether("2026-12-08", { now: local(2026, 12, 9) }), 1);
-  assert.equal(daysTogether("2026-12-09", { now: local(2026, 12, 9) }), 0);
+  assert.equal(daysTogether("2026-12-08", { now: local(2026, 12, 9) }), 2);
+  assert.equal(daysTogether("2026-12-09", { now: local(2026, 12, 9) }), 1, "the first day is day 1");
   assert.equal(daysTogether("2026-12-10", { now: local(2026, 12, 9) }), null, "not yet");
   assert.equal(daysTogether(undefined), null);
   assert.equal(daysUntil(new Date(local(2026, 12, 12, 9)).toISOString(), { now: local(2026, 12, 9) }), 3);

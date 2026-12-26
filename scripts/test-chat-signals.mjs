@@ -69,7 +69,7 @@ test("The extension words a signal through the core; the app's cards keep the sa
   assert.match(swift, /forKey: "signalWords"/, "reads the app's latest words");
   assert.match(apns, /tapSound\(signal\)/, "the same sound files the server names for plain signals");
   // The extension: the core's words, sound and buttons; the key the app's handlers read.
-  for (const piece of ["host.handlePush(payload, budget: 20)", "content.title = title", "content.body = outcome.body", "content.sound = UNNotificationSound", "content.categoryIdentifier = category", 'info["tap"] = category == "TAP" ? "thinking"'])
+  for (const piece of ["host.handlePush(payload, budget: 20)", "content.title = title", "content.body = opened.words ?? outcome.body", "content.sound = UNNotificationSound", "content.categoryIdentifier = category", 'info["tap"] = category == "TAP" ? "thinking"'])
     assert(service.includes(piece), piece);
   // The passphrase keyring is gone everywhere on the phone.
   assert.doesNotMatch(service, /ChatCrypto|sealed\["s"\]|userInfo\["sealed"\]/);

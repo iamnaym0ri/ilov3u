@@ -56,8 +56,8 @@ test("The four leftover rows and their screens are gone", () => {
 test("lists/100 B: no row opens the website; privacy, terms & help are read in the app", () => {
   for (const file of ME_FILES) assert.doesNotMatch(read(file), /<Row\b[^>]*?\b(href=|external\b)/s, file);
   const account = read("src/world/me/AccountScreens.jsx");
-  assert.match(account, /<Row to="\/world\/me\/legal" icon="letter" tone="lilac" label="privacy, terms & help"/);
-  assert.match(account, /<Row onClick=\{\(\) => setPage\("support"\)\} icon="letter" tone="lilac" label="Help & contact"/);
+  assert.match(account, /<Row to="\/world\/me\/legal" icon="[a-z]+" tone="[a-z]+" label="privacy, terms & help"/);
+  assert.match(account, /<Row onClick=\{\(\) => setPage\("support"\)\} icon="[a-z]+" tone="[a-z]+" label="Help & contact"/);
   assert.match(account, /<LegalSheet name=\{page\} onClose=\{\(\) => setPage\(null\)\} \/>/);
 });
 

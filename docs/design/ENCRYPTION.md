@@ -831,11 +831,27 @@ the new phone goes through the vault instead.
   the MLS key message. The server stores nothing new for it.
 - **Widget push tokens** (`devices.widget_push_token`, `widget_push_env`): one per device, so the
   widgets can be woken. The pushes carry nothing.
+- **A drawing on the lock screen** (request 503; `server/push/liveStart.js`). Only a server may ask
+  Apple to start a Live Activity, so the phone that got a drawing asks for itself, once the drawing is
+  in its own store (`POST /widget/live-start`, the extension key): its start token and an opaque id it
+  made up, both passed on to Apple and neither stored. **What the server learns:** that this phone put
+  something on its lock screen, and when; as that follows a push by a second or two, it can guess that
+  the item before it was a drawing on a screen. Never the drawing, nor which item by name. With locked
+  notifications, hidden previews, quiet hours or the switch off, the phone doesn't ask.
+- **Screenshots to draw on** (`screen` items, request 503) are sealed files like any photo, quiet, and
+  gone from both phones when taken back. The photo for the wallpaper Shortcut never leaves its phone.
 - **The chat** (phase 5a). Messages, signals, named signals, reactions, read receipts and "our
   memories" are sealed items, seen like any other item (above). Around them:
   - **typing:** the composer tells the server at most every 2.5 s (`POST /space/typing`), and the
     server says `typing { from: user id }` on the space's channel; nothing is stored, and Ably sees
     it. Presence is Ably's (the phones' device ids, mapped to people by the token's `people`).
+  - **active, idle, inactive** (request 498): each phone says its own state when it comes to the
+    front, leaves it, and every 4 minutes between (`POST /space/presence`; as iOS closes the app, the
+    native side with the extension key, `POST /widget/presence`). The server keeps each phone's last
+    word in its memory only (`server/lib/presence.js`), for an hour at most: no table, no log, no
+    earlier ones. The partner hears a change on the channel (`presence { from, state, at, now }`, so
+    Ably sees it pass) and gets the last word in the answer to their own. It's plain: the server and
+    Ably already see when a phone connects.
   - **"sync":** after a commit, a message, a delete, a view-once opened or expired, the server says
     `sync` on the space's channel, the phones' one live connection (`space:<id>`; their token may
     only listen and be present). It carries the devices' ids and inbox numbers, the change number and

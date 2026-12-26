@@ -105,7 +105,7 @@ function scrollOn({ panel, body }, by) {
 function answer(overlap, safeTop) {
   asked = { overlap, safeTop };
   const field = document.activeElement;
-  if (!overlap || !field?.matches?.(FIELDS) || field.readOnly || field.closest(".chat")) {
+  if (!overlap || !field?.matches?.(FIELDS) || field.readOnly || field.closest(".chat, [data-rides-keyboard]")) {
     putBack();
     return 0;
   }

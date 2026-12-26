@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Route, Routes, useNavigate } from "react-router";
+import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { useSession } from "../lib/session.js";
 import PageLoader from "../shared/PageLoader.jsx";
 import UnlockSheet from "../shared/UnlockSheet.jsx";
@@ -24,7 +24,6 @@ const tabPages = {
   me: () => import("./me/MeSection.jsx"),
 };
 const ChatPage = lazy(tabPages.chat);
-const MemoriesPage = lazy(() => import("./chat/MemoriesPage.jsx"));
 // The app's five sections: home, chat, play, notes & letters, and
 // the last one named after whoever is signed in.
 const MailSection = lazy(tabPages.mail);
@@ -53,7 +52,7 @@ const pages = (
     <Route path="settings" element={lazyPage(SettingsPage)} />
     <Route path="notes" element={lazyPage(NotesPage)} />
     <Route path="chat" element={lazyPage(ChatPage)} />
-    <Route path="memories" element={lazyPage(MemoriesPage)} />
+    <Route path="memories" element={<Navigate to="/world/me?shelf=all#memories" replace />} />
     <Route path="mail" element={lazyPage(MailSection)} />
     <Route path="play" element={lazyPage(PlaySection)} />
     <Route path="me/*" element={lazyPage(MeSection)} />

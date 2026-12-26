@@ -47,7 +47,7 @@ export function onMuted(listener) {
 }
 
 /** The lengths a clip can have; past the preview's 30 s only the whole song (a subscriber) can play. */
-export const CLIP_LENGTHS = Object.freeze([15, 30, 45, 60]);
+export const CLIP_LENGTHS = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
 export const PREVIEW_SECONDS = 30;
 const FADE = 0.9;
 

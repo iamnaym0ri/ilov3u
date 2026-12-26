@@ -142,23 +142,18 @@ test("today's tag clears at its author's own midnight", () => {
   assert.deepEqual(todayOf(null), { feeling: null, battery: null, setAt: null });
 });
 
-test("days together, not set yet: the card opens our story (where the day is set), with a plus, not a stray dot", () => {
+test("days together, not set yet: the card asks for it and opens our story, where the day is set", () => {
   const page = readFileSync(new URL("../src/world/me/us/UsHome.jsx", import.meta.url), "utf8");
-  assert.match(page, /<button type="button" className=\{`us-card us-stat us-stat--set\$\{wide\}`\} onClick=\{onSetDay\} aria-label="days together, not set yet\. set the day it all started\.">/);
-  assert.match(page, /<Stats [^>]*onSetDay=\{\(\) => setSheet\("story"\)\} \/>/);
-  assert.match(page, /<span className="us-stat__add">\+<\/span>/);
-  assert.doesNotMatch(page, /: "·"\}/);
+  assert.match(page, /<DaysCard since=\{together\?\.since \?\? null\}.*onSet=\{\(\) => setSheet\("story"\)\} \/>/);
+  const days = readFileSync(new URL("../src/world/me/us/DaysCard.jsx", import.meta.url), "utf8");
+  assert.match(days, /<button type="button" className="profile-card days days--empty" onClick=\{onSet\}>[\s\S]*when did you two begin\?/);
 });
 
-test("the mock's small things: the ticket's tear line shows on WebKit; their half's buttons and chips carry drawn icons, the words stay the names", () => {
-  const css = readFileSync(new URL("../src/world/me/us/us.css", import.meta.url), "utf8");
-  const stub = css.slice(css.indexOf(".us-ticket__stub {"), css.indexOf(".us-ticket__stub b {"));
-  assert.match(stub, /border-left: 1\.5px dashed var\(--mat-kraft-line\)/);
-  assert.ok(stub.indexOf("-webkit-mask-origin: border-box") > stub.indexOf("  mask: "), "the origin comes after the mask shorthand, which resets it");
+test("the mock's small things: their half's buttons and chips carry drawn icons, the words stay the names", () => {
   const sheet = readFileSync(new URL("../src/world/me/us/PartnerSheet.jsx", import.meta.url), "utf8");
-  assert.match(sheet, /<span className="us-button__heart" aria-hidden="true">\s*<UsObject name="heart" \/>/);
-  assert.match(sheet, /<span>\{comfort\?\.button \?\? "send a <3"\}<\/span>/);
-  assert.match(sheet, /navigate\("\/world\/chat"\)\}>\s*<svg [^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*message/);
+  assert.match(sheet, /<HeartIcon \/>/);
+  assert.match(sheet, /\(comfort\?\.button \?\? "send a <3"\)\}<\/span>/);
+  assert.match(sheet, /navigate\("\/world\/chat"\)\}>\s*<span className="us-button__words">\s*<svg [^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*message/);
   assert.match(sheet, /\{ icon: "clock", text: `\$\{clock\(tz\)\} there` \}/);
   assert.match(sheet, /\{CHIP_ICONS\[chip\.icon\]\}/);
   assert.doesNotMatch(sheet, /[\u{1F300}-\u{1FAFF}]/u, "no emoji as icons");

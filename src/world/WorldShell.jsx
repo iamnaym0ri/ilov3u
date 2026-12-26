@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { registerServiceWorker, resyncSurprises } from "../lib/pwa.js";
 import { useNotes } from "../lib/notes.js";
@@ -19,6 +19,7 @@ import { isAppShell } from "../lib/native.js";
 import { ClosingBanner, SafetyBanner } from "./me/AccountScreens.jsx";
 import FinishSetup from "./me/FinishSetup.jsx";
 import UndoNote from "../shared/UndoNote.jsx";
+import MessageIsland from "../shared/MessageIsland.jsx";
 import "./WorldShell.css";
 import "../styles/app-shell.css";
 import LogoWord from "../shared/LogoWord.jsx";
@@ -185,6 +186,14 @@ function AppShell({ pages }) {
       delete document.body.dataset.tab;
     };
   }, [tab]);
+  // The ribbon above the shrine dances only while the page is pulled down far enough to show it.
+  const ribbon = useRef(null);
+  useEffect(() => {
+    if (!home) return undefined;
+    const pulled = () => ribbon.current?.toggleAttribute("data-pulled", window.scrollY < 0);
+    window.addEventListener("scroll", pulled, { passive: true });
+    return () => window.removeEventListener("scroll", pulled);
+  }, [home]);
   return (
     <SketchbookProvider>
       <div className="world lilac-scene" data-tab={tab}>
@@ -192,7 +201,7 @@ function AppShell({ pages }) {
             colour running to the top: no wordmark bar, no band. The band waits above the top of the
             page, seen only when it's pulled down. */}
         {home && (
-          <div className="world-pulldown" aria-hidden="true" inert>
+          <div ref={ribbon} className="world-pulldown" aria-hidden="true" inert>
             <BirthdayRibbon />
           </div>
         )}
@@ -211,6 +220,8 @@ function AppShell({ pages }) {
         <PlusHost />
         <AppTopBar />
         <UndoNote />
+        {/* Round 2: what arrives from the partner while the chat isn't on screen; a tap goes there. */}
+        <MessageIsland hidden={tab === "chat"} />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />
       </div>

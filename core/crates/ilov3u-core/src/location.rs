@@ -133,8 +133,19 @@ pub fn great_circle_km(a: (f64, f64), b: (f64, f64)) -> f64 {
     2.0 * 6371.0088 * h.sqrt().min(1.0).asin()
 }
 
+/// Both places in whole degrees, or null unless both share and both are known.
+fn sky(both: bool, mine: Option<(f64, f64)>, theirs: Option<(f64, f64)>) -> Value {
+    let whole = |(lat, lon): (f64, f64)| json!({ "lat": lat.round() as i64, "lon": lon.round() as i64 });
+    match (both, mine, theirs) {
+        (true, Some(a), Some(b)) => json!({ "mine": whole(a), "theirs": whole(b) }),
+        _ => Value::Null,
+    }
+}
+
 /// `{ mine, theirs, km, mineAt, theirsAt }`: who has distance on, and the km between the two
-/// newest locations (each under 24 hours old) once both have; `km` is null until then.
+/// newest locations (each under 24 hours old) once both have; `km` is null until then. `sky`
+/// (request 503): each one's place in whole degrees (about 100 km), only while both share, for the
+/// colour of the sky there by its sunrise and sunset; never shown as a place. Null until then.
 pub fn distance(p: &Provider, me: &str) -> Result<Value> {
     let l = prune(p, me)?;
     let mine = turned_on(p, me)? == Some(true);
@@ -155,6 +166,7 @@ pub fn distance(p: &Provider, me: &str) -> Result<Value> {
         "mine": mine,
         "theirs": theirs,
         "km": km,
+        "sky": sky(mine && theirs, a.as_ref().and_then(point), b.as_ref().and_then(point)),
         "mineAt": a.filter(|_| mine).map(|e| e.at),
         "theirsAt": b.filter(|_| mine && theirs).map(|e| e.at),
     }))

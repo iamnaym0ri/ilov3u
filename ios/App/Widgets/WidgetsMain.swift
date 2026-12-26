@@ -18,6 +18,8 @@ struct WidgetsBundle: WidgetBundle {
         StatsWidget()
         // request 491: the love note, on the Home Screen and the Lock Screen, and its Control.
         LoveNoteWidget()
+        // request 503: one drawn on this person's screen, in colour on the lock screen.
+        LoveNoteActivity()
         if #available(iOS 18.0, *) {
             LoveNoteControl()
         }

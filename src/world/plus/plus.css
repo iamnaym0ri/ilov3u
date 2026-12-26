@@ -55,8 +55,8 @@
   position: relative; width: 390px; height: 844px; overflow: hidden; isolation: isolate;
   background: var(--bg); user-select: none; -webkit-user-select: none; touch-action: pan-y;
 }
-@media (min-width: 520px) and (min-height: 900px) {.plus-screen { background: #efe1ea; }
-.plus-screen .device { border-radius: 48px; box-shadow: 0 0 0 10px #2a1621, 0 30px 80px -30px #2a162155; }
+@media (min-width: 520px) and (min-height: 900px) {.plus-screen { background: #f2e1e1; }
+.plus-screen .device { border-radius: 48px; box-shadow: 0 0 0 10px #2d1617, 0 30px 80px -30px #2d161755; }
 
 }
 .plus-screen .screen-bg { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, var(--header-bg) 0, var(--bg) 150px) var(--bg); }
@@ -271,7 +271,7 @@
 .plus-screen .ra-box .pp { fill: var(--mat-paper); stroke: var(--mat-paper-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .plus-screen .ra-frame .sky,
 .plus-screen .ra-box .pi,
-.plus-screen .ra-widget .sky { fill: #f7c9dc; }
+.plus-screen .ra-widget .sky { fill: #fcc9cb; }
 .plus-screen .ra-frame .hill,
 .plus-screen .ra-box .pi.b,
 .plus-screen .ra-widget .hill { fill: #cde8d9; }

@@ -20,6 +20,7 @@ import { fileBytes, itemFileUrl, uploadFile } from "./media.js";
 import { gifFile } from "./gifs.js";
 import { fromStore } from "./fromStore.js";
 import { joinLive, wakeLive } from "./live.js";
+import { typingDone } from "./presence.js";
 import { sessionKey } from "./session.js";
 import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody } from "./chatItems.js";
 
@@ -331,6 +332,7 @@ export function useChatLive({ me, enabled = true, theirNewest = null }) {
     if (!theirNewest) return;
     theirsAt.current = performance.now();
     showTyping(false);
+    typingDone();
   }, [theirNewest, showTyping]);
 
   // No live connection (local development, or it dropped): catch up while the chat is visible.

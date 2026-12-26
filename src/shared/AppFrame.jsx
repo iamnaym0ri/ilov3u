@@ -13,12 +13,14 @@ import LogoWord from "./LogoWord.jsx";
 // - tapping the tab you're on pops back to its first screen, then scrolls to the top;
 // - a section's large title hands over to a small frosted bar once it scrolls away.
 
+const TAB_ORDER = ["home", "mail", "chat", "play", "me"]; // left to right, as in the tab bar
 const scrolls = new Map(); // history entry key → scrollY when partner A left it
 const tabs = new Map(); // tab → { path, key } of the last place partner A was in it
 let stack = []; // history keys of the screens pushed inside the current tab (root first)
 const pathByKey = new Map(); // history key → the pathname it showed (for a back link's name, #299 A3)
 let currentKey = null;
 let currentTab = null;
+let byButton = false; // a back button was tapped: the page beneath comes back with a move (the edge swipe brings its own)
 let pendingRestore = null; // { key, y } set by the tab bar for the switch it starts
 
 const pathOf = (location) => `${location.pathname}${location.search}${location.hash}`;
@@ -59,6 +61,7 @@ export function useAppBack(fallback) {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback(() => {
+    byButton = true;
     if (stack.length > 1) navigate(-1);
     else navigate(fallback ?? tabRoot(tabOf(location.pathname)), { replace: true });
   }, [navigate, fallback, location.pathname]);
@@ -130,6 +133,7 @@ export function useAppNavigation() {
     if (redirecting) return undefined;
     const tab = tabOf(location.pathname);
     const sameTab = tab === currentTab;
+    const cameFrom = currentTab;
     // The history inside this tab, so back buttons and the edge swipe stay in it.
     if (type === "PUSH") stack = sameTab ? [...stack, location.key] : [location.key];
     else if (type === "REPLACE") stack = sameTab && stack.length ? [...stack.slice(0, -1), location.key] : [location.key];
@@ -141,7 +145,10 @@ export function useAppNavigation() {
     currentKey = location.key;
     currentTab = tab;
     tabs.set(tab, { path: pathOf(location), key: location.key });
-    document.documentElement.dataset.nav = pendingRestore ? "tab" : type.toLowerCase();
+    const root = document.documentElement;
+    root.dataset.nav = pendingRestore ? "tab" : byButton ? "back" : type.toLowerCase();
+    root.style.setProperty("--way", Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(cameFrom)) || 1);
+    byButton = false;
 
     if (pendingRestore) {
       const { y } = pendingRestore;

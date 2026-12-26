@@ -6,6 +6,7 @@ import PageLoader from "../../shared/PageLoader.jsx";
 import { GAMES, SHELVES, gameById } from "./games/registry.js";
 import GameSheet from "./games/GameSheet.jsx";
 import DoodleCard from "./DoodleCard.jsx";
+import PlayScore from "./PlayScore.jsx";
 import GalleryCard from "./gallery/GalleryCard.jsx";
 import { StickerMoment } from "./Stickers.jsx";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
@@ -168,6 +169,7 @@ export default function PlaySection() {
       <div className="app-section__body" inert={covered}>
         {/* A game waiting on this person's move is the first thing they see here. */}
         <TogetherWaiting onOpen={openDuo} />
+        <PlayScore />
         <DoodleCard onOpenSketchbook={() => open({ sketchbook: 1 })} />
         <GalleryCard onOpen={() => open({ gallery: 1 })} onOpenArt={(id) => open({ gallery: 1, doodle: id })} onStart={() => open({ sketchbook: 1 })} />
         <MoreLike from={lastGame} seen={seen} ready={state.isSuccess} onOpen={openGame} onOpenDuo={openDuo} />

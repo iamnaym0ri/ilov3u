@@ -43,6 +43,66 @@ final class FlowUITests: XCTestCase {
         if settings["FLOW_STILL"] == "1" || settings["FLOW_NOIDLE"] == "1" { StillMode.skipIdleWaits() }
     }
 
+    /// Round 2 (request 509): a walk told from outside. FLOW_OPS is a JSON list of moves, each a list:
+    /// ["tap", label] ["at", x, y] ["hold", x, y, seconds] ["drag", x, y, x, y, points a second]
+    /// ["type", label, words] ["keys", words] ["see", words] ["open", link] ["wait", seconds]
+    /// ["snap", name] ["say"]. Places are shares of the screen. A move that finds nothing says so
+    /// (FLOW-MISSED) and the walk goes on.
+    func testWalk() throws {
+        let data = Data(try XCTUnwrap(settings["FLOW_OPS"], "FLOW_OPS").utf8)
+        let moves = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[Any]], "a list of lists")
+        if !app.wait(for: .runningForeground, timeout: 5) { app.activate() }
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60), "ready: the app's web view")
+        let screen = springboard.windows.firstMatch
+        for move in moves {
+            let words = move.dropFirst().compactMap { $0 as? String }
+            let numbers = move.dropFirst().compactMap { ($0 as? NSNumber)?.doubleValue }
+            func at(_ i: Int) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: numbers[i], dy: numbers[i + 1])) }
+            func labelled(_ text: String) -> XCUIElement {
+                let named = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text))
+                let control = named.matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.button, .radioButton, .tab, .toggle, .switch, .link, .textField, .textView].map(\.rawValue))).firstMatch
+                let exact = named.matching(NSPredicate(format: "label == %@", text)).firstMatch
+                if exact.waitForExistence(timeout: 2) { return exact }
+                return control.waitForExistence(timeout: 5) ? control : named.firstMatch
+            }
+            switch move.first as? String {
+            case "tap":
+                let element = labelled(words[0])
+                guard element.exists else { report("FLOW-MISSED tap \(words[0]); showing: \(onScreen())"); continue }
+                element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            case "at": at(0).tap()
+            case "hold": at(0).press(forDuration: numbers[2])
+            case "drag": at(0).press(forDuration: 0.03, thenDragTo: at(2), withVelocity: XCUIGestureVelocity(numbers.count > 4 ? numbers[4] : 900), thenHoldForDuration: 0)
+            case "type":
+                let element = labelled(words[0])
+                guard element.exists else { report("FLOW-MISSED type \(words[0]); showing: \(onScreen())"); continue }
+                element.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                app.typeText(words[1])
+            case "keys": app.typeText(words[0])
+            case "see":
+                if !containing(words[0]).waitForExistence(timeout: 20) { report("FLOW-MISSED see \(words[0]); showing: \(onScreen())") }
+            case "open":
+                if let link = URL(string: words[0]) { XCUIDevice.shared.system.open(link) }
+                allowSystemAlerts()
+            case "wait": Thread.sleep(forTimeInterval: numbers[0])
+            case "snap": snap(words[0])
+            case "say":
+                // One snapshot of the page, so what moves meanwhile can't trip it.
+                guard let page = try? app.webViews.firstMatch.snapshot() else { report("FLOW-MISSED say"); continue }
+                let size = screen.frame.size
+                var said: [String] = []
+                func walk(_ node: XCUIElementSnapshot) {
+                    if !node.label.isEmpty { said.append("\(node.elementType.rawValue):\(node.label.prefix(44))@\(Int(node.frame.midX / size.width * 100)),\(Int(node.frame.midY / size.height * 100))") }
+                    node.children.forEach(walk)
+                }
+                walk(page)
+                report("FLOW-SAY " + said.joined(separator: " | "))
+            default: report("FLOW-MISSED an unknown move")
+            }
+        }
+    }
+
     // MARK: the steps
 
     // #411: the intro on a fresh install (ILOV3U_FLOW_PLUS). The pages say where they are ("page 2 of 5").
@@ -700,7 +760,7 @@ final class FlowUITests: XCTestCase {
         if !app.wait(for: .runningForeground, timeout: 20) { app.activate() }
         let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "ink ready")).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 90), "ink ready; showing: \(onScreen())")
-        report("FLOW-INK \(found.label.split(separator: " ").compactMap { Int($0) }.first ?? -1)")
+        report("FLOW-INK \(found.label.split(separator: " ").compactMap { Int($0) }.map(String.init).joined(separator: " "))")
     }
 
     /// On the canvas (a new one, or a draw-back): one stroke drawn with a finger along the bottom of
@@ -709,6 +769,8 @@ final class FlowUITests: XCTestCase {
     func testDrawNote() throws {
         ready(showing: "your love note")
         let canvas = element(startingWith: "your love note")
+        // The partner's own screen comes from this phone's store a moment after the canvas.
+        if let wait = settings["FLOW_SETTLE"].flatMap(Double.init) { Thread.sleep(forTimeInterval: wait) }
         if let paper = settings["FLOW_PAPER"] {
             tapControl("Paper", exactly: true)
             tapControl(paper, exactly: true)
@@ -740,6 +802,239 @@ final class FlowUITests: XCTestCase {
         snap("replayed")
         report("FLOW-REPLAYED yes")
         if settings["FLOW_DRAW_BACK"] == "1" { back.tap() }
+    }
+
+    // MARK: request 503: a drawing on this person's screen
+
+    /// Request 506: with the switch off, a drawing that has arrived lies over nothing (FLOW_SHOWING: the page).
+    func testDrawnStaysAway() throws {
+        ready(showing: settings["FLOW_SHOWING"] ?? "Message")
+        let over = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "a drawing from", "yes, surprise me")).firstMatch
+        XCTAssertFalse(over.waitForExistence(timeout: 12), "nothing over the page; showing: \(onScreen())")
+        snap("nothing")
+    }
+
+    /// It comes over the page (FLOW_ASK: asked first), draws itself, and is wiped off with a finger
+    /// (or answered: FLOW_BACK, "draw back").
+    func testDrawnArrives() throws {
+        if !app.wait(for: .runningForeground, timeout: 20) { app.activate() }
+        if settings["FLOW_ASK"] == "1" {
+            let yes = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "yes, surprise me")).firstMatch
+            XCTAssertTrue(yes.waitForExistence(timeout: 90), "asked; showing: \(onScreen())")
+            Thread.sleep(forTimeInterval: 1)
+            snap("asked")
+            yes.tap()
+        }
+        let ink = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "a drawing from")).firstMatch
+        XCTAssertTrue(ink.waitForExistence(timeout: 60), "the drawing; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1.2)
+        snap("drawing")
+        let back = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "draw back")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 40), "drawn; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1)
+        snap("drawn")
+        if settings["FLOW_BACK"] == "1" {
+            tapControl("draw back", exactly: true)
+            ready(showing: "your love note")
+            return
+        }
+        for (i, y) in [0.32, 0.42, 0.52, 0.62].enumerated() where ink.exists {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: i % 2 == 0 ? 0.1 : 0.9, dy: y))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: i % 2 == 0 ? 0.55 : 0.45, dy: y)), withVelocity: 700, thenHoldForDuration: 0)
+            if i == 0 { snap("wiping") }
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(ink.waitForNonExistence(timeout: 5), "wiped off; showing: \(onScreen())")
+        report("FLOW-WIPED yes")
+    }
+
+    /// Settings: this phone's Home Screen picture given (the library's newest).
+    func testGiveScreen() throws {
+        ready(showing: "add your home screen picture")
+        snap("before")
+        try pickPhoto(opening: "add your home screen picture")
+        let done = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "can draw on your real one now")).firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 60), "given; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 2)
+        snap("given")
+    }
+
+    func testWallpaperPhoto() throws {
+        ready(showing: "choose my wallpaper photo")
+        try pickPhoto(opening: "choose my wallpaper photo")
+        element(startingWith: "change my wallpaper photo")
+        app.webViews.firstMatch.swipeUp()
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("guide")
+    }
+
+    /// Unlocked, on the first page of the Home Screen.
+    func testGoHomeUnlocked() {
+        for _ in 0..<3 {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2)
+        }
+    }
+
+    /// The Love note widget in one size (FLOW_PAGES: 0 small, 1 medium, 2 large), in the Today View.
+    func testPlaceLoveNote() throws {
+        openTodayView()
+        try placeWidget(settings["FLOW_WIDGET"] ?? "Love note", pages: Int(settings["FLOW_PAGES"] ?? "1") ?? 1)
+        // Its drawing draws itself first.
+        Thread.sleep(forTimeInterval: 7)
+        snap("placed")
+    }
+
+    /// The first Love note there: Edit Widget, "No paper".
+    func testLoveNoteNoPaper() throws {
+        openTodayView()
+        // The large one, placed last: at the end of the Today View.
+        for _ in 0..<3 {
+            springboard.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        snap("before")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 1.6)
+        Thread.sleep(forTimeInterval: 1)
+        snap("menu")
+        let edit = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Edit Widget")).firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 8), "Edit Widget; \(springboardTree())")
+        edit.tap()
+        Thread.sleep(forTimeInterval: 2)
+        snap("options")
+        let look = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "On paper")).firstMatch
+        XCTAssertTrue(look.waitForExistence(timeout: 8), "the paper choice; \(springboardTree())")
+        look.tap()
+        let none = springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "No paper")).firstMatch
+        XCTAssertTrue(none.waitForExistence(timeout: 8), "No paper; \(springboardTree())")
+        none.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("chosen")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 5)
+        snap("placed")
+    }
+
+    /// Apple's Shortcuts: ilov3u's own actions, the wallpaper one run once.
+    func testWallpaperShortcut() throws {
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        shortcuts.launch()
+        Thread.sleep(forTimeInterval: 4)
+        for label in ["Continue", "Not Now"] where shortcuts.buttons[label].exists {
+            shortcuts.buttons[label].tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        snap("opened")
+        let search = shortcuts.searchFields.firstMatch
+        if !search.exists { shortcuts.swipeDown() }
+        XCTAssertTrue(search.waitForExistence(timeout: 8), "search; \(String(shortcuts.debugDescription.prefix(3000)))")
+        search.tap()
+        search.typeText("wallpaper")
+        Thread.sleep(forTimeInterval: 3)
+        snap("found")
+        let action = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "drawing on my wallpaper")).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 10), "our action; \(String(shortcuts.debugDescription.prefix(3000)))")
+        action.tap()
+        Thread.sleep(forTimeInterval: 6)
+        snap("ran")
+        // Apple's own "Set Wallpaper Photo", if this phone's Shortcuts has it: a new shortcut's actions.
+        for label in ["OK", "Done", "Cancel"] where shortcuts.buttons[label].exists && shortcuts.buttons[label].isHittable { shortcuts.buttons[label].tap() }
+        Thread.sleep(forTimeInterval: 2)
+        shortcuts.terminate()
+        shortcuts.launch()
+        Thread.sleep(forTimeInterval: 3)
+        let add = shortcuts.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Create Shortcut")).firstMatch
+        if add.waitForExistence(timeout: 5) { add.tap() } else { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap() }
+        Thread.sleep(forTimeInterval: 3)
+        let actions = shortcuts.searchFields.firstMatch
+        if actions.waitForExistence(timeout: 8) {
+            actions.tap()
+            actions.typeText("wallpaper")
+            Thread.sleep(forTimeInterval: 4)
+        }
+        snap("actions")
+    }
+
+    /// The whole thing, tried: a new shortcut of our action, then "Set Wallpaper Photo", run once. Each
+    /// stage pictured (Shortcuts' own screens differ between iOS versions).
+    func testWallpaperTried() throws {
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        func any(_ text: String) -> XCUIElement { shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch }
+        shortcuts.terminate()
+        shortcuts.launch()
+        Thread.sleep(forTimeInterval: 3)
+        let add = shortcuts.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Create Shortcut")).firstMatch
+        if add.waitForExistence(timeout: 5) { add.tap() } else { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap() }
+        for (i, name) in ["Our newest drawing on my wallpaper", "Set Wallpaper Photo"].enumerated() {
+            let search = shortcuts.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10), "the actions' search; \(String(shortcuts.debugDescription.prefix(4000)))")
+            search.tap()
+            search.typeText(name)
+            Thread.sleep(forTimeInterval: 3)
+            snap("search-\(i)")
+            shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.25)).tap()
+            Thread.sleep(forTimeInterval: 3)
+            snap("added-\(i)")
+        }
+        let run = shortcuts.buttons.matching(NSPredicate(format: "label ==[c] %@ OR label ==[c] %@ OR label BEGINSWITH[c] %@", "play", "Run", "Run Shortcut")).firstMatch
+        report("FLOW-SHORTCUT \(shortcuts.buttons.allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: "|").replacingOccurrences(of: " ", with: "_"))")
+        // Once with iOS's preview ("Done", "Set as Wallpaper Pair"): the photo wallpaper it can change later.
+        run.tap()
+        let posters = [springboard, XCUIApplication(bundleIdentifier: "com.apple.PosterBoard"), shortcuts]
+        func press(_ labels: [String], within seconds: TimeInterval) -> String? {
+            let deadline = Date().addingTimeInterval(seconds)
+            while Date() < deadline {
+                for label in labels {
+                    for app in posters {
+                        let button = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                        if button.exists && button.isHittable { button.tap(); report("FLOW-SHORTCUT-PRESSED \(label)"); return label }
+                    }
+                }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            return nil
+        }
+        Thread.sleep(forTimeInterval: 9)
+        if press(["Done"], within: 10) == nil { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.043)).tap() }
+        Thread.sleep(forTimeInterval: 2.5)
+        snap("pair")
+        _ = press(["Set as Wallpaper Pair"], within: 6)
+        Thread.sleep(forTimeInterval: 8)
+        snap("first-done")
+        // Then without it: "Show Preview" off, and run again.
+        shortcuts.activate()
+        Thread.sleep(forTimeInterval: 2)
+        shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.36)).tap()
+        Thread.sleep(forTimeInterval: 2)
+        let preview = shortcuts.switches.matching(NSPredicate(format: "label CONTAINS[c] %@", "Preview")).firstMatch
+        if preview.exists, preview.value as? String == "1" { preview.switches.firstMatch.exists ? preview.switches.firstMatch.tap() : preview.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+        Thread.sleep(forTimeInterval: 1)
+        report("FLOW-SHORTCUT-PREVIEW \(preview.exists ? "\(preview.value ?? "?")" : "not found")")
+        snap("preview-off")
+        run.tap()
+        for stage in 0..<3 {
+            Thread.sleep(forTimeInterval: 4)
+            snap("running-\(stage)")
+            _ = press(["Always Allow", "Allow"], within: 1)
+        }
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        snap("home-after")
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        Thread.sleep(forTimeInterval: 4)
+        snap("lock-after")
+    }
+
+    private func openTodayView() {
+        for _ in 0..<2 {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2)
+        }
+        let dock = springboard.icons.matching(NSPredicate(format: "label == %@", "Safari")).firstMatch
+        for _ in 0..<4 where dock.exists && dock.isHittable {
+            springboard.swipeRight()
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
 
     /// The Home Screen's Love note widget (the Today View), added the first time, showing FLOW_SHOWING.
@@ -934,7 +1229,7 @@ final class FlowUITests: XCTestCase {
 
     /// The gallery's medium `title` widget ("Thinking of you" unless told), added to the Today View
     /// in front.
-    private func placeWidget(_ title: String = "Thinking of you") throws {
+    private func placeWidget(_ title: String = "Thinking of you", pages: Int = 1) throws {
         // Edit mode: a long press on an empty spot, then Edit → Add Widget.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(forDuration: 2.5)
         let menu = springboard.buttons.matching(NSPredicate(format: "label == %@", "Edit Home Screen")).firstMatch
@@ -959,8 +1254,10 @@ final class FlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.8)
         }
         XCTAssertTrue(heading.exists, "\(title) in the gallery; \(springboardTree())")
-        springboard.swipeLeft()
-        Thread.sleep(forTimeInterval: 0.8)
+        for _ in 0..<pages {
+            springboard.swipeLeft()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
         // The gallery's own Add Widget, at the bottom of the sheet (two elements carry that label,
         // and neither reports itself hittable): tapped where it sits.
         _ = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Add Widget")).firstMatch.waitForExistence(timeout: 5)
@@ -988,7 +1285,7 @@ final class FlowUITests: XCTestCase {
     /// system picker, into the composer's tray (or the input).
     private func pickPhoto(opening: String? = nil, kind: String = "Photo") throws {
         if let opening {
-            element(startingWith: opening).tap()
+            tapControl(opening)
         } else {
             tap("Add photos or videos")
         }
@@ -999,6 +1296,7 @@ final class FlowUITests: XCTestCase {
         library.tap()
         let photo = app.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d AND label BEGINSWITH %@", XCUIElement.ElementType.image.rawValue, kind)).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30), "a photo in the picker; \(String(app.debugDescription.prefix(5000)))")
+        report("FLOW-PICKER \(app.images.allElementsBoundByIndex.prefix(8).map(\.label).joined(separator: "|").replacingOccurrences(of: " ", with: "_"))")
         // The picker's cells say they aren't hittable; tapped where they sit. The library's newest
         // photo (the one the script added) comes first.
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -1576,6 +1874,24 @@ final class FlowUITests: XCTestCase {
         }
         control.tap()
         waitFor("Saved.", timeout: 30)
+    }
+
+    /// The app closed as a person closes it: up from the bottom edge into the app switcher, then its
+    /// card swiped away while it still runs (iOS then tells it so).
+    func testCloseApp() throws {
+        if !app.wait(for: .runningForeground, timeout: 15) { app.activate() }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "ready: the app in front")
+        Thread.sleep(forTimeInterval: 2)
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate { screen.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        at(0.5, 0.998).press(forDuration: 0.05, thenDragTo: at(0.5, 0.55), withVelocity: 500, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 1)
+        // Its card: by name where iOS gives one, else where it sits.
+        let named = screen.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS[c] %@ OR label == %@", "love.ilov3u.app", "ilov3u")).allElementsBoundByIndex.filter { $0.frame.height > 300 }
+        if let card = named.first { card.swipeUp(velocity: .fast) } else { at(0.5, 0.6).press(forDuration: 0, thenDragTo: at(0.5, 0.05), withVelocity: .fast, thenHoldForDuration: 0) }
+        if !app.wait(for: .notRunning, timeout: 5) { print("FLOW-SWITCHER \(String(screen.debugDescription.prefix(6000)))") }
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15), "closed; state \(app.state.rawValue)")
+        report("FLOW-CLOSED yes")
     }
 
     /// The app on screen (FLOW_SHOWING: words it shows, or several separated by "|", any of them),
