@@ -122,6 +122,20 @@ pub struct SpaceMeta {
     /// Update. 0 before it is first in a group.
     #[serde(default)]
     pub leaf_at: i64,
+    /// This device looked once for items whose key never reached it (request 565, [`Purpose::Look`]).
+    /// False after a recovery join, and on a device that joined before there was such a look; a
+    /// device that founded the group or came by a Welcome has nothing to look for.
+    #[serde(default)]
+    pub looked: bool,
+}
+
+/// An item the server holds at a version this device has no key for (request 565).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Missing {
+    pub id: String,
+    pub version: u32,
+    /// When it last changed (the server's clock, Unix seconds).
+    pub changed: i64,
 }
 
 /// A device as the group knew it (QC6 F1/F4): its account, id and MLS signature key. A device
@@ -211,6 +225,9 @@ pub enum Purpose {
     Vault,
     /// This person's key backup, for history on a new device.
     Backups,
+    /// The item changes read once from the start, looking for keys that went to a lost device
+    /// (request 565): what is missing so far, page by page.
+    Look { missing: Vec<Missing> },
     /// How many one-time key packages are left.
     KeyPackageCount,
     /// The space's newest locations (`GET /items/locations`, phase 5c).

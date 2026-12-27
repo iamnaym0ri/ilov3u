@@ -94,6 +94,10 @@ pub const INBOX_DAYS: i64 = 30;
 const HEAL_RETRY_SECS: i64 = 3600;
 /// The most item keys one device sends again for a rejoined device (the newest first).
 const KEYS_AGAIN_MAX: usize = 2000;
+/// A look for missing keys (request 565) asks from this long before the oldest missing item's last
+/// change on the server: its author goes by their own clock, from when they wrote it, and a phone
+/// that was offline sends it later.
+const LOOK_MARGIN_SECS: i64 = 86_400;
 /// Each device updates its own leaf at least this often (phase 6b, ENCRYPTION.md §2), and sooner
 /// when the leaf it joined with (its key package's) would run out within it.
 pub const LEAF_DAYS: i64 = 7;
@@ -1177,6 +1181,7 @@ fn run_commit(p: &Provider, device: &Device, space: &mut Option<Space>, sm: &mut
             let kps = key_packages.iter().map(|(_, kp)| key_package_in(&kp.0)).collect::<Result<Vec<_>>>()?;
             let (founded, out) = Space::found(p, device, accounts, &key32(group_id)?, kps)?;
             sm.group_id = Some(group_id.clone());
+            sm.looked = true;
             save(p, "space", sm)?;
             let ids: Vec<&String> = key_packages.iter().map(|(id, _)| id).collect();
             post_commit(p, &out, json!({ "groupId": b64::encode(&group_id.0), "welcomeFor": ids }), op.clone())?;
@@ -1572,6 +1577,7 @@ fn process_entry(p: &Provider, mem: &Mem, sm: &mut SpaceMeta, kind: &str, body: 
                 sm.removed = false;
                 sm.closed = false;
                 sm.leaf_at = now();
+                sm.looked = true;
                 let restored = std::mem::take(&mut sm.restoring);
                 if restored {
                     sm.safety_changed = false;
@@ -1806,6 +1812,78 @@ fn read_inbox(p: &Provider, mem: &Mem, value: &Value, later: bool) -> Result<()>
     Ok(())
 }
 
+/// Whether an item the server holds has no key here for its version (request 565): somebody else's
+/// device wrote it, it is live, and this device knows nothing of it or an older version. Held ones
+/// count: a letter must open on its day.
+fn missing_key(p: &Provider, me: &Identity, view: &Value) -> Result<Option<Missing>> {
+    let gone = |field: &str| view.get(field) == Some(&Value::Bool(true));
+    let (Some(id), Some(version)) = (view.get("id").and_then(Value::as_str), view.get("version").and_then(Value::as_u64)) else { return Ok(None) };
+    if gone("deleted") || gone("viewed") {
+        return Ok(None);
+    }
+    let author = view.get("author").cloned().unwrap_or_default();
+    if str_field(&author, "deviceId") == me.device_id {
+        return Ok(None);
+    }
+    // A person's other devices never keep their own view-once items.
+    if gone("viewOnce") && str_field(&author, "userId").as_deref() == Some(me.account_id.as_str()) {
+        return Ok(None);
+    }
+    let changed = view.get("updatedAt").and_then(Value::as_str).and_then(parse_iso8601).unwrap_or_else(now);
+    let missing = Missing { id: id.into(), version: version as u32, changed };
+    Ok(still_missing(p, &missing)?.then_some(missing))
+}
+
+fn still_missing(p: &Provider, m: &Missing) -> Result<bool> {
+    Ok(match item(p, &m.id)? {
+        None => true,
+        Some(r) => !matches!(r.state, ItemState::Deleted | ItemState::Viewed | ItemState::Hidden) && (r.key.is_none() || r.version < m.version),
+    })
+}
+
+/// One page of the look for missing keys (request 565). A key that was on its way to a lost device
+/// is in no backup, and nobody sends it again by itself. After the last page the space's devices are
+/// asked once, as after a rejoin (`KeysWanted`: no push, no notice), and only when something is
+/// missing. Never in an ordinary sync: there an item can come before its key, and one whose author's
+/// device is gone would be asked for for ever.
+fn read_look(p: &Provider, value: &Value, mut missing: Vec<Missing>) -> Result<()> {
+    let me = identity(p)?;
+    let sm = space_meta(p)?;
+    for view in value.get("items").and_then(Value::as_array).cloned().unwrap_or_default() {
+        // What is open here at this version is left alone: a phone in use looks too.
+        let here = view.get("id").and_then(Value::as_str).map(|id| item(p, id)).transpose()?.flatten();
+        let current = here.is_some_and(|r| r.state == ItemState::Open && Some(u64::from(r.version)) == view.get("version").and_then(Value::as_u64));
+        if !current || view.get("deleted").is_some() || view.get("viewed").is_some() {
+            apply_view(p, &sm, &me, &view)?;
+        }
+        missing.extend(missing_key(p, &me, &view)?);
+    }
+    let cursor = value.get("cursor").and_then(Value::as_u64).unwrap_or(0);
+    if value.get("more") == Some(&Value::Bool(true)) {
+        return queue(p, "GET", format!("/items/changes?since={cursor}"), None, Purpose::Look { missing }).map(drop);
+    }
+    let mut sm = space_meta(p)?;
+    sm.items_cursor = cursor.max(sm.items_cursor);
+    sm.looked = true;
+    save(p, "space", &sm)?;
+    if sm.closed || sm.removed {
+        return Ok(());
+    }
+    // Older than the inbox's 30 days: nobody sends those again, so they don't widen the question.
+    let reach = now() - INBOX_DAYS * 86_400;
+    let mut oldest: Option<i64> = None;
+    for m in missing.iter().filter(|m| m.changed >= reach) {
+        // Its key may have come while the pages did.
+        if still_missing(p, m)? {
+            oldest = Some(oldest.map_or(m.changed, |o| o.min(m.changed)));
+        }
+    }
+    match oldest {
+        Some(at) => push_op(p, Op::Notice { message: AppMessage::KeysWanted { since: at - LOOK_MARGIN_SECS } }, false),
+        None => Ok(()),
+    }
+}
+
 /// One page of item changes (`GET /items/changes`, or a catch-up's).
 fn read_changes(p: &Provider, value: &Value) -> Result<()> {
     let me = identity(p)?;
@@ -1994,6 +2072,7 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
                             sm.group_id = Some(Bytes(space.group_id()));
                             sm.accounts = Some((Bytes(accounts.a.to_vec()), Bytes(accounts.b.to_vec())));
                             sm.removed = false;
+                            sm.looked = false;
                             save(p, "space", &sm)?;
                             post_commit(p, &out, json!({}), CommitOp::ExternalJoin)?;
                         }
@@ -2212,6 +2291,13 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
             }
             read_changes(p, &value)?;
         }
+        Purpose::Look { missing } => {
+            // Turned away: the next sync starts it over.
+            if !ok {
+                return note(p, true, format!("the look for missing keys answered {status}"));
+            }
+            read_look(p, &value, missing)?;
+        }
         Purpose::Fetch { id } => {
             let me = identity(p)?;
             let sm = space_meta(p)?;
@@ -2339,6 +2425,9 @@ fn dispatch(p: &Provider, mem: &mut Mem, entry: Entry, status: u16, body: &[u8])
                 }
             }
             let mut sm = space_meta(p)?;
+            if !sm.looked {
+                return queue(p, "GET", "/items/changes?since=0".into(), None, Purpose::Look { missing: Vec::new() }).map(drop);
+            }
             sm.items_cursor = 0;
             save(p, "space", &sm)?;
             queue(p, "GET", "/items/changes?since=0".into(), None, Purpose::Changes)?;
@@ -3046,6 +3135,12 @@ impl Engine {
             if together && !queued(p, |x| matches!(x, Purpose::Sync))? {
                 queue(p, "POST", "/mls/sync".into(), None, Purpose::Sync)?;
             }
+            // The one look for keys that never came (request 565): the backups first, then every
+            // change. Not while a join or a restore is still under way.
+            let settled = sm.group_id.is_some() && !sm.closed && !sm.restoring && sm.restored_by.is_none() && !sm.healing && !sm.heal_due;
+            if settled && !sm.looked && mem.secrets.is_some() && !queued(p, |x| matches!(x, Purpose::Backups | Purpose::Look { .. } | Purpose::Commit { .. }))? {
+                queue(p, "GET", "/items/backups".into(), None, Purpose::Backups)?;
+            }
             if sm.group_id.is_some() {
                 if !together && !queued(p, |x| matches!(x, Purpose::Changes))? {
                     queue(p, "GET", format!("/items/changes?since={}", sm.items_cursor), None, Purpose::Changes)?;
@@ -3522,6 +3617,17 @@ impl Engine {
         CLOCK_SHIFT.with(|c| c.set(c.get() + secs));
         // The MLS layer's clock too: leaf times and the away rule (phase 6c).
         ilov3u_mls::clock::shift(secs);
+    }
+
+    /// Leaves the store as a core from before request 565 did: it never looked for missing keys.
+    #[cfg(feature = "test-hooks")]
+    #[doc(hidden)]
+    pub fn test_never_looked(&mut self) -> Result<()> {
+        tx(&mut self.provider, |p| {
+            let mut sm = space_meta(p)?;
+            sm.looked = false;
+            save(p, "space", &sm)
+        })
     }
 
     /// Hides the partner's item on this device ("hide for me", phase 5a): its key and plaintext go

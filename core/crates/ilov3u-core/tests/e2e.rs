@@ -4242,3 +4242,152 @@ fn a_refused_send_says_so_and_goes_when_asked_again() {
     assert_eq!(b.text(&id).as_deref(), Some("try me"));
     drop(server);
 }
+
+// ---------- Request 565: what a lost phone never opened comes back too ----------
+
+/// A and B paired, with B's recovery code saved and B's phone in step.
+fn with_code() -> Option<(Server, Phone, Phone, String)> {
+    let server = start_server()?;
+    let mut a1 = Phone::sign_up(&server, "a1");
+    let mut b1 = Phone::sign_up(&server, "b1");
+    pair(&mut a1, &mut b1);
+    a1.drive();
+    b1.sync();
+    let code = Engine::new_recovery_code().unwrap();
+    b1.engine.seal_vault(&code).unwrap();
+    b1.drive();
+    Some((server, a1, b1, code))
+}
+
+/// B's phone is lost and signed out; a new one comes back with the recovery code.
+fn comes_back(server: &Server, a1: &mut Phone, b1: Phone, code: &str) -> Phone {
+    let account = b1.account.clone();
+    let mut b2 = Phone::new(server, "b2", Some(&account));
+    let device = b2.device.clone();
+    b2.engine.join_with_recovery(&account, code, &device).unwrap();
+    b2.drive();
+    assert!(b2.engine.status().unwrap().joined, "{:?}", b2.warnings());
+    b2.engine.remove_device(&b1.device).unwrap();
+    b2.drive();
+    let _ = (notes_of(a1), notes_of(&mut b2));
+    b2
+}
+
+fn messages_in(log: &[(String, String, u16)]) -> usize {
+    log.iter().filter(|(m, p, _)| m == "POST" && p == "/mls/messages").count()
+}
+
+#[test]
+fn a_recovered_phone_gets_what_the_lost_one_never_opened() {
+    let Some((server, mut a1, mut b1, code)) = with_code() else { return };
+    let edited = a1.send("note", json!({ "text": "first" }));
+    let gone = a1.send("note", json!({ "text": "deleted later" }));
+    b1.sync();
+    assert_eq!(b1.text(&edited).as_deref(), Some("first"));
+    // B's old phone never reads these: an edit, a new note, a dated letter, a view-once photo.
+    a1.engine.edit(&edited, &json!({ "text": "second" }).to_string(), None).unwrap();
+    a1.drive();
+    let new = a1.send("note", json!({ "text": "new" }));
+    a1.engine.delete(&gone).unwrap();
+    a1.drive();
+    let day = now_secs() + 3600;
+    let letter = a1.engine.send("letter", &json!({ "title": "later", "text": "on the day" }).to_string(), None, Some(day), false).unwrap();
+    a1.drive();
+    let dir = temp_dir("missed");
+    let file = upload_file(&server, &a1, &dir.0, "once", &noise(30_000, 21), json!({ "role": "full", "part": 0, "mime": "image/jpeg" }));
+    let once = a1.engine.send("chat", &json!({ "type": "image", "album": [{ "type": "image", "part": 0 }] }).to_string(), Some(&json!({ "files": [file] }).to_string()), None, true).unwrap();
+    a1.drive();
+    let pushed = pushes(&server).len();
+
+    let mut b2 = comes_back(&server, &mut a1, b1, &code);
+    assert_eq!(b2.text(&edited), None, "the backup holds only the first version");
+    a1.sync();
+    b2.sync();
+    assert_eq!(b2.text(&edited).as_deref(), Some("second"));
+    assert_eq!(b2.engine.open_item(&edited).unwrap().unwrap().version, 2);
+    assert_eq!(b2.text(&new).as_deref(), Some("new"));
+    assert!(b2.state(&gone).is_none_or(|s| s == "deleted"));
+    // The letter waits for its day with its key here; the server lets it go then.
+    assert_eq!(b2.state(&letter).as_deref(), Some("held"));
+    // A view-once photo nobody opened comes as it does after a rejoin: to be seen once.
+    assert_eq!(b2.state(&once).as_deref(), Some("open"));
+    b2.engine.mark_viewed(&once).unwrap();
+    b2.drive();
+    assert_eq!(b2.state(&once).as_deref(), Some("viewed"));
+    assert_eq!(pushes(&server).len(), pushed, "no push for a key sent again");
+    no_new_device_notice(&mut b2);
+}
+
+#[test]
+fn a_dated_letter_the_lost_phone_never_got_opens_on_its_day() {
+    let Some((server, mut a1, b1, code)) = with_code() else { return };
+    let day = now_secs() + 20;
+    let letter = a1.engine.send("letter", &json!({ "title": "later", "text": "on the day" }).to_string(), None, Some(day), false).unwrap();
+    a1.drive();
+    let mut b2 = comes_back(&server, &mut a1, b1, &code);
+    a1.sync();
+    b2.sync();
+    if now_secs() < day {
+        assert_eq!(b2.state(&letter).as_deref(), Some("held"));
+    }
+    wait_past(day);
+    b2.sync();
+    assert_eq!(b2.text(&letter).as_deref(), Some("on the day"));
+}
+
+#[test]
+fn a_recovered_phone_asks_for_nothing_when_nothing_is_missing_and_only_once_when_nobody_answers() {
+    // Nothing missing: A gets the join and the removal, and no message.
+    let Some((server, mut a1, mut b1, code)) = with_code() else { return };
+    let kept = a1.send("note", json!({ "text": "kept" }));
+    b1.sync();
+    let mut b2 = Phone::new(&server, "b2", Some(&b1.account.clone()));
+    let (account, device) = (b2.account.clone(), b2.device.clone());
+    b2.engine.join_with_recovery(&account, &code, &device).unwrap();
+    let mut log = b2.drive();
+    log.extend(b2.sync());
+    assert_eq!(b2.text(&kept).as_deref(), Some("kept"));
+    assert_eq!(messages_in(&log), 0, "{log:?}");
+
+    // An author's phone that is gone: one question, and none at the syncs after it.
+    let _lost = a1.send("note", json!({ "text": "its key goes nowhere" }));
+    drop(a1);
+    let mut b3 = Phone::new(&server, "b3", Some(&account));
+    let device = b3.device.clone();
+    assert!(test_route(&server, "/__test/drop-inbox", json!({ "deviceId": b2.device, "kind": "message" }))["dropped"].as_u64().unwrap() >= 1);
+    b3.engine.join_with_recovery(&account, &code, &device).unwrap();
+    assert_eq!(messages_in(&b3.drive()), 1);
+    for _ in 0..3 {
+        let log = b3.sync();
+        assert_eq!(messages_in(&log), 0, "{log:?}");
+        assert!(!log.iter().any(|(_, p, _)| p == "/items/backups"), "it looks once: {log:?}");
+    }
+}
+
+#[test]
+fn a_phone_that_came_back_with_the_old_core_heals_at_its_first_start_with_the_new_one() {
+    let Some((server, mut a1, b1, code)) = with_code() else { return };
+    let profile = a1.send("note", json!({ "text": "my name" }));
+    let mut b2 = comes_back(&server, &mut a1, b1, &code);
+    // The old core never asked: A never hears the question.
+    assert!(test_route(&server, "/__test/drop-inbox", json!({ "deviceId": a1.device, "kind": "message" }))["dropped"].as_u64().unwrap() >= 1);
+    a1.sync();
+    let _ = notes_of(&mut a1); // B's new phone joined: that notice is right
+    b2.sync();
+    assert_eq!(b2.text(&profile), None, "still missing, as on the partner's iPad");
+    // The new core's first start: the same look, once.
+    b2.engine.test_never_looked().unwrap();
+    assert_eq!(messages_in(&b2.sync()), 1);
+    assert_eq!(messages_in(&b2.sync()), 0);
+    a1.sync();
+    b2.sync();
+    assert_eq!(b2.text(&profile).as_deref(), Some("my name"));
+    // A phone that has everything looks too, asks for nothing and says nothing changed.
+    a1.engine.test_never_looked().unwrap();
+    a1.engine.take_changed().unwrap();
+    let log = a1.sync();
+    assert_eq!(a1.engine.take_changed().unwrap(), Default::default(), "nothing is drawn again");
+    assert!(log.iter().any(|(_, p, _)| p.starts_with("/items/changes")), "{log:?}");
+    assert_eq!(messages_in(&log), 0, "{log:?}");
+    no_new_device_notice(&mut a1);
+}

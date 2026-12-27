@@ -420,7 +420,8 @@ This covers letters with an unlock date, jar notes released over time, and sched
   - It keeps a tombstone (id and time) for devices that were offline.
   - An MLS message tells devices to drop the plaintext, the key and any delivered notification.
 - **View-once** (photos and videos).
-  - The key is never backed up and never handed to a new device.
+  - The key is never backed up, and a restore doesn't hand it to a new device. One exception (request
+    565): one nobody has opened yet, whose key a recovered phone asks for again (section 12.3).
   - After viewing, the recipient's device deletes the key, the plaintext and the file, and tells the
     server, which deletes the blob.
   - Unopened ones expire (decision 8).
@@ -1210,6 +1211,11 @@ node-forge are gone. `scripts/test-apns.mjs` runs it against a local http2 serve
        sent since it was last in step (`keys_wanted`: each device sends again the keys of items it
        wrote itself, because a key's author is checked against the MLS sender); and sends again
        the keys of its own items.
+     - **After a recovery join** (request 565). A key that was on its way to the lost phone is in no
+       backup. Once the backups and every item change are read, the new device looks for live items
+       by other devices whose version it has no key for (held ones too), and sends one `keys_wanted`
+       from a day before the oldest one's last change; none missing, none sent. A device that joined
+       before this existed looks once, at its first start. Ordinary syncs never look.
      - **What the partner sees.** Nothing. A commit that removes and adds the same device of the
        same account posts no "device joined" or "device removed" note, and it isn't a new device.
        "The same device" is the same account key, device id and signature key (phase 6d).
