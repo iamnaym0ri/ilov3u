@@ -62,8 +62,8 @@
   {
     "file": "App.app/Assets.car",
     "label": "<personal-5>",
-    "count": 2,
-    "reason": "The compiled asset catalog of the built iPhone app (actool output: the generated icons and splash): runs of three compressed bytes match a short case-insensitive pattern, no letter on either side (two places since the v5 icon, setup 2i). Not text."
+    "count": 4,
+    "reason": "The compiled asset catalog of the built iPhone app (actool output: the generated icons and splash): runs of three compressed bytes match a short case-insensitive pattern, no letter on either side (two places since the v5 icon, setup 2i; four in build 22, with its eleven other icons, request 545). Not text."
   },
   {
     "file": "App.app/Frameworks/Capacitor.framework/Capacitor",
@@ -240,9 +240,8 @@
   {
     "file": "App.app.dSYM/Contents/Resources/DWARF/App",
     "label": "<personal-5>",
-    "count": 2,
-    "split": true,
-    "section": "__DWARF,__debug_info",
-    "reason": "The app's own dSYM, looked at again for build 20 (request 509): exactly 2 places in __debug_info, its table of numbers (offsets and lengths; its names live in __debug_str), where bytes of two neighbouring numbers match a short case-insensitive pattern only once the zero bytes between them are left out (context checked: numbers on both sides). Not text, and a dSYM isn't in the app. Builds 17 to 19 were allowed 3 in __apple_names; build 20 has none there. One more, or one anywhere else, fails the archive."
+    "count": 1,
+    "section": "__DWARF,__apple_names",
+    "reason": "The app's own dSYM, looked at again for build 22 (request 545): exactly 1 place in __apple_names, the name table's hash numbers (the names themselves live in __debug_str), where three neighbouring bytes match a short case-insensitive pattern (context checked: numbers on both sides). Not text, and a dSYM isn't in the app. Build 20's 2 in __debug_info are gone and so is their entry. One more, or one anywhere else, fails the archive."
   }
 ]

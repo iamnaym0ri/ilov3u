@@ -501,12 +501,11 @@ function KindWord({ weather, name, onSent }) {
   );
 }
 
-/** Apple asks for its mark and this link wherever its weather is shown; the words stand in until the mark has come. */
-function Source() {
-  const from = useWeatherMark();
+/** Apple asks for its mark and this link wherever its weather is shown. */
+function Source({ from }) {
   return (
-    <a className="apart__source" href={from?.legal ?? "https://weatherkit.apple.com/legal-attribution.html"} target="_blank" rel="noreferrer" aria-label="weather from Apple Weather. its legal page">
-      <span data-weather-mark="">{from ? ["light", "dark"].map((scheme) => <img key={scheme} src={from.mark[scheme]} data-for={scheme} alt="" height="14" />) : "\uf8ff Weather"}</span>
+    <a className="apart__source" href={from.legal} target="_blank" rel="noreferrer" aria-label="weather from Apple Weather. its legal page">
+      <span data-weather-mark="">{["light", "dark"].map((scheme) => <img key={scheme} src={from.mark[scheme]} data-for={scheme} alt="" height="14" />)}</span>
     </a>
   );
 }
@@ -518,6 +517,7 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
   useResting(root);
   const presence = usePartnerPresence();
   const weathers = useWeather();
+  const mark = useWeatherMark();
   const [sent, setSent] = useState(0);
   const zone = phoneZone();
   const zones = [zone, paired ? (partnerZone ?? zone) : zone];
@@ -534,7 +534,8 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
   const shown = distance?.allowed !== false && !distance?.theirsRegionOff;
   const km = shown && distance?.km != null ? distance.km : null;
   const close = km != null && km < 5;
-  const seen = shown && paired ? weathers : null; // (only what they both share)
+  // Only what they both share, and never without Apple's mark: an app from before (1.0 (22)) has none, and shows no weather.
+  const seen = shown && paired && mark ? weathers : null;
   const when = useMemo(
     () => (ahead ? `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(target).toLowerCase().replace(",", "")}, ${clockText(target, { timeZone: zone })}` : ""),
     [ahead, target, zone],
@@ -593,7 +594,7 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
             {joined ? "set the next one" : "when do you see each other next?"}
           </button>
         )}
-        {(seen?.mine || seen?.theirs) && <Source />}
+        {(seen?.mine || seen?.theirs) && <Source from={mark} />}
       </div>
     </section>
   );

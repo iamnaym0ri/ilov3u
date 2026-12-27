@@ -52,7 +52,7 @@
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>If you and your partner both turn on distance, ilov3u shows roughly how far apart you are. It uses an approximate location, only while the app is open, and never shows a map.</string>
+	<string>If you and your partner both turn on distance, ilov3u shows roughly how far apart you are and the weather over each of you. It uses an approximate location, only while the app is open, and never shows a map.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ilov3u uses the microphone when you record a voice note for your chat.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

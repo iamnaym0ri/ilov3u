@@ -7,7 +7,7 @@ export const RING_GROUPS = Object.freeze([
     label: "simple",
     items: [
       { key: "plain", label: "plain" },
-      { key: "knot", label: "two lines, one knot" },
+      { key: "knot", label: "a little knot" },
       { key: "steel", label: "brushed steel" },
       { key: "gold", label: "gold foil" },
       { key: "satin", label: "satin" },

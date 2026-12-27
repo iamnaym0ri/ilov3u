@@ -13,8 +13,8 @@ import WeatherKit
 /// - attribution() -> { mark: { light, dark }, legal }, or null: Apple's mark and its page, which must be shown.
 /// Apple gets the approximate place, rounded to a tenth of a degree (about 10 km); our server gets nothing.
 ///
-/// WeatherKit needs its box ticked on the App ID (the owner's step). Until then ILOV3U_WEATHERKIT
-/// (Config/Base.xcconfig) is empty: the entitlement stays out, and everything here answers null.
+/// WeatherKit is ticked on the App ID since request 548. With ILOV3U_WEATHERKIT (Config/Base.xcconfig)
+/// empty the entitlement stays out, and everything here answers null.
 @objc(WeatherPlugin)
 public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "WeatherPlugin"
@@ -29,18 +29,49 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func now(_ call: CAPPluginCall) {
         Task { @MainActor in
             if let last, Date().timeIntervalSince(last.at) < 15 * 60 { return call.resolve(last.said) }
-            guard Self.here, let place = await RoughPlace.now(), let current = try? await WeatherService.shared.weather(for: place, including: .current) else { return call.resolve() }
-            let said: [String: Any] = [
-                "sky": WeatherWords.sky(current.condition),
-                "wind": WeatherWords.wind(current.wind.speed.converted(to: .kilometersPerHour).value),
-                "temp": Int(current.temperature.converted(to: .celsius).value.rounded()),
-                "at": Int(current.date.timeIntervalSince1970),
-                "fahrenheit": Self.fahrenheit,
-            ]
+            guard let said = try? await Self.read() else { return call.resolve() }
             last = (Date(), said)
             call.resolve(said)
         }
     }
+
+    /// What Apple says of here, or nil without the entitlement or a place; throws what WeatherKit throws.
+    @MainActor
+    private static func read() async throws -> [String: Any]? {
+        guard here, let place = await RoughPlace.now() else { return nil }
+        let current = try await WeatherService.shared.weather(for: place, including: .current)
+        return [
+            "sky": WeatherWords.sky(current.condition),
+            "wind": WeatherWords.wind(current.wind.speed.converted(to: .kilometersPerHour).value),
+            "temp": Int(current.temperature.converted(to: .celsius).value.rounded()),
+            "at": Int(current.date.timeIntervalSince1970),
+            "fahrenheit": fahrenheit,
+        ]
+    }
+
+    private static func source() async throws -> [String: Any] {
+        let from = try await WeatherService.shared.attribution
+        return ["mark": ["light": from.combinedMarkLightURL.absoluteString, "dark": from.combinedMarkDarkURL.absoluteString], "legal": from.legalPageURL.absoluteString]
+    }
+
+    #if DEBUG
+    /// `--ui-test-weather` (request 548): what the page would be told, or the error's domain and code, for the run to read.
+    static func prove(to file: URL) async {
+        func said(_ ask: () async throws -> [String: Any]?) async -> Any {
+            do { return try await ask() ?? NSNull() } catch { return ["domain": (error as NSError).domain, "code": (error as NSError).code] as [String: Any] }
+        }
+        // Each as it comes, with how long it took: one that never answers is seen too.
+        var all: [String: Any] = ["here": here]
+        func write() { try? JSONSerialization.data(withJSONObject: all, options: [.sortedKeys, .prettyPrinted]).write(to: file) }
+        write()
+        for (name, ask) in [("attribution", source), ("now", read)] as [(String, () async throws -> [String: Any]?)] {
+            let from = Date()
+            all[name] = await said(ask)
+            all["\(name) took"] = (Date().timeIntervalSince(from) * 100).rounded() / 100
+            write()
+        }
+    }
+    #endif
 
     @objc func mornings(_ call: CAPPluginCall) {
         let cold = call.getArray("cold", String.self) ?? [], hot = call.getArray("hot", String.self) ?? []
@@ -84,8 +115,8 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func attribution(_ call: CAPPluginCall) {
         guard Self.here else { return call.resolve() }
         Task {
-            guard let from = try? await WeatherService.shared.attribution else { return call.resolve() }
-            call.resolve(["mark": ["light": from.combinedMarkLightURL.absoluteString, "dark": from.combinedMarkDarkURL.absoluteString], "legal": from.legalPageURL.absoluteString])
+            guard let from = try? await Self.source() else { return call.resolve() }
+            call.resolve(from)
         }
     }
 }

@@ -338,6 +338,9 @@ enum DrawnOnScreen {
                 }
             }
         }
+        if words.contains("--ui-test-weather"), let file = DrawnCards.folder?.deletingLastPathComponent().appendingPathComponent("weather.json") {
+            Task { await WeatherPlugin.prove(to: file) }
+        }
         if let name = after("--ui-test-hello") { _ = askEarly(name: name) }
         if let raw = after("--ui-test-card"), let drawing = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any] {
             _ = show(item: UUID().uuidString, drawing: drawing)

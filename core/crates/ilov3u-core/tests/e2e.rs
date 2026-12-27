@@ -2601,6 +2601,18 @@ fn days_moods_and_distance_go_between_both_phones_and_nothing_plain_reaches_the_
     assert!(news.items.iter().any(|c| c.kind.as_deref() == Some("distance")), "{news:?}");
     refresh(&mut b1);
     assert_eq!(b1.engine.take_changed().unwrap().items.iter().filter(|c| c.kind.as_deref() == Some("distance")).count(), 0);
+    // The weather rides in this person's own `distance` item (request 548): sealed like any item, there on the
+    // partner's phone, news for the page, and never a push.
+    assert!(!ilov3u_core::items::asks_for_push(Some("distance"), &json!({ "on": true, "weather": { "sky": "rain" } })));
+    let weather = json!({ "sky": "rain", "wind": 1, "temp": 4, "at": t0 });
+    a1.engine.edit(&a_on, &json!({ "on": true, "setAt": t0, "weather": weather }).to_string(), None).unwrap();
+    a1.drive();
+    b1.sync();
+    b1.drive();
+    let theirs = bodies(&b1, "distance").into_iter().find(|d| d.0 == a_on).unwrap();
+    assert_eq!(theirs.2, json!({ "on": true, "setAt": t0, "weather": weather }));
+    assert!(distance_of(&b1)["km"].is_number(), "still both on");
+    b1.engine.take_changed().unwrap();
     // The sky's colours: whole degrees, each phone's own side first.
     assert_eq!(distance_of(&a1)["sky"], json!({ "mine": { "lat": 52, "lon": 0 }, "theirs": { "lat": 49, "lon": 2 } }));
     assert_eq!(distance_of(&b1)["sky"]["mine"], json!({ "lat": 49, "lon": 2 }));

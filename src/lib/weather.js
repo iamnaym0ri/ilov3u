@@ -92,13 +92,22 @@ async function planMornings() {
   const phone = native();
   if (!phone || !coreAvailable()) return;
   const items = await defaultCore().items({ kinds: [DISTANCE] });
-  const on = (await regionState()).distanceAllowed && ["mine", "theirs"].every((who) => newestDistance(items, who)?.body?.on === true);
+  const on = (await regionState()).distanceAllowed && bothShow(items);
   await phone.mornings({ on, cold: MORNING.cold, hot: MORNING.hot });
 }
 
-/** While the app is in front: when it opens and whenever it comes back (never in the background). */
+/** Whether both of them show the distance. */
+export const bothShow = (items) => ["mine", "theirs"].every((who) => newestDistance(items, who)?.body?.on === true);
+
+/** While the app is in front: when it opens, whenever it comes back and once both show the distance (never in the background). */
 export function useShareWeather(active) {
   const queryClient = useQueryClient();
+  const { data: both } = useQuery({
+    queryKey: ["core", "weather-both"],
+    enabled: Boolean(active) && coreAvailable(),
+    ...fromStore([DISTANCE], { byTime: false }),
+    queryFn: async () => bothShow(await defaultCore().items({ kinds: [DISTANCE] })),
+  });
   useEffect(() => {
     if (!active || !coreAvailable()) return undefined;
     let stopped = false;
@@ -115,7 +124,7 @@ export function useShareWeather(active) {
       stopped = true;
       document.removeEventListener("visibilitychange", run);
     };
-  }, [active, queryClient]);
+  }, [active, both, queryClient]);
 }
 
 /** Apple's own mark and its legal page, which must stand wherever its weather is shown: `{ mark: { light, dark }, legal }` or null. */

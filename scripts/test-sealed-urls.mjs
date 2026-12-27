@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const { itemOfMessage, messageOf } = await import("../src/lib/chatItems.js");
 const { builtinSticker, STICKER_PACKS } = await import("../shared/stickers.js");
 const { mediaUrl, pageSafeSrc } = await import("../src/lib/media.js");
-const { appContentPolicy, MUSIC_COVER_HOSTS } = await import("../shared/contentPolicy.js");
+const { appContentPolicy, MUSIC_COVER_HOSTS, WEATHER_MARK_HOST } = await import("../shared/contentPolicy.js");
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const people = { me: "u-me", partner: "u-them" };
@@ -72,6 +72,7 @@ test("The page's Content-Security-Policy keeps pictures, video and sound to know
     assert(!sources.some((s) => s === "*" || s === "https:" || s === "http:" || s.includes("unsafe")), `${name}: ${sources}`);
   }
   for (const host of MUSIC_COVER_HOSTS) assert(directives["img-src"].includes(host));
+  assert(directives["img-src"].includes(WEATHER_MARK_HOST) && !directives["media-src"].includes(WEATHER_MARK_HOST), "Apple Weather's mark, as a picture only");
   assert(directives["media-src"].includes("https://audio-ssl.itunes.apple.com"));
   // Phase 7b: no stock photos (the plain quizzes' Openverse picker is gone): no host of theirs.
   assert(!JSON.stringify(directives).includes("openverse"), "no stock photo host");

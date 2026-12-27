@@ -30,8 +30,8 @@ const PAGES = ["privacy", "terms", "support"];
 
 test("The owner's three documents are kept byte for byte", () => {
   // #344 A: the final texts (ilov3u-legal-v4.zip: privacy-policy.md as privacy.md, terms.md, and
-  // support.md, now the one true help text). Privacy, section 9: what Ably carries (request 474).
-  assert.equal(sha256("server/content/pages/privacy.md"), "ad8eb3a54b7f023ad54d155a0d58a3515b9c9b89eacc431f2683ace81c68592d");
+  // support.md, now the one true help text). Privacy, section 9: what Ably carries (request 474); Distance: the weather (request 548).
+  assert.equal(sha256("server/content/pages/privacy.md"), "83cdc7b70233355d04d53e44232ecfb8fb6e3c479ac426be7e7b0ae7cd9194e5");
   assert.equal(sha256("server/content/pages/terms.md"), "856b16dc2619fb099f06faa6a9f8afea44fa0d078b314df06b797dccfb4e19ad");
   assert.equal(sha256("server/content/pages/support.md"), "d03d85b692950b68474a2ade667273c1e3ae0bfa70756268f177561bfb0244e6");
 });

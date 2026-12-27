@@ -246,7 +246,11 @@ GIFs come from a company called **Klipy**, and they work differently from everyt
   deletes it within about 25 hours.
 - **A number and the colour of each other's sky, not a map,** like "about 120 km" and a sunset on their
   side.
-- **Turning it off** deletes your location from our server and stops sharing it.
+- **The weather over each of you.** While you both have distance on, your phone asks Apple for the weather
+  where you are. Apple gets a place rounded to about 10 kilometres, and nothing that says who you are.
+  The weather goes to your partner's phone locked, so we can't read it. It's Apple's weather, and its mark
+  and a link to its sources are under it.
+- **Turning it off** deletes your location from our server and stops sharing it, and the weather with it.
 - Distance isn't available in South Korea.
 
 ### Photos and videos
@@ -394,7 +398,7 @@ These companies handle information for us, or receive it from your phone when yo
   what you send each other on their way to the other phone. It can't open them.
 - **Apple** delivers notifications, signs you in, tells us whether you're an adult if you let it, keeps
   your recovery code in your iCloud Keychain if you choose that (Apple can't open it), and provides song
-  details, previews and Apple Music.
+  details, previews, Apple Music and the weather.
 - **Klipy** provides GIFs. It sees your search words, the GIFs that load and the IP address of your
   phone or your partner's phone (section 5).
 - **Spotify, YouTube (Google) and SoundCloud** provide details for the song links you share. They see
