@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { onSessionPaused, sessionEndReason, sessionPaused } from "../../lib/api.js";
+import { lastSignIn, onSessionPaused, sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { adoptSignIn } from "../../lib/session.js";
-import { appleButtonImage, canSignInNatively, devSignIn, isCancelled, signInWithApple, signInWithPasskey, signUpWithPasskey } from "../../lib/auth.js";
+import { appleButtonImage, canSignInNatively, devSignIn, isCancelled, signInAsBefore, signInWithApple, signInWithPasskey, signUpWithPasskey } from "../../lib/auth.js";
 import { usePagesPublished } from "../../lib/sitePages.js";
 import LegalSheet from "../../world/legal/LegalSheet.jsx";
 import { deviceHint } from "../../world/me/deviceWords.js";
@@ -28,6 +28,8 @@ export function unlockErrorMessage(error, method = null) {
   if (error.code === "account_closed_by_us") return error.message || CLOSED_BY_US;
   // lists/100 A4: moderation paused it; the server sends the words it left (lib/moderation.js).
   if (error.code === "account_suspended") return error.message || "this account is paused after a report.";
+  // Request 559: the phone still offers passkeys of accounts that are gone.
+  if (error.code === "bad_passkey") return "that passkey isn’t one we know. it may belong to an account that was deleted. try another passkey, or another way in.";
   if (error.status === 429) return "too many tries. please wait a minute, then try again.";
   if (error.code === "unavailable") return "signing in isn’t available on this phone right now.";
   if (!error.status && !error.code) return "couldn’t connect. check your internet connection and try again.";
@@ -59,11 +61,11 @@ export const ENDED = {
   },
   revoked: {
     title: "this phone was signed out",
-    line: "that happens when it’s signed out from another of your devices, or when something about the sign-in looked unsafe. what it kept was removed. sign in to carry on.",
+    line: "that happens when it’s signed out from another of your devices, or when the account was deleted. what it kept was removed. sign in to carry on.",
   },
   expired: {
     title: "welcome back",
-    line: "it’s been a while, so this phone signed out. sign in to carry on; everything here is as you left it.",
+    line: "sign in to carry on. nothing was removed: everything here is just as you left it.",
   },
 };
 
@@ -85,6 +87,13 @@ function KeyGlyph() {
     </svg>
   );
 }
+
+/** Apple's own button, drawn by iOS (its words until the picture is there). */
+const AppleButton = ({ image, busy, onClick }) => (
+  <button type="button" className="app-signin__apple" onClick={onClick} disabled={Boolean(busy)} aria-busy={busy === "apple" || undefined} aria-label="Sign in with Apple">
+    {image ? <img src={image} alt="" width="300" height="52" /> : <span>Sign in with Apple</span>}
+  </button>
+);
 
 /**
  * The sign-in screen (ACCOUNTS.md section 1): Sign in with Apple (Apple's own button, drawn by iOS),
@@ -109,6 +118,8 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
   const [leaving, setLeaving] = useState(null);
   // #359 (lists/113): a paused phone shows the sign-in only after "use another account".
   const [another, setAnother] = useState(false);
+  // Request 559: how they last signed in here: one button, and the other ways behind "another way".
+  const [before] = useState(() => lastSignIn());
   // #359: our words on a paused phone name the help & contact page once it's published; it opens here.
   const [help, setHelp] = useState(false);
   const pages = usePagesPublished();
@@ -117,6 +128,7 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
   // #352: paused, our words with it (each answer brings them again).
   const [paused, setPaused] = useState(() => sessionPaused());
   useEffect(() => onSessionPaused(setPaused), []);
+  const one = Boolean(before && (native || (dev && before.method === "dev")) && !paused && !another);
   const ended = paused ? PAUSED : (ENDED[sessionEndReason()] ?? null);
   const shown = paused
     ? [...(paused.message ? [{ at: "paused", text: paused.message }] : []), ...paused.notices.filter((n) => typeof n?.text === "string")]
@@ -175,6 +187,8 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
       if (problem?.code === "too_many_devices") setFull({ method, start, devices: problem.body?.devices ?? [] });
       else {
         setError(unlockErrorMessage(problem, method));
+        // That passkey can't open anything now: the other ways are there at once.
+        if (problem?.code === "bad_passkey") setAnother(true);
         if (problem?.code === "account_suspended" && Array.isArray(problem.body?.notices)) setNotices(problem.body.notices.filter((n) => typeof n?.text === "string"));
       }
     } finally {
@@ -224,9 +238,9 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
     <Step
       key={paused ? "paused" : "signin"}
       act={ended ? "quiet" : "world"}
-      title={ended?.title ?? title ?? "a little world [for two]"}
+      title={ended?.title ?? (one ? "welcome [back]" : title) ?? "a little world [for two]"}
       how={ended ? "rise" : "pop"}
-      line={ended?.line ?? line}
+      line={ended?.line ?? line ?? (one ? "sign in, and everything of yours comes back." : undefined)}
       className="jy--signin"
       at={at}
       atSays={atSays}
@@ -254,11 +268,26 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
               <LegalSheet name={help ? "support" : null} onClose={() => setHelp(false)} />
             </>
           )}
-          {native && (!paused || another) && (
+          {one && (
             <>
-              <button type="button" className="app-signin__apple" onClick={() => run("apple", signInWithApple)} disabled={Boolean(busy)} aria-busy={busy === "apple" || undefined} aria-label="Sign in with Apple">
-                {apple ? <img src={apple} alt="" width="300" height="52" /> : <span>Sign in with Apple</span>}
+              {before.method === "apple" ? (
+                <AppleButton image={apple} busy={busy} onClick={() => run("apple", signInAsBefore)} />
+              ) : (
+                <button type="button" className="app-signin__passkey" onClick={() => run("passkey", signInAsBefore)} disabled={Boolean(busy)} aria-busy={busy === "passkey" || undefined}>
+                  <Working busy={busy === "passkey"} said="opening…">
+                    <KeyGlyph />
+                    {before.method === "dev" ? "continue (development)" : "continue with your passkey"}
+                  </Working>
+                </button>
+              )}
+              <button type="button" className="app-signin__link" onClick={() => setAnother(true)} disabled={Boolean(busy)}>
+                another way
               </button>
+            </>
+          )}
+          {native && !one && (!paused || another) && (
+            <>
+              <AppleButton image={apple} busy={busy} onClick={() => run("apple", signInWithApple)} />
               <button type="button" className="app-signin__passkey" onClick={() => run("passkey", signInWithPasskey)} disabled={Boolean(busy)} aria-busy={busy === "passkey" || undefined}>
                 <Working busy={busy === "passkey"} said="opening…">
                   <KeyGlyph />
@@ -271,7 +300,7 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
             </>
           )}
           {!native && !dev && <p className="app-signin__line">Open ilov3u on your iPhone to sign in.</p>}
-          {dev && (!paused || another) && (
+          {dev && !one && (!paused || another) && (
             <div className="app-signin__dev" aria-label="Development sign-in">
               <button type="button" className="app-signin__go" onClick={() => run("dev-a", (extra) => devSignIn({ seat: "a", ...extra }))} disabled={Boolean(busy)}>
                 {busy === "dev-a" ? "opening…" : "seat a (development)"}

@@ -147,10 +147,10 @@ test("the session: a 401 refreshes once (one refresh for many requests), then th
   assert.equal(api.accessExpiring(30_000), false);
 });
 
-test("the session: a refused refresh ends it, and says why (revoked or reuse wipes; expired keeps)", async () => {
+test("the session: a refused refresh ends it, and says why (revoked wipes; expired keeps, a reused token with it)", async () => {
   for (const [answer, reason] of [
     [{ error: "signed_out", revoked: true }, "revoked"],
-    [{ error: "signed_out", reuse: true }, "revoked"],
+    [{ error: "signed_out", expired: true, reuse: true }, "expired"],
     [{ error: "signed_out", expired: true }, "expired"],
   ]) {
     const api = await loadApi();
@@ -165,6 +165,20 @@ test("the session: a refused refresh ends it, and says why (revoked or reuse wip
     assert.equal(api.sessionEndReason(), reason, JSON.stringify(answer));
     assert.deepEqual(ended, [[null, reason]]);
   }
+});
+
+test("559: a refresh's tokens are in the Keychain before anything uses them, and a sign-out meanwhile wins", async () => {
+  const source = readFileSync(new URL("../src/lib/api.js", import.meta.url), "utf8");
+  const answered = source.slice(source.indexOf("if (response.ok) {"), source.indexOf('else if (refusal === "paused")'));
+  assert.match(answered, /persist\(next, [^\n]+\);\s*await writing;[\s\S]*setSessionTokens\(data\);/);
+  const api = await loadApi();
+  await api.setSessionTokens({ accessToken: "a", refreshToken: "r", deviceId: "d", userId: "u" });
+  fakeServer(async () => {
+    api.setSessionTokens(null, { reason: "signout" });
+    return [200, { accessToken: "b", refreshToken: "r2" }];
+  });
+  assert.equal(await api.refresh(), false);
+  assert.equal(api.sessionTokens(), null);
 });
 
 test("the session: a request that fails again after a refresh isn't retried forever, and auth routes never refresh", async () => {

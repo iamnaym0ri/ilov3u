@@ -3,15 +3,17 @@
 // Every sign-in is one device: a `devices` row, whose id is also the device's MLS id. A device has
 // one live session at a time: an access token (random, 1 hour) and a refresh token (random, 60
 // days). A refresh rotates both: the old row is stamped `rotated_at` and a new one takes over.
-// Presenting a rotated (or revoked) refresh token again means someone else holds a copy, so the
-// whole device is revoked. Only SHA-256 hashes of the tokens are stored.
+// A rotated refresh token coming back is one of two things (request 559): the answer never reached
+// the phone (nothing newer was ever used), and it gets new tokens; or someone else holds a copy (a
+// newer one was used), and every session of the device ends, but the device stays for its person's
+// next sign-in. Only SHA-256 hashes of the tokens are stored.
 //
 // Tokens look like `a1.<base64url>` (access) and `r1.<base64url>` (refresh). The extension key
 // (`ilu_…`) is the device's narrow key for its notification extension and widgets
 // (auth/session.js lists what it reaches).
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { schema } from "../db/client.js";
 
@@ -57,10 +59,11 @@ export const liveDevices = (db, userId) =>
  * proved who they are, so they may sign a lost phone out from here).
  *
  * #359 2b: a phone whose session ran out (or was set aside for someone else's sign-in) sends that
- * session's refresh token back as `previous`. When it's this person's, on their own live device,
- * neither rotated nor revoked, the sign-in carries on as that device: a new session, no new row, so
- * the store's certificate, its inbox and the push token still match the session. Never for another
- * person, a revoked device or a rotated token: those get a new row, as before.
+ * session's refresh token back as `previous`. When it's this person's, on their own live device, the
+ * sign-in carries on as that device: a new session, no new row, so the store's certificate, its inbox
+ * and the push token still match the session. Request 559: a rotated or ended token names the device
+ * as well (the person has just proved who they are). Never for another person or a revoked device:
+ * those get a new row, as before.
  */
 export async function deviceForSignIn(db, userId, { platform = "ios", label: given, appVersion = null, osVersion = null, replace = null, previous = null } = {}) {
   const same = await previousDevice(db, userId, previous);
@@ -92,7 +95,7 @@ async function previousDevice(db, userId, previous) {
     .select({ deviceId: sessions.deviceId })
     .from(sessions)
     .innerJoin(devices, eq(devices.id, sessions.deviceId))
-    .where(and(eq(sessions.refreshHash, sha256(previous)), eq(sessions.userId, userId), eq(devices.userId, userId), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt)));
+    .where(and(eq(sessions.refreshHash, sha256(previous)), eq(sessions.userId, userId), eq(devices.userId, userId), isNull(devices.revokedAt)));
   return row?.deviceId ?? null;
 }
 
@@ -180,19 +183,26 @@ export async function startSession(db, userId, deviceId, now = new Date()) {
 }
 
 /**
- * Trades a refresh token for new tokens. A rotated or revoked one coming back revokes the device
- * (theft); an expired or unknown one is just refused. The refusal says which (`reuse`, `revoked`
- * or `expired`): a phone that was signed out on purpose, or whose token was reused, erases what it
- * keeps; one that simply ran out keeps it for the next sign-in (src/lib/api.js). An unknown token
- * is a device whose rows are gone (deleted with the account, or revoked more than 60 days ago): it
- * erases too. A live device's current session is never pruned (pruneSessions), and after a restore
- * from a backup (`fromBackup`) unknown and reused tokens read as run out.
+ * Trades a refresh token for new tokens, in one transaction (a device's refreshes go one after another).
+ *
+ * A rotated token coming back (request 559):
+ * - nothing newer was ever used: the answer was lost on its way (the app closed, no connection), or
+ *   two asked at once. The unused session ends and a new pair opens, as often as it takes;
+ * - a newer one was used: someone holds a copy. Every session of the device ends, with its extension
+ *   key and push tokens (endSessionKeepDevice), and the answer is `expired` with `reuse`: the phone
+ *   keeps what it holds, and its person's next sign-in there carries on as the same device.
+ *
+ * The other refusals say `revoked` (signed out from another device, a suspension with --erase, a
+ * closed account): the phone erases what it keeps; or `expired` (it ran out, or a newer sign-in on
+ * the same device replaced it): the phone keeps it for the next sign-in (src/lib/api.js). An unknown
+ * token is a device whose rows are gone (deleted with the account, or revoked more than 60 days ago):
+ * it erases too. A live device's current session is never pruned (pruneSessions), and after a restore
+ * from a backup (`fromBackup`) unknown and rotated tokens read as run out.
  *
  * A suspended account (#352) is answered 403 `account_suspended` with `suspended: true`, and its
  * token is left exactly as it was, neither rotated nor used up: the phone keeps it and what it
  * holds, and asks again whenever the app opens, until the suspension is lifted. The route adds our
- * words (routes/auth.js). A revoked device (a suspension with --erase, a sign-out) and a closed
- * account still answer `revoked`, as before.
+ * words (routes/auth.js).
  */
 // A session ended for this device: `suspended` too when moderation paused the account (#344 B4,
 // finding 8: a suspension with --erase), so the phone says so in its own words rather than "signed
@@ -212,39 +222,81 @@ function suspendedError(userId) {
 // holds. The person signs in again, and the phone keeps its store for them.
 const ranOut = () => new AuthError(401, "signed_out", { expired: true });
 
-export async function refreshSession(db, refreshToken, now = new Date(), { fromBackup = false } = {}) {
+export async function refreshSession(db, refreshToken, now = new Date(), options = {}) {
   if (!isToken(refreshToken, "r1")) throw new AuthError(401, "signed_out");
+  // A refusal is returned, not thrown, inside: what it ended has to stay ended.
+  const { refusal, session } = await db.transaction((tx) => turnSession(tx, sha256(refreshToken), now, options));
+  if (refusal) throw refusal;
+  return session;
+}
+
+async function turnSession(db, refreshHash, now, { fromBackup = false }) {
+  const refuse = (refusal) => ({ refusal });
+  const [known] = await db.select({ deviceId: sessions.deviceId }).from(sessions).where(eq(sessions.refreshHash, refreshHash));
+  if (!known) return refuse(fromBackup ? ranOut() : new AuthError(401, "signed_out"));
+  // One at a time per device: whoever waited reads below what the one before left.
+  await db.select({ id: devices.id }).from(devices).where(eq(devices.id, known.deviceId)).for("update");
   const [row] = await db
     .select({ id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, refreshExpiresAt: sessions.refreshExpiresAt, rotatedAt: sessions.rotatedAt, revokedAt: sessions.revokedAt, deviceRevokedAt: devices.revokedAt, userStatus: schema.users.status })
     .from(sessions)
     .innerJoin(devices, eq(devices.id, sessions.deviceId))
     .innerJoin(schema.users, eq(schema.users.id, sessions.userId))
-    .where(eq(sessions.refreshHash, sha256(refreshToken)));
-  if (!row) throw fromBackup ? ranOut() : new AuthError(401, "signed_out");
-  if (fromBackup && row.rotatedAt) throw ranOut();
-  if (row.rotatedAt || row.revokedAt) {
-    // Reuse: whoever holds the newer token and whoever holds this one can't both be the phone.
-    if (!row.deviceRevokedAt && row.rotatedAt) await revokeDevices(db, [row.deviceId], now);
-    throw new AuthError(401, "signed_out", row.rotatedAt ? { reuse: true } : ended(row));
-  }
-  if (row.deviceRevokedAt) throw new AuthError(401, "signed_out", ended(row));
+    .where(eq(sessions.refreshHash, refreshHash));
+  if (!row) return refuse(new AuthError(401, "signed_out"));
+  if (row.deviceRevokedAt) return refuse(new AuthError(401, "signed_out", ended(row)));
   // Before the expiry: a phone kept waiting past its 60 days still shows our words, not a sign-in.
-  if (row.userStatus === "suspended") throw suspendedError(row.userId);
-  if (row.userStatus !== "active") throw new AuthError(401, "signed_out", ended(row));
-  if (row.refreshExpiresAt <= now) throw new AuthError(401, "signed_out", { expired: true });
-  // Only one rotation wins a race: the row is stamped only while still unrotated.
-  const stamped = await db
-    .update(sessions)
-    .set({ rotatedAt: now })
-    .where(and(eq(sessions.id, row.id), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)))
-    .returning({ id: sessions.id });
-  if (!stamped.length) {
-    if (fromBackup) throw ranOut();
-    await revokeDevices(db, [row.deviceId], now);
-    throw new AuthError(401, "signed_out", { reuse: true });
+  if (row.userStatus === "suspended") return refuse(suspendedError(row.userId));
+  if (row.userStatus !== "active") return refuse(new AuthError(401, "signed_out", ended(row)));
+  // Replaced by a newer sign-in on this same device, or past its time: nothing is taken away.
+  if (row.revokedAt || row.refreshExpiresAt <= now) return refuse(ranOut());
+  if (row.rotatedAt) {
+    if (fromBackup) return refuse(ranOut());
+    if (!(await neverArrived(db, row, now))) {
+      await endSessionKeepDevice(db, row.userId, row.deviceId, now);
+      return refuse(new AuthError(401, "signed_out", { expired: true, reuse: true }));
+    }
+    // The one nobody got ends (as rotated, so its token may still come back the same way).
+    await db.update(sessions).set({ rotatedAt: now }).where(and(eq(sessions.deviceId, row.deviceId), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)));
+  } else {
+    await db.update(sessions).set({ rotatedAt: now, usedAt: sql`coalesce(${sessions.usedAt}, ${now.toISOString()}::timestamptz)` }).where(eq(sessions.id, row.id));
   }
   await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceId));
-  return { deviceId: row.deviceId, ...(await openSession(db, row.userId, row.deviceId, now)) };
+  return { session: { deviceId: row.deviceId, ...(await openSession(db, row.userId, row.deviceId, now)) } };
+}
+
+/** Whether every session after the rotated `row`, the device's live one with them, was never used. */
+async function neverArrived(db, row, now) {
+  const later = await db
+    .select({ usedAt: sessions.usedAt, rotatedAt: sessions.rotatedAt, revokedAt: sessions.revokedAt, refreshExpiresAt: sessions.refreshExpiresAt })
+    .from(sessions)
+    .where(and(eq(sessions.deviceId, row.deviceId), ne(sessions.id, row.id), sql`(${sessions.createdAt} > (select s.created_at from sessions s where s.id = ${row.id}) or (${sessions.rotatedAt} is null and ${sessions.revokedAt} is null))`));
+  const current = later.find((s) => !s.rotatedAt && !s.revokedAt);
+  return Boolean(current && current.refreshExpiresAt > now) && later.every((s) => !s.usedAt);
+}
+
+/**
+ * Request 559: a phone whose store is gone while its session lived on (ilov3u deleted and installed again: the
+ * Keychain stays) can't come back as the device it was: that one's keys went with the store, and its place
+ * in the space's group is still taken. It becomes a new device before it restores: the old one ends in the
+ * same transaction, so there's never one more. It takes the session's own refresh token besides its access
+ * token (an access token alone never outlives its hour). A device that has no keys yet stays as it is
+ * (`same`). Returns the new session, or null when the tokens aren't this session's.
+ */
+export async function renewDevice(db, auth, refreshToken, now = new Date()) {
+  if (!isToken(refreshToken, "r1")) return null;
+  return db.transaction(async (tx) => {
+    const [device] = await tx.select().from(devices).where(and(eq(devices.id, auth.deviceId), eq(devices.userId, auth.userId), isNull(devices.revokedAt))).for("update");
+    const [session] = await tx
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(eq(sessions.id, auth.sessionId), eq(sessions.refreshHash, sha256(refreshToken)), isNull(sessions.rotatedAt), isNull(sessions.revokedAt)));
+    if (!device || !session) return null;
+    if (!device.mlsCertificate && !device.mlsSignatureKey) return { same: true };
+    await revokeDevices(tx, [device.id], now);
+    const { platform, label: name, appVersion, osVersion } = device;
+    const [made] = await tx.insert(devices).values({ userId: auth.userId, platform, label: name, appVersion, osVersion }).returning({ id: devices.id });
+    return startSession(tx, auth.userId, made.id, now);
+  });
 }
 
 const myPlace = alias(schema.spaceMembers, "my_place");
@@ -263,7 +315,7 @@ export async function verifyAccess(db, accessToken, now = new Date()) {
   const { users, spaces } = schema;
   const [row] = await db
     .select({
-      id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, accessExpiresAt: sessions.accessExpiresAt, lastSeenAt: devices.lastSeenAt,
+      id: sessions.id, userId: sessions.userId, deviceId: sessions.deviceId, accessExpiresAt: sessions.accessExpiresAt, usedAt: sessions.usedAt, lastSeenAt: devices.lastSeenAt,
       ageConfirmedAt: users.ageConfirmedAt, tz: users.tz,
       spaceId: myPlace.spaceId, seat: myPlace.seat, spaceStatus: spaces.status,
       partnerId: theirPlace.userId, partnerSeat: theirPlace.seat, partnerTz: them.tz,
@@ -278,6 +330,8 @@ export async function verifyAccess(db, accessToken, now = new Date()) {
     .where(and(eq(sessions.accessHash, sha256(accessToken)), isNull(sessions.rotatedAt), isNull(sessions.revokedAt), isNull(devices.revokedAt), eq(users.status, "active")))
     .limit(1);
   if (!row || row.accessExpiresAt <= now) return null;
+  // Its answer reached the phone: from here on, an older token coming back is a copy (refreshSession).
+  if (!row.usedAt) await db.update(sessions).set({ usedAt: now }).where(and(eq(sessions.id, row.id), isNull(sessions.usedAt)));
   if (now - row.lastSeenAt > TOUCH_AFTER_MS) await db.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceId));
   const space = row.spaceId && row.spaceStatus === "active"
     ? { userId: row.userId, spaceId: row.spaceId, seat: row.seat, tz: row.tz, partnerId: row.partnerId, partnerSeat: row.partnerSeat, partnerTz: row.partnerTz, spaceStatus: "active", readOnly: false }

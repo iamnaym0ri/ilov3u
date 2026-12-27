@@ -177,8 +177,22 @@ owner's approval, the sending domain must be registered with Apple's private rel
   - an **access token:** random, 1 hour;
   - a **refresh token:** random, 60 days, rotated on every use.
 
-  Only their SHA-256 hashes are stored. Reusing an old refresh token revokes that device's session,
-  which treats it as theft.
+  Only their SHA-256 hashes are stored. An old refresh token coming back means one of two things:
+  - **The answer was lost** (nothing newer was ever used; `sessions.used_at`): the unused session
+    ends and the phone gets a new pair, as often as it takes.
+  - **Someone holds a copy** (a newer one was used): every session of the device ends, with its
+    extension key and push tokens. The device stays, the phone keeps what it holds, and the same
+    person's next sign-in there carries on as that device.
+- **Signing in again on the same phone** sends the old refresh token back (`previous`). Rotated or
+  ended, it names the device when it's this person's own live one. Never for another person or a
+  revoked device.
+- **ilov3u installed again** finds its session in the Keychain but not its keys. It becomes a new
+  device before it restores (`POST /auth/renew-device`, with the session's own two tokens); the old
+  one ends in the same step, so the count stays the same.
+- **Coming back** (the app): the Keychain remembers how the person last signed in and that passkey's
+  id, beside the session. It survives an erase and goes with a deleted account.
+- **What still erases a phone:** signed out from another device, a suspension with `--erase`, a
+  deleted account, an unknown token.
 - **Where tokens live.** The app keeps them in the Keychain (app-only group, this device only). On
   the web later: the refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie on the API host,
   and the access token in memory.

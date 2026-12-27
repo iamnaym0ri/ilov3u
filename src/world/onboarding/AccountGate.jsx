@@ -3,11 +3,12 @@ import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
 import { birthdayOf } from "../../../shared/birthday.js";
-import { accountKey, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
-import { api } from "../../lib/api.js";
+import { accountKey, bringCardBack, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
+import { api, lastSignIn, rememberSafety, rememberWayIn } from "../../lib/api.js";
 import { appleNameForCard, canSignInNatively, declaredAge, freshProof, isCancelled } from "../../lib/auth.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
-import { localStore } from "../../lib/deviceUser.js";
+import { deviceUser, localStore } from "../../lib/deviceUser.js";
+import { safetySettled } from "../../lib/ownCard.js";
 import { sessionKey, sessionOnly } from "../../lib/session.js";
 import { haptic } from "../../lib/native.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../shared/plainLetters.js";
@@ -166,6 +167,12 @@ function AccountGateSteps({ session, joining, children }) {
     const made = joiningCard();
     if (made) setCard(made);
   }, [native, joining, card]);
+
+  // Request 559: a phone signed in before this was kept learns how, for "welcome back".
+  const signInWays = account.data?.signIn;
+  useEffect(() => {
+    if (me?.id && signInWays) rememberWayIn(me.id, signInWays);
+  }, [me?.id, signInWays]);
 
   // A start over the server refused for waiting too long: asked about until a fresh sign-in sends it.
   const coreStatus = useQuery({
@@ -356,10 +363,14 @@ function SpaceReady({ native, spaceId, paired, children }) {
       const core = defaultCore();
       let status = await core.status().catch(() => null);
       if (!status?.joined) status = await core.sync().catch(() => status);
+      const settled = await safetyAlready(core, status, spaceId);
       if (!live) return;
+      if (settled) setSafetySeen(true);
       setJoined(Boolean(status?.joined));
       setRestoring(Boolean(status?.restoring));
       if (status?.joined) {
+        // Request 559: a phone whose card is gone takes its own sealed one back, before anything is shared.
+        await bringCardBack().catch(() => {});
         await shareCardInSpace().catch(() => {});
         // Their chosen name, for the notification extension's titles.
         await partnerCard().catch(() => {});
@@ -368,7 +379,7 @@ function SpaceReady({ native, spaceId, paired, children }) {
     return () => {
       live = false;
     };
-  }, [native, unfounded, space?.group?.founded, space?.status]);
+  }, [native, unfounded, space?.group?.founded, space?.status, spaceId]);
 
   if (problem)
     return (
@@ -390,11 +401,37 @@ function SpaceReady({ native, spaceId, paired, children }) {
         first
         onDone={() => {
           localStore.setItem(SAFETY_SEEN, spaceId);
+          keepSafety(defaultCore());
           setSafetySeen(true);
         }}
       />
     );
   return <Arrive>{children}</Arrive>;
+}
+
+/** The safety code as it is now, kept in this phone's Keychain for after a restore. */
+const keepSafety = (core) =>
+  core
+    .safetyCode()
+    .then((code) => rememberSafety(deviceUser(), code))
+    .catch(() => {});
+
+/**
+ * Request 559: whether the safety code step is behind them. Seen here: the digits are kept. Not seen (the phone was
+ * erased, or ilov3u installed again): settled when the partner's account key is still the one it was.
+ */
+async function safetyAlready(core, status, spaceId) {
+  if (!status?.joined) return false;
+  if (localStore.getItem(SAFETY_SEEN) === spaceId) {
+    if (!status.safetyChanged) keepSafety(core);
+    return true;
+  }
+  const last = lastSignIn();
+  const code = await core.safetyCode().catch(() => null);
+  if (!safetySettled({ status, code, remembered: last?.userId === deviceUser() ? last?.safety : null })) return false;
+  localStore.setItem(SAFETY_SEEN, spaceId);
+  rememberSafety(deviceUser(), code);
+  return true;
 }
 
 /** The app itself. Straight from a step of the journey, that step lifts away over it (journey.js). */
@@ -594,6 +631,14 @@ function RestoreStep({ userId, signIn, onDone }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [startingOver, setStartingOver] = useState(false);
+  // Request 559: iCloud Keychain is looked in by itself, at once; the buttons are for when nothing's there.
+  const [looking, setLooking] = useState(true);
+  const looked = useRef(false);
+  useEffect(() => {
+    if (looked.current) return;
+    looked.current = true;
+    restore(false, { byItself: true }).finally(() => setLooking(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function startOver(method) {
     setBusy(method);
@@ -640,7 +685,7 @@ function RestoreStep({ userId, signIn, onDone }) {
       </Screen>
     );
 
-  async function restore(typed) {
+  async function restore(typed, { byItself = false } = {}) {
     setBusy(typed ? "code" : "synced");
     setError(null);
     const started = performance.now();
@@ -650,7 +695,7 @@ function RestoreStep({ userId, signIn, onDone }) {
       haptic("success");
       await onDone(status);
     } catch (problem) {
-      if (problem?.code === "cancelled") return;
+      if (problem?.code === "cancelled" || (byItself && problem?.code === "no_recovery_code")) return;
       setError(
         problem?.code === "no_recovery_code"
           ? "this phone hasn’t got your recovery code from iCloud Keychain. type it in instead."
@@ -662,6 +707,8 @@ function RestoreStep({ userId, signIn, onDone }) {
       setBusy(null);
     }
   }
+
+  if (looking) return <Waiting title="welcome [back]" act="keys" line="bringing everything back…" />;
 
   return (
     <Screen

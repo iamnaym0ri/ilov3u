@@ -54,8 +54,8 @@ test("a paused phone: check again is the main button; signing in as someone else
   assert.match(jsx, /<button type="button" className="app-signin__go app-signin__check" onClick=\{checkAgain\}/);
   assert.match(jsx, /\{paused && !another && \(\s*<button type="button" className="app-signin__link" onClick=\{\(\) => setAnother\(true\)\}[^>]*>\s*use another account\s*<\/button>/);
   assert.match(jsx, /\{\(!paused \|\| another\) && <LegalLinks \/>\}/);
-  assert.match(jsx, /\{native && \(!paused \|\| another\) && \(/);
-  assert.match(jsx, /\{dev && \(!paused \|\| another\) && \(/);
+  assert.match(jsx, /\{native && !one && \(!paused \|\| another\) && \(/);
+  assert.match(jsx, /\{dev && !one && \(!paused \|\| another\) && \(/);
   // The check comes first, the other account after it.
   assert.ok(jsx.indexOf("app-signin__check") < jsx.lastIndexOf("use another account"));
 });

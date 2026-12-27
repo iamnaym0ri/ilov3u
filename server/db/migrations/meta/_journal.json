@@ -71,6 +71,13 @@
       "when": 1797250683109,
       "tag": "0009_plus_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798357835654,
+      "tag": "0010_session_used",
+      "breakpoints": true
     }
   ]
 }

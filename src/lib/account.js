@@ -12,13 +12,14 @@
 // - deleting the account: everything, the account keys too.
 import { useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { accessExpiring, api, apiUrl, appToken, forgetKeptSession, onSessionTokens, refresh, sessionDevice, setSessionTokens } from "./api.js";
+import { accessExpiring, api, apiUrl, appToken, forgetKeptSession, forgetLastSignIn, onSessionTokens, refresh, sessionDevice, sessionTokens, setSessionTokens } from "./api.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { deviceUser, localStore, wipeDeviceUser } from "./deviceUser.js";
 import { keepExtensionKey } from "./auth.js";
 import { keptForSomeoneElse } from "./keptStore.js";
 import { keptCurrent, keptFirst, staleAfter } from "./firstFrame.js";
 import { fromStore } from "./fromStore.js";
+import { CARD, CARD_SENT, cardIn, cardIsWhole, keepCard, knowsCard, takeSealedCard } from "./ownCard.js";
 import { cleanBirthday } from "../../shared/birthday.js";
 import { cleanNameLook } from "../../shared/nameLook.js";
 
@@ -169,10 +170,29 @@ export function forgetCoreStart() {
 }
 
 /**
+ * Request 559: ilov3u was deleted and installed again, and the Keychain still had its session: this phone is a new
+ * device from here (server/auth/tokens.js renewDevice), or it could never join the space's group again. Only while
+ * there's no store. A server without it (an older one): on as before.
+ */
+async function renewDevice() {
+  if ((await core().status().catch(() => null))?.accountId) return;
+  if (accessExpiring()) await refresh();
+  const refreshToken = sessionTokens()?.refreshToken;
+  if (!refreshToken) return;
+  try {
+    const answer = await api("/auth/renew-device", { method: "POST", body: { refreshToken } });
+    if (answer?.accessToken) await setSessionTokens(answer);
+  } catch (error) {
+    if (error?.status !== 404) throw error;
+  }
+}
+
+/**
  * The recovery code brings this phone back with the history: the synced one, or (`typed`) one the
  * person types into the app's own sheet. The page never sees the code either way.
  */
 export async function restoreKeys(userId, { typed = false } = {}) {
+  await renewDevice();
   await connectCore();
   const status = typed ? await core().restoreTyped(userId) : await core().restore(userId);
   started = { userId, promise: Promise.resolve({ state: "ready", status, created: false }) };
@@ -206,9 +226,6 @@ export async function finishStartOver(proof) {
 
 // ---------- the name and picture one shows one's partner (ACCOUNTS.md decision 1) ----------
 
-const CARD = "card";
-const CARD_SENT = "card-sent";
-
 /**
  * { name, picture, signature, birthday } as this person chose them (picture: a small JPEG data URL,
  * or null; signature: how they sign letters and notes, "" for their name; birthday: "MM-DD", left
@@ -216,8 +233,7 @@ const CARD_SENT = "card-sent";
  */
 export function readCard() {
   try {
-    const card = JSON.parse(localStore.getItem(CARD) ?? "null");
-    return card?.name || card?.unnamed ? card : null;
+    return cardIn(localStore);
   } catch {
     return null;
   }
@@ -251,8 +267,7 @@ export function saveCard({ name, picture = null, signature = "", birthday = null
   const signs = String(signature ?? "").trim().slice(0, 40);
   const day = cleanBirthday(birthday);
   const card = { ...(clean ? { name: clean } : { unnamed: true }), picture, ...(signs ? { signature: signs } : {}), ...(day ? { birthday: day } : {}), ...cleanHalf(half) };
-  localStore.setItem(CARD, JSON.stringify(card));
-  localStore.removeItem(CARD_SENT);
+  keepCard(localStore, card);
   cardWatchers.forEach((watcher) => watcher());
   return card;
 }
@@ -308,16 +323,50 @@ export function cleanHalf(body = {}) {
  * changed card is a new version of the same item (`ownProfile`), so the partner reads the latest.
  */
 export async function shareCardInSpace() {
-  const card = readCard();
-  if (!card || !coreAvailable() || localStore.getItem(CARD_SENT)) return false;
+  if (!readCard() || !coreAvailable() || localStore.getItem(CARD_SENT)) return false;
   await connectCore();
+  // Request 559: a card changed on a phone that hasn't read the sealed one goes on top of that one.
+  await bringCardBack();
+  const card = readCard();
+  if (!card || localStore.getItem(CARD_SENT)) return false;
   const mine = await ownProfile();
+  // Not found, but something here can't be opened yet: it may be the sealed card. A nameless one waits.
+  if (!mine && !card.name && !knowsCard(localStore) && (await stillOpening())) return false;
+  const text = cardText();
   // `unnamed` stays on this phone: the partner's phones just find no name.
   const { unnamed: _unnamed, ...shared } = card;
   if (mine) await core().edit(mine.id, shared);
   else await core().send("profile", shared);
+  // Changed again while it went: that change's own sending says when it's there.
+  if (cardText() !== text) return true;
   localStore.setItem(CARD_SENT, "1");
+  cardIsWhole(localStore);
   return true;
+}
+
+/**
+ * Request 559: a phone in a space whose card is gone, or lost its name, takes its own sealed one back (lib/ownCard.js),
+ * with whatever was changed here meanwhile on top, and every screen that draws it hears. Whether it did.
+ */
+export async function bringCardBack() {
+  if (!coreAvailable() || knowsCard(localStore)) return false;
+  const user = deviceUser();
+  const mine = await ownProfile();
+  if (!user || !mine?.body || typeof mine.body !== "object" || deviceUser() !== user || knowsCard(localStore)) return false;
+  takeSealedCard(localStore, cardOfBody(mine.body));
+  cardWatchers.forEach((watcher) => watcher());
+  return true;
+}
+
+/** Whether this phone holds items it can't open yet (their keys are still on their way). */
+const stillOpening = async () => (await core().items({}).catch(() => [])).some((item) => item.state === "waiting");
+
+/** A profile item's body as a card, cleaned. */
+function cardOfBody(body) {
+  const signature = typeof body.signature === "string" ? body.signature.trim().slice(0, 40) : "";
+  const birthday = cleanBirthday(body.birthday);
+  const name = typeof body.name === "string" && body.name.trim() ? body.name.slice(0, 40) : null;
+  return { name, picture: typeof body.picture === "string" ? body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}), ...cleanHalf(body) };
 }
 
 /** This person's own latest profile item on this phone, or null. */
@@ -339,12 +388,9 @@ export async function partnerCard({ fresh = false } = {}) {
   const theirs = items.filter((item) => item.kind === PROFILE && !item.mine && item.state === "open" && item.body && typeof item.body === "object");
   const latest = theirs.sort((a, b) => b.updatedAt - a.updatedAt)[0];
   if (!latest) return null;
-  const signature = typeof latest.body.signature === "string" ? latest.body.signature.trim().slice(0, 40) : "";
-  const birthday = cleanBirthday(latest.body.birthday);
-  const name = typeof latest.body.name === "string" && latest.body.name.trim() ? latest.body.name.slice(0, 40) : null;
-  const card = { name, picture: typeof latest.body.picture === "string" ? latest.body.picture : null, ...(signature ? { signature } : {}), ...(birthday ? { birthday } : {}), ...cleanHalf(latest.body) };
+  const card = cardOfBody(latest.body);
   // The notification extension titles what they send with the name they chose (it stays on this phone).
-  if (name) await core().setPartnerName(name).catch(() => {});
+  if (card.name) await core().setPartnerName(card.name).catch(() => {});
   await keepPartnerPhoto(card.picture);
   return card;
 }
@@ -386,7 +432,16 @@ export const namesKey = ["core", "names"];
  * they sign, else their name), and this person's own `myName` and `mySignature` ("you" until set).
  */
 export function useNames() {
-  const partner = useQuery({ queryKey: namesKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: async () => (await partnerCard().catch(() => null)) ?? null });
+  const partner = useQuery({
+    queryKey: namesKey,
+    enabled: coreAvailable(),
+    ...fromStore([PROFILE]),
+    queryFn: async () => {
+      // (One's own sealed card may be what just arrived: request 559.)
+      await bringCardBack().catch(() => {});
+      return (await partnerCard().catch(() => null)) ?? null;
+    },
+  });
   const own = useCard();
   return {
     partner: partner.data?.name ?? "your partner",
@@ -477,7 +532,10 @@ export async function leaveTheSpace({ block = false } = {}) {
   // The partner's picture copy went with the core's leave (CorePlugin.leave); this page forgets it too.
   keptPhoto = undefined;
   await wipeDeviceUser(user);
-  if (card) saveCard(card);
+  if (card) {
+    saveCard(card);
+    cardIsWhole(localStore);
+  }
 }
 
 /** Whoever left asks to undo it (within the 7 days). */
@@ -502,6 +560,7 @@ export async function deleteAccount(proof) {
   const answer = await api("/account/delete", { method: "POST", body: proof });
   await wipeThisPhone(user, { keys: true });
   await setSessionTokens(null);
+  await forgetLastSignIn();
   return answer;
 }
 

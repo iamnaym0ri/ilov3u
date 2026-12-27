@@ -9,7 +9,7 @@
 // birth-year step; `newAccount` tells the core to make keys rather than restore them.
 import { Capacitor } from "@capacitor/core";
 import { appleNameOf, askDeclaredAge } from "./age.js";
-import { ApiError, api, appAuthPlugin, previousSession, setSessionTokens } from "./api.js";
+import { ApiError, api, appAuthPlugin, lastSignIn, previousSession, rememberSignIn, setSessionTokens } from "./api.js";
 
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : "dev";
@@ -35,8 +35,10 @@ export function deviceInfo({ replace } = {}) {
   return { platform: ios ? "ios" : "web", label: ios ? "iPhone" : "Browser", appVersion: VERSION.slice(0, 40), ...(replace ? { replace } : {}), ...(previous ? { previous } : {}) };
 }
 
-const signedIn = async (data) => {
+/** `method` (and `passkey`, its id): remembered for "welcome back" the next time (request 559). */
+const signedIn = async (data, method, passkey = null) => {
   await setSessionTokens(data);
+  if (data?.userId) await rememberSignIn({ method, userId: data.userId, passkey });
   return data;
 };
 
@@ -52,21 +54,32 @@ export async function signInWithApple({ replace } = {}) {
   const { nonce } = await api("/auth/apple/nonce", { method: "POST", body: {} });
   const answer = await auth().appleSignIn({ nonce });
   appleName = appleNameOf(answer) ?? appleName;
-  return signedIn(await api("/auth/apple", { method: "POST", body: { identityToken: answer.identityToken, ...(answer.authorizationCode ? { authorizationCode: answer.authorizationCode } : {}), device: deviceInfo({ replace }) } }));
+  return signedIn(await api("/auth/apple", { method: "POST", body: { identityToken: answer.identityToken, ...(answer.authorizationCode ? { authorizationCode: answer.authorizationCode } : {}), device: deviceInfo({ replace }) } }), "apple");
 }
 
-/** Sign in with a passkey already on this phone (or another, through iCloud Keychain). */
-export async function signInWithPasskey({ replace } = {}) {
+/**
+ * Sign in with a passkey already on this phone (or another, through iCloud Keychain). `passkey`: only that
+ * one is offered (request 559: the one they last used; a phone may still hold a deleted account's).
+ */
+export async function signInWithPasskey({ replace, passkey = null } = {}) {
   const options = await api("/auth/passkey/login/options", { method: "POST", body: {} });
-  const { response } = await auth().passkeyLogin({ options });
-  return signedIn(await api("/auth/passkey/login/verify", { method: "POST", body: { response, device: deviceInfo({ replace }) } }));
+  const { response } = await auth().passkeyLogin({ options: passkey ? { ...options, allowCredentials: [{ type: "public-key", id: passkey }] } : options });
+  return signedIn(await api("/auth/passkey/login/verify", { method: "POST", body: { response, device: deviceInfo({ replace }) } }), "passkey", response?.id);
 }
 
 /** A new account with a new passkey. */
 export async function signUpWithPasskey() {
   const options = await api("/auth/passkey/register/options", { method: "POST", body: {} });
   const { response } = await auth().passkeyRegister({ options });
-  return signedIn(await api("/auth/passkey/register/verify", { method: "POST", body: { response, device: deviceInfo() } }));
+  return signedIn(await api("/auth/passkey/register/verify", { method: "POST", body: { response, device: deviceInfo() } }), "passkey", response?.id);
+}
+
+/** Request 559, "welcome back": the way they last signed in on this phone, with exactly that passkey. */
+export function signInAsBefore({ replace } = {}) {
+  const last = lastSignIn();
+  if (last?.method === "apple") return signInWithApple({ replace });
+  if (last?.method === "dev" && import.meta.env.DEV) return devSignIn({ userId: last.userId, replace });
+  return signInWithPasskey({ replace, passkey: last?.passkey });
 }
 
 /** Adds a passkey to the signed-in account (so it can sign in without Apple too). */
@@ -80,6 +93,7 @@ export async function addPasskey() {
 export async function devSignIn({ seat, userId, adult, replace } = {}) {
   return signedIn(
     await api("/auth/dev/sign-in", { method: "POST", body: { ...(seat ? { seat } : {}), ...(userId ? { userId } : {}), ...(adult === false ? { adult } : {}), device: deviceInfo({ replace }) } }),
+    "dev",
   );
 }
 

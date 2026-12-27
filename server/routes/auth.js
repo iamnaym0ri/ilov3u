@@ -5,7 +5,7 @@ import { getDb, schema } from "../db/client.js";
 import { env } from "../env.js";
 import { appleNonce, readNotification, verifyIdentityToken } from "../auth/apple.js";
 import { authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration } from "../auth/passkeys.js";
-import { AuthError, deviceForSignIn, endSessionKeepDevice, forgetUnusedDevice, refreshSession, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
+import { AuthError, deviceForSignIn, endSessionKeepDevice, forgetUnusedDevice, refreshSession, renewDevice, revokeAllDevices, revokeDevices, startSession } from "../auth/tokens.js";
 import { readAuth } from "../auth/session.js";
 import { clientIpHash, limited, tooMany } from "../auth/rateLimit.js";
 import { agreedTerms, findOrCreateAppleUser, userForAppleSub } from "../lib/account.js";
@@ -26,6 +26,7 @@ import { SEEDED_USERS } from "../db/seed.js";
 //   POST /auth/passkey/login/options|verify       sign in with one
 //   POST /auth/refresh                            { refreshToken }: rotate
 //   (every sign-in's `device` may carry `previous`: the phone's session that ran out, #359 2b)
+//   POST /auth/renew-device                       { refreshToken }: an emptied phone becomes a new device before it restores (#559)
 //   POST /auth/signout                            this device ({ undo }: a sign-in backed out of, #354; { keep }: the session only, #445)
 //   POST /auth/dev/sign-in                        development and tests only (404 in production)
 export const authRoutes = new Hono();
@@ -189,6 +190,16 @@ authRoutes.post("/signout", async (c) => {
   if (!undo && asked?.keep === true && (await endSessionKeepDevice(db, auth.userId, auth.deviceId))) return c.json({ ok: true, kept: true });
   await revokeDevices(db, [auth.deviceId]);
   return c.json({ ok: true });
+});
+
+authRoutes.post("/renew-device", async (c) => {
+  const input = await body(c, z.object({ refreshToken: z.string().max(100) }).strict());
+  if (!input) return bad(c);
+  const auth = await readAuth(c);
+  if (!auth || auth.extension) return c.json({ error: "signed_out" }, 401);
+  const renewed = await renewDevice(await getDb(), auth, input.refreshToken);
+  if (!renewed) return c.json({ error: "signed_out" }, 401);
+  return c.json(renewed.same ? renewed : { userId: auth.userId, ...renewed });
 });
 
 // ---------- Development only ----------

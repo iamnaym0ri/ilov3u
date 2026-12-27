@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { checkForUpdate, markAppReady, onNewerBuild } from "../lib/appUpdates.js";
@@ -10,6 +10,7 @@ import { setNativeCover } from "../lib/appChat.js";
 import { updateBadge, useAppLive } from "../lib/appLive.js";
 import { useDistanceRegion, useShareLocationOnOpen } from "../lib/days.js";
 import { useShareWeather } from "../lib/weather.js";
+import { onSessionTokens, sessionDevice } from "../lib/api.js";
 import { appPath } from "../lib/appLinks.js";
 import { defaultCore } from "../lib/core.js";
 import { useIncomingNews } from "../lib/incoming.js";
@@ -115,6 +116,8 @@ export default function NativeApp() {
   // still waiting for their partner too, and never undoing "off" in settings (lib/pushQuestion.js).
   // iOS's question comes once: when the first invite is sent (PairHome.jsx), or at launch once they're
   // in the app together. In a space: the widgets' key.
+  // Request 559: a phone that became a new device while it restored registers as that one.
+  const device = useSyncExternalStore(onSessionTokens, sessionDevice, () => null);
   useEffect(() => {
     if (!me?.id) return;
     (async () => {
@@ -122,7 +125,7 @@ export default function NativeApp() {
       await pushAtLaunch({ paired });
     })();
     if (paired) checkForUpdate();
-  }, [paired, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paired, me?.id, device]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The red badge and the widgets follow what's unread: on opening, on every return, and whenever
   // chat, notes or the jar change on screen.

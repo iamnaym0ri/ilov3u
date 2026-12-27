@@ -60,5 +60,5 @@ test("The phone reads birthdays from the core's profile items, the card saves on
   assert.match(companion, /birthday=\{birthday\.mine\.isBirthday\}/);
   const account = await readFile(new URL("../src/lib/account.js", import.meta.url), "utf8");
   assert.match(account, /\.\.\.\(day \? \{ birthday: day \} : \{\}\)/, "saveCard keeps it on the card the profile item carries");
-  assert.match(account, /const birthday = cleanBirthday\(latest\.body\.birthday\)/, "the partner's comes from their profile item");
+  assert.match(account, /const birthday = cleanBirthday\(body\.birthday\)[\s\S]*const card = cardOfBody\(latest\.body\);/, "the partner's comes from their profile item");
 });

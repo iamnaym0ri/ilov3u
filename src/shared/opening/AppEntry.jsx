@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useSession } from "../../lib/session.js";
 import { heldInviteLink, onInviteLink, takeLinkFromAddress } from "../../lib/pairLink.js";
-import { sessionEndReason, sessionPaused } from "../../lib/api.js";
+import { lastSignIn, sessionEndReason, sessionPaused } from "../../lib/api.js";
 import { isAppShell } from "../../lib/native.js";
 import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/intro/introSeen.js";
 import { InviteCornerContext } from "../../world/onboarding/journey/ui.jsx";
@@ -56,7 +56,7 @@ export default function AppEntry() {
  */
 function SignedOut({ onUnlocked }) {
   const explains = () => Boolean(sessionEndReason() || sessionPaused());
-  const [intro, setIntro] = useState(() => wantsIntro({ app: isAppShell(), seen: introSeen(), invited: Boolean(heldInviteLink()), ended: sessionEndReason(), paused: sessionPaused() }));
+  const [intro, setIntro] = useState(() => wantsIntro({ app: isAppShell(), seen: introSeen(), invited: Boolean(heldInviteLink()), ended: sessionEndReason(), paused: sessionPaused(), back: Boolean(lastSignIn()) }));
   const [ready, setReady] = useState(false);
   const pages = useRef(null);
   // They've reached the sign-in without it (an invite, or they saw it before): that was the first time.

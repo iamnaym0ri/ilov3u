@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("Saving the card tells every screen that draws it, before anything is sent", () => {
   const account = read("src/lib/account.js");
   const save = account.slice(account.indexOf("export function saveCard("), account.indexOf("export const RINGS"));
-  assert.match(save, /localStore\.setItem\(CARD[\s\S]*cardWatchers\.forEach/);
+  assert.match(save, /keepCard\(localStore, card\);[\s\S]*cardWatchers\.forEach/);
   assert.doesNotMatch(save, /await|async/, "nothing to wait for");
   assert.match(account, /export function useCard\(\) \{\n  const text = useSyncExternalStore\(watchCard, cardText, cardText\);/);
   const names = account.slice(account.indexOf("export function useNames()"), account.indexOf("export function useNamesById"));

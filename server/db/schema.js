@@ -123,6 +123,9 @@ export const sessions = pgTable(
     refreshHash: text("refresh_hash").notNull().unique(),
     refreshExpiresAt: at("refresh_expires_at").notNull(),
     createdAt: createdAt(),
+    // Request 559: set once, the first time its access token is accepted or when it's refreshed. A
+    // session nobody ever used is one whose answer never reached the phone (auth/tokens.js).
+    usedAt: at("used_at"),
     rotatedAt: at("rotated_at"),
     revokedAt: at("revoked_at"),
   },

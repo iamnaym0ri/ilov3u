@@ -2,13 +2,13 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { BRAND } from "../../shared/brand.js";
 import { toPage, toServer } from "./media.js";
 import { setAppRequest } from "./core.js";
-import { afterGoBack, keptAfterEnd, keptAfterSignIn, previousOf, readStored, refusalOf, storedShape } from "./keptSession.js";
+import { afterGoBack, cleanLast, keptAfterEnd, keptAfterSignIn, lastAfterSignIn, lastFromAccount, previousOf, readStored, refusalOf, storedShape } from "./keptSession.js";
 // Every call to the site's own API goes through here: JSON in, JSON out, and the header the server
 // requires on writes.
 //
 // Signing in (ACCOUNTS.md section 2) lands on a device with a session: a 1-hour access token sent as
 // a bearer header, and a 60-day refresh token swapped for a new pair when the access token runs out
-// (server/auth/tokens.js; using a refresh token twice signs the device out). One refresh at a time,
+// (server/auth/tokens.js; a lost answer is given again). One refresh at a time,
 // and a request that met a 401 is tried once more after it.
 //
 // Where the session lives: inside the iPhone app, in the Keychain (AuthPlugin: app-only, this device
@@ -51,11 +51,14 @@ let tokens = null;
 // sign-in (it carries on as the same device), or a paused one someone else signed in over (#354's
 // question decides). Kept in the same Keychain item as the session.
 let kept = null;
+// Request 559: how this phone's person last signed in (lib/keptSession.js cleanLast), in the same item.
+let last = null;
 if (!keychain) {
   try {
     const stored = readStored(JSON.parse(sessionStorage.getItem(TOKENS) ?? "null"));
     tokens = usable(stored.tokens);
     kept = stored.kept;
+    last = stored.last;
   } catch {
     tokens = null;
   }
@@ -72,6 +75,7 @@ export function restoreSession() {
           const stored = readStored(session);
           if (!tokens) tokens = usable(stored.tokens);
           if (!kept) kept = stored.kept;
+          if (!last) last = stored.last;
         })
         .catch(() => {})
     : Promise.resolve();
@@ -87,7 +91,7 @@ export const appToken = () => tokens?.accessToken ?? null;
 export const sessionDevice = () => tokens?.deviceId ?? null;
 
 // Why the last session ended without the person signing out: "revoked" (signed out from another
-// device, the account deleted, or a refresh token used twice), "suspended" (moderation paused the
+// device, or the account deleted), "suspended" (moderation paused the
 // account and erased its phones: act.mjs suspend --erase), "expired", or null. The sign-in
 // screen words it calmly (src/shared/opening/AppSignIn.jsx).
 let ended = null;
@@ -126,8 +130,8 @@ function pauseSession(data) {
 // Keychain writes, one after another, so a quick refresh and sign-out can't land out of order. What's
 // written is the session and what's set aside with it (keptSession.js storedShape).
 let writing = Promise.resolve();
-function persist() {
-  const value = storedShape(tokens, kept);
+function persist(session = tokens, aside = kept) {
+  const value = storedShape(session, aside, last);
   if (keychain) {
     writing = writing.then(() => (value ? keychain.sessionWrite({ session: value }) : keychain.sessionClear())).catch(() => {});
     return;
@@ -140,11 +144,8 @@ function persist() {
   }
 }
 
-/** Keeps a sign-in's or refresh's answer ({ accessToken, refreshToken, deviceId, userId }); null forgets it. */
-export function setSessionTokens(value, { reason = null } = {}) {
-  const before = tokens;
-  paused = null;
-  tokens = value?.accessToken
+const sessionOf = (value) =>
+  value?.accessToken
     ? {
         accessToken: value.accessToken,
         refreshToken: value.refreshToken,
@@ -153,6 +154,12 @@ export function setSessionTokens(value, { reason = null } = {}) {
         accessExpiresAt: value.accessExpiresAt ?? null,
       }
     : null;
+
+/** Keeps a sign-in's or refresh's answer ({ accessToken, refreshToken, deviceId, userId }); null forgets it. */
+export function setSessionTokens(value, { reason = null } = {}) {
+  const before = tokens;
+  paused = null;
+  tokens = sessionOf(value);
   ended = tokens ? null : reason;
   endedFor = tokens ? null : (before?.userId ?? endedFor);
   kept = tokens ? keptAfterSignIn(kept, before, tokens) : keptAfterEnd(kept, before, reason);
@@ -160,6 +167,25 @@ export function setSessionTokens(value, { reason = null } = {}) {
   for (const listener of listeners) listener(tokens, ended);
   return writing;
 }
+
+/** How this phone's person last signed in ({ method, userId, passkey?, safety? }), or null; known once restoreSession is done. */
+export const lastSignIn = () => last;
+function keepLast(next) {
+  const clean = cleanLast(next);
+  if (JSON.stringify(clean) !== JSON.stringify(last)) {
+    last = clean;
+    persist();
+  }
+  return writing;
+}
+/** Request 559: a sign-in that worked, for "welcome back" next time. */
+export const rememberSignIn = (how) => keepLast(lastAfterSignIn(last, how));
+/** The same for a phone signed in before this was kept: from GET /account's `signIn`. */
+export const rememberWayIn = (userId, signIn) => keepLast(lastFromAccount(last, userId, signIn) ?? last);
+/** The safety code's digits as this phone knows them (lib/ownCard.js safetySettled). */
+export const rememberSafety = (userId, safety) => (last?.userId === userId ? keepLast({ ...last, safety }) : writing);
+/** A deleted account's goes. */
+export const forgetLastSignIn = () => keepLast(null);
 
 /** #359 2b: the refresh token of the session set aside, sent back with a sign-in (lib/auth.js). */
 export const previousSession = () => previousOf(kept);
@@ -224,11 +250,25 @@ export async function refresh() {
   })
     .then(async (response) => {
       const data = await response.json().catch(() => null);
-      // A refused refresh (expired, reused, or the device signed out) ends this device's session.
+      // A refused refresh (ran out, or the device signed out) ends this device's session.
       // #359 2a: only our own answer (keptSession.js refusalOf); a 401 or 403 from anything in
       // between is no connection: nothing ends and nothing is erased.
       const refusal = response.ok ? null : refusalOf(response.status, data);
-      if (response.ok) setSessionTokens(data);
+      if (response.ok) {
+        // Signed out, or someone else in, while it was on its way: this answer is nobody's any more.
+        const stillHere = () => tokens?.refreshToken === refreshToken;
+        if (!stillHere()) return Boolean(tokens);
+        // Request 559: in the Keychain before anything uses them. Once a new one is used the server takes
+        // the old one for a copy, so an app closed in between has to find the new ones.
+        const next = sessionOf(data);
+        persist(next, keptAfterSignIn(kept, tokens, next));
+        await writing;
+        if (!stillHere()) {
+          persist();
+          return Boolean(tokens);
+        }
+        setSessionTokens(data);
+      }
       // #352: paused, not ended: the token and everything this phone holds stay.
       else if (refusal === "paused") pauseSession(data);
       else if (refusal) {

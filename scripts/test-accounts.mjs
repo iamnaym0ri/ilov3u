@@ -238,7 +238,7 @@ await test("Passkeys are refused without user verification, from another origin 
   }
 });
 
-await test("Sessions: a 1-hour access token, a 60-day refresh token rotated on use, and a reused one ends the device", async () => {
+await test("Sessions: a 1-hour access token, a 60-day refresh token rotated on use, and a reused one ends the session, not the device", async () => {
   const me = await person("Rotation phone");
   assert(Math.abs(new Date(me.accessExpiresAt) - Date.now() - 3600_000) < 5000);
   assert(Math.abs(new Date(me.refreshExpiresAt) - Date.now() - 60 * 86_400_000) < 5000);
@@ -251,14 +251,17 @@ await test("Sessions: a 1-hour access token, a 60-day refresh token rotated on u
   assert.equal((await request("account", { auth: me.auth })).status, 401, "the old access token ends with its rotation");
   await json(await request("account", { auth: bearer(next) }));
 
-  // The old refresh token again: someone else has it. The device is signed out.
+  // The old refresh token again, after the newer one was used: someone else has it. Every session of
+  // the device ends (request 559), and the device stays for its person's next sign-in.
+  await raw.update(schema.devices).set({ pushToken: "aa".repeat(32) }).where(eq(schema.devices.id, me.deviceId));
   const reused = await refused(await request("auth/refresh", { method: "POST", body: { refreshToken: me.refreshToken } }), 401, "signed_out");
-  assert.equal(reused.reuse, true);
+  assert.deepEqual([reused.expired, reused.reuse, reused.revoked], [true, true, undefined], "the phone keeps what it holds");
   assert.equal((await request("account", { auth: bearer(next) })).status, 401);
   const afterTheft = await refused(await request("auth/refresh", { method: "POST", body: { refreshToken: next.refreshToken } }), 401, "signed_out");
-  assert.equal(afterTheft.revoked, true, "the phone learns it was signed out, and erases what it keeps");
+  assert.deepEqual([afterTheft.expired, afterTheft.revoked], [true, undefined]);
   const [device] = await raw.select().from(schema.devices).where(eq(schema.devices.id, me.deviceId));
-  assert.ok(device.revokedAt);
+  assert.equal(device.revokedAt, null);
+  assert.equal(device.pushToken, null, "nothing is pushed to it until they sign in again");
 
   // Expiry: an hour-old access token is refused, a refresh still works; a 60-day-old one doesn't.
   const other = await person("Expiry phone");

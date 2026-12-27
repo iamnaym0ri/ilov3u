@@ -167,7 +167,8 @@ export const isTimeZone = (tz) => {
 export async function accountView(db, userId) {
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) return null;
-  const identities = await db.select({ method: userIdentities.method, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId));
+  const identities = await db.select({ method: userIdentities.method, credentialId: userIdentities.credentialId, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId));
+  const passkeys = identities.filter((i) => i.method === "passkey");
   const [vault] = await db.select({ at: schema.vaults.updatedAt }).from(schema.vaults).where(eq(schema.vaults.userId, userId));
   return {
     id: user.id,
@@ -182,7 +183,8 @@ export async function accountView(db, userId) {
     // cards behind Face ID, neutral widgets) and Face ID when the app opens. Both off by default.
     lockedNotifications: Boolean(user.lockedNotifications),
     appLock: Boolean(user.appLock),
-    signIn: { apple: identities.some((i) => i.method === "apple"), passkeys: identities.filter((i) => i.method === "passkey").length },
+    // `passkey`: its id, when there's only one, for "welcome back" on their own phone (request 559).
+    signIn: { apple: identities.some((i) => i.method === "apple"), passkeys: passkeys.length, ...(passkeys.length === 1 ? { passkey: passkeys[0].credentialId } : {}) },
     // The terms this account agreed to, and when (lists/100 A6): null when it hasn't yet.
     terms: user.termsVersion ? { version: user.termsVersion, acceptedAt: user.termsAcceptedAt?.toISOString() ?? null } : null,
     // The version to ask about (lists/109 rule 2), once the pages are published; null otherwise.

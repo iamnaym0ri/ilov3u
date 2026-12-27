@@ -48,8 +48,8 @@ test("the pages: the age step asks Apple first, the name step is prefilled and c
   assert.match(account, /if \(!clean && !skipName\) throw/);
   assert.match(account, /\.\.\.\(clean \? \{ name: clean \} : \{ unnamed: true \}\)/);
   assert.match(account, /const \{ unnamed: _unnamed, \.\.\.shared \} = card;/, "the partner's phones never see the flag");
-  assert.match(account, /return card\?\.name \|\| card\?\.unnamed \? card : null;/, "a skipped name isn't asked again");
-  assert.match(account, /if \(name\) await core\(\)\.setPartnerName\(name\)/, "a partner without a name stays \"your partner\"");
+  assert.match(await read("src/lib/ownCard.js"), /return card\?\.name \|\| card\?\.unnamed \? card : null;/, "a skipped name isn't asked again");
+  assert.match(account, /if \(card\.name\) await core\(\)\.setPartnerName\(card\.name\)/, "a partner without a name stays \"your partner\"");
 
   const plugin = await read("ios/App/App/AuthPlugin.swift");
   assert.match(plugin, /fullName: credential\.fullName/);

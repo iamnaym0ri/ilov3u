@@ -16,7 +16,7 @@
 /**
  * What a refused refresh means: "paused" (#352: the account is suspended; nothing ends), "expired"
  * (ran out: the phone keeps its store), "suspended" (suspend --erase) or "revoked" (signed out from
- * elsewhere, the account deleted, a token used twice): both erase. null: not our answer, so it's
+ * elsewhere, the account deleted): both erase. A token used twice reads as "expired" (request 559). null: not our answer, so it's
  * treated as no connection.
  */
 export function refusalOf(status, data) {
@@ -73,20 +73,53 @@ export function afterGoBack(kept) {
 }
 
 /**
+ * Request 559: how this phone's person last signed in, so coming back is one button: { method: "apple" |
+ * "passkey" | "dev", userId, passkey (that passkey's id), safety (the safety code's digits as last shown
+ * here: the same again after a restore means nobody's key changed) }. Beside what's set aside in the
+ * Keychain: it survives an erase and a reinstall, and goes with a deleted account. Nothing in it is secret.
+ */
+export function cleanLast(last) {
+  if (!last || typeof last !== "object" || !["apple", "passkey", "dev"].includes(last.method) || typeof last.userId !== "string" || !last.userId) return null;
+  const { method, userId, passkey, safety } = last;
+  return {
+    method,
+    userId,
+    ...(method === "passkey" && typeof passkey === "string" && /^[A-Za-z0-9_-]{8,1400}$/.test(passkey) ? { passkey } : {}),
+    ...(typeof safety === "string" && safety && safety.length <= 200 ? { safety } : {}),
+  };
+}
+
+/** `last` after a sign-in: the same person keeps the digits; somebody else starts over. */
+export const lastAfterSignIn = (last, { method, userId, passkey = null }) => cleanLast({ method, userId, passkey, ...(last?.userId === userId ? { safety: last.safety } : {}) });
+
+/**
+ * A phone signed in before this was remembered learns it from the account (GET /account `signIn`), when
+ * there's only one way in. null: nothing new to keep.
+ */
+export function lastFromAccount(last, userId, signIn) {
+  if (last?.userId === userId && (last.method !== "passkey" || last.passkey)) return null;
+  const method = signIn?.apple && !signIn.passkeys ? "apple" : signIn?.passkeys && !signIn.apple ? "passkey" : null;
+  if (!method || (last?.userId === userId && last.method === method && !signIn.passkey)) return null;
+  return lastAfterSignIn(last, { method, userId, passkey: signIn.passkey });
+}
+
+/**
  * What the Keychain item holds: the session, and what's set aside with it. AuthPlugin's SessionVault
  * keeps only an object with an access token string (on every native build an over-the-air bundle may
  * run on), so with no session the access token is "".
  */
-export function storedShape(tokens, kept) {
+export function storedShape(tokens, kept, last = null) {
   const aside = setAside(kept, { ranOut: Boolean(kept?.ranOut) });
-  if (tokens) return aside ? { ...tokens, kept: aside } : { ...tokens };
-  return aside ? { accessToken: "", kept: aside } : null;
+  const before = cleanLast(last);
+  const beside = { ...(aside ? { kept: aside } : {}), ...(before ? { last: before } : {}) };
+  if (tokens) return { ...tokens, ...beside };
+  return aside || before ? { accessToken: "", ...beside } : null;
 }
 
-/** The Keychain item read back: { tokens (or null: no usable session), kept (or null) }. */
+/** The Keychain item read back: { tokens (or null: no usable session), kept (or null), last (or null) }. */
 export function readStored(stored) {
-  if (!stored || typeof stored !== "object") return { tokens: null, kept: null };
-  const { kept, ...session } = stored;
+  if (!stored || typeof stored !== "object") return { tokens: null, kept: null, last: null };
+  const { kept, last, ...session } = stored;
   const tokens = session.accessToken && typeof session.accessToken === "string" ? session : null;
-  return { tokens, kept: setAside(kept, { ranOut: Boolean(kept?.ranOut) }) };
+  return { tokens, kept: setAside(kept, { ranOut: Boolean(kept?.ranOut) }), last: cleanLast(last) };
 }

@@ -15,6 +15,7 @@ test("in the app only, signed out, once per install; never with an invite, an en
   assert.equal(wantsIntro({ ...base, app: false }), false);
   assert.equal(wantsIntro({ ...base, seen: true }), false);
   assert.equal(wantsIntro({ ...base, invited: true }), false);
+  assert.equal(wantsIntro({ ...base, back: true }), false, "somebody this phone knows (request 559)");
   assert.equal(wantsIntro({ ...base, ended: "elsewhere" }), false);
   assert.equal(wantsIntro({ ...base, paused: { message: null } }), false);
   const store = memory();
