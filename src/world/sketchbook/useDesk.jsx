@@ -6,26 +6,23 @@ import { useNavigate, useSearchParams } from "react-router";
 import { tabDepth } from "../../shared/AppFrame.jsx";
 import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
-import { useScreens } from "../../lib/drawnScreens.js";
-import { localStore } from "../../lib/deviceUser.js";
+import { useScreens, useTheirDoors } from "../../lib/drawnScreens.js";
 import { inQuietHours } from "../../../shared/quietHours.js";
 import { SCREENS } from "../draw/ink.js";
-import { useSendDrawing } from "../draw/useSendDrawing.js";
+import { landing } from "../draw/doors.js";
+import { useAskWallpaper, useSendDrawing } from "../draw/useSendDrawing.js";
 import { useKeepDoodle } from "../play/gallery/useArtworks.js";
 import Easel from "./Easel.jsx";
 import Viewer from "./Viewer.jsx";
 import { halfDrawn } from "./draft.js";
 
-const ASKED = "sketchbook:phone-told"; // the first drawing on their phone says how the first one arrives
 const paintsOf = (text) => (text ?? "").split(",").filter((colour) => /^#[0-9a-f]{6}$/i.test(colour)).slice(0, 3);
 
-/** What's said as it lands: only what will really happen (world/draw/ScreenArrivals.jsx, shared/quietHours.js). */
-export function wordsFor(done, { name, quiet, first }) {
+/** What's said as it lands: only what will really happen (world/draw/doors.js landing). */
+export function wordsFor(done, { name, quiet, doors }) {
   if (done.kind === "book") return { title: "it’s in our book ♡", words: `${name} can find it there too.` };
   if (done.kind === "note") return { title: "sent ♡", words: `it’s in your chat, and in our book. it draws itself when ${name} opens it.` };
-  if (first) return { title: "on its way ♡", words: `${name}’s phone asks once if your drawings may land there. after a yes, they cover the whole screen when ilov3u opens.` };
-  if (quiet) return { title: "on its way ♡", words: `it’s quiet hours for ${name}, so it comes without a sound, and covers the screen later, when ilov3u opens.` };
-  return { title: "on its way ♡", words: `it comes up on the lock screen, and covers everything when ilov3u opens, if ${name} lets it.` };
+  return { title: "on its way ♡", words: `${landing({ on: done.on, doors, name, quiet }).words}. it’s in our book too.` };
 }
 
 /**
@@ -40,6 +37,9 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   const name = names.partner === "your partner" ? "your person" : names.partner;
   const clock = usePartnerClock();
   const screens = useScreens();
+  const doors = useTheirDoors();
+  const quietNow = clock.quiet ? inQuietHours({ tz: clock.tz, quietStart: clock.quiet.start, quietEnd: clock.quiet.end }) : false;
+  const askWallpaper = useAskWallpaper();
   const send = useSendDrawing();
   const keepDoodle = useKeepDoodle();
   const keep = useCallback((page) => keepDoodle({ ...page, prompt: "a little doodle" }), [keepDoodle]);
@@ -121,10 +121,7 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   };
   const closed = (done) => {
     if (done) {
-      const first = done.kind === "phone" && !localStore.getItem(ASKED);
-      if (first) localStore.setItem(ASKED, "1");
-      const quiet = clock.quiet ? inQuietHours({ tz: clock.tz, quietStart: clock.quiet.start, quietEnd: clock.quiet.end }) : false;
-      setLanded({ ...done, at: Date.now(), ...wordsFor(done, { name, quiet, first }) });
+      setLanded({ ...done, at: Date.now(), ...wordsFor(done, { name, quiet: quietNow, doors }) });
       done.sent?.then((went) => !went && setLanded((now) => (now?.id === done.id ? { ...now, title: "it hasn’t gone yet", words: "it waits in your chat. tap it there to try again." } : now)));
     }
     setOpen(null);
@@ -145,7 +142,8 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
           again={open.strokes ?? null}
           from={open.from}
           spots={seen ? { page: (done) => (done ? spots.page?.(done) : viewer.current?.sheet()), phone: (done) => (done ? spots.phone?.() : (open.from ?? null)), book: () => spots.book?.() } : { ...spots, page: (done) => (open.answer && !done ? open.from : spots.page?.(done, true)) }}
-          phone={{ name, tz: clock.tz, screens: screens.data }}
+          phone={{ name, tz: clock.tz, screens: screens.data, doors, quiet: quietNow }}
+          askWallpaper={askWallpaper}
           paints={paints}
           onPaints={() => setParams((next) => (next.delete("paint"), next), { replace: true })}
           bookInside={bookInside}

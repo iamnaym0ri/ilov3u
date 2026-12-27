@@ -281,7 +281,7 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
   assert.match(editor, /text: plainLetters\(event\.target\.value\)/);
   assert.match(read("../src/shrine/editor/LineComposer.jsx"), /const fancy = hadFancyLetters\(raw\);\s*const parts = \(fancy \? plainLetters\(raw\) : raw\)/);
   // The profile's name (the Us sheet, and signing up) is one too.
-  for (const file of ["../src/world/me/us/HalfSheet.jsx", "../src/world/onboarding/AccountGate.jsx"]) {
+  for (const file of ["../src/world/me/us/rings/DressUp.jsx", "../src/world/onboarding/AccountGate.jsx"]) {
     const code = read(file);
     assert.match(code, /if \(hadFancyLetters\(raw\)\) setFancy\(true\);/, file);
     assert.match(code, /hadFancyLetters\(raw\) \? plainLetters\(raw\) : raw/, file);

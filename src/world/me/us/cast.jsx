@@ -1,31 +1,20 @@
 // Who the little ones are (round 3): each drawn as itself, from the side with its face half towards you, on a sheet of
-// 100 by 92 with the ground at 86, looking right. critters.jsx puts the parts together and critters.css moves them.
+// 100 by 92 with the ground at 86, looking right. critters.jsx puts the parts together and critters.css moves them. The
+// animals are here, the ones from the old stories in castTales.jsx, the ones nobody else has in castNovel.jsx.
 //
 // What a kind says of itself:
-//   gait    "four" (four feet), "hop" (bunny, frog), "two" (upright on two feet) or "float"
+//   gait    "four" (four feet), "hop" (bunny, dragon), "two" (upright on two feet) or "float"
 //   stride  how far one round of its steps carries it, in the drawing's own units; critters.css moves a standing
 //           foot back by exactly its share of that, so on moving ground no foot slides
 //   legs    { k: which, x: middle, top, w, fill }: "bf" and "ff" are the far ones (drawn behind), "bn", "fn" the near
 //   tail, torso, head: { at: what it turns around, art }; ear parts wear `cr__ear`, whose own turning point is `o`
 //   face    eyes [[x, y], [x, y]], nose and mouth where they belong
-export const INK = "#46152a";
-export const line = { stroke: INK, strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round" };
-const thin = { ...line, strokeWidth: 1.7 };
-const soft = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" };
-
-/** A part that turns around a point of the drawing. */
-const Turn = ({ c, o, children, ...rest }) => (
-  <g className={c} data-p={c.startsWith("cr__ear") ? "" : undefined} style={{ transformOrigin: `${o[0]}px ${o[1]}px` }} {...rest}>
-    {children}
-  </g>
-);
-/** A tail drawn with one stroke: its outline, then its colour. */
-const Rope = ({ d, w, fill }) => (
-  <>
-    <path d={d} fill="none" {...line} strokeWidth={w + 4.4} />
-    <path d={d} {...soft} stroke={fill} strokeWidth={w} />
-  </>
-);
+//   and, where a kind has them: `base` (what it rides on), `back` (wings), `fx` (sparks, rain, steam), `lap` (the feet
+//   someone who floats has when they sit)
+import { INK, Rope, Turn, line, soft, thin } from "./castParts.jsx";
+import { NOVEL } from "./castNovel.jsx";
+import { TALES } from "./castTales.jsx";
+export { INK, line };
 
 const cat = (c) => ({
   gait: "four",
@@ -38,7 +27,7 @@ const cat = (c) => ({
   ],
 });
 
-export const CAST = {
+const ANIMALS = {
   cat: {
     ...cat({ skin: "#f4a957", shade: "#de8d3d", sock: "#fff1d8", toe: "#efd3a8" }),
     label: "ginger cat",
@@ -82,7 +71,7 @@ export const CAST = {
         </>
       ),
     },
-    face: { eyes: [[60, 39.5], [80, 39.5]], nose: [71.5, 45.5], mouth: [71.5, 48.4], cheeks: [[53, 46.5], [85, 46]] },
+    face: { eyes: [[60, 39.5], [80, 39.5]], soul: true, nose: [71.5, 45.5], mouth: [71.5, 48.4], cheeks: [[53, 46.5], [85, 46]] },
   },
 
   midnight: {
@@ -169,7 +158,7 @@ export const CAST = {
         </>
       ),
     },
-    face: { eyes: [[60.5, 47], [80.5, 47]], nose: [72, 52.3], noseFill: "#ef8a9c", mouth: [72, 55.2], teeth: true, cheeks: [[54, 54], [85, 53.5]] },
+    face: { eyes: [[60.5, 47], [80.5, 47]], soul: true, nose: [72, 52.3], noseFill: "#ef8a9c", mouth: [72, 55.2], teeth: true, cheeks: [[54, 54], [85, 53.5]] },
   },
 
   bear: {
@@ -211,7 +200,7 @@ export const CAST = {
         </>
       ),
     },
-    face: { eyes: [[61, 39.5], [82, 39.5]], brows: true, nose: [75.5, 46], noseBig: true, mouth: [75.5, 50.8], cheeks: [[54, 47.5], [87, 45.5]], cheekFill: "#e8705f" },
+    face: { eyes: [[61, 39.5], [82, 39.5]], soul: true, brows: true, nose: [75.5, 46], noseBig: true, mouth: [75.5, 50.8], cheeks: [[54, 47.5], [87, 45.5]], cheekFill: "#e8705f" },
   },
 
   panda: {
@@ -306,84 +295,7 @@ export const CAST = {
         </>
       ),
     },
-    face: { eyes: [[61.5, 40], [80, 39]], lash: true, nose: [96, 46.5], mouthAt: "M75.5 52.2q3.6 2.2 7.6-.8", cheeks: [[52.5, 48], [86, 48.5]] },
-  },
-
-  pup: {
-    gait: "four",
-    stride: 26,
-    label: "pup",
-    legs: [
-      { k: "bf", x: 37, top: 64, w: 9.5, fill: "#e4c49b", toe: "#e4c49b" },
-      { k: "ff", x: 65, top: 63, w: 9.5, fill: "#e4c49b", toe: "#e4c49b" },
-      { k: "bn", x: 27.5, top: 63, w: 11, fill: "#f8e3c4", toe: "#fffaf0" },
-      { k: "fn", x: 56, top: 63, w: 10.5, fill: "#f8e3c4", toe: "#fffaf0" },
-    ],
-    tail: { at: [20, 56], art: <><Rope d="M21 57C14 55 10.5 48 13 40.5 14 37.5 17 36 20 37" w={6.4} fill="#f8e3c4" /><path d="M12.5 42.5C13.5 38 16.5 35.7 20 37" {...soft} stroke="#c08957" strokeWidth="6.4" /></> },
-    torso: {
-      at: [27, 74],
-      art: (
-        <>
-          <path d="M17 62C16.5 51.5 24.5 47 37 48L60 46.5C71.5 47 76.5 57 73.5 66 71 72.5 63 75 52 74.5L29 75C20.5 75 17.3 69.5 17 62Z" fill="#f8e3c4" {...line} />
-          <path d="M19 55.5C22 49.5 28.5 47.4 37 48L45.5 47.5C47 54 42.5 59.5 35.5 59 28.5 58.5 24 60 19 55.5Z" fill="#c08957" />
-          <path d="M34 48.8c1 1.7 1.3 3.3 1 5M39.5 48.5c.9 1.6 1.2 3 1 4.5" {...soft} stroke="#9a6638" strokeWidth="2" />
-        </>
-      ),
-    },
-    head: {
-      at: [58, 55],
-      art: (
-        <>
-          <path d="M51 54C56 61 72 63.5 80 57L74.5 70C71.5 71.3 69 70.5 67.5 68 60.5 65.5 53.5 60.5 51 54Z" fill="#d6304f" {...line} />
-          <path d="M60.5 60.8h.01M66.5 63.3h.01M73 62.3h.01M69.8 66.8h.01" {...soft} stroke="#ffd9d3" strokeWidth="2.2" />
-          <path d="M44 39.5C44 28 54 21 66 21 77.5 21 86 27 88 35.5 93.5 38 96.5 42 96 47 95.5 53 89 56 82 56 77.5 58.7 72.5 59.7 66.5 59.5 53 59 44 51 44 39.5Z" fill="#f8e3c4" {...line} />
-          <path d="M68.5 21.2C77.5 21.5 84.5 25.8 87.3 32.5 87.7 38.5 84.5 44 79.5 44.3 73.5 44.5 71.5 38 72 32.5 72.3 28 71 24 68.5 21.2Z" fill="#c08957" />
-          <path d="M71.5 50C72 45.5 78 42.5 85 42.5 91 42.5 94.5 44.5 94.7 47.5 94.5 52 88.5 54.5 82 54.5 75.5 54.5 71.2 53.5 71.5 50Z" fill="#fffaf0" />
-          <Turn c="cr__ear cr__ear--far" o={[83, 25]}>
-            <path d="M78 22.5C85 20 92.5 24 93.5 31.5 94 36.5 91 39 88 36.5 84.5 33.5 82 28 78 22.5Z" fill="#9a6638" {...line} />
-          </Turn>
-          <Turn c="cr__ear cr__ear--b" o={[54, 25]}>
-            <path d="M57.5 23.5C49 19.5 40 24 38 34.5 36.5 43 38 52 43.5 53.5 49.5 54.5 51.5 47 52 40 52.5 34 54 28.5 57.5 23.5Z" fill="#b07a49" {...line} />
-            <path d="M42 45.5c.6 2.3 1.6 3.7 3 4" {...soft} stroke="#d6a678" strokeWidth="2.2" />
-          </Turn>
-        </>
-      ),
-    },
-    face: { eyes: [[62, 39], [80, 38.5]], nose: [88.5, 43.5], noseBig: true, mouthAt: "M88 47.5c-.3 2.7-3.8 3.5-6 1.7M88 47.5c.7 1.8 2.5 2.2 4 1.2", tongue: "M82.5 50.2C82 53.5 82.7 57 85.5 57 88.3 57 88.5 53.3 87.3 50Z", cheeks: [[58, 47], [79, 49]] },
-  },
-
-  frog: {
-    gait: "hop",
-    stride: 50,
-    label: "frog",
-    legs: [
-      { k: "bf", foot: "M34 79C32 81.5 33 86 37 86H51C55.5 86 55.5 81.5 51.5 81L41 77Z", fill: "#6aa354" },
-      { k: "ff", x: 74, top: 70, w: 7.5, fill: "#6aa354", toe: "#6aa354" },
-      { k: "bn", foot: "M20 77C17 80.5 18 86 23 86H43.5C48.5 86 48.5 81 44 80.3L32 75Z", fill: "#8fca70" },
-      { k: "fn", x: 63, top: 69, w: 8, fill: "#8fca70", toe: "#8fca70" },
-    ],
-    torso: {
-      at: [44, 80],
-      art: (
-        <>
-          <path d="M14 69C14 56 27 45 46 41 66 36 90 41 92.5 56 94 68 82 77 64 78.5L30 81C19.5 81 14 77.5 14 69Z" fill="#8fca70" {...line} />
-          <path d="M93 59.5C92.5 69 82.5 76.6 68 78.2 66.5 70.5 72 65 79 64 84.5 63.2 89.5 62.5 93 59.5Z" fill="#f0f5cf" />
-          <path d="M48 78.5C51.5 68 43 58.5 32 61" fill="none" {...thin} />
-          <path d="M30 52.5h.01M38.5 48.5h.01M24.5 60h.01" {...soft} stroke="#6aa354" strokeWidth="4.6" />
-        </>
-      ),
-    },
-    head: {
-      at: [66, 60],
-      art: (
-        <>
-          <path d="M75.5 41.5C73.5 34 77.5 28 83.5 28 89.5 28 93 33.5 91.5 41 90.5 47 77 47.5 75.5 41.5Z" fill="#6aa354" {...line} />
-          <path d="M51 43C48.5 34.5 53 27.5 60 27.5 67 27.5 71 34 69.5 42 68 49.5 53 50 51 43Z" fill="#8fca70" {...line} />
-          <path d="M53.5 45.5C60 40 70 39.5 77 42.5" fill="none" stroke="#8fca70" strokeWidth="5" strokeLinecap="round" />
-        </>
-      ),
-    },
-    face: { eyes: [[61, 36.5], [84, 36.5]], big: true, nostrils: [[76.5, 49], [81.5, 48.8]], mouthAt: "M57 55.5C64 62.5 82 63.5 91 55", cheeks: [[55, 53.5], [88.3, 50.8]], cheekFill: "#f58a94" },
+    face: { eyes: [[61.5, 40], [80, 39]], soul: true, lash: true, nose: [96, 46.5], mouthAt: "M75.5 52.2q3.6 2.2 7.6-.8", cheeks: [[52.5, 48], [86, 48.5]] },
   },
 
   penguin: {
@@ -405,7 +317,7 @@ export const CAST = {
       ),
     },
     arms: { near: { at: [34, 45], art: <path d="M35 42C29 47 22.5 57 21.5 66 22 70.5 26.5 70.5 29.5 67.5 35 62 38.5 53 39.5 46Z" fill="#46527f" {...line} /> }, far: { at: [75, 46], art: <path d="M74 44C80 49 84 56 85.5 63.5 85 67.5 81 67.5 78.5 65 75 61 73.5 54 73 48Z" fill="#333e6b" {...line} /> } },
-    face: { eyes: [[50.5, 32], [69, 32]], beak: "M56 36.5C59 33.7 65 33.7 68 36.5 66.5 40.5 64 42.7 62 42.7S57.5 40.5 56 36.5Z", beakLine: "M57 37.3c3 1.3 7 1.3 10 0", beakFill: "#f6a83f", cheeks: [[46.5, 39.5], [72.5, 39]] },
+    face: { eyes: [[50.5, 32], [69, 32]], soul: true, beak: "M56 36.5C59 33.7 65 33.7 68 36.5 66.5 40.5 64 42.7 62 42.7S57.5 40.5 56 36.5Z", beakLine: "M57 37.3c3 1.3 7 1.3 10 0", beakFill: "#f6a83f", cheeks: [[46.5, 39.5], [72.5, 39]] },
   },
 
   duck: {
@@ -433,129 +345,7 @@ export const CAST = {
       ),
     },
     arms: { near: { at: [44, 58], art: <><path d="M46.5 56C38 55.5 27.5 59 22 66 26 67 27.5 67 29.5 66.5 30 69.5 32.5 71 36 70 37.5 72 41 72.3 44 70 48.5 66.5 50 60 46.5 56Z" fill="#ffd04a" {...line} /></> } },
-    face: { eyes: [[52, 32], [71.5, 32]], beak: "M59.5 38C61.5 34.5 68 33.5 73 35 79 35 84.5 37 84.5 40.3 84 44.5 76 46 69.5 45.5 63.5 45.2 59 42.5 59.5 38Z", beakLine: "M61 40.3C67 42.5 76 42.5 83 40", beakFill: "#f2933b", cheeks: [[46.5, 40.5]], cheekFill: "#f58a5e" },
-  },
-
-  hedgehog: {
-    gait: "four",
-    stride: 17,
-    low: true,
-    label: "hedgehog",
-    legs: [
-      { k: "bf", x: 36, top: 74, w: 9, fill: "#c79a70", toe: "#c79a70" },
-      { k: "ff", x: 63, top: 74, w: 8.5, fill: "#c79a70", toe: "#c79a70" },
-      { k: "bn", x: 27, top: 74, w: 9.5, fill: "#eccba6", toe: "#eccba6" },
-      { k: "fn", x: 55, top: 74, w: 9, fill: "#eccba6", toe: "#eccba6" },
-    ],
-    torso: {
-      at: [32, 80],
-      art: <path d="M20 66C24 60 44 58 62 60 72 62 72 78 62 79.5H28C20 79.5 17 72 20 66Z" fill="#f7e2c8" {...line} />,
-    },
-    head: {
-      at: [60, 66],
-      art: (
-        <>
-          <path d="M50 52C54 42 66 39 74.5 43.5 80 46.5 83.5 51.5 87.5 55.5L96 59.5C98 61.5 96.5 64.7 93 65 87.5 70.5 79 74.5 69 74.5 56 74.5 46.5 63 50 52Z" fill="#f7e2c8" {...line} />
-        </>
-      ),
-      front: (
-        <>
-          <path d="M66 79 60 76.5 56 80 49.5 77 44 80.5 38.5 77.5 32 81 27.5 77 20.5 79.5 19 73.5 11.5 74 13 67.5 6 65.5 10 60 4.5 55.5 10.5 52 7 45.5 14 44.5 13 37.5 20 38.5 21.5 31.5 28 34.5 32 28 37 32.5 43 27.5 46 33.5 53 31 54 37.5 61 37 60 43.5 66.5 45.5 63.5 50.5 58.5 55 60.5 60 56.5 64 60.5 68.5 59 73Z" fill="#8f6148" {...line} />
-          <path d="M19 47l4 4.5M29.5 41l2.5 5.5M41 39.5l.8 6M52 42l-1.5 5.5M17.5 58.5l5 2.5M28 54.5l3.5 4.5M39.5 52l1.5 5.5M50.5 53.5l-1.5 5.5M25 68.5l5 1M36 65.5l3 4M47.5 65.5l0 5" {...soft} stroke="#c0906d" strokeWidth="2.4" />
-          <Turn c="cr__sprig" o={[36, 33]}>
-            <path d="M34 34C27 29.5 27 21 33 15.5 40 19 42 28 36.5 34Z" fill="#dd8a35" {...line} strokeWidth="2" />
-            <path d="M35 33C34.5 27.5 34 23 33.2 19" {...soft} stroke="#b5642a" strokeWidth="1.7" />
-          </Turn>
-          <Turn c="cr__ear cr__ear--b" o={[63, 51]}>
-            <path d="M58.5 53.5C55.5 49 57.5 44.5 62 44.5 66.5 44.8 68 49 66 53Z" fill="#eccba6" {...line} strokeWidth="2" />
-          </Turn>
-        </>
-      ),
-    },
-    face: { eyes: [[70.5, 54.5], [83, 54.5]], small: true, nose: [95.5, 60.5], mouthAt: "M83 67.2q3.6.6 6-2.2", cheeks: [[68, 62.5], [86, 61.5]] },
-  },
-
-  sheep: {
-    gait: "four",
-    stride: 23,
-    label: "sheep",
-    legs: [
-      { k: "bf", x: 36, top: 68, w: 7, fill: "#5b4552", toe: "#5b4552" },
-      { k: "ff", x: 61, top: 68, w: 7, fill: "#5b4552", toe: "#5b4552" },
-      { k: "bn", x: 26.5, top: 68, w: 7.5, fill: "#77606e", toe: "#77606e" },
-      { k: "fn", x: 52, top: 68, w: 7.5, fill: "#77606e", toe: "#77606e" },
-    ],
-    tail: { at: [14, 54], art: <path d="M16 48C10.5 46 6 50 7.5 54.5 5 58 8.5 62.5 13 61L17 58Z" fill="#fffaf1" {...line} /> },
-    torso: {
-      at: [30, 74],
-      over: true,
-      art: (
-        <>
-          <path d="M20 38.5C23 32.5 31 31.5 35 35.5 39.5 30 48.5 30.5 52 35.5 58 32 66 35 67.5 41 74 42.5 77 50 73.5 55.5 77 61.5 73 69 66.5 69.5 64 75.5 55.5 77 50.5 73 46 77.5 37.5 77.5 33.5 73 28 76.5 20 74.5 18.5 68.5 11.5 67 9 59.5 13 54.5 9.5 48.5 13 41 20 38.5Z" fill="#fffaf1" {...line} />
-          <path d="M22 51C25 47.5 30 48.5 31 52.5M37.5 43C40.5 40 45.5 41.5 46 45.5M36.5 62.5C39.5 59 45 60.5 45.5 64.5M23 63.5C25.5 61.5 28.7 62.5 29.5 65" {...soft} stroke="#e5d3c6" strokeWidth="2.6" />
-        </>
-      ),
-    },
-    head: {
-      at: [64, 50],
-      art: (
-        <>
-          <Turn c="cr__ear" o={[84, 33]}>
-            <path d="M83 30C89 27.5 95.5 29.5 97.5 34.5 95 39 88 40 83.5 37Z" fill="#5b4552" {...line} />
-          </Turn>
-          <path d="M57 34C57 24.5 64 19 72.5 19 81.5 19 88 25 88 35 88 45.5 85 57 74 57 62.5 57 57 46 57 34Z" fill="#8f7584" {...line} />
-          <path d="M66.5 50C67 45.5 70.5 43.5 75.5 43.5 80.5 43.5 84.5 45.5 84.3 49.5 83.3 53.5 80 56 74.5 56 69.5 56 66.3 53.5 66.5 50Z" fill="#a98f9d" />
-          <Turn c="cr__ear cr__ear--b" o={[59, 32]}>
-            <path d="M60.5 28.5C54 25.5 46.5 27.5 44 33.5 47 39.5 55 41 60.5 36.5Z" fill="#77606e" {...line} />
-            <path d="M56.5 31.3c-3-.6-5.8.2-7.7 2.4" {...soft} stroke="#d9a3b4" strokeWidth="2.2" />
-          </Turn>
-          <path d="M59 27.5C54.5 25 55 18.5 60 17 60.5 11 68 8.5 72 12 76.5 8 84.5 10.5 85 16.5 90.5 18.5 90.5 25.5 86 27.5 83 31 78 30.5 76 27.5 72.5 31.5 67 31 65 27.5 63 29.5 60.5 29.5 59 27.5Z" fill="#fffaf1" {...line} />
-          <path d="M66 18.5C68 16 72 17 72 20.5M77 17.5C79.5 16.5 82 18.5 81 21" {...soft} stroke="#e5d3c6" strokeWidth="2.4" />
-        </>
-      ),
-    },
-    face: { eyes: [[66, 38], [81.5, 38]], ink: "#fffaf1", mouthInk: INK, nose: [75.5, 46.5], mouth: [75.5, 49.4], cheeks: [[61.5, 44.5], [86, 44]], cheekFill: "#e58c9d" },
-  },
-
-  koala: {
-    gait: "four",
-    stride: 23,
-    label: "koala",
-    legs: [
-      { k: "bf", x: 37, top: 68, w: 11, fill: "#939bb0", toe: "#939bb0" },
-      { k: "ff", x: 66, top: 68, w: 11, fill: "#939bb0", toe: "#939bb0" },
-      { k: "bn", x: 26, top: 68, w: 12, fill: "#b6bdcc", toe: "#b6bdcc" },
-      { k: "fn", x: 56, top: 68, w: 12, fill: "#b6bdcc", toe: "#b6bdcc" },
-    ],
-    torso: {
-      at: [27, 77],
-      art: (
-        <>
-          <path d="M14 65C13.5 54 23 47.5 36 48.5L59 48C71 48.5 77 58.5 74 68 71.5 75 63 77.5 52 77L28 77.5C18.5 77.5 14.3 72.5 14 65Z" fill="#b6bdcc" {...line} />
-          <path d="M55 77C62 76 64 69 62 62 68 62 74 63 75 64 74.5 72.5 68 77.3 55 77Z" fill="#f1f3f7" />
-          <path d="M18 61C19.5 55.5 25 52 32.5 52.2" {...soft} stroke="#d5dae4" strokeWidth="2.8" />
-        </>
-      ),
-    },
-    head: {
-      at: [60, 58],
-      art: (
-        <>
-          <Turn c="cr__ear" o={[84, 34]}>
-            <path d="M80 27C81.5 20 88 16.5 94 19 97 19.5 98.5 22 97.7 24.5 100.5 27 100.5 31.5 97.8 33.5 97.5 37.5 93.5 39.5 90 38.5Z" fill="#939bb0" {...line} />
-            <path d="M85.5 28c1-3.7 4.3-5.2 7-3.7 2.5 1.7 2.6 5.7.8 8Z" fill="#f1c8d0" />
-          </Turn>
-          <path d="M45 42C45 29.5 55 22 68 22 81.5 22 91 30 91 42 91 54 81.5 62 68 62S45 54.5 45 42Z" fill="#b6bdcc" {...line} />
-          <Turn c="cr__ear cr__ear--b" o={[52, 34]}>
-            <path d="M58 25C54.5 16 45.5 12 38.5 15.5 34.5 15 32 18.5 33 22 29 25 28.5 30.5 32 33.5 31 38.5 35.5 42 39.5 41 43 44 48 43.5 50.5 41Z" fill="#b6bdcc" {...line} />
-            <path d="M50.5 27.5c-2.3-5.2-7.8-7-12-4.3-3.8 2.7-3.7 8.8-.3 11.6 3 2.3 6.7 2 9.3 0Z" fill="#f1c8d0" />
-            <path d="M42 26.5l-2 4M46.5 28.5l-1.5 3" {...soft} stroke="#dfa7b4" strokeWidth="2" />
-          </Turn>
-          <path d="M58 52C61 57 67 59.5 74 59.3" {...soft} stroke="#d5dae4" strokeWidth="2.8" />
-        </>
-      ),
-    },
-    face: { eyes: [[60, 41.5], [83, 41.5]], bigNose: "M68 41C68 36.5 70 34.5 72.5 34.5S77 36.5 77 41C77.3 46.5 76 50 72.5 50S67.7 46.5 68 41Z", mouthAt: "M69.5 53.5q3.3 2 6.5-.2", cheeks: [[54.5, 49], [87, 49]] },
+    face: { eyes: [[52, 32], [71.5, 32]], soul: true, beak: "M59.5 38C61.5 34.5 68 33.5 73 35 79 35 84.5 37 84.5 40.3 84 44.5 76 46 69.5 45.5 63.5 45.2 59 42.5 59.5 38Z", beakLine: "M61 40.3C67 42.5 76 42.5 83 40", beakFill: "#f2933b", cheeks: [[46.5, 40.5]], cheekFill: "#f58a5e" },
   },
 
   axolotl: {
@@ -605,7 +395,7 @@ export const CAST = {
         </>
       ),
     },
-    face: { eyes: [[56, 47.5], [83, 47.5]], mouthAt: "M62.5 51.5C65.5 57 75.5 57 78.5 51.5", cheeks: [[52, 54.5], [86.5, 54]], cheekFill: "#ee6f8f" },
+    face: { eyes: [[56, 47.5], [83, 47.5]], soul: true, mouthAt: "M62.5 51.5C65.5 57 75.5 57 78.5 51.5", cheeks: [[52, 54.5], [86.5, 54]], cheekFill: "#ee6f8f" },
   },
 
   capybara: {
@@ -650,77 +440,12 @@ export const CAST = {
     face: { eyes: [[64, 38], [79.5, 36.5]], calm: true, nostrils: [[86, 40.5], [91.5, 40.8]], mouthAt: "M82 51.5C85 53.5 90 53 93 50.5", cheeks: [[59, 46], [73, 48]], cheekFill: "#e8806c" },
   },
 
-  ghost: {
-    gait: "float",
-    stride: 40,
-    label: "small ghost",
-    tail: {
-      at: [36, 66],
-      art: <path d="M30 56C27 66 20 73 8.5 76.5 13 79 18.5 79 23 77.5 22 80.5 20 83 17.5 85 27 85.5 38 80 44 70Z" fill="#efe8fb" {...line} />,
-    },
-    torso: {
-      at: [52, 78],
-      art: (
-        <>
-          <path d="M27 44C27 26 38 13 54 13 70 13 80.5 25.5 80.5 42 80.5 54 80 65 77.5 74.5 74 79.5 69.5 78.5 67 73 64 79.5 57.5 80.5 54 74.5 50 80.5 42.5 79.5 40.5 72.5 32.5 69.5 27 58 27 44Z" fill="#fffdff" {...line} />
-          <path d="M32 47C32 57 35.5 65 41.5 68.5" {...soft} stroke="#dfd3f3" strokeWidth="3" />
-          <path d="M34 34C36.5 26 42 20.5 49 18.5" {...soft} stroke="#fff" strokeWidth="2.8" />
-        </>
-      ),
-    },
-    arms: { near: { at: [40, 54], art: <path d="M44 51C38 48.5 31.5 50.5 29 55.5 30.5 60.5 38.5 61.5 44.5 58.5Z" fill="#fffdff" {...line} /> }, far: { at: [78, 53], art: <path d="M78.5 50C83.5 47.5 89 49 91.5 53.5 90.5 58.5 83.5 59.5 78 57Z" fill="#efe8fb" {...line} /> } },
-    face: { eyes: [[52, 40], [70.5, 40]], tall: true, mouthOpen: [62, 49.5], cheeks: [[46, 47.5], [75, 47]] },
-  },
-
-  onigiri: {
-    gait: "two",
-    stride: 20,
-    label: "rice ball",
-    legs: [{ k: "bf", x: 57, fill: "#ece2d6" }, { k: "bn", x: 42, fill: "#fffdf6" }],
-    torso: {
-      at: [49, 82],
-      art: (
-        <>
-          <path d="M39.5 21C43 13.5 47.5 10.5 52 10.5S61 13.5 64.5 20.5L81 55.5C86.5 67.5 82 78 69 79.5 57 81 43 81 31.5 79.5 18.5 78 14 68 19.5 56Z" fill="#fffdf6" {...line} />
-          <path d="M20.5 68C22.5 74 27.5 76.8 34 77.3" {...soft} stroke="#e9ded0" strokeWidth="3" />
-          <path d="M36 57.5C44 60 62 60 71.5 57L74.5 79C66 80.5 42 81.2 33.5 79.7Z" fill="#35503f" {...line} />
-          <path d="M39.5 63.5C40 69 39.5 73 39 77M48 65c.2 5 0 8.5-.2 13" {...soft} stroke="#5a7a63" strokeWidth="2.2" />
-          <path d="M43.5 25.5h.01M49.5 20.5h.01M59 24.5h.01M34 43h.01M28 57.5h.01M74.5 50h.01M69 37h.01" {...soft} stroke="#e2d4c4" strokeWidth="3.4" />
-          <path d="M55 10.7C52.5 6 55 1.5 60 1 65 1 67 4.5 65.5 8 64 11.5 59.5 13 55 10.7Z" fill="#d6304f" {...line} strokeWidth="2" />
-          <path d="M58.5 5c.8-1 1.9-1.3 3-1" {...soft} stroke="#ff9fae" strokeWidth="1.7" />
-        </>
-      ),
-    },
-    arms: { near: { at: [30, 54], art: <path d="M31 50C24.5 50.5 19 55 18 60.5 20.5 64 28.5 62.5 33 57Z" fill="#fffdf6" {...line} /> }, far: { at: [77, 53], art: <path d="M76 49.5C82 50 87 54 88 59 86 62.5 79 61.5 75.5 57Z" fill="#ece2d6" {...line} /> } },
-    face: { eyes: [[48, 41], [66, 41]], mouth: [57.5, 46.5], cheeks: [[42, 48], [71.5, 47.5]] },
-  },
-
-  mushroom: {
-    gait: "two",
-    stride: 18,
-    label: "mushroom",
-    legs: [{ k: "bf", x: 56, fill: "#d9bb95" }, { k: "bn", x: 43, fill: "#f1d9b8" }],
-    torso: {
-      at: [49, 82],
-      art: (
-        <>
-          <path d="M31 47C31 41 39 39 51 39S71 41 71.5 47C72 58 75.5 66 71.5 74 67 81 60 82 51 82S34.5 81 30.5 74 30.5 58 31 47Z" fill="#fff1da" {...line} />
-          <path d="M35 68C36.5 74.5 41 78.3 48 78.7" {...soft} stroke="#ecd2ac" strokeWidth="3" />
-        </>
-      ),
-    },
-    head: {
-      at: [50, 46],
-      art: (
-        <Turn c="cr__hat" o={[50, 44]}>
-          <path d="M20 45.5C30 50 74 50 82.5 45 78 40 62 38.5 50 38.5S25 40.5 20 45.5Z" fill="#f3d8b4" {...line} strokeWidth="2" />
-          <path d="M9 40C8.5 21.5 26 6 49 6 73.5 6 92 21 91.5 39 91 47.5 72 41.5 50.5 41.5S9.5 49 9 40Z" fill="#d6304f" {...line} />
-          <path d="M37 15.5C38 10.5 46.5 9 51.5 12 56.5 15 55 22 48.5 23.5 42 24.5 36 21 37 15.5ZM15.5 33C15 27.5 20 23 25.5 25 30.5 27 31 34 26 36.5 21 38.5 16 38 15.5 33ZM69.5 25.5C70.5 20.5 77 19.5 81 23 85 27 85.5 33 81.5 34.5 76 36 68.5 31 69.5 25.5ZM48 33.5C48.5 30 55 29.5 57.5 32 59.5 34.5 57.5 37.5 53.5 37.5 50 37.5 47.5 36.5 48 33.5Z" fill="#fff8ee" />
-          <path d="M15 27C18.5 19.5 25 14 32.5 11.5" {...soft} stroke="#f2788a" strokeWidth="2.8" />
-        </Turn>
-      ),
-    },
-    arms: { near: { at: [33, 60], art: <path d="M34 56.5C28 56.5 22.5 60.5 21.5 66 24 69.5 32 68 36 63Z" fill="#fff1da" {...line} /> }, far: { at: [73, 59], art: <path d="M72 56C78 56 82.5 59.5 83.5 64.5 81.5 68 75 67 71.5 62.5Z" fill="#f1d9b8" {...line} /> } },
-    face: { eyes: [[46, 57.5], [63.5, 57.5]], mouth: [55.5, 62.8], cheeks: [[40.5, 64], [69, 63.5]], under: true },
-  },
 };
+
+/** The three shelves of the sheet they're picked from (CritterSheet.jsx), and everyone by their key. */
+export const SHELVES = [
+  { key: "animals", label: "animals", kinds: Object.keys(ANIMALS) },
+  { key: "tales", label: "from old stories", kinds: Object.keys(TALES) },
+  { key: "novel", label: "one of a kind", kinds: Object.keys(NOVEL) },
+];
+export const CAST = { ...ANIMALS, ...TALES, ...NOVEL };

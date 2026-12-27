@@ -1,0 +1,36 @@
+/* Written by the rings' atelier (build.mjs): how "comet" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-comet-star0-s{0%{scale:.42}14.71%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}17.21%{scale:1.25}20.42%{scale:.95}33.28%{scale:.95}47.56%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star0-r{0%{rotate:0deg}14.71%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}20.42%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star0"]{scale:.95;rotate:90deg;--a:rg-comet-star0-s 14s ease-in-out -4.6s infinite,rg-comet-star0-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star1-s{0%{scale:.42}18.9%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}21.4%{scale:1.25}24.62%{scale:.95}37.47%{scale:.95}51.76%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star1-r{0%{rotate:0deg}18.9%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}24.62%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star1"]{scale:.95;rotate:90deg;--a:rg-comet-star1-s 14s ease-in-out -4.6s infinite,rg-comet-star1-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star2-s{0%{scale:.42}21.29%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}23.79%{scale:1.25}27.01%{scale:.95}39.86%{scale:.95}54.15%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star2-r{0%{rotate:0deg}21.29%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}27.01%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star2"]{scale:.95;rotate:90deg;--a:rg-comet-star2-s 14s ease-in-out -4.6s infinite,rg-comet-star2-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star3-s{0%{scale:.42}27.15%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}29.65%{scale:1.25}32.87%{scale:.95}45.73%{scale:.95}60.01%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star3-r{0%{rotate:0deg}27.15%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}32.87%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star3"]{scale:.95;rotate:90deg;--a:rg-comet-star3-s 14s ease-in-out -4.6s infinite,rg-comet-star3-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star4-s{0%{scale:.42}29.92%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}32.42%{scale:1.25}35.63%{scale:.95}48.49%{scale:.95}62.77%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star4-r{0%{rotate:0deg}29.92%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}35.63%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star4"]{scale:1.24;rotate:86.92deg;--a:rg-comet-star4-s 14s ease-in-out -4.6s infinite,rg-comet-star4-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star5-s{0%{scale:.42}32.53%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}35.03%{scale:1.25}38.24%{scale:.95}51.1%{scale:.95}65.38%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star5-r{0%{rotate:0deg}32.53%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}38.24%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star5"]{scale:.84;rotate:22.19deg;--a:rg-comet-star5-s 14s ease-in-out -4.6s infinite,rg-comet-star5-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star6-s{0%{scale:.42}35.47%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.97%{scale:1.25}41.18%{scale:.95}54.04%{scale:.95}68.33%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star6-r{0%{rotate:0deg}35.47%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}41.18%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star6"]{scale:.42;rotate:0deg;--a:rg-comet-star6-s 14s ease-in-out -4.6s infinite,rg-comet-star6-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star7-s{0%{scale:.42}39.05%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}41.55%{scale:1.25}44.77%{scale:.95}57.63%{scale:.95}71.91%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star7-r{0%{rotate:0deg}39.05%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}44.77%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star7"]{scale:.42;rotate:0deg;--a:rg-comet-star7-s 14s ease-in-out -4.6s infinite,rg-comet-star7-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-star8-s{0%{scale:.42}42.79%{scale:.42;animation-timing-function:cubic-bezier(.22,1,.36,1)}45.29%{scale:1.25}48.51%{scale:.95}61.37%{scale:.95}75.65%{scale:.42}100%{scale:.42}}
+@keyframes rg-comet-star8-r{0%{rotate:0deg}42.79%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}48.51%{rotate:90deg}100%{rotate:90deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="comet"] [data-p="star8"]{scale:.42;rotate:0deg;--a:rg-comet-star8-s 14s ease-in-out -4.6s infinite,rg-comet-star8-r 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-comet-r{0%{rotate:0deg}7.14%{rotate:0deg;animation-timing-function:cubic-bezier(.33,0,.67,.33)}27.86%{rotate:180deg;animation-timing-function:cubic-bezier(.33,.67,.67,1)}48.57%{rotate:360deg}100%{rotate:360deg;animation-timing-function:step-end}100%{rotate:0deg}}
+@keyframes rg-comet-comet-o{0%{opacity:0}4.29%{opacity:0}9.29%{opacity:1}45%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.rg[data-rg="comet"] [data-p="comet"]{rotate:256.92deg;opacity:1;--a:rg-comet-comet-r 14s ease-in-out -4.6s infinite,rg-comet-comet-o 14s ease-in-out -4.6s infinite}
+@keyframes rg-comet-planet-r{0%{rotate:0deg}20%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}22.86%{rotate:-14deg}30%{rotate:9deg}37.14%{rotate:-4deg}44.29%{rotate:0deg}100%{rotate:0deg}}
+@keyframes rg-comet-planet-t{0%{translate:0% 0%}50%{translate:3% -7%}100%{translate:0% 0%}}
+.rg[data-rg="comet"] [data-p="planet"]{rotate:4.69deg;translate:2.38% -5.56%;--a:rg-comet-planet-r 14s ease-in-out -4.6s infinite,rg-comet-planet-t 7s ease-in-out -4.6s infinite}
+@keyframes rg-comet-moonlet-r{0%{rotate:0deg}100%{rotate:360deg}}
+.rg[data-rg="comet"] [data-p="moonlet"]{rotate:118.29deg;--a:rg-comet-moonlet-r 14s linear -4.6s infinite}

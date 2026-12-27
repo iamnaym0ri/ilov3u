@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { refreshWidgets } from "./native.js";
 import { location } from "./location.js";
+import { mayI } from "../shared/ask/index.js";
 import { CHECKIN_KINDS, MOOD, STATUS, checkinBodies, checkinFrom, latestStatus, moodOfDay, patchStatus, resolvePrefs, onceEach, tidyMoods, todayBody } from "../../shared/checkin.js";
 import { DISTANCE, distanceBody, offForRegion } from "../../shared/distance.js";
 import { applyDistanceRegion, onRegionChange, regionState } from "./region.js";
@@ -295,9 +296,9 @@ export function useDistanceSwitch() {
         throw error;
       }
       if (on) {
-        const allowed = await location.request();
-        if (!allowed.granted) {
-          const error = new Error(allowed.denied ? "Location is off for ilov3u in Settings. Turn on “While Using the App” to share how far apart you are." : "Location isn’t available on this phone.");
+        const allowed = await mayI("location");
+        if (allowed !== "on") {
+          const error = new Error(allowed === "off" ? "okay, your location stays off." : "Location isn’t available on this phone.");
           error.code = "location_denied";
           throw error;
         }

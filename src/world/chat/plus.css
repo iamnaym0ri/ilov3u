@@ -132,6 +132,12 @@
 /* The presence mark on their photo (header.jsx Face). The cut in the photo and the pill share a width. */
 .chat__face { width: 44px; height: 44px; }
 .chat__photo { display: block; width: 44px; height: 44px; overflow: visible; }
+/* The mark is a drawing of its own, over the photo and the ring round it. */
+.chat__face { position: relative; }
+.chat__mark { position: absolute; left: 0; top: 0; }
+.chat__face[data-worn] { margin-right: 4px; }
+.chat__cut--back { fill: var(--chat-bg); }
+.chat__name--own { flex: 0 1 auto; min-width: 0; line-height: 0; }
 .chat__photo-edge { fill: none; stroke: var(--chat-line); stroke-width: .75; }
 .chat__initial-back { fill: color-mix(in srgb, var(--chat-accent) 14%, var(--chat-bg)); }
 text.chat__initial { width: auto; height: auto; box-shadow: none; fill: var(--chat-accent); font: 400 27px/1 "Allura", var(--font-ui), sans-serif; }

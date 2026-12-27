@@ -1,0 +1,17 @@
+/* Written by the rings' atelier (build.mjs): how "fox" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-fox-tail-r{0%{rotate:0deg}21.43%{rotate:1.4deg}42.86%{rotate:0deg}62.14%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}65%{rotate:-4deg}70%{rotate:2deg}75.71%{rotate:-.6deg}81.43%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="fox"] [data-p="tail"]{rotate:.32deg;--a:rg-fox-tail-r 14s ease-in-out -1s infinite}
+@keyframes rg-fox-tip-r{0%{rotate:0deg}24.29%{rotate:6deg}45.71%{rotate:0deg}62.86%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}66.43%{rotate:-20deg}72.14%{rotate:12deg}78.57%{rotate:-5deg}85.71%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="fox"] [data-p="tip"]{rotate:1.08deg;--a:rg-fox-tip-r 14s ease-in-out -1s infinite}
+@keyframes rg-fox-body-s{0%{scale:1 1}45%{scale:1.01 1.03}55%{scale:1.01 1.03}100%{scale:1 1}}
+.rg[data-rg="fox"] [data-p="body"]{scale:1.01 1.01;--a:rg-fox-body-s 4.67s ease-in-out -1s infinite}
+.rg[data-rg="fox"] [data-p="pawa"]{rotate:128deg}
+@keyframes rg-fox-head-t{0%{translate:0% 0%}47.11%{translate:1% -5.5%}55.67%{translate:1% -5.5%}100%{translate:0% 0%}}
+@keyframes rg-fox-head-r{0%{rotate:-22deg}56.43%{rotate:-22deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}57.86%{rotate:-19deg}62.14%{rotate:-22deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}63.93%{rotate:-27deg}69.29%{rotate:-21deg}74.29%{rotate:-22deg}100%{rotate:-22deg}}
+.rg[data-rg="fox"] [data-p="head"]{translate:.42% -2.32%;rotate:-22deg;--a:rg-fox-head-t 4.67s ease-in-out -1s infinite,rg-fox-head-r 14s ease-in-out -1s infinite}
+@keyframes rg-fox-ear-r{0%{rotate:0deg}59.29%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}60.14%{rotate:-22deg}61.14%{rotate:8deg}62.14%{rotate:-18deg}63.86%{rotate:0deg}88.57%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}89.43%{rotate:-16deg}91.43%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="fox"] [data-p="ear"]{rotate:0deg;--a:rg-fox-ear-r 14s ease-in-out -1s infinite}
+@keyframes rg-fox-leaf-t{0%{translate:114.29% -339.13%}28.57%{translate:114.29% -339.13%}34.29%{translate:171.43% -269.57%}40%{translate:64.29% -200%}46.43%{translate:157.14% -121.74%}52.14%{translate:42.86% -52.17%;animation-timing-function:cubic-bezier(.5,0,.75,0)}56.43%{translate:0% 0%}62.86%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}68.57%{translate:114.29% 52.17%;animation-timing-function:cubic-bezier(.5,0,.75,0)}74.29%{translate:157.14% 173.91%}100%{translate:157.14% 173.91%;animation-timing-function:step-end}100%{translate:114.29% -339.13%}}
+@keyframes rg-fox-leaf-r{0%{rotate:40deg}28.57%{rotate:40deg}34.29%{rotate:100deg}40%{rotate:20deg}46.43%{rotate:110deg}52.14%{rotate:40deg}56.43%{rotate:76deg}62.86%{rotate:76deg}68.57%{rotate:150deg}74.29%{rotate:220deg}100%{rotate:220deg;animation-timing-function:step-end}100%{rotate:40deg}}
+@keyframes rg-fox-leaf-o{0%{opacity:0}28.57%{opacity:0}32.14%{opacity:1}68.57%{opacity:1}73.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="fox"] [data-p="leaf"]{translate:114.29% -339.13%;rotate:40deg;opacity:0;--a:rg-fox-leaf-t 14s ease-in-out -1s infinite,rg-fox-leaf-r 14s ease-in-out -1s infinite,rg-fox-leaf-o 14s ease-in-out -1s infinite}

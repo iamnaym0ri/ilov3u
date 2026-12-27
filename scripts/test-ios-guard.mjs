@@ -102,7 +102,7 @@ test("The project's ids match shared/brand.js", () => {
   assert.match(xcconfig, /^ILOV3U_APS_ENVIRONMENT\[config=Release\] = production$/m);
   // The server is told the same environment with the token: from the build, never the web bundle's mode.
   assert.match(info, /<key>Ilov3uPushEnvironment<\/key>\s*<string>\$\(ILOV3U_APS_ENVIRONMENT\)<\/string>/);
-  assert.match(text("ios/App/App/ToolsPlugin.swift"), /"pushEnvironment"\]\.map/);
+  assert.match(text("ios/App/App/ToolsPlugin.swift"), /"pushEnvironment"[^\]]*\]\.map/);
   const native = fs.readFileSync(path.join(root, "src/lib/native.js"), "utf8");
   assert.match(native, /pushEnvironment\(\)\s*\.then\(\(env\) => api\(`\/devices\/\$\{id\}\/push`/);
 });

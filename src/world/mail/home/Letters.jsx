@@ -30,16 +30,15 @@ export function rowsOf(groups) {
 }
 
 const none = (things) => things.length < 3 && !things.some(isOpen);
-const isOpen = (letter) => !letter.locked && Boolean(letter.openedAt || letter.author === "mascot");
+const isOpen = (letter) => !letter.locked && Boolean(letter.openedAt);
 
 function LetterTile({ letter, people, alive, onOpen }) {
   const mine = letter.from === "me";
-  const mascot = letter.author === "mascot";
-  const unread = !letter.locked && !letter.openedAt && !mine && !mascot;
+  const unread = !letter.locked && !letter.openedAt && !mine;
   const signature = mine ? people.me.name : people.partner.name;
   const words = letter.kind === "open_when" ? openWhenWords(letter) : "";
-  const who = mascot ? "your mascot" : mine ? "you" : signature.toLowerCase();
-  const when = letter.locked ? opensIn(letter.unlockAt) : mascot ? null : mine ? (letter.openedAt ? "opened" : "not opened yet") : clock(letter.createdAt);
+  const who = mine ? "you" : signature.toLowerCase();
+  const when = letter.locked ? opensIn(letter.unlockAt) : mine ? (letter.openedAt ? "opened" : "not opened yet") : clock(letter.createdAt);
   return (
     <li data-soft={letter.id}>
       <button type="button" className="mail-letter" data-locked={letter.locked || undefined} data-unread={unread || undefined} data-alive={alive || undefined} onClick={(event) => onOpen(letter, rectOf(event.currentTarget.querySelector(".envelope-art")))}>
@@ -70,8 +69,7 @@ export default function Letters({ letters, count, onOpen, onWrite }) {
   return (
     <section className="mail-letters" aria-labelledby="mail-letters-title" data-soft="letters" data-motion-region="">
       <SectionHead id="mail-letters-title" kind="letters" title="your letters" count={count} />
-      {/* (The mascot's own letter is there from the first day: it never counts as one of theirs.) */}
-      {!letters.some((letter) => letter.author !== "mascot") && <NoLetters name={people.partner.name} onWrite={() => onWrite({ kind: "letter" })} />}
+      {letters.length === 0 && <NoLetters name={people.partner.name} onWrite={() => onWrite({ kind: "letter" })} />}
       {letters.length > 0 && (
         <div className="mail-letters__days">
           {days.map(({ key, title, things, half, shut }) => (

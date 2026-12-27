@@ -20,7 +20,7 @@ import "./styles/daily-style.css";
 import "./styles/feeling-corner.css";
 import "./styles/in-app.css";
 import PageLoader from "./shared/PageLoader.jsx";
-import { isNativeApp, isAppShell } from "./lib/native.js";
+import { isNativeApp, isAppShell, setBarText } from "./lib/native.js";
 import { opensOnInk, startOpening } from "./shared/opening/index.js";
 import { startScheme } from "./lib/scheme.js";
 import { startStill } from "./lib/still.js";
@@ -40,7 +40,7 @@ if (typeof window !== "undefined" && typeof window.__ILOV3U_LAUNCH__ === "string
 startStill();
 startKeyboardSlide();
 // Light, or the dark preview this phone chose (lib/scheme.js), before the first paint.
-startScheme();
+startScheme({ onBars: setBarText });
 
 // The private world is its own chunk.
 const World = lazy(() => import("./world/World.jsx"));

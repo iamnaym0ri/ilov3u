@@ -1,0 +1,18 @@
+/* Written by the rings' atelier (build.mjs): how "cat" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-cat-tail-r{0%{rotate:0deg}20%{rotate:3deg}38.33%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}43.33%{rotate:-8deg}50.83%{rotate:5deg}58.33%{rotate:-3deg}65%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="cat"] [data-p="tail"]{rotate:.17deg;--a:rg-cat-tail-r 12s ease-in-out -.4s infinite}
+@keyframes rg-cat-tail2-r{0%{rotate:1deg}23.33%{rotate:-5deg}40%{rotate:1deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}45%{rotate:14deg}53.33%{rotate:-12deg}61.67%{rotate:6deg}69.17%{rotate:1deg}100%{rotate:1deg}}
+.rg[data-rg="cat"] [data-p="tail2"]{rotate:.75deg;--a:rg-cat-tail2-r 12s ease-in-out -.4s infinite}
+@keyframes rg-cat-tail3-r{0%{rotate:4deg}25.83%{rotate:-14deg}41.67%{rotate:4deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}47.5%{rotate:30deg}56.67%{rotate:-26deg}65.83%{rotate:14deg}74.17%{rotate:4deg}100%{rotate:4deg}}
+.rg[data-rg="cat"] [data-p="tail3"]{rotate:3.4deg;--a:rg-cat-tail3-r 12s ease-in-out -.4s infinite}
+@keyframes rg-cat-body-s{0%{scale:1 1}45%{scale:1.01 1.02}55%{scale:1.01 1.02}100%{scale:1 1}}
+.rg[data-rg="cat"] [data-p="body"]{scale:1 1;--a:rg-cat-body-s 4s ease-in-out -.4s infinite}
+.rg[data-rg="cat"] [data-p="paw"]{rotate:-34deg}
+@keyframes rg-cat-head-t{0%{translate:0% 0%}47.5%{translate:1% -4.5%}57.5%{translate:1% -4.5%}100%{translate:0% 0%}}
+.rg[data-rg="cat"] [data-p="head"]{rotate:-17deg;translate:.09% -.41%;--a:rg-cat-head-t 4s ease-in-out -.4s infinite}
+.rg[data-rg="cat"] [data-p="earl"]{rotate:-12deg}
+@keyframes rg-cat-earr-r{0%{rotate:10deg}36.67%{rotate:10deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.67%{rotate:30deg}38.83%{rotate:4deg}40%{rotate:26deg}41.83%{rotate:10deg}76.67%{rotate:10deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.67%{rotate:28deg}80%{rotate:10deg}100%{rotate:10deg}}
+.rg[data-rg="cat"] [data-p="earr"]{rotate:10deg;--a:rg-cat-earr-r 12s ease-in-out -.4s infinite}
+@keyframes rg-cat-lid-o{0%{opacity:1}45.83%{opacity:1;animation-timing-function:linear}46.33%{opacity:0}60.83%{opacity:0;animation-timing-function:linear}61.5%{opacity:1}100%{opacity:1}}
+.rg[data-rg="cat"] [data-p="lid"]{opacity:1;--a:rg-cat-lid-o 12s ease-in-out -.4s infinite}
+.rg[data-rg="cat"] [data-p="paw2"]{rotate:-6deg}

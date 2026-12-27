@@ -15,7 +15,7 @@ export function createPen({ strokes = [], undone = [], onChange } = {}) {
   let canvas = null;
   let layer = null;
   let painted = -1; // how many strokes the layer has
-  let view = { win: { x: 0, y: 0, w: 800, h: 1000 }, k: 1, clip: null };
+  let view = { win: { x: 0, y: 0, w: 800, h: 1000 }, k: 1, clip: null, edge: false };
   let frame = 0;
 
   const clipTo = (ctx, clip) => {
@@ -40,7 +40,7 @@ export function createPen({ strokes = [], undone = [], onChange } = {}) {
       under.clearRect(0, 0, layer.width, layer.height);
       painted = Math.max(0, all.findLastIndex((stroke) => stroke.tool === "clear"));
     }
-    if (painted < all.length) paintPlane(under, all.slice(painted), view.win, view.k);
+    if (painted < all.length) paintPlane(under, all.slice(painted), view.win, view.k, view.edge);
     painted = all.length;
     const ctx = canvas.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -49,7 +49,7 @@ export function createPen({ strokes = [], undone = [], onChange } = {}) {
     clipTo(ctx, view.clip);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layer, 0, 0);
-    if (active) paintPlane(ctx, [{ ...active, points: [...active.points, ...ahead] }], view.win, view.k);
+    if (active) paintPlane(ctx, [{ ...active, points: [...active.points, ...ahead] }], view.win, view.k, view.edge);
     ctx.restore();
   }
   const soon = () => {
@@ -73,9 +73,9 @@ export function createPen({ strokes = [], undone = [], onChange } = {}) {
     mount(node) {
       canvas = node;
     },
-    /** What the canvas shows: `win` of the plane, `k` of its pixels to a unit, and only what's inside `clip`. */
+    /** What the canvas shows: `win` of the plane, `k` of its pixels to a unit, only what's inside `clip`; `edge`: over a photo. */
     look(next) {
-      const fresh = next.k !== view.k || next.win.y !== view.win.y || next.win.h !== view.win.h;
+      const fresh = next.k !== view.k || next.edge !== view.edge || next.win.y !== view.win.y || next.win.h !== view.win.h;
       view = next;
       if (fresh) painted = -1;
       draw();

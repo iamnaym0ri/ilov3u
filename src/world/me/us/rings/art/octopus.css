@@ -1,0 +1,23 @@
+/* Written by the rings' atelier (build.mjs): how "octopus" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-octopus-head-s{0%{scale:1 1}45%{scale:1.01 1.02}55%{scale:1.01 1.02}100%{scale:1 1}}
+@keyframes rg-octopus-head-r{0%{rotate:0deg}43.08%{rotate:0deg}49.23%{rotate:5deg}66.15%{rotate:5deg}72.31%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="octopus"] [data-p="head"]{scale:1 1;rotate:0deg;--a:rg-octopus-head-s 4.33s ease-in-out -.4s infinite,rg-octopus-head-r 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-pupils-t{0%{translate:0% 4.44%}41.54%{translate:0% 4.44%;animation-timing-function:cubic-bezier(.65,0,.35,1)}44.62%{translate:6.25% 13.33%}66.15%{translate:6.25% 13.33%;animation-timing-function:cubic-bezier(.65,0,.35,1)}69.23%{translate:-5% 11.11%}87.69%{translate:-5% 11.11%;animation-timing-function:cubic-bezier(.65,0,.35,1)}90.77%{translate:0% 4.44%}100%{translate:0% 4.44%}}
+.rg[data-rg="octopus"] [data-p="pupils"]{translate:0% 4.44%;--a:rg-octopus-pupils-t 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-lids-o{0%{opacity:0}23.08%{opacity:0;animation-timing-function:linear}23.38%{opacity:1}24.38%{opacity:1;animation-timing-function:linear}24.77%{opacity:0}42.31%{opacity:0;animation-timing-function:linear}42.62%{opacity:1}43.62%{opacity:1;animation-timing-function:linear}44%{opacity:0}78.46%{opacity:0;animation-timing-function:linear}78.77%{opacity:1}79.77%{opacity:1;animation-timing-function:linear}80.15%{opacity:0}100%{opacity:0}}
+.rg[data-rg="octopus"] [data-p="lids"]{opacity:0;--a:rg-octopus-lids-o 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-arma-r{0%{rotate:0deg}20%{rotate:-4deg}40%{rotate:2deg}49.23%{rotate:-8deg}66.15%{rotate:3deg}80%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="octopus"] [data-p="arma"]{rotate:-.19deg;--a:rg-octopus-arma-r 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-armb-r{0%{rotate:0deg}23.08%{rotate:-10deg}41.54%{rotate:6deg}52.31%{rotate:-22deg}69.23%{rotate:10deg}84.62%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="octopus"] [data-p="armb"]{rotate:-.36deg;--a:rg-octopus-armb-r 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-armc-r{0%{rotate:0deg}26.15%{rotate:-18deg}44.62%{rotate:16deg}55.38%{rotate:-44deg}72.31%{rotate:26deg}87.69%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="octopus"] [data-p="armc"]{rotate:-.49deg;--a:rg-octopus-armc-r 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-bub0-t{0%{translate:0% 0%}67.69%{translate:0% 0%;animation-timing-function:linear}87.69%{translate:-50% -160%}100%{translate:-50% -160%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-octopus-bub0-o{0%{opacity:0}67.69%{opacity:0}70%{opacity:1}84.62%{opacity:1}87.69%{opacity:0}100%{opacity:0}}
+.rg[data-rg="octopus"] [data-p="bub0"]{translate:0% 0%;opacity:0;--a:rg-octopus-bub0-t 13s ease-in-out -.4s infinite,rg-octopus-bub0-o 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-bub1-t{0%{translate:0% 0%}73.08%{translate:0% 0%;animation-timing-function:linear}93.08%{translate:-25% -187.5%}100%{translate:-25% -187.5%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-octopus-bub1-o{0%{opacity:0}73.08%{opacity:0}75.38%{opacity:1}90%{opacity:1}93.08%{opacity:0}100%{opacity:0}}
+.rg[data-rg="octopus"] [data-p="bub1"]{translate:0% 0%;opacity:0;--a:rg-octopus-bub1-t 13s ease-in-out -.4s infinite,rg-octopus-bub1-o 13s ease-in-out -.4s infinite}
+@keyframes rg-octopus-bub2-t{0%{translate:0% 0%}77.69%{translate:0% 0%;animation-timing-function:linear}97.69%{translate:16.67% -233.33%}100%{translate:16.67% -233.33%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-octopus-bub2-o{0%{opacity:0}77.69%{opacity:0}80%{opacity:1}94.62%{opacity:1}97.69%{opacity:0}100%{opacity:0}}
+.rg[data-rg="octopus"] [data-p="bub2"]{translate:0% 0%;opacity:0;--a:rg-octopus-bub2-t 13s ease-in-out -.4s infinite,rg-octopus-bub2-o 13s ease-in-out -.4s infinite}

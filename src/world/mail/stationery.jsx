@@ -10,7 +10,7 @@ import "./papers/papers.css";
 
 export const PAPER_KEYS = PAPERS.map((paper) => paper.key);
 /** A letter's stationery: its own paper once it can be read, else the wrap it waits in. */
-export const stockOf = (letter) => (letter.author === "mascot" ? "night" : letter.locked ? "wrap" : PAPER_KEYS.includes(letter.paper) ? letter.paper : "cream");
+export const stockOf = (letter) => (letter.locked ? "wrap" : PAPER_KEYS.includes(letter.paper) ? letter.paper : "cream");
 
 // ---------- papers: each one's print, as an SVG pattern in the envelope's own units ----------
 

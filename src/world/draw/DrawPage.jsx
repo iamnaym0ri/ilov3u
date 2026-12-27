@@ -5,7 +5,7 @@
 // `/world/draw` is a love note; `?on=lock` or `?on=home` is the partner's phone; `?back=<id>` starts an answer: a note
 // goes under a fresh layer, one on a screen is answered on theirs. `?item=<id>` opens one: it replays stroke by stroke
 // at the speed it was drawn (a tap skips; with Reduce Motion it's simply there). One the partner drew on this person's
-// screen opens over everything (ScreenDrawing.jsx).
+// screen opens over everything, on their own wallpaper (ScreenDrawing.jsx), and goes from there into the sketchbook.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { usePartnerClock, useSession } from "../../lib/session.js";
@@ -13,7 +13,8 @@ import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { startCore, useNames } from "../../lib/account.js";
 import { haptic } from "../../lib/native.js";
 import { isStill } from "../../lib/still.js";
-import { useScreens } from "../../lib/drawnScreens.js";
+import { useScreens, useTheirDoors, wipe } from "../../lib/drawnScreens.js";
+import { inQuietHours } from "../../../shared/quietHours.js";
 import Easel from "../sketchbook/Easel.jsx";
 import Phone from "../sketchbook/Phone.jsx";
 import { CloseMark } from "../sketchbook/Colours.jsx";
@@ -23,7 +24,8 @@ import { markSeen } from "./ScreenArrivals.jsx";
 import ScreenDrawing from "./ScreenDrawing.jsx";
 import { INKS, PAGE, SCREENS, readDrawing } from "./ink.js";
 import { playDemo } from "./demo.js";
-import { useSendDrawing } from "./useSendDrawing.js";
+import { useSetup } from "./setup/useSetup.jsx";
+import { useAskWallpaper, useSendDrawing } from "./useSendDrawing.js";
 import "./draw.css";
 
 // Reduce Motion: no replay. The simulator's still mode answers "reduce" everywhere, but the replay is
@@ -80,6 +82,10 @@ export default function DrawPage() {
   const names = useNames();
   const screens = useScreens();
   const clock = usePartnerClock();
+  const doors = useTheirDoors();
+  const quietNow = clock.quiet ? inQuietHours({ tz: clock.tz, quietStart: clock.quiet.start, quietEnd: clock.quiet.end }) : false;
+  const askWallpaper = useAskWallpaper(core.ready);
+  const setup = useSetup();
   const send = useSendDrawing(core.ready);
   const partner = names.partner || "your partner";
 
@@ -166,7 +172,8 @@ export default function DrawPage() {
           slot={answer ? "back" : "note"}
           start={{ ...(on ? { place: "phone", on } : answer ? { place: "page" } : {}) }}
           answer={answer}
-          phone={{ name: partner, tz: clock.tz, screens: screens.data }}
+          phone={{ name: partner, tz: clock.tz, screens: screens.data, doors, quiet: quietNow }}
+          askWallpaper={askWallpaper}
           send={send}
           onReady={onReady}
           afterStroke={afterStroke}
@@ -179,25 +186,33 @@ export default function DrawPage() {
   }
 
   // ---------- looking ----------
-  // Drawn on this person's screen: it covers everything, on their own lock or home screen.
-  if (opened && !opened.mine && opened.drawing.on)
+  // Drawn on this person's screen: over their own wallpaper, and from there into the book. (Opened from outside, the
+  // page with the book is where one is then.)
+  if (opened && !opened.mine && opened.drawing.on && screens.data)
     return (
-      <ScreenDrawing
-        id={opened.id}
-        drawing={opened.drawing}
-        name={names.partner === "your partner" ? "your person" : names.partner}
-        behind={{ which: opened.drawing.on, picture: screens.data?.mine[opened.drawing.on]?.url ?? null }}
-        onGone={() => {
-          markSeen(opened.id);
-          leave();
-        }}
-        onDrawBack={() => {
-          markSeen(opened.id);
-          defaultCore().drawnWiped().catch(() => {});
-          navigate(`/world/draw?back=${opened.id}`, { replace: true });
-        }}
-      />
+      <>
+        <ScreenDrawing
+          id={opened.id}
+          drawing={opened.drawing}
+          name={names.partner === "your partner" ? "your person" : names.partner}
+          screen={screens.data.mine[opened.drawing.on]}
+          cold
+          onGone={() => {
+            markSeen(opened.id);
+            if (location.key !== "default") navigate(-1);
+            else navigate("/world/play", { replace: true });
+          }}
+          onDrawBack={() => {
+            markSeen(opened.id);
+            wipe(opened.id);
+            navigate(`/world/draw?back=${opened.id}`, { replace: true });
+          }}
+          onSetup={() => setup.show({})}
+        />
+        {setup.inFront}
+      </>
     );
+  if (opened && !opened.mine && opened.drawing.on) return <main className="draw" data-mode="wait" aria-busy="true" />;
   // Reading what was tapped: nothing shows before the drawing does.
   if (!opened && !missing) return <main className="draw" data-mode="wait" aria-busy="true" />;
   const { on = null, h = PAGE, strokes = [], paper = "cream" } = opened?.drawing ?? {};
@@ -217,7 +232,7 @@ export default function DrawPage() {
         ) : (
           <div className="draw__sheet" style={{ "--tall": h / PAGE }}>
             {on ? (
-              <Phone which={on} picture={screens.data?.theirs[on]?.url ?? null} tz={clock.tz} tall={h}>
+              <Phone which={on} screen={screens.data?.theirs[on] ?? null} tz={clock.tz} tall={h}>
                 {paperNode}
               </Phone>
             ) : (

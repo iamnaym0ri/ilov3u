@@ -1,8 +1,8 @@
 /* The canvas (Easel.jsx): the same desk, leaned over. */
 html.easel-open,
 html.easel-open body { overflow: hidden; overscroll-behavior: none; }
-.easel { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; position: fixed; inset: 0; z-index: 2147482500; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); box-sizing: border-box; color: var(--desk-ink); font-family: var(--font-ui); outline: none; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-:root[data-scheme="dark"] .easel { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; }
+.easel { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; --desk-soft: #6b4334; position: fixed; inset: 0; z-index: 2147482500; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); box-sizing: border-box; color: var(--desk-ink); font-family: var(--font-ui); outline: none; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+:root[data-scheme="dark"] .easel { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; --desk-soft: #e3c8b8; }
 .easel__ground { position: absolute; inset: 0; background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 31% / 100% 1.5px no-repeat, linear-gradient(var(--desk-grain), var(--desk-grain)) 0 66% / 100% 1.5px no-repeat, var(--desk); }
 
 .easel__bar { position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px 8px; }
@@ -39,8 +39,31 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__touch { touch-action: none; cursor: crosshair; }
 .easel[data-step="where"] .easel__touch, .easel[data-step="leaving"] .easel__touch { pointer-events: none; }
 .easel__hint { display: grid; place-items: center; margin: 0; padding: 0 12%; box-sizing: border-box; text-align: center; color: #8d5f4c8f; font: 700 25px/1.2 var(--font-hand); transition: opacity var(--t-small) linear; }
-.easel__hint[data-dark] { color: #fff6e6c9; font-size: 21px; }
+.easel__hint[data-dark] { color: #fff6e6; }
+.easel[data-place="phone"] .easel__hint { font-size: 21px; padding: 0 6%; white-space: nowrap; }
+.easel[data-place="phone"] .easel__hint[data-dark] { text-shadow: 0 0 12px #2c0f1a80, 0 1px 2px #2c0f1a4d; }
+.easel__hint[data-low] { place-items: end center; }
 .easel__hint[data-gone] { opacity: 0; }
+/* which of their screens, at the phone's side, and where it really lands, under it */
+.easel__where { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--t-out) linear; }
+.easel__where[data-there] { opacity: 1; transition: opacity var(--t-small) linear 260ms; }
+.easel__screens { position: absolute; left: var(--side); right: 0; top: var(--mid); display: grid; gap: 4px; justify-content: center; justify-items: center; transform: translateY(-50%); }
+.easel__screens button { width: 48px; height: 58px; padding: 4px 0 0; display: grid; justify-items: center; align-content: center; gap: 3px; border: 0; border-radius: 16px; background: none; color: var(--desk-ink); font: 650 12px/1 var(--font-ui); cursor: pointer; opacity: 0.62; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.easel__where[data-there] .easel__screens button { pointer-events: auto; }
+.easel__screens svg { width: 25px; height: 25px; }
+.easel__screens button[aria-checked="true"] { background: #fffaf4; color: #b3213f; opacity: 1; }
+.easel__screens button:active { transform: scale(0.94); }
+.easel__lands { position: absolute; left: 24px; right: 24px; top: var(--under); display: grid; place-items: center; height: 40px; margin: 0; padding-top: 4px; box-sizing: border-box; text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: var(--desk-soft); font: 600 13.5px/1.25 var(--font-ui); }
+.easel .phone-screen :is(.phone-screen__clock, .phone-screen__icons, .phone-screen__dock) { animation: easel-screen 220ms linear; }
+@keyframes easel-screen { from { opacity: 0; } }
+/* the paper of a phone nobody has seen */
+.easel__ask { position: absolute; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 14% 9% 0; box-sizing: border-box; color: #fff; text-align: center; pointer-events: none; opacity: 0; transition: opacity var(--t-out) linear; }
+.easel__ask[data-there] { opacity: 1; transition: opacity var(--t-small) linear 260ms; }
+.easel__ask p { margin: 0; font: 700 21px/1.2 var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
+.easel__ask button { min-height: 44px; max-width: 100%; padding: 6px 18px; border: 0; border-radius: 99px; background: #fffaf4; color: #b3213f; font: 650 14.5px/1.2 var(--font-ui); overflow-wrap: anywhere; cursor: pointer; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.easel__ask[data-there] button { pointer-events: auto; }
+.easel__ask button:active { transform: scale(0.96); }
+.easel__ask button:disabled { opacity: 0.6; }
 
 .easel__dock { position: relative; z-index: 2; flex: none; }
 .easel__tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 460px; margin: 0 auto; padding: 8px 14px 12px; }
@@ -62,5 +85,5 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__say[data-shown] { opacity: 1; transform: translate(-50%, 0); }
 /* a narrow phone: the page is its picture alone, the other one's name has the room */
 @media (max-width: 400px) { .easel__places button:first-child span { display: none; } .easel__places button:first-child { width: 48px; padding: 0; justify-content: center; } .easel__places button { padding: 0 12px 0 8px; font-size: 13.5px; } .easel__done { min-width: 66px; padding: 0 13px; } .easel__bar { gap: 6px; } }
-@media (max-height: 700px) { .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
-@media (prefers-reduced-motion: reduce) { .easel__done, .easel__tool, .easel__say, .easel__hint { transition-duration: 1ms; } }
+@media (max-height: 700px) { .easel[data-place="phone"] .easel__hint { font-size: 17px; } .easel__ask { gap: 10px; } .easel__ask p { font-size: 18px; } .easel__ask button { padding-inline: 14px; font-size: 13.5px; } .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
+@media (prefers-reduced-motion: reduce) { .easel__done, .easel__tool, .easel__say, .easel__hint { transition-duration: 1ms; } .easel .phone-screen :is(.phone-screen__clock, .phone-screen__icons, .phone-screen__dock) { animation: none; } }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FeelingFace, feelVars } from "../../me/us/Feeling.jsx";
-import { usFeeling } from "../../../../shared/feelings.js";
+import { olderFeeling, todayOf, usFeelingByKey } from "../../../../shared/feelings.js";
 import { useDailyStyle } from "../../../shared/DailyStyle.jsx";
 import { haptic } from "../../../lib/native.js";
 import { useSoft } from "../soft.jsx";
@@ -28,7 +28,7 @@ export function longSince({ total = 0, last = null } = {}, since = null, now = D
 }
 
 export default function JarCard({ jar, since, act, onPull }) {
-  const { current: feeling, open: openFeeling } = useDailyStyle();
+  const { current, open: openFeeling } = useDailyStyle();
   const card = useRef(null);
   const art = useRef(null);
   const [playing, setPlaying] = useState(null);
@@ -69,7 +69,9 @@ export default function JarCard({ jar, since, act, onPull }) {
   const inside = `${total} little ${total === 1 ? "note" : "notes"} inside`;
   const line = jar.isPending ? "a little love is waiting…" : empty ? "nothing in it right now. it fills up by itself, a note at a time." : `${inside}, for whenever you need one.`;
   const gentle = longSince(data, since);
-  const picked = usFeeling(feeling?.feeling?.key);
+  // Today's, as the Us tab has it: any of the sixteen. (Notes are written for eight of them; on the other days any may come.)
+  const picked = usFeelingByKey[todayOf(current).feeling];
+  const words = !picked ? "a note for your mood" : olderFeeling(picked.key) ? "picked for your mood" : `you’re feeling ${picked.label}`;
   useSoft(card);
   return (
     <section ref={card} className="app-card mail-jar" id="note-jar" aria-labelledby="mail-jar-title" data-soft="jar" data-motion-region="" data-empty={empty || undefined}>
@@ -94,15 +96,15 @@ export default function JarCard({ jar, since, act, onPull }) {
         </p>
       )}
       <button type="button" className="mail-jar__mood" data-soft="mood" style={feelVars(picked?.key)} onClick={openFeeling}>
-        {picked ? <FeelingFace feeling={picked.key} size={20} /> : <MoodFace />}
-        {feeling?.feeling ? "picked for your mood" : "a note for your mood"}
+        {picked ? <FeelingFace feeling={picked.key} size={24} /> : <MoodFace />}
+        {words}
         <Chevron />
       </button>
     </section>
   );
 }
 const MoodFace = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+  <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
     <circle cx="8" cy="8" r="6" />
     <path d="M6 6.6v.5M10 6.6v.5M5.6 9.6q2.4 2 4.8 0" />
   </svg>

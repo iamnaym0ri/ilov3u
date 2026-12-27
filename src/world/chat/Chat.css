@@ -3207,8 +3207,8 @@ html.app-shell body[data-page="chat"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 220px;
-  max-width: 300px;
+  box-sizing: border-box;
+  width: min(312px, 80vw);
 }
 .song-card__cover {
   flex: none;
@@ -3255,6 +3255,15 @@ html.app-shell body[data-page="chat"] {
   display: grid;
   place-items: center;
   font: inherit;
+}
+/* On its way (the song is asked for, and not heard yet). */
+.song-card__actions button[data-loading] {
+  animation: song-card-wait 700ms ease-in-out infinite alternate;
+}
+@keyframes song-card-wait {
+  to {
+    opacity: 0.45;
+  }
 }
 
 /* A love note drawn by hand (request 491): its picture on a taped card, a little crooked. */

@@ -12,6 +12,8 @@ import { phoneZone } from "../../../shared/timeZone.js";
 import Roll from "../../shared/Roll.jsx";
 import { Seg } from "../mail/soft.jsx";
 import { Photo } from "../me/us/Photo.jsx";
+import NameTag from "../me/us/rings/NameTag.jsx";
+import { ringOf } from "../me/us/rings/list.js";
 import { gameTotals } from "./together/gameTotals.js";
 import "../me/us/us.css";
 import "./PlayScore.css";
@@ -20,6 +22,14 @@ const SPANS = [["thisWeek", "this week"], ["allTime", "ever"]];
 
 /** From -1 (all theirs) to 1 (all mine), and never quite to the end. */
 export const pull = ({ mine, theirs }) => (mine + theirs ? ((mine - theirs) / (mine + theirs)) * Math.min(1, 0.4 + (mine + theirs) / 40) : 0);
+
+/** One of the two: their picture in its ring, and under it their name in their own hand. */
+const Side = ({ card, name, flip = false }) => (
+  <span className="score__side">
+    <Photo picture={card?.picture} name={name} ring={card?.ring} size={52} flip={flip && Boolean(ringOf(card?.ring)?.faces)} together />
+    <span className="score__name">{card?.nameLook ? <NameTag name={name} look={card.nameLook} size={20} width={74} quiet short /> : name}</span>
+  </span>
+);
 
 export default function PlayScore() {
   const results = useQuery({ queryKey: ["me", "duo-results"], queryFn: () => api("/me/duo/results"), staleTime: staleAfter(60_000), refetchOnWindowFocus: () => !keptCurrent() });
@@ -37,7 +47,7 @@ export default function PlayScore() {
   return (
     <section className="score" aria-label={`the score, ${span === "allTime" ? "ever" : "this week"}: you ${score.mine}, ${name} ${score.theirs}. ${line}.`}>
       <div className="score__row" aria-hidden="true">
-        <Photo picture={me?.picture} name={me?.name ?? "you"} size={52} />
+        <Side card={me} name={me?.name ?? "you"} />
         <b className="score__number"><Roll value={score.mine} rise="score-mine" /></b>
         <span className="score__rope" style={{ "--p": pull(score) }}>
           <svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M0 14C30 26 90 26 120 14" vectorEffect="non-scaling-stroke" /></svg>
@@ -46,7 +56,7 @@ export default function PlayScore() {
           </span>
         </span>
         <b className="score__number"><Roll value={score.theirs} rise="score-theirs" /></b>
-        <Photo picture={partner?.picture} name={name} size={52} />
+        <Side card={partner} name={name} flip />
       </div>
       <p className="score__words" aria-hidden="true">
         <b>{score.played ? lead : "nothing finished yet"}</b>

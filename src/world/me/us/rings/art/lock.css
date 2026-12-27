@@ -1,0 +1,18 @@
+/* Written by the rings' atelier (build.mjs): how "lock" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-lock-shack-r{0%{rotate:0deg}14.29%{rotate:2.4deg}28.57%{rotate:-2deg}40%{rotate:0deg}50.71%{rotate:0deg}51.43%{rotate:-5deg}52.29%{rotate:5deg}53.14%{rotate:-4deg}54%{rotate:3deg}55%{rotate:0deg}75.71%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.14%{rotate:5deg}80.71%{rotate:-3deg}85.71%{rotate:1.4deg}92.86%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="lock"] [data-p="shack"]{rotate:.11deg;--a:rg-lock-shack-r 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-shackle-t{0%{translate:0% 0%}54.29%{translate:0% 0%;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}55.29%{translate:0% -27.83%}75%{translate:0% -27.83%;animation-timing-function:cubic-bezier(.5,0,.75,0)}75.86%{translate:0% 0%}100%{translate:0% 0%}}
+.rg[data-rg="lock"] [data-p="shackle"]{translate:0% 0%;--a:rg-lock-shackle-t 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-lock-r{0%{rotate:0deg}14.29%{rotate:2.4deg}28.57%{rotate:-2deg}40%{rotate:0deg}50.71%{rotate:0deg}51.43%{rotate:-5deg}52.29%{rotate:5deg}53.14%{rotate:-4deg}54%{rotate:3deg}55%{rotate:0deg}75.71%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.14%{rotate:5deg}80.71%{rotate:-3deg}85.71%{rotate:1.4deg}92.86%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="lock"] [data-p="lock"]{rotate:.11deg;--a:rg-lock-lock-r 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-warm-o{0%{opacity:0}54.29%{opacity:0}56.43%{opacity:1}70.71%{opacity:1}75.71%{opacity:0}100%{opacity:0}}
+.rg[data-rg="lock"] [data-p="warm"]{opacity:0;--a:rg-lock-warm-o 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-spark0-s{0%{scale:0}54.43%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}56.79%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}62.14%{scale:0}100%{scale:0}}
+@keyframes rg-lock-spark0-r{0%{rotate:0deg}54.43%{rotate:0deg;animation-timing-function:linear}62.86%{rotate:70deg}100%{rotate:70deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="lock"] [data-p="spark0"]{scale:0;rotate:0deg;--a:rg-lock-spark0-s 14s ease-in-out -.3s infinite,rg-lock-spark0-r 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-spark1-s{0%{scale:0}54.93%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}57.29%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}62.64%{scale:0}100%{scale:0}}
+@keyframes rg-lock-spark1-r{0%{rotate:0deg}54.43%{rotate:0deg;animation-timing-function:linear}62.86%{rotate:70deg}100%{rotate:70deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="lock"] [data-p="spark1"]{scale:0;rotate:0deg;--a:rg-lock-spark1-s 14s ease-in-out -.3s infinite,rg-lock-spark1-r 14s ease-in-out -.3s infinite}
+@keyframes rg-lock-spark2-s{0%{scale:0}55.43%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}57.79%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}63.14%{scale:0}100%{scale:0}}
+@keyframes rg-lock-spark2-r{0%{rotate:0deg}54.43%{rotate:0deg;animation-timing-function:linear}62.86%{rotate:70deg}100%{rotate:70deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="lock"] [data-p="spark2"]{scale:0;rotate:0deg;--a:rg-lock-spark2-s 14s ease-in-out -.3s infinite,rg-lock-spark2-r 14s ease-in-out -.3s infinite}

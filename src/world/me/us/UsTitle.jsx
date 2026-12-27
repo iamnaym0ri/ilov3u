@@ -19,11 +19,11 @@ import "./usTitle.css";
 const SIZE = 36; // on the page
 const OPEN_MS = 500;
 const SEEN = "us-title-hint";
-const FONT_GROUPS = grouped("font", FONTS);
-const INKS = [...COLOURS.map((c) => ({ ...c, hex: c.key === "plum" ? "var(--text)" : COLOUR_HEX[c.key] })), { key: "#b3213f", label: "love red", hex: "#b3213f" }, { key: "#7a5ab2", label: "lavender", hex: "#7a5ab2" }, { key: "#b5562a", label: "terracotta", hex: "#b5562a" }];
+export const FONT_GROUPS = grouped("font", FONTS);
+export const INKS = [...COLOURS.map((c) => ({ ...c, hex: c.key === "plum" ? "var(--text)" : COLOUR_HEX[c.key] })), { key: "#b3213f", label: "love red", hex: "#b3213f" }, { key: "#7a5ab2", label: "lavender", hex: "#7a5ab2" }, { key: "#b5562a", label: "terracotta", hex: "#b5562a" }];
 
 /** As much of the title as a small sample can show. */
-const sampleOf = (text) => {
+export const sampleOf = (text) => {
   const some = [...text.trim().split(/\s+/)[0]];
   return some.length > 9 ? some.slice(0, 8).join("") : some.join("");
 };
@@ -40,7 +40,7 @@ const Choice = memo(function Choice({ item, on, onPick, children }) {
 });
 
 /** All there is of one sort, in a list that scrolls, and one ring that travels to the chosen one. */
-function Choices({ label, value, groups, onPick, look, className = "" }) {
+export function Choices({ label, value, groups, onPick, look, className = "" }) {
   const box = useRef(null);
   const ring = useTravel(box, "[data-on] .ut-choice__plate", [value], { stretch: false });
   // The chosen one is in sight as the list opens.

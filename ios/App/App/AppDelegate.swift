@@ -6,6 +6,9 @@ import Ilov3uKit
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
+    #if DEBUG
+    private static var previewed = false
+    #endif
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Each kind of notification gets its buttons ("♡ back", "Reply", "Open"), and the delegate is
@@ -15,6 +18,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationDelegate.shared.install()
         // Drawings on the lock screen (request 503).
         DrawnOnScreen.start()
+        #if DEBUG
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            if !AppDelegate.previewed { AppDelegate.previewed = true; DrawnOnScreen.previewFromArguments() }
+        }
+        #endif
         return true
     }
 

@@ -288,7 +288,7 @@ test("The centre stage (lists/69, 71, 72, 74, 75): whose, the name, the portrait
   assert.match(song, /aria-label="plays 0:12–0:27 on a loop"/);
   const playing = html(shrine.StageSong, { songs: [tune], name: "mochi", player: { kind: "loop", playing: true, muted: false, round: { start: 12, length: 15, at: 1 } } });
   assert.match(playing, /data-playing="true"[\s\S]*class="shrine-song__progress" style="--length:15s"/);
-  assert.match(html(shrine.StageSong, { songs: [{ ...tune, url: "https://open.spotify.com/track/x", preview: null }], name: "mochi", player: { kind: "link" } }), /class="shrine-pill shrine-song__listen"[^>]*>listen</, "Spotify keeps listen");
+  assert.match(html(shrine.StageSong, { songs: [{ ...tune, url: "https://open.spotify.com/track/x", preview: null }], name: "mochi", player: { kind: "link" } }), /<a class="shrine-song__play[^>]*aria-label="Open [^"]* in Spotify"/, "a song only Spotify has opens there");
   assert.match(html(shrine.EqBars, { playing: true }), /data-playing="true"/);
   assert.match(html(shrine.StageSong, { songs: [], name: "mochi", designer: true }), /<button type="button" class="shrine-song shrine-song--empty">/);
   assert.equal(html(shrine.StageSong, { songs: [], name: "you", designer: false }), "");

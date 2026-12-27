@@ -1,0 +1,23 @@
+/* Written by the rings' atelier (build.mjs): how "meadow" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-meadow-beeback-o{0%{opacity:0}28.57%{opacity:0;animation-timing-function:linear}28.93%{opacity:1}39.29%{opacity:1;animation-timing-function:linear}39.64%{opacity:0}100%{opacity:0}}
+.rg[data-rg="meadow"] [data-p="beeback"]{opacity:0;--a:rg-meadow-beeback-o 14s ease-in-out -8s infinite}
+@keyframes rg-meadow-bb-t{0%{translate:-339.13% 111.11%}28.57%{translate:-339.13% 111.11%;animation-timing-function:cubic-bezier(.5,0,.75,0)}39.29%{translate:-104.35% -400%}100%{translate:-104.35% -400%;animation-timing-function:step-end}100%{translate:-339.13% 111.11%}}
+@keyframes rg-meadow-bb-r{0%{rotate:50deg}28.57%{rotate:50deg}39.29%{rotate:80deg}100%{rotate:80deg;animation-timing-function:step-end}100%{rotate:50deg}}
+.rg[data-rg="meadow"] [data-p="bb"]{translate:-104.35% -400%;rotate:80deg;--a:rg-meadow-bb-t 14s ease-in-out -8s infinite,rg-meadow-bb-r 14s ease-in-out -8s infinite}
+@keyframes rg-meadow-poppya-r{0%{rotate:-20deg}25%{rotate:-18.4deg}50%{rotate:-20deg}75%{rotate:-21.6deg}100%{rotate:-20deg}}
+.rg[data-rg="meadow"] [data-p="poppya"]{rotate:-19.01deg;--a:rg-meadow-poppya-r 7s ease-in-out -1s infinite}
+@keyframes rg-meadow-corna-r{0%{rotate:3.37deg}25%{rotate:2.16deg}50%{rotate:-3.37deg}75%{rotate:-2.16deg}100%{rotate:3.37deg}}
+.rg[data-rg="meadow"] [data-p="corna"]{rotate:2.62deg;--a:rg-meadow-corna-r 7s ease-in-out -1s infinite}
+@keyframes rg-meadow-daisyb-r{0%{rotate:2.73deg}25%{rotate:-1.25deg}50%{rotate:-2.73deg}75%{rotate:1.25deg}100%{rotate:2.73deg}}
+.rg[data-rg="meadow"] [data-p="daisyb"]{rotate:.26deg;--a:rg-meadow-daisyb-r 7s ease-in-out -1s infinite}
+@keyframes rg-meadow-poppyb-r{0%{rotate:41.36deg}25%{rotate:41.98deg}50%{rotate:38.64deg}75%{rotate:38.02deg}100%{rotate:41.36deg}}
+.rg[data-rg="meadow"] [data-p="poppyb"]{rotate:41.74deg;--a:rg-meadow-poppyb-r 7s ease-in-out -1s infinite}
+@keyframes rg-meadow-daisya-r{0%{rotate:0deg}17.14%{rotate:3deg}35.71%{rotate:-2deg}47.86%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}49.64%{rotate:9deg}52.86%{rotate:3deg}75.71%{rotate:4deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.14%{rotate:-10deg}81.43%{rotate:6deg}85.71%{rotate:-3deg}91.43%{rotate:0deg}100%{rotate:0deg}}
+@keyframes rg-meadow-daisya-s{0%{scale:1}47.86%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}49.64%{scale:.94}52.86%{scale:1}75.71%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.5%{scale:1.06}81.43%{scale:1}100%{scale:1}}
+.rg[data-rg="meadow"] [data-p="daisya"]{rotate:3.07deg;scale:1;--a:rg-meadow-daisya-r 14s ease-in-out -8s infinite,rg-meadow-daisya-s 14s ease-in-out -8s infinite}
+@keyframes rg-meadow-bee-t{0%{translate:110% -170%}37.14%{translate:-350% -40%;animation-timing-function:linear}39.64%{translate:-260% -60%;animation-timing-function:cubic-bezier(.22,1,.36,1)}44.29%{translate:-70% -90%}48.57%{translate:0% 0%}76.43%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}81.43%{translate:70% -70%;animation-timing-function:linear}87.14%{translate:200% -20%}100%{translate:200% -20%;animation-timing-function:step-end}100%{translate:110% -170%}}
+@keyframes rg-meadow-bee-r{0%{rotate:0deg}37.14%{rotate:0deg}48.57%{rotate:0deg}52.86%{rotate:-8deg}60%{rotate:8deg}68.57%{rotate:-6deg}75.71%{rotate:0deg}81.43%{rotate:14deg}87.14%{rotate:6deg}100%{rotate:0deg}}
+@keyframes rg-meadow-bee-o{0%{opacity:0}39.29%{opacity:0;animation-timing-function:linear}39.64%{opacity:1}84.29%{opacity:1}87.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="meadow"] [data-p="bee"]{translate:0% 0%;rotate:2.69deg;opacity:1;--a:rg-meadow-bee-t 14s ease-in-out -8s infinite,rg-meadow-bee-r 14s ease-in-out -8s infinite,rg-meadow-bee-o 14s ease-in-out -8s infinite}
+@keyframes rg-meadow-wing-s{0%{scale:1 1}50%{scale:1 .62}100%{scale:1 1}}
+.rg[data-rg="meadow"] [data-p="wing"]{rotate:10deg;scale:1 1;--a:rg-meadow-wing-s .5s ease-in-out 0s infinite}

@@ -74,18 +74,20 @@ end
 
 # --- App target -------------------------------------------------------------------------------
 app_group = main_group.children.find { |g| g.display_name == "App" && g.isa == "PBXGroup" }
-%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift WallpaperIntent.swift].each do |name|
+%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift WallpaperIntent.swift DoorRules.swift HelloDrawing.swift AskingPhone.swift Mornings.swift WeatherPlugin.swift].each do |name|
   add_source(app, file_in(app_group, name))
 end
 add_resource(app, file_in(app_group, "PrivacyInfo.xcprivacy"))
 file_in(app_group, "App.entitlements")
+file_in(app_group, "App-Weather.entitlements")
 app.build_configurations.each do |config|
   s = config.build_settings
-  s["CODE_SIGN_ENTITLEMENTS"] = "App/App.entitlements"
+  # With ILOV3U_WEATHERKIT = -Weather, App-Weather.entitlements (Config/Base.xcconfig).
+  s["CODE_SIGN_ENTITLEMENTS"] = "App/App$(ILOV3U_WEATHERKIT).entitlements"
   s["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT
   s["TARGETED_DEVICE_FAMILY"] = "1"
   s["ASSETCATALOG_COMPILER_APPICON_NAME"] = "AppIcon"
-  s["ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES"] = "Night Blush Mint Paper"
+  s["ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES"] = "Blush Ruby Sunset Sky Mint Paper Cookie Cosy Night Neon Gold"
 end
 
 sounds = subgroup(app_group, "Sounds")
@@ -246,6 +248,18 @@ love_note = file_in(shared, "LoveNote.swift")
 # request 503: the drawing on the lock screen (a Live Activity): the app ends it, the widgets draw it.
 drawn_activity = file_in(shared, "DrawnActivity.swift")
 [app, widgets].each { |target| add_source(target, drawn_activity) }
+# request 539: the card's own small file (the extension writes it, the card reads only it), and this
+# person's own wallpaper photos with the pieces behind the widgets.
+drawn_card = file_in(shared, "DrawnCard.swift")
+[app, widgets, service].each { |target| add_source(target, drawn_card) }
+live_start = file_in(shared, "LiveStart.swift")
+[app, service].each { |target| add_source(target, live_start) }
+screen_photo = file_in(shared, "ScreenPhoto.swift")
+[app, widgets].each { |target| add_source(target, screen_photo) }
+# The wallpaper action (App/WallpaperIntent.swift, AppShortcuts.swift, CorePlugin.swift).
+app.build_configurations.each do |config|
+  config.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = config.name == "Debug" ? "DEBUG ILOV3U_WALLPAPER" : "ILOV3U_WALLPAPER"
+end
 # The partner's picture (N1): on their notifications, and small on the Love note widgets.
 partner_avatar = file_in(shared, "PartnerAvatar.swift")
 [app, widgets, service].each { |target| add_source(target, partner_avatar) }

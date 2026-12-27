@@ -2,8 +2,11 @@
 // player for all of it, so two songs never sound at once.
 import { playAloud, playPart, readSong } from "../../lib/shrineAudio.js";
 import { pauseFull, playFull } from "../../lib/music.js";
+import { endTurn, takeTurn } from "../../shared/music/turns.js";
 
-/** A song that can sound inside the app (Spotify and YouTube only open their own). */
+const WHO = "editor"; // (its name among all that take turns to sound)
+
+/** A song whose part can loop inside the app: Apple's. (Whole songs play in other ways: shared/music/ways.js.) */
 export const songPlayable = (song) => Boolean(song && (song.preview || song.catalogId));
 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -39,6 +42,7 @@ export function hush(over = 0.3) {
   turn += 1;
   now?.stop(over);
   now = null;
+  endTurn(WHO);
   playAloud(listen, false);
   if (state.key) say({ key: null, loading: false, round: null });
 }
@@ -52,6 +56,7 @@ export async function listen(key, song, { start = 0, length = 30, loop = false }
   const mine = turn;
   // Asked for by a tap: heard with the switch on silent too.
   playAloud(listen, true);
+  takeTurn(WHO, () => hush());
   say({ key, loading: true, round: null });
   try {
     const { buffer } = await readSong(song.preview);
@@ -77,6 +82,7 @@ export async function listenWhole(key, song, { start = 0, length = 15 } = {}) {
   hush(0.12);
   const mine = turn;
   let again = 0;
+  takeTurn(WHO, () => hush());
   say({ key, loading: true, round: null });
   now = { stop: () => (clearTimeout(again), pauseFull()), duck() {} };
   const once = async () => {

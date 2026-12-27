@@ -4,7 +4,7 @@ import { api } from "../../lib/api.js";
 import { useSurprises } from "../../lib/surprises.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { useNames } from "../../lib/account.js";
-import { APP_ICONS, appIconState, chooseAppIcon, haptic } from "../../lib/native.js";
+import { APP_ICONS, appIconState, chooseAppIcon, haptic, isNativeApp } from "../../lib/native.js";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
 import { Seg } from "../mail/soft.jsx";
 import { hourText } from "../../../shared/phoneUnits.js";
@@ -25,6 +25,8 @@ export function IconScreen() {
 
   const isChosen = (icon) => (state.available ? (state.current ?? null) === icon.name : icon.name === null);
 
+  const at = Math.max(0, APP_ICONS.findIndex(isChosen));
+
   async function pick(name) {
     if (!state.available) {
       setMessage("this one changes inside the app on your iPhone ♡");
@@ -42,14 +44,14 @@ export function IconScreen() {
   }
 
   return (
-    <Screen title="app icon" subtitle="the one on your Home Screen. your iPhone shows a little note when it changes.">
-      <div className="app-card me-icons" role="radiogroup" aria-label="App icon" style={{ "--n": APP_ICONS.length, "--at": Math.max(0, APP_ICONS.findIndex(isChosen)) }}>
+    <Screen title="app icon" subtitle="always us, dressed for the day. your iPhone shows a little note when it changes.">
+      <div className="app-card me-icons" role="radiogroup" aria-label="App icon" style={{ "--col": at % 4, "--row": Math.floor(at / 4) }}>
         <span className="me-icons__ring" aria-hidden="true" />
         {APP_ICONS.map((icon) => {
           const checked = isChosen(icon);
           return (
             <button key={icon.label} type="button" role="radio" aria-checked={checked} className="me-icons__choice" onClick={() => pick(icon.name)}>
-              <img src={icon.preview} alt="" width="64" height="64" />
+              <img src={icon.preview} alt="" width="64" height="64" draggable="false" />
               <span>{icon.label}</span>
             </button>
           );
@@ -113,7 +115,7 @@ export function NotificationsScreen() {
         <div className="app-card">
           <p className="me-card-text">{UNAVAILABLE[support] ?? "notifications aren’t available here."}</p>
         </div>
-      ) : state === "denied" ? (
+      ) : state === "denied" && !isNativeApp() ? (
         <div className="app-card">
           <p className="me-card-text">
             notifications are turned off for ilov3u.love in your iPhone’s Settings. open <strong>Settings → Notifications → ilov3u.love</strong>, switch on
@@ -126,7 +128,7 @@ export function NotificationsScreen() {
             icon="bell"
             tone="pink"
             label="notifications on this phone"
-            hint={state === "checking" ? "checking…" : on ? "on ♡" : "off"}
+            hint={state === "checking" ? "checking…" : on ? "on ♡" : state === "denied" ? "off in your iPhone’s Settings. tap, and we go there" : "off"}
             checked={on}
             disabled={busy || state === "checking"}
             onChange={(next) => (next ? surprises.turnOn() : surprises.turnOff())}

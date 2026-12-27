@@ -79,6 +79,19 @@ export const PageMark = () => (
     <path d="M8 11.4c1.4-4 3-4.2 3.5-1.7s1.9 2 3.7-1.5" fill="none" stroke="#db2f51" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
+/** The two screens of a phone: a clock on it, or the squares of its apps. */
+export const LockMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5.500" y="1.800" width="13" height="20.400" rx="3.600" fill="none" stroke="currentColor" strokeWidth="1.800" />
+    <path d="M9.200 7.600h.8M12 7.600h2.800M9.200 11h5.600" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+  </svg>
+);
+export const HomeMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5.500" y="1.800" width="13" height="20.400" rx="3.600" fill="none" stroke="currentColor" strokeWidth="1.800" />
+    <path d="M9.700 7.400h.1M14.200 7.400h.1M9.700 11.900h.1M14.200 11.900h.1M9.700 16.400h.1M14.200 16.400h.1" fill="none" stroke="currentColor" strokeWidth="2.900" strokeLinecap="round" />
+  </svg>
+);
 export const PhoneMark = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="6" y="2" width="12" height="20" rx="3.4" fill="#7a87a9" stroke="currentColor" strokeWidth="1.8" />

@@ -93,6 +93,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ShrineSharePlugin())
         bridge?.registerPluginInstance(LocationPlugin())
         bridge?.registerPluginInstance(RegionPlugin())
+        bridge?.registerPluginInstance(WeatherPlugin())
         // Units and the clock as the phone has them (lists/125; shared/phoneUnits.js), on the page before
         // it starts, so the first screen has them; RegionPlugin `units` answers again on every return.
         webView?.configuration.userContentController.addUserScript(

@@ -1,0 +1,11 @@
+/* The two of them on their way (walk.jsx): the days card's scene, and "today" on the whole road. */
+.walk { position: relative; display: block; overflow: hidden; isolation: isolate; }
+.walk::before { content: ""; display: block; padding-bottom: 64.865%; }
+.walk__who { position: absolute; z-index: 2; aspect-ratio: 100 / 92; }
+.walk__who::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 3%; height: 9%; border-radius: 50%; background: rgb(70 21 42 / 18%); }
+.walk__who .cr { position: relative; }
+.walk > .road__strip { z-index: 3; }
+.walk[data-ink] { color: #2d0e1b; }
+.walk[data-ink="light"] { color: #fffaf6; }
+@media (prefers-reduced-motion: reduce) { .walk * { animation: none !important; } }
+[data-little-motion="off"] .walk * { animation-play-state: paused !important; }

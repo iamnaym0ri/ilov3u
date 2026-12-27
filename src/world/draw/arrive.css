@@ -1,0 +1,38 @@
+/* A drawing as it arrives (ScreenDrawing.jsx): the ink over the page, or over this person's own wallpaper; and its way up
+   into the book. */
+.arrive { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; --desk-shade: #7c4a2429; position: fixed; inset: 0; z-index: 2147482300; overflow: hidden; outline: none; color: var(--desk-ink); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+:root[data-scheme="dark"] .arrive { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; --desk-shade: #1006085c; }
+/* over a page: dusk falls on it, and every ink reads */
+.arrive__ground { position: absolute; inset: 0; background: #2c0f1ac4; }
+.arrive[data-cold] .arrive__ground { background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 31% / 100% 1.5px no-repeat, linear-gradient(var(--desk-grain), var(--desk-grain)) 0 66% / 100% 1.5px no-repeat, var(--desk); }
+.arrive__wall { position: absolute; inset: 0; }
+.arrive__lift { position: absolute; inset: 0; }
+.arrive__book.book { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 9vh); width: min(calc(100vw - 28px), 392px); margin: 0 0 0 calc(min(calc(100vw - 28px), 392px) / -2); }
+.arrive__slot { position: relative; display: block; }
+.arrive__book .book__pencil { animation: none; }
+.arrive__flyer { position: absolute; left: 50%; top: 50%; container-type: inline-size; }
+.arrive__frame { position: relative; }
+.arrive__ink { position: absolute; inset: 3.6cqw; overflow: hidden; border-radius: 14cqw; }
+.arrive[data-step="here"] .arrive__ink { border-radius: 0; overflow: visible; }
+.arrive__in { position: absolute; left: 24px; right: 24px; top: calc(env(safe-area-inset-top) + 9vh + min(calc(100vw - 28px), 392px) * 0.655 + 26px); margin: 0; text-align: center; font: 700 28px/1.15 var(--font-hand); opacity: 0; transform: translateY(12px); transition: opacity var(--t-small) linear, transform var(--t-panel) var(--go); }
+.arrive:is([data-step="in"], [data-step="gone"]) .arrive__in { opacity: 1; transform: none; }
+.arrive:not([data-cold]) .arrive__in { color: #fff3e2; }
+.arrive__slot .phone { opacity: 0; }
+.arrive:is([data-step="in"], [data-step="gone"]) .arrive__slot .phone { opacity: 1; }
+.arrive__heart { position: absolute; right: -3.4cqw; bottom: -1.6cqw; width: 8.6cqw; height: 8.6cqw; opacity: 0; transform: rotate(-10deg) scale(0.3); }
+.arrive:is([data-step="in"], [data-step="gone"]) .arrive__heart { opacity: 1; transform: rotate(8deg); transition: opacity 80ms linear 60ms, transform var(--t-panel) var(--pop) 60ms; }
+.arrive__heart svg { display: block; width: 100%; height: 100%; }
+
+.arrive__foot { position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + 14px); display: grid; justify-items: center; gap: 12px; padding: 0 16px; }
+.arrive__up { display: grid; justify-items: center; gap: 1px; min-height: 44px; padding: 6px 20px 8px; border: 0; border-radius: 22px; background: #46152aeb; color: #fff8f3; font: 600 15px/1.3 var(--font-ui); cursor: pointer; }
+.arrive__up svg { width: 22px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: arrive-up 5.2s var(--move) 1s 3; }
+@keyframes arrive-up { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-5px); } 80% { transform: none; } 88% { transform: translateY(-3px); } }
+.arrive__foot > div { display: flex; justify-content: center; gap: 8px; max-width: 100%; }
+.arrive__foot > div button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 22px; border: 0; border-radius: 99px; font: 650 16px/1.15 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.arrive__foot > div button:active { transform: scale(0.96); }
+.arrive__foot > div button:disabled { opacity: 0.6; }
+.arrive__back { padding-left: 18px !important; background: var(--primary); color: var(--text-on-primary); }
+.arrive__back svg { width: 20px; height: 20px; }
+.arrive__again { background: #fffaf4; color: #b3213f; box-shadow: 0 0 0 1px #46152a1f; }
+@media (max-width: 380px) { .arrive__foot > div button { padding-inline: 16px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .arrive__up svg { animation: none; } .arrive__in { transition: opacity 140ms linear; } }

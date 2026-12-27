@@ -13,7 +13,7 @@ import UIKit
 /// - play({ id, start }): the whole song inside the app, for an Apple Music subscriber only, from
 ///   `start` seconds (request 445 B1: the shrine's chosen part): `{ playing }`;
 /// - pause();
-/// - playback(): `{ state }`, what the whole song does now: "playing", "paused", "interrupted" or "stopped";
+/// - playback(): `{ state, at, duration }` (seconds; `duration` when it's known), what the whole song does now: "playing", "paused", "interrupted" or "stopped";
 /// - otherAudio(): `{ playing }`, whether something plays outside this process. The web view's own sound is
 ///   made in another process, so it counts too: the page asks only while its own sleeps (request 519).
 /// MusicKit needs the MusicKit App Service turned on for the app's App ID (the owner's step, in the
@@ -97,7 +97,12 @@ public class MusicPlugin: CAPPlugin, CAPBridgedPlugin {
             case .interrupted: state = "interrupted"
             default: state = "stopped"
             }
-            call.resolve(["state": state])
+            // Where it is and how long it is, in seconds (request 542).
+            var said: [String: Any] = ["state": state]
+            let player = ApplicationMusicPlayer.shared
+            if player.playbackTime.isFinite { said["at"] = player.playbackTime }
+            if case let .song(song) = player.queue.currentEntry?.item, let duration = song.duration { said["duration"] = duration }
+            call.resolve(said)
         }
     }
 

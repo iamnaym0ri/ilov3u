@@ -1,0 +1,40 @@
+/* The page in "your half" where the picture and the name are dressed (DressUp.jsx). Its row at the top, its field and its
+   choices are the title editor's own (usTitle.css, .ut-*). The field stands above any keyboard, so nothing has to move for it. */
+.rd { --us-sh-lift: 0 1px 2px var(--shadow), 0 8px 18px -12px var(--shadow); position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: 24px 24px 0 0; color: var(--text); font-family: var(--font-ui); outline: none; touch-action: none; }
+.rd__ground { position: absolute; inset: 0; background: linear-gradient(var(--header-bg), var(--bg) 46%); }
+.rd__page { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 6px; }
+/* While nothing under it can be seen, nothing under it is drawn or moves. */
+.edit-sheet__panel[data-dressing] > :is(.edit-sheet__grab-zone, .edit-sheet__body) { visibility: hidden; }
+:is(.edit-sheet__panel[data-dressing] > .edit-sheet__body, .us-home[data-under]) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+
+/* The picture and the name, as they'll be seen. Rings reach past the picture: there's room for a crown and a tail. */
+.rd__stage { position: relative; flex: none; align-self: center; margin-top: 26px; }
+.rd__fly { position: relative; z-index: 2; display: block; transform-origin: 0 0; }
+.rd__camera { position: absolute; z-index: 4; left: -8px; bottom: -4px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-raised); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--border), 0 2px 6px -3px var(--shadow); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rd__camera::after { content: ""; position: absolute; inset: -5px; }
+.rd__camera svg { transition: transform var(--t-tap) var(--go); }
+.rd__camera:active svg { transform: scale(.84); }
+.rd__name { position: relative; flex: none; display: grid; place-items: center; height: 48px; margin: 18px 24px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rd__name > span { display: block; }
+.rd__name[data-empty] { opacity: .42; }
+
+.rd__tools { flex: 1; display: flex; flex-direction: column; min-height: 0; margin-top: 10px; }
+.rd__parts { grid-template-columns: repeat(3, 1fr); }
+.rd__parts i { width: calc((100% - 8px) / 3); transform: translate3d(calc(var(--at) * 100%), 0, 0); }
+.rd__field { margin-top: 10px; animation: ut-in 240ms var(--go) both; }
+.rd__note { margin: 8px 24px 0; }
+.rd .ut__list { transition: opacity 180ms linear, transform var(--t-panel) var(--go); }
+/* What the keyboard would cover half of goes out of its way, and is back when it has gone. */
+.rd[data-typing] .ut__list { opacity: 0; transform: translate3d(0, 14px, 0); }
+
+/* The rings: each on a plate of its own, with room for what reaches out of it. */
+.rd-rings .ut-choice__plate { height: 112px; overflow: visible; }
+.rd-worn { display: block; margin-top: 4px; }
+
+@media (max-height: 699px) {
+  .rd__page { padding-top: 0; }
+  .rd__stage { margin-top: 18px; }
+  .rd__name { height: 38px; margin-top: 14px; }
+  .rd__tools { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd__field { animation: none; } .rd * { transition: none !important; } }

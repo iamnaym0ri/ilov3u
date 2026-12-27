@@ -4,6 +4,7 @@
 // the one that plays takes it and goes on to its part.
 import { useEffect, useRef, useState } from "react";
 import SongArtwork from "../../shared/music/SongArtwork.jsx";
+import { mayI } from "../../shared/ask/index.js";
 import { askForMusic, popularSongs, searchCatalog, songFromCatalog, songFromLink } from "../../lib/music.js";
 import { haptic } from "../../lib/native.js";
 import { Icon, doneTyping } from "./parts.jsx";
@@ -60,7 +61,7 @@ export default function SongSearch({ name, songs, current, status, setStatus, ty
   const [term, setTerm] = useState("");
   const [found, setFound] = useState(null); // { term, songs, link }
   const [looking, setLooking] = useState(false);
-  const [trouble, setTrouble] = useState(null); // "offline", "denied", or a sentence about the link
+  const [trouble, setTrouble] = useState(null); // "offline", or a sentence about the link
   const [tries, setTries] = useState(0);
   const [best, setBest] = useState(popular);
   const [asking, setAsking] = useState(false);
@@ -80,7 +81,7 @@ export default function SongSearch({ name, songs, current, status, setStatus, ty
 
   // As they type. What was found stays until the next songs are there, so the list never blinks empty.
   useEffect(() => {
-    setTrouble((t) => (t === "denied" ? t : null));
+    setTrouble(null);
     if (!words) {
       setFound(null);
       setLooking(false);
@@ -199,28 +200,25 @@ export default function SongSearch({ name, songs, current, status, setStatus, ty
         <div key={view} className="song-find__view">
           {ask && !isLink(words) && (
             <div className="song-find__say">
-              <p>{trouble === "denied" ? "Apple Music is off for ilov3u" : "look on Apple Music"}</p>
-              <small>{trouble === "denied" ? "turn it on in Settings, Apps, ilov3u. a pasted link works without it" : "iPhone asks once if ilov3u may. you don’t need a membership"}</small>
-              {trouble !== "denied" && (
-                <button
-                  type="button"
-                  className="tool-button"
-                  data-main
-                  disabled={asking}
-                  onClick={async () => {
-                    setAsking(true);
-                    const answer = await askForMusic().catch(() => ({ authorized: false }));
-                    setAsking(false);
-                    setStatus({ ...status, ...answer });
-                    if (!answer.authorized) setTrouble("denied");
-                  }}
-                >
-                  {asking ? "asking…" : "yes, look there"}
-                </button>
-              )}
+              <p>look on Apple Music</p>
+              <small>your iPhone asks once. you don’t need a membership, and a pasted link works without it</small>
+              <button
+                type="button"
+                className="tool-button"
+                data-main
+                disabled={asking}
+                onClick={async () => {
+                  setAsking(true);
+                  const answer = (await mayI("music")) === "off" ? { authorized: false } : await askForMusic().catch(() => ({ authorized: false }));
+                  setAsking(false);
+                  setStatus({ ...status, ...answer });
+                }}
+              >
+                {asking ? "asking…" : "yes, look there"}
+              </button>
             </div>
           )}
-          {trouble && trouble !== "denied" && (
+          {trouble && (
             <div className="song-find__say" role="status">
               <p>{offline ? "can’t reach Apple Music right now" : trouble}</p>
               {offline && (

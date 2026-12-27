@@ -1,0 +1,63 @@
+/* The one sheet for something that was refused once (AskSheet.jsx). Over everything, also over the canvas. */
+.ask-root { position: relative; z-index: 2147483000; }
+.edit-sheet:has(.edit-sheet--ask) { z-index: 2147483000; }
+.edit-sheet--ask .edit-sheet__save { display: none; }
+.edit-sheet--ask .edit-sheet__head--start { grid-template-columns: minmax(0, 1fr); padding-inline: 22px; }
+.ask { display: grid; gap: 18px; padding: 2px 0 4px; }
+.ask__top { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 18px; }
+.ask__top p { margin: 0; color: var(--text-muted); font: 450 16px/1.45 var(--font-ui); text-wrap: pretty; }
+.ask__go { min-height: 52px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.ask__go:active { transform: scale(0.97); }
+.ask__no { justify-self: center; min-height: 44px; margin-top: -10px; padding: 0 20px; border: 0; background: none; color: var(--text-muted); font: 600 15px/1 var(--font-ui); cursor: pointer; }
+.ask__no:active { opacity: 0.6; }
+.ask[data-on] :is(.ask__go, .ask__no) { opacity: 0; pointer-events: none; }
+
+/* asleep: it breathes, and two small z go up now and then */
+.ask-art { display: block; overflow: visible; }
+.ask-art > *:not(.ask-art__snore) { transform-box: view-box; transform-origin: 50% 100%; }
+.ask-art { transform-origin: 50% 100%; animation: ask-breath 4.8s ease-in-out infinite; }
+.ask-art__awake { opacity: 0; }
+.ask-art[data-on] .ask-art__awake { opacity: 1; }
+.ask-art[data-on] :is(.ask-art__asleep, .ask-art__snore) { opacity: 0; }
+.ask-art[data-on] { animation: ask-wake 700ms var(--go); }
+.ask-art__snore path { opacity: 0; animation: ask-snore 4.8s linear infinite; }
+.ask-art__snore path + path { animation-delay: 0.5s; }
+@keyframes ask-breath { 0%, 100% { transform: none; } 50% { transform: scale(1.012, 0.982); } }
+@keyframes ask-wake { 0% { transform: scale(1.06, 0.9); } 34% { transform: scale(0.96, 1.08) translateY(-4%); } 66% { transform: scale(1.03, 0.97); } }
+@keyframes ask-snore { 0%, 36% { opacity: 0; transform: translate(-3px, 5px); } 50%, 74% { opacity: 1; transform: none; } 90%, 100% { opacity: 0; transform: translate(3px, -5px); } }
+
+/* its row in Settings, as they'll see it there */
+.ask-row { display: grid; gap: 7px; }
+.ask-row__where { padding-left: 16px; color: var(--text-faint); font: 500 13px/1 var(--font-ui); }
+.ask-row__row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 14px 0 16px; border-radius: 16px; background: var(--surface-sunken); color: var(--text); overflow: hidden; }
+.ask-row__row b { min-width: 0; font: 500 16.5px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; }
+.ask-row__switch { position: relative; flex: none; width: 51px; height: 31px; border-radius: 99px; background: var(--border-strong); overflow: hidden; opacity: 0.999; }
+.ask-row__switch i:first-child { position: absolute; inset: 0; border-radius: 99px; background: #3fb566; opacity: 0; animation: ask-row-on 6.4s linear infinite; }
+.ask-row__switch i:last-child { position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 99px; background: #fff; animation: ask-row-knob 6.4s var(--move) infinite; }
+.ask-row__pick { display: grid; justify-items: end; color: var(--text-muted); font: 450 15px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; white-space: nowrap; }
+.ask-row__pick i { grid-area: 1 / 1; font-style: normal; animation: ask-row-off 6.4s linear infinite; }
+.ask-row__pick i:last-child { opacity: 0; color: var(--text); font-weight: 600; animation-name: ask-row-on; }
+/* the fingertip */
+.ask-row__tip { position: absolute; right: 14px; top: 50%; width: 40px; height: 40px; margin: -14px 0 0; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #ffffffb0, #e8a9a0a8 62%, #c9807a8f); opacity: 0; animation: ask-row-tip 6.4s var(--move) infinite; }
+[data-kind="pick"] .ask-row__tip { right: 30px; }
+@keyframes ask-row-tip { 0%, 12% { opacity: 0; transform: translate(26px, 34px); } 20% { opacity: 1; transform: none; } 23% { transform: scale(0.86); } 27% { transform: none; opacity: 1; } 36%, 100% { opacity: 0; transform: translate(18px, 26px); } }
+@keyframes ask-row-knob { 0%, 23% { transform: none; } 28%, 92% { transform: translateX(20px); } 100% { transform: none; } }
+@keyframes ask-row-on { 0%, 23% { opacity: 0; } 28%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ask-row-off { 0%, 23% { opacity: 1; } 28%, 92% { opacity: 0; } 100% { opacity: 1; } }
+.ask-row[data-on] :is(i, .ask-row__tip) { animation: none; }
+.ask-row[data-on] .ask-row__switch i:first-child, .ask-row[data-on] .ask-row__pick i:last-child { opacity: 1; }
+.ask-row[data-on] .ask-row__switch i:last-child { transform: translateX(20px); }
+.ask-row[data-on] .ask-row__pick i:first-child, .ask-row[data-on] .ask-row__tip { opacity: 0; }
+
+.ask-said { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 118px); z-index: 2147483000; width: max-content; max-width: calc(100vw - 48px); margin: 0; padding: 12px 20px; border-radius: 99px; background: #46152a; color: #fff8f3; font: 600 15px/1.3 var(--font-ui); pointer-events: none; transform: translateX(-50%); animation: ask-said var(--t-panel) var(--go) backwards; transition: opacity var(--t-out) linear, transform var(--t-out) var(--leave); }
+.ask-said[data-gone] { opacity: 0; transform: translate(-50%, 8px); }
+@keyframes ask-said { from { opacity: 0; transform: translate(-50%, 14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-art, .ask-art__snore path, .ask-row :is(i, .ask-row__tip), .ask-said { animation: none; }
+  .ask-art:not([data-on]) .ask-art__snore path { opacity: 1; }
+  .ask-row__switch i:first-child, .ask-row__pick i:last-child { opacity: 1; }
+  .ask-row__switch i:last-child { transform: translateX(20px); }
+  .ask-row__pick i:first-child { opacity: 0; }
+}
+html[data-little-motion="off"] :is(.ask-art, .ask-art__snore path) { animation: none; }

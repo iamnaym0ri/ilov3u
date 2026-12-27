@@ -46,18 +46,17 @@ export const sealDate = (instant) => {
  */
 export function lookOf(letter, signature = "", people = null) {
   const topic = letter.kind === "open_when" && !letter.locked ? (letter.whenKey ?? "any") : letter.kind === "birthday" && !letter.locked ? "birthday" : null;
-  const mascot = letter.author === "mascot";
-  const writer = people && !mascot ? writerOf(letter, people) : null;
+  const writer = people ? writerOf(letter, people) : null;
   return {
     stock: stockOf(letter),
-    seal: mascot ? "gold" : (letter.seal ?? "heart"),
+    seal: letter.seal ?? "heart",
     initial: String(letter.signature ?? signature ?? "").trim().slice(0, 1).toLowerCase(),
     topic,
     date: letter.locked ? sealDate(letter.unlockAt) : null,
     pair: people ? pairOf(letter, people).join("|") : null,
     look: letter.locked ? null : (letter.look ?? null),
     stickers: letter.locked ? null : letter.stickers?.length ? letter.stickers : null,
-    stamp: mascot ? "mascot" : writer ? (letter.from === "me" ? "me" : "partner") : null,
+    stamp: writer ? (letter.from === "me" ? "me" : "partner") : null,
     face: writer?.picture ?? null,
     faceInitial: writer?.initial ?? "",
   };
@@ -159,15 +158,9 @@ function FaceStamp({ stamp, face, initial, id }) {
         <rect x="-10.3" y="-12.8" width="20.6" height="25.6" rx="1.2" />
       </clipPath>
       <g clipPath={`url(#${id}-face)`}>
-        <rect x="-10.3" y="-12.8" width="20.6" height="25.6" fill={stamp === "me" ? "var(--stamp-me)" : stamp === "mascot" ? "#4d4578" : "var(--stamp-them)"} />
+        <rect x="-10.3" y="-12.8" width="20.6" height="25.6" fill={stamp === "me" ? "var(--stamp-me)" : "var(--stamp-them)"} />
         {face ? (
           <image href={face} x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" />
-        ) : stamp === "mascot" ? (
-          <g>
-            <circle cy="2.5" r="8.3" fill="#dccbf5" />
-            <path d="M-3.2 1.5v.1M3.2 1.5v.1" stroke="#3b3346" strokeWidth="2.2" strokeLinecap="round" />
-            <path d="M-2.6 4.8q2.6 2.4 5.2 0" fill="none" stroke="#3b3346" strokeWidth="1.2" strokeLinecap="round" />
-          </g>
         ) : (
           <text y="5" textAnchor="middle" className="env__initial">{initial || "♡"}</text>
         )}

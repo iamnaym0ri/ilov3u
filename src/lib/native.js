@@ -279,13 +279,23 @@ export async function setupQuickActions(onAction) {
   return () => listener.remove();
 }
 
-/** The icons partner A can pick from (Settings). `null` is the original (the logo, setup 2i). Names match the Xcode icon sets. */
+/**
+ * The icons to pick from (Settings): always the logo, each time made of something else (brand/logo/themes).
+ * `null` is the original. Names match the Xcode icon sets.
+ */
 export const APP_ICONS = [
   { name: null, label: "original", preview: "/app-icons/original.png" },
-  { name: "Night", label: "night sky", preview: "/app-icons/night.png" },
   { name: "Blush", label: "blush", preview: "/app-icons/blush.png" },
-  { name: "Mint", label: "mint", preview: "/app-icons/mint.png" },
-  { name: "Paper", label: "paper", preview: "/app-icons/paper.png" },
+  { name: "Ruby", label: "love letter", preview: "/app-icons/ruby.png" },
+  { name: "Sunset", label: "golden hour", preview: "/app-icons/sunset.png" },
+  { name: "Sky", label: "up, up", preview: "/app-icons/sky.png" },
+  { name: "Mint", label: "picnic", preview: "/app-icons/mint.png" },
+  { name: "Paper", label: "crayon", preview: "/app-icons/paper.png" },
+  { name: "Cookie", label: "biscuit", preview: "/app-icons/cookie.png" },
+  { name: "Cosy", label: "jumper", preview: "/app-icons/cosy.png" },
+  { name: "Night", label: "night sky", preview: "/app-icons/night.png" },
+  { name: "Neon", label: "open late", preview: "/app-icons/neon.png" },
+  { name: "Gold", label: "gold leaf", preview: "/app-icons/gold.png" },
 ];
 
 export async function appIconState() {

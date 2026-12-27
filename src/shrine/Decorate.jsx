@@ -22,7 +22,7 @@ import { paletteVars } from "../lib/palette.js";
 import { BackdropTools } from "./editor/BackdropTools.jsx";
 import LiveShrine, { frameGifts, partAt, pinAt } from "./editor/LiveShrine.jsx";
 import { PhotoTools, usePhotoHands } from "./editor/PhotoTools.jsx";
-import { SongFinder, SongTools } from "./editor/SongTools.jsx";
+import { SongFinder, SongLinker, SongTools } from "./editor/SongTools.jsx";
 import Studio from "./editor/Studio.jsx";
 import { CaptionTools, NameTools, PinsTools } from "./editor/WordTools.jsx";
 import { PARTS, captionLines, minePins, pinsOf, saveDraft, songOf, useDraft } from "./editor/draft.js";
@@ -31,6 +31,8 @@ import { saySaved } from "./editor/saved.js";
 import { hush, songPlayable } from "./editor/songs.js";
 import { PART, usePlayer } from "./editor/usePlayer.js";
 import { useDraftPalette } from "./editor/useDraftPalette.js";
+import { usePartnerListens } from "../shared/music/listen.js";
+import { waysOf } from "../shared/music/ways.js";
 import "./editor/editor.css";
 
 export { PIN_KINDS } from "./editor/draft.js";
@@ -87,8 +89,9 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   const { draft } = d;
   const [part, setPart] = useState(PARTS.includes(tab) ? tab : "photo");
   const [searching, setSearching] = useState(false);
-  // The tools in front: a part's, or, for the song, finding one.
-  const front = part === "song" && searching ? "find" : part;
+  const [linking, setLinking] = useState(false);
+  // The tools in front: a part's, or, for the song, finding one, or its links in the other services.
+  const front = part !== "song" ? part : searching ? "find" : linking ? "links" : part;
   const was = useLeaving(front);
   // (The first ones come up on their card, whole; only later ones arrive piece by piece.)
   const [opened] = useState(front);
@@ -127,6 +130,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
     haptic("selection");
     setPart(next);
     setTab?.(next);
+    setLinking(false);
     // No song yet: straight to finding one.
     setSearching(next === "song" && songless);
   };
@@ -157,7 +161,9 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   // ("by you" comes with the first thing on it, as on the page.)
   const bare = !view.hero.src && !view.words && !view.pins.some((pin) => !pin.ghost) && !song && !view.ledge.candles.length && !view.ledge.offerings.length;
   const round = part === "song" && player.key === PART && !player.loading ? player.round : null;
-  const record = useMemo(() => ({ kind: !song ? null : songPlayable(song) ? "loop" : "link", playing: Boolean(round), muted: false, held: !round, round }), [song, round]);
+  // (The card says how the one it's for will hear it.)
+  const listens = usePartnerListens();
+  const record = useMemo(() => ({ kind: !song ? null : songPlayable(song) ? "loop" : "link", playing: Boolean(round), muted: false, held: !round, round, ways: waysOf(song, { listens }) }), [song, round, listens]);
   const focus = useMemo(() => (part === "pins" ? { id: draft.pins.on, line: draft.pins.at } : null), [part, draft.pins.on, draft.pins.at]);
   const onCamera = useCallback((at) => (camera.current = at), []);
   const tool = (key) => {
@@ -167,8 +173,9 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
     if (key === "caption") return <CaptionTools {...common} />;
     if (key === "pins") return <PinsTools {...common} />;
     if (key === "backdrop") return <BackdropTools {...common} />;
-    if (key === "song") return <SongTools {...common} song={song} status={status} onSearch={() => setSearching(true)} resting={front !== key} />;
-    return <SongFinder {...common} song={song} status={status} setStatus={setStatus} set={(change) => d.set("song", change)} onClose={() => setSearching(false)} />;
+    if (key === "song") return <SongTools {...common} song={song} status={status} onSearch={() => setSearching(true)} onLinks={() => setLinking(true)} resting={front !== key} />;
+    if (key === "links") return <SongLinker {...common} draft={draft.song} song={song} set={(change) => d.set("song", change)} onClose={() => setLinking(false)} />;
+    return <SongFinder {...common} song={song} status={status} setStatus={setStatus} set={(change) => d.set("song", change)} onClose={() => setSearching(false)} onChosen={() => setLinking(true)} />;
   };
   return (
     <div className="shrine-studio" data-part={part} data-front={front} data-typing={keyboard.up || undefined} data-keys={typed.current || undefined} data-pal={palette ? true : undefined} style={{ "--lift": `${keyboard.lift}px`, ...(palette ? paletteVars(palette) : {}) }}>
@@ -180,7 +187,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
           <div className="studio__grab" aria-hidden="true" />
           <GlideContext.Provider value={glide}>
             {[front, was].filter(Boolean).map((key) => (
-              <section key={key} className="kit" data-tool={key} data-leaving={key !== front || undefined} data-first={!turned.current || undefined} inert={key !== front} aria-label={key === "find" ? "find a song" : key}>
+              <section key={key} className="kit" data-tool={key} data-leaving={key !== front || undefined} data-first={!turned.current || undefined} inert={key !== front} aria-label={{ find: "find a song", links: "the song in other services" }[key] ?? key}>
                 {tool(key)}
               </section>
             ))}

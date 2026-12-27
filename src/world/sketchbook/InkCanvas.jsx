@@ -7,12 +7,12 @@ import { PAGE, paintPaper, paintStroke, paintStrokes, pointsShown, timeline } fr
  * A drawing painted from its strokes, as wide as its box: crisp at any size, no file to wait for. `paper`: under the
  * ink (a love note's, or "book:" and one of the sketchbook's), or none. `play`: a number; whenever it changes to another one above 0 the drawing draws
  * itself, as it was drawn but within `most` ms, and `onPlayed` says when it's done; 0 is simply there, -1 is blank.
- * A small one gets a bolder pen, so its lines still read.
+ * A small one gets a bolder pen, so its lines still read. `edge`: over somebody's wallpaper, with a soft edge.
  */
-export default function InkCanvas({ strokes, under = null, h = PAGE, paper = null, play = 0, most = 2600, onPlayed, className = "", bold = null }) {
+export default function InkCanvas({ strokes, under = null, h = PAGE, paper = null, play = 0, most = 2600, onPlayed, className = "", bold = null, edge = false }) {
   const ref = useRef(null);
   const live = useRef({});
-  live.current = { strokes, under, h, paper, play, most, onPlayed, bold };
+  live.current = { strokes, under, h, paper, play, most, onPlayed, bold, edge };
 
   useEffect(() => {
     const canvas = ref.current;
@@ -32,7 +32,7 @@ export default function InkCanvas({ strokes, under = null, h = PAGE, paper = nul
       if (!canvas.width || gone) return;
       const ctx = canvas.getContext("2d");
       ground(ctx);
-      if (live.current.play >= 0) paintStrokes(ctx, live.current.strokes, canvas.width, { bold: penOf(canvas.clientWidth) });
+      if (live.current.play >= 0) paintStrokes(ctx, live.current.strokes, canvas.width, { bold: penOf(canvas.clientWidth), edge: live.current.edge });
     };
     const size = () => {
       const css = canvas.clientWidth;
@@ -58,14 +58,14 @@ export default function InkCanvas({ strokes, under = null, h = PAGE, paper = nul
       const step = () => {
         if (gone || layer.width !== canvas.width) return still();
         const t = performance.now() - start;
-        for (; done < entries.length && t >= entries[done].end; done += 1) paintStroke(kept, entries[done].stroke, undefined, true, bold[entries[done].stroke.size]);
+        for (; done < entries.length && t >= entries[done].end; done += 1) paintStroke(kept, entries[done].stroke, undefined, true, bold[entries[done].stroke.size], live.current.edge);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(layer, 0, 0);
         const entry = entries[done];
         if (entry && t >= entry.start) {
           ctx.setTransform(canvas.width / PAGE, 0, 0, canvas.width / PAGE, 0, 0);
-          paintStroke(ctx, entry.stroke, pointsShown(entry, t), false, bold[entry.stroke.size]);
+          paintStroke(ctx, entry.stroke, pointsShown(entry, t), false, bold[entry.stroke.size], live.current.edge);
         }
         if (t < total + 16) raf = requestAnimationFrame(step);
         else {

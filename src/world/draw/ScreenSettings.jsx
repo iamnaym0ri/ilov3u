@@ -1,15 +1,23 @@
-// Settings: "drawings on my screen" (request 503): the switch, the two screenshots the partner may draw
-// over, and the wallpaper Shortcut with its one-minute guide.
-import { useRef, useState } from "react";
-import { useNames } from "../../lib/account.js";
-import { useDrawnPrefs, useGiveScreen, useScreens, useSetDrawnPrefs } from "../../lib/drawnScreens.js";
+// Settings: "drawings on my phone" (request 503, round 4): the switch, and the three doors onto this phone with how each one
+// stands: the lock screen, the real wallpaper, the widget. Tapping one that's shut opens the setup right there
+// (setup/Setup.jsx). Then the wallpaper the partner draws on.
+import { useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useAccount, useNames } from "../../lib/account.js";
+import { testDrawing, useDoors, useGiveWallpaper, useScreens, useSetDrawnPrefs } from "../../lib/drawnScreens.js";
 import { haptic } from "../../lib/native.js";
-import { useLocation } from "react-router";
+import { refused } from "../../shared/ask/index.js";
 import { useAppBack } from "../../shared/AppFrame.jsx";
 import { Group, Note, Row, Screen as UsScreen, SwitchRow } from "../me/parts.jsx";
-import PhoneScreen from "./PhoneScreen.jsx";
+import { HELLO } from "../sketchbook/hello.js";
+import InkCanvas from "../sketchbook/InkCanvas.jsx";
+import Phone from "../sketchbook/Phone.jsx";
+import { ontoPhone } from "../sketchbook/strokes.js";
+import { SCREEN_TALL } from "./ink.js";
+import { LockCard } from "./setup/scenes.jsx";
+import { useSetup } from "./setup/useSetup.jsx";
 import "../me/MeSection.css";
-import "./screen.css";
+import "./doors.css";
 
 /** Settings' own page (/world/me/drawings), or pushed from the sketchbook (/world/play?drawings=1): back goes there. */
 function Screen(props) {
@@ -30,52 +38,33 @@ function Screen(props) {
   );
 }
 
-const GUIDE = [
-  "lock screen: touch and hold it, tap +, choose Photos and one plain photo (not a shuffle), and set it as a pair. iOS can only change a wallpaper made this way.",
-  "open Apple’s Shortcuts app, tap Automation, then +, then App. choose an app or two you open often, “Is Opened”, and “Run Immediately”.",
-  "add the ilov3u action “Our newest drawing on my wallpaper”.",
-  "under it add “Set Wallpaper Photo”. give it the picture from the step before, choose Lock Screen, Home Screen or both, and turn “Show Preview” off (and “Crop to Subject”).",
-  "press play once. iOS asks once whether it may, say Always Allow.",
-];
-
-function ScreenCard({ which, screen, onFile, onRemove, busy }) {
-  const input = useRef(null);
+/** One door: a small phone that shows what comes through it, and how it stands. `state`: "open", "shut" or "none". */
+function Door({ title, words, state, action, picture, onClick }) {
+  const phone = useRef(null);
   return (
-    <div className="give-screen">
-      <button type="button" className="give-screen__phone" disabled={busy} aria-label={screen ? `change your ${which} screen picture` : `add your ${which} screen picture`} onClick={() => input.current?.click()}>
-        <PhoneScreen which={which} picture={screen?.url} />
-        {!screen && <span className="give-screen__add">add yours</span>}
+    <li className="door" data-state={state}>
+      <button type="button" disabled={state === "none"} onClick={() => onClick(phone.current)} aria-label={`${title}. ${words}${action ? `. ${action}` : ""}`}>
+        <span ref={phone} className="door__phone" aria-hidden="true">{picture}</span>
+        <span className="door__words" aria-hidden="true">
+          <b>{title}</b>
+          <small>{words}</small>
+          {action && <em>{action}</em>}
+        </span>
       </button>
-      <p>{which} screen</p>
-      {screen && (
-        <button type="button" className="give-screen__off" disabled={busy} onClick={onRemove}>
-          take it back
-        </button>
-      )}
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const [file] = event.target.files;
-          event.target.value = "";
-          if (file) onFile(file);
-        }}
-      />
-    </div>
+    </li>
   );
 }
 
 export default function ScreenSettings() {
   const { partner } = useNames();
-  const prefs = useDrawnPrefs();
+  const navigate = useNavigate();
+  const doors = useDoors().data;
   const setPrefs = useSetDrawnPrefs();
-  const screens = useScreens();
-  const give = useGiveScreen();
+  const screens = useScreens().data;
+  const give = useGiveWallpaper();
+  const setup = useSetup();
+  const locked = Boolean(useAccount().data?.lockedNotifications);
   const [message, setMessage] = useState(null);
-  const wallpaper = useRef(null);
-  const state = prefs.data;
   const name = partner === "your partner" ? "your person" : partner;
   const run = (promise, words) =>
     promise.then(
@@ -86,57 +75,85 @@ export default function ScreenSettings() {
       (error) => setMessage(error?.message || "that didn’t work, try again?"),
     );
 
-  if (state && !state.available)
+  const tall = screens?.mine.lock?.tall ?? SCREEN_TALL;
+  const ink = useMemo(() => ontoPhone({ strokes: HELLO, h: SCREEN_TALL, on: "lock" }, tall), [tall]);
+
+  if (doors && !doors.available)
     return (
-      <Screen title="drawings on my screen" short="drawings">
+      <Screen title="drawings on my phone" short="drawings">
         <Note>this lives in the newest ilov3u app on your iPhone ♡</Note>
       </Screen>
     );
+  const { lock = null, home = null } = screens?.mine ?? {};
+  const wall = lock?.wall || home?.wall;
+  const on = doors?.on === true && !locked;
+  const fresh = doors?.on === null && !locked; // never asked: any door begins with the first question
+  const begin = (how) => setup.show(fresh ? { from: how.from } : how);
+  const lockOpen = on && doors.card === "on";
+  const wallOpen = on && doors.shortcut === "on" && doors.wallpaper;
+  const widgetOpen = on && doors.widget;
+  const small = (props, inside = null) => <Phone tall={tall} {...props}>{inside}</Phone>;
   return (
-    <Screen title="drawings on my screen" short="drawings" subtitle={`${name} can draw on your lock or home screen, and it lands right on it.`}>
-      <Group note={`over whatever page you’re on in ilov3u${state?.lock ? ", and on your lock screen," : ""} until you wipe it off. your quiet hours count. off, they simply wait in our chat.`}>
-        <SwitchRow icon="brush" tone="pink" label={`let ${name}’s drawings land here`} hint={state?.on ? "on ♡" : "off"} checked={Boolean(state?.on)} disabled={!state || setPrefs.isPending} onChange={(on) => run(setPrefs.mutateAsync({ on }), null)} />
+    <Screen title="drawings on my phone" short="drawings" subtitle={`where ${name}’s drawings land. each door is yours to open and to shut.`}>
+      <Group note={locked ? "your notifications are locked, so nothing of a drawing shows outside the app. it waits in our chat and our sketchbook." : `your quiet hours count. switched off, ${name}’s drawings wait in our chat and our sketchbook.`}>
+        <SwitchRow icon="brush" tone="pink" label={`let ${name} draw on my phone`} checked={doors?.on === true} disabled={!doors || setPrefs.isPending} onChange={(next) => (next && doors.on === null ? setup.show({}) : run(setPrefs.mutateAsync({ on: next }), null))} />
       </Group>
-      {state?.on && state.lock && !state.live && <Note>Live Activities are off for ilov3u in your iPhone’s Settings, so nothing can stay on the lock screen.</Note>}
 
-      <h2 className="give-screens__title">what they draw on</h2>
-      <div className="give-screens">
-        {["lock", "home"].map((which) => (
-          <ScreenCard
-            key={which}
-            which={which}
-            screen={screens.data?.mine[which]}
-            busy={give.isPending}
-            onFile={(file) => run(give.mutateAsync({ which, file }), `${name} can draw on your real one now ♡`)}
-            onRemove={() => run(give.mutateAsync({ which, file: null }), "taken back, on both phones")}
-          />
+      <ul className="doors" data-off={on || fresh ? undefined : ""} inert={!on && !fresh}>
+        <Door
+          title="my lock screen"
+          words={lockOpen ? "a card comes up by itself, with the drawing on it" : doors?.card === "waiting" ? "lock your phone once, and tap allow" : doors?.card === "none" ? (doors.ios ? "it needs iOS 17.2 or newer" : "it comes with the newest ilov3u") : doors?.card === "off" ? "it’s switched off in your iPhone’s Settings" : "your iPhone asks you once"}
+          state={lockOpen ? "open" : doors?.card === "none" ? "none" : "shut"}
+          action={lockOpen ? "open ♡" : doors?.card === "none" ? null : "open it"}
+          picture={small({ screen: lock }, lockOpen && <LockCard strokes={ink} name={name} />)}
+          onClick={(from) => (lockOpen ? undefined : doors.card === "off" ? refused("lockscreen") : begin({ from, step: "allow" }))}
+        />
+        <Door
+          title="my real wallpaper"
+          words={wallOpen ? "the drawing lands on it, and yours comes back after" : doors?.shortcut === "none" ? "it’s on its way, in a later ilov3u" : wall ? "Apple’s Shortcuts app puts it there. you set that up once" : `first show ${name} your wallpaper`}
+          state={wallOpen ? "open" : doors?.shortcut === "none" ? "none" : "shut"}
+          action={wallOpen ? "open ♡" : doors?.shortcut === "none" ? null : "set it up"}
+          picture={small({ screen: lock }, wallOpen && <InkCanvas strokes={ink} h={tall} edge />)}
+          onClick={(from) => (wallOpen ? run(testDrawing(), "a test drawing is on its way. have a look at your lock screen ♡") : begin({ from, step: wall ? "add" : "wallpaper" }))}
+        />
+        <Door
+          title="a widget on my home screen"
+          words={widgetOpen ? "the newest drawing lies there" : "the newest drawing, always there between your apps"}
+          state={widgetOpen ? "open" : "shut"}
+          action={widgetOpen ? "it’s there ♡" : "how to add it"}
+          picture={small({ which: "home", screen: home }, <span className="door__widget">{widgetOpen && <InkCanvas strokes={ink} h={tall} edge />}</span>)}
+          onClick={() => navigate("/world/me/widgets")}
+        />
+      </ul>
+
+      <h2 className="app-group-title">what {name} draws on</h2>
+      <div className="walls">
+        {[["lock", "lock screen", lock], ["home", "home screen", home]].map(([which, label, screen]) => (
+          <Wall key={which} which={which} label={label} screen={screen} tall={tall} same={which === "home" && lock && home === lock} busy={give.isPending} onPick={(from) => setup.show({ from, step: "wallpaper", home: which === "home", once: true })} onBack={() => run(give.mutateAsync({ which, file: null }), "taken back, on both phones")} />
         ))}
       </div>
-      <Note>{give.isPending ? "one moment…" : message}</Note>
-      <p className="me-group__note give-screens__note">{`a screenshot of each, if you like. they’re locked before they leave your phone, and only ${name} sees them. for the widget without paper, take the home one on an empty page.`}</p>
-
-      {state?.wallpapers && <Group title="on my real wallpaper" note="iOS lets no app change a wallpaper, but Apple’s own Shortcuts app can. your photo stays on this phone.">
-        <Row icon="photo" tone="lilac" label={state?.wallpaper ? "change my wallpaper photo" : "choose my wallpaper photo"} detail={state?.wallpaper ? "chosen ♡" : null} onClick={() => wallpaper.current?.click()} />
-        {state?.wallpaper && <Row icon="photo" tone="plum" label="forget that photo" onClick={() => run(setPrefs.mutateAsync({ wallpaper: null }), "forgotten")} />}
-      </Group>}
-      <input
-        ref={wallpaper}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const [file] = event.target.files;
-          event.target.value = "";
-          if (file) run(setPrefs.mutateAsync({ wallpaper: file }), "chosen ♡ now the steps below");
-        }}
-      />
-      {state?.wallpapers && state.wallpaper && (
-        <ol className="give-guide">
-          {GUIDE.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+      <p className="me-group__note">{`your own wallpaper, sealed before it leaves your phone. only ${name} sees it, and you can take it back.`}</p>
+      {(lockOpen || wallOpen) && (
+        <Group>
+          <Row icon="ring" tone="lilac" label="send me a test drawing" onClick={() => run(testDrawing(), "on its way ♡ lock your phone and look")} />
+        </Group>
       )}
+      <Note>{give.isPending ? "one moment…" : message}</Note>
+      {setup.inFront}
     </Screen>
+  );
+}
+
+function Wall({ which, label, screen, tall, same, busy, onPick, onBack }) {
+  const phone = useRef(null);
+  return (
+    <div className="wall">
+      <button type="button" className="wall__phone" disabled={busy} aria-label={screen ? `change the wallpaper of your ${label}` : `choose the wallpaper of your ${label}`} onClick={() => onPick(phone.current)}>
+        <span ref={phone}><Phone which={which} screen={screen} tall={screen?.tall ?? tall} /></span>
+        <i>{screen ? "change" : "choose"}</i>
+      </button>
+      <b>{label}</b>
+      {same ? <small>the same one</small> : screen ? <button type="button" className="wall__back" disabled={busy} onClick={onBack}>take it back</button> : <small>paper, for now</small>}
+    </div>
   );
 }

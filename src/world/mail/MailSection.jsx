@@ -26,7 +26,7 @@ import "./Reveal.css";
 //
 // A jar note, a little note or a letter opens in the middle of the screen, over the section
 // (Reveal.jsx, Reveals.jsx), not on a page of its own. Old addresses still land right:
-//   /world/mail?letter=<id>        opens that letter (mascot: the mascot's own letter)
+//   /world/mail?letter=<id>        opens that letter
 //   /world/mail?note=<id>          opens that little note
 //   /world/mail?item=<id>          a notification's item: its letter or note, or the jar for a jar note
 //   /world/mail?jar=1, #note-jar   the section, with the jar saying hello at the top
@@ -167,7 +167,7 @@ export default function MailSection() {
     if (letterId || noteId) {
       let found = null;
       if (letterId) {
-        const letter = letterId === "mascot" ? (mail.mascot && { id: "mascot" }) : [...mail.letters, ...mail.written].find((item) => item.id === letterId);
+        const letter = [...mail.letters, ...mail.written].find((item) => item.id === letterId);
         if (letter) found = { kind: "letter", id: letter.id, origin: null };
       } else {
         const note = mail.notes.find((item) => item.id === noteId);
@@ -247,10 +247,7 @@ export default function MailSection() {
     label = "a note from the jar";
     revealed = <JarReveal entry={jar.entry} home={jarSpot.current} onHome={() => setJarAct({ name: "back" })} onAnother={(origin) => jar.pull(origin)} onReact={jar.react} />;
   } else if (reveal?.kind === "letter") {
-    const letter =
-      reveal.id === "mascot" && mail.mascot
-        ? { id: "mascot", author: "mascot", kind: "note", title: mail.mascot.title, mascot: mail.mascot }
-        : [...mail.letters, ...mail.written].find((item) => item.id === reveal.id);
+    const letter = [...mail.letters, ...mail.written].find((item) => item.id === reveal.id);
     label = letter ? letter.title : "a letter";
     revealed = letter ? (
       <LetterReveal

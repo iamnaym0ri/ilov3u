@@ -130,7 +130,6 @@ function OldNotePaper({ note, signature }) {
 const SIGNOFF = /(yours|love|always|xo|forever|♡|❤)/i;
 
 function paragraphsOf(letter) {
-  if (Array.isArray(letter.mascot?.body)) return letter.mascot.body;
   return String(letter.body ?? "")
     .split(/\n{2,}/)
     .map((p) => p.trim())
@@ -199,9 +198,8 @@ export function LetterPaper({ letter, signature, pair = null }) {
 }
 function OldLetterPaper({ letter, signature }) {
   const paragraphs = paragraphsOf(letter);
-  const mascot = letter.author === "mascot";
   const last = paragraphs.at(-1) ?? "";
-  const signedOff = !mascot && last.length < 48 && SIGNOFF.test(last);
+  const signedOff = last.length < 48 && SIGNOFF.test(last);
   const stock = stockOf(letter);
   const look = lookOf(letter, signature);
   const when = letter.kind === "open_when" ? openWhenWords(letter) : "";
@@ -211,7 +209,7 @@ function OldLetterPaper({ letter, signature }) {
       <ScrollArea className="letter-sheet__scroll">
         <p className="letter-sheet__meta" data-settle="">
           {look.topic && look.topic !== "birthday" && <TopicIcon topic={look.topic} size={20} />}
-          {mascot ? "a note from your mascot" : `${letterKind(letter)} · ${writtenOn(letterDate(letter))}`}
+          {`${letterKind(letter)} · ${writtenOn(letterDate(letter))}`}
         </p>
         <h2 className="letter-sheet__title" data-settle="">{letter.title}</h2>
         {when && !letter.title.toLowerCase().includes(when.toLowerCase()) && (
@@ -223,16 +221,10 @@ function OldLetterPaper({ letter, signature }) {
           ))}
         </div>
         <footer className="letter-sheet__sign" data-settle="">
-          {!mascot && <WaxSeal seal={look.seal} initial={look.initial} size={46} className="letter-sheet__seal" />}
+          <WaxSeal seal={look.seal} initial={look.initial} size={46} className="letter-sheet__seal" />
           <span className="letter-sheet__names">
-            {mascot ? (
-              letter.mascot?.signoff && <span className="letter-sheet__name">{letter.mascot.signoff}</span>
-            ) : (
-              <>
-                {!signedOff && <span className="letter-sheet__yours">yours, always —</span>}
-                <span className="letter-sheet__name">{signature}</span>
-              </>
-            )}
+            {!signedOff && <span className="letter-sheet__yours">yours, always —</span>}
+            <span className="letter-sheet__name">{signature}</span>
           </span>
         </footer>
       </ScrollArea>

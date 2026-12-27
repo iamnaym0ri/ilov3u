@@ -9,7 +9,7 @@ import Jar from "../Jar.jsx";
 import { NoteArt } from "../stationery.jsx";
 import { SoftList } from "../soft.jsx";
 import { FeelingFace, feelVars } from "../../me/us/Feeling.jsx";
-import { usFeeling } from "../../../../shared/feelings.js";
+import { US_FEELINGS, olderFeeling, usFeeling } from "../../../../shared/feelings.js";
 
 // Filling the partner's note jar: write one, see it drop in, write the next; and the ones this person put in, with how
 // each went. Each is a sealed item through the core (useMail.js).
@@ -45,16 +45,23 @@ const JAR_STATUS = { waiting: "waiting for the morning", in_jar: "in your partne
 /** What skipping the wait did: it's in the jar now, and their phone hears (past their quiet hours). */
 const SKIPPED = "it's in your partner's jar now ♡ their phone hears about it (after their quiet hours, if it's late for them).";
 
-function Moods({ feelings, value, onChange }) {
+/**
+ * The days a note can be for: the picker's own faces, with its own words. A note is kept with one of the older eight keys
+ * (shared/moods.js; phones on an older version read them, and the jar draws by them), so only the feelings that have such a
+ * key are here: `key` is what's saved, `face` what's shown.
+ */
+const DAYS = US_FEELINGS.flatMap(({ key, label }) => (olderFeeling(key) ? [{ key: olderFeeling(key), face: key, label }] : []));
+
+function Moods({ value, onChange }) {
   const toggle = (key) => (value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
   return (
     <div className="mail-choices" role="group" aria-label="Which days is this note for?">
       <button type="button" className="mail-choice" aria-pressed={!value.length} onClick={() => { haptic("selection"); onChange([]); }}>
         any day
       </button>
-      {(feelings ?? []).map((f) => (
-        <button key={f.key} type="button" className="mail-choice" style={feelVars(usFeeling(f.key)?.key)} aria-pressed={value.includes(f.key)} onClick={() => { haptic("selection"); onChange(toggle(f.key)); }}>
-          <FeelingFace feeling={usFeeling(f.key)?.key} size={20} /> {f.label.toLowerCase()}
+      {DAYS.map((f) => (
+        <button key={f.key} type="button" className="mail-choice mail-choice--mood" style={feelVars(f.face)} aria-pressed={value.includes(f.key)} onClick={() => { haptic("selection"); onChange(toggle(f.key)); }}>
+          <FeelingFace feeling={f.face} size={24} /> {f.label}
         </button>
       ))}
     </div>
@@ -125,7 +132,7 @@ export default function JarEditor({ open, onClose }) {
         <Growing className="mail-onpaper__body" value={text} maxLength={800} rows={3} onChange={(e) => setText(e.target.value)} placeholder="drink some water, cutie ♡" aria-label="a little note for their jar" />
         {text.length > 560 && <Count value={text.length} max={800} />}
       </div>
-      <Moods feelings={data?.feelings} value={feelings} onChange={setFeelings} />
+      <Moods value={feelings} onChange={setFeelings} />
       {(data?.notes.length ?? 0) > 0 && (
         <SoftList className="mail-jar-list">
           {data.notes.map((note) => (
@@ -135,7 +142,7 @@ export default function JarEditor({ open, onClose }) {
                   <div className="mail-onpaper note-art" data-note="cream">
                     <Growing className="mail-onpaper__body" value={editing.text} maxLength={800} rows={2} onChange={(e) => setEditing({ ...editing, text: e.target.value })} aria-label="Change this note" />
                   </div>
-                  <Moods feelings={data.feelings} value={editing.feelings} onChange={(value) => setEditing({ ...editing, feelings: value })} />
+                  <Moods value={editing.feelings} onChange={(value) => setEditing({ ...editing, feelings: value })} />
                   <div className="mail-jar-note__actions">
                     <button type="button" className="mail-quiet" onClick={() => setEditing(null)}>cancel</button>
                     <button
@@ -156,7 +163,17 @@ export default function JarEditor({ open, onClose }) {
                     <p className="mail-jar-note__meta">
                       <span className="mail-jar-note__status">{note.status === "read" && note.reader?.pulls > 1 ? `your partner pulled it ${note.reader.pulls} times` : JAR_STATUS[note.status]}</span>
                       {note.status === "waiting" ? ` · joins ${onItsWay(note.releaseAt)}` : ""}
-                      {note.feelings.length ? ` · ${note.label}` : ""}
+                      {note.feelings.length > 0 && (
+                        <span className="mail-jar-note__days">
+                          {" · "}
+                          {note.feelings.map((key) => (
+                            <span key={key} style={feelVars(usFeeling(key)?.key)} title={usFeeling(key)?.label}>
+                              <FeelingFace feeling={usFeeling(key)?.key} size={16} life="still" />
+                            </span>
+                          ))}{" "}
+                          {note.feelings.length > 1 ? "for those days" : note.label}
+                        </span>
+                      )}
                       {note.reader?.reaction && (
                         <span className="mail-jar-note__reader">
                           {" · their reaction "}

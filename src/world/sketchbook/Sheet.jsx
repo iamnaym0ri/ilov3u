@@ -15,8 +15,8 @@ export default function Sheet({ piece, play = 0, onPlayed, eager = false, tape =
   if (piece.kind === "phone")
     return (
       <span ref={refTo} className="piece piece--phone" data-by={by}>
-        <Phone which={piece.drawing.on} picture={screen?.url ?? null} tz={tz} tall={piece.drawing.h}>
-          <InkCanvas strokes={piece.drawing.strokes} h={piece.drawing.h} play={play} onPlayed={onPlayed} />
+        <Phone which={piece.drawing.on} screen={screen} tz={tz} tall={piece.drawing.h}>
+          <InkCanvas strokes={piece.drawing.strokes} h={piece.drawing.h} play={play} onPlayed={onPlayed} edge />
         </Phone>
       </span>
     );

@@ -1,0 +1,38 @@
+/* "how do you listen?" (HowSheet.jsx): three answers of one height, and one soft plate with a heart that goes to the chosen one. */
+.how { display: grid; gap: 16px; }
+.how__list { position: relative; display: grid; grid-auto-rows: 88px; gap: 8px; }
+.how__one { position: relative; display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 48px 0 12px; border: 0; border-radius: 20px; background: none; box-shadow: inset 0 0 0 1.5px var(--border); color: var(--text); text-align: start; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) ease-out; }
+.how__one:active { transform: scale(.98); }
+.how__one:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.how__one > span { display: grid; gap: 2px; min-width: 0; }
+.how__one strong { font: 700 17px/22px var(--font-ui); }
+.how__one small { color: var(--text-muted); font: 400 14px/19px var(--font-ui); text-wrap: pretty; }
+.how__here { position: absolute; left: 0; right: 0; top: 0; height: 88px; border-radius: 20px; background: var(--primary-soft); transition: transform var(--t-panel) var(--go); animation: how-here var(--t-small) linear both; }
+.how__here[data-none] { opacity: 0; animation: none; }
+.how__here svg { animation: how-heart var(--t-small) var(--pop) 60ms both; }
+@keyframes how-here { from { opacity: 0; } }
+@keyframes how-heart { from { transform: scale(.3); } }
+.how__here svg { position: absolute; right: 16px; top: 32px; width: 24px; height: 24px; fill: var(--primary); }
+.how__one[aria-checked="true"] { box-shadow: none; }
+.how__one[aria-checked="true"] small { color: var(--on-primary-soft); }
+.how__note { margin: 0; padding: 0 8px; color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-align: center; text-wrap: balance; }
+
+.how-pic { display: block; width: 80px; height: 64px; overflow: visible; }
+.how-pic__note { transform-box: fill-box; transform-origin: 50% 100%; animation: how-note 6s ease-in-out infinite; }
+.how-pic__needle { animation: how-needle 9s ease-in-out 1.2s infinite; }
+.how-pic__car { animation: how-car 12s ease-in-out 2.4s infinite; }
+@keyframes how-note { 0%, 46%, 100% { transform: none; } 8% { transform: rotate(-7deg) translateY(-1px); } 16% { transform: rotate(6deg) translateY(-2px); } 26% { transform: rotate(-4deg); } 36% { transform: rotate(2deg); } }
+@keyframes how-needle { 0%, 60%, 100% { transform: none; } 12% { transform: translateX(6px); } 26% { transform: translateX(-4px); } 38% { transform: translateX(1px); } }
+@keyframes how-car { 0%, 24%, 100% { transform: none; } 6% { transform: translateY(-.8px) rotate(-.8deg); } 12% { transform: translateY(0) rotate(.6deg); } 18% { transform: rotate(-.2deg); } }
+.how-pic__car { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* ---------- a song from the chat, when YouTube plays it: its card, over everything, with the drive-in under it ---------- */
+.song-room { position: fixed; inset: 0; z-index: 2147482000; display: grid; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px, env(safe-area-inset-left)); overflow: hidden; outline: none; }
+.song-room__shade { position: absolute; inset: 0; background: rgb(51 13 35 / .5); }
+.song-room > .shrine-song { width: 100%; max-width: 430px; margin: 0 auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .how__here, .how__one { transition: none; }
+  .how-pic * { animation: none !important; }
+}
+html[data-little-motion="off"] .how-pic * { animation: none !important; }

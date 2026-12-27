@@ -1,0 +1,19 @@
+/* Written by the rings' atelier (build.mjs): how "ivy" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-ivy-lowa-r{0%{rotate:0deg}42.86%{rotate:1deg}77.14%{rotate:-.5deg}100%{rotate:0deg}}
+.rg[data-rg="ivy"] [data-p="lowa"]{rotate:-.15deg;--a:rg-ivy-lowa-r 7s ease-in-out -4.6s infinite}
+@keyframes rg-ivy-mida-r{0%{rotate:-.7deg}48.57%{rotate:.9deg}100%{rotate:-.7deg}}
+.rg[data-rg="ivy"] [data-p="mida"]{rotate:.53deg;--a:rg-ivy-mida-r 7s ease-in-out -4.6s infinite}
+@keyframes rg-ivy-tendril-r{0%{rotate:12deg}14.29%{rotate:20deg}25.71%{rotate:-14deg}42.86%{rotate:26deg}57.14%{rotate:8deg}67.14%{rotate:12deg}100%{rotate:12deg}}
+@keyframes rg-ivy-tendril-s{0%{scale:1}11.43%{scale:1}24.29%{scale:.6}42.86%{scale:1.06}50%{scale:1}100%{scale:1}}
+.rg[data-rg="ivy"] [data-p="tendril"]{rotate:12deg;scale:1;--a:rg-ivy-tendril-r 14s ease-in-out -11.6s infinite,rg-ivy-tendril-s 14s ease-in-out -11.6s infinite}
+@keyframes rg-ivy-newa-s{0%{scale:1}4.29%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}10%{scale:0}28.57%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}41.43%{scale:1.12}47.14%{scale:1}100%{scale:1}}
+@keyframes rg-ivy-newa-r{0%{rotate:74deg}4.29%{rotate:74deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}10%{rotate:34deg}28.57%{rotate:24deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}41.43%{rotate:86deg}48.57%{rotate:74deg}100%{rotate:74deg}}
+.rg[data-rg="ivy"] [data-p="newa"]{scale:1;rotate:74deg;--a:rg-ivy-newa-s 14s ease-in-out -11.6s infinite,rg-ivy-newa-r 14s ease-in-out -11.6s infinite}
+@keyframes rg-ivy-newb-s{0%{scale:1}4.29%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}10%{scale:0}33.57%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}46.43%{scale:1.12}52.14%{scale:1}100%{scale:1}}
+@keyframes rg-ivy-newb-r{0%{rotate:8deg}4.29%{rotate:8deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}10%{rotate:-32deg}33.57%{rotate:-42deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}46.43%{rotate:20deg}53.57%{rotate:8deg}100%{rotate:8deg}}
+.rg[data-rg="ivy"] [data-p="newb"]{scale:1;rotate:8deg;--a:rg-ivy-newb-s 14s ease-in-out -11.6s infinite,rg-ivy-newb-r 14s ease-in-out -11.6s infinite}
+@keyframes rg-ivy-ladywalk-r{0%{rotate:0deg}50%{rotate:0deg}55.71%{rotate:9deg}57.14%{rotate:9deg}63.57%{rotate:21deg}67.14%{rotate:21deg}74.29%{rotate:34deg}100%{rotate:34deg;animation-timing-function:step-end}100%{rotate:0deg}}
+@keyframes rg-ivy-ladywalk-o{0%{opacity:0}45.71%{opacity:0}48.57%{opacity:1}88.57%{opacity:1}92.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="ivy"] [data-p="ladywalk"]{rotate:34deg;opacity:1;--a:rg-ivy-ladywalk-r 14s ease-in-out -11.6s infinite,rg-ivy-ladywalk-o 14s ease-in-out -11.6s infinite}
+@keyframes rg-ivy-lady-r{0%{rotate:0deg}50%{rotate:0deg}51.43%{rotate:5deg}52.86%{rotate:-5deg}54.29%{rotate:5deg}55.71%{rotate:0deg}57.86%{rotate:5deg}60%{rotate:-5deg}62.14%{rotate:5deg}63.57%{rotate:0deg}67.86%{rotate:5deg}70%{rotate:-5deg}72.14%{rotate:5deg}74.29%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="ivy"] [data-p="lady"]{rotate:0deg;--a:rg-ivy-lady-r 14s ease-in-out -11.6s infinite}

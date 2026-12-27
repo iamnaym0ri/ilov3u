@@ -1,6 +1,8 @@
 // The one canvas (round 3). A page of our book and the partner's phone are the same drawing seen in two places: draw
 // first and decide after, or draw right on the glass. It opens out of what was tapped (the open book's page, the
 // little phone), takes ink from its first frame, keeps what's half drawn, and goes back into the place it's for.
+// On the phone lies their real wallpaper when they gave it (round 4), else paper with one tap to ask for it; under it one
+// line says where the drawing will really land (world/draw/doors.js landing).
 //
 // Used by the play page (PlaySection: ?sketchbook=1, ?paint=) and as a page of its own, before anything else of the app
 // (world/draw/DrawPage.jsx: a widget, the Control, the chat's "draw"): so nothing heavy is imported here.
@@ -11,12 +13,13 @@ import { prefersLessMotion } from "../../shared/effects.js";
 import { INKS, PAGE, PAPERS as NOTE_PAPERS, SCREEN_TALL, paintPaper, paintStrokes } from "../draw/ink.js";
 import { PAPERS, isShape, renderPaper } from "../studio/drawingTools.js";
 import { decodeStroke } from "../../../shared/duo/drawing.js";
+import { landing } from "../draw/doors.js";
 import { BOOK_PAGE, NOTE_PAGE, PENS, WIDE, fitStrokes, nearestInk, noteWindow, pageWindow, phoneWindow, toInk, visible } from "./strokes.js";
 import { paintPlane } from "./plane.js";
 import { createPen } from "./pen.js";
 import { readDraft, writeDraft } from "./draft.js";
 import { LEAVE, MOVE, glide, onto, place as put, spotOf } from "./glide.js";
-import { CloseMark, MoreMark, PageMark, Paintbox, PenMark, Pencils, PhoneMark, Rubber, UndoMark } from "./Colours.jsx";
+import { CloseMark, HomeMark, LockMark, MoreMark, PageMark, Paintbox, PenMark, Pencils, PhoneMark, Rubber, UndoMark } from "./Colours.jsx";
 import Phone, { EDGE, phoneTall } from "./Phone.jsx";
 import "./easel.css";
 
@@ -61,16 +64,18 @@ function useRoom(ref) {
   return room;
 }
 
+const LINE = 40; // the room under their phone for where it lands
 /** Where the page, the phone and the ink over both lie in the stage, and the moves between the two. */
 function layOut(room, aspect, tall) {
   const w = Math.floor(Math.min(room.w - 32, (room.h - 14) / aspect, 560));
   const page = { w, h: Math.round(w * aspect) };
   page.x = Math.round((room.w - page.w) / 2);
   page.y = Math.round((room.h - page.h) / 2);
-  const body = { w: Math.min(Math.min(room.h - 8, 780) / phoneTall(tall), room.w - 40) };
+  // (At its side there's room for which screen.)
+  const body = { w: Math.min(Math.min(room.h - 6 - LINE, 780) / phoneTall(tall), room.w - 136) };
   body.h = body.w * phoneTall(tall);
   body.x = (room.w - body.w) / 2;
-  body.y = (room.h - body.h) / 2;
+  body.y = (room.h - LINE - body.h) / 2;
   const edge = body.w * EDGE;
   const glass = { x: body.x + edge, y: body.y + edge, w: body.w - edge * 2, h: body.h - edge * 2 };
   const win = phoneWindow(aspect, tall);
@@ -93,12 +98,13 @@ function layOut(room, aspect, tall) {
 /**
  * `slot`: "book" (our sketchbook), "note" (a love note for the chat) or "back" (the answer to `answer`: { id, mine,
  * drawing }) or "again" (`again`: { strokes, h, on }, one that's drawn already, onto their phone). `start`: { place: "page" | "phone", on }. `from`: the element it opens out of. `spots`: where it goes
- * back into, asked when it does: { page(), phone(), book() } (elements, or null). `phone`: theirs, { name, tz, screens }.
+ * back into, asked when it does: { page(), phone(), book() } (elements, or null). `phone`: theirs, { name, tz, screens, doors
+ * (which are open there), quiet (their quiet hours, now) }. `askWallpaper()`: the wish in the chat, a promise of whether it went.
  * `paints`: colours that came with the address. `bookInside`: what lies in the open book already (Where.jsx). `send(strokes, how)`: puts it on its way: { id, sent }, or { error }.
  * `keep(page)`: into our book: { id }. `onAway(place, done)`: which one is in the air as it closes. `onClose(done)`: it's closed; `done` says what became of the drawing, or null.
  */
-export default function Easel({ ref, slot = "book", start = {}, answer = null, again = null, from = null, spots = {}, phone, paints = null, onPaints, bookInside = null, send, keep, onAway, onClose, onReady, afterStroke }) {
-  const { name, tz, screens } = phone;
+export default function Easel({ ref, slot = "book", start = {}, answer = null, again = null, from = null, spots = {}, phone, paints = null, onPaints, bookInside = null, send, keep, askWallpaper = null, onAway, onClose, onReady, afterStroke }) {
+  const { name, tz, screens, doors = null, quiet = false } = phone;
   const root = useRef(null);
   const stageRef = useRef(null);
   const flyer = useRef(null);
@@ -162,7 +168,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
       if (!now || !canvas) return;
       const [width, height] = [Math.round(now.ink.w * sharp), Math.round(now.ink.h * sharp)];
       if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-      pen.look({ win: now.win, k: width / WIDE, clip: clip ? pageWindow(aspect) : null });
+      pen.look({ win: now.win, k: width / WIDE, clip: clip ? pageWindow(aspect) : null, edge: live.current.at === "phone" });
     },
     [pen, aspect, sharp],
   );
@@ -464,7 +470,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
       <div ref={ground} className="easel__ground" aria-hidden="true" />
       {asked && (
         <Suspense fallback={null}>
-          <Where ref={where} name={name} picture={given.lock?.url ?? null} tz={tz} tall={tall} strokes={strokesFor} inside={bookInside} flyer={flyer} rest={() => restOf(live.current.at)} bar={bar} dock={dock} spots={spots} open={step === "where"} busy={busy} onBack={() => (setAsked(false), setStep("draw"))} onBook={keepIt} onPhone={(fly) => sendTo("phone", fly)} onChat={(fly) => sendTo("note", fly)} />
+          <Where ref={where} name={name} screen={given.lock ?? null} lands={landing({ on: "lock", doors, name, quiet })} tz={tz} tall={tall} strokes={strokesFor} inside={bookInside} flyer={flyer} rest={() => restOf(live.current.at)} bar={bar} dock={dock} spots={spots} open={step === "where"} busy={busy} onBack={() => (setAsked(false), setStep("draw"))} onBook={keepIt} onPhone={(fly) => sendTo("phone", fly)} onChat={(fly) => sendTo("note", fly)} />
         </Suspense>
       )}
       <header ref={bar} className="easel__bar" inert={step !== "draw"}>
@@ -496,18 +502,30 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
           <>
             <div ref={flyer} className="easel__flyer" style={{ transformOrigin: onPhone ? `${lay.body.x + lay.body.w / 2}px ${lay.body.y + lay.body.h / 2}px` : `${lay.page.x + lay.page.w / 2}px ${lay.page.y + lay.page.h / 2}px` }}>
               <div ref={phoneRef} className="easel__phone" style={{ left: lay.body.x, top: lay.body.y, width: lay.body.w }}>
-                <Phone which={on} picture={given[on]?.url ?? null} tz={tz} tall={tall} />
+                <Phone which={on} screen={given[on]} tz={tz} tall={tall} />
               </div>
               <div ref={paperRef} className="easel__paper" style={{ left: lay.page.x, top: lay.page.y, width: lay.page.w, height: lay.page.h }}>
                 <canvas ref={paperCanvas} aria-hidden="true" />
                 {slot !== "book" && !again && <span className="easel__washi" data-by={answer ? "them" : "me"} aria-hidden="true" />}
               </div>
               <canvas ref={inkRef} className="easel__ink" style={{ left: lay.ink.x, top: lay.ink.y, width: lay.ink.w, height: lay.ink.h }} aria-hidden="true" />
-              <p className="easel__hint" data-gone={touched || history.count > 0 || (answer && !onPhone) ? "" : undefined} data-dark={onPhone || paper === "night" ? "" : undefined} style={spot} aria-hidden="true">
-                {onPhone ? "right on the glass" : slot === "book" ? "a flower? a tiny cat?" : "draw them something"}
+              <p className="easel__hint" data-gone={touched || history.count > 0 || (answer && !onPhone) || (onPhone && !given[on]) ? "" : undefined} data-low={onPhone && on === "home" ? "" : undefined} data-dark={onPhone ? (given[on]?.tone === "light" ? undefined : "") : paper === "night" ? "" : undefined} style={onPhone && on === "home" ? { ...spot, paddingBottom: area.h * 0.193 - 12 } : spot} aria-hidden="true">
+                {onPhone ? (on === "home" ? "between the apps" : "right on the glass") : slot === "book" ? "a flower? a tiny cat?" : "draw them something"}
               </p>
             </div>
+            <div className="easel__where" data-there={onPhone && step === "draw" ? "" : undefined} inert={!onPhone || step !== "draw"} style={{ "--side": `${lay.body.x + lay.body.w}px`, "--mid": `${lay.body.y + lay.body.h / 2}px`, "--under": `${lay.body.y + lay.body.h}px` }}>
+              <div className="easel__screens" role="radiogroup" aria-label="which screen">
+                {[["lock", "lock", LockMark], ["home", "home", HomeMark]].map(([key, label, Mark]) => (
+                  <button key={key} type="button" role="radio" aria-checked={on === key} aria-label={`${label} screen`} onClick={() => (setOn(key), haptic("selection"))}>
+                    <Mark />
+                    <span aria-hidden="true">{label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="easel__lands" role="status">{landing({ on, doors, name, quiet }).words}</p>
+            </div>
             <div className="easel__touch" style={spot} role="img" aria-label={onPhone ? `${name}’s ${on} screen: draw with your finger` : "your page: draw with your finger"} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={up} onContextMenu={(event) => event.preventDefault()} />
+            {askWallpaper && <AskWallpaper name={name} spot={spot} there={onPhone && !given[on] && !touched && !history.count && step === "draw"} ask={askWallpaper} />}
           </>
         )}
       </div>
@@ -548,12 +566,40 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
       </div>
 
       <Suspense fallback={null}>
-        {(box || boxed) && <ArtBox open={box} rich={rich} onPhone={onPhone} note={slot !== "book"} kit={kit} on={on} paper={paper} canClear={history.count > 0} onKit={hold} onPaint={paint} onOn={(next) => (setOn(next), haptic("light"))} onPaper={(key) => (usePaper(key), haptic("light"))} onFresh={fresh} onTell={tell} onClose={() => setBox(null)} />}
+        {(box || boxed) && <ArtBox open={box} rich={rich} onPhone={onPhone} note={slot !== "book"} kit={kit} paper={paper} canClear={history.count > 0} onKit={hold} onPaint={paint} onPaper={(key) => (usePaper(key), haptic("light"))} onFresh={fresh} onTell={tell} onClose={() => setBox(null)} />}
       </Suspense>
       <p className="easel__say" role="status" data-shown={say ? "" : undefined}>
         {say}
       </p>
     </div>,
     document.body,
+  );
+}
+
+/** On the plain paper of a phone nobody has seen: may I have your wallpaper? One tap, and the wish is in the chat. It goes as soon as they draw. */
+function AskWallpaper({ name, spot, there, ask }) {
+  const [asked, setAsked] = useState(false);
+  const go = async () => {
+    haptic("light");
+    setAsked("going");
+    setAsked((await ask()) ? "asked" : false);
+  };
+  return (
+    <div className="easel__ask" data-there={there ? "" : undefined} inert={!there} style={spot}>
+      <p role="status">
+        {asked === "asked" ? (
+          <>
+            asked ♡<br />it comes here once {name} says yes
+          </>
+        ) : (
+          `${name}’s own wallpaper could be here`
+        )}
+      </p>
+      {asked !== "asked" && (
+        <button type="button" disabled={asked === "going"} onClick={go}>
+          ask {name} for it
+        </button>
+      )}
+    </div>
   );
 }

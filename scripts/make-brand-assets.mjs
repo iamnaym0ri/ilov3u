@@ -7,7 +7,7 @@
 //   light and dark phones, because the app itself is light on both. The app's opening starts on this
 //   very picture, so where the mark stands, its size and the ground come from the opening's own set
 //   (src/shared/opening/stage.js, LAUNCH): change them there and run this again. Opaque RGB.
-// - The app icon's preview in Settings → app icon (public/app-icons/original.png, 120 px): the kit's
+// - The app icon's preview in Settings → app icon (public/app-icons/original.png, 192 px): the kit's
 //   full-bleed apple-touch-icon, scaled down. The alternates' previews are
 //   scripts/make-placeholder-icons.mjs's.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -62,7 +62,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   };
   writeFileSync(path.join(dir, "Contents.json"), JSON.stringify(contents, null, 2) + "\n");
   console.log(`wrote ${FILES.length} splash files, ${Math.round(png.length / 1024)} KB each`);
-  const preview = shrink(decodePng(readFileSync(path.join(root, "public/apple-touch-icon.png"))), 120);
+  const preview = shrink(decodePng(readFileSync(path.join(root, "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))), 192);
   writeFileSync(path.join(root, "public/app-icons/original.png"), encodePng(preview, { alpha: false }));
-  console.log("wrote public/app-icons/original.png (120×120)");
+  console.log("wrote public/app-icons/original.png (192×192)");
 }

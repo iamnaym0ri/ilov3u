@@ -1,0 +1,38 @@
+/* Written by the rings' atelier (build.mjs): how "raincloud" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-raincloud-sun-t{0%{translate:-50% 100%}45.71%{translate:-50% 100%;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}54.29%{translate:0% -35%}87.14%{translate:0% -35%;animation-timing-function:cubic-bezier(.5,0,.75,0)}94.29%{translate:-50% 100%}100%{translate:-50% 100%}}
+.rg[data-rg="raincloud"] [data-p="sun"]{translate:0% -35%;--a:rg-raincloud-sun-t 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-rays-r{0%{rotate:0deg}100%{rotate:72deg}}
+.rg[data-rg="raincloud"] [data-p="rays"]{rotate:48.34deg;--a:rg-raincloud-rays-r 14s linear -9.4s infinite}
+@keyframes rg-raincloud-falla-t{0%{translate:0% 0%}18.57%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}24.29%{translate:0% 283.33%}100%{translate:0% 283.33%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-raincloud-falla-o{0%{opacity:0}18.57%{opacity:0}19.43%{opacity:1}23.57%{opacity:1}24.29%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="falla"]{translate:0% 283.33%;opacity:0;--a:rg-raincloud-falla-t 14s ease-in-out -9.4s infinite,rg-raincloud-falla-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-fallb-t{0%{translate:0% 0%}26.43%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}32.14%{translate:0% 266.67%}100%{translate:0% 266.67%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-raincloud-fallb-o{0%{opacity:0}26.43%{opacity:0}27.29%{opacity:1}31.43%{opacity:1}32.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="fallb"]{translate:0% 266.67%;opacity:0;--a:rg-raincloud-fallb-t 14s ease-in-out -9.4s infinite,rg-raincloud-fallb-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-fallc-t{0%{translate:0% 0%}36.43%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}42.14%{translate:0% 250%}100%{translate:0% 250%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-raincloud-fallc-o{0%{opacity:0}36.43%{opacity:0}37.29%{opacity:1}41.43%{opacity:1}42.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="fallc"]{translate:0% 250%;opacity:0;--a:rg-raincloud-fallc-t 14s ease-in-out -9.4s infinite,rg-raincloud-fallc-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-bow-o{0%{opacity:0}52.86%{opacity:0}62.86%{opacity:1}85.71%{opacity:1}95.71%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="bow"]{opacity:1;--a:rg-raincloud-bow-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-runa-r{0%{rotate:26deg}6.43%{rotate:26deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}21.43%{rotate:158deg}100%{rotate:158deg;animation-timing-function:step-end}100%{rotate:26deg}}
+@keyframes rg-raincloud-runa-o{0%{opacity:0}6.43%{opacity:0}8.21%{opacity:1}19.64%{opacity:1}21.43%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="runa"]{rotate:158deg;opacity:0;--a:rg-raincloud-runa-r 14s ease-in-out -9.4s infinite,rg-raincloud-runa-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-runb-r{0%{rotate:-26deg}12.14%{rotate:-26deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}27.14%{rotate:-158deg}100%{rotate:-158deg;animation-timing-function:step-end}100%{rotate:-26deg}}
+@keyframes rg-raincloud-runb-o{0%{opacity:0}12.14%{opacity:0}13.93%{opacity:1}25.36%{opacity:1}27.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="runb"]{rotate:-158deg;opacity:0;--a:rg-raincloud-runb-r 14s ease-in-out -9.4s infinite,rg-raincloud-runb-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-runc-r{0%{rotate:26deg}21.43%{rotate:26deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}36.43%{rotate:158deg}100%{rotate:158deg;animation-timing-function:step-end}100%{rotate:26deg}}
+@keyframes rg-raincloud-runc-o{0%{opacity:0}21.43%{opacity:0}23.21%{opacity:1}34.64%{opacity:1}36.43%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="runc"]{rotate:158deg;opacity:0;--a:rg-raincloud-runc-r 14s ease-in-out -9.4s infinite,rg-raincloud-runc-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-rund-r{0%{rotate:-26deg}28.57%{rotate:-26deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}43.57%{rotate:-158deg}100%{rotate:-158deg;animation-timing-function:step-end}100%{rotate:-26deg}}
+@keyframes rg-raincloud-rund-o{0%{opacity:0}28.57%{opacity:0}30.36%{opacity:1}41.79%{opacity:1}43.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="rund"]{rotate:-158deg;opacity:0;--a:rg-raincloud-rund-r 14s ease-in-out -9.4s infinite,rg-raincloud-rund-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-rune-r{0%{rotate:26deg}35%{rotate:26deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}50%{rotate:158deg}100%{rotate:158deg;animation-timing-function:step-end}100%{rotate:26deg}}
+@keyframes rg-raincloud-rune-o{0%{opacity:0}35%{opacity:0}36.79%{opacity:1}48.21%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="rune"]{rotate:158deg;opacity:0;--a:rg-raincloud-rune-r 14s ease-in-out -9.4s infinite,rg-raincloud-rune-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-cloud-s{0%{scale:1 1}5%{scale:1.03 .95}8.57%{scale:.99 1.03}12.86%{scale:1 1}19.29%{scale:1.03 .95}22.86%{scale:.99 1.03}27.14%{scale:1 1}47.14%{scale:1 1;animation-timing-function:cubic-bezier(.22,1,.36,1)}52.86%{scale:1.03 1.05}60%{scale:1 1}100%{scale:1 1}}
+@keyframes rg-raincloud-cloud-t{0%{translate:0% 0%}50%{translate:10% 0%}100%{translate:0% 0%}}
+.rg[data-rg="raincloud"] [data-p="cloud"]{scale:1 1;translate:7.94% 0%;--a:rg-raincloud-cloud-s 14s ease-in-out -9.4s infinite,rg-raincloud-cloud-t 7s ease-in-out -2.4s infinite}
+@keyframes rg-raincloud-sad-o{0%{opacity:1}50%{opacity:1;animation-timing-function:linear}50.71%{opacity:0}95%{opacity:0;animation-timing-function:linear}95.71%{opacity:1}100%{opacity:1}}
+.rg[data-rg="raincloud"] [data-p="sad"]{opacity:0;--a:rg-raincloud-sad-o 14s ease-in-out -9.4s infinite}
+@keyframes rg-raincloud-glad-o{0%{opacity:0}50%{opacity:0;animation-timing-function:linear}50.71%{opacity:1}95%{opacity:1;animation-timing-function:linear}95.71%{opacity:0}100%{opacity:0}}
+.rg[data-rg="raincloud"] [data-p="glad"]{opacity:1;--a:rg-raincloud-glad-o 14s ease-in-out -9.4s infinite}

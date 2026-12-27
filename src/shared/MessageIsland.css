@@ -51,7 +51,7 @@
   animation: island-drop 300ms var(--go) both, island-aside 520ms var(--go) 150ms both;
   animation-composition: add;
 }
-.island__photo > img,
+.island__photo img,
 .island__initial {
   display: block;
   width: 48px;
@@ -61,6 +61,9 @@
   background: var(--primary-soft);
   box-shadow: 0 0 0 2px var(--surface-raised);
 }
+/* In a drawn ring the picture is as big as its opening, and the ring is its edge. */
+.island__photo [data-drawn] > :is(img, .island__initial) { width: 44px; height: 44px; margin: 2px; box-shadow: none; }
+.island__name b:has(.name-tag) { overflow: visible; line-height: 0; }
 .island__initial { display: grid; place-items: center; padding-top: 4px; color: var(--primary-ink); font: 400 32px/1 "Allura", sans-serif; }
 .island__mark {
   position: absolute;

@@ -1,5 +1,5 @@
-/* The two sheets of Us (HalfSheet.jsx, PartnerSheet.jsx, BatteryPicker.jsx): "your half" to change, theirs to
-   read. Flat and even: a 4 pt grid, 24 between parts, 10 inside one. What's chosen wears one ring that travels
+/* The two sheets of Us (HalfSheet.jsx, PartnerSheet.jsx): "your half" to change, theirs to read (the feelings and the
+   battery in it are moodPicker.css). Flat and even: a 4 pt grid, 24 between parts, 10 inside one. What's chosen wears one ring that travels
    there. Colours are theme tokens; a feeling brings its own (feeling.css). */
 
 .us-sheet,
@@ -13,7 +13,15 @@
 
 /* ---------- your half ---------- */
 .us-own { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-/* The pair at 72%: the page's own drawing, scaled, with a camera on this person's photo and a lock on theirs. */
+/* The pair at 72%: the page's own drawing, scaled, with a lock on theirs. A tap on this person's picture, or the line
+   under it, turns the sheet to where it's dressed (rings/DressUp.jsx). Rings reach over the top: room for them. */
+.us-own { padding-top: 12px; }
+.us-own__tap { position: absolute; z-index: 3; left: 6px; top: -6px; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.us-own__scale:has(+ .us-own__tap:active) .us-own__photo--mine { transform: scale(.96); }
+.us-own__photo--mine { transition: transform var(--t-tap) var(--go); }
+.us-own__dress { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; padding: 0 18px 0 14px; border: 0; border-radius: 22px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 15px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go); }
+.us-own__dress:active { transform: scale(.96); }
+.us-own__dress svg { flex: none; }
 .us-own__pair { position: relative; width: 255px; height: 92px; }
 .us-own__scale { position: absolute; left: 0; top: 0; width: 354px; height: 126px; transform: scale(0.72); transform-origin: 0 0; }
 .us-own__photo { position: absolute; top: 2px; z-index: 2; }
@@ -31,86 +39,12 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 .us-own__badge--lock { left: 86px; top: 86px; color: var(--text-faint); }
-.us-own__badge--camera { z-index: 3; left: calc(50% - 127.5px + 10px); top: 61px; width: 30px; height: 30px; border: 0; cursor: pointer; transition: transform var(--t-tap) var(--go); }
-.us-own__badge--camera:active { transform: scale(0.88); }
-.us-own__badge--camera::after { content: ""; position: absolute; inset: -7px; }
 .us-own__note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--text-faint); font: 600 12.5px/1.4 var(--font-ui); text-align: center; }
 
 /* The sheet's bar: "your half" in the UI font; a hairline once the body scrolls. */
 .edit-sheet--us .edit-sheet__head { border-bottom: 0.5px solid transparent; }
 .edit-sheet--us.is-scrolled .edit-sheet__head { border-bottom-color: var(--divider); }
 .edit-sheet--us .edit-sheet__titles h2 { color: var(--text); font: 750 17px/1.3 var(--font-ui); letter-spacing: -0.01em; }
-
-.us-field { display: flex; flex-direction: column; gap: 12px; }
-.us-field__label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px; font: 750 16px/1.3 var(--font-ui); }
-.us-field__aside { color: var(--text-faint); font: 600 12.5px/1.3 var(--font-ui); }
-
-/* the sixteen feelings */
-.us-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 82px; gap: 8px; }
-.us-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  min-width: 0;
-  padding: 0 2px 10px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--t-tap) var(--go);
-}
-.us-tile:active { transform: scale(0.95); }
-.us-tile__face { position: relative; transition: transform var(--t-panel) var(--pop); }
-.us-tile__label { position: relative; max-width: 100%; overflow: hidden; font-size: 12.5px; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.us-tile.is-on { background: var(--f-fill); color: var(--f-ink); }
-.us-tile.is-on .us-tile__face { transform: scale(1.12); }
-.us-tile.is-on .us-tile__label { font-weight: 800; }
-.us-tiles__ring {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: calc((100% - 24px) / 4);
-  height: 82px;
-  box-sizing: border-box;
-  border: 2.5px solid var(--f-ring);
-  border-radius: 18px;
-  pointer-events: none;
-  transform: translate3d(calc(var(--col) * (100% + 8px)), calc(var(--row) * (100% + 8px)), 0);
-  transition: transform var(--t-panel) var(--go), opacity var(--t-small) ease;
-}
-.us-tiles__ring[data-none] { opacity: 0; }
-
-/* the social battery: the small person beside its words, and the long one to drag */
-.us-bat { --bat: #f0a35e; --bat-ink: #5b3216; }
-.us-bat[data-band="low"] { --bat: #ee8f92; --bat-ink: #5c1f2c; }
-.us-bat[data-band="high"] { --bat: #9cc67d; --bat-ink: #26401a; }
-:root[data-scheme="dark"] .us-bat { --bat: #c9803f; --bat-ink: #fff1e2; }
-:root[data-scheme="dark"] .us-bat[data-band="low"] { --bat: #b9525f; --bat-ink: #ffe9ea; }
-:root[data-scheme="dark"] .us-bat[data-band="high"] { --bat: #6f9a54; --bat-ink: #f3ffe9; }
-.us-bat__now { display: flex; align-items: center; gap: 14px; margin: 0 4px 14px; }
-.us-bat__now p { display: grid; gap: 2px; min-width: 0; margin: 0; }
-.us-bat__now b { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
-.us-bat__now span { color: var(--text-muted); font-size: 14px; font-weight: 600; line-height: 1.35; }
-.us-buddy { display: block; flex: none; overflow: visible; transform-origin: 50% 96%; }
-.us-buddy__fill { transform-box: fill-box; transform-origin: 50% 100%; transition: transform var(--t-panel) var(--go), fill var(--t-small) ease; }
-.us-buddy__eyes { transform-box: fill-box; transform-origin: center; }
-.us-bat__shell { position: relative; display: flex; height: 48px; padding-right: 7px; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.us-bat__shell:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 16px; }
-.us-bat__cells { flex: 1; display: flex; gap: 4px; padding: 5px; border-radius: 16px; background: var(--surface-raised); box-shadow: inset 0 0 0 2px var(--border-strong); }
-.us-bat__cell { position: relative; flex: 1; border-radius: 7px; background: var(--surface-sunken); }
-.us-bat__cell:first-child { border-radius: 11px 7px 7px 11px; }
-.us-bat__cell:last-child { border-radius: 7px 11px 11px 7px; }
-.us-bat__cell::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--bat); opacity: 0; transform: scale(0.6); transition: opacity 140ms ease, transform var(--t-small) var(--pop), background-color var(--t-small) ease; }
-.us-bat__cell.is-on::before { opacity: 1; transform: none; }
-.us-bat__nub { position: absolute; right: 0; top: 50%; width: 5px; height: 18px; margin-top: -9px; border-radius: 0 5px 5px 0; background: var(--border-strong); }
-.us-bat__ends { display: flex; justify-content: space-between; margin: 8px 10px 0 6px; color: var(--text-faint); font: 600 12px/1.3 var(--font-ui); }
 
 /* a switch with its words */
 .us-switch-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--surface-sunken); color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -168,7 +102,8 @@
 }
 .us-psheet__grabber { position: absolute; top: 60px; display: none; }
 .us-psheet__photo { position: absolute; z-index: 1; top: -52px; }
-.us-psheet__photo .us-photo { padding: 4px; box-shadow: 0 0 0 2px var(--brand-outline); }
+.us-psheet__photo .us-photo:not([data-drawn]) { padding: 4px; box-shadow: 0 0 0 2px var(--brand-outline); }
+.us-psheet__name[data-own] { line-height: 0; }
 /* The x: a 30 pt disc in the corner, a 44 pt target. */
 .us-psheet__close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .us-psheet__close::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface-sunken); transition: transform var(--t-tap) var(--go); }
@@ -195,25 +130,5 @@
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .us-button__words { animation: us-words var(--t-small) var(--go); }
-  html:not([data-little-motion="off"]) .us-buddy[data-face="high"] { animation: us-buddy-hop var(--idle) ease-in-out 1s infinite; }
-  html:not([data-little-motion="off"]) .us-buddy:is([data-face="low"], [data-face="hiding"]) { animation: us-buddy-sigh var(--idle) ease-in-out infinite; }
-  html:not([data-little-motion="off"]) .us-buddy__eyes { animation: us-buddy-blink var(--idle) linear 1.5s infinite; }
 }
 @keyframes us-words { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
-@keyframes us-buddy-hop {
-  0%, 70%, 100% { transform: none; }
-  74% { transform: scale(1.06, 0.93); }
-  80% { transform: translate3d(0, -5px, 0) scale(0.97, 1.04) rotate(-3deg); }
-  86% { transform: scale(1.05, 0.95); }
-  92% { transform: scale(0.99, 1.01); }
-}
-@keyframes us-buddy-sigh {
-  0%, 100% { transform: none; }
-  50% { transform: scale(1.02, 0.965); }
-}
-@keyframes us-buddy-blink {
-  0%, 46%, 50%, 100% { transform: none; }
-  48% { transform: scaleY(0.12); }
-}
-/* the four rings, side by side over the whole width */
-.us-sheet .mail-picks { --w: calc((min(100vw, 560px) - 56px) / 4); }

@@ -6,7 +6,7 @@ import { paintPlane } from "./plane.js";
 import Phone from "./Phone.jsx";
 
 /** A page painted from the canvas's own strokes, as it was left: one that isn't finished yet, on its paper or on their phone, or one just kept (`tape`). */
-export default function DraftSheet({ draft, tape = false, picture = null, tz }) {
+export default function DraftSheet({ draft, tape = false, screen = null, tz }) {
   const ref = useRef(null);
   const onPhone = draft.place === "phone";
   const aspect = draft.aspect ?? 1.25;
@@ -19,12 +19,12 @@ export default function DraftSheet({ draft, tape = false, picture = null, tz }) 
     Object.assign(canvas, { width, height: Math.round((width * win.h) / win.w) });
     const ctx = canvas.getContext("2d");
     if (!onPhone) paintUnder(ctx, draft.paper, canvas);
-    paintPlane(ctx, visible(draft.drawing.strokes), win, canvas.width / win.w);
+    paintPlane(ctx, visible(draft.drawing.strokes), win, canvas.width / win.w, onPhone);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   if (onPhone)
     return (
       <span className="piece piece--phone" data-by="me">
-        <Phone which={draft.on ?? "lock"} picture={picture} tz={tz} tall={(win.h * PAGE) / WIDE}>
+        <Phone which={draft.on ?? "lock"} screen={screen} tz={tz} tall={(win.h * PAGE) / WIDE}>
           <canvas ref={ref} className="ink-canvas" aria-hidden="true" />
         </Phone>
       </span>

@@ -26,7 +26,7 @@ struct AppShortcuts: AppShortcutsProvider {
             systemImageName: "sun.and.horizon"
         )
         #if ILOV3U_WALLPAPER
-        // Request 503: for "Set Wallpaper Photo" in an automation.
+        // Requests 503, 539: for "Set Wallpaper Photo" in an automation.
         AppShortcut(
             intent: DrawingOnWallpaperIntent(),
             phrases: [

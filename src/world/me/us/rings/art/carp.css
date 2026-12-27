@@ -1,0 +1,13 @@
+/* Written by the rings' atelier (build.mjs): how "carp" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-carp-ripple-o{0%{opacity:0}15.71%{opacity:0}18.57%{opacity:.9}27.14%{opacity:0}58.57%{opacity:0}62.14%{opacity:.9}72.86%{opacity:0}100%{opacity:0}}
+.rg[data-rg="carp"] [data-p="ripple"]{opacity:0;--a:rg-carp-ripple-o 14s ease-in-out -.4s infinite}
+@keyframes rg-carp-fish-r{0%{rotate:0deg}12.86%{rotate:0deg}16.43%{rotate:-4deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}28.57%{rotate:60deg;animation-timing-function:linear}47.14%{rotate:290deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}61.43%{rotate:366deg}68.57%{rotate:360deg}100%{rotate:360deg}}
+.rg[data-rg="carp"] [data-p="fish"]{rotate:0deg;--a:rg-carp-fish-r 14s ease-in-out -.4s infinite}
+@keyframes rg-carp-fishtail-r{0%{rotate:130.87deg}25%{rotate:123.53deg}50%{rotate:113.13deg}75%{rotate:120.47deg}100%{rotate:130.87deg}}
+.rg[data-rg="carp"] [data-p="fishtail"]{rotate:124.13deg;--a:rg-carp-fishtail-r 2s ease-in-out -.4s infinite}
+@keyframes rg-carp-fan-r{0%{rotate:6.62deg}25%{rotate:15.66deg}50%{rotate:-6.62deg}75%{rotate:-15.66deg}100%{rotate:6.62deg}}
+.rg[data-rg="carp"] [data-p="fan"]{rotate:14.92deg;--a:rg-carp-fan-r 2s ease-in-out -.4s infinite}
+@keyframes rg-carp-pad-r{0%{rotate:0deg}42.14%{rotate:0deg}46.43%{rotate:7deg}52.14%{rotate:-5deg}57.86%{rotate:3deg}63.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="carp"] [data-p="pad"]{rotate:0deg;--a:rg-carp-pad-r 14s ease-in-out -.4s infinite}
+@keyframes rg-carp-bloom-r{0%{rotate:0deg}42.86%{rotate:0deg}47.86%{rotate:-9deg}54.29%{rotate:6deg}60.71%{rotate:-3deg}67.14%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="carp"] [data-p="bloom"]{rotate:0deg;--a:rg-carp-bloom-r 14s ease-in-out -.4s infinite}

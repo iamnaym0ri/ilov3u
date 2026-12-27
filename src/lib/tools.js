@@ -2,6 +2,7 @@
 // a QR code as a picture, the camera scanner, and the share sheet. Off the phone each one says it
 // isn't available (the website's versions come with the web, phase 11).
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { mayI } from "../shared/ask/index.js";
 
 const native = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("AppTools");
 let plugin = null;
@@ -32,9 +33,9 @@ export async function qrImage({ text, bytes, size = 240 }) {
   return image ?? null;
 }
 
-/** Opens the camera until a QR code is seen: { text, bytes } (bytes base64), or null if cancelled. */
+/** Opens the camera until a QR code is seen: { text, bytes } (bytes base64), or null if cancelled, or if the camera may not (shared/ask says so). */
 export async function scanQr(title) {
-  if (!native()) return null;
+  if (!native() || (await mayI("camera")) === "off") return null;
   try {
     return await tools().scanQr({ title });
   } catch (error) {

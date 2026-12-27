@@ -28,3 +28,8 @@ ILOV3U_API_HOSTS = ilov3u.love
 // builds run from Xcode, production for Release (the archive for TestFlight and the App Store).
 ILOV3U_APS_ENVIRONMENT = development
 ILOV3U_APS_ENVIRONMENT[config=Release] = production
+
+// WeatherKit (request 542): empty, or -Weather once its box is ticked on the App ID love.ilov3u.app (both
+// Capabilities and App Services, the owner's step). It picks App/App-Weather.entitlements and lets AppWeather
+// answer (Info.plist's Ilov3uWeather); empty, the app builds and signs without it and the weather is null.
+ILOV3U_WEATHERKIT =

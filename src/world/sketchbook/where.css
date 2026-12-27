@@ -15,7 +15,8 @@
 .where__label[data-way="book"] { width: calc(41 * var(--u)); margin-left: calc(-46 * var(--u)); }
 .where__label[data-way="phone"] { width: calc(43 * var(--u)); margin-left: calc(3 * var(--u)); }
 .where__label:active { transform: scale(0.96); }
-.where__less { position: absolute; left: 0; right: 0; top: 50%; margin-top: calc(39 * var(--u) + 72px); display: flex; justify-content: center; gap: 6px; }
+.where__lands { position: absolute; left: 50%; width: calc(43 * var(--u)); top: 50%; margin: calc(39 * var(--u) + 64px) 0 0 calc(3 * var(--u)); text-align: center; text-wrap: balance; color: var(--desk-soft); font: 600 13.5px/1.3 var(--font-ui); }
+.where__less { position: absolute; left: 0; right: 0; top: 50%; margin-top: calc(39 * var(--u) + 120px); display: flex; justify-content: center; gap: 6px; }
 .where__less button { min-height: 44px; padding: 0 16px; background: none; color: var(--desk-ink); font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: #46152a47; text-underline-offset: 4px; }
 :root[data-scheme="dark"] .where__less button { text-decoration-color: #fdeeed4d; }
 .where__words button:disabled { opacity: 0.6; }

@@ -3,7 +3,38 @@
 // through here; a chat song card holds the link only, and the phone fetches its preview.
 // Unknown links are rejected with a message that says which kinds of links work.
 
-const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** Where a YouTube link says to start, in seconds (`t=83`, `t=83s`, `t=1m23s`, `start=83`), or null. */
+export function startIn(link) {
+  let url;
+  try {
+    url = new URL(String(link).trim());
+  } catch {
+    return null;
+  }
+  const said = url.searchParams.get("t") ?? url.searchParams.get("start");
+  const [, h, m, s] = /^(?:(\d{1,2})h)?(?:(\d{1,3})m)?(?:(\d{1,5})s?)?$/.exec(said ?? "") ?? [];
+  if (!h && !m && !s) return null;
+  return Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s ?? 0);
+}
+
+/**
+ * A song item's `links` as they may be used (round 4): only a link that really is that service's, under its own name;
+ * null for none. (What isn't, a phone from another day may have sent: it's left out, never loaded.)
+ */
+export function cleanSongLinks(links) {
+  if (!links || typeof links !== "object") return null;
+  const kept = {};
+  for (const key of ["apple", "spotify", "youtube"]) {
+    const link = links[key];
+    if (typeof link !== "string" || link.length > 500) continue;
+    const parsed = parseSongUrl(link);
+    if (parsed.provider !== key) continue;
+    kept[key] = key === "apple" ? link : key === "youtube" ? `${parsed.url}${startIn(link) ? `&t=${startIn(link)}s` : ""}` : parsed.url;
+  }
+  return Object.keys(kept).length ? kept : null;
+}
 
 export function parseSongUrl(input) {
   let url;

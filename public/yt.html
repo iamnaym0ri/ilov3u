@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <!-- YouTube refuses to play for a page that doesn't say who it is (error 153): it's told this site's address, nothing more. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>ilov3u: a song</title>
+    <!--
+      YouTube's own player, for a song in the ilov3u app (src/shared/music/tube.js shows this page in a frame, at
+      https://ilov3u.love/yt.html?v=<video>&start=<seconds>). It is theirs as it is: visible, with their controls and their
+      logo, nothing over it. This page only passes a few words between the app and it:
+        from the app:  { to: "ilov3u-yt", do: "play" | "pause" | "seek", at? }
+        to the app:    { from: "ilov3u-yt", is: "ready" | "loading" | "playing" | "paused" | "time" | "ended" | "failed", at, length, code? }
+      It starts nothing by itself, keeps nothing, and asks nobody but YouTube for anything.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+      #player, iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="player"></div>
+    <script>
+      (function () {
+        "use strict";
+        var WORD = "ilov3u-yt";
+        var asked = new URLSearchParams(location.search);
+        var video = asked.get("v") || "";
+        var start = Math.max(0, Math.floor(Number(asked.get("start")) || 0));
+        var end = Math.max(0, Math.floor(Number(asked.get("end")) || 0));
+        var player = null;
+        var ready = false;
+        var beat = 0;
+
+        function number(value) {
+          return typeof value === "number" && isFinite(value) ? value : null;
+        }
+        function say(is, more) {
+          if (window.parent === window) return;
+          var word = { from: WORD, is: is, at: ready ? number(player.getCurrentTime()) : null, length: ready ? number(player.getDuration()) || null : null };
+          for (var key in more || {}) word[key] = more[key];
+          // (Only where the song is: nothing about anyone, so any page that shows this one may hear it.)
+          window.parent.postMessage(word, "*");
+        }
+        function failed(code) {
+          clearInterval(beat);
+          say("failed", { code: code });
+        }
+
+        if (!/^[A-Za-z0-9_-]{11}$/.test(video)) return failed(2);
+
+        window.onYouTubeIframeAPIReady = function () {
+          player = new YT.Player("player", {
+            // Their privacy-enhanced address: no cookies until it plays.
+            host: "https://www.youtube-nocookie.com",
+            videoId: video,
+            width: "100%",
+            height: "100%",
+            playerVars: { playsinline: 1, controls: 1, rel: 0, start: start || undefined, end: end || undefined, origin: location.origin },
+            events: {
+              onReady: function () {
+                ready = true;
+                say("ready");
+              },
+              onStateChange: function (event) {
+                clearInterval(beat);
+                if (event.data === YT.PlayerState.PLAYING) {
+                  say("playing");
+                  beat = setInterval(function () { say("time"); }, 1000);
+                } else if (event.data === YT.PlayerState.PAUSED) say("paused");
+                else if (event.data === YT.PlayerState.BUFFERING) say("loading");
+                else if (event.data === YT.PlayerState.ENDED) say("ended");
+              },
+              onError: function (event) {
+                failed(event.data);
+              },
+            },
+          });
+        };
+
+        window.addEventListener("message", function (event) {
+          var word = event.data;
+          if (event.source !== window.parent || !word || word.to !== WORD || !ready) return;
+          if (word.do === "play") {
+            if (number(word.at) !== null) player.seekTo(word.at, true);
+            player.playVideo();
+          } else if (word.do === "pause") player.pauseVideo();
+          else if (word.do === "seek" && number(word.at) !== null) player.seekTo(word.at, true);
+        });
+
+        var script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        script.onerror = function () { failed(0); };
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

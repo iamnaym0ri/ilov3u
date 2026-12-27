@@ -9,10 +9,13 @@ import ScreenArrivals from "../world/draw/ScreenArrivals.jsx";
 import { setNativeCover } from "../lib/appChat.js";
 import { updateBadge, useAppLive } from "../lib/appLive.js";
 import { useDistanceRegion, useShareLocationOnOpen } from "../lib/days.js";
+import { useShareWeather } from "../lib/weather.js";
 import { appPath } from "../lib/appLinks.js";
 import { defaultCore } from "../lib/core.js";
 import { useIncomingNews } from "../lib/incoming.js";
+import { backFromSettings } from "./ask/index.js";
 import { pushAtLaunch } from "../lib/pushQuestion.js";
+import { useMorningQuiet } from "../lib/morningQuiet.js";
 import { useOwnZone } from "../lib/ownZone.js";
 import { usePresence } from "../lib/presence.js";
 import { refreshPhoneUnits } from "../lib/region.js";
@@ -58,10 +61,13 @@ export default function NativeApp() {
   // Distance (phase 5c): with it on, one approximate location when the app opens or comes back; never in the background.
   useDistanceRegion(paired);
   useShareLocationOnOpen(paired);
+  // And, with it, the weather over this phone (round 4), sealed into the same item.
+  useShareWeather(paired);
   // "Lock with Face ID" (Settings → privacy): the account's, so every phone of theirs follows.
   const account = useAccount({ enabled: open });
   // Their time zone, saved by itself: quiet hours and "your day" go by it.
   useOwnZone(me?.id ?? null, account.data);
+  useMorningQuiet(account.data);
   // Where a notification, widget, shortcut or link asked to go, held until someone is signed in.
   const [pending, setPending] = useState(null);
   const [locked, setLocked] = useState(true); // until the app's own lock has said it isn't
@@ -75,6 +81,8 @@ export default function NativeApp() {
     refreshPhoneUnits();
     const cleanups = [];
     const keep = (promise) => promise.then((cleanup) => cleanups.push(cleanup)).catch(() => {});
+    // iOS starts the app again when its microphone, camera or photos are switched in Settings: on where they were.
+    backFromSettings().then((back) => back && setPending({ to: back.to })).catch(() => {});
     listenForNotifications((to) => setPending({ to })).catch(() => {});
     keep(listenForDeepLinks((to) => setPending({ to })));
     keep(setupQuickActions((id) => setPending({ action: id })));

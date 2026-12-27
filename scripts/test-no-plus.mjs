@@ -83,8 +83,8 @@ test("with plus off, no screen says plus: Us's settings row and photo rings, the
 
 test("the test reaches every place: with plus on, each of those screens names it", () => {
   const screens = render(on);
-  const named = ["us, your half open", "settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles"];
-  // (The shrine's editor since lists/152 says it only once a plus choice is tapped: editor/gate.jsx.)
+  const named = ["settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles"];
+  // (The shrine's editor since lists/152, and the rings' page since round 4, say it only once a plus choice is tapped.)
   for (const name of named) assert.ok(plusIn(screens[name]).length > 0, `${name} names plus when it's on`);
   assert.match(seen(screens.settings), /ilov3u plus/);
 });
@@ -114,7 +114,7 @@ function execList() {
       if (entry.isDirectory()) return rel.includes("/public") ? [] : walk(rel);
       return /\.(jsx?|swift)$/.test(entry.name) ? [rel] : [];
     });
-  return [...walk("src"), ...walk("ios/App/Widgets"), ...walk("ios/App/NotificationContent"), ...walk("ios/App/NotificationService")].filter((file) => !/\/play\/(games|together\/games)\//.test(file));
+  return [...walk("src"), ...walk("ios/App/Widgets"), ...walk("ios/App/NotificationContent"), ...walk("ios/App/NotificationService")].filter((file) => !/\/play\/(games|together\/games)\/|\/us\/rings\/art\//.test(file));
 }
 
 test("lists/83: only a development build with ILOV3U_PLUS_TEST=1 turns plus on; production can't", async () => {

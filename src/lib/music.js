@@ -5,14 +5,16 @@
 //   - Apple Music through MusicKit (the app's `Music` plugin, ios/App/App/MusicPlugin.swift):
 //     catalogue search and artwork for everyone, 30-second previews for everyone, and the full
 //     song for Apple Music subscribers, played inside the app;
-//   - Spotify and YouTube open their own apps (their SDKs need approvals and accounts);
+//   - whole songs in the service each of them uses (round 4: shared/music/ways.js, player.js): Apple Music through
+//     MusicKit, Spotify through its own app (`spotify` below, behind SPOTIFY_READY), and YouTube in its own player
+//     (shared/music/tube.js);
 //   - without MusicKit (the website, or before the owner turns it on for the app) a song plays its
 //     preview from the lookup, when there is one.
 // Uploads are gone: no files, no `kind: upload` (hosting copyrighted files would need a copyright
 // agent and takedowns, even encrypted).
 import { registerPlugin } from "@capacitor/core";
 import { isNativeApp } from "./native.js";
-import { parseSongUrl } from "../../shared/songLinks.js";
+import { parseSongUrl, startIn } from "../../shared/songLinks.js";
 import { songPreview } from "./songCard.js";
 import { noteWhole } from "./shrineAudio.js";
 
@@ -36,7 +38,9 @@ export async function songFromLink(link) {
   const parsed = parseSongUrl(link);
   if (parsed.error) return { error: parsed.error };
   if (!SONG_PROVIDERS.includes(parsed.provider)) return { error: "Paste an Apple Music, Spotify or YouTube link." };
-  const url = parsed.provider === "apple" ? String(link).trim() : parsed.url;
+  // (A YouTube link keeps its own start.)
+  const start = parsed.provider === "youtube" ? startIn(link) : null;
+  const url = parsed.provider === "apple" ? String(link).trim() : `${parsed.url}${start ? `&t=${start}s` : ""}`;
   const found = (await songPreview(url).catch(() => null)) ?? {};
   const https = (value) => (typeof value === "string" && value.startsWith("https://") ? value : null);
   return { url, title: found.title ?? null, artist: found.artist ?? null, cover: https(found.cover), preview: https(found.preview) };
@@ -130,6 +134,62 @@ export async function fullState() {
     return null;
   }
 }
+
+/**
+ * Where the whole song is by now: `{ state, at, duration }`, in seconds (null where the app can't say: build 21 and
+ * older only say the state, and then the page counts by itself).
+ */
+export async function fullPlace() {
+  try {
+    const { state = null, at = null, duration = null } = (await musicKit()?.playback()) ?? {};
+    return { state, at: Number.isFinite(at) ? at : null, duration: Number.isFinite(duration) && duration > 0 ? duration : null };
+  } catch {
+    return { state: null, at: null, duration: null };
+  }
+}
+
+// ---------- Spotify ----------
+/**
+ * Whether songs may play through the Spotify app. Off until the app is registered with Spotify and they have
+ * approved it (until then they let five people in). While it's off a song opens in the Spotify app with one tap.
+ */
+export const SPOTIFY_READY = false;
+export const spotifyReady = () => SPOTIFY_READY;
+
+let spotifyPlugin = null;
+function spotifyKit() {
+  if (!isNativeApp() || !spotifyReady()) return null;
+  spotifyPlugin ??= registerPlugin("Spotify");
+  return spotifyPlugin;
+}
+/** An answer of the plugin's, or its refusal as `{ error }`: "not_installed", "not_premium", "cancelled", "failed". */
+const asked = async (job) => {
+  try {
+    return (await job()) ?? {};
+  } catch (error) {
+    return { error: typeof error?.code === "string" ? error.code : "failed" };
+  }
+};
+/**
+ * The Spotify app, played from here (its App Remote; the app's `Spotify` plugin). It plays in the Spotify app, so
+ * its sound is never ours to fade, mix or measure.
+ */
+export const spotify = Object.freeze({
+  /** `{ installed, connected, premium }`; asks for nothing. */
+  state: () => asked(async () => (await spotifyKit()?.state()) ?? { installed: false, connected: false, premium: false }),
+  /** Hops over to Spotify and back, the first time (or when it has gone to sleep): `{ connected, premium }` or `{ error }`. */
+  connect: () => asked(async () => (await spotifyKit()?.connect()) ?? { error: "not_installed" }),
+  /** Plays `uri` ("spotify:track:...") from `at` seconds: `{ playing, duration }` or `{ error }`. */
+  play: ({ uri, at = 0 }) => asked(async () => (await spotifyKit()?.play({ uri, at })) ?? { error: "not_installed" }),
+  pause: () => asked(() => spotifyKit()?.pause()),
+  resume: () => asked(() => spotifyKit()?.resume()),
+  seek: (at) => asked(() => spotifyKit()?.seek({ at })),
+  /** `listener({ state, at, duration })`: "playing", "paused", "ended", or "gone" (Spotify was closed). */
+  on(listener) {
+    const made = spotifyKit()?.addListener("change", listener);
+    return () => void Promise.resolve(made).then((one) => one?.remove?.());
+  },
+});
 
 export async function pauseFull() {
   noteWhole(false);

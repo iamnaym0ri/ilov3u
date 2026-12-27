@@ -140,6 +140,9 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
   const sinceInstant = since ? parseLocal(since, zone) : null;
   const other = zone === mine ? theirs : mine;
   const nowLocal = formatLocal(Date.now(), zone);
+  // Why it can't be saved, said at the field itself.
+  const gone = atInstant != null && atInstant <= Date.now();
+  const ahead = sinceInstant != null && sinceInstant >= Date.now();
   const original = meeting ? [meeting.zone, formatLocal(Date.parse(meeting.at), meeting.zone), meeting.since ? formatLocal(Date.parse(meeting.since), meeting.zone) : ""].join("|") : "||";
   // Saving the same moment again (or moving only "the last time") keeps where the bar starts.
   const body = () => countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting });
@@ -171,12 +174,12 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
       )}
       <EditField
         label="when we meet"
-        hint={atInstant ? (other !== zone ? `that’s ${when(atInstant, zone)} on ${zones[zone]}, ${when(atInstant, other)} on ${zones[other]}` : `that’s ${when(atInstant, zone)}`) : `on ${zones[zone]}`}
+        hint={gone ? "that’s already been. pick a day and time still to come." : atInstant ? (other !== zone ? `that’s ${when(atInstant, zone)} on ${zones[zone]}, ${when(atInstant, other)} on ${zones[other]}` : `that’s ${when(atInstant, zone)}`) : `on ${zones[zone]}`}
       >
-        <input type="datetime-local" value={at} min={nowLocal} onChange={(event) => setAt(event.target.value)} />
+        <input type="datetime-local" value={at} min={nowLocal} aria-invalid={gone || undefined} onChange={(event) => setAt(event.target.value)} />
       </EditField>
-      <EditField label="the last time we were together (optional)" hint="the bar fills from here. leave it empty and it fills from today.">
-        <input type="datetime-local" value={since} max={nowLocal} onChange={(event) => setSince(event.target.value)} />
+      <EditField label="the last time we were together (optional)" hint={ahead ? "that hasn’t happened yet. pick a day that’s been, or leave it empty." : "the bar fills from here. leave it empty and it fills from today."}>
+        <input type="datetime-local" value={since} max={nowLocal} aria-invalid={ahead || undefined} onChange={(event) => setSince(event.target.value)} />
       </EditField>
       {since && (
         <button type="button" className="me-link-button" onClick={() => setSince("")}>

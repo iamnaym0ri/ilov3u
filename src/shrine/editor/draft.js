@@ -67,7 +67,8 @@ export function draftOf(shrine) {
     // `adds`: { id, kind, ...heldBy's fields, file, src }; `edits`: { [pin id]: those that were touched }.
     pins: { adds: [], edits: {}, removes: [], on: null, at: 0, hint: false },
     // `add`: a song's body; `from`: the older one of this shrine it was picked from; `clips`: by song id.
-    song: { add: null, from: null, clip: null, clips: {}, off: false },
+    // `links`: the new song's own in the other services; `linked`: the ones already there, by song id.
+    song: { add: null, from: null, clip: null, clips: {}, links: null, linked: {}, off: false },
     // `air`: what drifts through it ("none", as every shrine so far: the backdrop's own).
     backdrop: { key: shrine.look.background, air: shrine.look.animation ?? "none", file: null, kind: shrine.look.backdrop?.kind ?? null, src: shrine.look.backdrop ? mediaUrl(shrine.look.backdrop.media, "full") : null },
   };
@@ -110,7 +111,7 @@ export function changedParts(shrine, start, draft) {
     name: n.name.trim() !== start.name.name.trim() || n.font !== start.name.font || n.colour !== start.name.colour || n.effect !== start.name.effect,
     caption: !same(cleanLines(draft.caption.lines, BIO_LINES_MAX), cleanLines(start.caption.lines, BIO_LINES_MAX)),
     pins: pins.adds.some(addReady) || pins.removes.length > 0 || Object.entries(pins.edits).some(([id, edit]) => { const pin = shrine.pins.find((x) => x.id === id); return pin && editChanged(pin, edit); }),
-    song: Boolean(song.add) || (song.off && shrine.songs.some((s) => s.mine)) || Object.entries(song.clips).some(([id, clip]) => !same(clip, shrine.songs.find((s) => s.id === id)?.clip ?? null)),
+    song: Boolean(song.add) || (song.off && shrine.songs.some((s) => s.mine)) || Object.entries(song.clips).some(([id, clip]) => !same(clip, shrine.songs.find((s) => s.id === id)?.clip ?? null)) || Object.entries(song.linked ?? {}).some(([id, links]) => !same(links, shrine.songs.find((s) => s.id === id)?.links ?? null)),
     backdrop: b.key !== start.backdrop.key || Boolean(b.file) || b.air !== start.backdrop.air,
   };
 }
@@ -118,9 +119,9 @@ export function changedParts(shrine, start, draft) {
 /** The song the shrine would play now, with its part: `{ ...song, clip }` or null. */
 export function songOf(shrine, song) {
   if (song.off) return null;
-  if (song.add) return { ...song.add, id: "new", clip: song.clip };
+  if (song.add) return { ...song.add, id: "new", clip: song.clip, ...(song.links ? { links: song.links } : {}) };
   const kept = shrine.songs.find((s) => s.mine);
-  return kept ? { ...kept, clip: song.clips[kept.id] ?? kept.clip } : null;
+  return kept ? { ...kept, clip: song.clips[kept.id] ?? kept.clip, links: kept.id in (song.linked ?? {}) ? song.linked[kept.id] : (kept.links ?? null) } : null;
 }
 
 /** The pins as the board would show them: what's there, with the changes and the new ones laid over it. `showing`: they're being changed now. */
@@ -273,14 +274,17 @@ export function saveDraft({ shrine, draft, changed, actions }) {
     }
   }
   if (changed.song) {
-    const { add, from, clip, clips, off } = draft.song;
+    const { add, from, clip, clips, links, linked = {}, off } = draft.song;
     const mine = shrine.songs.filter((s) => s.mine);
     // No song means none: an older one mustn't step forward in its place.
     if (off) for (const song of mine) run(actions.removeSong(song.id));
     else if (add) {
       if (from) run(actions.removeSong(from));
-      run(actions.addSong({ ...add, ...(clip && songPlayable(add) ? { clip: clipToKeep(clip) } : {}) }));
-    } else for (const [id, part] of Object.entries(clips)) run(actions.setSongClip(id, clipToKeep(part)));
+      run(actions.addSong({ ...add, ...(clip && songPlayable(add) ? { clip: clipToKeep(clip) } : {}), ...(links ? { links } : {}) }));
+    } else {
+      for (const [id, part] of Object.entries(clips)) run(actions.setSongClip(id, clipToKeep(part)));
+      for (const [id, own] of Object.entries(linked)) if (!same(own, mine.find((s) => s.id === id)?.links ?? null)) run(actions.setSongLinks(id, own));
+    }
   }
   return Promise.all(jobs);
 }

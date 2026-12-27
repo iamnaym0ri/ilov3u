@@ -14,12 +14,13 @@ import UIKit
 ///   temporary copy that is removed afterwards);
 /// - pushEnvironment(): { env } "development" or "production", the build's aps-environment (the same
 ///   ILOV3U_APS_ENVIRONMENT setting, through Info.plist's Ilov3uPushEnvironment), so the server
-///   sends this phone's notifications through the APNs host its token belongs to (phase 6a).
+///   sends this phone's notifications through the APNs host its token belongs to (phase 6a);
+/// - allows(), ask({ what }), openSettings({ what }): what the phone lets ilov3u do (AskingPhone.swift).
 @objc(ToolsPlugin)
 public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ToolsPlugin"
     public let jsName = "AppTools"
-    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment", "allows", "ask", "openSettings"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // MARK: push
 

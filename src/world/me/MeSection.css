@@ -215,17 +215,19 @@ html.app-shell .app-section__body > .app-group-title { margin: 8px 16px -8px; }
 html.app-shell .me-icons {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  gap: 0;
-  padding: 18px 8px 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 88px;
+  row-gap: 20px;
+  padding: 22px 8px 14px;
 }
-/* one ring, going to the chosen one */
-.me-icons__ring { position: absolute; top: 12px; left: 8px; width: calc((100% - 16px) / var(--n)); height: 66px; pointer-events: none; transform: translate3d(calc(var(--at) * 100%), 0, 0); transition: transform var(--t-panel) var(--go); }
-.me-icons__ring::before { content: ""; position: absolute; top: 0; left: 50%; width: 66px; height: 66px; margin-left: -33px; box-sizing: border-box; border: 2.5px solid var(--primary-ink); border-radius: 20px; }
+/* one ring, going to the chosen one: a row is 88 and 20 between */
+.me-icons__ring { position: absolute; top: 16px; left: 8px; width: calc((100% - 16px) / 4); height: 76px; pointer-events: none; transform: translate3d(calc(var(--col) * 100%), calc(var(--row) * 108px), 0); transition: transform var(--t-panel) var(--go); }
+.me-icons__ring::before { content: ""; position: absolute; top: 0; left: 50%; width: 76px; height: 76px; margin-left: -38px; box-sizing: border-box; border: 2.5px solid var(--primary-ink); border-radius: 23px; }
 .me-icons__choice {
   display: grid;
+  align-content: start;
   justify-items: center;
-  gap: 12px;
+  gap: 11px;
   padding: 0;
   border: 0;
   background: none;
@@ -235,7 +237,7 @@ html.app-shell .me-icons {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.me-icons__choice img { width: 54px; height: 54px; border-radius: 14px; box-shadow: 0 0 0 1px var(--border); transition: transform var(--t-tap) var(--go); }
+.me-icons__choice img { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 0 0 1px var(--border); transition: transform var(--t-tap) var(--go); }
 .me-icons__choice:active img { transform: scale(0.9); }
 .me-icons__choice[aria-checked="true"] { color: var(--text); font-weight: 800; }
 

@@ -1,0 +1,137 @@
+/*
+  The little drive-in a song card opens into (Cinema.jsx, driveIn.jsx). It lies under the card and comes out from
+  behind its lower edge. It's night in there by day too: a film wants the dark. What moves is moved by one clock with
+  transforms; the lights only fade.
+  YouTube's player is a plain rectangle, at least 200 points high, with nothing over it and no round corners.
+*/
+.cinema {
+  --night-1: #37315f; --night-2: #5a4684; --night-3: #a56b91; --night-4: #ee9f86;
+  --hill: #33305f; --firs: #242450; --lot: #2c2850; --lot-line: #423c70; --tufts: #554d86;
+  position: relative;
+  z-index: 0;
+  margin-top: -24px; /* the card's round corners lie over it */
+  padding-top: 24px;
+  overflow: hidden;
+  border-radius: 0 0 24px 24px;
+  contain: layout paint;
+}
+:root[data-scheme="dark"] .cinema { --night-1: #201d3d; --night-2: #382d59; --night-3: #6c476b; --night-4: #b06d62; --hill: #211f42; --firs: #161633; --lot: #1c1935; --lot-line: #302b55; --tufts: #3d376a; }
+.cinema__in { position: relative; overflow: hidden; margin-top: -24px; padding: 60px 0 86px; border-radius: 0 0 24px 24px; background: var(--night-1); }
+.cinema__board { position: relative; z-index: 2; width: calc(100% - 24px); margin: 0 auto; transform-origin: 50% 100%; }
+/* The screen: a cream board with a thin dark edge, a little larger than what's shown on it. */
+.cinema__screen { position: relative; aspect-ratio: 16 / 9; min-height: 200px; width: 100%; }
+.cinema__screen::before { content: ""; position: absolute; inset: -5px; border-radius: 5px; background: var(--i-wax-2); box-shadow: 0 0 0 1.5px var(--i-ink-4); }
+.cinema__paper, .cinema__no, .cinema__player { position: absolute; inset: 0; }
+.cinema__paper { overflow: hidden; background: #fff4df; }
+:root[data-scheme="dark"] .cinema__paper { background: #e9dcc4; }
+.cinema__player { pointer-events: none; }
+.cinema__player > iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #000; opacity: 0; pointer-events: auto; transition: opacity 180ms linear; }
+.cinema__player > iframe[data-seen] { opacity: 1; }
+
+.drive__sky, .drive__lights { position: absolute; left: 0; right: 0; top: 24px; width: 100%; height: 64px; }
+.drive__wire { fill: none; stroke: var(--i-ink-4); stroke-width: 1.4; }
+.drive__star { fill: #cfc6f2; opacity: .8; }
+.drive__socket { fill: var(--i-ink-4); }
+.drive__glass { fill: #8d7f96; stroke: var(--i-ink-4); stroke-width: 1; }
+.drive__bulb { fill: #ffdf96; stroke: #8e541b; stroke-width: 1; }
+.drive__gleam { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; }
+/* Lit while they wait, down while the film runs; a moment apart, as if someone went along the string. */
+.drive__lights { opacity: 1; transition: opacity 420ms ease-out; }
+.drive__lights[data-odd] { transition-delay: 130ms; }
+.cinema[data-phase="playing"] .drive__lights { opacity: 0; }
+
+.drive__land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 128px; }
+.drive__dusk-1 { fill: var(--night-2); }
+.drive__dusk-2 { fill: var(--night-3); }
+.drive__dusk-3 { fill: var(--night-4); }
+.drive__hill { fill: var(--hill); }
+.drive__firs { fill: var(--firs); }
+.drive__lot { fill: var(--lot); }
+.drive__lot-edge { fill: none; stroke: var(--lot-line); stroke-width: 2; }
+.drive__tracks { fill: none; stroke: var(--lot-line); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 9 7; }
+.drive__tufts { fill: none; stroke: var(--tufts); stroke-width: 1.8; stroke-linecap: round; }
+.drive__shade { fill: #100d24; opacity: .4; }
+/* The film's own light, on the ground before the screen. */
+.drive__pool { position: absolute; z-index: 1; left: 12%; right: 12%; bottom: 14px; height: 46px; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 224 255 / .42), rgb(214 224 255 / 0)); opacity: 0; transition: opacity 700ms ease-out; }
+.cinema[data-phase="playing"] .drive__pool { opacity: 1; animation: drive-flicker 7s linear infinite; }
+
+.drive__posts { position: absolute; z-index: -1; left: 9%; top: calc(100% + 4px); width: 82%; height: 40px; overflow: visible; }
+.drive__posts path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.drive__post-line { stroke: var(--i-ink-4); stroke-width: 6.5; }
+.drive__post { stroke: var(--i-wood-3); stroke-width: 4; }
+.drive__strut { stroke: var(--i-wood-3); stroke-width: 2.6; }
+
+.drive__side { position: absolute; z-index: 3; left: 26px; bottom: 12px; width: 42px; height: 63px; }
+.drive__speaker { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drive__notes { position: absolute; left: 14px; bottom: 32px; width: 42px; height: 52px; overflow: visible; }
+.drive__note { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.cinema[data-phase="playing"] .drive__note { animation: drive-note 9s linear infinite; }
+.cinema[data-phase="playing"] .drive__note[data-later] { animation-delay: 4.1s; }
+
+/* The car, and the two in it. */
+.drive__car { position: absolute; z-index: 4; left: 50%; bottom: 5px; width: 122px; height: 80px; margin-left: -61px; }
+.drive__car-in, .drive__body { position: absolute; inset: 0; display: block; }
+.drive__body { transform-origin: 50% 92%; }
+.drive__car svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+/* (short enough to stay under the screen: nothing of ours may stand before the player) */
+.drive__aerial { position: absolute; left: 92px; top: 9px; width: 19.4px; height: 31px; }
+.drive__ribbon { transform-box: fill-box; transform-origin: 0 20%; }
+.drive__two { position: absolute; left: 37px; top: 15px; width: 48px; height: 21px; overflow: hidden; border-radius: 16px 16px 0 0; }
+.drive__two > .drive__one { left: 1px; top: 1px; width: 24px; height: 21px; transform-origin: 50% 100%; }
+.drive__two > .drive__one[data-other] { left: 23px; }
+.drive__lamp { opacity: .85; transition: opacity 360ms ease-out; }
+.cinema[data-phase="playing"] .drive__lamp { opacity: 0; transition-delay: 240ms; }
+.drive__brakes { opacity: 0; transition: opacity 260ms ease-out; }
+.cinema:not([data-open]) .drive__brakes { opacity: 1; }
+/* A while into the film they lean on each other. */
+.drive__one { transition: transform 900ms var(--move) ; }
+.cinema[data-phase="playing"] .drive__one { transform: translateX(2.4px) rotate(9deg); transition-delay: 1.6s; }
+.cinema[data-phase="playing"] .drive__one[data-other] { transform: translateX(-2.4px) rotate(-7deg); transition-delay: 2.3s; }
+.cinema[data-open] .drive__ribbon { animation: drive-ribbon 12s ease-in-out infinite; }
+
+/* Before the film: the leader, its hand going round while something is on its way. */
+.drive__leader { position: absolute; inset: 0; display: block; }
+.drive__leader svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drive__leader-line { fill: none; stroke: #b79a86; stroke-width: .8; }
+.drive__leader-heart { fill: var(--i-red-2); transform-box: fill-box; transform-origin: 50% 55%; }
+.drive__hand { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; transition: opacity 200ms linear; }
+.drive__hand > i { position: absolute; left: -.75px; bottom: 0; width: 1.5px; height: 220px; background: linear-gradient(#b79a86, rgb(183 154 134 / .5)); transform-origin: 50% 100%; animation: drive-hand 1.6s linear infinite paused; }
+.cinema[data-phase="loading"] .drive__hand { opacity: 1; }
+.cinema[data-phase="loading"] .drive__hand > i { animation-play-state: running; }
+.cinema[data-phase="loading"] .drive__leader-heart { animation: drive-beat 1.6s ease-in-out infinite; }
+
+/* When it can't be shown: said on the screen itself. */
+.cinema__no { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0 20px; color: #46152a; text-align: center; animation: drive-in 240ms var(--go) both; }
+.cinema__no strong { font: 700 17px/22px var(--font-ui); text-wrap: balance; }
+.cinema__no small { max-width: 260px; color: #6a4150; font: 400 13px/18px var(--font-ui); text-wrap: balance; }
+.cinema__no > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.cinema__no .shrine-pill { background: #fffaf7; box-shadow: inset 0 0 0 1.5px #dcc6b4; color: #a81b39; text-decoration: none; }
+.cinema__no .shrine-pill[data-main] { background: #c32344; box-shadow: none; color: #fffaf7; }
+.cinema__paper .drive__leader { opacity: 0; transition: opacity 200ms linear; }
+.cinema__paper[data-on] .drive__leader { opacity: 1; }
+
+.cinema__fold { position: absolute; z-index: 5; right: 16px; bottom: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #f4ecff; -webkit-tap-highlight-color: transparent; }
+.cinema__fold::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: rgb(255 255 255 / .12); box-shadow: inset 0 0 0 1.5px rgb(244 236 255 / .4); transition: transform var(--t-tap) ease-out; }
+.cinema__fold:active::before { transform: scale(.9); }
+.cinema__fold:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: 50%; }
+.cinema__fold svg { position: relative; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes drive-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes drive-hand { to { transform: rotate(360deg); } }
+@keyframes drive-beat { 0%, 60%, 100% { transform: scale(1); } 12% { transform: scale(1.09); } 26% { transform: scale(.98); } 38% { transform: scale(1.05); } }
+@keyframes drive-flicker { 0%, 100% { opacity: .9; } 11% { opacity: .62; } 13% { opacity: .95; } 34% { opacity: .8; } 52% { opacity: .55; } 55% { opacity: .9; } 78% { opacity: .7; } 81% { opacity: 1; } }
+@keyframes drive-note { 0% { opacity: 0; transform: translate(0, 6px) rotate(-8deg) scale(.7); } 4% { opacity: 1; } 16% { opacity: 1; transform: translate(7px, -14px) rotate(8deg) scale(1); } 27%, 100% { opacity: 0; transform: translate(3px, -30px) rotate(-6deg) scale(1); } }
+@keyframes drive-ribbon { 0%, 40%, 100% { transform: rotate(0); } 6% { transform: rotate(-9deg); } 13% { transform: rotate(7deg); } 20% { transform: rotate(-4deg); } 28% { transform: rotate(2deg); } }
+/* The small iPhones: a little less night around the screen. */
+@media (max-height: 700px) {
+  .cinema__in { padding-bottom: 82px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema *, .cinema *::before { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+  .cinema { animation: drive-fade 160ms linear both; }
+  .cinema[data-gone] { opacity: 0; transition: opacity 160ms linear; animation: none; }
+}
+html[data-little-motion="off"] .cinema :is(*, *::before) { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+html[data-little-motion="off"] .cinema { animation: drive-fade 160ms linear both; }
+html[data-little-motion="off"] .cinema[data-gone] { opacity: 0; transition: opacity 160ms linear; animation: none; }
+@keyframes drive-fade { from { opacity: 0; } }

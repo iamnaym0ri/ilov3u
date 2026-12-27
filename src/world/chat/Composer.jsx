@@ -44,6 +44,7 @@ import { localStore } from "../../lib/deviceUser.js";
 import { mediaUrl } from "../../lib/media.js";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
+import { withIt } from "../../shared/ask/index.js";
 
 const MAX_VOICE_SECONDS = 120;
 const CAPTION_MAX = 500;
@@ -679,7 +680,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     setPanel(null);
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return setHint("voice notes aren’t supported on this device.");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // iOS's own question comes at once; refused before, the small sheet does, and it records when they're back.
+      const stream = await withIt("microphone", () => navigator.mediaDevices.getUserMedia({ audio: true }), (error) => error?.name === "NotAllowedError");
+      if (!stream) return;
       const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
       const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
       chunks.current = [];
@@ -689,7 +692,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       setElapsed(0);
       setRecording({ recorder, stream, started: Date.now() });
     } catch {
-      setHint("the microphone isn’t allowed. you can turn it on in your phone’s settings.");
+      setHint("the microphone didn’t start. try again?");
     }
   }
 

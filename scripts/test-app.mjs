@@ -112,7 +112,7 @@ try {
     assert.match(delegate, /capacitorDidRegisterForRemoteNotifications/);
     assert.match(delegate, /capacitorDidFailToRegisterForRemoteNotifications/);
     const project = await file("ios/App/App.xcodeproj/project.pbxproj");
-    assert.equal(project.match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g)?.length, 2);
+    assert.equal(project.match(/CODE_SIGN_ENTITLEMENTS = "App\/App\$\(ILOV3U_WEATHERKIT\)\.entitlements";/g)?.length, 2);
     // The app plus its three extensions (widgets, notification pictures, the in-place note card), Debug and Release
     // each. The Team ID comes from an uncommitted xcconfig (ios/App/Config), never the project.
     assert.equal(project.match(/DEVELOPMENT_TEAM = /g), null);

@@ -1,0 +1,15 @@
+/* Written by the rings' atelier (build.mjs): how "key" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-key-smalla-r{0%{rotate:-9deg}14.29%{rotate:-1deg}28.57%{rotate:-9deg}40%{rotate:-6deg}61.43%{rotate:-6deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}64.29%{rotate:3deg}70%{rotate:-13deg}75.71%{rotate:-2deg}81.43%{rotate:-8deg}100%{rotate:-9deg}}
+.rg[data-rg="key"] [data-p="smalla"]{rotate:-8.64deg;--a:rg-key-smalla-r 14s ease-in-out -.3s infinite}
+@keyframes rg-key-smallb-r{0%{rotate:15deg}15.71%{rotate:7deg}30%{rotate:15deg}40%{rotate:12deg}62.14%{rotate:12deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}65%{rotate:2deg}70.71%{rotate:20deg}76.43%{rotate:8deg}82.86%{rotate:14deg}100%{rotate:15deg}}
+.rg[data-rg="key"] [data-p="smallb"]{rotate:14.7deg;--a:rg-key-smallb-r 14s ease-in-out -.3s infinite}
+@keyframes rg-key-old-r{0%{rotate:3deg}11.43%{rotate:-5deg}22.86%{rotate:4deg}34.29%{rotate:0deg}38.57%{rotate:6deg}45.71%{rotate:-84deg}49.29%{rotate:-78deg}59.29%{rotate:-80deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}64.29%{rotate:14deg}69.29%{rotate:-11deg}75%{rotate:7deg}81.43%{rotate:-4deg}88.57%{rotate:2deg}100%{rotate:3deg}}
+.rg[data-rg="key"] [data-p="old"]{rotate:2.43deg;--a:rg-key-old-r 14s ease-in-out -.3s infinite}
+@keyframes rg-key-oldkey-s{0%{scale:1 1}50.71%{scale:1 1}52.57%{scale:-1 1}54.43%{scale:1 1}100%{scale:1 1}}
+.rg[data-rg="key"] [data-p="oldkey"]{scale:1 1;--a:rg-key-oldkey-s 14s ease-in-out -.3s infinite}
+@keyframes rg-key-bowl-r{0%{rotate:0deg}39.29%{rotate:0deg}46.43%{rotate:-10deg}60%{rotate:-6deg}65.71%{rotate:12deg}71.43%{rotate:-4deg}78.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="key"] [data-p="bowl"]{rotate:0deg;--a:rg-key-bowl-r 14s ease-in-out -.3s infinite}
+@keyframes rg-key-bowr-r{0%{rotate:0deg}39.29%{rotate:0deg}46.43%{rotate:-12deg}60%{rotate:-8deg}65.71%{rotate:10deg}71.43%{rotate:-5deg}78.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="key"] [data-p="bowr"]{rotate:0deg;--a:rg-key-bowr-r 14s ease-in-out -.3s infinite}
+@keyframes rg-key-glint-s{0%{scale:0}52.86%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}55%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}59.29%{scale:0}100%{scale:0}}
+.rg[data-rg="key"] [data-p="glint"]{scale:0;--a:rg-key-glint-s 14s ease-in-out -.3s infinite}

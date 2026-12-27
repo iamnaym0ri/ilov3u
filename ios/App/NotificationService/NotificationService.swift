@@ -63,6 +63,8 @@ final class NotificationService: UNNotificationServiceExtension {
         var thumbnail: URL?
         /// Said instead of the core's words: a drawing on their screen while that's switched off.
         var words: String?
+        /// request 539: Apple took the start of its card on the lock screen: the notification makes no sound.
+        var onScreen = false
         /// The partner's name, for a shrine line's title (NOTIFICATIONS.md 2.2) and their picture's
         /// notification (N1). It stays on the phone.
         var partner: String?
@@ -86,6 +88,8 @@ final class NotificationService: UNNotificationServiceExtension {
         RustCore.recordPush(handled)
         WidgetCenter.shared.reloadAllTimelines()
         var opened = Opened(handled: handled)
+        // request 539: a drawing deleted for both leaves no strokes behind while the app sleeps.
+        DrawnCards.forget { LoveNotes.gone($0, host: host) }
         guard let outcome = handled.outcome, outcome.opened else { return opened }
         opened.badge = try? host.core.badge(day: RustCore.today())
         if outcome.category == "SHRINE" || PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
@@ -110,7 +114,9 @@ final class NotificationService: UNNotificationServiceExtension {
             if ChatPreviews.hidden { return opened }
             opened.thumbnail = LoveNotes.attachment(note, host: host)
             opened.words = DrawnPrefs.words(note)
-            if DrawnPrefs.lockScreen, note.drawing.on != nil, DrawnPrefs.on == true, !quiet { LiveStart.ask(for: note, timeout: min(4, max(1, 24 - handled.seconds))) }
+            // Whether the wallpaper Shortcut runs by it is seen a minute later (DoorRules.shortcut).
+            if note.drawing.on != nil, DrawnPrefs.on == true { DrawnPrefs.drawingCame = Date() }
+            if DrawnPrefs.lockScreen, note.drawing.on != nil, DrawnPrefs.on == true, !quiet { opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, timeout: min(4, max(1, 24 - handled.seconds))) }
             return opened
         }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
@@ -192,6 +198,13 @@ final class NotificationService: UNNotificationServiceExtension {
         } else {
             info["navigate"] = navigate(kind: outcome.category == "CHAT_DRAWING" ? "drawing" : opened.coupon ? "coupon" : outcome.kind, itemId: outcome.itemId)
         }
+        // request 539: the drawing itself is on the lock screen, so its notification only lies there, silent,
+        // until the app iOS wakes for the card takes it away (App/DrawnOnScreen.swift).
+        if opened.onScreen {
+            content.interruptionLevel = .passive
+            content.sound = nil
+            info["onScreen"] = true
+        }
         content.userInfo = info
         if outcome.picture == "thumb" {
             if let thumbnail = opened.thumbnail, let attachment = try? UNNotificationAttachment(
@@ -253,25 +266,5 @@ final class NotificationService: UNNotificationServiceExtension {
         } catch {
             return nil
         }
-    }
-}
-
-/// The drawing on the lock screen in colour (request 503): an extension can't start a Live Activity, so
-/// once the drawing is in this phone's store it asks the server to have Apple start one here. What goes
-/// up: this phone's start token and an opaque id made up for it, whose meaning stays on this phone.
-enum LiveStart {
-    static func ask(for note: LoveNote, timeout: TimeInterval) {
-        guard let token = DrawnPrefs.startToken, let base = CoreHostConfig.extensionApiBase(allowedHosts: RustCore.allowedApiHosts),
-              let key = AppKeychain.extensionKey() else { return }
-        let opaque = UUID().uuidString
-        DrawnPrefs.remember(opaque, item: note.id)
-        var request = URLRequest(url: base.appendingPathComponent("widget/live-start"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "id": opaque])
-        let done = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
-        _ = done.wait(timeout: .now() + timeout)
     }
 }

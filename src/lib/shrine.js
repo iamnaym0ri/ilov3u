@@ -445,10 +445,27 @@ export function useShrineActions({ core = defaultCore() } = {}) {
         },
       });
     },
+    /** The same song in the other services (round 4): `{ apple, spotify, youtube }`, any of them. */
+    setSongLinks(id, links) {
+      const song = mineById(id);
+      if (!song) return Promise.reject(new Error("Only who added it can change it."));
+      const body = { ...song.body, setAt: now() };
+      if (links && Object.keys(links).length) body.links = links;
+      else delete body.links;
+      return o.act({
+        what: "song-links",
+        key: `links:${id}:${keyOf(SONG, body)}`,
+        apply: editItem(id, body),
+        work: async (real) => {
+          await core.edit(real(id), body);
+          return real(id);
+        },
+      });
+    },
     /** A song (a looked-up link or a catalogue pick): the newest plays; more make the playlist. */
     addSong(song) {
       const body = { url: song.url, setAt: now() };
-      for (const key of ["title", "artist", "cover", "preview", "catalogId", "duration", "clip"]) if (song[key]) body[key] = song[key];
+      for (const key of ["title", "artist", "cover", "preview", "catalogId", "duration", "clip", "links"]) if (song[key]) body[key] = song[key];
       return o.act({
         what: "song",
         key: keyOf(SONG, body),

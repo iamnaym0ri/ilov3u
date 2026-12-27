@@ -210,7 +210,7 @@ export default function ProfilePage() {
   // The song plays by itself while the shrine is open, never while the editor is (it plays its own).
   const song = useShrineSong(heard, { enabled: available && !tab });
   useSongAhead(available && both ? (views[front === "mine" ? "theirs" : "mine"]?.songs?.[0] ?? null) : null, !song.muted);
-  const player = useMemo(() => song, [song.kind, song.playing, song.muted, song.held, song.round, song.trouble]); // eslint-disable-line react-hooks/exhaustive-deps
+  const player = song; // (the same object as long as nothing about it changed)
   // The other shrine's frame opens ahead, so turning to it shows it at once.
   const otherFrame = views[whose === "mine" ? "theirs" : "mine"]?.hero?.frame || null;
   useEffect(() => {

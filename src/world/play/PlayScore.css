@@ -1,8 +1,12 @@
 /* The friendly score at the top of play (PlayScore.jsx). */
 .score { padding: 18px 16px 14px; border-radius: var(--r-card, 24px); background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 10px 26px -20px var(--shadow); color: var(--text); font-family: var(--font-ui); }
-.score__row { display: flex; align-items: center; gap: 10px; }
-.score__row .us-photo { flex: none; box-shadow: 0 0 0 2.5px var(--primary); }
-.score__row .us-photo:last-child { box-shadow: 0 0 0 2.5px var(--brand-outline); }
+.score__row { display: flex; align-items: center; gap: 4px; margin: 4px -8px 0; }
+.score__row .us-photo:not([data-drawn]) { box-shadow: 0 0 0 2.5px var(--primary); }
+.score__side:last-child .us-photo:not([data-drawn]) { box-shadow: 0 0 0 2.5px var(--brand-outline); }
+.score__side { flex: none; display: grid; justify-items: center; gap: 9px; width: 76px; }
+.score__name { max-width: 100%; height: 18px; overflow: hidden; color: var(--text-muted); font: 700 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.score__name:has(.name-tag) { overflow: visible; line-height: 0; }
+.score__side ~ :is(.score__number, .score__rope), .score__row > :is(.score__number, .score__rope) { margin-bottom: 26px; }
 .score__row .us-photo__initial { font-size: 24px; }
 .score__number { min-width: 30px; font: 800 30px/1 var(--font-ui); letter-spacing: -.03em; text-align: center; }
 .score__rope { position: relative; flex: 1; height: 40px; }

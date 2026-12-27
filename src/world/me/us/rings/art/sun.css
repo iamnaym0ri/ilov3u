@@ -1,0 +1,16 @@
+/* Written by the rings' atelier (build.mjs): how "sun" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-sun-glow-o{0%{opacity:.35}50%{opacity:.75}100%{opacity:.35}}
+.rg[data-rg="sun"] [data-p="glow"]{opacity:.6;--a:rg-sun-glow-o 7s ease-in-out -2s infinite}
+@keyframes rg-sun-wavy-r{0%{rotate:0deg}50%{rotate:-30deg}100%{rotate:0deg}}
+.rg[data-rg="sun"] [data-p="wavy"]{rotate:-1.23deg;--a:rg-sun-wavy-r 28s ease-in-out -2s infinite}
+@keyframes rg-sun-long-r{0%{rotate:0deg}50%{rotate:30deg}100%{rotate:0deg}}
+@keyframes rg-sun-long-s{0%{scale:1}45.71%{scale:1.03}100%{scale:1}}
+.rg[data-rg="sun"] [data-p="long"]{rotate:1.23deg;scale:1.02;--a:rg-sun-long-r 28s ease-in-out -2s infinite,rg-sun-long-s 7s ease-in-out -2s infinite}
+@keyframes rg-sun-cloud-t{0%{translate:0% 0%}14.29%{translate:0% 0%}52.86%{translate:-28.95% 25.45%}64.29%{translate:-28.95% 25.45%}100%{translate:0% 0%}}
+@keyframes rg-sun-cloud-s{0%{scale:1 1}50%{scale:1.01 .97}100%{scale:1 1}}
+.rg[data-rg="sun"] [data-p="cloud"]{translate:0% 0%;scale:1.01 .97;--a:rg-sun-cloud-t 14s ease-in-out -2s infinite,rg-sun-cloud-s 3.5s ease-in-out -2s infinite}
+@keyframes rg-sun-cloudb-t{0%{translate:0% 0%}21.43%{translate:0% 0%}60%{translate:-62.5% 21.43%}67.14%{translate:-62.5% 21.43%}100%{translate:0% 0%}}
+.rg[data-rg="sun"] [data-p="cloudb"]{translate:0% 0%;--a:rg-sun-cloudb-t 14s ease-in-out -2s infinite}
+@keyframes rg-sun-spark-s{0%{scale:0}68.57%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}71.43%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}76.43%{scale:0}100%{scale:0}}
+@keyframes rg-sun-spark-r{0%{rotate:0deg}68.57%{rotate:0deg;animation-timing-function:linear}76.43%{rotate:60deg}100%{rotate:60deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="sun"] [data-p="spark"]{scale:0;rotate:0deg;--a:rg-sun-spark-s 14s ease-in-out -2s infinite,rg-sun-spark-r 14s ease-in-out -2s infinite}

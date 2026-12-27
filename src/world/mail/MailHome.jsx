@@ -30,12 +30,8 @@ let arrived = false; // the page's own coming in, once each time the app opens
 
 export default function MailHome({ mail, stats, jar, jarAct, onOpenLetter, onOpenNote, onPull, onWrite, onCancelNote, cancelling }) {
   const people = useMailPeople();
-  const { mascot, upcoming } = mail;
-  const letters = useMemo(() => {
-    const all = [...mail.letters, ...mail.written].sort(newest("createdAt"));
-    // The mascot's own letter was there before any of theirs: it lies at the very end.
-    return mascot ? [...all, { id: "mascot", author: "mascot", kind: "note", title: mascot.title, mascot }] : all;
-  }, [mail.letters, mail.written, mascot]);
+  const { upcoming } = mail;
+  const letters = useMemo(() => [...mail.letters, ...mail.written].sort(newest("createdAt")), [mail.letters, mail.written]);
   const notes = useMemo(() => [...mail.notes, ...mail.sent].sort(newest("at")), [mail.notes, mail.sent]);
   const unreadLetters = mail.letters.filter((letter) => !letter.locked && !letter.openedAt).length;
   const unreadNotes = mail.notes.filter((note) => !note.openedAt).length;

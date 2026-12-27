@@ -1,200 +1,234 @@
-// The partner drew on this person's screen (request 503): the ink over everything, full screen, drawing
-// itself stroke by stroke. Opened from its notification it lies on this person's own lock or home
-// screen; in the open app, straight over the page they're on. A swipe wipes it off like a wet window;
-// "draw back" answers, "keep" puts it in our memories.
-import { useEffect, useRef, useState } from "react";
-import { SystemBars } from "@capacitor/core";
-import { coreAvailable, defaultCore } from "../../lib/core.js";
-import { haptic, isNativeApp } from "../../lib/native.js";
+// The partner drew on this person's screen (request 503, round 4): the ink, as big as the screen, drawing itself. In the
+// open app it lies over the page they're on; opened from outside, over their own wallpaper, or on its paper when they gave
+// none. There is no made-up lock screen: the real one has the card and the wallpaper.
+//
+// Swipe it up: the screen it lies on becomes the little phone it is in our sketchbook, the book comes down to meet it, and
+// it lands on their page. One motion, that can be turned round at any point. Everything is kept there anyway; so there is
+// no "keep". Two things to do: draw back, and put it on this phone's own screens again.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePartnerClock } from "../../lib/session.js";
+import { putOnMyScreen, wipe } from "../../lib/drawnScreens.js";
+import { haptic, setBarText } from "../../lib/native.js";
 import { isStill } from "../../lib/still.js";
+import { prefersLessMotion } from "../../shared/effects.js";
+import { BookArt, BookPencil } from "../sketchbook/art.jsx";
+import { GO, LEAVE, glide, onto, place, spotOf } from "../sketchbook/glide.js";
+import InkCanvas from "../sketchbook/InkCanvas.jsx";
+import { HeartArt, PencilMark } from "../sketchbook/marks.jsx";
+import Phone, { EDGE, phoneTall } from "../sketchbook/Phone.jsx";
+import { sheetWide } from "../sketchbook/rows.js";
+import { PAGE } from "./ink.js";
 import PhoneScreen from "./PhoneScreen.jsx";
-import { PAGE, WIPE, paintStroke, paintStrokes, pointsShown, timeline, wiper } from "./ink.js";
-import "./screen.css";
+// (Light on purpose: a cold start on a drawing loads this before anything else of the app.)
+import "../sketchbook/section.css";
+import "./arrive.css";
 
-const quiet = () => !isStill() && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const statusBar = (shown) => {
-  if (!isNativeApp()) return;
-  try {
-    Promise.resolve(shown ? SystemBars.show({ bar: "StatusBar" }) : SystemBars.hide({ bar: "StatusBar" })).catch(() => {});
-  } catch {
-    // A build without it: the status bar stays.
-  }
-};
+const quiet = () => !isStill() && prefersLessMotion();
+const ENOUGH = 0.24; // how far up, of the screen, is far enough
+const FOLLOW = 0.52; // it goes up by this much of the finger's way, and gets smaller for the rest
+const HIGH = "translateY(-190%)"; // the book, out of sight over the top
+/** What it says when it's on this phone again: only what's true. */
+const again = ({ lock, wall, widget }) => (wall && lock ? "it’s on your lock screen and your wallpaper ♡" : wall ? "it’s on your wallpaper ♡" : lock ? "it’s on your lock screen ♡" : widget ? "it’s in your widget ♡" : "");
 
-/** `behind`: { which, picture } for this person's own screen, or null to lie over the page. */
-export default function ScreenDrawing({ id, drawing, name, behind = null, onGone, onDrawBack }) {
-  const canvasRef = useRef(null);
-  const wipe = useRef(null);
-  const map = useRef({ scale: 1, x: 0, y: 0 });
-  const play = useRef({ skip: () => {} });
-  const finger = useRef(null);
+/**
+ * `screen`: this person's own wallpaper (lib/drawnScreens.js), or null. `cold`: opened from outside the app, so it lies on
+ * that instead of a page. `onGone()`: it's in the book. `onDrawBack()`. `onSetup()`: no door is open on this phone yet.
+ */
+export default function ScreenDrawing({ id, drawing, name, screen = null, cold = false, onGone, onDrawBack, onSetup }) {
+  const clock = usePartnerClock();
+  const root = useRef(null);
+  const ground = useRef(null);
+  const lift = useRef(null);
+  const flyer = useRef(null);
+  const wall = useRef(null);
+  const frame = useRef(null);
+  const book = useRef(null);
+  const slot = useRef(null);
+  const foot = useRef(null);
+  const [play, setPlay] = useState(quiet() ? 0 : -1);
   const [playing, setPlaying] = useState(!quiet());
-  const [gone, setGone] = useState(null); // where it's being wiped to: { x, y }
-  const [kept, setKept] = useState(false);
-  const [note, setNote] = useState("");
+  const [step, setStep] = useState("here"); // "here" → "flying" → "in" (in the book) → "gone"
+  const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [room, setRoom] = useState(() => ({ w: innerWidth, h: innerHeight }));
 
+  // The screen's own size, and the phone whose glass is exactly that: the edge lies outside until it shrinks.
   useEffect(() => {
-    if (!behind) return undefined;
-    statusBar(false);
-    return () => statusBar(true);
-  }, [Boolean(behind)]); // eslint-disable-line react-hooks/exhaustive-deps
+    const measure = () => setRoom({ w: innerWidth, h: innerHeight });
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const near = Math.abs((room.h / room.w) * PAGE - drawing.h) < 90; // drawn for a phone like this one: it fills it
+  const glass = (near && cold ? Math.max : Math.min)(room.w, (room.h * PAGE) / drawing.h);
+  const wide = glass / (1 - EDGE * 2);
 
-  // The page over the whole screen: as a picture of this phone fills it, or all of it in view.
+  // The iPhone's own clock stays readable on their wallpaper.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const sharp = Math.min(window.devicePixelRatio || 1, 2.5);
-    const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-    canvas.width = Math.round(w * sharp);
-    canvas.height = Math.round(h * sharp);
-    const scale = (behind?.picture ? Math.max : Math.min)(canvas.width / PAGE, canvas.height / drawing.h);
-    map.current = { scale, x: (canvas.width - PAGE * scale) / 2, y: (canvas.height - drawing.h * scale) / 2, sharp };
-    wipe.current = wiper(drawing.strokes);
-    const ctx = canvas.getContext("2d");
-    const page = () => ctx.setTransform(scale, 0, 0, scale, map.current.x, map.current.y);
-    const layer = document.createElement("canvas");
-    layer.width = canvas.width;
-    layer.height = canvas.height;
-    const ink = layer.getContext("2d");
-    ink.setTransform(scale, 0, 0, scale, map.current.x, map.current.y);
-    const { entries, total } = timeline(drawing.strokes);
-    let done = 0;
-    let raf = 0;
-    let ended = false;
-    const all = () => {
-      if (ended) return;
-      ended = true;
-      cancelAnimationFrame(raf);
-      for (; done < entries.length; done += 1) paintStroke(ink, entries[done].stroke);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(layer, 0, 0);
-      layer.width = 0;
-      setPlaying(false);
-    };
-    play.current = { skip: all };
-    if (quiet()) {
-      all();
-      return undefined;
-    }
-    const started = performance.now() + 350;
-    const step = () => {
-      const t = performance.now() - started;
-      for (; done < entries.length && t >= entries[done].end; done += 1) paintStroke(ink, entries[done].stroke);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(layer, 0, 0);
-      const entry = entries[done];
-      if (entry && t >= entry.start) {
-        page();
-        paintStroke(ctx, entry.stroke, pointsShown(entry, t), false);
-      }
-      if (t < total + 16) raf = requestAnimationFrame(step);
-      else all();
-    };
-    raf = requestAnimationFrame(step);
-    return () => {
-      ended = true;
-      cancelAnimationFrame(raf);
-      layer.width = 0;
-    };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+    setBarText(cold && screen?.tone === "light" ? "light" : "dark");
+    return () => setBarText(document.documentElement.dataset.scheme === "dark" ? "dark" : "light");
+  }, [cold, screen?.tone]);
 
-  const leave = (to = { x: 0, y: -1 }) => {
-    if (gone) return;
-    setGone(to);
+  // ---------- in ----------
+  useLayoutEffect(() => {
+    place(ground.current, { opacity: "0" });
+    place(foot.current, { opacity: "0", transform: "translateY(12px)" });
+    place(book.current, { transform: HIGH });
+    place(frame.current, { opacity: "0" });
+    glide(ground.current, {}, { ms: cold ? 0 : 260, ease: "linear" });
+    root.current?.focus({ preventScroll: true });
+    if (quiet()) return undefined;
+    const timer = setTimeout(() => setPlay(1), cold ? 420 : 320);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!playing) glide(foot.current, {}, { ms: 380 });
+  }, [playing]);
+  const skip = () => {
+    if (!playing) return;
+    setPlay(0);
+    setPlaying(false);
+  };
+
+  // ---------- up, and into the book ----------
+  const state = useRef({ leaving: false });
+  /** As far as the finger has it: `d` points up. */
+  const pose = (d) => {
+    const p = Math.min(1, Math.max(0, d / (room.h * 0.56)));
+    const up = d < 0 ? -d * 0.2 : -d * FOLLOW;
+    place(flyer.current, { transform: `translateY(${up}px) scale(${1 - 0.66 * p})` });
+    place(frame.current, { opacity: String(Math.min(1, p * 5)) });
+    place(wall.current, { opacity: String(1 - Math.min(1, Math.max(0, p * 5 - 0.4))) });
+    place(book.current, { transform: `translateY(${-190 + 190 * Math.min(1, p * 1.7)}%)` });
+    place(foot.current, { opacity: String(Math.max(0, 1 - p * 5)), transform: `translateY(${p * 20}px)` });
+  };
+  const back = () => {
+    const ms = 420;
+    glide(flyer.current, {}, { ms });
+    glide(wall.current, {}, { ms: 240, ease: "linear", delay: 120 });
+    glide(frame.current, { opacity: "0" }, { ms: 200, ease: "linear", delay: 240 });
+    glide(book.current, { transform: HIGH }, { ms: 300, ease: LEAVE });
+    glide(foot.current, {}, { ms });
+  };
+  const away = async () => {
+    if (state.current.leaving) return;
+    state.current.leaving = true;
+    setStep("flying");
+    setPlaying(false);
+    setPlay(0);
     haptic("light");
-    if (coreAvailable()) defaultCore().drawnWiped().catch(() => {});
-    setTimeout(() => onGone?.(), quiet() ? 0 : 420);
+    wipe(id);
+    const now = getComputedStyle(flyer.current).transform;
+    const rest = (place(flyer.current, {}), spotOf(flyer.current));
+    const bookNow = getComputedStyle(book.current).transform;
+    const spot = (place(book.current, {}), spotOf(slot.current));
+    place(flyer.current, { transform: now });
+    place(book.current, { transform: bookNow });
+    glide(foot.current, { opacity: "0", transform: "translateY(20px)" }, { ms: 140, ease: LEAVE });
+    glide(frame.current, {}, { ms: 110, ease: "linear" });
+    glide(wall.current, { opacity: "0" }, { ms: 200, ease: "linear", delay: 60 });
+    glide(book.current, {}, { ms: 460, ease: GO });
+    const there = await glide(flyer.current, { transform: onto(spot, rest) }, { ms: 640, ease: GO });
+    if (!there) return;
+    haptic("success");
+    setStep("in");
+    glide(flyer.current, { transform: onto(spot, rest), opacity: "0" }, { ms: 160, fade: [160, 60] });
+    await new Promise((go) => {
+      state.current.go = go;
+      setTimeout(go, 1500);
+    });
+    setStep("gone");
+    glide(ground.current, { opacity: "0" }, { ms: 340, ease: "linear", delay: cold ? 400 : 60 });
+    await glide(lift.current, { transform: "translateY(-70vh)", opacity: "0" }, { ms: 380, ease: LEAVE, fade: [200, 180] });
+    onGone?.();
   };
 
-  const down = (event) => {
-    if (gone || (event.pointerType === "mouse" && event.button !== 0)) return;
-    play.current.skip();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY, last: null };
-    rub(event.nativeEvent);
-  };
-  const rub = (event) => {
-    const { scale, x, y, sharp } = map.current;
-    const [px, py] = [event.clientX * sharp, event.clientY * sharp];
-    const ctx = canvasRef.current.getContext("2d");
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.lineCap = "round";
-    const from = finger.current.last ?? [px - 0.1, py];
-    // Soft edges, as a palm leaves on wet glass: wider and lighter, then all of it.
-    for (const [width, alpha] of [[2, 0.35], [1.6, 0.6], [1.2, 1]]) {
-      ctx.lineWidth = WIPE.reach * scale * width;
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.moveTo(...from);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-    finger.current.last = [px, py];
-    wipe.current.move((px - x) / scale, (py - y) / scale);
-  };
-  const move = (event) => {
-    if (finger.current?.id !== event.pointerId || gone) return;
-    const seen = event.nativeEvent.getCoalescedEvents?.() ?? [];
-    for (const each of seen.length ? seen : [event.nativeEvent]) rub(each);
-    if (wipe.current.done()) {
-      const [dx, dy] = [event.clientX - finger.current.x, event.clientY - finger.current.y];
-      const far = Math.max(1, Math.hypot(dx, dy));
-      leave({ x: dx / far, y: dy / far });
-    }
-  };
-  const up = (event) => {
-    if (finger.current?.id !== event.pointerId) return;
-    finger.current = null;
-    wipe.current.lift();
+  const finger = useRef(null);
+  const hold = {
+    onPointerDown(event) {
+      if (state.current.leaving) return state.current.go?.();
+      if (finger.current || event.target.closest("button") || (event.pointerType === "mouse" && event.button !== 0)) return undefined;
+      // Caught on its way back, it goes on from where it is.
+      const already = -new DOMMatrix(getComputedStyle(flyer.current).transform).m42 / FOLLOW;
+      finger.current = { id: event.pointerId, y: event.clientY + Math.max(0, already), already: already > 8, seen: [] };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return undefined;
+    },
+    onPointerMove(event) {
+      const now = finger.current;
+      if (now?.id !== event.pointerId || state.current.leaving) return;
+      const d = now.y - event.clientY;
+      now.moved ||= now.already || Math.abs(d) > 8;
+      if (!now.moved) return;
+      skip();
+      now.seen = [...now.seen.slice(-4), [event.timeStamp, d]];
+      pose(d);
+    },
+    onPointerUp(event) {
+      const now = finger.current;
+      if (now?.id !== event.pointerId) return;
+      finger.current = null;
+      if (state.current.leaving) return;
+      if (!now.moved) return now.already ? back() : skip();
+      const [first, last] = [now.seen[0], now.seen.at(-1)];
+      const speed = (last[1] - first[1]) / Math.max(16, last[0] - first[0]);
+      return last[1] > room.h * ENOUGH || (speed > 0.5 && last[1] > 30) ? away() : back();
+    },
+    onPointerCancel() {
+      finger.current = null;
+      if (!state.current.leaving) back();
+    },
   };
 
-  const keep = async () => {
-    if (kept) return;
-    setKept(true);
-    try {
-      await defaultCore().remember(id, true);
-      haptic("success");
-      setNote("in our memories ♡");
-    } catch {
-      setKept(false);
-      setNote("that didn’t keep, try again?");
-    }
+  const onMine = async () => {
+    if (busy) return;
+    setBusy(true);
+    haptic("light");
+    const where = await putOnMyScreen(id).catch(() => null);
+    setBusy(false);
+    if (where && !again(where)) return onSetup?.();
+    haptic(where ? "success" : "warning");
+    return setSaid(where ? again(where) : "that didn’t work. try again?");
   };
 
-  return (
-    <div className="on-screen" role="dialog" aria-modal="true" aria-label={`${name} drew on your screen`} data-over={behind ? undefined : ""} data-gone={gone ? "" : undefined} style={gone ? { "--wx": `${gone.x * 60}px`, "--wy": `${gone.y * 60}px` } : undefined}>
-      {behind && <PhoneScreen which={behind.which} picture={behind.picture} />}
-      <canvas ref={canvasRef} className="on-screen__ink" role="img" aria-label={`a drawing from ${name}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
-      <div className="on-screen__foot" data-shown={playing ? undefined : ""} inert={playing || Boolean(gone)}>
-        <p role="status">{note || "swipe to wipe it off"}</p>
-        <div>
-          <button type="button" onClick={onDrawBack}>draw back</button>
-          <button type="button" aria-pressed={kept} onClick={keep}>{kept ? "kept ♡" : "keep"}</button>
-          <button type="button" className="on-screen__wipe" aria-label="Wipe it off" onClick={() => leave()}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
-          </button>
+  return createPortal(
+    <div ref={root} className="arrive" role="dialog" aria-modal="true" aria-label={`${name} drew on your screen`} tabIndex={-1} data-cold={cold ? "" : undefined} data-step={step} onKeyDown={(event) => event.key === "Escape" && away()} {...hold}>
+      <div ref={ground} className="arrive__ground" aria-hidden="true" />
+      {cold && <div ref={wall} className="arrive__wall" aria-hidden="true"><PhoneScreen which={drawing.on} screen={screen} bare /></div>}
+      <div ref={lift} className="arrive__lift">
+        <span ref={book} className="book arrive__book" aria-hidden="true">
+          <BookArt />
+          <span className="book__page" data-side="left">
+            <span ref={slot} className="arrive__slot" style={{ width: `${sheetWide(1 / phoneTall(drawing.h))}cqw`, aspectRatio: `1 / ${phoneTall(drawing.h)}` }}>
+              <Phone which={drawing.on} screen={screen} tall={drawing.h}>
+                <InkCanvas strokes={drawing.strokes} h={drawing.h} edge />
+              </Phone>
+              <i className="arrive__heart"><HeartArt /></i>
+            </span>
+          </span>
+          <BookPencil />
+        </span>
+        <p className="arrive__in" role="status">{step === "in" || step === "gone" ? "it’s in our sketchbook ♡" : ""}</p>
+        <div ref={flyer} className="arrive__flyer" style={{ width: wide, marginLeft: -wide / 2, marginTop: (-wide * phoneTall(drawing.h)) / 2 }}>
+          <div ref={frame} className="arrive__frame" aria-hidden="true">
+            <Phone which={drawing.on} screen={screen} tall={drawing.h} bare />
+          </div>
+          <div className="arrive__ink" role="img" aria-label={`a drawing from ${name}`}>
+            <InkCanvas strokes={drawing.strokes} h={drawing.h} play={play} most={12_000} onPlayed={() => setPlaying(false)} edge />
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Asked once, when the first one arrives: may their drawings come onto this screen? */
-export function AskScreens({ name, lock = false, onAnswer }) {
-  return (
-    <div className="on-screen on-screen--ask" role="dialog" aria-modal="true" aria-label="Drawings on your screen">
-      <div className="on-screen__card">
-        <svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 51C20 42 6 33 6 19 6 6 25 2 32 15 39 2 58 6 58 19c0 14-14 23-26 32z" /></svg>
-        <h2>{name} drew on your screen</h2>
-        <p>want their drawings to land right on it? they lie over whatever you’re on{lock ? ", and on your lock screen," : ""} until you wipe them off. never in your quiet hours.</p>
-        <button type="button" onClick={() => onAnswer(true)}>yes, surprise me</button>
-        <button type="button" className="on-screen__no" onClick={() => onAnswer(false)}>no, keep them in our chat</button>
-        <small>you can change it in settings</small>
+      <div ref={foot} className="arrive__foot" inert={playing || step !== "here"} data-tz={clock.tz ?? undefined}>
+        <button type="button" className="arrive__up" onClick={away}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14.500 12 8l7 6.500" /></svg>
+          <span role="status">{said || "swipe it up, into our sketchbook"}</span>
+        </button>
+        <div>
+          <button type="button" className="arrive__back" onClick={onDrawBack}><PencilMark /> draw back</button>
+          <button type="button" className="arrive__again" aria-label="put it on my screen again" disabled={busy} onClick={onMine}>on my screen again</button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

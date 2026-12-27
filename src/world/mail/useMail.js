@@ -31,13 +31,7 @@ export const nameOf = (signature, fallback = PARTNER) => String(signature ?? "")
 /** Letters announce themselves as items now; no note points at a letter any more. */
 export const letterIdOf = () => null;
 
-export const mascotKey = ["me", "mascot-letter"];
 export { jarKey };
-
-/** The mascot's own letter (app content, the same for everyone). */
-export function useMascotLetter() {
-  return useQuery({ queryKey: mascotKey, queryFn: () => api("/me/mascot-letter"), staleTime: Infinity });
-}
 
 /**
  * Everything the section shows, in one shape on both phones: the letters and notes the partner
@@ -50,7 +44,6 @@ export function useMail() {
   const items = useCoreItems();
   // How each of them signs: their sealed profile items (phase 4c).
   const names = useNames();
-  const mascot = useMascotLetter();
   // Something a link names that this phone hasn't got yet: one catch-up, then the store again.
   const queryClient = useQueryClient();
   const comingBack = useComingBack();
@@ -73,7 +66,6 @@ export function useMail() {
     mySignature: nameOf(names.mySignature, "you"),
     letters: view.letters,
     written: view.written,
-    mascot: mascot.data?.mascot ?? null,
     notes: view.notes,
     announcements: [],
     sent: view.sent,

@@ -53,3 +53,5 @@ export const PencilArt = ({ lead = "#f0649a" }) => (
     <path d="M121.4 5.3 131 7l-9.6 1.7Z" fill={lead} />
   </svg>
 );
+/** Left in the fold of the open book. */
+export const BookPencil = () => <span className="book__pencil" aria-hidden="true"><PencilArt /></span>;

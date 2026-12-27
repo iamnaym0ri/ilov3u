@@ -1,0 +1,67 @@
+/* The same song in the other services (SongLinks.jsx): one plate for each, as tall as what it holds. */
+.song-links__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.song-links__top > div { display: grid; gap: 2px; min-width: 0; }
+.song-links__top strong { font: 700 18px/23px var(--font-ui); letter-spacing: -.01em; text-wrap: balance; }
+.song-links__top small { color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-wrap: balance; }
+.song-links__top .tool-button { flex: none; }
+.song-links { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.song-link { box-sizing: border-box; padding: 8px 12px 8px 10px; border-radius: 20px; background: var(--plate); }
+.song-link__row { display: flex; align-items: center; gap: 10px; min-height: 56px; }
+.song-link .how-pic { flex: none; width: 60px; height: 48px; }
+.song-link__words { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.song-link__words strong { overflow: hidden; font: 700 16px/20px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.song-link__words small { color: var(--text-muted); font: 400 13px/17px var(--font-ui); text-wrap: pretty; }
+.song-link__words small[data-wrong] { color: var(--primary-ink); font-weight: 500; }
+.song-link__words em { color: var(--primary-ink); font: 700 17px/20px var(--font-hand); }
+.song-link .tool-button { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.song-link .tool-button:not([data-main]) { background: var(--soft); }
+.song-link__small { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); transition: transform var(--t-tap) var(--go); }
+.song-link__small::after { content: ""; position: absolute; inset: -4px; }
+.song-link__small:active { transform: scale(.88); }
+.song-link__small .studio-icon { width: 22px; height: 22px; }
+.song-link__small + .tool-button { margin-left: -4px; }
+/* What was found, with its own picture, uncut. */
+.song-link__cover { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 8px; background: color-mix(in oklab, var(--text) 8%, transparent); }
+.song-link__cover[data-wide] { width: 84px; height: 48px; }
+.song-link__cover img { display: block; width: 100%; height: 100%; object-fit: contain; animation: song-said var(--t-small) linear both; }
+.song-link__wait { position: absolute; inset: 0; background: color-mix(in oklab, var(--text) 10%, transparent); animation: studio-wait 700ms ease-in-out infinite alternate; }
+.song-link__ask { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 4px 0; animation: song-asked var(--t-panel) var(--go) both; }
+.song-link__ask .song-link__cover { width: 88px; height: 88px; }
+.song-link__ask .song-link__cover[data-wide] { width: 124px; height: 70px; }
+.song-link__ask strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 15px; }
+.song-link__ask small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-link__do { grid-column: 1 / -1; display: flex; gap: 8px; }
+.song-link__do .tool-button { flex: 1; }
+.song-link__do .tool-button:first-child { flex: 2; }
+.song-link[data-state="kept"] .song-link__row { animation: song-asked var(--t-panel) var(--go) both; }
+.song-link__nudge { display: flex; align-items: center; gap: 0; color: var(--text-muted); font: 400 13px/28px var(--font-ui); white-space: nowrap; }
+.song-link__nudge b { min-width: 36px; color: var(--text); font: 650 14px/28px var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
+.song-link__nudge button { position: relative; display: grid; place-items: center; width: 28px; height: 28px; margin: 0 2px 0 6px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--on-primary-soft); touch-action: manipulation; transition: transform var(--t-tap) var(--go), opacity var(--t-out) linear; }
+.song-link__nudge b + button { margin: 0 0 0 2px; }
+.song-link__nudge button::after { content: ""; position: absolute; inset: -8px -5px; }
+.song-link__nudge button:active { transform: scale(.88); }
+.song-link__nudge button:disabled { opacity: .4; }
+.song-link__nudge svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.song-link__field { margin: 4px 0 4px; }
+.song-link__field input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--input-bg); color: var(--text); font: 400 16px/1.2 var(--font-ui); -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.studio-room .song-link__field input:focus-visible { outline: 0; border-color: var(--primary); }
+.kit[data-tool="links"] .tool-help a { color: inherit; text-underline-offset: 2px; }
+
+/* In the song's tools: does the partner hear all of it? */
+.song-for { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 14px 6px 10px; border: 0; border-radius: 18px; background: var(--plate); color: var(--text); text-align: start; transition: transform var(--t-tap) var(--go); }
+.song-for:active { transform: scale(.98); }
+.song-for .how-pic { flex: none; width: 55px; height: 44px; }
+.song-for > span { flex: 1; min-width: 0; display: grid; }
+.song-for strong { overflow: hidden; font: 650 15px/20px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.song-for small { overflow: hidden; color: var(--text-muted); font: 400 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.song-for .studio-icon { flex: none; width: 22px; height: 22px; color: var(--primary-ink); }
+
+/* The small iPhones: what the partner hears is said once, by that row. */
+@media (max-height: 700px) {
+  .song-who:not([data-note]):has(+ .song-for) { display: none; }
+  .song-for { min-height: 52px; }
+}
+@keyframes song-asked { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .song-link__ask, .song-link[data-state="kept"] .song-link__row, .song-link__cover img, .song-link__wait { animation: none; }
+}

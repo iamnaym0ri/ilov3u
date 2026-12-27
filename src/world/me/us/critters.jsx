@@ -5,11 +5,18 @@
 // stand (breathe, blink, one habit), walk (a real round of steps for their body), sit, wave, sleep and be glad.
 // Going from one to another is always a motion: every part starts from wherever it is at that moment.
 import { memo, useLayoutEffect, useRef } from "react";
-import { CAST, INK, line } from "./cast.jsx";
+import { CAST, INK, SHELVES, line } from "./cast.jsx";
 import { still as calm } from "../../../shared/edit/motion.js";
 
 export const CRITTERS = Object.freeze(Object.entries(CAST).map(([key, kind]) => ({ key, label: kind.label })));
+/** The same, on the sheet's three shelves. */
+export const CRITTER_SHELVES = SHELVES.map(({ key, label, kinds }) => ({ key, label, kinds: CRITTERS.filter((c) => kinds.includes(c.key)) }));
 export const isCritter = (key) => Object.hasOwn(CAST, key ?? "");
+/** Round 4 said goodbye to five. Whoever had one is asked once who comes along now (CritterSheet.jsx). */
+export const GONE = Object.freeze({ sheep: "sheep", pup: "pup", koala: "koala", frog: "frog", hedgehog: "hedgehog" });
+export const goneFriend = (card) => (Object.hasOwn(GONE, card?.critter ?? "") ? GONE[card.critter] : null);
+/** How someone's little one waits in the picture of the two of them: "sit" or "stand". */
+export const stanceOf = (card) => (card?.stance === "stand" ? "stand" : "sit");
 /** Someone's own, or the one they start with (never the same as the other's). */
 export const critterOf = (card, other = null, first = "cat", second = "bunny") => (isCritter(card?.critter) ? card.critter : other?.critter === first ? second : first);
 
@@ -26,11 +33,17 @@ const SEED = Object.fromEntries(Object.keys(CAST).map((key, i) => [key, `${-((i 
 const part = (o) => ({ transformOrigin: `${o[0]}px ${o[1]}px` });
 const r = (n) => Math.round(n * 100) / 100;
 
-/** An upright one's foot: webbed, or a small shoe of its own colour. */
-const footOf = (x, web) =>
-  web
-    ? `M${x - 2.8} 77L${x - 3.2} 80.8C${x - 7.5} 82 ${x - 8.5} 86 ${x - 5} 86H${x + 8}C${x + 11.5} 86 ${x + 11.5} 83 ${x + 8} 82.5L${x + 3.2} 80.8 ${x + 2.8} 77`
-    : `M${x - 5} 76L${x - 5.2} 81.5C${x - 5.6} 84.5 ${x - 4.4} 86 ${x - 1.8} 86H${x + 5.5}C${x + 9.5} 86 ${x + 9.5} 81.4 ${x + 5.2} 80.6L${x + 5} 76`;
+/** An upright one's foot: webbed, a boot with a curled toe, a big furry one, a bare one, or a small shoe of its own colour. */
+const FEET = {
+  web: (x) => `M${x - 2.8} 77L${x - 3.2} 80.8C${x - 7.5} 82 ${x - 8.5} 86 ${x - 5} 86H${x + 8}C${x + 11.5} 86 ${x + 11.5} 83 ${x + 8} 82.5L${x + 3.2} 80.8 ${x + 2.8} 77`,
+  curl: (x) => `M${x - 4.2} 72L${x - 4.6} 81C${x - 5} 84.4 ${x - 3.4} 86 ${x - 0.6} 86H${x + 6.5}C${x + 11.6} 86 ${x + 13.6} 82.2 ${x + 11.6} 79 ${x + 9.8} 76.6 ${x + 6.8} 78.6 ${x + 8} 81 ${x + 6.2} 81 ${x + 4.7} 80.3 ${x + 4.4} 78.4L${x + 4.2} 72`,
+  big: (x) => `M${x - 6} 75L${x - 7.6} 81.4C${x - 8.4} 84.6 ${x - 6.4} 86 ${x - 3.4} 86H${x + 8.6}C${x + 13.6} 86 ${x + 13.4} 79.8 ${x + 8} 79.2L${x + 7} 75`,
+  bare: (x) => `M${x - 4.2} 74L${x - 4.6} 81.2C${x - 5} 84.6 ${x - 3.4} 86 ${x - 0.8} 86H${x + 5.8}C${x + 10} 86 ${x + 10} 81 ${x + 5.8} 80.3 ${x + 4.6} 79.8 ${x + 4.2} 78.6 ${x + 4.2} 77L${x + 4.2} 74`,
+  shoe: (x) => `M${x - 5} 76L${x - 5.2} 81.5C${x - 5.6} 84.5 ${x - 4.4} 86 ${x - 1.8} 86H${x + 5.5}C${x + 9.5} 86 ${x + 9.5} 81.4 ${x + 5.2} 80.6L${x + 5} 76`,
+};
+const TOES = { web: (x) => `M${x + 2} 85.5l-.6-2M${x + 6} 85.5l-.6-1.8`, big: (x) => `M${x + 3.4} 85.4v-2.4M${x + 7.6} 85.2v-2.2`, bare: (x) => `M${x + 5.2} 85.4v-1.6` };
+/** A big foot flat on the ground, for someone who leaps with both (the dragon). */
+const PAW = (x) => `M${x - 8.5} 86C${x - 12} 85.6 ${x - 11.4} 76.6 ${x - 4} 75 ${x + 4.4} 73.6 ${x + 12} 77.6 ${x + 13} 82.4 ${x + 13.4} 85.2 ${x + 11.6} 86 ${x + 9} 86Z`;
 
 function Leg({ l, gait, stride }) {
   const { x, top, w } = l;
@@ -38,16 +51,25 @@ function Leg({ l, gait, stride }) {
   let shape = null;
   let at = [50, GROUND];
   let style = null;
-  if (l.foot) {
+  if (l.paw) {
+    shape = (
+      <>
+        <path d={PAW(x)} fill={l.fill} {...line} />
+        <path d={`M${x + 4.6} 85.2v-2.4M${x + 8.8} 85v-2.2`} fill="none" {...line} strokeWidth="1.5" />
+      </>
+    );
+    at = l.at;
+  } else if (gait === "hop" && l.foot) {
     shape = <path d={l.foot} fill={l.fill} {...line} />;
     at = [l.k === "bn" ? 26 : 36, 82];
   } else if (gait === "two") {
-    const d = footOf(x, l.web);
+    const foot = l.web ? "web" : (l.foot ?? "shoe");
+    const d = FEET[foot](x);
     shape = (
       <>
         <path d={`${d}Z`} fill={l.fill} />
         <path d={d} fill="none" {...line} />
-        {l.web && <path d={`M${x + 2} 85.5l-.6-2M${x + 6} 85.5l-.6-1.8`} fill="none" {...line} strokeWidth="1.5" />}
+        {TOES[foot] && <path d={TOES[foot](x)} fill="none" {...line} strokeWidth="1.5" />}
       </>
     );
     style = { "--s": `${r(goes / 2)}px` };
@@ -99,7 +121,7 @@ function Rest({ k }) {
       <g className="cr__haunch">
         {!k.torso.over && !k.low && (
           <>
-            <path d={`M${x - 12} 84C${x - 13} 70 ${x - 6} 62.5 ${x + 2} 63.5 ${x + 11} 64.5 ${x + 14} 74 ${x + 10} 83Z`} fill={near.skin ?? near.fill} />
+            <path d={`M${x - 8.6} 84C${x - 13.5} 78 ${x - 8} 62.5 ${x + 2} 63.5 ${x + 11} 64.5 ${x + 14} 74 ${x + 10} 83Z`} fill={near.skin ?? near.fill} />
             <path d={`M${x + 1} 64.2C${x + 10} 65 ${x + 13.5} 73 ${x + 10} 80`} fill="none" {...line} strokeWidth="2" />
           </>
         )}
@@ -111,6 +133,32 @@ function Rest({ k }) {
         {paw(front, front.x + 9)}
       </g>
     </>
+  );
+}
+
+/** Sitting, an upright one shows you its two soles, side by side in front of it. */
+function Lap({ k }) {
+  const near = k.legs?.find((l) => l.k === "bn");
+  const far = k.legs?.find((l) => l.k === "bf");
+  const web = near?.web;
+  const claws = k.lap?.claws;
+  const [a, b] = k.lap?.at ?? [46, 66];
+  const sole = (x, fill) => (
+    <g>
+      <path
+        d={web ? `M${x - 3} 86C${x - 4.5} 83 ${x - 9.5} 78.5 ${x - 7.5} 75.4 ${x - 6} 73.4 ${x - 3.6} 75.4 ${x - 2.6} 74.4 ${x - 1.4} 72.6 ${x + 1.4} 72.6 ${x + 2.6} 74.4 ${x + 3.6} 75.4 ${x + 6} 73.4 ${x + 7.5} 75.4 ${x + 9.5} 78.5 ${x + 4.5} 83 ${x + 3} 86Z` : `M${x - 5.6} 86C${x - 9} 84.4 ${x - 8.8} 77.6 ${x - 5.6} 74.6 ${x - 2.6} 71.8 ${x + 2.6} 71.8 ${x + 5.6} 74.6 ${x + 8.8} 77.6 ${x + 9} 84.4 ${x + 5.6} 86Z`}
+        fill={fill}
+        {...line}
+      />
+      {!web && <path d={`M${x - 2.8} 83.4C${x - 5} 81.6 ${x - 3.4} 78.4 ${x} 78.4S${x + 5} 81.6 ${x + 2.8} 83.4 ${x - 1.4} 84.4 ${x - 2.8} 83.4Z`} fill={INK} opacity=".16" />}
+      {claws && <path d={`M${x - 4.6} 75.4l.4 2M${x} 73.4v2M${x + 4.6} 75.4l-.4 2`} fill="none" stroke="#fff6dc" strokeWidth="2.2" strokeLinecap="round" />}
+    </g>
+  );
+  return (
+    <g className="cr__lap">
+      {sole(b, k.lap?.far ?? far.toe ?? far.fill)}
+      {sole(a, k.lap?.fill ?? near.toe ?? near.fill)}
+    </g>
   );
 }
 
@@ -131,6 +179,17 @@ function Eye({ f, x, y, far }) {
         <circle cx={x} cy={y} r="5.6" fill="#fffdf3" />
         <ellipse cx={x + 0.7} cy={y + 0.3} rx="3.5" ry="4" fill={ink} />
         <circle cx={x - 0.5} cy={y - 1.5} r="1.35" fill="#fff" />
+      </g>
+    );
+  // The ones who were drawn last look at you with more light in their eyes.
+  if (f.soul)
+    return (
+      <g>
+        <ellipse cx={x} cy={y} rx="3.7" ry="4.9" fill={ink} />
+        <path d={`M${x - 2.2} ${y + 2.4}C${x - 1} ${y + 4.6} ${x + 1.6} ${y + 4.4} ${x + 2.6} ${y + 1.8}`} fill="none" stroke="#a5506c" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx={x - 1.1} cy={y - 1.9} r="1.65" fill="#fff" />
+        <circle cx={x + 1.5} cy={y + 1.5} r=".75" fill="#fff" />
+        {f.lash && <path d={far ? `M${x + 3} ${y - 3}l2.1-1.3` : `M${x - 3} ${y - 3}l-2.1-1.3`} fill="none" {...line} strokeWidth="1.6" />}
       </g>
     );
   const [rx, ry] = f.tall ? [2.9, 4.9] : f.small ? [2.5, 3.1] : f.iris ? [4.2, 4.7] : [3.2, 4.1];
@@ -154,8 +213,12 @@ function Face({ f }) {
   const mouthInk = f.mouthInk ?? ink;
   const lids = f.lids ?? ink;
   const [[ax, ay], [bx, by]] = f.eyes;
-  const w = f.big ? 4.6 : f.small ? 2.9 : 3.6;
-  const m = f.mouth;
+  const w = f.big ? 4.6 : f.small ? 2.9 : f.soul ? 4 : 3.6;
+  // `mouth`: a small animal's; `smile`: [x, y, half its width]. Both can laugh.
+  const cat = f.mouth;
+  const [sx, sy, sw = 3.9] = f.smile ?? [];
+  const m = cat ?? (f.smile ? [sx, sy - 0.4] : null);
+  const fang = (at) => `M${r(sx + at * sw - 1.3)} ${r(sy + sw * 0.4)}h2.8l-1.4 2.9Z`;
   const lid = (from, up) => f.eyes.map(([x, y]) => `M${r(x - w)} ${y + from}q${w} ${r(w * up)} ${w * 2} 0`).join("");
   return (
     <>
@@ -165,6 +228,7 @@ function Face({ f }) {
         ))}
       </g>
       {f.brows && <path d={`M${ax - 2} ${ay - 7}q2.2-1.4 4.2-.2M${bx - 2} ${by - 7.2}q2.2-1.2 4.2.2`} fill="none" {...line} strokeWidth="1.7" />}
+      {f.sly && <path className="cr__brow" d={`M${ax - 4.4} ${ay - 9.6}l7.2 2.5M${bx + 4.4} ${by - 9.9}l-6.8 2.7`} fill="none" {...line} strokeWidth="2" style={part([(ax + bx) / 2, ay - 8])} />}
       <g className="cr__open">
         <g className="cr__eyes" style={part([(ax + bx) / 2, ay])}>
           <Eye f={f} x={ax} y={ay} />
@@ -173,7 +237,7 @@ function Face({ f }) {
       </g>
       <path className="cr__shut" d={lid(0, 0.95)} fill="none" {...line} stroke={lids} strokeWidth="2.2" />
       <path className="cr__glad" d={lid(1.6, -1.5)} fill="none" {...line} stroke={lids} strokeWidth="2.4" />
-      <g className="cr__snout" style={part(f.nose ?? m ?? [ax, ay + 8])}>
+      <g className="cr__snout" style={part(f.nose ?? cat ?? f.smile ?? [ax, ay + 8])}>
         {f.nostrils && <path d={f.nostrils.map(([x, y]) => `M${x} ${y}l.01 1`).join("")} fill="none" {...line} strokeWidth="2" />}
         {f.bigNose && (
           <>
@@ -184,7 +248,13 @@ function Face({ f }) {
         {f.nose && <path d={(f.noseBig ? BIG_NOSE : NOSE)(f.nose)} fill={f.noseFill ?? mouthInk} />}
         {f.tongue && <path className="cr__tongue" d={f.tongue} fill="#f2788a" {...line} strokeWidth="1.7" style={part([85, 50])} />}
         {f.teeth && <path className="cr__teeth" d={`M${m[0] - 1.7} ${m[1] + 1.2}h3.4v2c0 .8-3.4.8-3.4 0Z`} fill="#fff" {...line} strokeWidth="1.2" />}
-        {m && <path className="cr__mouth" d={`M${m[0]} ${m[1] - 1}v1c-.5 2.5-3.5 2.7-4.4.6M${m[0]} ${m[1]}c.5 2.5 3.5 2.7 4.4.6`} fill="none" {...line} stroke={mouthInk} strokeWidth="1.7" />}
+        {f.smile && (
+          <g className="cr__mouth">
+            {f.fang && <path d={f.fang > 1 ? fang(-0.55) + fang(0.55) : fang(0.45)} fill="#fff" {...line} strokeWidth="1.2" />}
+            <path d={`M${r(sx - sw)} ${sy}q${sw} ${r(sw * 1.05)} ${r(sw * 2)} 0`} fill="none" {...line} stroke={mouthInk} strokeWidth="1.9" />
+          </g>
+        )}
+        {cat && <path className="cr__mouth" d={`M${m[0]} ${m[1] - 1}v1c-.5 2.5-3.5 2.7-4.4.6M${m[0]} ${m[1]}c.5 2.5 3.5 2.7 4.4.6`} fill="none" {...line} stroke={mouthInk} strokeWidth="1.7" />}
         {f.mouthAt && <path d={f.mouthAt} fill="none" {...line} stroke={mouthInk} strokeWidth="1.9" />}
         {f.mouthOpen && <ellipse cx={f.mouthOpen[0]} cy={f.mouthOpen[1]} rx="2.2" ry="2.8" fill={INK} />}
         {f.beak && (
@@ -208,7 +278,7 @@ function Face({ f }) {
 const Body = memo(function Body({ name }) {
   const k = CAST[name];
   const legs = (...keys) => keys.map((key) => { const l = k.legs?.find((one) => one.k === key); return l && <Leg key={key} l={l} gait={k.gait} stride={k.stride} />; });
-  const nested = k.gait === "two" || k.gait === "float"; // upright ones: the head and the arms go with the body
+  const upright = k.gait === "two" || k.gait === "float" || k.upright; // the head and the arms go with the body
   const neck = part(k.head?.at ?? k.torso.at);
   const head = (
     <g className="cr__head" data-p="" style={neck}>
@@ -236,25 +306,37 @@ const Body = memo(function Body({ name }) {
     </g>
   );
   return (
-    <g className="cr__all" data-p="" style={part([50, GROUND])}>
-      {!nested && tail}
-      {legs("bf", "ff")}
-      {(k.torso.over || k.gait === "two") && legs("bn", "fn")}
-      <g className="cr__torso" data-p="" style={part(nested ? [50, GROUND] : k.torso.at)}>
-        {nested && tail}
-        <g className="cr__breath" style={part([50, nested ? GROUND - 4 : 78])}>
-          {arm("far")}
-          {k.torso.art}
-          {nested && head}
-          {arm("near")}
+    <>
+      {k.base}
+      <g className="cr__all" data-p="" style={part([50, GROUND])}>
+        {!upright && tail}
+        {legs("bf", "ff")}
+        {(k.torso.over || k.gait === "two") && legs("bn", "fn")}
+        <g className="cr__torso" data-p="" style={part(upright ? [50, GROUND] : k.torso.at)}>
+          <g className="cr__breath" style={part([50, upright ? GROUND - 4 : 78])}>
+            {upright && tail}
+            {k.back}
+            {arm("far")}
+            {k.torso.art}
+            {upright && head}
+            {arm("near")}
+          </g>
         </g>
+        {!k.torso.over && k.gait !== "two" && legs("bn", "fn")}
+        {k.gait === "four" && <Rest k={k} />}
+        {(k.gait === "two" || k.lap) && <Lap k={k} />}
+        {!upright && head}
       </g>
-      {!k.torso.over && k.gait !== "two" && legs("bn", "fn")}
-      {k.gait === "four" && <Rest k={k} />}
-      {!nested && head}
-    </g>
+      {k.fx}
+    </>
   );
 });
+
+/** A motion that has begun already: left to itself it would wait a frame or two, and what it starts from would flash by. */
+const atOnce = (run) => {
+  if (run && document.timeline?.currentTime != null) run.startTime = document.timeline.currentTime;
+  return run;
+};
 
 /** How it stands, and how it gets there: each part goes on from wherever it was, into whatever comes next. */
 function usePose(ref, pose, still) {
@@ -271,8 +353,11 @@ function usePose(ref, pose, still) {
     const from = parts.map((p) => getComputedStyle(p).transform);
     blends.current.forEach((run) => run.cancel());
     node.dataset.pose = pose;
+    // (The new pose's own motions are begun first, here: begun together, they'd lie on top of the way there for a frame.)
+    void getComputedStyle(parts[0]).transform;
     const slow = [was, pose].some((one) => one === "sleep" || one === "sit");
-    blends.current = parts.map((p, i) => p.animate([{ transform: from[i] === "none" ? "translate(0, 0)" : from[i] }], { duration: slow ? 460 : 240, easing: "cubic-bezier(.3, 0, .3, 1)" }));
+    // (The offset has to be said: a single frame without one is where a motion ends, not where it begins.)
+    blends.current = parts.map((p, i) => atOnce(p.animate([{ transform: from[i] === "none" ? "translate(0, 0)" : from[i], offset: 0 }], { duration: slow ? 460 : 240, easing: "cubic-bezier(.3, 0, .3, 1)" })));
   }, [ref, pose, still]);
 }
 
@@ -284,7 +369,7 @@ function useTurn(ref, flip, still) {
     was.current = flip;
     if (still || calm() || document.hidden) return;
     const [from, to] = flip ? [1, -1] : [-1, 1];
-    ref.current.animate?.([{ transform: `scaleX(${from})`, easing: "cubic-bezier(.5, 0, .9, .5)" }, { transform: `scaleX(${from * 0.42})`, offset: 0.46, easing: "steps(1, end)" }, { transform: `scaleX(${to * 0.42})`, offset: 0.47, easing: "cubic-bezier(.1, .6, .3, 1.3)" }, { transform: `scaleX(${to})` }], { duration: 280 });
+    atOnce(ref.current.animate?.([{ transform: `scaleX(${from})`, easing: "cubic-bezier(.5, 0, .9, .5)" }, { transform: `scaleX(${from * 0.42})`, offset: 0.46, easing: "steps(1, end)" }, { transform: `scaleX(${to * 0.42})`, offset: 0.47, easing: "cubic-bezier(.1, .6, .3, 1.3)" }, { transform: `scaleX(${to})` }], { duration: 280 }));
   }, [ref, flip, still]);
 }
 
@@ -296,7 +381,7 @@ function useTurn(ref, flip, still) {
 export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, className = "" }) {
   const root = useRef(null);
   const who = isCritter(name) ? name : "cat";
-  const { gait, stride, low } = CAST[who];
+  const { gait, stride, low, upright, down } = CAST[who];
   const side = useRef(null);
   useTurn(side, flip, still);
   usePose(root, mood === "asleep" ? "sleep" : walking ? "walk" : mood === "happy" ? "happy" : wave ? "wave" : sit ? "sit" : "stand", still);
@@ -307,9 +392,10 @@ export function Critter({ name, size = 60, mood = "awake", walking = false, step
       data-kind={who}
       data-gait={gait}
       data-low={low || undefined}
+      data-upright={upright || undefined}
       data-still={still || undefined}
       viewBox={`0 0 ${WIDE} ${TALL}`}
-      style={{ "--own": SEED[who], width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px` }}
+      style={{ "--own": SEED[who], ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px` }}
       aria-hidden="true"
       focusable="false"
     >

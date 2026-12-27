@@ -8,6 +8,9 @@ import { dismiss, useIncoming } from "../lib/incoming.js";
 import { useChatPrefs } from "../lib/chatLook.js";
 import { haptic } from "../lib/native.js";
 import { useOurEmoji } from "../lib/emoji.js";
+import { useCard, usePartnerCard } from "../lib/account.js";
+import { RingAround, openRing } from "../world/me/us/rings/Ring.jsx";
+import NameTag from "../world/me/us/rings/NameTag.jsx";
 import { emojiParts } from "../../shared/emoji.js";
 import { playChatSound } from "../world/chat/theme/sounds.js";
 import "./MessageIsland.css";
@@ -39,6 +42,10 @@ export default function MessageIsland({ hidden = false }) {
   const item = useIncoming();
   const navigate = useNavigate();
   const sound = useChatPrefs().data?.sound ?? "default";
+  const card = usePartnerCard().data ?? null;
+  // (This is on every page from the start: the two rings are fetched here, so every page opens with them on.)
+  const own = useCard()?.ring;
+  useEffect(() => void [card?.ring, own].forEach(openRing), [card?.ring, own]);
   const [shown, setShown] = useState(null);
   const [leaving, setLeaving] = useState(null); // "up" (flicked, timed out) | "go" (tapped)
   const root = useRef(null);
@@ -99,6 +106,9 @@ export default function MessageIsland({ hidden = false }) {
   // Locked notifications: whose it is and what it says stay hidden here too.
   const name = shown.name ?? shown.title ?? "ilov3u";
 
+  // Whose it is, as they wear it: only when it does say who (not on a locked phone).
+  const theirs = shown.name && shown.name === card?.name ? card : null;
+
   const pull = (y) => root.current?.style.setProperty("--pull", `${y}px`);
   const down = (event) => {
     held.current = true;
@@ -146,7 +156,9 @@ export default function MessageIsland({ hidden = false }) {
       >
         <span className="island__paper" aria-hidden="true" />
         <span className="island__photo" aria-hidden="true">
-          {shown.picture ? <img src={shown.picture} alt="" draggable="false" /> : <span className="island__initial">{initialOf(shown.name)}</span>}
+          <RingAround ring={theirs?.ring} size={48}>
+            {shown.picture ? <img src={shown.picture} alt="" draggable="false" /> : <span className="island__initial">{initialOf(shown.name)}</span>}
+          </RingAround>
           <span className="island__mark">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               {MARKS[mark]}
@@ -156,7 +168,7 @@ export default function MessageIsland({ hidden = false }) {
         {/* Keyed by what arrived: the new words rise as the old ones have gone. */}
         <span className="island__words" key={shown.id}>
           <span className="island__name">
-            <b>{name}</b>
+            <b>{theirs?.nameLook ? <NameTag name={name} look={theirs.nameLook} size={20} width={190} quiet /> : name}</b>
             {shown.count > 1 && <i className="island__count">{shown.count > 9 ? "9+" : shown.count} new</i>}
           </span>
           <span className="island__text">

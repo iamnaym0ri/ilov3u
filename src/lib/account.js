@@ -20,6 +20,7 @@ import { keptForSomeoneElse } from "./keptStore.js";
 import { keptCurrent, keptFirst, staleAfter } from "./firstFrame.js";
 import { fromStore } from "./fromStore.js";
 import { cleanBirthday } from "../../shared/birthday.js";
+import { cleanNameLook } from "../../shared/nameLook.js";
 
 export const accountKey = ["account"];
 export const spaceLifeKey = ["space-life"];
@@ -256,7 +257,14 @@ export function saveCard({ name, picture = null, signature = "", birthday = null
   return card;
 }
 
-export const RINGS = Object.freeze(["plain", "crochet", "satin", "gold"]);
+// The rings round their picture. The first four are coloured edges; the others are drawings (round 4:
+// src/world/me/us/rings/, whose list.js says how they're called). Kept as `ring` in their card, plain left out.
+export const RINGS = Object.freeze([
+  ..."plain crochet satin gold".split(" "),
+  ..."knot steel sun moon key lock koi carp cat fox octopus dragon ghost blossom".split(" "),
+  ..."ivy meadow raincloud comet tide pearls doughnut noodles headphones snake crown snow".split(" "),
+]);
+export const LISTENS = Object.freeze(["apple", "spotify", "youtube"]);
 export const ADDRESS_PRESETS = Object.freeze(["she/her", "he/him", "they/them"]);
 export const NAME_MAX = 20;
 export const ADDRESS_MAX = 16;
@@ -264,8 +272,11 @@ export const LINE_MAX = 60;
 
 /**
  * The Us tab's half of the card (us-profile v2, SPEC section 9), cleaned: `address` (their form of address: a
- * preset or their own, up to 16), `line` (up to 60), `ring` (plain unless plus), `critter` (their little one on the map) and `notify` (tell the
- * partner when the feeling or battery changes; on unless turned off, so only `false` is kept).
+ * preset or their own, up to 16), `line` (up to 60), `ring` (plain unless plus), `critter` (their little one on the map),
+ * `stance` ("sit" or "stand": how it waits), `listens` (their music service), `doors` (where drawings really land on this
+ * phone: { lock, wall, widget }, only what's true; lib/drawnScreens.js), `nameLook` (how their name is written,
+ * shared/nameLook.js) and `notify` (tell the partner when the feeling or battery changes; on unless
+ * turned off, so only `false` is kept).
  */
 export function cleanHalf(body = {}) {
   const address = typeof body.address === "string" ? body.address.trim().slice(0, ADDRESS_MAX) : "";
@@ -273,7 +284,23 @@ export function cleanHalf(body = {}) {
   const ring = RINGS.includes(body.ring) && body.ring !== "plain" ? body.ring : null;
   // Round 2: who they are on the map (src/world/me/us/critters.jsx); a name nobody knows shows the usual one.
   const critter = typeof body.critter === "string" && /^[a-z]{2,20}$/.test(body.critter) ? body.critter : null;
-  return { ...(address ? { address } : {}), ...(line ? { line } : {}), ...(ring ? { ring } : {}), ...(critter ? { critter } : {}), ...(body.notify === false ? { notify: false } : {}) };
+  // Round 4: how their little one waits (src/world/me/us/critters.jsx stanceOf), which service they listen in, and the doors
+  // their drawings come through.
+  const stance = body.stance === "sit" || body.stance === "stand" ? body.stance : null;
+  const listens = LISTENS.includes(body.listens) ? body.listens : null;
+  const doors = body.doors && typeof body.doors === "object" ? Object.fromEntries(["lock", "wall", "widget"].filter((door) => body.doors[door] === true).map((door) => [door, true])) : null;
+  const nameLook = body.nameLook ? cleanNameLook(body.nameLook) : null;
+  return {
+    ...(address ? { address } : {}),
+    ...(line ? { line } : {}),
+    ...(ring ? { ring } : {}),
+    ...(critter ? { critter } : {}),
+    ...(stance ? { stance } : {}),
+    ...(nameLook ? { nameLook } : {}),
+    ...(listens ? { listens } : {}),
+    ...(doors ? { doors } : {}),
+    ...(body.notify === false ? { notify: false } : {}),
+  };
 }
 
 /**

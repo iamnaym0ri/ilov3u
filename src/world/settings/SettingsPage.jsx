@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { useLock } from "../../lib/session.js";
 import { useSurprises } from "../../lib/surprises.js";
+import { isNativeApp } from "../../lib/native.js";
 import MascotMascot from "../mascot/MascotMascot.jsx";
 import "./SettingsPage.css";
 import { BRAND } from "../../../shared/brand.js";
@@ -96,7 +97,7 @@ export function Surprises() {
         </>
       ) : UNAVAILABLE[support] ? (
         <p className="settings-card__lead">{UNAVAILABLE[support]}</p>
-      ) : state === "denied" ? (
+      ) : state === "denied" && !isNativeApp() ? (
         <p className="settings-card__lead">
           Notifications are blocked for ilov3u. Turn them back on in your
           iPhone’s Settings → Notifications → ilov3u, then reopen the app.

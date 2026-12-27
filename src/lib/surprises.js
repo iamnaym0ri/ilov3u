@@ -4,11 +4,13 @@ import { api } from "./api.js";
 import { useSession } from "./session.js";
 import { currentSurpriseState, disableSurprises, enableSurprises, isIos, isStandalone, pushSupported } from "./pwa.js";
 import { isNativeApp, nativePushState, registerForPush, turnOffNativePush } from "./native.js";
+import { mayI } from "../shared/ask/index.js";
 
 // Inside the iPhone app, notifications are native: the same switch, backed by the app's permission.
 const nativeSurprises = {
   current: () => nativePushState(),
-  enable: async () => ({ state: await registerForPush({ ask: true }) }),
+  // iOS's own question, or the way into Settings for somebody who said no back then (shared/ask).
+  enable: async () => ({ state: (await mayI("notifications")) === "off" ? "denied" : await registerForPush({ ask: true }) }),
   disable: async () => ({ state: await turnOffNativePush() }),
 };
 

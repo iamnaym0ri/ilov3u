@@ -1,9 +1,9 @@
 // The chat's header (#270, the owner's final word on it). Left to right:
 // 1. their round photo, 40 pt, from their profile (Us); a soft initial when there's none. A tap opens
-//    Us. On its corner, cut out of it, their presence as a small drawn mark (round 2): a green dot
+//    Us. Round 4: it wears the ring they chose (me/us/rings/). On its corner, cut out of it, their presence as a small drawn mark (round 2): a green dot
 //    (the app is open), an amber moon (it's in the background), a grey ring (closed); while they type
 //    the dot stretches into a pill with three dots. No words: VoiceOver says them.
-// 2. their display name, with the streak right after it (a small flame and its number, gently
+// 2. their display name (in their own lettering, round 4, unless this person chose a font for it here), with the streak right after it (a small flame and its number, gently
 //    flickering; nothing at 0), in the middle of the header's height, level with the photo.
 // 3. far right: the E2E tag (NOTIFICATIONS.md §3.1) and one icon button, chat design (the palette).
 //    Memories moved to Us (round 2).
@@ -12,6 +12,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { haptic } from "../../lib/native.js";
+import NameTag from "../me/us/rings/NameTag.jsx";
+import { DRAWN } from "../me/us/rings/list.js";
+import { RingAround } from "../me/us/rings/Ring.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { closesTip, createStreakTip, tipShift } from "./streakTip.js";
 
@@ -104,38 +107,52 @@ function useFittedName(name, line, box, probe, streak) {
 }
 
 /**
- * The photo and the presence mark on its corner, one drawing (44 x 44, the photo is the middle 40), so
- * the photo is really cut out around the mark on any header, a wallpaper's too. The cut and the pill
- * share one width, so they stretch together as typing starts and ends.
+ * The photo and the presence mark on its corner, two drawings of one size (44 x 44, the photo is the middle 40): the
+ * photo is really cut out around the mark on any header, a wallpaper's too. The cut and the pill
+ * share one width, so they stretch together as typing starts and ends. In a drawn ring the photo is as big as the
+ * ring's opening, and the mark lies on top of the ring, on a piece of the header's own colour.
  */
-function Face({ name, picture, state, onOpen }) {
+function Face({ name, picture, ring, state, onOpen }) {
   const id = useId();
   const now = stateOf(state);
+  const worn = DRAWN.has(ring);
+  const photo = (
+    <svg className="chat__photo" viewBox="0 0 44 44" aria-hidden="true">
+      <defs>
+        <clipPath id={`${id}r`}>
+          <circle cx="22" cy="22" r="20" />
+        </clipPath>
+        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="44">
+          <rect width="52" height="44" fill="#fff" />
+          <rect className="chat__cut" y="27.5" height="17" rx="8.5" fill="#000" />
+        </mask>
+      </defs>
+      <g mask={worn ? undefined : `url(#${id}m)`} transform={worn ? "translate(22 22) scale(.92) translate(-22 -22)" : undefined}>
+        {picture ? (
+          <image href={picture} x="2" y="2" width="40" height="40" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}r)`} />
+        ) : (
+          <>
+            <circle className="chat__initial-back" cx="22" cy="22" r="20" />
+            <text className="chat__initial" x="22" y="31" textAnchor="middle">
+              {initialOf(name)}
+            </text>
+          </>
+        )}
+        <circle className="chat__photo-edge" cx="22" cy="22" r="19.75" />
+      </g>
+    </svg>
+  );
   return (
-    <button type="button" className="chat__face" data-state={now} onClick={onOpen} aria-label={`${name}: open us`}>
-      <svg className="chat__photo" viewBox="0 0 44 44" aria-hidden="true">
-        <defs>
-          <clipPath id={`${id}r`}>
-            <circle cx="22" cy="22" r="20" />
-          </clipPath>
-          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="44">
-            <rect width="52" height="44" fill="#fff" />
-            <rect className="chat__cut" y="27.5" height="17" rx="8.5" fill="#000" />
-          </mask>
-        </defs>
-        <g mask={`url(#${id}m)`}>
-          {picture ? (
-            <image href={picture} x="2" y="2" width="40" height="40" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}r)`} />
-          ) : (
-            <>
-              <circle className="chat__initial-back" cx="22" cy="22" r="20" />
-              <text className="chat__initial" x="22" y="31" textAnchor="middle">
-                {initialOf(name)}
-              </text>
-            </>
-          )}
-          <circle className="chat__photo-edge" cx="22" cy="22" r="19.75" />
-        </g>
+    <button type="button" className="chat__face" data-state={now} data-worn={worn || undefined} onClick={onOpen} aria-label={`${name}: open us`}>
+      {worn ? (
+        <RingAround ring={ring} size={40}>
+          {photo}
+        </RingAround>
+      ) : (
+        photo
+      )}
+      <svg className="chat__photo chat__mark" viewBox="0 0 44 44" aria-hidden="true">
+        {worn && <rect className="chat__cut chat__cut--back" y="27.5" height="17" rx="8.5" />}
         <rect className="chat__pill" y="30" height="12" rx="6" />
         <g className="chat__pill-dots">
           <circle cx="29.5" cy="36" r="1.7" />
@@ -245,6 +262,32 @@ function E2ETag({ onOpen }) {
   );
 }
 
+/** Their name in their own lettering: as wide as the row has room for beside the flame, a long one a little smaller. */
+function OwnName({ name, look, streak, streakTipOpen }) {
+  const line = useRef(null);
+  const [room, setRoom] = useState(0);
+  const shown = streakShown(streak);
+  useLayoutEffect(() => {
+    const row = line.current;
+    if (!row) return undefined;
+    const measure = () => {
+      const flame = row.querySelector(".chat__streak-wrap");
+      setRoom(Math.max(40, Math.floor(row.clientWidth - (flame ? flame.offsetWidth + (Number.parseFloat(getComputedStyle(row).columnGap) || 0) : 0) - 2)));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, [shown]);
+  return (
+    <h1 ref={line} className="chat__line">
+      <span className="chat__name--own">{room > 0 && <NameTag name={name} look={look} size={29} width={room} quiet />}</span>
+      <Streak streak={streak} tipOpen={streakTipOpen} />
+    </h1>
+  );
+}
+
 /** Their name, cut to fit with "…" just before the flame (VoiceOver reads it whole), then the streak. */
 function NameLine({ name, streak, streakTipOpen }) {
   const line = useRef(null);
@@ -264,7 +307,8 @@ function NameLine({ name, streak, streakTipOpen }) {
   );
 }
 
-export function ChatHeaderView({ name, picture = null, streak = 0, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, streakTipOpen = false }) {
+/** `ring` and `nameLook`: what they wear and how they write their name (their card). */
+export function ChatHeaderView({ name, picture = null, ring = null, nameLook = null, streak = 0, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, streakTipOpen = false }) {
   return (
     <header className="chat__head">
       {!app && (
@@ -272,9 +316,9 @@ export function ChatHeaderView({ name, picture = null, streak = 0, state = "inac
           <ChatIcon name="back" />
         </Link>
       )}
-      <Face name={name} picture={picture} state={state} onOpen={onOpenUs} />
+      <Face name={name} picture={picture} ring={ring} state={state} onOpen={onOpenUs} />
       <div className="chat__who">
-        <NameLine name={name} streak={streak} streakTipOpen={streakTipOpen} />
+        {nameLook?.font ? <OwnName name={name} look={nameLook} streak={streak} streakTipOpen={streakTipOpen} /> : <NameLine name={name} streak={streak} streakTipOpen={streakTipOpen} />}
       </div>
       <div className="chat__actions">
         <E2ETag onOpen={onOpenE2E} />

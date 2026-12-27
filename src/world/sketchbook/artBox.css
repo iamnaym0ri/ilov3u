@@ -20,9 +20,6 @@
 .artbox__wide { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--surface-sunken); color: var(--text); font: 650 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 .artbox__acts button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-ink); }
 .artbox__acts button:disabled { color: var(--text-disabled); }
-.artbox__two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; background: var(--surface-sunken); }
-.artbox__two button { min-height: 44px; border: 0; border-radius: 99px; background: none; color: var(--text-muted); font: 650 14.5px/1 var(--font-ui); cursor: pointer; }
-.artbox__two button[aria-checked="true"] { background: var(--surface-raised); color: var(--primary-ink); box-shadow: 0 0 0 1px var(--border); }
 .artbox__paints { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; justify-items: center; }
 .artbox__paints button,
 .artbox__any { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }

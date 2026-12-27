@@ -1,0 +1,5 @@
+/* Written by the rings' atelier (build.mjs): how "steel" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-steel-steel-r{0%{rotate:-9deg}20%{rotate:-9deg}44%{rotate:15deg}64%{rotate:15deg}93.33%{rotate:-9deg}100%{rotate:-9deg}}
+.rg[data-rg="steel"] [data-p="steel"]{rotate:15deg;--a:rg-steel-steel-r 15s ease-in-out -7.4s infinite}
+@keyframes rg-steel-bead-r{0%{rotate:0deg}100%{rotate:360deg}}
+.rg[data-rg="steel"] [data-p="bead"]{rotate:44.4deg;--a:rg-steel-bead-r 60s linear -7.4s infinite}

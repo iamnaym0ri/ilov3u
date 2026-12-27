@@ -11,6 +11,7 @@
 // back? }: the page as tall as their screen, and only the ink, no paper; its picture is the ink alone.
 // The picture that goes with it (the photo the chat shows, the notification's and the widgets'
 // thumbnail) is painted from the same strokes on the same paper, with a little ribbon.
+// Over somebody's wallpaper every line wears a soft edge (round 4), so it reads on a bright photo and on a dark one.
 //
 // No DOM is needed for the recording and timing helpers (the tests import them); painting takes a
 // 2D context.
@@ -237,18 +238,40 @@ export function paintLine(ctx, points, size, done = true, bold = 1) {
   fillOutline(ctx, outline(points, size, done, bold));
 }
 
-/** One stroke (decoded), its first `count` points, on a context already scaled to page units. */
-export function paintStroke(ctx, stroke, count = stroke.points.length, done = count >= stroke.points.length, bold = 1) {
+/** The soft edge of a line over a photo: dark around the light inks, light around the others; [how wide, how strong], from the ink out. */
+const LIGHT_INKS = new Set(["#f7c63e", "#fff3e2"]);
+const EDGE = [[6, 0.3], [14, 0.14]];
+export const edgeOf = (colour) => (LIGHT_INKS.has(String(colour).toLowerCase()) ? "58,22,42" : "255,250,244");
+
+/** The edge of the line whose shape is on the context, under everything that's painted already. */
+export function paintEdge(ctx, colour, k = 1) {
+  const tone = edgeOf(colour);
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const [wide, strong] of EDGE) {
+    ctx.lineWidth = wide * k;
+    ctx.strokeStyle = `rgba(${tone},${strong})`;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** One stroke (decoded), its first `count` points, on a context already scaled to page units. `edge`: over a photo. */
+export function paintStroke(ctx, stroke, count = stroke.points.length, done = count >= stroke.points.length, bold = 1, edge = false) {
   ctx.fillStyle = INKS[stroke.ink] ?? INKS[0];
+  if (edge) ctx.beginPath();
   paintLine(ctx, stroke.points.slice(0, Math.max(1, count)).map(([x, y]) => [x, y]), stroke.size, done, bold);
+  if (edge) paintEdge(ctx, ctx.fillStyle, Math.sqrt(bold) * (stroke.size ? 1 : 0.7));
 }
 
 /** Whole strokes (compact form) onto a context `width` pixels wide (a page is PAGE units). */
-export function paintStrokes(ctx, strokes, width, { alpha = 1, bold = [1, 1] } = {}) {
+export function paintStrokes(ctx, strokes, width, { alpha = 1, bold = [1, 1], edge = false } = {}) {
   ctx.save();
   ctx.setTransform(width / PAGE, 0, 0, width / PAGE, 0, 0);
   ctx.globalAlpha = alpha;
-  for (const stroke of strokes.map(decodeStroke)) paintStroke(ctx, stroke, undefined, undefined, bold[stroke.size] ?? 1);
+  for (const stroke of strokes.map(decodeStroke)) paintStroke(ctx, stroke, undefined, undefined, bold[stroke.size] ?? 1, edge);
   ctx.restore();
 }
 
@@ -325,9 +348,9 @@ export function paintRibbon(ctx, width) {
   ctx.restore();
 }
 
-/** The picture that goes with a love note: paper, the bottom layer, the strokes and the ribbon; only the ink for one on a screen. */
+/** The picture that goes with a love note: paper, the bottom layer, the strokes and the ribbon; only the ink, with its soft edge, for one on a screen. */
 export function paintPicture(ctx, { paper, strokes, under = [], on = null }, width) {
-  if (on) return paintStrokes(ctx, strokes, width);
+  if (on) return paintStrokes(ctx, strokes, width, { edge: true });
   paintPaper(ctx, paper, width);
   if (under.length) paintStrokes(ctx, under, width);
   paintStrokes(ctx, strokes, width);
@@ -344,38 +367,4 @@ export async function pictureFile(drawing, width = PAGE) {
   canvas.width = canvas.height = 0;
   if (!blob) throw new Error("the picture couldn’t be made, try again?");
   return new File([blob], `love-note-${Date.now()}.png`, { type: "image/png" });
-}
-
-// ---------- wiped off like a wet window (request 503) ----------
-
-/** How far a hand wipes around where it is, in page units, and how much wiped is all of it. */
-export const WIPE = { reach: 150, enough: 0.5, travel: 1500 };
-
-/**
- * What a finger has wiped: `move(x, y)` in page units says how much of the ink is gone (0–1), told by the
- * strokes' own points; `done()` once half of it is, or the hand has gone a good way across.
- */
-export function wiper(strokes, { reach = WIPE.reach, enough = WIPE.enough, travel = WIPE.travel } = {}) {
-  const left = strokes.flatMap((stroke) => decodeStroke(stroke).points.map(([x, y]) => [x, y]));
-  const all = Math.max(1, left.length);
-  let last = null;
-  let gone = 0;
-  const near = (x, y) => {
-    for (let i = left.length - 1; i >= 0; i -= 1) if (Math.hypot(left[i][0] - x, left[i][1] - y) <= reach) left.splice(i, 1);
-  };
-  return {
-    lift() {
-      last = null;
-    },
-    move(x, y) {
-      const far = last ? Math.hypot(x - last[0], y - last[1]) : 0;
-      gone += far;
-      // A quick swipe leaves big steps: everything between them is wiped too.
-      const steps = Math.max(1, Math.ceil(far / (reach / 2)));
-      for (let i = 1; i <= steps; i += 1) near(last ? last[0] + ((x - last[0]) * i) / steps : x, last ? last[1] + ((y - last[1]) * i) / steps : y);
-      last = [x, y];
-      return 1 - left.length / all;
-    },
-    done: () => 1 - left.length / all >= enough || gone >= travel,
-  };
 }

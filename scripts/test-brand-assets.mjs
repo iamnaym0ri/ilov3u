@@ -38,12 +38,12 @@ test("the app icon is the kit's single-size 1024 set: any, dark and tinted; the 
   assert.deepEqual(readdirSync(path.join(root, dir)).sort(), ["Contents.json", ...contents.images.map((i) => i.filename)].sort());
 });
 
-test("AppIcon is the target's icon set, and the four alternates keep theirs", () => {
+test("AppIcon is the target's icon set, and each of the eleven alternates has its own", () => {
   const project = text("ios/App/App.xcodeproj/project.pbxproj");
   const names = [...project.matchAll(/ASSETCATALOG_COMPILER_APPICON_NAME = (\w+);/g)].map((m) => m[1]);
   assert.deepEqual(names, ["AppIcon", "AppIcon"], "Debug and Release");
   const alternates = [...project.matchAll(/ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "([^"]+)";/g)].map((m) => m[1]);
-  assert.deepEqual(alternates, ["Night Blush Mint Paper", "Night Blush Mint Paper"]);
+  assert.deepEqual(alternates, Array(2).fill("Blush Ruby Sunset Sky Mint Paper Cookie Cosy Night Neon Gold"));
   for (const name of alternates[0].split(" ")) assert.ok(existsSync(path.join(root, `${assets}/${name}.appiconset/Contents.json`)), name);
 });
 
@@ -162,5 +162,5 @@ test("Settings → app icon: the original's preview is the logo, and every previ
   assert.equal(previews[0], "/app-icons/original.png");
   for (const preview of previews) assert.ok(existsSync(path.join(root, "public", preview)), preview);
   const info = pngInfo(read("public/app-icons/original.png"));
-  assert.deepEqual([info.width, info.height, info.hasAlpha], [120, 120, false]);
+  assert.deepEqual([info.width, info.height, info.hasAlpha], [192, 192, false]);
 });

@@ -32,7 +32,7 @@ import {
 } from "../../lib/chat.js";
 import { withQuotes } from "../../lib/chatItems.js";
 import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
-import { useChatPrefs } from "../../lib/chatLook.js";
+import { foldLooks, useChatPrefs } from "../../lib/chatLook.js";
 import { playChatSound } from "./theme/sounds.js";
 import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
@@ -54,6 +54,7 @@ import { TypingIndicator } from "./theme/Typing.jsx";
 import { dayKey, dayLabel } from "./when.js";
 import { glide, launch, places } from "./glide.js";
 import { savePhotos } from "./savePhotos.js";
+import { withIt } from "../../shared/ask/index.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
 import "./Chat.css";
@@ -382,11 +383,15 @@ function ChatHeader({ name, app, onOpenDesign }) {
   const stats = useStats();
   const [e2e, setE2E] = useState(false);
   const state = usePartnerPresence();
+  // Their name in their own lettering (round 4), unless this person picked a font for it in the chat's looks: that wins.
+  const picked = typeof foldLooks(useChatPrefs().items).mine?.body?.header === "string";
   return (
     <>
       <ChatHeaderView
         name={name}
         picture={card.data?.picture ?? null}
+        ring={card.data?.ring ?? null}
+        nameLook={picked ? null : (card.data?.nameLook ?? null)}
         streak={stats.data?.streak ?? 0}
         state={state}
         app={app}
@@ -788,10 +793,9 @@ function ChatRoom() {
           }
           onSavePhotos={() => {
             const message = held.message;
-            savePhotos(message).then(
-              (count) => (haptic("success"), say(!isNativeApp() ? "saved ♡" : count > 1 ? `saved ${count} to your photos ♡` : "saved to your photos ♡")),
-              (error) =>
-                error?.code === "cancelled" ? null : say(error?.code === "denied" ? "turn on Photos for ilov3u.love in Settings to save ♡" : "that couldn’t be saved just now"),
+            withIt("photos", () => savePhotos(message), (error) => error?.code === "denied").then(
+              (count) => count && (haptic("success"), say(!isNativeApp() ? "saved ♡" : count > 1 ? `saved ${count} to your photos ♡` : "saved to your photos ♡")),
+              (error) => (error?.code === "cancelled" ? null : say("that couldn’t be saved just now")),
             );
           }}
           onReport={() => navigate(`/world/me/report?item=${encodeURIComponent(held.message.id)}`)}

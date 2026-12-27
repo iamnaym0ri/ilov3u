@@ -37,6 +37,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
         "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
+        "askLockScreen", "screenDoors", "testDrawing", "putOnMyScreen", "openShortcuts",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -312,6 +313,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
+            Mornings.forget()
             call.resolve()
         }
     }
@@ -818,6 +820,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
+            Mornings.forget()
             call.resolve()
         }
     }
@@ -826,6 +829,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setLockedNotifications(_ call: CAPPluginCall) {
         run(call) { host in
             try host.core.setLockedNotifications(locked: call.getBool("locked") ?? false)
+            DrawnOnScreen.tidy(host)
             return ["locked": try host.core.lockedNotifications()]
         }
     }
@@ -856,6 +860,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             CorePlugin.forgetExports()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
+            Mornings.forget()
             return [:]
         }
     }
@@ -869,6 +874,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             PartnerAvatarStore.shared?.forget()
             LoveNotes.forget()
             DrawnOnScreen.wipe()
+            Mornings.forget()
             return CorePlugin.status(try host.core.status())
         }
     }
@@ -1219,9 +1225,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
     #endif
 
     /// The switch for drawings on this person's screen (request 503): with `on` (true, false) it's set;
-    /// answers `{ on: true | false | null, live, lock, wallpapers, wallpaper }`: null until they were asked,
-    /// whether iOS allows Live Activities, whether this build puts drawings on the lock screen and has the
-    /// wallpaper action (request 506: neither yet), and whether a wallpaper photo was chosen.
+    /// answers `{ on: true | false | null, live, lock, wallpapers, wallpaper, photos: { lock, home } }`: null
+    /// until they were asked, whether iOS allows Live Activities, whether this build puts drawings on the lock
+    /// screen and has the wallpaper action, and which wallpaper photos were chosen (`wallpaper`: any).
     @objc func drawnPrefs(_ call: CAPPluginCall) {
         if let on = call.getBool("on") {
             DrawnPrefs.on = on
@@ -1229,29 +1235,104 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         call.resolve(["on": DrawnPrefs.on.map { $0 as Any } ?? NSNull(), "live": DrawnOnScreen.allowed,
                       "lock": DrawnPrefs.lockScreen, "wallpapers": Self.wallpapers,
-                      "wallpaper": LoveNotes.wallpaper.map { FileManager.default.fileExists(atPath: $0.path) } ?? false])
+                      "wallpaper": ScreenPhoto.screens.contains(where: ScreenPhoto.has),
+                      "photos": ["lock": ScreenPhoto.has("lock"), "home": ScreenPhoto.has("home")]])
     }
 
-    /// The drawing was wiped off: it leaves the lock screen too.
+    /// The drawing was wiped off (`id`: which one; without it, everything so far): it leaves the lock screen
+    /// and the wallpaper's photo too. It stays in the chat and the sketchbook.
     @objc func drawnWiped(_ call: CAPPluginCall) {
-        DrawnOnScreen.wipe()
+        let id = call.getString("id")
+        uploadQueue.async { [self] in
+            if let id, let host = try? hostForUploads(), let item = try? host.core.openItem(id: id), let note = LoveNotes.note(item) {
+                DrawnPrefs.wipe(note.drawing.on, upTo: note.at)
+            } else {
+                DrawnPrefs.wipe(upTo: Date())
+            }
+            DrawnOnScreen.wipe()
+            call.resolve()
+        }
+    }
+
+    /// request 539: a small card of our own, so iOS asks about Live Activities now and not at the first
+    /// drawing. Answers `{ shown, card }` (`card` as in screenDoors).
+    @objc func askLockScreen(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let name = await CorePlugin.partnerName()
+            let shown = DrawnOnScreen.askEarly(name: name)
+            call.resolve(["shown": shown, "card": DrawnOnScreen.cardDoor])
+        }
+    }
+
+    /// The partner's name as the store has it (none while notifications are locked).
+    static func partnerName() async -> String? {
+        await Task.detached { RustCore.snapshot()?.partnerName }.value
+    }
+
+    /// requests 539, 542: `{ ios, card, shortcut, ranAt, widget }` (DrawnOnScreen.doors, DoorRules).
+    @objc func screenDoors(_ call: CAPPluginCall) {
+        Task { call.resolve(await DrawnOnScreen.doors()) }
+    }
+
+    /// request 542: in 5 seconds (time to lock the phone) a made-up drawing goes the whole way, for 2 minutes.
+    @objc func testDrawing(_ call: CAPPluginCall) {
+        Task { @MainActor in await DrawnOnScreen.test() }
         call.resolve()
     }
 
-    /// The photo for "our newest drawing on my wallpaper" (App/WallpaperIntent.swift): a staged JPEG kept on
-    /// this phone only; without `stage` it goes.
+    /// request 542: one of their drawings (`id`) on this person's screen again: `{ lock, wall, widget }`, what took it.
+    @objc func putOnMyScreen(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { return call.reject("id is missing", "bad_input") }
+        uploadQueue.async { [self] in
+            guard let host = try? hostForUploads(), let item = try? host.core.openItem(id: id), let note = LoveNotes.note(item) else { return call.reject("No such drawing", "not_found") }
+            guard !LoveNotes.locked(host), !ChatPreviews.hidden else { return call.resolve(["lock": false, "wall": false, "widget": false]) }
+            Task { @MainActor in call.resolve(await DrawnOnScreen.put(note)) }
+        }
+    }
+
+    /// Our Shortcut's iCloud link; empty until there is one, and then "add" only opens the Shortcuts app.
+    /// request 542: `step` "automation" opens the Shortcuts app, "add" our own Shortcut in it: `{ opened }`. `link`: its
+    /// iCloud address, which the page knows (src/lib/drawnScreens.js SHORTCUT_LINK), so it can come without a new build.
+    @objc func openShortcuts(_ call: CAPPluginCall) {
+        let ours = call.getString("link").flatMap { $0.hasPrefix("https://www.icloud.com/shortcuts/") ? $0 : nil }
+        let link = call.getString("step") == "add" ? ours ?? "shortcuts://" : "shortcuts://"
+        DispatchQueue.main.async {
+            guard let url = URL(string: link) else { return call.resolve(["opened": false]) }
+            UIApplication.shared.open(url) { opened in call.resolve(["opened": opened]) }
+        }
+    }
+
+    /// The photo for "our newest drawing on my wallpaper" (App/WallpaperIntent.swift) and, for the home
+    /// screen, the widget on it: a staged JPEG kept on this phone only; without `stage` it goes. `which`:
+    /// "lock" or "home"; without it, both.
     @objc func wallpaperPhoto(_ call: CAPPluginCall) {
-        guard let to = LoveNotes.wallpaper else { return call.reject("No place for it", "core") }
+        let screens = call.getString("which").map { [$0] } ?? ScreenPhoto.screens
+        let places = screens.compactMap { ScreenPhoto.file($0) }
+        guard places.count == screens.count else { return call.reject("No place for it", "core") }
+        let home = screens.contains("home")
         guard call.getString("stage") != nil else {
-            try? FileManager.default.removeItem(at: to)
+            for to in places { try? FileManager.default.removeItem(at: to) }
+            if home {
+                ScreenPhoto.forgetPieces()
+                WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
+            }
             return call.resolve()
         }
         guard let file = takeStaged(call.getString("stage")) else { return call.reject("No such file", "not_found") }
         do {
-            try? FileManager.default.removeItem(at: to)
-            try FileManager.default.moveItem(at: file, to: to)
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: to.path)
-            call.resolve()
+            for to in places {
+                try? FileManager.default.removeItem(at: to)
+                try FileManager.default.copyItem(at: file, to: to)
+                try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: to.path)
+            }
+            try? FileManager.default.removeItem(at: file)
+            guard home, let url = ScreenPhoto.file("home") else { return call.resolve() }
+            uploadQueue.async {
+                let (size, zoomed) = DispatchQueue.main.sync { (UIScreen.main.nativeBounds.size, LoveNoteGrid.zoomed) }
+                if !zoomed, let photo = LoveNotes.image(at: url, edge: 3000) { ScreenPhoto.cut(photo, screen: size) } else { ScreenPhoto.forgetPieces() }
+                WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
+                call.resolve()
+            }
         } catch {
             try? FileManager.default.removeItem(at: file)
             call.reject("That photo couldn't be kept", "core")

@@ -1,0 +1,12 @@
+/* Written by the rings' atelier (build.mjs): how "pearls" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-pearls-long-r{0%{rotate:-1.6deg}25%{rotate:2.6deg}50%{rotate:-2deg}75%{rotate:1.2deg}100%{rotate:-1.6deg}}
+.rg[data-rg="pearls"] [data-p="long"]{rotate:-.63deg;--a:rg-pearls-long-r 6s ease-in-out -.5s infinite}
+@keyframes rg-pearls-light-r{0%{rotate:28deg}38.33%{rotate:28deg}42.5%{rotate:38deg}46.67%{rotate:48deg}50.83%{rotate:58deg}55%{rotate:68deg}59.17%{rotate:78deg}100%{rotate:78deg}100%{rotate:28deg}}
+@keyframes rg-pearls-light-o{0%{opacity:0}38.33%{opacity:0}39.33%{opacity:1}42%{opacity:0}43.5%{opacity:1}46.17%{opacity:0}47.67%{opacity:1}50.33%{opacity:0}51.83%{opacity:1}54.5%{opacity:0}56%{opacity:1}58.67%{opacity:0}100%{opacity:0}}
+.rg[data-rg="pearls"] [data-p="light"]{rotate:28deg;opacity:0;--a:rg-pearls-light-r 12s step-end -.5s infinite,rg-pearls-light-o 12s linear -.5s infinite}
+.rg[data-rg="pearls"] [data-p="inside"]{rotate:-54deg}
+.rg[data-rg="pearls"] [data-p="shell"]{rotate:-54deg}
+@keyframes rg-pearls-lid-s{0%{scale:1 1}60%{scale:1 1}65%{scale:1.02 .52}80%{scale:1.02 .52;animation-timing-function:cubic-bezier(.5,0,.75,0)}82.5%{scale:1 1.04}84.17%{scale:1 .98}85.83%{scale:1 1}100%{scale:1 1}}
+.rg[data-rg="pearls"] [data-p="lid"]{scale:1 1;--a:rg-pearls-lid-s 12s ease-in-out -.5s infinite}
+@keyframes rg-pearls-wink-s{0%{scale:0}67.5%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}70.83%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}75.83%{scale:0}100%{scale:0}}
+.rg[data-rg="pearls"] [data-p="wink"]{scale:0;--a:rg-pearls-wink-s 12s ease-in-out -.5s infinite}

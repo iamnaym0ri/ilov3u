@@ -1,0 +1,25 @@
+/* Written by the rings' atelier (build.mjs): how "tide" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-tide-far-r{0%{rotate:-1.6deg}50%{rotate:2.2deg}100%{rotate:-1.6deg}}
+.rg[data-rg="tide"] [data-p="far"]{rotate:-1.19deg;--a:rg-tide-far-r 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-mid-r{0%{rotate:2deg}50%{rotate:-2deg}100%{rotate:2deg}}
+.rg[data-rg="tide"] [data-p="mid"]{rotate:1.57deg;--a:rg-tide-mid-r 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-ride-r{0%{rotate:0deg}14.29%{rotate:3deg}28.57%{rotate:-1deg}35.71%{rotate:2deg}54.29%{rotate:29deg}58.57%{rotate:30deg}72.86%{rotate:-20deg}81.43%{rotate:4deg}90%{rotate:-2deg}100%{rotate:0deg}}
+.rg[data-rg="tide"] [data-p="ride"]{rotate:1deg;--a:rg-tide-ride-r 14s ease-in-out -.8s infinite}
+@keyframes rg-tide-boat-r{0%{rotate:-14deg}7.14%{rotate:-19deg}15.71%{rotate:-9deg}24.29%{rotate:-18deg}32.86%{rotate:-11deg}41.43%{rotate:-5deg}52.86%{rotate:-27deg}59.29%{rotate:-23deg}65.71%{rotate:-2deg}74.29%{rotate:-23deg}81.43%{rotate:-8deg}88.57%{rotate:-17deg}100%{rotate:-14deg}}
+.rg[data-rg="tide"] [data-p="boat"]{rotate:-18.59deg;--a:rg-tide-boat-r 14s ease-in-out -.8s infinite}
+@keyframes rg-tide-flag-s{0%{scale:1 1}51.43%{scale:.8 1}100%{scale:1 1}}
+.rg[data-rg="tide"] [data-p="flag"]{scale:.8 1;--a:rg-tide-flag-s 1.75s ease-in-out -.8s infinite}
+@keyframes rg-tide-crest-r{0%{rotate:0deg}34.29%{rotate:-4deg}57.14%{rotate:2.4deg}80%{rotate:-1deg}100%{rotate:0deg}}
+@keyframes rg-tide-crest-s{0%{scale:1 1}34.29%{scale:1.02 1.05}57.14%{scale:.99 .97}100%{scale:1 1}}
+.rg[data-rg="tide"] [data-p="crest"]{rotate:-.93deg;scale:1 1.01;--a:rg-tide-crest-r 7s ease-in-out -.8s infinite,rg-tide-crest-s 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-near-r{0%{rotate:-1.4deg}50%{rotate:1.8deg}100%{rotate:-1.4deg}}
+.rg[data-rg="tide"] [data-p="near"]{rotate:-1.06deg;--a:rg-tide-near-r 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-spray0-t{0%{translate:0% 100%}30%{translate:0% 100%;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.14%{translate:-66.67% -116.67%;animation-timing-function:cubic-bezier(.5,0,.75,0)}48.57%{translate:-100% 133.33%}100%{translate:-100% 133.33%;animation-timing-function:step-end}100%{translate:0% 100%}}
+@keyframes rg-tide-spray0-o{0%{opacity:0}30%{opacity:0}31.43%{opacity:1}42.86%{opacity:1}48.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="tide"] [data-p="spray0"]{translate:0% 100%;opacity:0;--a:rg-tide-spray0-t 7s ease-in-out -.8s infinite,rg-tide-spray0-o 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-spray1-t{0%{translate:0% 100%}30%{translate:0% 100%;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.14%{translate:-16.67% -116.67%;animation-timing-function:cubic-bezier(.5,0,.75,0)}48.57%{translate:-33.33% 133.33%}100%{translate:-33.33% 133.33%;animation-timing-function:step-end}100%{translate:0% 100%}}
+@keyframes rg-tide-spray1-o{0%{opacity:0}30%{opacity:0}31.43%{opacity:1}42.86%{opacity:1}48.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="tide"] [data-p="spray1"]{translate:0% 100%;opacity:0;--a:rg-tide-spray1-t 7s ease-in-out -.8s infinite,rg-tide-spray1-o 7s ease-in-out -.8s infinite}
+@keyframes rg-tide-spray2-t{0%{translate:0% 100%}30%{translate:0% 100%;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.14%{translate:33.33% -116.67%;animation-timing-function:cubic-bezier(.5,0,.75,0)}48.57%{translate:33.33% 133.33%}100%{translate:33.33% 133.33%;animation-timing-function:step-end}100%{translate:0% 100%}}
+@keyframes rg-tide-spray2-o{0%{opacity:0}30%{opacity:0}31.43%{opacity:1}42.86%{opacity:1}48.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="tide"] [data-p="spray2"]{translate:0% 100%;opacity:0;--a:rg-tide-spray2-t 7s ease-in-out -.8s infinite,rg-tide-spray2-o 7s ease-in-out -.8s infinite}

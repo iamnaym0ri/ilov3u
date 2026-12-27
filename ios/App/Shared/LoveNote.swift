@@ -121,6 +121,7 @@ struct LoveNoteDrawing {
         ctx.setLineCap(.round)
         let total = strokes.reduce(0) { $0 + $1.points.count }
         var left = progress >= 1 ? total : Int(CGFloat(total) * max(0, progress))
+        softEdge(in: ctx, points: left, scale: scale, minWidth: minWidth)
         for stroke in strokes {
             guard left > 0 else { break }
             let part = left >= stroke.points.count ? stroke : Stroke(ink: stroke.ink, size: stroke.size, points: Array(stroke.points.prefix(left)))
@@ -145,6 +146,30 @@ struct LoveNoteDrawing {
             }
         }
         ctx.restoreGState()
+    }
+
+    /// A soft edge under all the ink, so it reads on any photo (request 542): each line again, wider and
+    /// see-through; dark around the two light inks, warm white around the rest.
+    static let edges: [(wider: CGFloat, alpha: CGFloat)] = [(14, 0.14), (6, 0.3)]
+    static let fineEdge: CGFloat = 0.7
+    static func edgeColor(_ ink: Int) -> UInt32 { ink == 4 || ink == 6 ? 0x3A162A : 0xFFFAF4 }
+
+    private func softEdge(in ctx: CGContext, points: Int, scale: CGFloat, minWidth: CGFloat) {
+        ctx.setLineJoin(.round)
+        for edge in Self.edges {
+            var left = points
+            for stroke in strokes {
+                guard left > 0 else { break }
+                let part = left >= stroke.points.count ? stroke : Stroke(ink: stroke.ink, size: stroke.size, points: Array(stroke.points.prefix(left)))
+                left -= stroke.points.count
+                let width = max(Self.sizes[stroke.size], minWidth / scale) * 0.85
+                ctx.setLineWidth(width + edge.wider * (stroke.size == 0 ? Self.fineEdge : 1))
+                ctx.setStrokeColor(Self.color(Self.edgeColor(stroke.ink)).withAlphaComponent(edge.alpha).cgColor)
+                // One path a line: where it crosses itself the edge doesn't get darker.
+                ctx.addPath(Self.path(part, scale: 1, origin: .zero))
+                ctx.strokePath()
+            }
+        }
     }
 
     /// The ink on its own as a picture (nothing behind it), its lines filling `size` points.
@@ -235,6 +260,8 @@ struct LoveNote {
     let mine: Bool
     let at: Date
     let drawing: LoveNoteDrawing
+    /// The item's own `drawing`, for the lock screen card's file (DrawnCard.swift).
+    var raw: [String: Any] = [:]
 }
 
 /// The switch "let their drawings onto my screen" (src/world/draw/ScreenSettings.jsx) and what the lock
@@ -255,18 +282,53 @@ enum DrawnPrefs {
         get { defaults?.string(forKey: "drawnStartToken") }
         set { defaults?.set(newValue, forKey: "drawnStartToken") }
     }
-    /// The opaque id the push carries → the drawing it stands for, on this phone only (the last few).
-    static func remember(_ opaque: String, item: String) {
-        var map = (defaults?.dictionary(forKey: "drawnShown") as? [String: String]) ?? [:]
-        if map.count > 8 { map = [:] }
-        map[opaque] = item
-        defaults?.set(map, forKey: "drawnShown")
+    /// iOS's own question about Live Activities had its chance to be answered (request 539): it never tells
+    /// an app about a yes, only when they're switched off.
+    static var askedCard: Bool {
+        get { defaults?.bool(forKey: "drawnAsked") ?? false }
+        set { defaults?.set(newValue, forKey: "drawnAsked") }
+    }
+    /// The phone was locked while our first card was on the lock screen: iOS's question was seen.
+    static var helloSeen: Bool {
+        get { defaults?.bool(forKey: "drawnHelloSeen") ?? false }
+        set { defaults?.set(newValue, forKey: "drawnHelloSeen") }
+    }
+    /// The cards on the lock screen now, by the activity's id: since when. One gone that we didn't end was swiped off.
+    static var standing: [String: Date] {
+        get { (defaults?.dictionary(forKey: "drawnStanding") as? [String: Date]) ?? [:] }
+        set { defaults?.set(newValue, forKey: "drawnStanding") }
+    }
+    /// When a drawing last came for the screen (its notification starts the wallpaper Shortcut).
+    static var drawingCame: Date? {
+        get { defaults?.object(forKey: "drawnCame") as? Date }
+        set { defaults?.set(newValue, forKey: "drawnCame") }
+    }
+    /// When the wallpaper Shortcut last ran (App/WallpaperIntent.swift).
+    static var wallpaperRan: Date? {
+        get { defaults?.object(forKey: "wallpaperRan") as? Date }
+        set { defaults?.set(newValue, forKey: "wallpaperRan") }
+    }
+    /// It ran in the last 14 days: it's set up, and starts by our notifications.
+    static func shortcutLives(_ now: Date = Date()) -> Bool { wallpaperRan.map { now.timeIntervalSince($0) < 14 * 86_400 } ?? false }
+    /// Which drawing the Shortcut last put on each screen's photo (none: the plain photo).
+    static var painted: [String: String] {
+        get { (defaults?.dictionary(forKey: "wallpaperPainted") as? [String: String]) ?? [:] }
+        set { defaults?.set(newValue, forKey: "wallpaperPainted") }
+    }
+    /// Wiped off: for each screen, the moment up to which its drawings are gone from it (an older one never
+    /// follows a newer). They stay in the chat and the sketchbook.
+    static func wipe(_ screen: String? = nil, upTo at: Date) {
+        var map = (defaults?.dictionary(forKey: "drawnWipedTo") as? [String: Double]) ?? [:]
+        for which in screen.map({ [$0] }) ?? ["lock", "home"] { map[which] = max(map[which] ?? 0, at.timeIntervalSince1970) }
+        defaults?.set(map, forKey: "drawnWipedTo")
+    }
+    static func wiped(_ screen: String, at: Date) -> Bool {
+        at.timeIntervalSince1970 <= (defaults?.dictionary(forKey: "drawnWipedTo") as? [String: Double])?[screen] ?? 0
     }
     /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
     static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
-    static func item(_ opaque: String) -> String? { (defaults?.dictionary(forKey: "drawnShown") as? [String: String])?[opaque] }
     static func forget() {
-        for key in ["drawnOnScreen", "drawnShown", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
         for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
     }
 }
@@ -292,12 +354,11 @@ enum LoveNotes {
         return dir
     }
 
-    /// The photo for "our newest drawing on my wallpaper": their own, chosen in settings, on this phone only.
-    static var wallpaper: URL? { folder?.appendingPathComponent("wallpaper.jpg") }
-
     /// Everything goes (sign-out, leaving, the store erased).
     static func forget() {
         DrawnPrefs.forget()
+        DrawnCards.forgetAll()
+        DrawnNow.forget()
         guard let dir = folder else { return }
         try? FileManager.default.removeItem(at: dir)
     }
@@ -314,11 +375,11 @@ enum LoveNotes {
 
     #if canImport(Ilov3uKit)
     /// The newest drawing in the store, still open, from the partner (or, with `mine`, from this person);
-    /// `onScreen`: only one drawn over a screen. nil when there's none.
-    static func newest(_ host: CoreHost, mine: Bool = false, onScreen: Bool = false) -> LoveNote? {
+    /// nil when there's none.
+    static func newest(_ host: CoreHost, mine: Bool = false) -> LoveNote? {
         guard let items = try? host.core.itemsWhere(kinds: ["chat"], since: nil, limit: lookBack, before: nil) else { return nil }
         for item in items.sorted(by: { $0.place > $1.place }) where item.mine == mine {
-            if let note = note(item), !onScreen || note.drawing.on != nil { return note }
+            if let note = note(item) { return note }
         }
         return nil
     }
@@ -330,13 +391,23 @@ enum LoveNotes {
               let body = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
               body["type"] as? String == "image", let raw = body["drawing"] as? [String: Any],
               let drawing = LoveNoteDrawing(raw) else { return nil }
-        return LoveNote(id: item.id, mine: item.mine, at: Date(timeIntervalSince1970: TimeInterval(item.createdAt)), drawing: drawing)
+        return LoveNote(id: item.id, mine: item.mine, at: Date(timeIntervalSince1970: TimeInterval(item.createdAt)), drawing: drawing, raw: raw)
     }
 
-    /// The drawing an opaque Live Activity id stands for, still open.
-    static func shown(_ opaque: String, host: CoreHost) -> LoveNote? {
-        guard let id = DrawnPrefs.item(opaque), let item = try? host.core.openItem(id: id) else { return nil }
-        return note(item)
+    /// The store says this drawing is gone (deleted for both). A store that can't be read says nothing.
+    static func gone(_ id: String, host: CoreHost) -> Bool {
+        if id == DrawnNow.test { return false }
+        do {
+            guard let item = try host.core.openItem(id: id) else { return true }
+            return note(item) == nil
+        } catch { return false }
+    }
+
+    /// The partner's newest drawing for "lock" or "home" that wasn't wiped off. Throws when the store can't be read.
+    static func onScreen(_ which: String, host: CoreHost) throws -> LoveNote? {
+        try host.core.itemsWhere(kinds: ["chat"], since: nil, limit: lookBack, before: nil)
+            .sorted { $0.place > $1.place }.lazy.filter { !$0.mine }.compactMap(note)
+            .first { $0.drawing.on == which && !DrawnPrefs.wiped(which, at: $0.at) }
     }
 
     /// Notifications are locked on this phone: nothing of a drawing is shown.
@@ -344,8 +415,14 @@ enum LoveNotes {
 
     // ---------- this person's own screenshots ----------
 
-    /// This person's newest `screen` item for "lock" or "home".
+    /// This person's newest `screen` item for "lock" or "home"; with none for home, the lock one when it's
+    /// their wallpaper on both (`wall`, request 542).
     private static func screenItem(_ which: String, _ host: CoreHost) -> CoreItem? {
+        if let own = newestScreen(which, host) { return own }
+        return which == "home" ? newestScreen("lock", host).flatMap { ($0.body ?? "").contains("\"wall\":true") ? $0 : nil } : nil
+    }
+
+    private static func newestScreen(_ which: String, _ host: CoreHost) -> CoreItem? {
         guard let items = try? host.core.itemsWhere(kinds: ["screen"], since: nil, limit: nil, before: nil) else { return nil }
         return items.filter { $0.mine && $0.state == "open" && ($0.body ?? "").contains("\"which\":\"\(which)\"") }
             .max { ($0.createdAt, $0.place) < ($1.createdAt, $1.place) }
@@ -360,7 +437,7 @@ enum LoveNotes {
     /// The app keeps both pictures of each of this person's screens here, sealed; older ones go.
     static func keepScreens(_ host: CoreHost, timeout: TimeInterval) -> [String] {
         guard let dir = folder else { return [] }
-        var keep: Set<String> = [wallpaper?.lastPathComponent ?? ""], have: [String] = []
+        var keep: Set<String> = [], have: [String] = []
         for which in ["lock", "home"] {
             guard let item = screenItem(which, host) else { continue }
             for role in ["thumb", "full"] {
@@ -375,7 +452,7 @@ enum LoveNotes {
                 have.append(at.lastPathComponent)
             }
         }
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(name) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(name) && !name.hasPrefix("wallpaper-") {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
         }
         return have

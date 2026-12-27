@@ -12,6 +12,7 @@
 		049ABEDB05E5CE0B4C96DF4E /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C7A7C67906C6A195E1C65CC6 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		05F3E76DA48B749712CB7D4C /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6C391FED152AC709DC701C /* NotificationService.swift */; };
 		09AE877B1F7BDB5EC3B10016 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D8299FB2560E211B5C28F /* Core.swift */; };
+		0CEE445E1D2A92DA957F3BC1 /* ScreenPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A18BC024B52239A9C647453 /* ScreenPhoto.swift */; };
 		0CFFB6AC5B05128CE09DCB8E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93A1766AFCDFE21658981C31 /* Foundation.framework */; };
 		0E64956210693F99E184BDA2 /* SignalsWidget-miss.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0B2A924F8798E226CBF7D415 /* SignalsWidget-miss.caf */; };
 		103DF5D614E198761033DA9A /* JarLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0FAE026D905ED9D5C6B9DA3 /* JarLayout.swift */; };
@@ -49,6 +50,7 @@
 		3AB9A7EBC49E34C7AE857623 /* LocationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFFE24BD2B83412735D75354 /* LocationPlugin.swift */; };
 		3D22A17A5488618F85D84107 /* LetterEnvelope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116B437E80D0D900427F9A2E /* LetterEnvelope.swift */; };
 		3D29B754C8C6468D4074A5D0 /* SignalsWidget-Rounded-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 30F2D52017018DB1C005C1F9 /* SignalsWidget-Rounded-Bold.ttf */; };
+		3DD49313F24E38D275A807F0 /* LiveStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */; };
 		40336D1A5AAA5459020A6318 /* Ilov3uKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0959194E4D41264EE95EFB6B /* Ilov3uKit */; };
 		4188AB37ADB1ED52CB39A871 /* GAEGU-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 06FE3A6A8B517531381F4E10 /* GAEGU-OFL.txt */; };
 		42F1645A2292782497BE5E54 /* NotesWidgetPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A176DF0D40B97F4DE542E4B /* NotesWidgetPage.swift */; };
@@ -102,6 +104,7 @@
 		81F33A35C578989DDA397F82 /* LetterCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA2E6D4F20B3489E782670A /* LetterCard.swift */; };
 		83C57C66EC00E339BCF324EB /* NotesWidget-Allura-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F1F7E8E5A40976A4EACAE5E2 /* NotesWidget-Allura-Regular.ttf */; };
 		885B908D3695DE0462326649 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93A1766AFCDFE21658981C31 /* Foundation.framework */; };
+		885E1C26C1B580B9482ED2AF /* Mornings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48FE2616924D52FE4CDBE27D /* Mornings.swift */; };
 		88EDFC37E6DACEDE66549507 /* SignalsWidget-heartbeat.ahap in Resources */ = {isa = PBXBuildFile; fileRef = A3B33D47E2238C37E6C4C3DD /* SignalsWidget-heartbeat.ahap */; };
 		89899138465B8B0CB77F379B /* LetterMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975AE5543FC2F8AEEC6754A3 /* LetterMotion.swift */; };
 		8D23239EA57551814F06A1A8 /* WidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC1E42421EEE578F655920 /* WidgetTheme.swift */; };
@@ -110,6 +113,7 @@
 		90C22701A524391E775C08DA /* chat.caf in Resources */ = {isa = PBXBuildFile; fileRef = 7C880DC6D564018AFAA6A4CA /* chat.caf */; };
 		9170A85B3A3FE121041FEA7F /* NotificationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7E7C6F2CD9F8CAC777CC1B1 /* NotificationViewController.swift */; };
 		91866E50938C137490B701D1 /* LoveNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8318C971312848D902B14C /* LoveNote.swift */; };
+		919CD9EC074A00B839A6F90E /* AskingPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3B1FA52900434605200258 /* AskingPhone.swift */; };
 		920BBFA245EBFAD2D02629F3 /* LetterScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5122E255A629B01AAEE5B6B2 /* LetterScene.swift */; };
 		936206662B9C96355AABF069 /* JarText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6207E2764F49C593DC41486 /* JarText.swift */; };
 		9508FD13083E8E022AE3E3C5 /* MediaScheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CD7FF50F78E1D81671E6A /* MediaScheme.swift */; };
@@ -118,6 +122,7 @@
 		96CE6934B747BAA0E87689F3 /* SignalsWidget-thinking.caf in Resources */ = {isa = PBXBuildFile; fileRef = 50ECA73303857E02BC4692A2 /* SignalsWidget-thinking.caf */; };
 		976503B7C6B474ECDBF4A6C9 /* LetterPaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E71683C52373C6178A3516 /* LetterPaper.swift */; };
 		976F37D659909A18BFECCEC4 /* NotesWidget-Hand-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 99E043C7E8F4DF8BDDF6C6B4 /* NotesWidget-Hand-Bold.ttf */; };
+		9799B582057177478C3395AB /* ScreenPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A18BC024B52239A9C647453 /* ScreenPhoto.swift */; };
 		983E75A715D71FA4BD6CDC04 /* NotificationContent.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C14B7EEB75EE7E721DBF346B /* NotificationContent.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9874CF4606EAD5CD17153D31 /* Ilov3uKit in Frameworks */ = {isa = PBXBuildFile; productRef = 70EBB1076FB30946792ED1EA /* Ilov3uKit */; };
 		99CD3DD7CF9D3224D130DA6F /* LoveNoteViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 160797FB390CB8BCC7C7FC9E /* LoveNoteViews.swift */; };
@@ -125,8 +130,10 @@
 		9F8957249B000291D9719C0A /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E1F861662948E9D56CD2A13 /* AppShortcuts.swift */; };
 		9F8EF15800DD27B7565CD123 /* JarArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DCAAAF16C0C8E596268952 /* JarArt.swift */; };
 		9FFF1D3E3CF83F5FD19276DE /* FormalLetterMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A1574FAF4A7D391F1237F0 /* FormalLetterMotion.swift */; };
+		A0D74B0A617456A9FEA8AFB0 /* DoorRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4AAA07D2F2E4D45E2D0586 /* DoorRules.swift */; };
 		A10BB96367CED7C4F20B5EBC /* SignalsWidgetTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505104ABE9BD0746A9D20AAE /* SignalsWidgetTile.swift */; };
 		A17976B42DB30D3C59BFE3D1 /* ToolsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22DB9F5951A58C44E5B0B46D /* ToolsPlugin.swift */; };
+		A35FEA605D49BF6D722E0468 /* WeatherPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2E83EE6E8F1EB273AA10D7 /* WeatherPlugin.swift */; };
 		A37D8FC45EE07A0F96232BD7 /* PartnerAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0160912DB9AC4067C7391CE4 /* PartnerAvatar.swift */; };
 		A3E438CDADDF83C5E81DC2C2 /* AppSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A028E5E508C9472DDB94A0 /* AppSignals.swift */; };
 		AA961C75910D7D8A57E14F34 /* ConWidget-Gaegu-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D83D4A1766797A8771DA0A4 /* ConWidget-Gaegu-Bold.ttf */; };
@@ -137,6 +144,7 @@
 		B8AE6FF38BAB3A8C3E512D08 /* SignalsWidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D561C6E1E6329492C27F6CD /* SignalsWidgetTheme.swift */; };
 		B9124242E01F22A085133C8E /* jar.png in Resources */ = {isa = PBXBuildFile; fileRef = BC8C2C4CE150A6BDFFB78C8F /* jar.png */; };
 		B92638BF23EB460C62982C06 /* SignalsWidget-Allura-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B02BCE8D30EF88BED043998 /* SignalsWidget-Allura-Regular.ttf */; };
+		B9474C8977D050B3FB50FD7D /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		BAA1ED8925C6406A81E191B7 /* SignalsWidget-night.caf in Resources */ = {isa = PBXBuildFile; fileRef = 947387EFA564AB23DB1472BE /* SignalsWidget-night.caf */; };
 		BBD3947D1EDA696E919AEBD6 /* SignalsWidgetNamedRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3207FBE79CF44B124E5C858 /* SignalsWidgetNamedRow.swift */; };
 		BCD5176E978CF54CC7FDB623 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D8299FB2560E211B5C28F /* Core.swift */; };
@@ -155,11 +163,15 @@
 		CCC9E66D340073550ADA439E /* FormalLetterCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A4FF7E12BAA9F746B780656 /* FormalLetterCard.swift */; };
 		CED556D89F91FBF2470F704E /* Ilov3uKit in Frameworks */ = {isa = PBXBuildFile; productRef = 926FB2C74BF527DC295E8D5F /* Ilov3uKit */; };
 		CEE50F5038E1E40732578AD7 /* JarScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE65280B1AF9B07F69DB4AC3 /* JarScene.swift */; };
+		D12F45020AAD46B9A79126D1 /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		D3E95D65654F02D4ECC4433F /* CorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5C7E6E7247EEBEA7C2DB51 /* CorePlugin.swift */; };
 		D4D40102B9E9A849907F8333 /* FormalLetterEnvelope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06CC86A63AB2320B0CE4F727 /* FormalLetterEnvelope.swift */; };
+		D522A58E532ADD6A809C7175 /* LiveStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */; };
 		D5CC4A3FA88291ECD9034D4E /* envelope.png in Resources */ = {isa = PBXBuildFile; fileRef = 1FC1F38D453CB3DD0A6910FE /* envelope.png */; };
 		D979910488E80AB25648CD7B /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1D7435FD2D5740124755AB /* Shared.swift */; };
+		DB917C38EEC05D5607A9C2E1 /* HelloDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E501CD757393F86F7C099E /* HelloDrawing.swift */; };
 		DD795807D0D7AAA5946F3BF0 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DE7328570C4BA6B7724EED8F /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DDDE4B59BAC19BDC230EB4C2 /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		DF4A20FD25AD0290A196D68C /* WidgetsMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7D0FE003F656DD79888BEF1 /* WidgetsMain.swift */; };
 		E028B55BED3B298F7E58C434 /* NotesWidgetPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02AF487CBC9FAF915698504B /* NotesWidgetPush.swift */; };
 		E1F4466A6415B5F282F3EC0D /* NotesWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A059BE2B7DF6712B44CA72 /* NotesWidgetViews.swift */; };
@@ -233,6 +245,7 @@
 		13C978B2581E4655AE581259 /* SignalsWidget-Gaegu-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "SignalsWidget-Gaegu-OFL.txt"; sourceTree = "<group>"; };
 		142BCF5C3F9F6219EE9D93D1 /* NotesWidgetMotion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetMotion.swift; sourceTree = "<group>"; };
 		14CEA210892FC67AE92F14E2 /* SignalsWidget-morning.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = "SignalsWidget-morning.caf"; sourceTree = "<group>"; };
+		15BBC2D2BE21002217D57D18 /* App-Weather.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "App-Weather.entitlements"; sourceTree = "<group>"; };
 		160797FB390CB8BCC7C7FC9E /* LoveNoteViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoveNoteViews.swift; sourceTree = "<group>"; };
 		1BCBE192D3FB298AFA8ACFAF /* JarTimeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JarTimeline.swift; sourceTree = "<group>"; };
 		1CF01BB2D103B46E04CF4274 /* FormalLetter-Allura-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "FormalLetter-Allura-OFL.txt"; sourceTree = "<group>"; };
@@ -256,6 +269,8 @@
 		37CD585CB5EBF251DA06BD50 /* NotesWidgetIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetIntent.swift; sourceTree = "<group>"; };
 		43FE7CC200F632ABB792A568 /* FormalLetter-Allura-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "FormalLetter-Allura-Regular.ttf"; sourceTree = "<group>"; };
 		48A61311953B2F48222619A1 /* FormalLetterStyle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FormalLetterStyle.swift; sourceTree = "<group>"; };
+		48FE2616924D52FE4CDBE27D /* Mornings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Mornings.swift; sourceTree = "<group>"; };
+		4A18BC024B52239A9C647453 /* ScreenPhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenPhoto.swift; sourceTree = "<group>"; };
 		4B3CBA8A775A6293BDDB537C /* NotificationContent.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = NotificationContent.entitlements; sourceTree = "<group>"; };
 		4BE079D48014D8D619022658 /* Base.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		4C35D054BC8CA59BE887C245 /* jar-full-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "jar-full-dark.png"; sourceTree = "<group>"; };
@@ -272,7 +287,9 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		50ECA73303857E02BC4692A2 /* SignalsWidget-thinking.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = "SignalsWidget-thinking.caf"; sourceTree = "<group>"; };
 		5122E255A629B01AAEE5B6B2 /* LetterScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LetterScene.swift; sourceTree = "<group>"; };
+		519CC9EA46110A9FE824BC90 /* DrawnCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DrawnCard.swift; sourceTree = "<group>"; };
 		527F03ED76D03A22E5880D8A /* SignalsWidget-Gaegu-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "SignalsWidget-Gaegu-Bold.ttf"; sourceTree = "<group>"; };
+		52E501CD757393F86F7C099E /* HelloDrawing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HelloDrawing.swift; sourceTree = "<group>"; };
 		536B0DB2C62D281BE419EC36 /* jar-more-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "jar-more-dark.png"; sourceTree = "<group>"; };
 		568CD8C93978E28DCE53C375 /* NotesWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetProvider.swift; sourceTree = "<group>"; };
 		57DCAAAF16C0C8E596268952 /* JarArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JarArt.swift; sourceTree = "<group>"; };
@@ -317,6 +334,7 @@
 		9885999591310988AF23BCAB /* NoteCardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NoteCardView.swift; sourceTree = "<group>"; };
 		99E043C7E8F4DF8BDDF6C6B4 /* NotesWidget-Hand-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "NotesWidget-Hand-Bold.ttf"; sourceTree = "<group>"; };
 		9A7C6FDD51FDC61BAFE47ADC /* SignalsWidgetNamed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignalsWidgetNamed.swift; sourceTree = "<group>"; };
+		9D3B1FA52900434605200258 /* AskingPhone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AskingPhone.swift; sourceTree = "<group>"; };
 		9E17BABF4D4B0783A6417A9F /* ConWidgetModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConWidgetModel.swift; sourceTree = "<group>"; };
 		A1400AE11EA296AA38904CDE /* jar-some-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "jar-some-light.png"; sourceTree = "<group>"; };
 		A180767EFCE1BFA1983102CE /* NotesWidgetModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetModel.swift; sourceTree = "<group>"; };
@@ -346,6 +364,7 @@
 		C5982B15774C77D40B9E853F /* FormalLetterPaper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FormalLetterPaper.swift; sourceTree = "<group>"; };
 		C7A7C67906C6A195E1C65CC6 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB8FE213EB5737884F96DD29 /* FormalLetter-Cormorant-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "FormalLetter-Cormorant-OFL.txt"; sourceTree = "<group>"; };
+		CE4AAA07D2F2E4D45E2D0586 /* DoorRules.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DoorRules.swift; sourceTree = "<group>"; };
 		D06924DD3FE057FAA390BABF /* SignalsWidgetViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignalsWidgetViews.swift; sourceTree = "<group>"; };
 		D227BC8E7295FEAD522E7AA9 /* NotesWidgetType.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetType.swift; sourceTree = "<group>"; };
 		D63FC64F5CB1DF1DCD4D049E /* LoveNoteWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoveNoteWidget.swift; sourceTree = "<group>"; };
@@ -367,7 +386,9 @@
 		E462E6138BF7924D1921E462 /* ChatPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatPlugin.swift; sourceTree = "<group>"; };
 		E5E71683C52373C6178A3516 /* LetterPaper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LetterPaper.swift; sourceTree = "<group>"; };
 		E7626848EDEC0EB071CABD40 /* NotesWidget-Rounded-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "NotesWidget-Rounded-OFL.txt"; sourceTree = "<group>"; };
+		EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveStart.swift; sourceTree = "<group>"; };
 		EABBB757EC116BEEF78CDBA0 /* Signing.local.xcconfig.example */ = {isa = PBXFileReference; includeInIndex = 1; path = Signing.local.xcconfig.example; sourceTree = "<group>"; };
+		EF2E83EE6E8F1EB273AA10D7 /* WeatherPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherPlugin.swift; sourceTree = "<group>"; };
 		F1F7E8E5A40976A4EACAE5E2 /* NotesWidget-Allura-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "NotesWidget-Allura-Regular.ttf"; sourceTree = "<group>"; };
 		F5F6AC03730C0083B8AFD3FE /* NotesWidgetArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetArt.swift; sourceTree = "<group>"; };
 		F6C7D79F1E52474C4AD924A4 /* Intents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
@@ -592,6 +613,12 @@
 				BAA1CE2AA856C4597BDFB1FC /* RegionPlugin.swift */,
 				B0AD00D4C087BE0D4EEDC40F /* DrawnOnScreen.swift */,
 				B9DC67C16D52600F3C1FA920 /* WallpaperIntent.swift */,
+				CE4AAA07D2F2E4D45E2D0586 /* DoorRules.swift */,
+				52E501CD757393F86F7C099E /* HelloDrawing.swift */,
+				9D3B1FA52900434605200258 /* AskingPhone.swift */,
+				48FE2616924D52FE4CDBE27D /* Mornings.swift */,
+				EF2E83EE6E8F1EB273AA10D7 /* WeatherPlugin.swift */,
+				15BBC2D2BE21002217D57D18 /* App-Weather.entitlements */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -683,6 +710,9 @@
 				0160912DB9AC4067C7391CE4 /* PartnerAvatar.swift */,
 				6B8318C971312848D902B14C /* LoveNote.swift */,
 				08382FEF7ED90A910C075075 /* DrawnActivity.swift */,
+				519CC9EA46110A9FE824BC90 /* DrawnCard.swift */,
+				4A18BC024B52239A9C647453 /* ScreenPhoto.swift */,
+				EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -1070,6 +1100,8 @@
 				12D8A6BECB0BB3E91B265CD4 /* LoveNoteActivity.swift in Sources */,
 				C540EAA3EBA7ECB7029669E4 /* DrawnActivity.swift in Sources */,
 				76CE57A4FDD4029BDED07BAD /* PartnerAvatar.swift in Sources */,
+				DDDE4B59BAC19BDC230EB4C2 /* DrawnCard.swift in Sources */,
+				0CEE445E1D2A92DA957F3BC1 /* ScreenPhoto.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1103,6 +1135,14 @@
 				23D40648D8F04803B1D92ED5 /* DrawnOnScreen.swift in Sources */,
 				34C3364AE3517E93ABEA09DD /* WallpaperIntent.swift in Sources */,
 				11581650254C7E4698F623C0 /* DrawnActivity.swift in Sources */,
+				D12F45020AAD46B9A79126D1 /* DrawnCard.swift in Sources */,
+				9799B582057177478C3395AB /* ScreenPhoto.swift in Sources */,
+				A0D74B0A617456A9FEA8AFB0 /* DoorRules.swift in Sources */,
+				DB917C38EEC05D5607A9C2E1 /* HelloDrawing.swift in Sources */,
+				919CD9EC074A00B839A6F90E /* AskingPhone.swift in Sources */,
+				885E1C26C1B580B9482ED2AF /* Mornings.swift in Sources */,
+				A35FEA605D49BF6D722E0468 /* WeatherPlugin.swift in Sources */,
+				D522A58E532ADD6A809C7175 /* LiveStart.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1147,6 +1187,8 @@
 				312E6E606EFCFE15DDF984AB /* AppSignals.swift in Sources */,
 				A37D8FC45EE07A0F96232BD7 /* PartnerAvatar.swift in Sources */,
 				F6DBA6CC6A499B934B1FC5D5 /* LoveNote.swift in Sources */,
+				B9474C8977D050B3FB50FD7D /* DrawnCard.swift in Sources */,
+				3DD49313F24E38D275A807F0 /* LiveStart.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1201,7 +1243,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1230,7 +1272,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1258,7 +1300,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1392,11 +1434,11 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Night Blush Mint Paper";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Blush Ruby Sunset Sky Mint Paper Cookie Cosy Night Neon Gold";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1407,7 +1449,7 @@
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = love.ilov3u.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG ILOV3U_WALLPAPER";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -1417,11 +1459,11 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 4BE079D48014D8D619022658 /* Base.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Night Blush Mint Paper";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Blush Ruby Sunset Sky Mint Paper Cookie Cosy Night Neon Gold";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1431,7 +1473,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = love.ilov3u.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = ILOV3U_WALLPAPER;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -1445,7 +1487,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1474,7 +1516,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1502,7 +1544,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

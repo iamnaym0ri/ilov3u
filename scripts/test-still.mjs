@@ -156,7 +156,7 @@ test("on: data-still, the styles, and a flag that reads busy, then settled, then
 
 test("wired: main.jsx first, the Debug app's launch argument, the flow's launches and the tests' waits", async () => {
   const main = await read("src/main.jsx");
-  assert.ok(main.indexOf("startStill();") > 0 && main.indexOf("startStill();") < main.indexOf("startScheme();"), "before anything asks about motion");
+  assert.ok(main.indexOf("startStill();") > 0 && main.indexOf("startStill();") < main.indexOf("startScheme("), "before anything asks about motion");
   const swift = await read("ios/App/App/MainViewController.swift");
   assert.match(swift, /static let stillArgument = "--ui-test-still"/);
   assert.match(swift, /#if DEBUG[\s\S]*arguments\.contains\(Self\.stillArgument\)[\s\S]*window\.__ILOV3U_STILL__ = true;[\s\S]*atDocumentStart[\s\S]*#endif/, "Debug builds only, before the page's scripts");

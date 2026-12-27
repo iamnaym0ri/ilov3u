@@ -2,7 +2,12 @@
    margin; the memories run from edge to edge. Only transform and opacity move. */
 .us-home::before { background: linear-gradient(var(--header-bg), var(--bg) 220px); }
 .us-page { gap: 16px; padding: 6px 0 0; }
-.us-hero { margin: 4px auto 6px; }
+.us-hero { margin: 14px auto 6px; }
+/* A ring's tail or a pearl strand hangs below the picture: the names stand clear of it. */
+.us-half__photo { margin-bottom: 18px; }
+/* A name in its owner's lettering (rings/NameTag.jsx): as high as a line of the page's own, and its swashes aren't cut. */
+.us-half__name { margin-bottom: 3px; }
+.us-half__name--own { display: block; overflow: visible; line-height: 0; }
 .us-half__bits { min-height: 44px; align-items: flex-start; }
 
 .us-bar { display: flex; align-items: center; min-height: 48px; margin-right: -8px; }

@@ -1,5 +1,5 @@
 // What's under "more" on the canvas (round 3): on a page of our book the other brushes, the shapes, the papers, every
-// paint and the mixer; on a love note its papers; on their phone which screen. One drawer, above the pencils.
+// paint and the mixer; on a love note its papers. One drawer, above the pencils.
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
@@ -24,7 +24,7 @@ function Choice({ on, label, onClick, children, ...more }) {
 }
 const PaperMark = ({ fill, kind, mark = "#dcc4cf" }) => <i className="artbox__paper" data-kind={kind} style={{ "--paper": fill, "--mark": mark }} aria-hidden="true" />;
 
-export default function ArtBox({ open, rich, onPhone, note, kit, on, paper, canClear, onKit, onPaint, onOn, onPaper, onFresh, onTell, onClose }) {
+export default function ArtBox({ open, rich, onPhone, note, kit, paper, canClear, onKit, onPaint, onPaper, onFresh, onTell, onClose }) {
   const node = useRef(null);
   const veil = useRef(null);
   const [page, setPage] = useState(null); // what the drawer shows; it stays while the drawer shuts
@@ -113,15 +113,7 @@ export default function ArtBox({ open, rich, onPhone, note, kit, on, paper, canC
                 </div>
               </>
             )}
-            {onPhone ? (
-              <div className="artbox__two" role="radiogroup" aria-label="which screen">
-                {[["lock", "lock screen"], ["home", "home screen"]].map(([key, label]) => (
-                  <button key={key} type="button" role="radio" aria-checked={on === key} onClick={() => onOn(key)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : (
+            {!onPhone && (
               <div className="artbox__row" role="radiogroup" aria-label="paper" style={{ "--n": note ? 5 : 6 }}>
                 {Object.entries(note ? NOTE_PAPERS : PAPERS).map(([key, value]) => (
                   <Choice key={key} on={paper === key} label={lower(value.label)} onClick={() => onPaper(key)}>

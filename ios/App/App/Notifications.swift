@@ -186,8 +186,8 @@ private extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
 }
 
-/// Keeps the app alive in the background while a notification button's request finishes.
-private final class BackgroundWork: @unchecked Sendable {  // only touched on the main thread
+/// Keeps the app alive in the background while a notification button's request (or a card) finishes.
+final class BackgroundWork: @unchecked Sendable {  // only touched on the main thread
     private var id: UIBackgroundTaskIdentifier = .invalid
 
     init(_ name: String) {
@@ -242,7 +242,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         // the chat shows what arrives as it arrives. The app's own listeners still
         // hear it (the router below); only the banner, sound and list entry are left out.
         let present: (UNNotificationPresentationOptions) -> Void = { _ in
-            completionHandler([])
+            // request 539: "your screen is yours again ♡" still reaches the list, for the wallpaper Shortcut.
+            completionHandler([DrawnOnScreen.yoursAgain, DrawnNow.test, "screen-put"].contains(info["kind"] as? String) ? [.list] : [])
         }
         if let router {
             router.userNotificationCenter(center, willPresent: notification, withCompletionHandler: present)

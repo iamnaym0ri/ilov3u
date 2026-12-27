@@ -11,7 +11,7 @@ import "./where.css";
 
 const AWAY = { book: { transform: "translateX(-105%) rotate(-5deg)" }, phone: { transform: "translateX(170%) rotate(14deg)" } };
 
-export default function Where({ ref, name, picture, tz, tall, strokes, inside, flyer, rest, bar, dock, spots, open, busy, onBack, onBook, onPhone, onChat }) {
+export default function Where({ ref, name, screen, lands, tz, tall, strokes, inside, flyer, rest, bar, dock, spots, open, busy, onBack, onBook, onPhone, onChat }) {
   const book = useRef(null);
   const slot = useRef(null);
   const phone = useRef(null);
@@ -91,8 +91,8 @@ export default function Where({ ref, name, picture, tz, tall, strokes, inside, f
         </button>
         <button type="button" className="where__way" data-way="phone" onClick={toPhone} aria-label={`put it on ${name}’s phone`}>
           <span ref={phone} className="where__phone">
-            <Phone picture={picture} tz={tz} tall={tall}>
-              <InkCanvas strokes={onGlass} h={tall} play={played} most={1500} />
+            <Phone screen={screen} tz={tz} tall={tall}>
+              <InkCanvas strokes={onGlass} h={tall} play={played} most={1500} edge />
             </Phone>
           </span>
         </button>
@@ -101,6 +101,7 @@ export default function Where({ ref, name, picture, tz, tall, strokes, inside, f
         <h2>where shall it go?</h2>
         <button type="button" className="where__label" data-way="book" disabled={busy} onClick={toBook} tabIndex={-1} aria-hidden="true">keep it in our book</button>
         <button type="button" className="where__label" data-way="phone" disabled={busy} onClick={toPhone} tabIndex={-1} aria-hidden="true">put it on {name}’s phone</button>
+        <p className="where__lands">{lands.words}</p>
         <div className="where__less">
           <button type="button" disabled={busy} onClick={back}>keep drawing</button>
           <button type="button" disabled={busy} onClick={toChat}>send it in our chat</button>

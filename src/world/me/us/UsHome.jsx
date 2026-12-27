@@ -16,6 +16,8 @@ import { gameTotals } from "../../play/together/gameTotals.js";
 import { TodayTag, todaySays } from "./Feeling.jsx";
 import LoveLink, { useLinkPlay } from "./LoveLink.jsx";
 import { Photo } from "./Photo.jsx";
+import NameTag from "./rings/NameTag.jsx";
+import { ringOf } from "./rings/list.js";
 import HalfSheet from "./HalfSheet.jsx";
 import PartnerSheet from "./PartnerSheet.jsx";
 import StorySheet from "./StorySheet.jsx";
@@ -26,7 +28,7 @@ import ThreadSheet from "./ThreadSheet.jsx";
 import UsTitle from "./UsTitle.jsx";
 import MemoryGrid, { MemoryPicture, fromBox } from "./MemoryGrid.jsx";
 import { critterOf } from "./critters.jsx";
-import CritterSheet from "./CritterSheet.jsx";
+import CritterSheet, { useNewFriend } from "./CritterSheet.jsx";
 import { MeetSheet } from "../MeetCard.jsx";
 import "./us.css";
 import "./profile.css";
@@ -62,7 +64,10 @@ function useHeroScale() {
   return [ref, scale];
 }
 
-function Half({ side, name, address, today, picture, ring, mine, onOpen, ghost }) {
+/** The size the lettering stands at under a face (NameArt's measure: the page's own 22 px letters are 29 of it). */
+const NAME_SIZE = 30;
+
+function Half({ side, name, look, address, today, picture, ring, mine, onOpen, ghost }) {
   const says = [mine ? "you" : null, name, address].filter(Boolean).join(", ");
   const day = todaySays(today);
   const invite = mine && !today.feeling && today.battery == null;
@@ -71,14 +76,21 @@ function Half({ side, name, address, today, picture, ring, mine, onOpen, ghost }
     <button type="button" className={`us-half us-half--${side}`} onClick={onOpen} aria-label={label} aria-description={mine ? "double tap to edit your half." : `double tap for ${name}’s details.`}>
       <span className="us-half__plate" aria-hidden="true" />
       <span className="us-half__photo">
-        <Photo picture={picture} name={name} ring={ring} />
+        {/* (Two that belong together keep the same time, and the one on the right turns to the middle.) */}
+        <Photo picture={picture} name={name} ring={ring} flip={!mine && Boolean(ringOf(ring)?.faces)} together />
         {mine && (
           <span className="us-half__edit" aria-hidden="true">
             {PENCIL}
           </span>
         )}
       </span>
-      <span className={`us-half__name${ghost ? " is-ghost" : ""}`}>{name}</span>
+      {look ? (
+        <span className="us-half__name us-half__name--own">
+          <NameTag name={name} look={look} size={NAME_SIZE} width={158} lines={2} />
+        </span>
+      ) : (
+        <span className={`us-half__name${ghost ? " is-ghost" : ""}`}>{name}</span>
+      )}
       {address && <span className="us-half__address">{address}</span>}
       <span className="us-half__bits">
         <TodayTag feeling={today.feeling} battery={today.battery} invite={invite} waiting={!mine} />
@@ -162,6 +174,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
   const theirName = partner?.name ?? "your person";
   const opened = link.play && !still;
   const close = () => setSheet(null);
+  useNewFriend(me, () => setSheet((was) => was ?? "critter"));
   const [picture, setPicture] = useState(null); // a kept photo, opened from the journey
   const kinds = [critterOf(me, partner), critterOf(partner, me, "bunny", "cat")];
   const zone = phoneZone();
@@ -185,9 +198,9 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
         </header>
         <div ref={heroRef} className="us-hero" style={scale < 1 ? { zoom: scale } : undefined}>
           <LoveLink paired={paired} play={opened} run={link.run} onHeart={paired ? beat : undefined} />
-          <Half side="mine" mine name={myName} address={me?.address} picture={me?.picture} ring={me?.ring} today={myToday} onOpen={() => setSheet("mine")} />
+          <Half side="mine" mine name={myName} look={me?.name ? me.nameLook : null} address={me?.address} picture={me?.picture} ring={me?.ring} today={myToday} onOpen={() => setSheet("mine")} />
           {paired ? (
-            <Half side="theirs" name={theirName} ghost={!partner?.name} address={partner?.address} picture={partner?.picture} ring={partner?.ring} today={theirToday} onOpen={() => setSheet("theirs")} />
+            <Half side="theirs" name={theirName} look={partner?.name ? partner.nameLook : null} ghost={!partner?.name} address={partner?.address} picture={partner?.picture} ring={partner?.ring} today={theirToday} onOpen={() => setSheet("theirs")} />
           ) : (
             <Link className="us-half us-half--theirs us-half--waiting" to="/world/me/space" aria-label="your person isn’t here yet. invite them.">
               <span className="us-half__photo">
@@ -203,7 +216,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
         </div>
 
         <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} />
-        <DaysCard since={together?.since ?? null} own={own} kinds={kinds} onOpen={() => setSheet("thread")} onSet={() => setSheet("story")} />
+        <DaysCard since={together?.since ?? null} story={together?.story ?? ""} own={own} kinds={kinds} onOpen={() => setSheet("thread")} onSet={() => setSheet("story")} />
         <MemoryGrid start={shelf} />
 
         <p className="us-seal">

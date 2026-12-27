@@ -36,15 +36,21 @@ function systemDark() {
   return Boolean(globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches);
 }
 
+/** Who colours the clock and the battery above the page (lib/native.js setBarText; main.jsx hands it over). */
+let bars = null;
+
 function paint(choice, root) {
   if (!root) return;
   const scheme = resolveScheme(choice, systemDark());
   if (scheme === "dark") root.dataset.scheme = "dark";
   else delete root.dataset.scheme;
+  // An open shrine colours them itself, by its scene (shrine/stage/Scene.jsx).
+  if (root.dataset.shrine === undefined) bars?.(scheme);
 }
 
 /** At start: reads `?scheme=` (then saves it) or the saved choice, paints, and follows the phone for "system". */
-export function startScheme({ location = globalThis.location, root = globalThis.document?.documentElement } = {}) {
+export function startScheme({ location = globalThis.location, root = globalThis.document?.documentElement, onBars = null } = {}) {
+  bars = onBars;
   const asked = location?.search ? new URLSearchParams(location.search).get("scheme") : null;
   const choice = asked && SCHEMES.includes(asked) ? setScheme(asked, { root }) : chosenScheme();
   paint(choice, root);

@@ -32,7 +32,7 @@ tests.add_dependency(host)
 host_group = project.main_group.new_group("Host", "Host")
 host.add_file_references([host_group.new_file("CardHostApp.swift")])
 tests_group = project.main_group.new_group("Tests", "Tests")
-tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift")])
+tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift"), tests_group.new_file("DrawnCardTests.swift"), tests_group.new_file("PhoneDoorsTests.swift")])
 
 # The cards, from the app's own folders (paths relative to this project).
 cards = project.main_group.new_group("NotificationContent", "../App/NotificationContent")
@@ -51,12 +51,20 @@ cards = project.main_group.new_group("NotificationContent", "../App/Notification
   end
 end
 shared = project.main_group.new_group("Shared", "../App/Shared")
-%w[Shared.swift AppSignals.swift Core.swift Intents.swift PartnerAvatar.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
+%w[Shared.swift AppSignals.swift Core.swift Intents.swift PartnerAvatar.swift LoveNote.swift DrawnCard.swift DrawnActivity.swift ScreenPhoto.swift LiveStart.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
 con = project.main_group.new_group("Con", "../App/Widgets/Con")
 host.add_file_references([con.new_file("ConWidgetModel.swift")])
 # The Signals widget's named signals (phase 5a): the model only, fed from a core snapshot.
 signals = project.main_group.new_group("Signals", "../App/Widgets/Signals")
 host.add_file_references([signals.new_file("SignalsWidgetNamed.swift")])
+# The drawings on the lock and home screen (request 539): the card, the widget and the extension's own work.
+love_note = project.main_group.new_group("LoveNote", "../App/Widgets/LoveNote")
+%w[LoveNoteActivity.swift LoveNoteViews.swift LoveNoteWidget.swift].each { |name| host.add_file_references([love_note.new_file(name)]) }
+host.add_file_references([project.main_group.new_group("Widgets", "../App/Widgets").new_file("WidgetTheme.swift")])
+host.add_file_references([project.main_group.new_group("NotificationService", "../App/NotificationService").new_file("NotificationService.swift")])
+# The doors, the weather's words and the mornings (request 542): the pure halves.
+app_files = project.main_group.new_group("AppFiles", "../App/App")
+%w[DoorRules.swift Mornings.swift].each { |name| host.add_file_references([app_files.new_file(name)]) }
 
 core = project.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)
 core.relative_path = "../Core"

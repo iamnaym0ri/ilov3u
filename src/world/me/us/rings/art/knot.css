@@ -1,0 +1,14 @@
+/* Written by the rings' atelier (build.mjs): how "knot" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-knot-lighta-r{0%{rotate:0deg}9.23%{rotate:0deg;animation-timing-function:cubic-bezier(.65,0,.35,1)}33.85%{rotate:-168deg}100%{rotate:-168deg;animation-timing-function:step-end}100%{rotate:0deg}}
+@keyframes rg-knot-lighta-o{0%{opacity:0}9.23%{opacity:0}13.08%{opacity:1}30%{opacity:1}33.85%{opacity:0}100%{opacity:0}}
+.rg[data-rg="knot"] [data-p="lighta"]{rotate:0deg;opacity:0;--a:rg-knot-lighta-r 13s ease-in-out -.2s infinite,rg-knot-lighta-o 13s ease-in-out -.2s infinite}
+@keyframes rg-knot-lightb-r{0%{rotate:0deg}9.23%{rotate:0deg;animation-timing-function:cubic-bezier(.65,0,.35,1)}33.85%{rotate:168deg}100%{rotate:168deg;animation-timing-function:step-end}100%{rotate:0deg}}
+@keyframes rg-knot-lightb-o{0%{opacity:0}9.23%{opacity:0}13.08%{opacity:1}30%{opacity:1}33.85%{opacity:0}100%{opacity:0}}
+.rg[data-rg="knot"] [data-p="lightb"]{rotate:0deg;opacity:0;--a:rg-knot-lightb-r 13s ease-in-out -.2s infinite,rg-knot-lightb-o 13s ease-in-out -.2s infinite}
+@keyframes rg-knot-bead-s{0%{scale:1}6.92%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}8.85%{scale:1.22}12.31%{scale:1}100%{scale:1}}
+.rg[data-rg="knot"] [data-p="bead"]{scale:1;--a:rg-knot-bead-s 13s ease-in-out -.2s infinite}
+@keyframes rg-knot-knot-s{0%{scale:1 1}32.31%{scale:1 1;animation-timing-function:cubic-bezier(.22,1,.36,1)}34.62%{scale:.88 1.08}37.69%{scale:1.05 .97}40.77%{scale:.99 1.01}43.85%{scale:1 1}100%{scale:1 1}}
+.rg[data-rg="knot"] [data-p="knot"]{scale:1 1;--a:rg-knot-knot-s 13s ease-in-out -.2s infinite}
+@keyframes rg-knot-glint-s{0%{scale:0}33.46%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}36.15%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}40%{scale:0}100%{scale:0}}
+@keyframes rg-knot-glint-r{0%{rotate:0deg}33.46%{rotate:0deg;animation-timing-function:linear}40%{rotate:70deg}100%{rotate:70deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="knot"] [data-p="glint"]{scale:0;rotate:0deg;--a:rg-knot-glint-s 13s ease-in-out -.2s infinite,rg-knot-glint-r 13s ease-in-out -.2s infinite}

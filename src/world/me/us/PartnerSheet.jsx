@@ -13,6 +13,8 @@ import { SOON_DAYS, birthdayInfo } from "../../../../shared/birthday.js";
 import { phoneDay } from "../../../lib/days.js";
 import { TodayTag, todaySays } from "./Feeling.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
+import NameTag from "./rings/NameTag.jsx";
+import { ringOf } from "./rings/list.js";
 import { clockText } from "../../../../shared/phoneUnits.js";
 import { CARRY, GO, LEAVE, MOVE, bezier, during, mix, putBack, reducedMotion, sampled, together } from "../../mail/flight.js";
 import "./sheets.css";
@@ -270,9 +272,11 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
           </svg>
         </button>
         <span ref={photo} className="us-psheet__photo">
-          <Photo picture={partner?.picture} name={name} ring={partner?.ring} size={104} />
+          <Photo picture={partner?.picture} name={name} ring={partner?.ring} size={104} flip={Boolean(ringOf(partner?.ring)?.faces)} together />
         </span>
-        <h2 className="us-psheet__name" data-rise="">{name}</h2>
+        <h2 className="us-psheet__name" data-own={partner?.nameLook && partner?.name ? "" : undefined} data-rise="">
+          {partner?.nameLook && partner?.name ? <NameTag name={name} look={partner.nameLook} size={42} width={Math.min(window.innerWidth, 680) - 56} /> : name}
+        </h2>
         {partner?.address && <p className="us-psheet__address" data-rise="">{partner.address}</p>}
         {partner?.line && <p className="us-psheet__line" data-rise="">{partner.line}</p>}
         {(today.feeling || today.battery != null) && (

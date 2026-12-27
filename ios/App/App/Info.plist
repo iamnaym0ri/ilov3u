@@ -37,6 +37,8 @@
 	<string>$(ILOV3U_API_HOSTS)</string>
 	<key>Ilov3uPushEnvironment</key>
 	<string>$(ILOV3U_APS_ENVIRONMENT)</string>
+	<key>Ilov3uWeather</key>
+	<string>$(ILOV3U_WEATHERKIT)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

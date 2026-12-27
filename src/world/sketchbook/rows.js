@@ -1,6 +1,10 @@
 // How the drawings lie on the book's pages (round 3): in rows as wide as the page, each row as high as what's in it
 // makes it, so big ones and small ones come by themselves and nothing is cut. Pure (scripts/test-sketchbook.mjs).
 
+/** How wide a drawing (`ratio`: wide over high) lies on a page of the open book (art.jsx BookArt), in hundredths of the book's width. */
+const ROOM = { w: 34.5, h: 40.5 };
+export const sheetWide = (ratio) => Math.min(ROOM.w, ROOM.h * ratio);
+
 /** How high a row wants to be, one after the other: that's the scrapbook in it. */
 const HIGH = [1, 0.74, 0.88, 0.68];
 

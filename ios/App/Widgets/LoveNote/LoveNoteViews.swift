@@ -3,8 +3,8 @@ import WidgetKit
 
 // How the Love note widgets look (request 503): the paper is the widget, to every edge. Small: their
 // newest drawing. Medium: theirs and this person's last one, joined by a thin red thread with a heart.
-// Large: the drawing, whose it is, when, and "draw back". "No paper": only the ink, on iOS's clear
-// glass or over the piece of their Home Screen's picture behind the widget. Every drawing is painted
+// Large: the drawing, whose it is, when, and "draw back". "On my wallpaper" (request 539): only their ink,
+// over the piece of this person's home photo behind the widget, or on iOS's own clear or tinted glass. Every drawing is painted
 // from its strokes (Shared/LoveNote.swift) and shown in its own colours when the Home Screen is tinted
 // or clear (`widgetAccentedRenderingMode(.fullColor)`). The Lock Screen's are the strokes as line art
 // in its tint, with the lines thickened enough to read at that size.
@@ -12,6 +12,7 @@ import WidgetKit
 struct LoveNoteView: View {
     let entry: LoveNoteEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var rendering
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -19,12 +20,23 @@ struct LoveNoteView: View {
             .containerBackground(for: .widget) {
                 switch family {
                 case .accessoryCircular, .accessoryRectangular, .accessoryInline: Color.clear
-                default: LoveNoteTone(scheme).paper
+                default:
+                    // On the clear and tinted Home Screen iOS leaves this out by itself: the ink on its glass.
+                    if onWallpaper, let behind = entry.behind { Image(uiImage: behind).resizable().scaledToFill() } else { LoveNoteTone(scheme).paper }
                 }
             }
     }
 
+    /// Without the photo's piece (none chosen, or a phone whose places aren't known) it keeps paper.
+    private var onWallpaper: Bool {
+        entry.bare && LoveNoteGrid.Size(family) != nil && (entry.shows == .note || entry.shows == .empty) && (entry.behind != nil || rendering != .fullColor)
+    }
+
     @ViewBuilder private var content: some View {
+        if onWallpaper { LoveNoteOnWallpaper(entry: entry).widgetURL(entry.link) } else { paper }
+    }
+
+    @ViewBuilder private var paper: some View {
         switch family {
         case .accessoryRectangular: LoveNoteLockRectangle(entry: entry).widgetURL(entry.link)
         case .accessoryCircular: LoveNoteLockCircle(entry: entry).widgetURL(entry.link)
@@ -63,29 +75,33 @@ struct LoveNoteFullColor: View {
     }
 }
 
-/// One drawing filling its box: on its own paper to every edge, or only its ink.
+/// Their ink and nothing else: no paper, no border, no words.
+struct LoveNoteOnWallpaper: View {
+    let entry: LoveNoteEntry
+    @Environment(\.displayScale) private var displayScale
+    var body: some View {
+        if let drawing = entry.drawing {
+            GeometryReader { box in
+                LoveNoteFullColor(image: drawing.inkImage(size: box.size, scale: displayScale, padding: box.size.height * 0.09, progress: entry.progress))
+            }
+            .accessibilityElement()
+            .accessibilityLabel("a drawing from \(entry.partner ?? "your person")")
+        } else {
+            LoveNoteEmpty()
+        }
+    }
+}
+
+/// One drawing filling its box, on its own paper to every edge.
 struct LoveNoteSheet: View {
     let drawing: LoveNoteDrawing
     var progress: CGFloat = 1
-    /// Only the ink; with `behind`, over that piece of the Home Screen.
-    var bare = false
-    var behind: UIImage? = nil
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.widgetRenderingMode) private var rendering
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { box in
-            // On the clear or tinted Home Screen the glass itself is behind the ink; in full colour iOS
-            // gives a widget no way to see through, so without the Home Screen's picture it keeps paper.
-            let glass = bare && rendering != .fullColor
-            if bare, glass || behind != nil {
-                ZStack {
-                    if !glass, let behind { Image(uiImage: behind).resizable().scaledToFill().frame(width: box.size.width, height: box.size.height).clipped() }
-                    LoveNoteFullColor(image: drawing.inkImage(size: box.size, padding: box.size.height * 0.09, progress: progress))
-                }
-            } else {
-                LoveNoteFullColor(image: LoveNotePaper.picture(drawing, size: box.size, dark: scheme == .dark, scale: 3, progress: progress))
-            }
+            LoveNoteFullColor(image: LoveNotePaper.picture(drawing, size: box.size, dark: scheme == .dark, scale: displayScale, progress: progress))
         }
     }
 }
@@ -142,7 +158,7 @@ struct LoveNoteSmall: View {
         switch entry.shows {
         case .note:
             if let drawing = entry.drawing {
-                LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind)
+                LoveNoteSheet(drawing: drawing, progress: entry.progress)
                     .overlay(alignment: .bottomTrailing) { LoveNoteFace(photo: entry.photo).padding(11) }
                     .accessibilityElement()
                     .accessibilityLabel("a drawing from \(entry.partner ?? "your person")")
@@ -163,11 +179,10 @@ struct LoveNoteMedium: View {
         case .locked, .notSetUp: LoveNoteNeutral(entry: entry).widgetURL(entry.link)
         case .empty, .note:
             ZStack {
-                if entry.bare, let behind = entry.behind { LoveNoteBehind(image: behind) }
                 HStack(spacing: 0) {
                     Link(destination: entry.link) {
                         if let drawing = entry.drawing {
-                            LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                            LoveNoteSheet(drawing: drawing, progress: entry.progress)
                                 .overlay(alignment: .bottomLeading) { LoveNoteFace(photo: entry.photo).padding(11) }
                         } else {
                             LoveNoteEmpty()
@@ -176,7 +191,7 @@ struct LoveNoteMedium: View {
                     .accessibilityLabel(entry.drawing == nil ? "no drawing yet" : "a drawing from \(entry.partner ?? "your person")")
                     Link(destination: entry.mineLink) {
                         if let mine = entry.mine {
-                            LoveNoteSheet(drawing: mine, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                            LoveNoteSheet(drawing: mine)
                         } else {
                             LoveNoteEmpty(words: "draw them one")
                         }
@@ -186,16 +201,6 @@ struct LoveNoteMedium: View {
                 LoveNoteThread(tone: LoveNoteTone(scheme))
             }
         }
-    }
-}
-
-/// The piece of the Home Screen behind a widget with no paper (full colour only; the glass needs none).
-struct LoveNoteBehind: View {
-    static let nothing = UIImage()
-    let image: UIImage
-    @Environment(\.widgetRenderingMode) private var rendering
-    var body: some View {
-        if rendering == .fullColor { Image(uiImage: image).resizable().scaledToFill() }
     }
 }
 
@@ -225,7 +230,6 @@ struct LoveNoteThread: View {
 struct LoveNoteLarge: View {
     let entry: LoveNoteEntry
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.widgetRenderingMode) private var rendering
 
     /// When it came, calmly: "today at 7:18 am", "yesterday", "dec 24" (the timeline turns over at midnight).
     static func when(_ at: Date, now: Date) -> String {
@@ -240,23 +244,19 @@ struct LoveNoteLarge: View {
         case .empty: LoveNoteEmpty().widgetURL(entry.link)
         case .note:
             let tone = LoveNoteTone(scheme)
-            // No paper under the words either: light ones on whatever is behind.
-            let bare = entry.bare && (entry.behind != nil || rendering != .fullColor)
-            let words = bare ? Color.white : tone.text
             ZStack {
-                if entry.bare, let behind = entry.behind { LoveNoteBehind(image: behind) }
                 VStack(spacing: 0) {
                     Link(destination: entry.link) {
                         if let drawing = entry.drawing {
-                            LoveNoteSheet(drawing: drawing, progress: entry.progress, bare: entry.bare, behind: entry.behind == nil ? nil : LoveNoteBehind.nothing)
+                            LoveNoteSheet(drawing: drawing, progress: entry.progress)
                         }
                     }
                     .accessibilityLabel("a drawing from \(entry.partner ?? "your person")")
                     HStack(spacing: 9) {
                         LoveNoteFace(photo: entry.photo, size: 30)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(entry.partner ?? "your person").font(LoveNoteType.hand(19)).foregroundStyle(words).lineLimit(1)
-                            if let at = entry.at { Text(Self.when(at, now: entry.date)).font(AppTheme.rounded(11, .medium)).foregroundStyle(words.opacity(bare ? 0.85 : 0.65)).lineLimit(1) }
+                            Text(entry.partner ?? "your person").font(LoveNoteType.hand(19)).foregroundStyle(tone.text).lineLimit(1)
+                            if let at = entry.at { Text(Self.when(at, now: entry.date)).font(AppTheme.rounded(11, .medium)).foregroundStyle(tone.text.opacity(0.65)).lineLimit(1) }
                         }
                         Spacer(minLength: 6)
                         Link(destination: entry.backLink) {
@@ -267,8 +267,7 @@ struct LoveNoteLarge: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 58)
-                    .background(bare ? Color.clear : tone.paper)
-                    .shadow(color: .black.opacity(bare ? 0.35 : 0), radius: 3)
+                    .background(tone.paper)
                 }
             }
         }

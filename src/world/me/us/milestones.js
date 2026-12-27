@@ -75,6 +75,41 @@ export function nextUp(list, day) {
   return { today: list.filter((m) => m.day === day), small: ahead[0] ?? null, big: ahead.find((m) => m.big) ?? null };
 }
 
+/** What lies ahead on the road, the nearest first: the next three, the next big one, the next year, and days of their own. */
+export function aheadOf(list, day, most = 7) {
+  const next = list.filter((m) => m.day > day);
+  const picks = new Set([...next.slice(0, 3), next.find((m) => m.big), next.find((m) => m.big && /year/.test(m.short) && !m.own), ...next.filter((m) => m.own)]);
+  picks.delete(undefined);
+  return [...picks].sort((a, b) => a.day - b.day).slice(0, most);
+}
+/** How much of the way to `m` is behind them (0 to 1): from the last one of its kind. (Their own days are none of the calendar's.) */
+export function builtOf(list, m, day) {
+  const from = list.filter((one) => one.day <= day && (m.own || (!one.own && (!m.big || one.big)))).at(-1)?.day ?? 1;
+  return m.day <= day ? 1 : Math.min(1, Math.max(0, (day - from) / (m.day - from)));
+}
+const SHOWN = 26; // so many places are all shown; a longer road folds up its far stretches
+/**
+ * What lies behind them, the newest first. In a long story the far stretches fold up: the last six, the years, days of
+ * their own, a hundred and every thousand stay, what's between them is one `{ fold: its first day, items }` until it's in
+ * `opened` (a set of those days).
+ */
+export function behindOf(list, day, opened = new Set()) {
+  const past = list.filter((m) => m.day <= day);
+  if (past.length <= SHOWN) return past.reverse();
+  const last = new Set(past.slice(-6));
+  const stays = (m) => m.day === 1 || m.own || last.has(m) || (m.big && (/year/.test(m.short) || m.day === 100 || m.day % 1000 === 0));
+  const rows = [];
+  let run = [];
+  const end = () => {
+    if (run.length > 1 && !opened.has(run[0].day)) rows.push({ fold: run[0].day, items: run });
+    else rows.push(...run);
+    run = [];
+  };
+  for (const m of past) stays(m) ? (end(), rows.push(m)) : run.push(m);
+  end();
+  return rows.reverse();
+}
+
 // ---------- little victories: things they did, not days that passed ----------
 const STEPS = [
   { key: "messages", icon: "talk", steps: [100, 1000, 5000, 20000], words: (n) => `${n.toLocaleString("en-GB")} messages` },

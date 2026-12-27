@@ -252,10 +252,9 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
   const remove = useDeleteLetter();
   const open = useOpenLetter();
   const react = useReactToLetter();
-  const mascot = letter.author === "mascot";
   const mine = letter.from === "me";
   // A sealed letter breaks its wax the first time (for its writer, once per visit).
-  const first = () => !letter.openedAt && !mascot && !(mine && openedHere.has(letter.id));
+  const first = () => !letter.openedAt && !(mine && openedHere.has(letter.id));
   const [stage, setStage] = useState(() => (letter.locked ? { phase: "sealed", origin } : { phase: "letter", sealed: first(), origin }));
   const [shown, setShown] = useState(false);
   // Its time came while it was open, sealed (the phone caught up after the link opened it): the
@@ -267,14 +266,14 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
   }, [letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = useRef(false);
   useEffect(() => {
-    if (letter.locked || mascot || marked.current) return;
+    if (letter.locked || marked.current) return;
     marked.current = true;
     if (mine) openedHere.add(letter.id);
     else if (!letter.openedAt) open.mutate(letter.id);
   }, [letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = mine;
-  const reactable = !mascot && !letter.locked;
+  const reactable = !letter.locked;
   return (
     <>
       <div className="mail-reveal__cards">

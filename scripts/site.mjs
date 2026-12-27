@@ -45,17 +45,22 @@ export function siteHeaders(relative) {
 //    policy for its pages).
 export const SITE_POLICY = "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'";
 export const API_POLICY = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+/** /yt.html (request 542): YouTube's player for the iPhone app, whose own page frames it. YouTube plays only for a page that says who it is. */
+export const PLAYER_PAGE = "/yt.html";
+export const PLAYER_POLICY = "base-uri 'self'; object-src 'none'; form-action 'none'; frame-src https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'self' capacitor://localhost";
 export const HSTS = "max-age=31536000; includeSubDomains";
 export const PERMISSIONS = "camera=(), geolocation=(), microphone=(self), payment=(), usb=(), browsing-topics=()";
 
 /** The security headers for a response at `pathname` (with the leading /). */
 export function securityHeaders(pathname, { production = false } = {}) {
   const api = pathname === "/api" || pathname.startsWith("/api/");
+  const player = pathname === PLAYER_PAGE;
   return {
-    "Content-Security-Policy": api ? API_POLICY : SITE_POLICY,
+    "Content-Security-Policy": api ? API_POLICY : player ? PLAYER_POLICY : SITE_POLICY,
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
+    // It can't name one framer; the player's page has only the policy's frame-ancestors.
+    ...(player ? {} : { "X-Frame-Options": "DENY" }),
+    "Referrer-Policy": player ? "strict-origin-when-cross-origin" : "no-referrer",
     "Permissions-Policy": PERMISSIONS,
     ...(production ? { "Strict-Transport-Security": HSTS } : {}),
   };

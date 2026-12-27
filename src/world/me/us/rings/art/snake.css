@@ -1,0 +1,17 @@
+/* Written by the rings' atelier (build.mjs): how "snake" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-snake-applea-s{0%{scale:1}31.85%{scale:1;animation-timing-function:linear}32.31%{scale:0}76.92%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}80%{scale:1}100%{scale:1}}
+@keyframes rg-snake-applea-t{0%{translate:0% 0%}49.23%{translate:0% -8.57%}100%{translate:0% 0%}}
+.rg[data-rg="snake"] [data-p="applea"]{scale:1;translate:0% 0%;--a:rg-snake-applea-s 13s ease-in-out -.4s infinite,rg-snake-applea-t 1.63s steps(1,end) -.4s infinite}
+@keyframes rg-snake-appleb-s{0%{scale:0}34.62%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}36.92%{scale:1}54.92%{scale:1;animation-timing-function:linear}55.38%{scale:0}100%{scale:0}}
+.rg[data-rg="snake"] [data-p="appleb"]{scale:0;--a:rg-snake-appleb-s 13s ease-in-out -.4s infinite}
+@keyframes rg-snake-run-r{0%{rotate:0deg}7.69%{rotate:0deg;animation-timing-function:steps(40,end)}69.23%{rotate:360deg}100%{rotate:360deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="snake"] [data-p="run"]{rotate:0deg;--a:rg-snake-run-r 13s ease-in-out -.4s infinite}
+@keyframes rg-snake-head-s{0%{scale:1}32.15%{scale:1;animation-timing-function:linear}32.31%{scale:1.28}34.62%{scale:1}55.23%{scale:1;animation-timing-function:linear}55.38%{scale:1.28}57.69%{scale:1}100%{scale:1}}
+.rg[data-rg="snake"] [data-p="head"]{scale:1;--a:rg-snake-head-s 13s ease-in-out -.4s infinite}
+@keyframes rg-snake-tongue-s{0%{scale:0 1}2.31%{scale:0 1;animation-timing-function:linear}2.77%{scale:1 1}4.62%{scale:1 1;animation-timing-function:linear}5.08%{scale:0 1}75.38%{scale:0 1;animation-timing-function:linear}75.85%{scale:1 1}77.69%{scale:1 1;animation-timing-function:linear}78.15%{scale:0 1}80%{scale:0 1;animation-timing-function:linear}80.46%{scale:1 1}83.08%{scale:1 1;animation-timing-function:linear}83.54%{scale:0 1}100%{scale:0 1}}
+.rg[data-rg="snake"] [data-p="tongue"]{scale:1 1;--a:rg-snake-tongue-s 13s ease-in-out -.4s infinite}
+@keyframes rg-snake-won-s{0%{scale:0}56.15%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}58.46%{scale:1.3}60.77%{scale:1}93.85%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}96.15%{scale:0}100%{scale:0}}
+.rg[data-rg="snake"] [data-p="won"]{scale:0;--a:rg-snake-won-s 13s ease-in-out -.4s infinite}
+@keyframes rg-snake-plus-t{0%{translate:0% 0%}32.31%{translate:0% 0%;animation-timing-function:steps(6,end)}40%{translate:0% -150%}100%{translate:0% -150%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snake-plus-o{0%{opacity:0}32.31%{opacity:0;animation-timing-function:linear}32.46%{opacity:1}39.23%{opacity:1;animation-timing-function:linear}40%{opacity:0}100%{opacity:0}}
+.rg[data-rg="snake"] [data-p="plus"]{translate:0% 0%;opacity:0;--a:rg-snake-plus-t 13s ease-in-out -.4s infinite,rg-snake-plus-o 13s ease-in-out -.4s infinite}

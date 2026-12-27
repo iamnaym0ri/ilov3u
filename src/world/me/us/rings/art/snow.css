@@ -1,0 +1,36 @@
+/* Written by the rings' atelier (build.mjs): how "snow" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-snow-endb-r{0%{rotate:16deg}15.38%{rotate:19deg}30.77%{rotate:16deg}41.54%{rotate:7deg}50.77%{rotate:21deg}60%{rotate:13deg}69.23%{rotate:16deg}100%{rotate:16deg}}
+.rg[data-rg="snow"] [data-p="endb"]{rotate:18deg;--a:rg-snow-endb-r 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-fla-t{0%{translate:0% 0%}3.08%{translate:0% 0%}27.69%{translate:-62.5% 223.2%}55.38%{translate:0% 620%}100%{translate:0% 620%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-fla-o{0%{opacity:0}3.08%{opacity:0}9.23%{opacity:1}46.15%{opacity:1}55.38%{opacity:0}100%{opacity:0}}
+@keyframes rg-snow-fla-r{0%{rotate:0deg}100%{rotate:180deg}}
+.rg[data-rg="snow"] [data-p="fla"]{translate:-44.2% 157.85%;opacity:1;rotate:33.23deg;--a:rg-snow-fla-t 6.5s ease-in-out -1.2s infinite,rg-snow-fla-o 6.5s ease-in-out -1.2s infinite,rg-snow-fla-r 6.5s linear -1.2s infinite}
+@keyframes rg-snow-flb-t{0%{translate:0% 0%}21.54%{translate:0% 0%}46.15%{translate:62.5% 279%}73.85%{translate:0% 775%}100%{translate:0% 775%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-flb-o{0%{opacity:0}21.54%{opacity:0}27.69%{opacity:1}64.62%{opacity:1}73.85%{opacity:0}100%{opacity:0}}
+@keyframes rg-snow-flb-r{0%{rotate:0deg}100%{rotate:180deg}}
+.rg[data-rg="snow"] [data-p="flb"]{translate:0% 0%;opacity:0;rotate:33.23deg;--a:rg-snow-flb-t 6.5s ease-in-out -1.2s infinite,rg-snow-flb-o 6.5s ease-in-out -1.2s infinite,rg-snow-flb-r 6.5s linear -1.2s infinite}
+@keyframes rg-snow-flc-t{0%{translate:0% 0%}44.62%{translate:0% 0%}69.23%{translate:-50% 252%}96.92%{translate:0% 700%}100%{translate:0% 700%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-flc-o{0%{opacity:0}44.62%{opacity:0}50.77%{opacity:1}87.69%{opacity:1}96.92%{opacity:0}100%{opacity:0}}
+@keyframes rg-snow-flc-r{0%{rotate:0deg}100%{rotate:180deg}}
+.rg[data-rg="snow"] [data-p="flc"]{translate:0% 0%;opacity:0;rotate:33.23deg;--a:rg-snow-flc-t 6.5s ease-in-out -1.2s infinite,rg-snow-flc-o 6.5s ease-in-out -1.2s infinite,rg-snow-flc-r 6.5s linear -1.2s infinite}
+@keyframes rg-snow-enda-r{0%{rotate:-12deg}16.92%{rotate:-15deg}32.31%{rotate:-11deg}40%{rotate:-38deg}46.15%{rotate:-30deg}52.31%{rotate:-40deg}61.54%{rotate:-3deg}70.77%{rotate:-17deg}80%{rotate:-10deg}89.23%{rotate:-12deg}100%{rotate:-12deg}}
+.rg[data-rg="snow"] [data-p="enda"]{rotate:-13.73deg;--a:rg-snow-enda-r 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-knot-r{0%{rotate:10deg}33.85%{rotate:10deg}41.54%{rotate:5deg}61.54%{rotate:13deg}72.31%{rotate:10deg}100%{rotate:10deg}}
+.rg[data-rg="snow"] [data-p="knot"]{rotate:10deg;--a:rg-snow-knot-r 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-lump-t{0%{translate:0% 0%}66.15%{translate:0% 0%;animation-timing-function:cubic-bezier(.5,0,.75,0)}72.31%{translate:-26.09% 40%;animation-timing-function:cubic-bezier(.5,0,.75,0)}78.46%{translate:-65.22% 226.67%}100%{translate:-65.22% 226.67%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-lump-r{0%{rotate:-46deg}66.15%{rotate:-46deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}72.31%{rotate:-72deg}78.46%{rotate:-86deg}100%{rotate:-86deg;animation-timing-function:step-end}100%{rotate:-46deg}}
+@keyframes rg-snow-lump-o{0%{opacity:1}76.92%{opacity:1}78.46%{opacity:0}87.69%{opacity:0}96.92%{opacity:1}100%{opacity:1}}
+@keyframes rg-snow-lump-s{0%{scale:1}78.46%{scale:1;animation-timing-function:linear}78.85%{scale:.4}87.69%{scale:.4}96.92%{scale:1}100%{scale:1}}
+.rg[data-rg="snow"] [data-p="lump"]{translate:0% 0%;rotate:-46deg;opacity:1;scale:1;--a:rg-snow-lump-t 13s ease-in-out -1.2s infinite,rg-snow-lump-r 13s ease-in-out -1.2s infinite,rg-snow-lump-o 13s ease-in-out -1.2s infinite,rg-snow-lump-s 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-puff0-s{0%{scale:0}77.69%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}80%{scale:1}86.15%{scale:1.2}100%{scale:1.2;animation-timing-function:step-end}100%{scale:0}}
+@keyframes rg-snow-puff0-t{0%{translate:0% 0%}77.69%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}86.15%{translate:-96% -30%}100%{translate:-96% -30%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-puff0-o{0%{opacity:0}77.69%{opacity:0}78.08%{opacity:1}81.54%{opacity:1}86.15%{opacity:0}100%{opacity:0}}
+.rg[data-rg="snow"] [data-p="puff0"]{scale:0;translate:0% 0%;opacity:0;--a:rg-snow-puff0-s 13s ease-in-out -1.2s infinite,rg-snow-puff0-t 13s ease-in-out -1.2s infinite,rg-snow-puff0-o 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-puff1-s{0%{scale:0}77.69%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}80%{scale:1}86.15%{scale:1.2}100%{scale:1.2;animation-timing-function:step-end}100%{scale:0}}
+@keyframes rg-snow-puff1-t{0%{translate:0% 0%}77.69%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}86.15%{translate:90% -97.5%}100%{translate:90% -97.5%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-puff1-o{0%{opacity:0}77.69%{opacity:0}78.08%{opacity:1}81.54%{opacity:1}86.15%{opacity:0}100%{opacity:0}}
+.rg[data-rg="snow"] [data-p="puff1"]{scale:0;translate:0% 0%;opacity:0;--a:rg-snow-puff1-s 13s ease-in-out -1.2s infinite,rg-snow-puff1-t 13s ease-in-out -1.2s infinite,rg-snow-puff1-o 13s ease-in-out -1.2s infinite}
+@keyframes rg-snow-puff2-s{0%{scale:0}77.69%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}80%{scale:1}86.15%{scale:1.2}100%{scale:1.2;animation-timing-function:step-end}100%{scale:0}}
+@keyframes rg-snow-puff2-t{0%{translate:0% 0%}77.69%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}86.15%{translate:0% 56.67%}100%{translate:0% 56.67%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-snow-puff2-o{0%{opacity:0}77.69%{opacity:0}78.08%{opacity:1}81.54%{opacity:1}86.15%{opacity:0}100%{opacity:0}}
+.rg[data-rg="snow"] [data-p="puff2"]{scale:0;translate:0% 0%;opacity:0;--a:rg-snow-puff2-s 13s ease-in-out -1.2s infinite,rg-snow-puff2-t 13s ease-in-out -1.2s infinite,rg-snow-puff2-o 13s ease-in-out -1.2s infinite}

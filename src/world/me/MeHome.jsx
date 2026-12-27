@@ -17,6 +17,9 @@ import { AccountGroup, PageRows } from "./AccountScreens.jsx";
 import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 import { PLUS_ON } from "../../../shared/limits.js";
+import { askHow } from "../../shared/music/how.js";
+import { useListens } from "../../shared/music/listen.js";
+import { SERVICE_NAMES } from "../../shared/music/ways.js";
 
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : "dev";
@@ -51,6 +54,7 @@ function MySettings() {
   const surprises = useSurprises();
   const { paused, reduced, toggle } = usePlayful();
   const icon = useIconName();
+  const listens = useListens();
   const [sheet, setSheet] = useState(null);
   const [credits, setCredits] = useState(false);
   const companion = prefs.data ? companionLabel(prefs.data.companion) : "";
@@ -75,8 +79,9 @@ function MySettings() {
           disabled={reduced}
           onChange={() => toggle()}
         />
+        <Row onClick={() => askHow()} icon="music" tone="lilac" label="how you listen" detail={SERVICE_NAMES[listens] ?? ""} more />
         <Row to="/world/me/widgets" icon="widgets" tone="sky" label="home screen widgets" />
-        <Row to="/world/me/drawings" icon="brush" tone="pink" label="drawings on my screen" />
+        <Row to="/world/me/drawings" icon="brush" tone="pink" label="drawings on my phone" />
         <Row to="/world/me/stats" icon="chart" tone="peach" label="our stats" detail="this week · all time" />
       </Group>
 

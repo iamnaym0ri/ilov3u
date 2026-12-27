@@ -35,7 +35,8 @@ export function useJar() {
   const refresh = useRefreshItems();
   const daily = useDailyStyle() ?? {};
   // Jar notes are tagged with the corner's 8: a day on one of the 16 takes the older key it replaced.
-  const feeling = olderFeeling(daily.current?.usFeeling ?? daily.current?.feeling?.key);
+  // (Today's only: at midnight it clears, as in the Us tab and on the jar's own chip.)
+  const feeling = daily.current?.setDay === daily.day ? olderFeeling(daily.current?.usFeeling ?? daily.current?.feeling?.key) : null;
   // Its notes carry the old 0-4 energy: the Us tab's battery (0-8) in its five steps (lists/110
   // fix 3; feelings.js energyOf: 0, 1-2, 3-4, 5-6, 7-8), the middle one when no battery is set.
   const energy = jarEnergy(daily.current);

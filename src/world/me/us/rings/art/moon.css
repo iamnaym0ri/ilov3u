@@ -1,0 +1,24 @@
+/* Written by the rings' atelier (build.mjs): how "moon" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-moon-star0-r{0%{rotate:5deg}25%{rotate:-4deg}50%{rotate:3deg}75%{rotate:-5deg}100%{rotate:5deg}}
+.rg[data-rg="moon"] [data-p="star0"]{rotate:-3.71deg;--a:rg-moon-star0-r 7s ease-in-out -2s infinite}
+@keyframes rg-moon-lit0-s{0%{scale:0}28.57%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}31.43%{scale:1}38.57%{scale:0}71.43%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}74.29%{scale:.8}80%{scale:0}100%{scale:0}}
+.rg[data-rg="moon"] [data-p="lit0"]{scale:0;--a:rg-moon-lit0-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-s0-s{0%{scale:1}28.57%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}31.07%{scale:1.25}35.71%{scale:1}100%{scale:1}}
+.rg[data-rg="moon"] [data-p="s0"]{scale:1;--a:rg-moon-s0-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-star1-r{0%{rotate:3deg}25%{rotate:-5deg}50%{rotate:3deg}75%{rotate:-4deg}100%{rotate:3deg}}
+.rg[data-rg="moon"] [data-p="star1"]{rotate:-4.67deg;--a:rg-moon-star1-r 7s ease-in-out -2s infinite}
+@keyframes rg-moon-lit1-s{0%{scale:0}32.14%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}35%{scale:1}42.14%{scale:0}75%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}77.86%{scale:.8}83.57%{scale:0}100%{scale:0}}
+.rg[data-rg="moon"] [data-p="lit1"]{scale:0;--a:rg-moon-lit1-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-s1-s{0%{scale:1}32.14%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}34.64%{scale:1.25}39.29%{scale:1}100%{scale:1}}
+.rg[data-rg="moon"] [data-p="s1"]{scale:1;--a:rg-moon-s1-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-star2-r{0%{rotate:1deg}25%{rotate:-6deg}50%{rotate:3deg}75%{rotate:-3deg}100%{rotate:1deg}}
+.rg[data-rg="moon"] [data-p="star2"]{rotate:-5.63deg;--a:rg-moon-star2-r 7s ease-in-out -2s infinite}
+@keyframes rg-moon-lit2-s{0%{scale:0}35.71%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}38.57%{scale:1}45.71%{scale:0}78.57%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}81.43%{scale:.8}87.14%{scale:0}100%{scale:0}}
+.rg[data-rg="moon"] [data-p="lit2"]{scale:0;--a:rg-moon-lit2-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-s2-s{0%{scale:1}35.71%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}38.21%{scale:1.25}42.86%{scale:1}100%{scale:1}}
+.rg[data-rg="moon"] [data-p="s2"]{scale:1;--a:rg-moon-s2-s 14s ease-in-out -2s infinite}
+@keyframes rg-moon-cap-r{0%{rotate:-36deg}50%{rotate:-34.4deg}100%{rotate:-36deg}}
+.rg[data-rg="moon"] [data-p="cap"]{rotate:-35.01deg;--a:rg-moon-cap-r 7s ease-in-out -2s infinite}
+@keyframes rg-moon-bob-r{0%{rotate:0deg}20%{rotate:12deg}40%{rotate:-8deg}62.86%{rotate:5deg}80%{rotate:0deg}100%{rotate:0deg}}
+@keyframes rg-moon-bob-t{0%{translate:0% 0%}20%{translate:-9.09% 9.09%}40%{translate:5.45% 1.82%}62.86%{translate:0% 0%}100%{translate:0% 0%}}
+.rg[data-rg="moon"] [data-p="bob"]{rotate:4.43deg;translate:-3.59% 6.34%;--a:rg-moon-bob-r 7s ease-in-out -2s infinite,rg-moon-bob-t 7s ease-in-out -2s infinite}

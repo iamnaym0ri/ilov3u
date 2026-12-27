@@ -55,7 +55,7 @@ test("B1 a feeling set from the Us tab reaches <html data-feeling> (grumpy did n
   const grumpy = describeCheckin("2026-12-13", { mood: todayBody({ feeling: "grumpy" }, { day: "2026-12-13", zone: "UTC" }) }).current;
   assert.equal(grumpy.feeling, null);
   const style = read("src/shared/DailyStyle.jsx");
-  assert.match(style, /const feelingKey = feelingTint\(editing && preview \? preview\.feeling : current\?\.usFeeling\);/);
+  assert.match(style, /const feelingKey = feelingTint\(current\?\.usFeeling\);/);
   assert.match(style, /apply\("feeling", feelingKey\);/);
 });
 

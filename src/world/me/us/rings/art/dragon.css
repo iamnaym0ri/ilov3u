@@ -1,0 +1,28 @@
+/* Written by the rings' atelier (build.mjs): how "dragon" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-dragon-wing-r{0%{rotate:-6deg}16.92%{rotate:-6deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}19.23%{rotate:4deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}22.31%{rotate:-52deg}25.38%{rotate:-32deg}28.46%{rotate:-54deg}35.38%{rotate:-50deg}43.08%{rotate:0deg}46.92%{rotate:-6deg}100%{rotate:-6deg}}
+.rg[data-rg="dragon"] [data-p="wing"]{rotate:-6deg;--a:rg-dragon-wing-r 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-tend-r{0%{rotate:0deg}12.31%{rotate:-8deg}26.15%{rotate:10deg}40%{rotate:-4deg}53.85%{rotate:0deg}76.92%{rotate:6deg}100%{rotate:0deg}}
+.rg[data-rg="dragon"] [data-p="tend"]{rotate:-.57deg;--a:rg-dragon-tend-r 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-spade-r{0%{rotate:0deg}14.62%{rotate:-20deg}29.23%{rotate:24deg}43.08%{rotate:-10deg}56.92%{rotate:0deg}80%{rotate:12deg}100%{rotate:0deg}}
+.rg[data-rg="dragon"] [data-p="spade"]{rotate:-1deg;--a:rg-dragon-spade-r 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-head-t{0%{translate:0% 0%}46.15%{translate:3% -8%}100%{translate:0% 0%}}
+@keyframes rg-dragon-head-r{0%{rotate:-4deg}50.77%{rotate:-4deg}56.15%{rotate:-17deg}60.77%{rotate:-19deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}62%{rotate:5deg}66.92%{rotate:-2deg}72.31%{rotate:-4deg}100%{rotate:-4deg}}
+.rg[data-rg="dragon"] [data-p="head"]{translate:.06% -.16%;rotate:-4deg;--a:rg-dragon-head-t 6.5s ease-in-out -.3s infinite,rg-dragon-head-r 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-ear-r{0%{rotate:8deg}55.38%{rotate:8deg}60.77%{rotate:24deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}62.15%{rotate:-16deg}66.15%{rotate:14deg}69.23%{rotate:8deg}81.54%{rotate:8deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}82.46%{rotate:-10deg}84.62%{rotate:8deg}100%{rotate:8deg}}
+.rg[data-rg="dragon"] [data-p="ear"]{rotate:8deg;--a:rg-dragon-ear-r 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-lid-o{0%{opacity:0}15.38%{opacity:0;animation-timing-function:linear}15.69%{opacity:1}16.69%{opacity:1;animation-timing-function:linear}17.08%{opacity:0}55.38%{opacity:0;animation-timing-function:linear}55.85%{opacity:1}65.38%{opacity:1;animation-timing-function:linear}65.85%{opacity:0}87.69%{opacity:0;animation-timing-function:linear}88%{opacity:1}89%{opacity:1;animation-timing-function:linear}89.38%{opacity:0}100%{opacity:0}}
+.rg[data-rg="dragon"] [data-p="lid"]{opacity:0;--a:rg-dragon-lid-o 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-fire-s{0%{scale:0}61.69%{scale:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}62.77%{scale:1.15}63.85%{scale:.9}64.92%{scale:1.05;animation-timing-function:cubic-bezier(.5,0,.75,0)}67.08%{scale:0}100%{scale:0}}
+.rg[data-rg="dragon"] [data-p="fire"]{rotate:4deg;scale:0;--a:rg-dragon-fire-s 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-puff0-t{0%{translate:0% 0%}65.38%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}84.62%{translate:80% -170%}100%{translate:80% -170%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-dragon-puff0-s{0%{scale:.2}65.38%{scale:.2;animation-timing-function:cubic-bezier(.22,1,.36,1)}72.31%{scale:1}84.62%{scale:1.35}100%{scale:1.35;animation-timing-function:step-end}100%{scale:.2}}
+@keyframes rg-dragon-puff0-o{0%{opacity:0}65.38%{opacity:0}66.92%{opacity:.95}73.85%{opacity:.8}84.62%{opacity:0}100%{opacity:0}}
+.rg[data-rg="dragon"] [data-p="puff0"]{translate:0% 0%;scale:.2;opacity:0;--a:rg-dragon-puff0-t 13s ease-in-out -.3s infinite,rg-dragon-puff0-s 13s ease-in-out -.3s infinite,rg-dragon-puff0-o 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-puff1-t{0%{translate:0% 0%}67.08%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}86.31%{translate:150% -275%}100%{translate:150% -275%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-dragon-puff1-s{0%{scale:.2}67.08%{scale:.2;animation-timing-function:cubic-bezier(.22,1,.36,1)}74%{scale:1}86.31%{scale:1.35}100%{scale:1.35;animation-timing-function:step-end}100%{scale:.2}}
+@keyframes rg-dragon-puff1-o{0%{opacity:0}67.08%{opacity:0}68.62%{opacity:.95}75.54%{opacity:.8}86.31%{opacity:0}100%{opacity:0}}
+.rg[data-rg="dragon"] [data-p="puff1"]{translate:0% 0%;scale:.2;opacity:0;--a:rg-dragon-puff1-t 13s ease-in-out -.3s infinite,rg-dragon-puff1-s 13s ease-in-out -.3s infinite,rg-dragon-puff1-o 13s ease-in-out -.3s infinite}
+@keyframes rg-dragon-puff2-t{0%{translate:0% 0%}68.46%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}87.69%{translate:266.67% -450%}100%{translate:266.67% -450%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-dragon-puff2-s{0%{scale:.2}68.46%{scale:.2;animation-timing-function:cubic-bezier(.22,1,.36,1)}75.38%{scale:1}87.69%{scale:1.35}100%{scale:1.35;animation-timing-function:step-end}100%{scale:.2}}
+@keyframes rg-dragon-puff2-o{0%{opacity:0}68.46%{opacity:0}70%{opacity:.95}76.92%{opacity:.8}87.69%{opacity:0}100%{opacity:0}}
+.rg[data-rg="dragon"] [data-p="puff2"]{translate:0% 0%;scale:.2;opacity:0;--a:rg-dragon-puff2-t 13s ease-in-out -.3s infinite,rg-dragon-puff2-s 13s ease-in-out -.3s infinite,rg-dragon-puff2-o 13s ease-in-out -.3s infinite}

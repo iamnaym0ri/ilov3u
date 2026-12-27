@@ -103,16 +103,11 @@ function png(size, rgba) {
 }
 
 // The web icons, the favicons and the default app icon's preview are the logo kit's now (public/,
-// brand/logo, scripts/make-brand-assets.mjs; setup 2i). What's left here: the notification badge and
-// the alternate icons' previews.
+// brand/logo, scripts/make-brand-assets.mjs; setup 2i), and the alternate icons are drawn (brand/logo/themes, round 4).
+// What's left here: the notification badge.
 const files = {
   // Notification badge: one colour on transparent.
   "public/icons/badge-96.png": [96, { bg: null, fg: "#ffffff", scale: 1.2 }],
-  // The alternate icons' previews (Settings, iPhone app); the icon sets themselves come with ios/.
-  "public/app-icons/night.png": [120, { bg: "#2b2350", fg: "#d9c8f5" }],
-  "public/app-icons/blush.png": [120, { bg: "#fbe4ea", fg: "#c9607f" }],
-  "public/app-icons/mint.png": [120, { bg: "#e2f4ec", fg: "#3f8f72" }],
-  "public/app-icons/paper.png": [120, { bg: "#f6f0e6", fg: "#8a6bbf" }],
 };
 
 for (const [file, [size, opts]] of Object.entries(files)) {

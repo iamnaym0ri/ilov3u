@@ -15,7 +15,7 @@
 //                    date?, photos?, seed?, ink?, index?, setAt }
 //                  each pin its own item (its author edits or removes it). `board: false` keeps a
 //                  saved doodle in the gallery without pinning it (the old `artworks`).
-//   song           { url, title?, artist?, cover?, preview?, setAt }   a song on the shrine: the
+//   song           { url, title?, artist?, cover?, preview?, links?, setAt }   a song on the shrine: the
 //                  newest plays; more than one is the playlist.
 //   shrine_notice  { part, action, ref?, type?, setAt }   "decorated for you": the one shrine kind
 //                  that asks for a push (the core words it from `type`, NOTIFICATIONS.md section 1);
@@ -26,6 +26,7 @@
 // The names come from each person's `profile` item (phase 4c).
 
 import { plainLetters } from "./plainLetters.js";
+import { cleanSongLinks } from "./songLinks.js";
 
 /** The heart reaction (shared/reactions.js HEART): a thank-you on a candle, an accepted offering. */
 export const HEART_REACTION = "heart";
@@ -575,7 +576,9 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
     .map((item) => {
       const b = bodyOf(item);
       const clip = clipOf(b.clip);
-      return { id: item.id, url: b.url, title: b.title ?? null, artist: b.artist ?? null, cover: b.cover ?? null, preview: b.preview ?? null, catalogId: b.catalogId ?? null, duration: Number.isFinite(b.duration) ? b.duration : null, clip, mine: item.mine };
+      // round 4: the same song in the other services (a phone from before leaves them where they are).
+      const links = cleanSongLinks(b.links);
+      return { id: item.id, url: b.url, title: b.title ?? null, artist: b.artist ?? null, cover: b.cover ?? null, preview: b.preview ?? null, catalogId: b.catalogId ?? null, duration: Number.isFinite(b.duration) ? b.duration : null, clip, ...(links ? { links } : {}), mine: item.mine };
     });
 
   const notices = open

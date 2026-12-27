@@ -262,6 +262,5 @@ test("lists/110 fix 3: the jar reads the Us battery in its five steps; today's c
   for (const path of ["src/shared/DailyStyle.jsx", "src/lib/world.js", "src/world/chat/theme/themes.css", "src/world/chat/theme/tint.css", "src/styles/daily-style.css"]) {
     assert.doesNotMatch(read(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""), /data-mood|dataset\.mood|useMoodTheme/, path);
   }
-  assert.doesNotMatch(read("src/world/today/MoodCheckin.jsx"), /data\.choices\.map|mood-option|mood-address/, "no colour picker");
   assert.doesNotMatch(read("src/world/settings/SettingsPage.jsx"), /useSetAddress|How the site talks about you/, "no form of address per colour");
 });

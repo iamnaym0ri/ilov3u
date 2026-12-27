@@ -1,5 +1,6 @@
-// The real sky over a place at a moment (round 2): where the sun stands, when it rises and sets, the
-// moon's true phase, the season, and the colours that go with them. Pure; no network, no map.
+// The real sky over a place at a moment (round 2; round 4: every hour its own light): where the sun and the moon stand,
+// when the sun rises and sets, the moon's true phase, the season, and the colours that go with them, each a little
+// different in the morning and in the evening. Pure; no network, no map.
 //
 // The place is only as exact as light needs: a whole degree of latitude and longitude, from the core when
 // both share their distance (`distance.sky`), else the city their time zone is named after.
@@ -47,7 +48,11 @@ function nearest(zone, now) {
 export const placeOf = (zone, given = null, now = Date.now()) =>
   Number.isFinite(given?.lat) && Number.isFinite(given?.lon) ? given : (PLACES.get(zone) ?? neighbour(zone, now) ?? { lat: 38, lon: offsetOf(zone, now) / 4 });
 
-/** The sun around `now` at a place: its height and today's rise and set (null where it doesn't, near the poles). */
+const wrap = (angle) => (((angle + 180) % 360) + 360) % 360 - 180;
+/**
+ * The sun around `now` at a place: its height, today's rise and set (null where it doesn't, near the poles) and `turn`,
+ * how far it is from its highest point (-180 midnight, 0 noon, 180 midnight again).
+ */
 export function sunAt(place, now) {
   const west = -place.lon / 360;
   const n = Math.round(julian(now) - 2451545 - 0.0009 - west);
@@ -63,11 +68,27 @@ export function sunAt(place, now) {
   };
   const angle = (julian(now) - transit) * 360;
   const height = Math.asin(sin(place.lat) * sin(tilt) + cos(place.lat) * cos(tilt) * cos(angle)) / RAD;
-  return { height, noon: 90 - Math.abs(place.lat - tilt), rising: ((angle + 540) % 360) - 180 < 0, rise: at(-0.833, -1), set: at(-0.833, 1), up: height > -0.833 };
+  const turn = wrap(angle);
+  return { height, turn, noon: 90 - Math.abs(place.lat - tilt), rising: turn < 0, rise: at(-0.833, -1), set: at(-0.833, 1), up: height > -0.833 };
 }
 
 /** The moon's age as a share of its month: 0 new, 0.5 full. */
 export const moonPhase = (now) => ((((julian(now) - 2451550.1) / 29.530588853) % 1) + 1) % 1;
+/** Where the moon really is: whether it's up, how high, and how far on its way from rising to setting (0 to 1). */
+export function moonAt(place, now) {
+  const d = julian(now) - 2451545;
+  const anomaly = 134.963 + 13.064993 * d;
+  const lon = 218.316 + 13.176396 * d + 6.289 * sin(anomaly);
+  const lat = 5.128 * sin(93.272 + 13.22935 * d);
+  const tilt = 23.4397;
+  const right = Math.atan2(sin(lon) * cos(tilt) - Math.tan(lat * RAD) * sin(tilt), cos(lon)) / RAD;
+  const dec = Math.asin(sin(lat) * cos(tilt) + cos(lat) * sin(tilt) * sin(lon)) / RAD;
+  const turn = wrap(280.16 + 360.9856235 * d + place.lon - right);
+  const height = Math.asin(sin(place.lat) * sin(dec) + cos(place.lat) * cos(dec) * cos(turn)) / RAD;
+  const c = -Math.tan(place.lat * RAD) * Math.tan(dec * RAD);
+  const half = Math.abs(c) >= 1 ? 180 : Math.acos(c) / RAD;
+  return { up: height > 1, height, way: Math.min(1, Math.max(0, 0.5 + turn / (2 * half))) };
+}
 /** The lit part of a moon of radius `r`, as a path around 0 0 (from the north; turned over in the south). */
 export function moonPath(phase, r) {
   const k = Math.cos(phase * 2 * Math.PI); // 1 new, -1 full
@@ -84,28 +105,74 @@ export function seasonOf(place, now) {
   const i = Math.floor(((month + 9) % 12) / 3); // 0 from late march
   return ["spring", "summer", "autumn", "winter"][(i + (place.lat < 0 ? 2 : 0)) % 4];
 }
+/**
+ * What lies on the ground there: the season, except that a winter without snow is "bare". The weather knows (snow, or
+ * freezing); without it, snow is for the north and the far south.
+ */
+export function groundOf(place, now, weather = null) {
+  if (weather && (weather.sky === "snow" || weather.sky === "sleet")) return "winter";
+  const season = seasonOf(place, now);
+  if (season !== "winter") return season;
+  return (weather ? weather.temp <= 1 : Math.abs(place.lat) >= 45) ? "winter" : "bare";
+}
 
 // ---------- colours ----------
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const css = (c) => `rgb(${c.join(" ")})`;
-// The sun's height, the top of the sky, the middle, its foot.
-const SKIES = [
-  [-18, "#121a3c", "#1f2a5a", "#36407a"],
-  [-12, "#18224c", "#2b3570", "#55508c"],
-  [-6, "#293a78", "#575a98", "#b57f9b"],
-  [-2, "#4a5f9f", "#a186ab", "#f2a07f"],
-  [2, "#6f93c9", "#d9b0ae", "#fcc27e"],
-  [8, "#86b8e2", "#c9dbdf", "#fde0ab"],
-  [20, "#84c1ea", "#b9dcef", "#eef0dc"],
-  [45, "#72b8ec", "#a5d6f2", "#dcf0f2"],
-  [90, "#5fadea", "#97d0f3", "#d3edf5"],
+const channels = (colour) => (colour.startsWith("#") ? rgb(colour) : colour.match(/[0-9]+/g).map(Number));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (v) => ((t) => t * t * (3 - 2 * t))(clamp(v));
+
+// The sun's height, the top of the sky, the middle, its foot. The morning is rose and clear, the evening gold and violet;
+// and the night isn't one colour either: warm after the evening, deepest at midnight, blue before the morning.
+const MIDNIGHT = ["#070c24", "#0e1535", "#19234e"];
+const HIGH = [91, "#3b9be5", "#7cc4f2", "#c4e8f6"];
+const MORNING = [
+  [-18, "#0d1c46", "#182e63", "#2c4f86"],
+  [-12, "#17224e", "#2f3973", "#5d5b98"],
+  [-8, "#26386f", "#5a60a0", "#b986a9"],
+  [-5, "#3b5793", "#9088ba", "#ee9da2"],
+  [-2, "#5f86bf", "#ccabc4", "#ffb993"],
+  [1, "#7bacdd", "#f0c9c4", "#ffd79a"],
+  [5, "#81bdea", "#e2dfdb", "#ffeebf"],
+  [11, "#7ac4ef", "#c6e7f0", "#fbf5d3"],
+  [22, "#6cc0f2", "#b4e4f7", "#e6f7f0"],
+  [48, "#57b4f0", "#a0dbf7", "#d8f4f3"],
+  HIGH,
 ];
+const EVENING = [
+  [-18, "#161545", "#271f60", "#47376f"],
+  [-12, "#162049", "#2a306b", "#584a8c"],
+  [-8, "#212c63", "#4f4387", "#a55a91"],
+  [-5, "#334081", "#8c5798", "#e96b7c"],
+  [-2, "#4a5b9f", "#cc7390", "#ff7c5d"],
+  [1, "#6280be", "#ef9984", "#ff8f55"],
+  [5, "#6e9fd4", "#f4c698", "#ffb861"],
+  [11, "#6cade1", "#dadccb", "#ffdf95"],
+  [22, "#64ade4", "#b8d6e2", "#f8e8c0"],
+  [48, "#4ca3e6", "#a2d0ea", "#e9edd6"],
+  HIGH,
+];
+const colours = (table, h) => {
+  const i = table.findIndex(([at]) => at > h);
+  const [a, b] = [table[i - 1], table[i]];
+  const t = (h - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map((k) => mixRgb(rgb(a[k]), rgb(b[k]), t));
+};
+/** How much of the evening there is in the light: none in the morning, all of it after noon, half of it at midnight. */
+const eveningOf = (turn) => {
+  const s = turn / 180;
+  if (Math.abs(s) > 0.88) return s > 0 ? 1 - smooth((s - 0.88) / 0.24) : smooth((-0.88 - s) / 0.24);
+  return smooth((s + 0.13) / 0.26);
+};
+
 const LAND = {
   spring: ["#b9d8a4", "#94c285", "#76ab70"],
   summer: ["#a5cf95", "#7cb678", "#5c9a66"],
   autumn: ["#ecc887", "#dba562", "#b87f47"],
   winter: ["#e6eef4", "#f5f9fb", "#d6e3ec"],
+  bare: ["#cfcfa9", "#b4ba88", "#969f6d"],
 };
 const NIGHT = "#161e44";
 /** A drawn colour as it looks at that light (0 night, 1 day): the night takes some of it, never all. */
@@ -114,25 +181,58 @@ export function tone(hex, light, most = 0.5) {
   return k <= 0 ? hex : css(mixRgb(rgb(hex), rgb(NIGHT), k));
 }
 /** The three grounds of a season at that light: far, middle, near. */
-export const landAt = (season, light) => LAND[season].map((c, k) => css(mixRgb(mixRgb(rgb(NIGHT), rgb(c), (season === "winter" ? 0.36 : 0.26) - k * 0.03), rgb(c), light)));
+export const landAt = (season, light) => LAND[season].map((c, k) => css(mixRgb(mixRgb(rgb(NIGHT), rgb(c), (season === "winter" ? 0.38 : 0.31) - k * 0.02), rgb(c), light)));
+/** A colour with some of the hour in it: `cast`: [hex, how much]. */
+export const under = (colour, cast) => (cast?.[1] ? css(mixRgb(channels(colour), rgb(cast[0]), cast[1])) : colour);
 
-/** Everything the drawing needs of one side: colours by the sun's height and the season. */
-export function skyOf(place, now) {
-  const sun = sunAt(place, now);
-  const h = Math.max(-18, Math.min(89.9, sun.height));
-  const i = SKIES.findIndex(([at]) => at > h);
-  const [a, b] = [SKIES[i - 1], SKIES[i]];
-  const t = (h - a[0]) / (b[0] - a[0]);
-  const [top, middle, foot] = [1, 2, 3].map((k) => mixRgb(rgb(a[k]), rgb(b[k]), t));
-  const light = Math.max(0, Math.min(1, (h + 10) / 18));
-  const season = seasonOf(place, now);
-  const bright = (top[0] * 299 + top[1] * 587 + top[2] * 114) / 1000;
-  return { sun, season, light, top: css(top), middle: css(middle), foot: css(foot), ink: bright > 128 ? "dark" : "light", stars: Math.max(0, Math.min(1, (-h - 5) / 9)), south: place.lat < 0 };
+/** The ink that reads better on a colour. */
+export const inkOn = (colour) => ((c) => ((c + 0.05) / 0.056 > 1.03 / (c + 0.05) ? "#2d0e1b" : "#fffaf6"))(bright(channels(colour)));
+/** Two css colours, `t` of the way from the first to the second. */
+export const between = (a, b, t) => css(mixRgb(channels(a), channels(b), t));
+
+/** How much cloud each kind of weather brings (0 to 1): how grey the sky is, and how many of the stars are hidden. */
+export const COVER = Object.freeze({ clear: 0, partly: 0.25, cloud: 0.8, fog: 0.75, drizzle: 0.8, rain: 0.9, storm: 1, snow: 0.8, sleet: 0.9 });
+const luma = ([r, g, b]) => (r * 299 + g * 587 + b * 114) / 1000;
+/** The same light behind cloud: softer and greyer, never darker than the hour is by itself. */
+const grey = (c, cover) => {
+  const l = luma(c) * 0.97;
+  return mixRgb(c, [l * 0.94, l, Math.min(255, l * 1.08 + 6)], cover * (l > 60 ? 0.72 : 0.42));
+};
+/** What the hour lays over the land: rose at dawn, gold before sunset, blue after it. */
+function castOf(h, evening, cover) {
+  const near = (at, wide) => Math.max(0, 1 - Math.abs(h - at) / wide);
+  const parts = [["#f39aa0", near(0, 7) * 0.2 * (1 - evening)], ["#ff8a45", near(3, 9) * 0.27 * evening], ["#4b4aa0", near(-7, 5) * 0.2]];
+  const [hex, much] = parts.sort((a, b) => b[1] - a[1])[0];
+  return [hex, Math.round(much * (1 - cover * 0.6) * 50) / 50];
 }
-/** Where the sun is on its way over a side (0 rising, 1 setting), and the moon on its. */
+const bright = (c) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+
+/**
+ * Everything the drawing needs of one side: colours by the sun's height, the time of day and the clouds, and the season.
+ * `weather`: { sky, temp } or null.
+ */
+export function skyOf(place, now, weather = null) {
+  const sun = sunAt(place, now);
+  const h = clamp(sun.height, -18, 90);
+  const evening = eveningOf(sun.turn);
+  const cover = COVER[weather?.sky] ?? 0;
+  const [m, e] = [colours(MORNING, h), colours(EVENING, h)];
+  const deep = smooth((-sun.height - 18) / 34);
+  const [top, middle, foot] = m.map((c, k) => grey(mixRgb(mixRgb(c, e[k], evening), rgb(MIDNIGHT[k]), deep), cover));
+  const light = clamp((h + 10) / 18);
+  const season = seasonOf(place, now);
+  // Where the words stand: a little under the top. The ink that reads better on it.
+  const behind = bright(mixRgb(top, middle, 0.3));
+  return {
+    sun, season, light, cover, evening, height: h, top: css(top), middle: css(middle), foot: css(foot), cast: castOf(h, evening, cover),
+    ink: (behind + 0.05) / 0.056 > 1.03 / (behind + 0.05) ? "dark" : "light",
+    stars: clamp((-h - 4) / 9), south: place.lat < 0,
+  };
+}
+/** Where the sun is on its way over a side (0 rising, 1 setting), and the night on its. */
 export function wayOf(sun, now) {
-  if (!sun.rise || !sun.set) return 0.5;
+  if (!sun.rise || !sun.set) return clamp(0.5 + sun.turn / 360);
   if (now >= sun.rise && now <= sun.set) return (now - sun.rise) / (sun.set - sun.rise);
   const [from, to] = now > sun.set ? [sun.set, sun.rise + DAY] : [sun.set - DAY, sun.rise];
-  return Math.min(1, Math.max(0, (now - from) / (to - from)));
+  return clamp((now - from) / (to - from));
 }

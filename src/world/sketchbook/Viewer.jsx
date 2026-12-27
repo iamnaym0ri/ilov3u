@@ -1,11 +1,14 @@
 // One drawing, big (round 3). It comes up out of where it lies (the open book on the play page, or its place further in)
 // and goes back there. Sideways is the next one, down is back, a tap plays it again as it was drawn. Under it, what
-// one can do with it: love it, draw back, put it on their phone, keep it, take it out.
+// one can do with it: love it, draw back, put it on this phone's own screens again or on theirs (round 4), take it out.
+// Everything stays in the book until somebody takes it out, so there's no "keep".
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
-import { useScreens } from "../../lib/drawnScreens.js";
+import { putOnMyScreen, useDoors, useScreens } from "../../lib/drawnScreens.js";
+import { openDoors } from "../draw/doors.js";
+import { useSetup } from "../draw/setup/useSetup.jsx";
 import { haptic } from "../../lib/native.js";
 import { stripPng } from "../../lib/imageMeta.js";
 import { defaultCore } from "../../lib/core.js";
@@ -15,7 +18,7 @@ import { downloadBlob } from "../studio/drawingTools.js";
 import { KINDS } from "../play/gallery/kinds.js";
 import { useMarkNotesSeen } from "../play/gallery/useArtworks.js";
 import { LEAVE, MOVE, glide, onto, place, spotOf } from "./glide.js";
-import { CloseMark } from "./Colours.jsx";
+import { CloseMark, LockMark, PhoneMark } from "./Colours.jsx";
 import { HeartArt, PencilMark } from "./marks.jsx";
 import { inkOfPicture } from "./inPicture.js";
 import { dayOf, isFromGame, takingOut } from "./pieces.js";
@@ -26,7 +29,6 @@ import "./viewer.css";
 
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
 const ICONS = {
-  keep: <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4.2L6 20V5a1 1 0 0 1 1-1Z" />,
   pin: <path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5Zm3 8.5v8.5" />,
   share: <path d="M12 3.5v11M8 7.2l4-3.7 4 3.7M7.5 10.5H6.4c-1 0-1.9.9-1.9 1.9v6.2c0 1 .9 1.9 1.9 1.9h11.2c1 0 1.9-.9 1.9-1.9v-6.2c0-1-.9-1.9-1.9-1.9h-1.1" />,
   out: <path d="M4.5 7h15M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.5 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7" />,
@@ -84,8 +86,9 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   const [noting, setNoting] = useState(false);
   const [naming, setNaming] = useState(false);
   const [trouble, setTrouble] = useState("");
-  const [keptNow, setKeptNow] = useState({}); // what was just kept, before the store says so
-  const kept = keptNow[piece.id] ?? piece.kept;
+  const [where, setWhere] = useState(null); // where on this phone it was just put: { id, words }
+  const doors = useDoors().data;
+  const setup = useSetup();
   const leaving = useRef(false);
 
   useLayoutEffect(() => {
@@ -215,6 +218,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     setAsking(false);
     setNaming(false);
     setTrouble("");
+    setWhere(null);
   }, [piece.id]);
 
   // Opening one of one's own pages marks the partner's notes on it seen; they still say "new" while it's up.
@@ -232,10 +236,15 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   const loved = !piece.mine && piece.reaction === "heart";
   const attempt = (promise) => Promise.resolve(promise).catch((error) => setTrouble(error?.message || "that didn’t work. try again?"));
   const love = () => (haptic("light"), attempt(actions.react(piece.id, loved ? null : "heart")));
-  const keep = () => {
+  /** On this phone's own screens, through every door that's open; none yet, and they can be opened right here. */
+  const onMine = async () => {
     haptic("light");
-    setKeptNow((now) => ({ ...now, [piece.id]: !kept }));
-    attempt(defaultCore().remember(piece.id, !kept));
+    setAsking(false);
+    if (!Object.keys(openDoors(doors)).length) return setup.show({});
+    const now = await putOnMyScreen(piece.id).catch(() => null);
+    if (!now) return setTrouble("that didn’t work. try again?");
+    haptic("success");
+    return setWhere({ id: piece.id, words: now.wall && now.lock ? "it’s on your lock screen and your wallpaper ♡" : now.wall ? "it’s on your wallpaper ♡" : now.lock ? "it’s on your lock screen ♡" : now.widget ? "it’s in your widget ♡" : "nothing is open for it on this phone right now." });
   };
   const pin = () => (haptic("light"), attempt(actions.editPin(piece.id, { board: !piece.pinned })));
   const call = (words) => {
@@ -274,7 +283,9 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
 
   const acts = [
     !piece.mine && !chat && { key: "note", label: piece.art?.myNotes?.length ? "your note" : "a note", run: () => setNoting(true) },
-    chat ? { key: "keep", label: kept ? "kept" : "keep", on: kept, run: keep } : piece.mine && { key: "pin", label: piece.pinned ? "pinned" : "pin it up", on: piece.pinned, run: pin },
+    piece.drawing && doors?.available && { key: "mine", label: piece.kind === "phone" && !piece.mine ? "my screen again" : "my screen", on: where?.id === piece.id, run: onMine },
+    !piece.mine && strokes && { key: "theirs", label: `${name}’s phone`, run: toPhone },
+    !chat && piece.mine && { key: "pin", label: piece.pinned ? "pinned" : "pin it up", on: piece.pinned, run: pin },
     { key: "share", label: "share", run: share },
     (piece.mine || chat) && { key: "out", label: asking ? "sure?" : piece.mine ? "take out" : "hide", asking, run: takeOut },
   ].filter(Boolean);
@@ -310,7 +321,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
             <h2>{piece.title || wordsOf(piece, name)}</h2>
           )}
           <p>
-            {piece.title ? `${wordsOf(piece, name)}, ${dayOf(piece.at)}` : dayOf(piece.at)}
+            <span key={where?.words ?? "when"} role="status">{where?.id === piece.id ? where.words : piece.title ? `${wordsOf(piece, name)}, ${dayOf(piece.at)}` : dayOf(piece.at)}</span>
             {piece.mine && piece.kind === "page" && <button type="button" onClick={() => setNaming(true)}>{piece.title ? "rename" : "name it"}</button>}
           </p>
         </div>
@@ -335,7 +346,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
         <div className="viewer__acts">
           {acts.map((act) => (
             <button key={act.key} type="button" data-asking={act.asking || undefined} aria-pressed={act.on} onClick={act.run}>
-              <Icon name={act.key} on={act.on} />
+              {act.key === "mine" ? <LockMark /> : act.key === "theirs" ? <PhoneMark /> : <Icon name={act.key} on={act.on} />}
               <span>{act.label}</span>
             </button>
           ))}
@@ -343,6 +354,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
         {asking && <p className="viewer__say" role="status">{piece.mine ? (chat ? "it leaves the book and the chat, for both of you." : "it leaves the book for both of you.") : `only from your phone. ${name} keeps it.`}</p>}
         {trouble && <p className="viewer__say" role="alert">{trouble}</p>}
       </div>
+      {setup.inFront}
       {!piece.mine && piece.art && <NotesSheet piece={piece} open={noting} onClose={() => setNoting(false)} />}
     </div>,
     document.body,

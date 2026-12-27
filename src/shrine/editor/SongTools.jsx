@@ -8,10 +8,14 @@ import { otherAudioPlaying } from "../../lib/music.js";
 import { bestStart } from "../../lib/songSpots.js";
 import { haptic } from "../../lib/native.js";
 import PartStrip from "./PartStrip.jsx";
+import SongLinks, { LinksRow } from "./SongLinks.jsx";
 import SongSearch from "./SongSearch.jsx";
 import { Icon, Switch } from "./parts.jsx";
 import { clock, duck, hush, listen, listenWhole, songPlayable } from "./songs.js";
 import { PART, usePlayer } from "./usePlayer.js";
+import { usePartnerListens } from "../../shared/music/listen.js";
+import { linksFor } from "../../shared/music/ways.js";
+import "./songLinks.css";
 
 export { PART, usePlayer };
 
@@ -50,8 +54,19 @@ function Wash({ src }) {
   );
 }
 
-/** Finding a song. (A part of the editor by itself: the tools grow for it and shrink again.) */
-export function SongFinder({ name, shrine, song, status, setStatus, typing, set, onClose }) {
+/** The same song in the other services, right after it was chosen, or from its tools (a part of the editor by itself). */
+export function SongLinker({ name, song, draft, set, onClose }) {
+  const listens = usePartnerListens();
+  if (!song) return null;
+  return <SongLinks name={name} song={song} listens={listens} onClose={onClose} onLinks={(links) => set((d) => (d.add ? { links } : { linked: { ...d.linked, [song.id]: links } }))} />;
+}
+
+/**
+ * Finding a song. (A part of the editor by itself: the tools grow for it and shrink again.) `onChosen()`: another song
+ * than the one that's there was taken; its links come next, unless the partner listens on Apple Music.
+ */
+export function SongFinder({ name, shrine, song, status, setStatus, typing, set, onClose, onChosen }) {
+  const listens = usePartnerListens();
   return (
     <SongSearch
       name={name}
@@ -64,17 +79,20 @@ export function SongFinder({ name, shrine, song, status, setStatus, typing, set,
       onPick={(picked, older) => {
         onClose();
         // The one that's there already: nothing to change.
-        if (older && older.id === shrine.songs.find((s) => s.mine)?.id) return set({ add: null, from: null, clip: null, off: false });
+        if (older && older.id === shrine.songs.find((s) => s.mine)?.id) return set({ add: null, from: null, clip: null, links: null, off: false });
         const { url, title, artist, cover, preview, catalogId, duration } = picked;
+        const links = older?.links ?? null;
         const add = { url, title, artist, cover, preview, ...(catalogId ? { catalogId } : {}), ...(duration ? { duration } : {}) };
-        set({ add, from: older?.id ?? null, clip: older?.clip ?? null, off: false });
+        set({ add, from: older?.id ?? null, clip: older?.clip ?? null, links, off: false });
+        if (listens !== "apple" && !links?.[listens ?? "youtube"] && !linksFor(add).youtube) onChosen?.();
       }}
     />
   );
 }
 
-export function SongTools({ name, song, draft, set, status, onSearch, resting }) {
+export function SongTools({ name, song, draft, set, status, onSearch, onLinks, resting }) {
   const player = usePlayer();
+  const listens = usePartnerListens();
   const url = song?.preview ?? null;
   const [read, setRead] = useState(null); // { url, seconds, table, spots }
   const facts = url ? (knownSong(url) ?? (read?.url === url ? read : null)) : null;
@@ -154,6 +172,7 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
       </div>
     );
 
+  const links = linksFor(song);
   const mine = player.key === PART;
   const toggle = () => {
     setNote(null);
@@ -212,14 +231,20 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
             <button type="button" className="tool-button" onClick={onSearch} aria-label="Choose another song">
               change
             </button>
-            <button type="button" className="tool-quiet" onClick={() => (hush(), haptic("light"), set({ add: null, from: null, clip: null, off: true }))}>
+            <button type="button" className="tool-quiet" onClick={() => (hush(), haptic("light"), set({ add: null, from: null, clip: null, links: null, off: true }))}>
               take it off
             </button>
           </div>
         </div>
       </div>
       {!playable ? (
-        <p className="tool-help">{songPlayable(song) ? "Apple has no preview of this one, so the shrine shows a “listen” button that opens Apple Music" : "this one can’t play inside ilov3u, so the shrine shows a “listen” button that opens its own app"}</p>
+        <p className="tool-help">
+          {links.youtube
+            ? `YouTube plays this one on the shrine, with its picture, once ${name} taps it`
+            : songPlayable(song)
+              ? `Apple has no preview of this one. with Apple Music ${name} hears all of it, else it opens there`
+              : "this one opens in its own app. with a YouTube link it plays right on the shrine"}
+        </p>
       ) : failed ? (
         <div className="song-failed" role="status">
           <p className="tool-help">the song didn’t load. it’s kept, and you can choose its part once you’re back online</p>
@@ -272,11 +297,12 @@ export function SongTools({ name, song, draft, set, status, onSearch, resting })
               ))}
             </div>
           )}
-          <p className="tool-help" role="status">
+          <p className="tool-help song-who" role="status" data-note={note ? "" : undefined}>
             {note ?? who}
           </p>
         </>
       )}
+      {(listens !== "apple" || links.youtube || links.spotify) && <LinksRow name={name} song={song} listens={listens} onOpen={() => (hush(), onLinks?.())} />}
     </>
   );
 }

@@ -46,6 +46,7 @@ final class FlowUITests: XCTestCase {
     /// Round 2 (request 509): a walk told from outside. FLOW_OPS is a JSON list of moves, each a list:
     /// ["tap", label] ["at", x, y] ["hold", x, y, seconds] ["drag", x, y, x, y, points a second]
     /// ["type", label, words] ["keys", words] ["see", words] ["open", link] ["wait", seconds]
+    /// ["press", "lock" or "home"]
     /// ["in", another app's bundle id, x, y] (a tap there)
     /// ["snap", name] ["say"]. Places are shares of the screen. A move that finds nothing says so
     /// (FLOW-MISSED) and the walk goes on.
@@ -82,6 +83,7 @@ final class FlowUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.8)
                 app.typeText(words[1])
             case "keys": app.typeText(words[0])
+            case "press": if words[0] == "lock" { XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")) } else { XCUIDevice.shared.press(.home) }
             case "see":
                 if !containing(words[0]).waitForExistence(timeout: 20) { report("FLOW-MISSED see \(words[0]); showing: \(onScreen())") }
             case "open":
@@ -887,7 +889,7 @@ final class FlowUITests: XCTestCase {
         snap("placed")
     }
 
-    /// The first Love note there: Edit Widget, "No paper".
+    /// The first Love note there: Edit Widget, "On my wallpaper".
     func testLoveNoteNoPaper() throws {
         openTodayView()
         // The large one, placed last: at the end of the Today View.
@@ -907,8 +909,8 @@ final class FlowUITests: XCTestCase {
         let look = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "On paper")).firstMatch
         XCTAssertTrue(look.waitForExistence(timeout: 8), "the paper choice; \(springboardTree())")
         look.tap()
-        let none = springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "No paper")).firstMatch
-        XCTAssertTrue(none.waitForExistence(timeout: 8), "No paper; \(springboardTree())")
+        let none = springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "On my wallpaper")).firstMatch
+        XCTAssertTrue(none.waitForExistence(timeout: 8), "On my wallpaper; \(springboardTree())")
         none.tap()
         Thread.sleep(forTimeInterval: 1.5)
         snap("chosen")
@@ -1078,7 +1080,11 @@ final class FlowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         snap("banner")
         report("FLOW-LOCKED-NOTE \(note.label.replacingOccurrences(of: " ", with: "_").prefix(120))")
-
+        // FLOW_TAP: a button there, such as iOS's "Allow" under the first Live Activity (request 542).
+        guard let tap = settings["FLOW_TAP"] else { return }
+        springboard.buttons.matching(NSPredicate(format: "label == %@", tap)).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 5)
+        snap("tapped")
     }
 
     /// On the Lock Screen: Customize → the Lock Screen → its widgets → ilov3u's Love note (rectangular).
@@ -3593,7 +3599,7 @@ final class FlowUITests: XCTestCase {
 
     // MARK: us-profile v2 (#247/#250/#253): the Us tab on two phones
 
-    /// lists/116: this person's photo, from the "your half" sheet's camera badge ("change your photo"):
+    /// lists/116: this person's photo, from the "your half" sheet's page "decorate your picture and name" ("change your photo"):
     /// the library's newest picture (the script's demo drawing), then "done", which saves the card.
     func testCardPhoto() throws {
         ready(showing: "our little numbers")
@@ -3602,8 +3608,13 @@ final class FlowUITests: XCTestCase {
         mine.tap()
         waitFor("how are you feeling?", timeout: 30)
         settle(timeout: 5)
+        // Round 4: the picture, the name and the ring have a page of their own; its "done" keeps them, then the sheet's.
+        app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["decorate your picture and name", "add your name and picture"])).firstMatch.tap()
+        settle(timeout: 5)
         try pickPhoto(opening: "change your photo")
         settle(timeout: 5)
+        tap("done")
+        Thread.sleep(forTimeInterval: 1.5)
         let done = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "done")).firstMatch
         if done.waitForExistence(timeout: 5) && done.isHittable { done.tap() }
         Thread.sleep(forTimeInterval: 2)

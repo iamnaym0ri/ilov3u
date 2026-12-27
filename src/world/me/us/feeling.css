@@ -125,3 +125,10 @@
 
 @media (prefers-reduced-motion: reduce) { .us-mbat * { animation: none !important; } }
 html[data-little-motion="off"] .us-mbat *, :root[data-still="1"] .us-mbat * { animation: none !important; }
+
+/* ---------- the days a note in the jar is for (mail/write/JarEditor.jsx): the same faces, each chosen in its own colour ---------- */
+.mail-choice.mail-choice--mood { gap: 9px; padding: 0 15px 0 10px; }
+.mail-choice.mail-choice--mood[aria-pressed="true"] { border-color: var(--f-ring); background: var(--f-fill); color: var(--f-ink); }
+.mail-jar-note__days > span { display: inline-block; margin: 0 4px 0 1px; vertical-align: -4px; }
+/* (On the jar's card: room for a nightcap's bobble.) */
+.mail-jar__mood > .mood { margin-right: 3px; }
