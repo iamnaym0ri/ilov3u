@@ -57,8 +57,11 @@
 .apart__kind[data-told] p span { opacity: 0; transform: translateY(-9px); }
 .apart__kind[data-told] p span + span { opacity: 1; transform: translateY(-50%); }
 @media (max-width: 389px) { .apart__kind > svg { display: none; } .apart__kind button { padding: 0 13px; } }
-.apart__source { display: block; width: max-content; margin: 8px auto -4px; padding: 6px 10px; color: var(--text-faint); font: 550 12.5px/1.2 -apple-system, var(--font-ui); text-decoration: none; }
-.apart__source img { display: block; height: 14px; }
+/* Apple's mark: small, in the corner; what a finger can hit stays 44 px. */
+.apart__source { position: relative; display: flex; align-items: flex-start; justify-content: flex-end; width: max-content; min-width: 44px; height: 44px; margin: 0 0 -16px auto; padding-top: 6px; -webkit-tap-highlight-color: transparent; }
+.apart__source[data-beside] { align-items: center; margin-top: -44px; margin-bottom: -8px; padding-top: 0; }
+.apart__set + .apart__source { margin-top: 4px; }
+.apart__source img { display: block; height: 10px; opacity: .65; }
 :root:not([data-scheme="dark"]) .apart__source [data-for="dark"], :root[data-scheme="dark"] .apart__source [data-for="light"] { display: none; }
 
 .apart__paper { padding: 16px; }
@@ -84,8 +87,8 @@
 .strip__thread i { position: absolute; inset: 13px 0 auto; height: 3px; border-radius: 2px; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform 1300ms var(--go) 200ms; }
 .strip__thread span { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); transition: transform 1300ms var(--go) 200ms; }
 .strip__thread svg { position: absolute; left: -10px; top: 5px; fill: var(--text-on-primary); stroke: var(--primary); stroke-width: 3; paint-order: stroke; animation: apart-beat 6s ease-in-out infinite; }
-.apart__when { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0 -8px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14.5px/1.35 var(--font-ui); cursor: pointer; }
-.apart__when svg { flex: none; color: var(--primary-ink); }
+.apart__when { display: block; width: 100%; text-align: center; min-height: 44px; margin: 4px 0 -8px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14.5px/1.35 var(--font-ui); cursor: pointer; }
+.apart__when svg { display: inline-block; margin-left: 4px; vertical-align: -3px; color: var(--primary-ink); }
 .apart__set { display: block; width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: var(--r-card, 24px); background: var(--primary); color: var(--text-on-primary); font: 700 16.5px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
 .apart__set:active { transform: scale(.97); }
 

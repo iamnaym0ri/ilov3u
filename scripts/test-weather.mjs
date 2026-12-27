@@ -108,7 +108,12 @@ test("shareWeatherNow: no answer writes nothing; nor does one that comes after t
 test("the card: no weather without Apple's mark, so an app from before shows none and no empty foot", () => {
   const card = fs.readFileSync(path.join(root, "src/world/me/us/ApartCard.jsx"), "utf8");
   assert.match(card, /const seen = shown && paired && mark \? weathers : null;/);
-  assert.match(card, /\(seen\?\.mine \|\| seen\?\.theirs\) && <Source from=\{mark\} \/>/);
+  assert.match(card, /\(seen\?\.mine \|\| seen\?\.theirs\) && <Source from=\{mark\} beside=\{ahead \? until : null\} \/>/);
+  // Small and quiet, never gone: 10 px, still readable, 44 px for a finger, Apple's words for VoiceOver (request 561).
+  const css = fs.readFileSync(path.join(root, "src/world/me/us/apart.css"), "utf8");
+  assert.match(css, /\.apart__source img \{[^}]*height: 10px; opacity: \.65;/);
+  assert.match(css, /\.apart__source \{[^}]*min-width: 44px; height: 44px;/);
+  assert.match(card, /href=\{from\.legal\}[^>]*aria-label="weather from Apple Weather\. its legal page"/);
   const plist = fs.readFileSync(path.join(root, "ios/App/App/Info.plist"), "utf8");
   assert.match(plist, /roughly how far apart you are and the weather over each of you\./);
 });

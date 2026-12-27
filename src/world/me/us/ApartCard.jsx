@@ -501,11 +501,29 @@ function KindWord({ weather, name, onSent }) {
   );
 }
 
-/** Apple asks for its mark and this link wherever its weather is shown. */
-function Source({ from }) {
+/**
+ * Apple asks for its mark and this link wherever its weather is shown. It stands in the card's corner, on the line of
+ * "until …" while there's room beside the words, else right under them.
+ */
+function Source({ from, beside }) {
+  const link = useRef(null);
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const words = beside?.current;
+    if (!words) return setFits(false);
+    const look = () => {
+      const lines = words.getClientRects().length; // (the words are one inline piece: a rect for each line)
+      const mark = link.current.firstElementChild.getBoundingClientRect();
+      setFits(lines === 1 && mark.width > 0 && words.getBoundingClientRect().right + 8 <= mark.left);
+    };
+    look();
+    const watch = new ResizeObserver(look);
+    for (const each of [words.parentElement, link.current]) watch.observe(each); // (the mark's picture comes later)
+    return () => watch.disconnect();
+  });
   return (
-    <a className="apart__source" href={from.legal} target="_blank" rel="noreferrer" aria-label="weather from Apple Weather. its legal page">
-      <span data-weather-mark="">{["light", "dark"].map((scheme) => <img key={scheme} src={from.mark[scheme]} data-for={scheme} alt="" height="14" />)}</span>
+    <a ref={link} className="apart__source" data-beside={fits || undefined} href={from.legal} target="_blank" rel="noreferrer" aria-label="weather from Apple Weather. its legal page">
+      <span data-weather-mark="">{["light", "dark"].map((scheme) => <img key={scheme} src={from.mark[scheme]} data-for={scheme} alt="" height="10" />)}</span>
     </a>
   );
 }
@@ -514,6 +532,7 @@ function Source({ from }) {
 export default function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, onEdit, onPick }) {
   const now = useNow();
   const root = useRef(null);
+  const until = useRef(null);
   useResting(root);
   const presence = usePartnerPresence();
   const weathers = useWeather();
@@ -584,9 +603,12 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
           <>
             <Countdown target={target} zone={meeting.zone || zone} share={share} onDone={() => setDone(true)} />
             <button type="button" className="apart__when" onClick={onEdit} aria-label={`until ${when}${meeting.place ? `, ${meeting.place}` : ""}. change it`}>
-              until {when}
-              {meeting.place ? `, ${meeting.place}` : ""}
-              <Pencil />
+              <span ref={until}>
+                until {when}
+                {meeting.place ? `, ${meeting.place}` : ""}
+                {"\u00a0"}
+                <Pencil />
+              </span>
             </button>
           </>
         ) : (
@@ -594,7 +616,7 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
             {joined ? "set the next one" : "when do you see each other next?"}
           </button>
         )}
-        {(seen?.mine || seen?.theirs) && <Source from={mark} />}
+        {(seen?.mine || seen?.theirs) && <Source from={mark} beside={ahead ? until : null} />}
       </div>
     </section>
   );

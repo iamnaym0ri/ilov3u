@@ -247,7 +247,8 @@ GIFs come from a company called **Klipy**, and they work differently from everyt
 - **A number and the colour of each other's sky, not a map,** like "about 120 km" and a sunset on their
   side.
 - **The weather over each of you.** While you both have distance on, your phone asks Apple for the weather
-  where you are. Apple gets a place rounded to about 10 kilometres, and nothing that says who you are.
+  where you are. Apple gets a place rounded to about 10 kilometres and, like any service on the
+  internet, your phone's internet address. We don't send your name or anything about your account.
   The weather goes to your partner's phone locked, so we can't read it. It's Apple's weather, and its mark
   and a link to its sources are under it.
 - **Turning it off** deletes your location from our server and stops sharing it, and the weather with it.
