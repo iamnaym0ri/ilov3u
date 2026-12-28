@@ -28,7 +28,7 @@ struct DrawingOnWallpaperIntent: AppIntent {
         case noPhoto, busy
         var localizedStringResource: LocalizedStringResource {
             switch self {
-            case .noPhoto: "Choose your wallpaper photo in ilov3u first: settings, drawings on my screen."
+            case .noPhoto: "Choose your wallpaper photo in ilov3u first: settings, drawings on my phone."
             case .busy: "ilov3u was busy for a moment. Your wallpaper stays as it was."
             }
         }
@@ -40,7 +40,7 @@ struct DrawingOnWallpaperIntent: AppIntent {
         guard let url = ScreenPhoto.file(which), let photo = LoveNotes.image(at: url, edge: 3000) else { throw Failure.noPhoto }
         var note: LoveNote?
         var hidden = false
-        if DrawnPrefs.on != false, AppKeychain.extensionKey() != nil {
+        if DrawnPrefs.allowed, AppKeychain.extensionKey() != nil {
             // A store that can't be read isn't "no drawing": the wallpaper is left alone.
             guard let host = RustCore.extensionHost(), let locked = try? host.core.lockedNotifications() else { throw Failure.busy }
             hidden = locked
@@ -48,8 +48,8 @@ struct DrawingOnWallpaperIntent: AppIntent {
                 do { note = try LoveNotes.onScreen(which, host: host) } catch { throw Failure.busy }
             }
         }
-        // One put on the screen by hand, or the test drawing (which shows whatever the switches say).
-        let put = DrawnNow.read().flatMap { put in put.at > note?.at ?? .distantPast && (put.item == DrawnNow.test || !hidden) ? put : nil }
+        // One put on the screen by hand.
+        let put = DrawnNow.read().flatMap { put in put.at > note?.at ?? .distantPast && !hidden ? put : nil }
         let picture = ScreenPhoto.picture(photo, size: UIScreen.main.nativeBounds.size, drawing: put?.drawing ?? note?.drawing)
         guard let data = picture.jpegData(compressionQuality: 0.95) else { throw Failure.noPhoto }
         DrawnPrefs.wallpaperRan = Date()

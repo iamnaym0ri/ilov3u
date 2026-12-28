@@ -1,7 +1,6 @@
 import ActivityKit
 import Foundation
 import Ilov3uKit
-import LocalAuthentication
 import UIKit
 import UserNotifications
 import WidgetKit
@@ -10,9 +9,11 @@ import WidgetKit
 /// - keeps the token that lets the server start one on this phone (iOS 17.2+) in the App Group. It isn't
 ///   registered anywhere: the notification extension hands it over with each ask, once the drawing's own
 ///   file is written, so nothing shows before it can be drawn (NotificationService.swift);
+/// - while it's open it starts the card itself, so the drawing is there when they lock (request 568);
 /// - when iOS wakes it for a new one: paints it once more, and takes away the extension's own silent
 ///   notification, so the drawing simply is on the lock screen;
 /// - only the newest stays, and none once it's wiped, deleted, switched off or locked.
+/// Nobody is asked anything here: iOS puts its own Allow under the first card.
 enum DrawnOnScreen {
     typealias Card = Activity<DrawnAttributes>
 
@@ -22,8 +23,8 @@ enum DrawnOnScreen {
             return
         }
         DrawnCards.purge()
-        // A first card from before this launch: they left the app since.
-        left = hello != nil
+        noteRefusal()
+        Task { for await _ in ActivityAuthorizationInfo().activityEnablementUpdates { noteRefusal() } }
         if #available(iOS 17.2, *) {
             Task {
                 for await token in Card.pushToStartTokenUpdates {
@@ -33,25 +34,36 @@ enum DrawnOnScreen {
         }
         // One just started (iOS wakes the app for it): the ones before it go.
         Task {
-            for await fresh in Card.activityUpdates where fresh.content.state.hello == nil && fresh.content.state.turn == nil {
-                for old in Card.activities where old.id != fresh.id {
+            for await fresh in Card.activityUpdates where fresh.content.state.turn == nil {
+                // The push's and the open app's own may both be here: every look keeps the same one.
+                let there = Card.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+                let stays = DoorRules.stays(there.map { ($0.id, DrawnCards.read($0.content.state.id)?.at) }) ?? fresh.id
+                for old in there where old.id != stays {
                     await end(old)
                     DrawnCards.forget(old.content.state.id)
                 }
-                await landed(fresh)
+                if fresh.id == stays { await landed(fresh) }
             }
         }
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            backFromHello()
+            inHand()
+            noteRefusal()
             lookForSwiped()
             sweep()
         }
-        center.addObserver(forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main) { _ in
-            if hello != nil { DrawnPrefs.helloSeen = true }
-        }
-        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in letHelloRunOut() }
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in DrawnPrefs.usedAt = Date() }
     }
+
+    /// request 568: when ilov3u was last used here, for the quiet hours (DrawnPrefs.awake). Kept on this phone.
+    private static func inHand() {
+        guard UIApplication.shared.applicationState == .active else { return }
+        DrawnPrefs.usedAt = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 300) { inHand() }
+    }
+
+    /// iOS tells an app only of a no: then the notification carries the drawing.
+    private static func noteRefusal() { DrawnPrefs.cardsRefused = !allowed }
 
     /// Whether iOS lets ilov3u show Live Activities (Settings → ilov3u).
     static var allowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
@@ -61,18 +73,13 @@ enum DrawnOnScreen {
     @MainActor private static func landed(_ card: Card) async {
         let work = BackgroundWork("ilov3u-drawing-landed")
         defer { work.end() }
-        DrawnPrefs.askedCard = true
         var state = card.content.state
         state.turn = 1
         guard let item = DrawnCards.read(state.id)?.item else { return }
-        if item == DrawnNow.test {
-            // Nobody will be awake in two minutes: iOS is told now to take it away then.
-            await card.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(Date().addingTimeInterval(DrawnNow.testLife)))
-        } else {
-            DrawnPrefs.standing[card.id] = Date()
-            watch(card)
-            await card.update(ActivityContent(state: state, staleDate: card.content.staleDate))
-        }
+        DrawnPrefs.started = item
+        DrawnPrefs.standing[card.id] = Date()
+        watch(card)
+        await card.update(ActivityContent(state: state, staleDate: card.content.staleDate))
         // The wallpaper Shortcut starts by this notification: it gets the time to see it.
         if DrawnPrefs.shortcutLives() { try? await Task.sleep(nanoseconds: UInt64(shortcutWait * 1_000_000_000)) }
         // The extension hands its notification over a moment after the ask.
@@ -111,7 +118,7 @@ enum DrawnOnScreen {
         DrawnCards.forgetAll()
         DrawnNow.forget()
         WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
-        for card in Card.activities where card.content.state.hello == nil { Task { await end(card) } }
+        for card in Card.activities { Task { await end(card) } }
     }
 
     /// Ended by us: not swiped off.
@@ -156,14 +163,12 @@ enum DrawnOnScreen {
     /// After the store changed: one whose drawing is gone, or that mustn't show any more, goes.
     static func tidy(_ host: CoreHost) {
         let put = DrawnNow.read()
-        if put?.item != DrawnNow.test {
-            if ChatPreviews.hidden || (try? host.core.lockedNotifications()) == true || put.map({ LoveNotes.gone($0.item, host: host) }) == true {
-                DrawnCards.forgetAll()
-                DrawnNow.forget()
-            } else if DrawnPrefs.on != true, put == nil { DrawnCards.forgetAll() }
-        }
+        if ChatPreviews.hidden || (try? host.core.lockedNotifications()) == true || put.map({ LoveNotes.gone($0.item, host: host) }) == true {
+            DrawnCards.forgetAll()
+            DrawnNow.forget()
+        } else if !DrawnPrefs.allowed, put == nil { DrawnCards.forgetAll() }
         DrawnCards.forget { LoveNotes.gone($0, host: host) }
-        for card in Card.activities where card.content.state.hello == nil && DrawnCards.read(card.content.state.id) == nil {
+        for card in Card.activities where DrawnCards.read(card.content.state.id) == nil {
             Task { await end(card) }
         }
         if DrawnPrefs.painted.values.contains(where: { LoveNotes.gone($0, host: host) }) { Task { await sayYoursAgain() } }
@@ -178,58 +183,9 @@ enum DrawnOnScreen {
         let work = BackgroundWork("ilov3u-screen-back")
         defer { work.end() }
         DrawnPrefs.painted = [:]
-        await notify("your screen is yours again ♡", id: yoursAgain, item: nil, silent: true)
+        await notify("your screen is yours again ♡", id: yoursAgain, item: nil)
         try? await Task.sleep(nanoseconds: UInt64(shortcutWait * 1_000_000_000))
         _ = await remove { $0["kind"] as? String == yoursAgain }
-    }
-
-    // ---------- iOS's own question, early ----------
-
-    static let helloLife: TimeInterval = 600
-
-    private static var hello: Card? { Card.activities.first { $0.content.state.hello != nil && $0.activityState != .dismissed } }
-    private static var left = false
-    private static var tokenCame = false
-
-    /// A first card of our own, so iOS puts its "Allow Live Activities" on the lock screen now.
-    static func askEarly(name: String?) -> Bool {
-        guard allowed else { return false }
-        if hello != nil { return true }
-        left = false
-        tokenCame = false
-        DrawnPrefs.helloSeen = false
-        let state = DrawnAttributes.ContentState(id: UUID().uuidString, hello: name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
-        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(helloLife))
-        // Asked for with a token of its own, which goes nowhere: if it comes only once they've said yes, it says so.
-        guard let card = (try? Card.request(attributes: DrawnAttributes(), content: content, pushType: .token)) ?? (try? Card.request(attributes: DrawnAttributes(), content: content)) else { return false }
-        Task { @MainActor in
-            for await _ in card.pushTokenUpdates where left { tokenCame = true }
-        }
-        return true
-    }
-
-    /// Back in the app after the lock screen: iOS asked, and tells no app about a yes.
-    private static func backFromHello() {
-        guard let card = hello else { return }
-        // Without a passcode iOS never says the phone was locked: having left has to do.
-        let locked = DrawnPrefs.helloSeen || !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
-        guard DoorRules.helloAnswered(left: left, locked: locked, tokenCame: tokenCame, stands: true) || Date() > card.content.staleDate ?? .distantFuture else { return }
-        if left, locked || tokenCame { DrawnPrefs.askedCard = true }
-        Task { await card.end(nil, dismissalPolicy: .immediate) }
-    }
-
-    /// The app is asleep when the ten minutes are over: iOS is told beforehand to take the card away then.
-    private static func letHelloRunOut() {
-        guard let card = hello else { return }
-        left = true
-        let until = card.content.staleDate ?? Date().addingTimeInterval(helloLife)
-        Task { @MainActor in
-            let work = BackgroundWork("ilov3u-first-card")
-            defer { work.end() }
-            try? await Task.sleep(nanoseconds: 22_000_000_000)
-            guard UIApplication.shared.applicationState == .background, card.activityState == .active else { return }
-            await card.end(card.content, dismissalPolicy: .after(until))
-        }
     }
 
     // ---------- the doors ----------
@@ -237,7 +193,15 @@ enum DrawnOnScreen {
     static var cardDoor: String {
         var canStart = false
         if #available(iOS 17.2, *) { canStart = true }
-        return DoorRules.card(canStart: canStart, enabled: allowed, answered: DrawnPrefs.askedCard, helloStands: hello != nil)
+        return DoorRules.card(canStart: canStart, enabled: allowed, token: DrawnPrefs.startToken != nil || pretend)
+    }
+    /// The simulator never gets Apple's token: its run may say it has one.
+    private static var pretend: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--ui-test-love-push")
+        #else
+        return false
+        #endif
     }
     static var shortcutDoor: String {
         DoorRules.shortcut(ios: ProcessInfo.processInfo.operatingSystemVersion.majorVersion, ranAt: DrawnPrefs.wallpaperRan, drawingCame: DrawnPrefs.drawingCame)
@@ -254,28 +218,22 @@ enum DrawnOnScreen {
          "ranAt": DrawnPrefs.wallpaperRan.map { Int($0.timeIntervalSince1970 * 1000) as Any } ?? NSNull(), "widget": await widgetPlaced()]
     }
 
-    // ---------- put on the screen by hand ----------
+    // ---------- started by the open app ----------
 
-    /// The test drawing, the whole way a real one goes, and gone after two minutes: the server asks Apple for
-    /// the card, a notification starts the Shortcut, the widget draws it. It's in no chat and no store.
-    @MainActor static func test() async {
-        let work = BackgroundWork("ilov3u-test-drawing")
-        defer { work.end() }
-        try? await Task.sleep(nanoseconds: 5_000_000_000)
-        let until = Date().addingTimeInterval(DrawnNow.testLife)
-        guard DrawnNow.put(DrawnNow.test, drawing: HelloDrawing.raw, until: until) else { return }
-        WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
-        var started = false
-        if allowed, DrawnPrefs.lockScreen {
-            started = await Task.detached { LiveStart.ask(item: DrawnNow.test, drawing: HelloDrawing.raw, timeout: 6) }.value
-            // Only an app that's open may start one itself.
-            if !started, UIApplication.shared.applicationState == .active { started = show(item: DrawnNow.test, drawing: HelloDrawing.raw) }
+    /// The newest drawing for this phone's screens, once: whoever locks the phone now finds it there. Older than three
+    /// days it's no surprise any more (src/world/draw/arrivals.js).
+    static func startNewest(_ host: CoreHost) {
+        guard DrawnPrefs.lockScreen, DrawnPrefs.allowed, !ChatPreviews.hidden, !LoveNotes.locked(host),
+              let note = ["lock", "home"].compactMap({ try? LoveNotes.onScreen($0, host: host) }).max(by: { $0.at < $1.at }),
+              DrawnPrefs.started != note.id, Date().timeIntervalSince(note.at) < 3 * 86_400 else { return }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState == .active, allowed, DrawnPrefs.started != note.id,
+                  !Card.activities.contains(where: { DrawnCards.read($0.content.state.id)?.item == note.id }) else { return }
+            if show(item: note.id, drawing: note.raw) { DrawnPrefs.started = note.id }
         }
-        DrawnPrefs.drawingCame = Date()
-        await notify("a little test drawing on your screen ♡", id: DrawnNow.test, item: DrawnNow.test, silent: started)
-        // The Shortcut puts their own photo back when it's over (it may have run now for the first time).
-        await notify("your screen is yours again ♡", id: yoursAgain, item: nil, silent: true, after: DrawnNow.testLife + 2)
     }
+
+    // ---------- put on the screen by hand ----------
 
     /// One of their drawings again, on the card, the wallpaper's photo and the widget: which of them took it.
     @MainActor static func put(_ note: LoveNote) async -> [String: Any] {
@@ -285,7 +243,7 @@ enum DrawnOnScreen {
         let wall = shortcutDoor == "on"
         if wall {
             DrawnPrefs.drawingCame = Date()
-            await notify("on your screen again ♡", id: "screen-put", item: note.id, silent: true)
+            await notify("on your screen again ♡", id: "screen-put", item: note.id)
         }
         return ["lock": lock, "wall": wall, "widget": await widgetPlaced()]
     }
@@ -300,28 +258,22 @@ enum DrawnOnScreen {
     }
 
     /// Our own words with "your screen" in them, which the Shortcut goes by; taken away like the extension's.
-    private static func notify(_ words: String, id: String, item: String?, silent: Bool, after: TimeInterval? = nil) async {
+    private static func notify(_ words: String, id: String, item: String?) async {
         let content = UNMutableNotificationContent()
         content.title = "ilov3u"
         content.body = words
-        content.interruptionLevel = silent ? .passive : .active
-        if !silent { content.sound = .default }
+        content.interruptionLevel = .passive
         content.userInfo = ["kind": id, "navigate": "/world"]
-        if let item { content.userInfo["itemId"] = item }
-        if silent, item != nil { content.userInfo["onScreen"] = true }
+        if let item {
+            content.userInfo["itemId"] = item
+            content.userInfo["onScreen"] = true
+        }
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
-            identifier: id, content: content, trigger: after.map { UNTimeIntervalNotificationTrigger(timeInterval: $0, repeats: false) }))
+            identifier: id, content: content, trigger: nil))
     }
 
     #if DEBUG
-    /// The simulator run: Apple's push-to-start can't reach the Intel iMac's simulators, so with
-    /// `--ui-test-love-push` the Debug app starts the same activity itself.
-    static func preview(_ note: LoveNote) {
-        guard DrawnPrefs.lockScreen, note.drawing.on != nil, DrawnPrefs.on == true else { return }
-        _ = show(item: note.id, drawing: note.raw)
-    }
-
-    /// `--ui-test-card '<drawing as JSON>'` or `--ui-test-hello <name>`: the cards by themselves, with nobody signed in.
+    /// `--ui-test-card '<drawing as JSON>'`: the card by itself, with nobody signed in.
     static func previewFromArguments() {
         let words = ProcessInfo.processInfo.arguments
         func after(_ flag: String) -> String? { words.firstIndex(of: flag).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
@@ -329,11 +281,7 @@ enum DrawnOnScreen {
         if words.contains("--ui-test-doors"), let file = DrawnCards.folder?.deletingLastPathComponent().appendingPathComponent("doors.json") {
             Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 Task {
-                    let why: [String: Any] = await MainActor.run {
-                        ["left": left, "seen": DrawnPrefs.helloSeen, "token": tokenCame, "stands": hello != nil, "active": UIApplication.shared.applicationState == .active,
-                         "passcode": LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)]
-                    }
-                    let said: [String: Any] = ["doors": await doors(), "allows": await AskingPhone.all(), "why": why]
+                    let said: [String: Any] = ["doors": await doors(), "allows": await AskingPhone.all()]
                     try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys]).write(to: file)
                 }
             }
@@ -341,7 +289,6 @@ enum DrawnOnScreen {
         if words.contains("--ui-test-weather"), let file = DrawnCards.folder?.deletingLastPathComponent().appendingPathComponent("weather.json") {
             Task { await WeatherPlugin.prove(to: file) }
         }
-        if let name = after("--ui-test-hello") { _ = askEarly(name: name) }
         if let raw = after("--ui-test-card"), let drawing = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any] {
             _ = show(item: UUID().uuidString, drawing: drawing)
         }

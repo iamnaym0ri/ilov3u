@@ -33,7 +33,7 @@ enum PartnerAvatar {
     /// The pushes that come from the partner (the core's outcome kinds): their chat, feeling notes,
     /// comforts and signals, notes, letters, shrine notices, a letter they opened and the next time
     /// they set to meet. Everything else (the jar, the app's own little surprises) keeps the app icon.
-    static let partnerKinds: Set<String> = ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice", "opened", "meeting"]
+    static let partnerKinds: Set<String> = ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice", "opened", "meeting", "screen_wish"]
 
     /// The name the partner reads as when they chose none (the core's own "your partner").
     static let unnamed = "your partner"

@@ -99,7 +99,7 @@ function layOut(room, aspect, tall) {
  * `slot`: "book" (our sketchbook), "note" (a love note for the chat) or "back" (the answer to `answer`: { id, mine,
  * drawing }) or "again" (`again`: { strokes, h, on }, one that's drawn already, onto their phone). `start`: { place: "page" | "phone", on }. `from`: the element it opens out of. `spots`: where it goes
  * back into, asked when it does: { page(), phone(), book() } (elements, or null). `phone`: theirs, { name, tz, screens, doors
- * (which are open there), quiet (their quiet hours, now) }. `askWallpaper()`: the wish in the chat, a promise of whether it went.
+ * (which are open there), quiet (their quiet hours, now) }. `askWallpaper()`: the wish (lib/screenWish.js), a promise of whether it went.
  * `paints`: colours that came with the address. `bookInside`: what lies in the open book already (Where.jsx). `send(strokes, how)`: puts it on its way: { id, sent }, or { error }.
  * `keep(page)`: into our book: { id }. `onAway(place, done)`: which one is in the air as it closes. `onClose(done)`: it's closed; `done` says what became of the drawing, or null.
  */
@@ -576,7 +576,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
   );
 }
 
-/** On the plain paper of a phone nobody has seen: may I have your wallpaper? One tap, and the wish is in the chat. It goes as soon as they draw. */
+/** On the plain paper of a phone nobody has seen: may I have your wallpaper? One tap, and the wish is with them. The canvas never waits for it: it goes as soon as they draw. */
 function AskWallpaper({ name, spot, there, ask }) {
   const [asked, setAsked] = useState(false);
   const go = async () => {
@@ -589,7 +589,7 @@ function AskWallpaper({ name, spot, there, ask }) {
       <p role="status">
         {asked === "asked" ? (
           <>
-            asked ♡<br />it comes here once {name} says yes
+            asked ♡<br />it comes here once {name} gives it
           </>
         ) : (
           `${name}’s own wallpaper could be here`

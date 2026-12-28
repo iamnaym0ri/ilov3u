@@ -61,7 +61,7 @@ final class NotificationService: UNNotificationServiceExtension {
         let handled: CoreHost.PushHandled
         var badge: UInt32?
         var thumbnail: URL?
-        /// Said instead of the core's words: a drawing on their screen while that's switched off.
+        /// Said instead of the core's words: a drawing for a lock screen that's switched off, or asleep.
         var words: String?
         /// request 539: Apple took the start of its card on the lock screen: the notification makes no sound.
         var onScreen = false
@@ -106,7 +106,8 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         // requests 491 and 503: a drawing made by hand. It's painted here from its strokes, on this person's
         // own screen when it was drawn over it (Shared/LoveNote.swift), and the widgets draw again now.
-        // With locked notifications, or hidden previews, nothing of it is shown.
+        // With locked notifications, or hidden previews, nothing of it is shown. No card (switched off, refused, no
+        // token, Apple's no, asleep in quiet hours): the picture is on the notification itself (request 568).
         if outcome.category == "CHAT_DRAWING", !outcome.locked, let itemId = outcome.itemId,
            let item = try? host.core.openItem(id: itemId), !item.mine, let note = LoveNotes.note(item) {
             LoveNotes.remember(note.id)
@@ -115,8 +116,10 @@ final class NotificationService: UNNotificationServiceExtension {
             opened.thumbnail = LoveNotes.attachment(note, host: host)
             opened.words = DrawnPrefs.words(note)
             // Whether the wallpaper Shortcut runs by it is seen a minute later (DoorRules.shortcut).
-            if note.drawing.on != nil, DrawnPrefs.on == true { DrawnPrefs.drawingCame = Date() }
-            if DrawnPrefs.lockScreen, note.drawing.on != nil, DrawnPrefs.on == true, !quiet { opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, timeout: min(4, max(1, 24 - handled.seconds))) }
+            if note.drawing.on != nil, DrawnPrefs.allowed { DrawnPrefs.drawingCame = Date() }
+            if DrawnPrefs.card(on: note.drawing.on, quiet: quiet) {
+                opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, awake: DrawnPrefs.awake(), timeout: min(4, max(1, 24 - handled.seconds)))
+            }
             return opened
         }
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
@@ -140,6 +143,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "note", "letter", "jar": return itemId.map { "/world/mail?item=\($0)" } ?? "/world/mail"
         // 2l: "{name} opened your letter" (the opened mark's id isn't a letter's): the section.
         case "opened": return "/world/mail"
+        // request 568: the wish for their wallpaper: the sheet it's given with.
+        case "screen_wish": return "/world/me/drawings?give=1"
         // 2k: partner B's feeling note opens Us, where their tag is.
         case "feeling_note": return "/world/me"
         // lists/72: a shrine notice is about this person's own shrine (the one made for them).

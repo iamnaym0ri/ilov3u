@@ -75,8 +75,8 @@ enum DrawnCards {
     }
 }
 
-/// A drawing put on the screen by hand (request 542): one of theirs, again ("put it on my screen"), or the
-/// test drawing, which is nobody's and is never in the chat or the store. The wallpaper's intent and the
+/// A drawing put on the screen by hand (request 542): one of theirs, again ("put it on my screen").
+/// The wallpaper's intent and the
 /// widget show it until something newer comes, it's wiped off, or its time is over. One file, beside the cards'.
 enum DrawnNow {
     struct Now {
@@ -87,9 +87,6 @@ enum DrawnNow {
     }
 
     static let name = "now.json"
-    /// The test drawing's item: no item of anybody's.
-    static let test = "test-drawing"
-    static let testLife: TimeInterval = 120
 
     private static var file: URL? { DrawnCards.folder?.appendingPathComponent(name) }
 

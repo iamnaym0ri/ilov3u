@@ -293,6 +293,15 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
             thread: Some("dates".into()),
             picture: None,
         },
+        // request 568: the wish for their wallpaper; a tap opens the sheet it's given with.
+        Some("screen_wish") => Presentation {
+            title: Some("your wallpaper ♡".into()),
+            body: format!("{from} would love to draw on your wallpaper ♡"),
+            sound: Some("chat.caf".into()),
+            category: None,
+            thread: Some("screens".into()),
+            picture: None,
+        },
         // A change to the shrine, told to the partner (the parts themselves ask for no push): the
         // NOTIFICATIONS.md section 1 line for its type, or for a batch of them.
         Some("shrine_notice") => shrine_presentation(body, from, rotation),
@@ -965,6 +974,8 @@ mod tests {
         let chat = present(Some("chat"), &json!({ "text": "on my way" }), "Sam", true);
         assert_eq!(chat, Presentation::fallback());
         assert_eq!(chat.body, "something new ♡");
+        assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", false).body, "Sam would love to draw on your wallpaper ♡");
+        assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", true), Presentation::fallback());
         assert_eq!(present(Some("mystery"), &json!({}), "Sam", false), Presentation::fallback());
         let note = present(Some("note"), &json!({ "text": "x".repeat(1000) }), "Sam", false);
         assert_eq!(note.picture.as_deref(), Some("envelope"));

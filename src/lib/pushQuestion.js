@@ -38,3 +38,8 @@ export async function pushAtLaunch({ paired, lookFirst = LOOK_FIRST }) {
   }
   return registerForPush({ ask }).catch(() => "off");
 }
+
+/** request 568: iOS's own question, only if it never came: as the sketchbook opens, or once a first drawing has come. */
+export async function askPushOnce() {
+  if (await pushNotAskedYet().catch(() => false)) await registerForPush({ ask: true }).catch(() => {});
+}

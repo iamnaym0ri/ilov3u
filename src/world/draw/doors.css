@@ -1,24 +1,10 @@
-/* The three doors onto this phone, in the settings (ScreenSettings.jsx). */
-.doors { display: grid; gap: 12px; margin: 0 0 26px; padding: 0; list-style: none; transition: opacity var(--t-small) linear; }
-.doors[data-off] { opacity: 0.45; }
-.door button { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 20px; width: 100%; padding: 16px 18px 16px 20px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--text); font-family: var(--font-ui); text-align: left; cursor: pointer; transition: transform var(--t-tap) var(--go); -webkit-tap-highlight-color: transparent; }
-.door button:active { transform: scale(0.985); }
-.door button:disabled { cursor: default; }
-.door__phone { position: relative; display: block; transform: rotate(-3deg); }
-.door:nth-child(2) .door__phone { transform: rotate(2.4deg); }
-.door:nth-child(3) .door__phone { transform: rotate(-2deg); }
-.door[data-state="none"] .door__phone { opacity: 0.5; }
-.door__words { display: grid; justify-items: start; gap: 5px; }
-.door__words b { font: 700 22px/1.15 var(--font-hand); overflow-wrap: anywhere; }
-.door__words small { color: var(--text-muted); font-size: 14.5px; line-height: 1.35; text-wrap: pretty; }
-.door__words em { margin-top: 5px; padding: 0 14px; border-radius: 99px; background: var(--primary-soft); color: var(--on-primary-soft); font: 650 14px/32px var(--font-ui); }
-.door[data-state="open"] .door__words em { padding: 0; background: none; color: var(--success); line-height: 20px; }
-/* where the widget lies: two squares by two */
-.door__widget { position: absolute; left: 7cqw; top: 18.500cqw; width: 40cqw; height: 40cqw; border-radius: 9cqw; overflow: hidden; background: #ffffff57; box-shadow: inset 0 0 0 1cqw #ffffff8c; }
-.door__widget .ink-canvas { position: absolute; left: -10%; top: -55%; width: 120%; }
-.door .lock-card { bottom: 20cqw; }
-.door .lock-card__who { display: none; }
+/* Where their drawings land on this phone, in the settings (ScreenSettings.jsx). */
+.landing { width: 132px; margin: 4px auto 22px; transition: opacity var(--t-small) linear; }
+.landing[data-off] { opacity: 0.45; }
+/* the card on the lock screen: glass, and ink */
+.lock-card { position: absolute; left: 4cqw; right: 4cqw; bottom: 24cqw; display: block; border-radius: 8.5cqw; background: linear-gradient(#ffffff52, #ffffff38); box-shadow: inset 0 0 0 0.45cqw #ffffff5c; overflow: hidden; }
 
+.walls__wish { margin: 0 0 10px; color: var(--primary-ink); font: 700 21px/1.25 var(--font-hand); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .walls { display: flex; justify-content: center; gap: 34px; margin: 6px 0 14px; }
 .wall { display: grid; justify-items: center; align-content: start; gap: 6px; width: 126px; }
 .wall__phone { position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; transition: transform var(--t-tap) var(--go); }

@@ -1,18 +1,17 @@
 // A drawing on this person's screen, as it arrives or as the app opens (request 503): over whatever page
-// they're on (rules: arrivals.js). Rendered by NativeApp for someone in a space. The first one ever brings the
-// setup with it (round 4, setup/Setup.jsx): permissions first, then the drawing. And from here this phone tells
-// the partner's which of its doors are open (lib/drawnScreens.js useTellDoors).
+// they're on (rules: arrivals.js). Rendered by NativeApp for someone in a space. It just comes: nothing is asked or shown
+// first (request 568). And from here this phone tells the partner's which of its doors are open (lib/drawnScreens.js useTellDoors).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAccount, useNames } from "../../lib/account.js";
 import { defaultCore } from "../../lib/core.js";
 import { localStore } from "../../lib/deviceUser.js";
-import { readDrawnPrefs, useDrawnPrefs, useScreens, useSetDrawnPrefs, useTellDoors, wipe } from "../../lib/drawnScreens.js";
+import { useDrawnPrefs, useScreens, useTellDoors, wipe } from "../../lib/drawnScreens.js";
+import { askPushOnce } from "../../lib/pushQuestion.js";
 import { inQuietHours } from "../../../shared/quietHours.js";
 import { lockPrefs } from "../chat/lock/lockState.js";
-import { arrivalStep, nextArrival, withSeen } from "./arrivals.js";
+import { comesNow, nextArrival, withSeen } from "./arrivals.js";
 import ScreenDrawing from "./ScreenDrawing.jsx";
-import { useSetup } from "./setup/useSetup.jsx";
 
 const SEEN = "drawn:seen";
 const seen = () => {
@@ -37,13 +36,11 @@ export default function ScreenArrivals({ locked, person }) {
   const navigate = useNavigate();
   const { partner } = useNames();
   const prefs = useDrawnPrefs();
-  const setPrefs = useSetDrawnPrefs();
   const screens = useScreens().data;
-  const setup = useSetup();
   const account = useAccount().data;
   useTellDoors({ enabled: Boolean(account), locked: Boolean(account?.lockedNotifications) });
   const [arrival, setArrival] = useState(null);
-  const [showing, setShowing] = useState(null); // { step: "ask" | "show", arrival }
+  const [showing, setShowing] = useState(null);
   const [tick, setTick] = useState(0);
   const reading = useRef(0);
 
@@ -64,30 +61,12 @@ export default function ScreenArrivals({ locked, person }) {
     };
   }, [look]);
 
-  /** The first one: the setup, with their drawing on the phone in it. After a yes it's shown; after a no it waits in the chat, and nothing asks again. */
-  const ask = (first) => {
-    setShowing({ step: "ask", arrival: first });
-    setup.show({
-      strokes: first?.drawing.strokes ?? null,
-      arrived: Boolean(first),
-      then: async () => {
-        const { on } = await readDrawnPrefs();
-        if (on === null) await setPrefs.mutateAsync({ on: false }).catch(() => {});
-        if (!on && first) markSeen(first.id);
-        setShowing(on && first ? { step: "show", arrival: first } : null);
-      },
-    });
-  };
   const available = prefs.data?.available;
   const on = prefs.data?.on ?? null;
   useEffect(() => {
     if (!available || showing) return;
-    // Another setup is up already (the sketchbook's): this one waits for it.
-    if (document.documentElement.classList.contains("setup-open")) return;
     const next = arrival && seen().includes(arrival.id) ? null : arrival;
-    const step = arrivalStep({ arrival: next, on, askedBefore: seen().length > 0, path: pathname, locked, chatLocked: lockPrefs().on, quiet: inQuietHours(person), visible: document.visibilityState === "visible" });
-    if (step === "ask") ask(next);
-    else if (step) setShowing({ step, arrival: next });
+    if (comesNow({ arrival: next, on, path: pathname, locked, chatLocked: lockPrefs().on, quiet: inQuietHours(person), visible: document.visibilityState === "visible" })) setShowing(next);
   }, [available, on, arrival, pathname, locked, person, showing, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Off to the canvas (a widget, a link, the notification) with one still up: it steps aside. Not swiped up
@@ -98,29 +77,26 @@ export default function ScreenArrivals({ locked, person }) {
   }, [onCanvas]);
 
   if (!showing || locked || onCanvas) return null;
-  if (showing.step === "ask") return setup.inFront;
-  const { id, drawing } = showing.arrival;
+  const { id, drawing } = showing;
   const away = () => {
     markSeen(id);
     setShowing(null);
+    // The first one has come: the next should be heard with the app closed. iOS's own question, if it never came.
+    askPushOnce();
   };
   return (
-    <>
-      <ScreenDrawing
-        key={id}
-        id={id}
-        drawing={drawing}
-        name={partner === "your partner" ? "your person" : partner}
-        screen={screens?.mine[drawing.on] ?? null}
-        onGone={away}
-        onDrawBack={() => {
-          away();
-          wipe(id);
-          navigate(`/world/draw?back=${id}`);
-        }}
-        onSetup={() => setup.show({})}
-      />
-      {setup.inFront}
-    </>
+    <ScreenDrawing
+      key={id}
+      id={id}
+      drawing={drawing}
+      name={partner === "your partner" ? "your person" : partner}
+      screen={screens?.mine[drawing.on] ?? null}
+      onGone={away}
+      onDrawBack={() => {
+        away();
+        wipe(id);
+        navigate(`/world/draw?back=${id}`);
+      }}
+    />
   );
 }

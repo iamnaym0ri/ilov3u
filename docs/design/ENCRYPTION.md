@@ -837,9 +837,13 @@ the new phone goes through the vault instead.
   made up, both passed on to Apple and neither stored. **What the server learns:** that this phone put
   something on its lock screen, and when; as that follows a push by a second or two, it can guess that
   the item before it was a drawing on a screen. Never the drawing, nor which item by name. With locked
-  notifications, hidden previews, quiet hours or the switch off, the phone doesn't ask.
+  notifications, hidden previews or the switch off, the phone doesn't ask; nor in quiet hours, unless
+  ilov3u was used on it in the last 30 minutes. Then it says so (`awake`, request 568; not stored). The
+  server logs one line for each ask: started, or why not, with no id and no token.
 - **Screenshots to draw on** (`screen` items, request 503) are sealed files like any photo, quiet, and
-  gone from both phones when taken back. The photo for the wallpaper Shortcut never leaves its phone.
+  gone from both phones when taken back. **The wish for one** (`screen_wish`, request 568) is an item
+  like any other to the server, with a push; it's no message, and an app before 1.0 (25) shows it only as
+  "something new ♡". The photo for the wallpaper Shortcut never leaves its phone.
 - **The chat** (phase 5a). Messages, signals, named signals, reactions, read receipts and "our
   memories" are sealed items, seen like any other item (above). Around them:
   - **typing:** the composer tells the server at most every 2.5 s (`POST /space/typing`), and the

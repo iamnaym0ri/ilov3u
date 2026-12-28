@@ -30,12 +30,14 @@ const FOLLOW = 0.52; // it goes up by this much of the finger's way, and gets sm
 const HIGH = "translateY(-190%)"; // the book, out of sight over the top
 /** What it says when it's on this phone again: only what's true. */
 const again = ({ lock, wall, widget }) => (wall && lock ? "it’s on your lock screen and your wallpaper ♡" : wall ? "it’s on your wallpaper ♡" : lock ? "it’s on your lock screen ♡" : widget ? "it’s in your widget ♡" : "");
+const CLOSED = "your lock screen is closed for drawings. it’s in settings";
 
 /**
  * `screen`: this person's own wallpaper (lib/drawnScreens.js), or null. `cold`: opened from outside the app, so it lies on
- * that instead of a page. `onGone()`: it's in the book. `onDrawBack()`. `onSetup()`: no door is open on this phone yet.
+ * that instead of a page. `onGone()`: it's in the book. `onDrawBack()`.
+ * Put away in the open app, its card stays for when they lock the phone; opened from outside (`cold`), it goes with it.
  */
-export default function ScreenDrawing({ id, drawing, name, screen = null, cold = false, onGone, onDrawBack, onSetup }) {
+export default function ScreenDrawing({ id, drawing, name, screen = null, cold = false, onGone, onDrawBack }) {
   const clock = usePartnerClock();
   const root = useRef(null);
   const ground = useRef(null);
@@ -117,7 +119,7 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
     setPlaying(false);
     setPlay(0);
     haptic("light");
-    wipe(id);
+    if (cold) wipe(id);
     const now = getComputedStyle(flyer.current).transform;
     const rest = (place(flyer.current, {}), spotOf(flyer.current));
     const bookNow = getComputedStyle(book.current).transform;
@@ -186,9 +188,9 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
     haptic("light");
     const where = await putOnMyScreen(id).catch(() => null);
     setBusy(false);
-    if (where && !again(where)) return onSetup?.();
-    haptic(where ? "success" : "warning");
-    return setSaid(where ? again(where) : "that didn’t work. try again?");
+    const on = where ? again(where) : "";
+    haptic(on ? "success" : "warning");
+    return setSaid(on || (where ? CLOSED : "that didn’t work. try again?"));
   };
 
   return createPortal(

@@ -7,8 +7,6 @@ import { createPortal } from "react-dom";
 import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
 import { putOnMyScreen, useDoors, useScreens } from "../../lib/drawnScreens.js";
-import { openDoors } from "../draw/doors.js";
-import { useSetup } from "../draw/setup/useSetup.jsx";
 import { haptic } from "../../lib/native.js";
 import { stripPng } from "../../lib/imageMeta.js";
 import { defaultCore } from "../../lib/core.js";
@@ -88,7 +86,6 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   const [trouble, setTrouble] = useState("");
   const [where, setWhere] = useState(null); // where on this phone it was just put: { id, words }
   const doors = useDoors().data;
-  const setup = useSetup();
   const leaving = useRef(false);
 
   useLayoutEffect(() => {
@@ -236,15 +233,15 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
   const loved = !piece.mine && piece.reaction === "heart";
   const attempt = (promise) => Promise.resolve(promise).catch((error) => setTrouble(error?.message || "that didn’t work. try again?"));
   const love = () => (haptic("light"), attempt(actions.react(piece.id, loved ? null : "heart")));
-  /** On this phone's own screens, through every door that's open; none yet, and they can be opened right here. */
+  /** On this phone's own screens, through every door that's open. */
   const onMine = async () => {
     haptic("light");
     setAsking(false);
-    if (!Object.keys(openDoors(doors)).length) return setup.show({});
     const now = await putOnMyScreen(piece.id).catch(() => null);
     if (!now) return setTrouble("that didn’t work. try again?");
+    if (!now.lock && !now.wall && !now.widget) return setTrouble("your lock screen is closed for drawings. it’s in settings.");
     haptic("success");
-    return setWhere({ id: piece.id, words: now.wall && now.lock ? "it’s on your lock screen and your wallpaper ♡" : now.wall ? "it’s on your wallpaper ♡" : now.lock ? "it’s on your lock screen ♡" : now.widget ? "it’s in your widget ♡" : "nothing is open for it on this phone right now." });
+    return setWhere({ id: piece.id, words: now.wall && now.lock ? "it’s on your lock screen and your wallpaper ♡" : now.wall ? "it’s on your wallpaper ♡" : now.lock ? "it’s on your lock screen ♡" : "it’s in your widget ♡" });
   };
   const pin = () => (haptic("light"), attempt(actions.editPin(piece.id, { board: !piece.pinned })));
   const call = (words) => {
@@ -354,7 +351,6 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
         {asking && <p className="viewer__say" role="status">{piece.mine ? (chat ? "it leaves the book and the chat, for both of you." : "it leaves the book for both of you.") : `only from your phone. ${name} keeps it.`}</p>}
         {trouble && <p className="viewer__say" role="alert">{trouble}</p>}
       </div>
-      {setup.inFront}
       {!piece.mine && piece.art && <NotesSheet piece={piece} open={noting} onClose={() => setNoting(false)} />}
     </div>,
     document.body,

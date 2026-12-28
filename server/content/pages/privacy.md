@@ -159,8 +159,9 @@ open. While you play, it carries quick signals, such as where your finger is poi
 turned a dial. Our server remembers only whether you last had the app open, left it or closed it, for an
 hour at most. None of the rest is stored, and it never carries what you write.
 
-**Drawings on the lock screen.** If you let your partner's drawings onto your screen, your phone asks
-our server to have Apple show each new one there. So our server learns that a phone put something on its
+**Drawings on the lock screen.** Your partner's drawings land on your lock screen, unless you switch
+that off. Your phone asks our server to have Apple show each new one there, and in your quiet hours it
+says whether you've used ilov3u in the last half hour. So our server learns that a phone put something on its
 lock screen, and when, never the drawing.
 
 ---

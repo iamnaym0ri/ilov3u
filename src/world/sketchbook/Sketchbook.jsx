@@ -1,9 +1,10 @@
 // The sketchbook on the play page (round 3): the open book and the partner's phone, and what comes up out of them.
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNames } from "../../lib/account.js";
 import { useScreens } from "../../lib/drawnScreens.js";
-import { useSetup } from "../draw/setup/useSetup.jsx";
+import { askPushOnce } from "../../lib/pushQuestion.js";
 import { BookPencil } from "./art.jsx";
 import { sheetWide } from "./rows.js";
 import SketchSection, { LeftPage } from "./SketchSection.jsx";
@@ -44,14 +45,16 @@ export default function Sketchbook({ onAll }) {
       </>
     ),
   });
-  // The first time somebody goes near drawing on a phone, their own is set up first (round 4); then on it goes.
-  const setup = useSetup();
-  const draw = (next) => (next.place === "phone" && setup.first ? setup.show({ from: places.phone.current, then: () => desk.draw(next) }) : desk.draw(next));
+  const queryClient = useQueryClient();
+  // The one question there is (request 568): iOS's own, about notifications, if it never came.
+  useEffect(() => {
+    const timer = setTimeout(() => askPushOnce().then(() => queryClient.invalidateQueries({ queryKey: ["screen-doors"] })), 900);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <div ref={root}>
-      <SketchSection places={places} landed={desk.landed} away={desk.away} up={desk.up} inert={desk.busy || setup.up} onAll={onAll} onOpen={desk.look} onDraw={draw} onMine={(from) => (from ? setup.show({ from }) : navigate("/world/play?drawings=1"))} />
+      <SketchSection places={places} landed={desk.landed} away={desk.away} up={desk.up} inert={desk.busy} onAll={onAll} onOpen={desk.look} onDraw={desk.draw} onMine={() => navigate("/world/play?drawings=1")} />
       {desk.inFront}
-      {setup.inFront}
     </div>
   );
 }

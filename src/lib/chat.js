@@ -711,9 +711,9 @@ export function useChatSummary({ enabled = true } = {}) {
     queryKey: chatSummaryKey,
     enabled: enabled && coreAvailable(),
     queryFn: async () => {
-      const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 1 })]);
+      const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 3 })]);
       const people = peopleOf(queryClient);
-      return { me: people.me, partner: people.partner, unread, last: chatPage(newest, [], people, { fileUrl })[0] ?? null };
+      return { me: people.me, partner: people.partner, unread, last: chatPage(newest, [], people, { fileUrl }).at(-1) ?? null };
     },
     ...fromStore([...CHAT_KINDS, "read"]),
   });

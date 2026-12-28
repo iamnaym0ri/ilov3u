@@ -48,7 +48,7 @@ widgetRoutes.post("/presence", presenceRoute);
 // A drawing on this phone's lock screen (request 503): the phone's notification extension, once the
 // drawing is in its own store, asks for Apple's push-to-start, which only a server may send. The start
 // token and the opaque id go straight on to Apple; neither is stored (push/liveStart.js).
-const liveStartBody = z.object({ token: z.string().regex(/^[0-9a-f]{64,400}$/), id: z.string().uuid() }).strict();
+const liveStartBody = z.object({ token: z.string().regex(/^[0-9a-f]{64,400}$/), id: z.string().uuid(), awake: z.boolean().optional() }).strict();
 widgetRoutes.post("/live-start", async (c) => {
   const parsed = liveStartBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "bad_request" }, 400);

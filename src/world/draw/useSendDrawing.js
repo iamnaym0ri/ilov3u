@@ -1,9 +1,10 @@
 // Putting a drawing on its way (requests 491 and 503; one place for it since round 3): sealed with a picture of it, it
 // goes as a chat message, on the partner's lock or home screen (`on`, `h`) or as a love note (`paper`, `under`). What
-// is sent has the form it always had: ink.js drawingBody. And the wish for their wallpaper (round 4), as words in the chat.
+// is sent has the form it always had: ink.js drawingBody. And the wish for their wallpaper (lib/screenWish.js).
 import { useCallback } from "react";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
-import { coreAvailable } from "../../lib/core.js";
+import { coreAvailable, defaultCore } from "../../lib/core.js";
+import { wishForWallpaper } from "../../lib/screenWish.js";
 import { useSession } from "../../lib/session.js";
 import { drawingBody, pictureFile } from "./ink.js";
 
@@ -31,19 +32,13 @@ export function useSendDrawing(ready = null) {
   );
 }
 
-/** What the wish says, in their chat, from the one who asks. It names the way there. */
-export const WISH = "can i have your wallpaper? then i can draw right on your real screen ♡ (play, our sketchbook, your phone)";
-
-/** `ask()`: one tap sends the wish. A promise of whether it's on its way. */
+/** `ask()`: one tap sends the wish, once a day at most. A promise of whether it's with them. */
 export function useAskWallpaper(ready = null) {
-  const queryClient = useQueryClient();
-  const me = useSession().data?.me?.id;
   return useCallback(async () => {
     if (!coreAvailable() || (ready && (await ready()) !== "ready")) return false;
-    const { newClientId, sendMessageOptions } = await import("../../lib/chat.js");
-    return new MutationObserver(queryClient, sendMessageOptions(queryClient, me)).mutate({ clientId: newClientId(), kind: "text", body: WISH, replyTo: null }).then(
+    return wishForWallpaper(defaultCore()).then(
       () => true,
       () => false,
     );
-  }, [queryClient, me, ready]);
+  }, [ready]);
 }

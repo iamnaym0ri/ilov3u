@@ -18,11 +18,10 @@ export function nextArrival(items, seen = [], now = Date.now()) {
 export const withSeen = (seen, id) => [...seen.filter((x) => x !== id), id].slice(-SEEN_MAX);
 
 /**
- * What happens now: "show" it, "ask" first (once: the switch was never touched), or nothing. Never over
- * the canvas, the app's lock, a locked chat, in quiet hours, or with the app in the background.
+ * Does it play now? Nobody is asked first (request 568): `on` null, never touched, is a yes. Never over the canvas, the
+ * app's lock, a locked chat, in quiet hours, or with the app in the background.
  */
-export function arrivalStep({ arrival, on, askedBefore = false, path = "/", locked = false, chatLocked = false, quiet = false, visible = true }) {
-  if (locked || chatLocked || quiet || !visible || /^\/world\/draw(\/|$)/.test(path) || /^\/(?!world)/.test(path)) return null;
-  if (on === null) return arrival || askedBefore ? "ask" : null;
-  return on && arrival ? "show" : null;
+export function comesNow({ arrival, on, path = "/", locked = false, chatLocked = false, quiet = false, visible = true }) {
+  if (locked || chatLocked || quiet || !visible || /^\/world\/draw(\/|$)/.test(path) || /^\/(?!world)/.test(path)) return false;
+  return on !== false && Boolean(arrival);
 }

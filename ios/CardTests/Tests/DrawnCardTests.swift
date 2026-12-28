@@ -84,6 +84,33 @@ final class DrawnCardTests: XCTestCase {
         still(card.uiImage, "card")
     }
 
+    /// Request 568: the card as iOS gives it room (160 pt), at 2x and 3x, on a light and a dark wallpaper.
+    func testTheInkIsBigAndClearOnAnyWallpaper() throws {
+        let opaque = UUID().uuidString
+        XCTAssertTrue(DrawnCards.write(opaque, item: UUID().uuidString, drawing: drawing))
+        let shown = LoveNoteActivity.Shown(.init(id: opaque), stale: false)
+        for (name, wall) in [("light", Color(red: 0.95, green: 0.91, blue: 0.86)), ("dark", Color(red: 0.09, green: 0.08, blue: 0.14))] {
+            for scale in [CGFloat(2), 3] {
+                let card = ImageRenderer(content: LoveNoteOnLockScreen(shown: shown).frame(width: 370).background(wall)
+                    .environment(\.displayScale, scale).environment(\.colorScheme, name == "dark" ? .dark : .light))
+                card.scale = scale
+                XCTAssertEqual(card.uiImage?.size.height, 160)
+                still(card.uiImage, "wall-\(name)-\(Int(scale))x")
+            }
+        }
+    }
+
+    /// Request 568: no card, so the notification's own picture is the drawing, large, on the piece of the screen it's on.
+    func testTheNotificationsPictureIsTheInkUpClose() throws {
+        let note = try XCTUnwrap(LoveNoteDrawing(drawing))
+        XCTAssertEqual(note.close.width / note.close.height, 4 / 3, accuracy: 0.001)
+        XCTAssertTrue(note.close.contains(note.bounds))
+        let picture = note.near(photo(CGSize(width: 603, height: 1311)))
+        XCTAssertEqual(picture.size, CGSize(width: 1000, height: 750))
+        still(picture, "notification")
+        still(LoveNotePaper.picture(note, size: CGSize(width: 400, height: 300)), "notification-paper")
+    }
+
     func testAHeartOnlyWhenNothingMayShow() {
         let opaque = UUID().uuidString, other = UUID().uuidString
         XCTAssertTrue(DrawnCards.write(opaque, item: "a", drawing: drawing))

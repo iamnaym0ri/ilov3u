@@ -169,7 +169,6 @@
 		D522A58E532ADD6A809C7175 /* LiveStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */; };
 		D5CC4A3FA88291ECD9034D4E /* envelope.png in Resources */ = {isa = PBXBuildFile; fileRef = 1FC1F38D453CB3DD0A6910FE /* envelope.png */; };
 		D979910488E80AB25648CD7B /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1D7435FD2D5740124755AB /* Shared.swift */; };
-		DB917C38EEC05D5607A9C2E1 /* HelloDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E501CD757393F86F7C099E /* HelloDrawing.swift */; };
 		DD795807D0D7AAA5946F3BF0 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DE7328570C4BA6B7724EED8F /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DDDE4B59BAC19BDC230EB4C2 /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		DF4A20FD25AD0290A196D68C /* WidgetsMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7D0FE003F656DD79888BEF1 /* WidgetsMain.swift */; };
@@ -289,7 +288,6 @@
 		5122E255A629B01AAEE5B6B2 /* LetterScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LetterScene.swift; sourceTree = "<group>"; };
 		519CC9EA46110A9FE824BC90 /* DrawnCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DrawnCard.swift; sourceTree = "<group>"; };
 		527F03ED76D03A22E5880D8A /* SignalsWidget-Gaegu-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "SignalsWidget-Gaegu-Bold.ttf"; sourceTree = "<group>"; };
-		52E501CD757393F86F7C099E /* HelloDrawing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HelloDrawing.swift; sourceTree = "<group>"; };
 		536B0DB2C62D281BE419EC36 /* jar-more-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "jar-more-dark.png"; sourceTree = "<group>"; };
 		568CD8C93978E28DCE53C375 /* NotesWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetProvider.swift; sourceTree = "<group>"; };
 		57DCAAAF16C0C8E596268952 /* JarArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JarArt.swift; sourceTree = "<group>"; };
@@ -614,7 +612,6 @@
 				B0AD00D4C087BE0D4EEDC40F /* DrawnOnScreen.swift */,
 				B9DC67C16D52600F3C1FA920 /* WallpaperIntent.swift */,
 				CE4AAA07D2F2E4D45E2D0586 /* DoorRules.swift */,
-				52E501CD757393F86F7C099E /* HelloDrawing.swift */,
 				9D3B1FA52900434605200258 /* AskingPhone.swift */,
 				48FE2616924D52FE4CDBE27D /* Mornings.swift */,
 				EF2E83EE6E8F1EB273AA10D7 /* WeatherPlugin.swift */,
@@ -1138,7 +1135,6 @@
 				D12F45020AAD46B9A79126D1 /* DrawnCard.swift in Sources */,
 				9799B582057177478C3395AB /* ScreenPhoto.swift in Sources */,
 				A0D74B0A617456A9FEA8AFB0 /* DoorRules.swift in Sources */,
-				DB917C38EEC05D5607A9C2E1 /* HelloDrawing.swift in Sources */,
 				919CD9EC074A00B839A6F90E /* AskingPhone.swift in Sources */,
 				885E1C26C1B580B9482ED2AF /* Mornings.swift in Sources */,
 				A35FEA605D49BF6D722E0468 /* WeatherPlugin.swift in Sources */,
@@ -1243,7 +1239,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1272,7 +1268,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1300,7 +1296,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1438,7 +1434,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1463,7 +1459,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1487,7 +1483,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1516,7 +1512,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1544,7 +1540,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

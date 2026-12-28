@@ -49,8 +49,9 @@ enum AskingPhone {
             default: return "off"
             }
         case "lockscreen":
+            // iOS puts its own question under the first card; an app can't ask it (request 568).
             let card = DrawnOnScreen.cardDoor
-            return card == "waiting" ? "ask" : card
+            return card == "wait" ? "on" : card
         default: return "none"
         }
     }
@@ -73,9 +74,6 @@ enum AskingPhone {
         case "photos": _ = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         case "location": await LocationQuestion().ask()
         case "music": _ = await MusicAuthorization.request()
-        case "lockscreen":
-            let name = await CorePlugin.partnerName()
-            _ = await MainActor.run { DrawnOnScreen.askEarly(name: name) }
         default: break
         }
         return await state(what)

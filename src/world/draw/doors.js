@@ -12,7 +12,7 @@ export function screensOf(items, fileUrl) {
       .sort((a, b) => b.createdAt - a.createdAt || (b.place ?? 0) - (a.place ?? 0));
     if (!newest) return null;
     const { width, height, wall, tone } = newest.body;
-    return { id: newest.id, url: fileUrl(newest.id, "full"), tall: width > 0 && height > 0 ? Math.min(3000, Math.max(1000, Math.round((height / width) * 1000))) : null, wall: wall === true, tone: tone === "light" ? "light" : "dark" };
+    return { id: newest.id, url: fileUrl(newest.id, "full"), tall: width > 0 && height > 0 ? Math.min(3000, Math.max(1000, Math.round((height / width) * 1000))) : null, wall: wall === true, at: newest.createdAt, tone: tone === "light" ? "light" : "dark" };
   };
   const both = (mine) => {
     const found = Object.fromEntries(SCREENS.map((which) => [which, pick(mine, which)]));
@@ -36,42 +36,21 @@ export function cutOf(photo, screen, at = 0.5) {
  * the wallpaper changes no sooner than somebody opens the app, so there it isn't promised.
  */
 export function openDoors(doors, { locked = false } = {}) {
-  if (!doors?.available || doors.on !== true || locked) return {};
-  return { ...(doors.card === "on" ? { lock: true } : {}), ...(doors.shortcut === "on" && doors.wallpaper && doors.ios >= 27 ? { wall: true } : {}), ...(doors.widget ? { widget: true } : {}) };
+  // Nobody is asked (request 568): only an explicit no shuts it. Without notifications nothing arrives by itself.
+  if (!doors?.available || doors.on === false || locked) return {};
+  return { ...(doors.card === "on" && !["off", "ask"].includes(doors.push) ? { lock: true } : {}), ...(doors.shortcut === "on" && doors.wallpaper && doors.ios >= 27 ? { wall: true } : {}), ...(doors.widget ? { widget: true } : {}) };
 }
 
 /**
- * Where a drawing for the partner's `on` screen lands: { door: "wall" | "lock" | "widget" | null, words }. Only what's really
- * open on their phone; in their quiet hours nothing lights up, so then it's a message.
+ * Where a drawing for the partner's `on` screen lands: { door: "wall" | "lock" | "widget" | null, words }: on their screen,
+ * or why not. In their quiet hours nothing lights up; without a door their phone shows it on an ordinary notification.
  */
 export function landing({ on = "lock", doors = null, name, quiet = false }) {
   const home = on === "home";
-  if (quiet && (doors?.lock || doors?.wall || doors?.widget)) return { door: null, words: `quiet hours for ${name}: it comes as a message, without a sound` };
-  if (doors?.wall) return { door: "wall", words: home ? `lands on ${name}’s home screen wallpaper` : `lands on ${name}’s lock screen wallpaper` };
-  if (home && doors?.widget) return { door: "widget", words: `lands in the widget on ${name}’s home screen` };
-  if (doors?.lock) return { door: "lock", words: `lands on ${name}’s lock screen` };
-  return { door: null, words: `${name} hasn’t set this up yet: it comes as a message` };
-}
-
-/**
- * The film that opens the doors (setup/Setup.jsx): its steps, in order, for what this phone says. "let" (may their
- * drawings land here: notifications), "allow" (iOS's question on the lock screen), "wallpaper", "add", "start", "try", "done".
- */
-export function stepsOf(doors) {
-  if (!doors?.available) return [];
-  const card = doors.card !== "none";
-  return ["let", ...(card ? ["allow"] : []), "wallpaper", ...(doors.shortcut !== "none" ? ["add", "start", "try"] : []), "done"];
-}
-/** Is there nothing left to do at `step`? */
-export function stepDone(step, doors, { wallpaper = false } = {}) {
-  if (step === "let") return doors.on === true && doors.push === "on";
-  if (step === "allow") return doors.card === "on";
-  if (step === "wallpaper") return wallpaper;
-  if (["add", "start", "try"].includes(step)) return doors.shortcut === "on";
-  return false;
-}
-/** The next step that isn't done and wasn't put off (`later`), after `after` or from the start. Without a wallpaper there's nothing Apple's shortcut could change. */
-export function nextStep(doors, { after = null, wallpaper = false, later = [] } = {}) {
-  const steps = stepsOf(doors);
-  return steps.slice(steps.indexOf(after) + 1).find((step) => step === "done" || (!later.includes(step) && !stepDone(step, doors, { wallpaper }) && (wallpaper || !["add", "start", "try"].includes(step)))) ?? "done";
+  if (quiet && (doors?.lock || doors?.wall || doors?.widget)) return { door: null, words: "quiet hours: it’s waiting for them" };
+  if (doors?.wall) return { door: "wall", words: home ? `on ${name}’s home screen wallpaper ♡` : `on ${name}’s lock screen wallpaper ♡` };
+  if (home && doors?.widget) return { door: "widget", words: `in the widget on ${name}’s home screen ♡` };
+  if (doors?.lock) return { door: "lock", words: `on ${name}’s lock screen ♡` };
+  if (doors) return { door: null, words: `${name}’s lock screen is closed for drawings: it comes as a notification` };
+  return { door: null, words: `it comes to ${name} as a notification` };
 }

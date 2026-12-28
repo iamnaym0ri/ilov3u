@@ -1,0 +1,26 @@
+/* One sheet for the wallpaper somebody gives (WallpaperSheet.jsx): the sketchbook's desk, their phone, one button. */
+.wallsheet { --desk: #f3dcb9; --desk-grain: #e9cda4; --desk-ink: #46152a; --desk-soft: #6b4334; position: fixed; inset: 0; z-index: 2147482600; color: var(--desk-ink); font-family: var(--font-ui); outline: none; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+:root[data-scheme="dark"] .wallsheet { --desk: #3d2823; --desk-grain: #48312a; --desk-ink: #fdeeed; --desk-soft: #e3c8b8; }
+.wallsheet__ground { position: absolute; inset: 0; background: #2a121c7a; }
+.wallsheet__sheet { position: absolute; inset: calc(env(safe-area-inset-top) + 10px) 0 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 6px 12px calc(env(safe-area-inset-bottom) + 6px); box-sizing: border-box; border-radius: 30px 30px 0 0; background: linear-gradient(var(--desk-grain), var(--desk-grain)) 0 31% / 100% 1.5px no-repeat, linear-gradient(var(--desk-grain), var(--desk-grain)) 0 66% / 100% 1.5px no-repeat, var(--desk); }
+.wallsheet__sheet > header { display: flex; justify-content: flex-end; }
+.wallsheet__close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; color: inherit; cursor: pointer; }
+.wallsheet__close svg { width: 25px; height: 25px; }
+.wallsheet__stage { container-type: size; display: grid; place-items: center; min-height: 0; }
+.wallsheet__phone { position: relative; width: calc(min(100cqh - 18px, 480px) / var(--ratio)); }
+.wallsheet__phone::before { content: ""; position: absolute; inset: 1% -2.6% -1.8% 2.6%; border-radius: 17%/8.4%; background: #7c4a2424; }
+:root[data-scheme="dark"] .wallsheet__phone::before { background: #10060852; }
+.wallsheet__phone .phone-screen__wall { object-position: var(--along, 50% 50%); }
+.wallsheet__hold { position: absolute; inset: 3.6%/2%; border-radius: 14%/7%; }
+.wallsheet__hold[data-free] { touch-action: none; cursor: grab; }
+.wallsheet__foot { display: grid; justify-items: center; padding: 14px 12px 0; text-align: center; }
+.wallsheet__foot h1 { margin: 0; font: 700 29px/1.12 var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
+.wallsheet__foot p { max-width: 340px; min-height: 45px; margin: 9px 0 12px; color: var(--desk-soft); font: 450 16px/1.4 var(--font-ui); text-wrap: balance; overflow-wrap: anywhere; }
+.wallsheet__foot .wallsheet__trouble { min-height: 0; margin: 0 0 8px; color: var(--primary-ink); font: 600 14px/1.35 var(--font-ui); }
+.wallsheet__trouble:empty { display: none; }
+.wallsheet__go { width: 100%; max-width: 340px; min-height: 54px; padding: 8px 22px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17.5px/1.2 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.wallsheet__go:active { transform: scale(0.97); }
+.wallsheet__go:disabled { opacity: 0.6; }
+.wallsheet__other { min-height: 44px; margin-top: 2px; padding: 0 20px; border: 0; background: none; color: inherit; font: 600 15.5px/1 var(--font-ui); cursor: pointer; }
+.wallsheet__other[data-hidden] { opacity: 0; }
+@media (max-height: 700px) { .wallsheet__foot h1 { font-size: 25px; } .wallsheet__foot p { min-height: 42px; margin: 6px 0 8px; font-size: 15px; } .wallsheet__go { min-height: 50px; } }

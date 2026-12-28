@@ -127,6 +127,9 @@ pub const US_TITLE_MAX: usize = 24;
 /// `{ "which": "lock" | "home", "width", "height", "setAt" }` with the picture as its sealed file.
 /// One of each per person; deleting it takes it back on both phones. Quiet.
 pub const SCREEN: &str = "screen";
+/// "May I draw on your wallpaper?" (request 568): `{ "setAt" }`, the newest per person. It has its own
+/// notification and is no message: no chat row, no badge, not the widgets' newest.
+pub const SCREEN_WISH: &str = "screen_wish";
 /// The quiet kinds of a person's own day and settings (phase 5c).
 pub const DAY_QUIET: [&str; 3] = [MOOD, STATUS, DISTANCE];
 /// How many sealed files one item may carry (full sizes and thumbnails).
@@ -160,7 +163,7 @@ pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(SCREEN_WISH))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -834,6 +837,7 @@ mod tests {
         assert!(check_milestone(&json!({ "title": "", "date": "2024-02-14" })).is_err());
         assert!(check_milestone(&json!({ "title": "x", "date": "soon" })).is_err());
         assert!(check_screen(&json!({ "which": "home" })).is_ok() && check_screen(&json!({ "which": "watch" })).is_err());
+        assert!(is_not_news(Some(SCREEN_WISH)) && !UNREAD_KINDS.contains(&SCREEN_WISH) && asks_for_push(Some(SCREEN_WISH), &Value::Null));
         assert!(is_quiet_kind(Some(MILESTONE)) && is_not_news(Some(SCREEN)) && !asks_for_push(Some(SCREEN), &Value::Null));
         // Request 525: the profile's name.
         let title = |text: &str| check_us_title(&json!({ "text": text, "font": "flourish", "colour": "#c43c6a", "effect": "foil", "setAt": 1_798_300_000 }));

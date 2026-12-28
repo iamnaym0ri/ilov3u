@@ -1,17 +1,10 @@
-// Request 542: what the web calls and what the iPhone answers to have the same names; the test drawing is the
-// sketchbook's; WeatherKit stays behind its switch; YouTube's page may be framed by the app and nothing else.
+// Request 542: what the web calls and what the iPhone answers to have the same names; WeatherKit stays behind its switch; YouTube's page may be framed by the app and nothing else.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { HELLO } from "../src/world/sketchbook/hello.js";
 import { HSTS, PLAYER_PAGE, SITE_POLICY, securityHeaders } from "./site.mjs";
 
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
-
-test("the test drawing is the sketchbook's hello, stroke for stroke", () => {
-  const json = read("../ios/App/App/HelloDrawing.swift").match(/json = #"(.*)"#/)[1];
-  assert.deepEqual(JSON.parse(json), { v: 1, w: 1000, h: 2174, on: "lock", strokes: [...HELLO] });
-});
 
 test("the names the web uses are the names built", () => {
   const swift = (file) => read(`../ios/App/App/${file}`);
@@ -63,11 +56,4 @@ test("request 545: a card's picture has the screen's own pixels (iOS greys out a
     assert.doesNotMatch(code, /scale: 3/);
     for (const [call] of code.matchAll(/(?:inkImage|LoveNotePaper\.picture)\([^\n]*/g)) assert.match(call, /scale: displayScale/);
   }
-});
-
-test("request 545: until our Shortcut has an address the setup leaves Shortcuts out; the app opens only iCloud's", () => {
-  const web = read("../src/lib/drawnScreens.js");
-  assert.match(web, /export const SHORTCUT_LINK = "(https:\/\/www\.icloud\.com\/shortcuts\/\w+)?";/);
-  assert.match(web, /said\.shortcut === "off" && !SHORTCUT_LINK \? "none"/);
-  assert.match(read("../ios/App/App/CorePlugin.swift"), /hasPrefix\("https:\/\/www\.icloud\.com\/shortcuts\/"\)/);
 });

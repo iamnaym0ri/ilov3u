@@ -1,11 +1,11 @@
 // Our sketchbook, the first thing on the play page (round 3): the open book with what each of them drew last, and the
 // partner's phone beside it, with their real wallpaper on it when they gave it (round 4): a drawing leaves the page and
-// lands there. Under it, this person's own phone: does the partner's ink land here, or is it still to be set up. Everything opens from its own place: the page and the phone into the
+// lands there. Under it, this person's own phone: does the partner's ink land here. Everything opens from its own place: the page and the phone into the
 // canvas (Easel.jsx), a drawing into the viewer, "see all" further into the book (Album.jsx).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
-import { useDoors, useScreens, useTheirDoors } from "../../lib/drawnScreens.js";
+import { useDoors, useScreens, useTheirDoors, useWished } from "../../lib/drawnScreens.js";
 import { useResting } from "../../shared/resting.js";
 import { prefersLessMotion } from "../../shared/effects.js";
 import { landing, openDoors } from "../draw/doors.js";
@@ -40,7 +40,7 @@ export function pieceOf(done) {
  * `onDraw({ place, on, answer })`: open the canvas on a page or on their phone, or on the answer to a drawing.
  * `onOpen(id, from)`: one drawing, big. `onAll()`: the whole book. `places`: elements the canvas opens out of and goes
  * back into. `away`: "page" or "phone" while that one is in the air. `up`: the drawing that's being
- * looked at. `landed`: what was just sent or kept, said here. `onMine(from)`: this person's own phone, to set up or change.
+ * looked at. `landed`: what was just sent or kept, said here. `onMine()`: this person's own phone, its settings.
  */
 export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = null, up = null, landed = null, places, inert = false }) {
   const root = useRef(null);
@@ -143,24 +143,24 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
     </section>
   );
 }
-const WAY = { wall: "it lands right on the real wallpaper.", lock: "it lands on the lock screen, all by itself.", widget: "it lands in the widget on the home screen.", none: "it comes as a message until that’s set up there." };
+const WAY = { wall: "it lands right on the real wallpaper.", lock: "it lands on the lock screen, all by itself.", widget: "it lands in the widget on the home screen.", none: "it comes as a notification, with the drawing on it." };
 
-/** This person's own phone, small: is it open for the partner's drawings? */
+/** This person's own phone, small: where the partner's drawings land on it. */
 function MyPhone({ doors, screen, name, onOpen }) {
-  const phone = useRef(null);
   const open = openDoors(doors);
   const some = Object.keys(open).length > 0;
+  const off = doors.on === false;
+  const wish = useWished();
   return (
-    <button type="button" className="sketch__mine" data-open={some ? "" : undefined} onClick={() => onOpen(some || doors.on === false ? null : phone.current)}>
-      <span ref={phone} className="sketch__mini" aria-hidden="true">
+    <button type="button" className="sketch__mine" data-open={some ? "" : undefined} onClick={onOpen}>
+      <span className="sketch__mini" aria-hidden="true">
         <Phone screen={screen} tall={screen?.tall ?? SCREEN_TALL} />
         {some && <HeartArt />}
       </span>
       <span className="sketch__state">
-        <b>{some ? `${name} can draw on yours` : doors.on === false ? `${name}’s drawings stay in the chat` : `let ${name} draw on yours`}</b>
-        <small>{some ? (open.wall ? "on your wallpaper and your lock screen" : open.lock ? "on your lock screen" : "in your widget") : doors.on === false ? "you switched it off" : "right on your lock screen and wallpaper"}</small>
+        <b>{off ? `${name}’s drawings stay off your lock screen` : `${name} can draw on yours`}</b>
+        <small>{wish ? `${name} would love your wallpaper ♡` : off ? "you switched it off" : open.wall ? "on your wallpaper and your lock screen" : open.lock ? "right on your lock screen" : open.widget ? "in your widget" : "it comes as a notification"}</small>
       </span>
-      {some || doors.on === false ? null : <span className="sketch__setup">set it up</span>}
     </button>
   );
 }

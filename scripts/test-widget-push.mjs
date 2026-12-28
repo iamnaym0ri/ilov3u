@@ -106,6 +106,13 @@ try {
     await raw.update(schema.users).set({ tz: "UTC", quietStart: "00:00", quietEnd: "23:59" }).where(eq(schema.users.id, SEEDED_USERS.b));
     const { startOnLockScreen } = await import("../server/push/liveStart.js");
     assert.deepEqual(await startOnLockScreen(db, { deviceId: b.deviceId, userId: SEEDED_USERS.b }, { token: start, id }, { now: new Date("2026-12-25T12:00:00Z") }), { started: false, reason: "quiet" });
+    // Awake all the same (ilov3u was used in the last 30 minutes): it starts. One line says so each time, with no id and no token.
+    const lines = [];
+    const at = { now: new Date("2026-12-25T12:00:00Z"), log: (line) => lines.push(line) };
+    const who = { deviceId: b.deviceId, userId: SEEDED_USERS.b };
+    assert.deepEqual(await startOnLockScreen(db, who, { token: start, id, awake: true }, at), { started: true });
+    await startOnLockScreen(db, who, { token: start, id, awake: false }, at);
+    assert.deepEqual(lines, ["live-start started", "live-start quiet"]);
     await raw.update(schema.users).set({ quietStart: null, quietEnd: null }).where(eq(schema.users.id, SEEDED_USERS.b));
   });
 

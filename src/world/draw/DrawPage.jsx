@@ -24,7 +24,6 @@ import { markSeen } from "./ScreenArrivals.jsx";
 import ScreenDrawing from "./ScreenDrawing.jsx";
 import { INKS, PAGE, SCREENS, readDrawing } from "./ink.js";
 import { playDemo } from "./demo.js";
-import { useSetup } from "./setup/useSetup.jsx";
 import { useAskWallpaper, useSendDrawing } from "./useSendDrawing.js";
 import "./draw.css";
 
@@ -85,7 +84,6 @@ export default function DrawPage() {
   const doors = useTheirDoors();
   const quietNow = clock.quiet ? inQuietHours({ tz: clock.tz, quietStart: clock.quiet.start, quietEnd: clock.quiet.end }) : false;
   const askWallpaper = useAskWallpaper(core.ready);
-  const setup = useSetup();
   const send = useSendDrawing(core.ready);
   const partner = names.partner || "your partner";
 
@@ -190,27 +188,23 @@ export default function DrawPage() {
   // page with the book is where one is then.)
   if (opened && !opened.mine && opened.drawing.on && screens.data)
     return (
-      <>
-        <ScreenDrawing
-          id={opened.id}
-          drawing={opened.drawing}
-          name={names.partner === "your partner" ? "your person" : names.partner}
-          screen={screens.data.mine[opened.drawing.on]}
-          cold
-          onGone={() => {
-            markSeen(opened.id);
-            if (location.key !== "default") navigate(-1);
-            else navigate("/world/play", { replace: true });
-          }}
-          onDrawBack={() => {
-            markSeen(opened.id);
-            wipe(opened.id);
-            navigate(`/world/draw?back=${opened.id}`, { replace: true });
-          }}
-          onSetup={() => setup.show({})}
-        />
-        {setup.inFront}
-      </>
+      <ScreenDrawing
+        id={opened.id}
+        drawing={opened.drawing}
+        name={names.partner === "your partner" ? "your person" : names.partner}
+        screen={screens.data.mine[opened.drawing.on]}
+        cold
+        onGone={() => {
+          markSeen(opened.id);
+          if (location.key !== "default") navigate(-1);
+          else navigate("/world/play", { replace: true });
+        }}
+        onDrawBack={() => {
+          markSeen(opened.id);
+          wipe(opened.id);
+          navigate(`/world/draw?back=${opened.id}`, { replace: true });
+        }}
+      />
     );
   if (opened && !opened.mine && opened.drawing.on) return <main className="draw" data-mode="wait" aria-busy="true" />;
   // Reading what was tapped: nothing shows before the drawing does.

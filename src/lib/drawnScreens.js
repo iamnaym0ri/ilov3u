@@ -1,7 +1,7 @@
-// Drawing on each other's phones (request 503, round 4). Three doors lead onto a real phone, each opened by the person
-// whose phone it is (world/draw/setup/Setup.jsx, world/draw/ScreenSettings.jsx):
-//   lock    the card on the lock screen (a Live Activity), by itself, no tap;
-//   wall    the real wallpaper, set by Apple's Shortcuts app when ilov3u's notification comes;
+// Drawing on each other's phones (request 503, round 4). It just works (request 568): nobody is asked or shown anything
+// first. Where a drawing lands on a real phone:
+//   lock    the card on the lock screen (a Live Activity), by itself; iOS puts its own Allow under the first one;
+//   wall    the real wallpaper, where somebody made Apple's Shortcuts app do that;
 //   widget  the widget on the home screen.
 // Here: the wallpapers they gave each other to draw on (sealed `screen` items), what this phone allows (`screenDoors`, the
 // app's CorePlugin), and what it tells the partner's phone about that (`doors` on the sealed card, lib/account.js). What
@@ -16,9 +16,9 @@ import { coreAvailable, defaultCore } from "./core.js";
 import { readCard, saveCard, shareCardInSpace, usePartnerCard } from "./account.js";
 import { fromStore } from "./fromStore.js";
 import { itemFileUrl, uploadFile } from "./media.js";
-import { localStore } from "./deviceUser.js";
 import { allowance, onReturn } from "../shared/ask/phone.js";
 import { cutOf, openDoors, screensOf } from "../world/draw/doors.js";
+import { SCREEN_WISH, wished } from "./screenWish.js";
 
 export { openPhoneSettings } from "../shared/ask/phone.js";
 
@@ -33,6 +33,13 @@ export const readScreens = async () => screensOf(await defaultCore().items({ kin
 
 export function useScreens({ enabled = true } = {}) {
   return useQuery({ queryKey: screensKey, enabled: enabled && coreAvailable(), ...fromStore([SCREEN]), queryFn: readScreens });
+}
+
+/** The partner wishes for this phone's wallpaper, and hasn't been given one since. */
+export function useWished() {
+  const { data: items } = useQuery({ queryKey: ["core", "items", "screen-wish"], enabled: coreAvailable(), ...fromStore([SCREEN_WISH]), queryFn: () => defaultCore().items({ kinds: [SCREEN_WISH] }) });
+  const screens = useScreens().data;
+  return Boolean(items && screens && wished(items, screens.mine.lock?.at));
 }
 
 /** This phone's screen in its own pixels, upright. */
@@ -171,24 +178,12 @@ export function useSetDrawnPrefs() {
 
 // ---------- the three doors ----------
 
-/** iOS has no word for "they tapped Allow". When it stays silent, this person's own word counts (kept on this phone). */
-const ALLOWED = "screen-allowed";
-export const sayAllowed = () => localStore.setItem(ALLOWED, "1");
-const saidAllowed = () => localStore.getItem(ALLOWED) === "1";
-
-/**
- * Our ready-made Shortcut's iCloud address (https://www.icloud.com/shortcuts/…), made once by hand on an iPhone. Until it's
- * here there's nothing to add, so the setup leaves Apple's Shortcuts out; a phone where ours has already run keeps its door.
- */
-export const SHORTCUT_LINK = "";
-
 const SHUT = { available: false, ios: 0, on: null, push: "none", card: "none", shortcut: "none", ranAt: null, widget: false, wallpaper: false };
 /**
- * What this phone allows: { available, ios (its big number), on (the switch), push, card, shortcut, ranAt, widget, wallpaper }.
- * `push` (notifications) and `card` (the lock screen's) are "on", "off" (refused), "ask" (never asked) or "none"; the card
- * also "waiting": iOS's question about it stands on the lock screen. `shortcut`: "on" once Apple's Shortcuts has run ours
- * (`ranAt`, ms), "off" before, "none" when this app can't. `wallpaper`: their photo for it is kept here. An app from before
- * round 4 can't say: then only the switch and the notifications are known, and nothing is promised.
+ * What this phone allows: { available, ios (its big number), on (the switch: null, never touched, is a yes), push, card,
+ * shortcut, ranAt, widget, wallpaper }. `push` (notifications): "on", "off" (refused) or "ask" (never asked). `card` (the
+ * lock screen's): "on", "off" (Live Activities are off), "wait" (Apple hasn't given this phone its token yet) or "none".
+ * `shortcut`: "on" once Apple's Shortcuts has run ours (`ranAt`, ms). `wallpaper`: their photo for it is kept here.
  */
 export async function screenDoors() {
   const prefs = await readDrawnPrefs();
@@ -196,23 +191,16 @@ export async function screenDoors() {
   const [said, push] = await Promise.all([defaultCore().screenDoors().catch(() => null), allowance("notifications")]);
   const known = { available: true, on: prefs.on, push, wallpaper: prefs.wallpaper };
   if (!said?.card) return { ...SHUT, ...known };
-  const shortcut = said.shortcut === "off" && !SHORTCUT_LINK ? "none" : said.shortcut;
-  return { ...SHUT, ...said, ...known, shortcut, card: said.card === "waiting" && saidAllowed() ? "on" : said.card };
+  return { ...SHUT, ...said, ...known };
 }
 
-/** The doors, looked at again whenever somebody comes back to the app. `watch`: every second too, while an answer is awaited. */
-export function useDoors({ watch = false } = {}) {
+/** The doors, looked at again whenever somebody comes back to the app. */
+export function useDoors() {
   const queryClient = useQueryClient();
   useEffect(() => onReturn(() => queryClient.invalidateQueries({ queryKey: doorsKey })), [queryClient]);
-  return useQuery({ queryKey: doorsKey, queryFn: screenDoors, staleTime: 0, refetchInterval: watch ? 1000 : false, meta: { persist: false } });
+  return useQuery({ queryKey: doorsKey, queryFn: screenDoors, staleTime: 0, refetchInterval: (query) => (query.state.data?.card === "wait" ? 5000 : false), meta: { persist: false } });
 }
 
-/** Puts a small hello on this phone's lock screen, so iOS asks there whether ilov3u may (the setup's second step). */
-export const askLockScreen = () => defaultCore().askLockScreen();
-/** A made-up drawing onto this phone in a few seconds, the whole way a real one takes: to see that it works. */
-export const testDrawing = () => defaultCore().testDrawing();
-/** Apple's Shortcuts app: "add" our shortcut, or "automation" to let it start by itself. */
-export const openShortcuts = (step) => defaultCore().openShortcuts({ step, link: SHORTCUT_LINK });
 /** One of the drawings on this phone again, through every open door. Answers { lock, wall, widget }: where it is now. */
 export async function putOnMyScreen(id) {
   const where = await defaultCore().putOnMyScreen({ id });
@@ -226,7 +214,7 @@ export const wipe = (id) => (coreAvailable() ? defaultCore().drawnWiped({ id }).
 /** Tells the partner's phone which doors are open here, whenever that changes (the sealed card's `doors`). `locked`: notifications are locked here, so nothing of a drawing shows outside the app. */
 export function useTellDoors({ enabled = true, locked = false } = {}) {
   const doors = useDoors().data;
-  const now = doors?.available && doors.on !== null ? JSON.stringify(openDoors(doors, { locked })) : null;
+  const now = doors?.available ? JSON.stringify(openDoors(doors, { locked })) : null;
   useEffect(() => {
     const card = readCard();
     if (!enabled || now === null || !card || JSON.stringify(card.doors ?? null) === now) return;

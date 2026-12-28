@@ -394,26 +394,20 @@ export function createCore(backend, { request = appApi } = {}) {
     loveNote: () => call("loveNote"),
     /**
      * Drawings on this person's screen (request 503): the switch, set with `on`: { on: true | false |
-     * null (never asked), live: iOS allows Live Activities, wallpaper: a photo was chosen }.
+     * null (never touched: a yes), live: iOS allows Live Activities, wallpaper: a photo was chosen }.
      */
     drawnPrefs: ({ on } = {}) => call("drawnPrefs", typeof on === "boolean" ? { on } : {}),
     /** The drawing `id` was wiped off (without it: all so far): it leaves the lock screen and the wallpaper too, and stays in the chat. */
     drawnWiped: ({ id } = {}) => call("drawnWiped", id ? { id } : {}),
     /** The photo for the wallpaper Shortcut ("home": the widget on it too), a staged JPEG kept on this phone only; null lets it go. `which`: "lock" | "home", else both. */
     wallpaperPhoto: ({ stage, which } = {}) => call("wallpaperPhoto", { ...(stage ? { stage } : {}), ...(which ? { which } : {}) }),
-    /** Build 22: a first small card, so iOS asks about the lock screen now: { shown, card }. */
-    askLockScreen: () => call("askLockScreen"),
     /**
-     * Build 22: what this phone lets through: { ios: 27, card: "none" | "off" | "ask" | "waiting" | "on",
+     * Build 22: what this phone lets through: { ios: 27, card: "none" | "off" | "wait" | "on",
      * shortcut: "none" | "off" | "on", ranAt: ms or null, widget: bool }.
      */
     screenDoors: () => call("screenDoors"),
-    /** Build 22: in 5 seconds a made-up drawing goes the whole way, for 2 minutes; never in the chat or the store. */
-    testDrawing: () => call("testDrawing"),
     /** Build 22: one of their drawings on this person's screen again: { lock, wall, widget }, what took it. */
     putOnMyScreen: ({ id }) => call("putOnMyScreen", { id }),
-    /** Build 22: "automation" opens the Shortcuts app, "add" our own Shortcut at `link`: { opened }. */
-    openShortcuts: ({ step, link } = {}) => call("openShortcuts", { ...(step ? { step } : {}), ...(link ? { link } : {}) }),
     /**
      * lists/100 A7: everything this phone has opened as one zip, with its photos, videos and voice
      * notes, made natively and offered in the share sheet. Resolves `{ completed, files, missing }`.

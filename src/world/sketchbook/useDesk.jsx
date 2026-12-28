@@ -22,7 +22,8 @@ const paintsOf = (text) => (text ?? "").split(",").filter((colour) => /^#[0-9a-f
 export function wordsFor(done, { name, quiet, doors }) {
   if (done.kind === "book") return { title: "it’s in our book ♡", words: `${name} can find it there too.` };
   if (done.kind === "note") return { title: "sent ♡", words: `it’s in your chat, and in our book. it draws itself when ${name} opens it.` };
-  return { title: "on its way ♡", words: `${landing({ on: done.on, doors, name, quiet }).words}. it’s in our book too.` };
+  const { door, words } = landing({ on: done.on, doors, name, quiet });
+  return door ? { title: words, words: "it’s in our book too." } : { title: "on its way ♡", words: `${words}. it’s in our book too.` };
 }
 
 /**

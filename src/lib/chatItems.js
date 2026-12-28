@@ -24,6 +24,7 @@
 //               reacts as "✧" and its id in private-use characters (shared/emoji.js emojiReaction)
 //   read        { through, at }: each person's one read receipt, edited forward
 //   memory      { parent }: kept in our memories; a child, so it goes with its parent
+import { isOldWish } from "./screenWish.js";
 import { TAPS, tapByKey } from "../../shared/taps.js";
 import { COMFORT } from "../../shared/feelings.js";
 import { isGifSlug, isGifSource } from "./gifUrls.js";
@@ -317,7 +318,8 @@ export const signalChoices = (named = []) => [...TAPS.filter((tap) => !tap.retir
 export function chatPage(page, items, people, options = {}) {
   const catalogue = new Map(namedSignals(items).map((s) => [s.id, s]));
   const reactions = reactionsByParent(items, people);
-  const messages = page.map((item) => messageOf(item, people, { ...options, catalogue })).filter(Boolean);
+  // (The wish for a wallpaper was a message until 1.0 (24): request 568.)
+  const messages = page.filter((item) => !isOldWish(item)).map((item) => messageOf(item, people, { ...options, catalogue })).filter(Boolean);
   for (const message of messages) message.reactions = reactions.get(message.id) ?? {};
   return messages;
 }

@@ -37,7 +37,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
         "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
-        "askLockScreen", "screenDoors", "testDrawing", "putOnMyScreen", "openShortcuts",
+        "screenDoors", "putOnMyScreen",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -1226,7 +1226,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The switch for drawings on this person's screen (request 503): with `on` (true, false) it's set;
     /// answers `{ on: true | false | null, live, lock, wallpapers, wallpaper, photos: { lock, home } }`: null
-    /// until they were asked, whether iOS allows Live Activities, whether this build puts drawings on the lock
+    /// while it was never touched, which counts as a yes, whether iOS allows Live Activities, whether this build puts drawings on the lock
     /// screen and has the wallpaper action, and which wallpaper photos were chosen (`wallpaper`: any).
     @objc func drawnPrefs(_ call: CAPPluginCall) {
         if let on = call.getBool("on") {
@@ -1254,30 +1254,9 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// request 539: a small card of our own, so iOS asks about Live Activities now and not at the first
-    /// drawing. Answers `{ shown, card }` (`card` as in screenDoors).
-    @objc func askLockScreen(_ call: CAPPluginCall) {
-        Task { @MainActor in
-            let name = await CorePlugin.partnerName()
-            let shown = DrawnOnScreen.askEarly(name: name)
-            call.resolve(["shown": shown, "card": DrawnOnScreen.cardDoor])
-        }
-    }
-
-    /// The partner's name as the store has it (none while notifications are locked).
-    static func partnerName() async -> String? {
-        await Task.detached { RustCore.snapshot()?.partnerName }.value
-    }
-
     /// requests 539, 542: `{ ios, card, shortcut, ranAt, widget }` (DrawnOnScreen.doors, DoorRules).
     @objc func screenDoors(_ call: CAPPluginCall) {
         Task { call.resolve(await DrawnOnScreen.doors()) }
-    }
-
-    /// request 542: in 5 seconds (time to lock the phone) a made-up drawing goes the whole way, for 2 minutes.
-    @objc func testDrawing(_ call: CAPPluginCall) {
-        Task { @MainActor in await DrawnOnScreen.test() }
-        call.resolve()
     }
 
     /// request 542: one of their drawings (`id`) on this person's screen again: `{ lock, wall, widget }`, what took it.
@@ -1287,18 +1266,6 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             guard let host = try? hostForUploads(), let item = try? host.core.openItem(id: id), let note = LoveNotes.note(item) else { return call.reject("No such drawing", "not_found") }
             guard !LoveNotes.locked(host), !ChatPreviews.hidden else { return call.resolve(["lock": false, "wall": false, "widget": false]) }
             Task { @MainActor in call.resolve(await DrawnOnScreen.put(note)) }
-        }
-    }
-
-    /// Our Shortcut's iCloud link; empty until there is one, and then "add" only opens the Shortcuts app.
-    /// request 542: `step` "automation" opens the Shortcuts app, "add" our own Shortcut in it: `{ opened }`. `link`: its
-    /// iCloud address, which the page knows (src/lib/drawnScreens.js SHORTCUT_LINK), so it can come without a new build.
-    @objc func openShortcuts(_ call: CAPPluginCall) {
-        let ours = call.getString("link").flatMap { $0.hasPrefix("https://www.icloud.com/shortcuts/") ? $0 : nil }
-        let link = call.getString("step") == "add" ? ours ?? "shortcuts://" : "shortcuts://"
-        DispatchQueue.main.async {
-            guard let url = URL(string: link) else { return call.resolve(["opened": false]) }
-            UIApplication.shared.open(url) { opened in call.resolve(["opened": opened]) }
         }
     }
 
@@ -1348,6 +1315,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             let changed = LoveNotes.refresh(host)
             if changed { WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind) }
             DrawnOnScreen.tidy(host)
+            DrawnOnScreen.startNewest(host)
             #if DEBUG
             CorePlugin.previewLoveNotePush(host: host)
             #endif
@@ -1368,7 +1336,6 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let content = UNMutableNotificationContent()
         content.title = PartnerAvatar.displayName(name)
         content.body = DrawnPrefs.words(note) ?? (note.drawing.on == nil ? "drew you a little love note ♡" : "drew on your screen ♡")
-        DrawnOnScreen.preview(note)
         content.categoryIdentifier = "CHAT_DRAWING"
         content.threadIdentifier = "chat"
         content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "chat.caf"))

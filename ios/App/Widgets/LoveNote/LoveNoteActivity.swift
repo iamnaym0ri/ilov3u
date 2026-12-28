@@ -35,11 +35,8 @@ struct LoveNoteActivity: Widget {
     /// What an opaque id stands for on this phone, if it may be shown now.
     struct Shown {
         let drawing: LoveNoteDrawing?
-        /// The first card (request 539), which only lets iOS ask: whose drawings will land here.
-        let hello: String?
         init(_ state: DrawnAttributes.ContentState, stale: Bool) {
-            hello = state.hello
-            drawing = stale || hello != nil ? nil : DrawnCards.read(state.id)?.drawing
+            drawing = stale ? nil : DrawnCards.read(state.id)?.drawing
         }
         static func link(_ opaque: String) -> URL {
             let id = DrawnCards.read(opaque).flatMap { UUID(uuidString: $0.item) != nil ? $0.item.lowercased() : nil }
@@ -66,11 +63,6 @@ struct LoveNoteOnLockScreen: View {
             .frame(height: height)
             .accessibilityElement()
             .accessibilityLabel("a drawing on your screen")
-        } else if let name = shown.hello {
-            Text(name.isEmpty ? "their drawings land here ♡" : "\(name)'s drawings land here ♡")
-                .font(LoveNoteType.hand(22)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-                .shadow(color: .black.opacity(0.3), radius: 3)
-                .padding(.horizontal, 20).padding(.vertical, 22)
         } else {
             LoveNoteHeart().stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 2, lineCap: .round)).frame(width: 26, height: 23).padding(18)
         }

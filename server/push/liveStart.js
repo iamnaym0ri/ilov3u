@@ -3,7 +3,10 @@
 // The server can't tell a drawing from any other item, so it never starts one by itself: the phone that
 // got the drawing asks, with the key its extensions have, for itself only. The push carries an opaque
 // id the phone made up, the neutral words every push has, and no sound (the notification had its own).
-// Nothing is stored: not the token, not the id. In that person's quiet hours nothing is started.
+// Nothing is stored: not the token, not the id. In that person's quiet hours nothing is started, unless
+// the phone says they're awake (`awake`: ilov3u was used on it in the last 30 minutes; request 568).
+// One line is logged for each ask, so a card that doesn't come can be understood: started, or why not;
+// never an id or a token.
 import { and, eq, isNull } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { env } from "../env.js";
@@ -33,7 +36,13 @@ export function liveStartNotification({ id }, { now = Date.now() } = {}) {
 }
 
 /** Starts it on the phone that asked: { started } and why not. */
-export async function startOnLockScreen(db, me, { token, id }, { now = new Date() } = {}) {
+export async function startOnLockScreen(db, me, ask, { now = new Date(), log = console.log } = {}) {
+  const { apple = null, ...said } = await start(db, me, ask, now);
+  log(`live-start ${said.started ? "started" : said.reason}${apple ? ` ${apple.status} ${apple.reason ?? "no reason"}` : ""}`);
+  return said;
+}
+
+async function start(db, me, { token, id, awake = false }, now) {
   if (!apnsConfigured()) return { started: false, reason: "not_configured" };
   const [device] = await db
     .select({ id: schema.devices.id, environment: schema.devices.pushEnv })
@@ -42,9 +51,11 @@ export async function startOnLockScreen(db, me, { token, id }, { now = new Date(
   if (!device) return { started: false, reason: "gone" };
   if (limited(`live-start:${device.id}`, LIVE_START_CAP.limit, LIVE_START_CAP.ms, now.getTime())) return { started: false, reason: "slow_down" };
   const quiet = await quietSettings(db, [me.userId]);
-  if (inQuietHours(quiet[me.userId], now)) return { started: false, reason: "quiet" };
+  if (!awake && inQuietHours(quiet[me.userId], now)) return { started: false, reason: "quiet" };
   const note = liveStartNotification({ id }, { now: now.getTime() });
   let answer = await postToApns(device.environment === "development" ? "development" : "production", token, note);
   if (device.environment !== "development" && answer.status === 400 && answer.reason === "BadDeviceToken") answer = await postToApns("development", token, note);
-  return { started: answer.status === 200, ...(answer.status === 200 ? {} : { reason: "apple" }) };
+  if (answer.status === 200) return { started: true };
+  // Apple's reason is one of its own fixed words (BadDeviceToken…).
+  return { started: false, reason: "apple", apple: { status: Number(answer.status) || 0, reason: /^\w{1,60}$/.test(answer.reason ?? "") ? answer.reason : null } };
 }

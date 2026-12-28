@@ -8,21 +8,40 @@ final class PhoneDoorsTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     func testTheCardsDoor() {
-        func card(_ can: Bool, _ enabled: Bool, _ answered: Bool, _ stands: Bool) -> String { DoorRules.card(canStart: can, enabled: enabled, answered: answered, helloStands: stands) }
-        XCTAssertEqual(card(false, true, true, false), "none")
-        XCTAssertEqual(card(true, false, true, false), "off")
-        XCTAssertEqual(card(true, true, false, false), "ask")
-        XCTAssertEqual(card(true, true, false, true), "waiting")
-        XCTAssertEqual(card(true, true, true, true), "on")
+        XCTAssertEqual(DoorRules.card(canStart: false, enabled: true, token: true), "none")
+        XCTAssertEqual(DoorRules.card(canStart: true, enabled: false, token: true), "off")
+        XCTAssertEqual(DoorRules.card(canStart: true, enabled: true, token: false), "wait")
+        XCTAssertEqual(DoorRules.card(canStart: true, enabled: true, token: true), "on")
     }
 
-    func testTheHelloIsAnsweredOnlyAfterTheLockScreen() {
-        func answered(_ left: Bool, _ locked: Bool, _ token: Bool, _ stands: Bool) -> Bool { DoorRules.helloAnswered(left: left, locked: locked, tokenCame: token, stands: stands) }
-        XCTAssertFalse(answered(false, true, true, true), "never left the app")
-        XCTAssertFalse(answered(true, false, false, true), "only looked at another app")
-        XCTAssertTrue(answered(true, true, false, true))
-        XCTAssertTrue(answered(true, false, true, true))
-        XCTAssertFalse(answered(true, true, true, false), "the card is gone: a no, or swiped")
+    func testOfTwoCardsTheSameOneStaysWhoeverLooks() {
+        XCTAssertEqual(DoorRules.stays([("a", now), ("b", now.addingTimeInterval(1))]), "b")
+        XCTAssertEqual(DoorRules.stays([("b", now.addingTimeInterval(1)), ("a", now)]), "b")
+        XCTAssertEqual(DoorRules.stays([("a", now), ("b", now)]), DoorRules.stays([("b", now), ("a", now)]))
+        XCTAssertEqual(DoorRules.stays([("a", nil), ("b", now)]), "b")
+        XCTAssertNil(DoorRules.stays([]))
+    }
+
+    /// Request 568: only an explicit no blocks; quiet hours only while they sleep; no card, no silence.
+    func testWhenADrawingGetsItsCard() {
+        DrawnPrefs.forget()
+        defer { DrawnPrefs.forget() }
+        func card(_ quiet: Bool = false, on screen: String? = "lock") -> Bool { DrawnPrefs.card(on: screen, quiet: quiet, now: now) }
+        XCTAssertTrue(card(), "never touched is a yes")
+        XCTAssertFalse(card(on: nil), "a love note has no card")
+        DrawnPrefs.on = true
+        XCTAssertTrue(card())
+        XCTAssertFalse(card(true), "quiet, and never used here")
+        DrawnPrefs.usedAt = now.addingTimeInterval(-31 * 60)
+        XCTAssertFalse(card(true))
+        DrawnPrefs.usedAt = now.addingTimeInterval(-29 * 60)
+        XCTAssertTrue(card(true), "quiet, but awake")
+        DrawnPrefs.cardsRefused = true
+        XCTAssertFalse(card(), "Live Activities are off")
+        DrawnPrefs.cardsRefused = false
+        DrawnPrefs.on = false
+        XCTAssertFalse(card())
+        XCTAssertFalse(card(true))
     }
 
     func testTheShortcutsDoor() {
@@ -93,8 +112,8 @@ final class PhoneDoorsTests: XCTestCase {
         DrawnCards.testFolder = dir
         defer { DrawnCards.testFolder = nil; try? FileManager.default.removeItem(at: dir) }
         let raw: [String: Any] = ["v": 1, "w": 1000, "h": 2174, "on": "lock", "strokes": [[3, 0, 100, 100, 50, 50, 2]]]
-        XCTAssertTrue(DrawnNow.put(DrawnNow.test, drawing: raw, until: now.addingTimeInterval(120), now: now))
-        XCTAssertEqual(DrawnNow.read(now: now)?.item, DrawnNow.test)
+        XCTAssertTrue(DrawnNow.put("again", drawing: raw, until: now.addingTimeInterval(120), now: now))
+        XCTAssertEqual(DrawnNow.read(now: now)?.item, "again")
         DrawnCards.purge(now: now)
         DrawnCards.forgetAll()
         XCTAssertNotNil(DrawnNow.read(now: now), "the cards' tidying leaves it")

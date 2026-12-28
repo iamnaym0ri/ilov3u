@@ -198,6 +198,41 @@ struct LoveNoteDrawing {
     }
 }
 
+extension LoveNoteDrawing {
+    /// The piece of the page a notification's picture shows: the ink with some air, 4 wide to 3 high, never past the page.
+    var close: CGRect {
+        var box = bounds.insetBy(dx: -70, dy: -70)
+        let wide = max(box.width, box.height * 4 / 3, 420)
+        box = CGRect(x: box.midX - wide / 2, y: box.midY - wide * 3 / 8, width: wide, height: wide * 3 / 4)
+        guard box.width <= sheet.width else { return CGRect(x: sheet.midX - box.width / 2, y: box.minY, width: box.width, height: box.height) }
+        box.origin.x = min(max(0, box.minX), sheet.width - box.width)
+        box.origin.y = min(max(0, box.minY), max(0, sheet.height - box.height))
+        return box
+    }
+
+    /// The ink over that piece of `photo` (as `over`, which shows the whole screen).
+    func near(_ photo: UIImage, width: CGFloat = 1000) -> UIImage {
+        let box = close
+        let size = CGSize(width: width, height: width * 3 / 4)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { r in
+            r.cgContext.setFillColor(Self.color(LoveNotePaper.night).cgColor)
+            r.cgContext.fill(CGRect(origin: .zero, size: size))
+            let k = width / box.width
+            let tall = Self.page * photo.size.height / max(1, photo.size.width)
+            // Ink as tall as the page needs more than the page is wide: the same photo, larger, to both edges.
+            if box.width > Self.page {
+                let high = width * photo.size.height / max(1, photo.size.width)
+                photo.draw(in: CGRect(x: 0, y: (size.height - high) / 2, width: width, height: high))
+            }
+            photo.draw(in: CGRect(x: -box.minX * k, y: ((sheet.height - tall) / 2 - box.minY) * k, width: Self.page * k, height: tall * k))
+            paint(in: r.cgContext, box: box, rect: CGRect(origin: .zero, size: size))
+        }
+    }
+}
+
 /// How the drawings' papers look at day and at night (request 503): the paper is the widget.
 struct LoveNotePaper {
     static let cream: UInt32 = 0xFFF8F3, red: UInt32 = 0xC32344, wine: UInt32 = 0x46152A
@@ -272,26 +307,39 @@ enum DrawnPrefs {
     /// (request 509, 26 Dec 2026). Off, nothing asks the server and no Live Activity starts; the notification
     /// and the full-screen drawing don't need it.
     static let lockScreen = true
-    /// nil until this person was asked (when the first one arrives).
+    /// This person's own word on it. Nobody is asked (request 568): nil, never touched, is a yes; only an explicit
+    /// no keeps their partner's drawings off the lock screen, the wallpaper and the widget.
     static var on: Bool? {
         get { defaults?.object(forKey: "drawnOnScreen") as? Bool }
         set { if let newValue { defaults?.set(newValue, forKey: "drawnOnScreen") } else { defaults?.removeObject(forKey: "drawnOnScreen") } }
+    }
+    static var allowed: Bool { on != false }
+    /// ilov3u was last in somebody's hand on this phone (the app writes it while it's open).
+    static var usedAt: Date? {
+        get { defaults?.object(forKey: "appUsedAt") as? Date }
+        set { defaults?.set(newValue, forKey: "appUsedAt") }
+    }
+    static let awakeFor: TimeInterval = 30 * 60
+    /// Used in the last 30 minutes: quiet hours or not, they're awake.
+    static func awake(_ now: Date = Date()) -> Bool { usedAt.map { abs(now.timeIntervalSince($0)) < awakeFor } ?? false }
+    /// Whether a drawing that has just come goes onto the lock screen as a card.
+    static func card(on screen: String?, quiet: Bool, now: Date = Date()) -> Bool {
+        lockScreen && screen != nil && allowed && !cardsRefused && (!quiet || awake(now))
+    }
+    /// Live Activities are off for ilov3u (iOS's own question, or Settings), as the app last saw it.
+    static var cardsRefused: Bool {
+        get { defaults?.bool(forKey: "drawnRefused") ?? false }
+        set { defaults?.set(newValue, forKey: "drawnRefused") }
+    }
+    /// The drawing the open app last started a card for: once each.
+    static var started: String? {
+        get { defaults?.string(forKey: "drawnStarted") }
+        set { defaults?.set(newValue, forKey: "drawnStarted") }
     }
     /// The token that starts a Live Activity on this phone (iOS 17.2+; the app keeps it fresh).
     static var startToken: String? {
         get { defaults?.string(forKey: "drawnStartToken") }
         set { defaults?.set(newValue, forKey: "drawnStartToken") }
-    }
-    /// iOS's own question about Live Activities had its chance to be answered (request 539): it never tells
-    /// an app about a yes, only when they're switched off.
-    static var askedCard: Bool {
-        get { defaults?.bool(forKey: "drawnAsked") ?? false }
-        set { defaults?.set(newValue, forKey: "drawnAsked") }
-    }
-    /// The phone was locked while our first card was on the lock screen: iOS's question was seen.
-    static var helloSeen: Bool {
-        get { defaults?.bool(forKey: "drawnHelloSeen") ?? false }
-        set { defaults?.set(newValue, forKey: "drawnHelloSeen") }
     }
     /// The cards on the lock screen now, by the activity's id: since when. One gone that we didn't end was swiped off.
     static var standing: [String: Date] {
@@ -328,7 +376,7 @@ enum DrawnPrefs {
     /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
     static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
     static func forget() {
-        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
         for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
     }
 }
@@ -396,7 +444,6 @@ enum LoveNotes {
 
     /// The store says this drawing is gone (deleted for both). A store that can't be read says nothing.
     static func gone(_ id: String, host: CoreHost) -> Bool {
-        if id == DrawnNow.test { return false }
         do {
             guard let item = try host.core.openItem(id: id) else { return true }
             return note(item) == nil
@@ -469,16 +516,14 @@ enum LoveNotes {
         return image(at: out, edge: edge)
     }
 
-    /// The notification's picture: the ink on this person's own screen (or its paper), as a temporary file
-    /// that the system moves into its own store.
-    /// Drawn on this person's screen, nothing of it shows until they've said yes to that (request 506).
+    /// The notification's picture, for whoever has no card: the ink, large, on the piece of this person's own
+    /// screen it was drawn on (or on its paper), as a temporary file that the system moves into its own store.
     static func attachment(_ note: LoveNote, host: CoreHost) -> URL? {
-        if note.drawing.on != nil, DrawnPrefs.on != true { return nil }
         let picture: UIImage
         if let on = note.drawing.on, let screen = screen(on, host: host, role: "thumb", edge: 1000) {
-            picture = note.drawing.over(screen)
+            picture = note.drawing.near(screen)
         } else {
-            picture = LoveNotePaper.picture(note.drawing, size: CGSize(width: 360, height: 360))
+            picture = LoveNotePaper.picture(note.drawing, size: note.drawing.on == nil ? CGSize(width: 360, height: 360) : CGSize(width: 400, height: 300))
         }
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("love-note-\(UUID().uuidString).jpg")
         guard let data = picture.jpegData(compressionQuality: 0.9), (try? data.write(to: out)) != nil else { return nil }
