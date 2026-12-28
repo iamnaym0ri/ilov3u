@@ -517,7 +517,7 @@ function ChatRoom() {
       window.removeEventListener("resize", place);
     };
   }, [app, messages.isPending]);
-  useMarkRead({ data: messages.data, me, enabled: Boolean(first) });
+  useMarkRead({ data: messages.data, enabled: Boolean(first) });
 
   useEffect(() => {
     document.title = "messages ♡";

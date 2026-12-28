@@ -43,11 +43,11 @@ export function openDoors(doors, { locked = false } = {}) {
 
 /**
  * Where a drawing for the partner's `on` screen lands: { door: "wall" | "lock" | "widget" | null, words }: on their screen,
- * or why not. In their quiet hours nothing lights up; without a door their phone shows it on an ordinary notification.
+ * or why not. In their quiet hours it lights up only if they used ilov3u just now, which this phone can't know; without a door their phone shows it on an ordinary notification.
  */
 export function landing({ on = "lock", doors = null, name, quiet = false }) {
   const home = on === "home";
-  if (quiet && (doors?.lock || doors?.wall || doors?.widget)) return { door: null, words: "quiet hours: it’s waiting for them" };
+  if (quiet && (doors?.lock || doors?.wall || doors?.widget)) return { door: null, words: "quiet hours: they see it now if they’re up, or when they wake ♡" };
   if (doors?.wall) return { door: "wall", words: home ? `on ${name}’s home screen wallpaper ♡` : `on ${name}’s lock screen wallpaper ♡` };
   if (home && doors?.widget) return { door: "widget", words: `in the widget on ${name}’s home screen ♡` };
   if (doors?.lock) return { door: "lock", words: `on ${name}’s lock screen ♡` };

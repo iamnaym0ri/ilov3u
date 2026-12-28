@@ -278,10 +278,13 @@ export function memoriesByParent(items) {
   return out;
 }
 
-/** Read receipts as the chat has always had them: { userId: ISO time it was read through }. */
-export function readsOf(items, people, messages) {
+/**
+ * Read receipts as the chat has always had them: { userId: ISO time it was read through }. `page`: the core's items
+ * the messages came from, so a receipt that reaches one that isn't drawn (an old wish) has its time too.
+ */
+export function readsOf(items, people, messages, page = []) {
   const reads = {};
-  const at = new Map(messages.map((m) => [m.id, m.createdAt]));
+  const at = new Map([...page.map((item) => [item.id, iso(item.createdAt)]), ...messages.map((m) => [m.id, m.createdAt])]);
   for (const item of items) {
     if (item.kind !== "read" || item.state !== "open" || !item.body?.through) continue;
     const when = at.get(item.body.through) ?? (item.body.at ? new Date(item.body.at).toISOString() : null);
@@ -323,6 +326,12 @@ export function chatPage(page, items, people, options = {}) {
   for (const message of messages) message.reactions = reactions.get(message.id) ?? {};
   return messages;
 }
+
+/**
+ * The partner's newest item on a page of the core's items, drawn or not: the core counts what isn't drawn (an old
+ * wish) as unread too, so the read receipt goes through to it.
+ */
+export const theirNewestOf = (page) => page.findLast((item) => !item.mine)?.id ?? null;
 
 /** The partner's messages after this person's read receipt: the chat's unread count (99 at most). */
 export function unreadIn(messages, me, readAt) {

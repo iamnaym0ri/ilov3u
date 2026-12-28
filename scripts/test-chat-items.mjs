@@ -2,6 +2,7 @@
 // ways, for every kind (messages, media, voice notes, replies, spoilers, reactions, stickers, song
 // cards, signals and named signals, read receipts, memories).
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   CHAT_KINDS,
@@ -16,9 +17,11 @@ import {
   readsOf,
   signalChoices,
   signalKindBody,
+  theirNewestOf,
   unreadIn,
   withQuotes,
 } from "../src/lib/chatItems.js";
+import { OLD_WISH } from "../src/lib/screenWish.js";
 import { lonelySongLink } from "../shared/songLinks.js";
 import { namedTap, tapLine, tapWords } from "../shared/taps.js";
 
@@ -200,4 +203,38 @@ test("a reply's quote is filled from what's loaded: found, deleted, or further b
   assert.equal(out[3].replyTo.kind, "deleted");
   assert.deepEqual(out[4].replyTo, { id: "m0", kind: "text", body: "an earlier message", sender: null, far: true });
   assert.equal(out[5], messages[5]);
+});
+
+test("old wishes aren't drawn, but the read receipt goes through them (request 571)", () => {
+  const said = (text, at, extra = {}) => item("chat", { type: "text", text }, { mine: false, createdAt: 1_800_000_000 + at, ...extra });
+  const wishes = (extra) => [1, 2, 3, 4].map((n) => said(OLD_WISH, 100 + n, extra));
+
+  // A chat that ends in four of them: read through the last, though the newest drawn is "hi".
+  const hi = said("hi", 0);
+  const ends = [hi, ...wishes()];
+  assert.deepEqual(chatPage(ends, [], people).map((m) => m.id), [hi.id]);
+  assert.equal(theirNewestOf(ends), ends.at(-1).id);
+  // A page of nothing else.
+  const only = wishes();
+  assert.deepEqual(chatPage(only, [], people), []);
+  assert.equal(theirNewestOf(only), only.at(-1).id);
+  // An ordinary chat: the partner's newest message, whatever came after it from me.
+  const chat = [said("one", 0), said("two", 1), said("mine", 2, { mine: true })];
+  assert.equal(theirNewestOf(chat), chat[1].id);
+  assert.equal(theirNewestOf([chat[2]]), null);
+
+  // On the sender's phone: read through a wish is read under their last drawn message, by the wish's own time.
+  const mine = [said("hi", 0, { mine: true }), ...wishes({ mine: true })];
+  const read = item("read", { through: mine.at(-1).id, at: 1_700_000_000_000 }, { mine: false });
+  const drawn = chatPage(mine, [read], people);
+  const reads = readsOf([read], people, drawn, mine);
+  assert.equal(reads[people.partner], new Date(1_800_000_104_000).toISOString());
+  assert.ok(drawn.at(-1).createdAt <= reads[people.partner]);
+});
+
+test("the open chat marks through the page's newest from them, and the summary looks past the wishes (request 571)", async () => {
+  const chat = await readFile(new URL("../src/lib/chat.js", import.meta.url), "utf8");
+  assert.match(chat, /theirNewest: theirNewestOf\(page\)/);
+  assert.match(chat, /const newestFromThem = data\?\.pages\?\.find\(\(page\) => page\.theirNewest\)\?\.theirNewest \?\? null;/);
+  assert.match(chat, /kinds: \[\.\.\.CHAT_KINDS\], limit: 10 \}/);
 });

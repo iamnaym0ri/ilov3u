@@ -118,7 +118,7 @@ final class NotificationService: UNNotificationServiceExtension {
             // Whether the wallpaper Shortcut runs by it is seen a minute later (DoorRules.shortcut).
             if note.drawing.on != nil, DrawnPrefs.allowed { DrawnPrefs.drawingCame = Date() }
             if DrawnPrefs.card(on: note.drawing.on, quiet: quiet) {
-                opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, awake: DrawnPrefs.awake(), timeout: min(4, max(1, 24 - handled.seconds)))
+                opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, awake: quiet ? DrawnPrefs.awake() : nil, timeout: min(4, max(1, 24 - handled.seconds)))
             }
             return opened
         }

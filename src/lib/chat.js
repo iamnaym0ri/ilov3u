@@ -22,7 +22,7 @@ import { fromStore } from "./fromStore.js";
 import { joinLive, wakeLive } from "./live.js";
 import { typingDone } from "./presence.js";
 import { sessionKey } from "./session.js";
-import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody } from "./chatItems.js";
+import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody, theirNewestOf } from "./chatItems.js";
 
 export { ALBUM_MAX };
 export const chatKey = ["core", "chat", "messages"];
@@ -156,7 +156,8 @@ function pageOf(page, side, people, { more, ways = new Map() }) {
     cursor: more && page.length ? page[0].place : null,
     me: people.me,
     partner: people.partner,
-    reads: readsOf(side, people, messages),
+    reads: readsOf(side, people, messages, page),
+    theirNewest: theirNewestOf(page),
     readThrough: myRead ? (bodyOf(myRead).through ?? null) : null,
   };
 }
@@ -668,13 +669,13 @@ export function useReact() {
 
 /**
  * Marks everything read while the chat is open and visible: this person's one read receipt moves
- * forward to the partner's newest message, at once, and again at most every second while more come.
+ * forward to the partner's newest item (one that isn't drawn too: the core counts it), at once, and again at most every second while more come.
  * The partner sees it, and the badge (local unread counts) follows.
  */
-export function useMarkRead({ data, me, enabled }) {
+export function useMarkRead({ data, enabled }) {
   const queryClient = useQueryClient();
   const last = useRef(0);
-  const newestFromThem = flatten(data).filter((m) => m.sender !== me && !m.pending).at(-1)?.id;
+  const newestFromThem = data?.pages?.find((page) => page.theirNewest)?.theirNewest ?? null;
   const through = data?.pages?.[0]?.readThrough ?? null;
   useEffect(() => {
     if (!enabled || !newestFromThem || through === newestFromThem) return undefined;
@@ -704,14 +705,14 @@ export function useMarkRead({ data, me, enabled }) {
 
 // ---------- the summary: the tab bar's count, home's glance ----------
 
-/** { me, partner, unread, last }: unread from the core's local counts (the badge's too), last the newest message. */
+/** { me, partner, unread, last }: unread from the core's local counts (the badge's too), last the newest message that's drawn (null: none of the newest ten is). */
 export function useChatSummary({ enabled = true } = {}) {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: chatSummaryKey,
     enabled: enabled && coreAvailable(),
     queryFn: async () => {
-      const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 3 })]);
+      const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 10 })]);
       const people = peopleOf(queryClient);
       return { me: people.me, partner: people.partner, unread, last: chatPage(newest, [], people, { fileUrl }).at(-1) ?? null };
     },

@@ -171,7 +171,7 @@ test("where a drawing lands is only what's open on the partner's phone; quiet ho
   assert.equal(door({ on: "home", doors: { lock: true } }).door, "lock");
   assert.equal(door({ on: "lock", doors: null }).words, "it comes to mochi as a notification", "their phone never said");
   for (const doors of [{}, { widget: true }]) assert.equal(door({ on: "lock", doors }).words, "mochi’s lock screen is closed for drawings: it comes as a notification");
-  assert.deepEqual(door({ on: "lock", doors: { lock: true, wall: true }, quiet: true }), { door: null, words: "quiet hours: it’s waiting for them" });
+  assert.deepEqual(door({ on: "lock", doors: { lock: true, wall: true }, quiet: true }), { door: null, words: "quiet hours: they see it now if they’re up, or when they wake ♡" });
 });
 
 test("what this phone tells the partner's: only doors that are really open, none with locked notifications", () => {
@@ -259,7 +259,7 @@ test("each person's newest screenshot per screen, by whose it is", () => {
 
 test("the lock screen: the picture first, then an opaque id; off, locked, hidden or quiet, nothing", () => {
   const service = read("../ios/App/NotificationService/NotificationService.swift");
-  assert.match(service, /if DrawnPrefs\.card\(on: note\.drawing\.on, quiet: quiet\) \{\s*opened\.onScreen = LiveStart\.ask\(item: note\.id, drawing: note\.raw, at: note\.at, awake: DrawnPrefs\.awake\(\)/);
+  assert.match(service, /if DrawnPrefs\.card\(on: note\.drawing\.on, quiet: quiet\) \{\s*opened\.onScreen = LiveStart\.ask\(item: note\.id, drawing: note\.raw, at: note\.at, awake: quiet \? DrawnPrefs\.awake\(\) : nil,/);
   assert.ok(service.indexOf("opened.thumbnail = LoveNotes.attachment(note") < service.indexOf("DrawnPrefs.card(on:"), "the picture is there whatever comes of the card");
   const live = read("../ios/App/Shared/LiveStart.swift");
   // The owner said yes to both (request 509); their words are in the privacy policy. The wallpaper action is on since request 539.
@@ -274,7 +274,7 @@ test("the lock screen: the picture first, then an opaque id; off, locked, hidden
   assert.match(read("../src/lib/core.js"), /^const SKY = true;$/m);
   const policy = read("../server/content/pages/privacy.md");
   for (const words of [/that a phone put something on its\s+lock screen, and when, never the drawing/, /A number and the colour of each other's sky, not a map/, /remembers only whether you last had the app open, left it or closed it/]) assert.match(policy, words);
-  assert.match(live, /DrawnCards\.write\(opaque, item: item, drawing: drawing, now: max\(Date\(\), at\)\)[\s\S]*\["token": token, "id": opaque, "awake": awake\]/);
+  assert.match(live, /DrawnCards\.write\(opaque, item: item, drawing: drawing, now: max\(Date\(\), at\)\)[\s\S]*\["token": token, "id": opaque\][\s\S]*if let awake \{ body\["awake"\] = awake \}/, "awake goes up in quiet hours only");
   assert.match(read("../ios/App/Shared/DrawnActivity.swift"), /struct ContentState: Codable, Hashable \{\s*var id: String\s*var turn: Int\?\s*\}/);
   assert.match(read("../ios/App/Widgets/LoveNote/LoveNoteActivity.swift"), /drawing = stale \? nil : DrawnCards\.read\(state\.id\)\?\.drawing/);
   assert.match(read("../ios/App/App/Info.plist"), /<key>NSSupportsLiveActivities<\/key>\s*<true\/>/);
