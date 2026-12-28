@@ -95,6 +95,26 @@ export function underInCard({ strokes, under = [], h = PAGE }, tall = SCREEN_TAL
   });
 }
 
+/** The canvas is their whole lock screen when their phone puts drawings on its wallpaper, whatever the hour; else the card. */
+export const isFull = (doors) => Boolean(doors?.wall);
+
+/** A page `tall` high, whole and as large as `room` ({ w, h }) allows; edge to edge on a phone of the same shape. { x, y, w, h, edges }: `edges`: it goes to all of them. */
+export function wholePage(room, tall = SCREEN_TALL) {
+  const edges = Math.abs((room.h / room.w) * PAGE - tall) < 30;
+  const w = edges ? room.w : Math.min(room.w, (room.h * PAGE) / tall);
+  const h = (w * tall) / PAGE;
+  return { x: (room.w - w) / 2, y: (room.h - h) / 2, w, h, edges };
+}
+
+/** A sent drawing's lines on a whole screen `tall` high: where they were drawn, at their own size (one from the card is as far from the bottom). */
+export function underOnWhole(drawing, tall = SCREEN_TALL) {
+  const { strokes, under = [], h = PAGE } = drawing;
+  const all = [...under, ...strokes];
+  const down = drawnInCard(drawing) ? tall - h : Math.round((tall - h) / 2);
+  if (!down) return all;
+  return all.map((stroke) => stroke.map((value, i) => (i === 3 ? value + down : value)));
+}
+
 /** How the card shows it, in the page's units: its ink as large as the card's room, from the middle. { x, y, k }: `k` times as big, then moved. */
 export function asOnCard({ strokes, under = [], h }) {
   const [ink, box] = [inkBounds([...under, ...strokes]), lockInk(h)];

@@ -64,6 +64,38 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel[data-step="leaving"] .easel__card { opacity: 0; }
 .easel[data-card] .easel__hint { padding: 0 20px; font-size: 23px; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; color: #46152a; text-shadow: 0 0 10px #fffaf4b3; }
 .easel[data-card] .easel__hint[data-dark] { color: #fff6e6; text-shadow: 0 0 12px #2c0f1a99, 0 1px 2px #2c0f1a66; }
+/* their whole lock screen is the page (request 577): no phone around it, and the bar and the tools float over it */
+.easel__page { position: relative; display: block; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 0.75px #46152a33, 0 3px 14px #46152a24; }
+.easel__page[data-edges] { border-radius: 0; box-shadow: none; }
+.easel__page > .ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.easel__page .phone-screen__clock { opacity: 0.4; }
+.easel[data-whole] :is(.easel__bar, .easel__dock, .easel__tools, .easel__float) { pointer-events: none; }
+.easel[data-whole] :is(.easel__bar > *, .easel__tools > *, .easel__float > *, .cp) { pointer-events: auto; }
+.easel[data-whole] .easel__float > .easel__may:not([data-there]) { pointer-events: none; }
+.easel[data-whole] :is(.easel__bar > *, .easel__tools, .cp, .easel__float) { transition: opacity 200ms linear 120ms, transform var(--t-panel) var(--go), visibility 0s; }
+.easel[data-whole] :is(.easel__round, .easel__title, .easel__tools > .easel__pair:first-child, .easel__more:not([data-on], [aria-expanded="true"])) { background: #fffaf4; color: #46152a; box-shadow: 0 1px 6px #2c0f1a2e; }
+.easel[data-whole] .easel__title { justify-self: center; padding: 6px 20px 8px; border-radius: 99px; }
+.easel[data-whole] .easel__tools > .easel__pair:first-child { border-radius: 99px; }
+.easel[data-whole] :is(.easel__places, .easel__pens, .easel__done) { box-shadow: 0 1px 6px #2c0f1a2e; }
+/* see-through, a disabled "send" would be lost on a photo */
+.easel[data-whole] .easel__done:disabled { opacity: 1; background: #f0b9bd; color: #7d1f35; }
+/* while the finger draws there's only the page */
+.easel[data-whole][data-drawing] :is(.easel__bar > *, .easel__tools, .cp, .easel__float) { opacity: 0; transition: opacity 140ms linear; }
+.easel[data-tucked] :is(.easel__bar > *, .easel__tools, .cp) { visibility: hidden; opacity: 0; transition: opacity 160ms linear, transform 240ms var(--go), visibility 0s linear 240ms; }
+.easel[data-tucked] .easel__bar > * { transform: translateY(-20px); }
+.easel[data-tucked] :is(.easel__tools, .cp) { transform: translateY(60px); }
+.easel__float { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 8px; max-width: 460px; margin: 0 auto; padding: 0 14px 4px; box-sizing: border-box; }
+.easel[data-tucked] .easel__float { bottom: calc(env(safe-area-inset-bottom) + 6px); }
+.easel__float > .easel__screens { position: static; display: flex; gap: 0; margin-right: auto; padding: 2px; transform: none; border-radius: 99px; background: #fffaf4; box-shadow: 0 1px 6px #2c0f1a2e; }
+.easel__float > .easel__screens button { width: 48px; height: 44px; padding: 0; border-radius: 99px; color: #46152a; }
+.easel__float > .easel__screens button[aria-checked="true"] { background: #ffe0e0; color: #b3213f; }
+.easel__float > .easel__screens span { display: none; }
+.easel__float > .easel__may { margin: 0 auto; }
+.easel__tuck { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; display: grid; place-items: center; background: #fffaf4; color: #b3213f; box-shadow: 0 1px 6px #2c0f1a2e; cursor: pointer; }
+.easel__tuck svg { width: 26px; height: 24px; }
+.easel__tuck:active { transform: scale(0.92); }
+.easel[data-whole] .easel__hint { padding: 0 26px; font-size: 25px; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; color: #46152a; text-shadow: 0 0 10px #fffaf4b3; }
+.easel[data-whole] .easel__hint[data-dark] { color: #fff6e6; text-shadow: 0 0 12px #2c0f1a99, 0 1px 2px #2c0f1a66; }
 .easel__above { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; padding-bottom: 10px; pointer-events: none; }
 .easel__may { min-width: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #fffaf4e6; color: #b3213f; font: 650 14px/1.2 var(--font-ui); cursor: pointer; opacity: 0; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
 .easel__may[data-there] { opacity: 1; pointer-events: auto; }
@@ -102,5 +134,5 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__say[data-shown] { opacity: 1; transform: translate(-50%, 0); }
 /* a narrow phone: the page is its picture alone, the other one's name has the room */
 @media (max-width: 400px) { .easel__places button:first-child span { display: none; } .easel__places button:first-child { width: 48px; padding: 0; justify-content: center; } .easel__places button { padding: 0 12px 0 8px; font-size: 13.5px; } .easel__done { min-width: 66px; padding: 0 13px; } .easel__bar { gap: 6px; } }
-@media (max-height: 700px) { .easel[data-place="phone"]:not([data-card]) .easel__hint { font-size: 17px; } .easel__ask { gap: 10px; } .easel__ask p { font-size: 18px; } .easel__ask button { padding-inline: 14px; font-size: 13.5px; } .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
+@media (max-height: 700px) { .easel[data-place="phone"]:not([data-card], [data-whole]) .easel__hint { font-size: 17px; } .easel[data-whole] .easel__hint { font-size: 21px; } .easel__ask { gap: 10px; } .easel__ask p { font-size: 18px; } .easel__ask button { padding-inline: 14px; font-size: 13.5px; } .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
 @media (prefers-reduced-motion: reduce) { .easel__done, .easel__tool, .easel__say, .easel__hint { transition-duration: 1ms; } .easel .phone-screen :is(.phone-screen__clock, .phone-screen__icons, .phone-screen__dock) { animation: none; } }

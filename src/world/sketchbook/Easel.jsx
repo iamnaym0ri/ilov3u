@@ -2,7 +2,8 @@
 // first and decide after, or draw right on the glass. It opens out of what was tapped (the open book's page, the
 // little phone), takes ink from its first frame, keeps what's half drawn, and goes back into the place it's for.
 // Their lock screen fills the canvas at its real size, and one draws in the card itself (request 574, draw/lockFrame.js);
-// their home screen, only when our widget is on it, is the little phone.
+// or on all of it, when their phone puts drawings on its wallpaper (request 577): then the bar and the tools float over it.
+// Their home screen, only when our widget is on it, is the little phone.
 // On the phone lies their real wallpaper when they gave it (round 4), else paper with one tap to ask for it; under it one
 // line says where the drawing will really land (world/draw/doors.js landing).
 //
@@ -10,13 +11,13 @@
 // (world/draw/DrawPage.jsx: a widget, the Control, the chat's "draw"): so nothing heavy is imported here.
 import { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { haptic } from "../../lib/native.js";
+import { haptic, setBarText } from "../../lib/native.js";
 import { prefersLessMotion } from "../../shared/effects.js";
 import { INKS, PAGE, PAPERS as NOTE_PAPERS, SCREEN_TALL, paintPaper, paintStrokes } from "../draw/ink.js";
 import { PAPERS, isShape, renderPaper } from "../studio/drawingTools.js";
 import { decodeStroke } from "../../../shared/duo/drawing.js";
 import { drawHere, landing } from "../draw/doors.js";
-import { LOCK_CARD, inkGate, lockFrame, underInCard } from "../draw/lockFrame.js";
+import { LOCK_CARD, inkGate, isFull, lockFrame, underInCard, underOnWhole, wholePage } from "../draw/lockFrame.js";
 import { BOOK_PAGE, NOTE_PAGE, PENS, WIDE, cardWindow, fitStrokes, intoCard, nearestInk, noteWindow, pageWindow, phoneWindow, toInk, visible } from "./strokes.js";
 import { paintPlane } from "./plane.js";
 import { createPen } from "./pen.js";
@@ -24,6 +25,7 @@ import InkCanvas from "./InkCanvas.jsx";
 import { readDraft, writeDraft } from "./draft.js";
 import { LEAVE, MOVE, glide, onto, place as put, spotOf } from "./glide.js";
 import { CloseMark, HomeMark, LockMark, MoreMark, PageMark, Paintbox, PenMark, Pencils, PhoneMark, Rubber, UndoMark } from "./Colours.jsx";
+import PhoneScreen from "../draw/PhoneScreen.jsx";
 import Phone, { EDGE, phoneTall } from "./Phone.jsx";
 import "./easel.css";
 
@@ -58,7 +60,9 @@ function useRoom(ref) {
     // (Hidden for a moment, it has no size: what it had stays.)
     const measure = () => {
       const [w, h] = [node.clientWidth, node.clientHeight];
-      if (w > 120 && h > 120) setRoom((old) => (old && old.w === w && old.h === h ? old : { w, h }));
+      // `all`: the whole canvas around it, behind the bar and the tools, from this one's corner.
+      const all = { x: -node.offsetLeft, y: -node.offsetTop, w: node.offsetParent?.clientWidth ?? w, h: node.offsetParent?.clientHeight ?? h };
+      if (w > 120 && h > 120) setRoom((old) => (old && old.w === w && old.h === h && old.all.h === all.h && old.all.y === all.y ? old : { w, h, all }));
     };
     measure();
     const watcher = new ResizeObserver(measure);
@@ -82,15 +86,22 @@ function lockOut(room, tall) {
   return { body, card: { x: x + frame.x * k, y: y + frame.y * k, w: frame.w * k, h: frame.h * k }, clock: Math.max(0.114 * tall * k, 18 - y) };
 }
 
+/** All of their lock screen, over everything the canvas has. */
+function wholeOut(room, tall) {
+  const page = wholePage(room.all, tall);
+  const edge = (page.w / (1 - EDGE * 2)) * EDGE;
+  return { body: { x: page.x + room.all.x - edge, y: page.y + room.all.y - edge, w: page.w + edge * 2, h: page.h + edge * 2 }, edges: page.edges };
+}
+
 const LINE = 40; // the room under their phone for where it lands
 /** Where the page, the phone and the ink over both lie in the stage, and the moves between the two. */
-function layOut(room, aspect, tall, on) {
+function layOut(room, aspect, tall, on, full) {
   const w = Math.floor(Math.min(room.w - 32, (room.h - 14) / aspect, 560));
   const page = { w, h: Math.round(w * aspect) };
   page.x = Math.round((room.w - page.w) / 2);
   page.y = Math.round((room.h - page.h) / 2);
   const win = phoneWindow(aspect, tall);
-  const lock = on === "lock" ? lockOut(room, tall) : null;
+  const lock = on === "lock" ? (full ? wholeOut : lockOut)(room, tall) : null;
   // (At its side there's room for which screen.)
   const body = lock?.body ?? { w: Math.min(Math.min(room.h - 6 - LINE, 780) / phoneTall(tall), room.w - 136) };
   if (!lock) {
@@ -104,9 +115,14 @@ function layOut(room, aspect, tall, on) {
   // The ink's canvas always covers their whole screen's piece of the plane, at the page's size: small on the phone.
   const ink = { x: page.x, y: page.y + win.y * k, w: page.w, h: win.h * k };
   const small = glass.w / page.w;
+  // The whole screen has no phone around it.
+  const bare = Boolean(lock && full);
+  const [shell, rim] = bare ? [glass, 0] : [body, edge];
   return {
     page,
     body,
+    shell,
+    edges: Boolean(lock?.edges),
     glass,
     win,
     ink,
@@ -115,7 +131,7 @@ function layOut(room, aspect, tall, on) {
     clock: lock?.clock ?? null,
     inkOnPhone: `translate(${glass.x - ink.x}px, ${glass.y - ink.y}px) scale(${small})`,
     pageOnPhone: `translate(${glass.x - page.x}px, ${glass.y - win.y * k * small - page.y}px) scale(${small})`,
-    phoneOnPage: `translate(${ink.x - body.x - edge / small}px, ${ink.y - body.y - edge / small}px) scale(${1 / small})`,
+    phoneOnPage: `translate(${ink.x - shell.x - rim / small}px, ${ink.y - shell.y - rim / small}px) scale(${1 / small})`,
   };
 }
 
@@ -164,9 +180,18 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
   const heard = useRef(null);
   const given = screens?.theirs ?? {};
   const [touched, setTouched] = useState(false); // the first touch takes the hint away
+  // Their phone decides: all of their lock screen, or the card. What it is when it opens it stays; what their phone says
+  // may only come a moment later (a cold start), then the first touch settles it.
+  const [full, setFull] = useState(() => isFull(doors));
+  const settled = useRef(Boolean(doors));
+  const [tucked, setTucked] = useState(false); // the bar and the tools put away, for ink where they lie
   // How tall their screen is may come a moment later; under ink it stays what it was.
   const shape = useRef(null);
-  if (!shape.current || (!touched && !going && !again)) shape.current = (given[on] ?? given.lock ?? given.home)?.tall ?? going?.tall ?? SCREEN_TALL;
+  if (!shape.current || (!touched && !going && !again)) {
+    const real = (given[on] ?? given.lock ?? given.home)?.tall ?? going?.tall ?? SCREEN_TALL;
+    // (The same phone, measured a hair differently: what's half drawn stays where it was.)
+    shape.current = going?.tall && Math.abs(going.tall - real) < 30 ? going.tall : real;
+  }
   const tall = shape.current;
   const whole = useRef(null); // what was fitted into the card, as it was before: { before, after }
   const fitCard = (hand) => {
@@ -178,7 +203,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
   };
   const pen = useMemo(() => {
     const made = createPen({ strokes: again ? onPlane(again, aspect, tall) : going?.drawing.strokes, undone: going?.drawing.undone, onChange: (next) => heard.current?.(next) });
-    if (at === "phone" && on === "lock") fitCard(made);
+    if (at === "phone" && on === "lock" && !full) fitCard(made);
     return made;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Out of the card again with nothing drawn since: as large as it was. */
@@ -187,7 +212,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     whole.current = null;
   };
   const turnTo = (next) => {
-    if (at === "phone") next === "lock" ? fitCard(pen) : unfitCard();
+    if (at === "phone") next === "lock" && !full ? fitCard(pen) : unfitCard();
     setOn(next);
   };
   const [history, setHistory] = useState(() => pen.history());
@@ -195,6 +220,13 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     if (!homeOpen && on === "home") turnTo("lock");
     else if (homeOpen && on === "lock" && wish.current === "home" && !pen.busy && (!pen.strokes.length || pen.strokes === whole.current?.after)) turnTo("home");
   }, [homeOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (settled.current || !doors) return;
+    settled.current = true;
+    if (!isFull(doors) || touched || pen.busy) return;
+    unfitCard();
+    setFull(true);
+  }, [Boolean(doors)]); // eslint-disable-line react-hooks/exhaustive-deps
   const [box, setBox] = useState(null); // the art box: null, "all" or "paints"
   const [boxed, setBoxed] = useState(false); // it has been open: from then on it shuts itself
   useEffect(() => {
@@ -206,15 +238,16 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
   const [busy, setBusy] = useState(false);
 
   const onPhone = at === "phone";
-  const inCard = onPhone && on === "lock";
-  // An answer in the card lies on what it answers.
-  const below = useMemo(() => (answer && inCard ? underInCard(answer.drawing, tall) : null), [answer, inCard, tall]);
+  const inCard = onPhone && on === "lock" && !full;
+  const onWhole = onPhone && on === "lock" && full;
+  // An answer on their lock screen lies on what it answers.
+  const below = useMemo(() => (answer && (inCard || onWhole) ? (inCard ? underInCard : underOnWhole)(answer.drawing, tall) : null), [answer, inCard, onWhole, tall]);
   const rich = slot === "book" && !onPhone;
   const paperOf = slot === "book" ? "book" : "note";
   const paper = papers[paperOf];
 
   const room = useRoom(stageRef);
-  const lay = useMemo(() => (room?.w ? layOut(room, aspect, tall, on) : null), [room, aspect, tall, on]);
+  const lay = useMemo(() => (room?.w ? layOut(room, aspect, tall, on, full) : null), [room, aspect, tall, on, full]);
   const live = useRef({});
   live.current = { ...live.current, kit, lay, at: live.current.moving ?? at, on, papers };
 
@@ -351,6 +384,14 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     return () => clearTimeout(timer);
   }, [slot]);
 
+  // Their wallpaper is behind this iPhone's own clock then: it stays readable.
+  const tone = onWhole ? (given.lock?.tone ?? "dark") : null;
+  useEffect(() => {
+    if (!tone) return undefined;
+    setBarText(tone === "light" ? "light" : "dark");
+    return () => setBarText(document.documentElement.dataset.scheme === "dark" ? "dark" : "light");
+  }, [tone]);
+
   // The rest of the app holds still, and the iPhone's edge swipe doesn't take a long line for "back".
   useEffect(() => {
     const html = document.documentElement;
@@ -387,6 +428,8 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     } else if (!pen.begin(point, point[2], held)) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     finger.current = { id: event.pointerId, rect, win, gate };
+    // (Straight on the node: nothing waits for a render while the finger draws.)
+    root.current.dataset.drawing = "";
     if (!touched) setTouched(true);
     if (box) setBox(null);
   };
@@ -401,12 +444,14 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     if (finger.current?.id !== event.pointerId) return;
     const { gate } = finger.current;
     finger.current = null;
+    delete root.current.dataset.drawing;
     (gate ?? pen).end(event.timeStamp || performance.now());
     afterStroke?.(pen);
   };
   const cancel = (event) => {
     if (finger.current?.id !== event.pointerId) return;
     finger.current = null;
+    delete root.current.dataset.drawing;
     pen.cancel();
   };
 
@@ -444,7 +489,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
       // A phone knows the love pen and its seven inks.
       setKit((held) => ({ ...held, tool: "ink", brush: "ink", opacity: 1, mirror: false, size: PENS[thick], color: INKS[nearestInk(held.color).ink] }));
     }
-    if (next === "phone" && on === "lock") fitCard(pen);
+    if (next === "phone" && on === "lock" && !full) fitCard(pen);
     live.current.at = live.current.moving = next;
     setAt(next);
     look(false);
@@ -556,7 +601,7 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
   );
   const spot = area && { left: area.x, top: area.y, width: area.w, height: area.h };
   return createPortal(
-    <div ref={root} className="easel" data-slot={slot} data-place={at} data-card={inCard ? "" : undefined} data-step={step} role="dialog" aria-modal="true" aria-label={answer ? `draw back to ${name}` : "a page to draw on"} tabIndex={-1} onKeyDown={keys}>
+    <div ref={root} className="easel" data-slot={slot} data-place={at} data-card={inCard ? "" : undefined} data-whole={onWhole ? "" : undefined} data-tucked={onWhole && tucked && step === "draw" ? "" : undefined} data-step={step} role="dialog" aria-modal="true" aria-label={answer ? `draw back to ${name}` : "a page to draw on"} tabIndex={-1} onKeyDown={keys}>
       <div ref={ground} className="easel__ground" aria-hidden="true" />
       {asked && (
         <Suspense fallback={null}>
@@ -591,27 +636,34 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
         {lay && (
           <>
             <div ref={flyer} className="easel__flyer" style={{ transformOrigin: onPhone ? `${lay.body.x + lay.body.w / 2}px ${lay.body.y + lay.body.h / 2}px` : `${lay.page.x + lay.page.w / 2}px ${lay.page.y + lay.page.h / 2}px` }}>
-              <div ref={phoneRef} className="easel__phone" style={{ left: lay.body.x, top: lay.body.y, width: lay.body.w }}>
+              <div ref={phoneRef} className="easel__phone" style={{ left: lay.shell.x, top: lay.shell.y, width: lay.shell.w }}>
+                {full && on === "lock" ? (
+                  <span className="easel__page" data-edges={lay.edges ? "" : undefined} style={{ height: lay.shell.h }}>
+                    <PhoneScreen which="lock" screen={given.lock} tz={tz} />
+                    {below?.length > 0 && <InkCanvas strokes={below} h={tall} edge />}
+                  </span>
+                ) : (
                 <Phone which={on} screen={given[on]} tz={tz} tall={tall} style={lay.clock ? { "--clock-at": `${lay.clock}px` } : undefined}>
                   {inCard && <i className="easel__card" style={{ left: lay.card.x - lay.glass.x, top: lay.card.y - lay.glass.y, width: lay.card.w, height: lay.card.h }} />}
                   {below?.length > 0 && <InkCanvas strokes={below} h={tall} edge />}
                 </Phone>
+                )}
               </div>
               <div ref={paperRef} className="easel__paper" style={{ left: lay.page.x, top: lay.page.y, width: lay.page.w, height: lay.page.h }}>
                 <canvas ref={paperCanvas} aria-hidden="true" />
                 {slot !== "book" && !again && <span className="easel__washi" data-by={answer ? "them" : "me"} aria-hidden="true" />}
               </div>
               <canvas ref={inkRef} className="easel__ink" style={{ left: lay.ink.x, top: lay.ink.y, width: lay.ink.w, height: lay.ink.h }} aria-hidden="true" />
-              <p className="easel__hint" data-gone={touched || history.count > 0 || (answer && !(onPhone && on === "home")) || again || (onPhone && !inCard && !given[on]) ? "" : undefined} data-low={onPhone && on === "home" ? "" : undefined} data-dark={onPhone ? (given[on]?.tone === "light" ? undefined : "") : paper === "night" ? "" : undefined} style={onPhone && on === "home" ? { ...spot, paddingBottom: area.h * 0.193 - 12 } : card ? { left: card.x, top: card.y, width: card.w, height: card.h } : spot} aria-hidden="true">
-                {onPhone ? (on === "home" ? "between the apps" : drawHere({ doors, name, quiet })) : slot === "book" ? "a flower? a tiny cat?" : "draw them something"}
+              <p className="easel__hint" data-gone={touched || history.count > 0 || (answer && !(onPhone && on === "home")) || again || (onPhone && on === "home" && !given[on]) ? "" : undefined} data-low={onPhone && on === "home" ? "" : undefined} data-dark={onPhone ? (given[on]?.tone === "light" ? undefined : "") : paper === "night" ? "" : undefined} style={onPhone && on === "home" ? { ...spot, paddingBottom: area.h * 0.193 - 12 } : card ? { left: card.x, top: card.y, width: card.w, height: card.h } : spot} aria-hidden="true">
+                {onPhone ? (on === "home" ? "between the apps" : drawHere({ doors, name, quiet, full })) : slot === "book" ? "a flower? a tiny cat?" : "draw them something"}
               </p>
             </div>
-            <div className="easel__where" data-there={onPhone && !inCard && step === "draw" ? "" : undefined} inert={!onPhone || inCard || step !== "draw"} style={{ "--side": `${lay.body.x + lay.body.w}px`, "--mid": `${lay.body.y + lay.body.h / 2}px`, "--under": `${lay.body.y + lay.body.h}px` }}>
-              {!inCard && screensPick}
+            <div className="easel__where" data-there={onPhone && on === "home" && step === "draw" ? "" : undefined} inert={!onPhone || on !== "home" || step !== "draw"} style={{ "--side": `${lay.body.x + lay.body.w}px`, "--mid": `${lay.body.y + lay.body.h / 2}px`, "--under": `${lay.body.y + lay.body.h}px` }}>
+              {on === "home" && screensPick}
               <p className="easel__lands" role="status">{landing({ on, doors, name, quiet }).words}</p>
             </div>
             <div className="easel__touch" style={spot} role="img" aria-label={onPhone ? `${name}’s ${on} screen: draw with your finger` : "your page: draw with your finger"} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={up} onContextMenu={(event) => event.preventDefault()} />
-            {askWallpaper && !inCard && <AskWallpaper name={name} spot={spot} there={onPhone && !given[on] && blank && step === "draw"} ask={askWallpaper} />}
+            {askWallpaper && on === "home" && <AskWallpaper name={name} spot={spot} there={onPhone && !given[on] && blank && step === "draw"} ask={askWallpaper} />}
             {card && step === "draw" && (
               <div className="easel__above" style={{ left: card.x, width: card.w, bottom: room.h - card.y }}>
                 {askWallpaper && !given.lock && <AskWallpaper name={name} small there={blank} ask={askWallpaper} />}
@@ -623,6 +675,15 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
       </div>
 
       <div ref={dock} className="easel__dock" inert={step !== "draw"}>
+        {onWhole && (
+          <div className="easel__float">
+            {!tucked && screensPick}
+            {!tucked && askWallpaper && !given.lock && <AskWallpaper name={name} small there={blank} ask={askWallpaper} />}
+            <button type="button" className="easel__tuck" aria-label={tucked ? "bring the pencils back" : "put the pencils away"} aria-expanded={!tucked} onClick={() => (setTucked(!tucked), setBox(null), haptic("light"))}>
+              {tucked ? <PenMark soft /> : <TuckMark />}
+            </button>
+          </div>
+        )}
         <div className="easel__tools">
           <div className="easel__pair">
             <button type="button" className="easel__tool" aria-label="Undo" disabled={!history.canUndo} onClick={() => (pen.undo(), haptic("light"))}>
@@ -667,6 +728,12 @@ export default function Easel({ ref, slot = "book", start = {}, answer = null, a
     document.body,
   );
 }
+
+const TuckMark = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5.500 9.200c2 2.400 4.100 4.500 6.500 6.300 2.400-1.800 4.500-3.900 6.500-6.300" />
+  </svg>
+);
 
 /** On the plain paper of a phone nobody has seen: may I have your wallpaper? One tap, and the wish is with them. The canvas never waits for it: it goes as soon as they draw. */
 function AskWallpaper({ name, spot, there, ask, small = false }) {
