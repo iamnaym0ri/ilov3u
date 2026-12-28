@@ -24,6 +24,8 @@
 .whole-art { width: 78%; margin-top: 34%; overflow: visible; font: 700 15px/1 var(--font-ui); fill: #46152a; }
 .whole-art--wide { width: 90%; }
 .whole-art--all { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; font-size: 16px; }
+.whole-art__glass { animation: wallsheet-look 2.6s ease-in-out infinite alternate; }
+@keyframes wallsheet-look { from { transform: translate(-34px, -44px); } to { transform: translate(8px, 4px); } }
 .wallsheet__foot { display: grid; justify-items: center; padding: 14px 12px 0; text-align: center; }
 .wallsheet__foot h1 { margin: 0; font: 700 29px/1.12 var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
 .wallsheet__foot p { max-width: 340px; min-height: 45px; margin: 9px 0 12px; color: var(--desk-soft); font: 450 16px/1.4 var(--font-ui); text-wrap: balance; overflow-wrap: anywhere; }
@@ -35,4 +37,4 @@
 .wallsheet__other { min-height: 44px; margin-top: 2px; padding: 0 20px; border: 0; background: none; color: inherit; font: 600 15.5px/1 var(--font-ui); cursor: pointer; }
 .wallsheet__other[data-hidden] { opacity: 0; }
 @media (max-height: 700px) { .wallsheet__foot h1 { font-size: 25px; } .wallsheet__foot p { min-height: 42px; margin: 6px 0 8px; font-size: 15px; } .wallsheet__go { min-height: 50px; } }
-@media (prefers-reduced-motion: reduce) { .wallsheet__art, .wallsheet__words { animation: none; } .wallsheet__dots li { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .wallsheet__art, .wallsheet__words, .whole-art__glass { animation: none; } .wallsheet__dots li { transition: none; } }

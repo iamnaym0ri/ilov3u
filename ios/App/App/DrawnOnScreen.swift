@@ -37,6 +37,12 @@ enum DrawnOnScreen {
         // One just started (iOS wakes the app for it): the ones before it go.
         Task {
             for await fresh in Card.activityUpdates where fresh.content.state.turn == nil {
+                // On the wallpaper already (request 590): no card on top of it.
+                if DrawnPrefs.shortcutDoor() == "on", let item = DrawnCards.read(fresh.content.state.id)?.item, DrawnPrefs.painted["lock"] == item {
+                    await end(fresh)
+                    DrawnCards.forget(fresh.content.state.id)
+                    continue
+                }
                 // The push's and the open app's own may both be here: every look keeps the same one.
                 let there = Card.activities.filter { $0.activityState == .active || $0.activityState == .stale }
                 let stays = DoorRules.stays(there.map { ($0.id, DrawnCards.read($0.content.state.id)?.at) }) ?? fresh.id
@@ -93,6 +99,28 @@ enum DrawnOnScreen {
 
     static let shortcutWait: TimeInterval = 30
 
+    /// The wallpaper has taken this drawing: its card goes (request 590).
+    static func onWallpaper(_ item: String) {
+        for card in Card.activities where DrawnCards.read(card.content.state.id)?.item == item {
+            Task {
+                await end(card)
+                DrawnCards.forget(card.content.state.id)
+            }
+        }
+    }
+
+    /// Their lock screen has another picture now, and is left alone: the drawing that was meant for the wallpaper comes as
+    /// the card. The server has Apple start it, as for the extension: an app that isn't open can't.
+    static func cardInstead() async {
+        await Task.detached {
+            guard DrawnPrefs.lockScreen, DrawnPrefs.allowed, !DrawnPrefs.cardsRefused, !ChatPreviews.hidden, let host = RustCore.extensionHost(), !LoveNotes.locked(host),
+                  let note = try? LoveNotes.onScreen("lock", host: host), Date().timeIntervalSince(note.at) < 3 * 86_400,
+                  DrawnPrefs.started != note.id, DrawnPrefs.painted["lock"] != note.id,
+                  !Card.activities.contains(where: { DrawnCards.read($0.content.state.id)?.item == note.id }) else { return }
+            _ = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, timeout: 6)
+        }.value
+    }
+
     private static func remove(olderThan age: TimeInterval = 0, _ which: @escaping ([AnyHashable: Any]) -> Bool) async -> Bool {
         let center = UNUserNotificationCenter.current()
         let ids = await center.deliveredNotifications()
@@ -113,6 +141,12 @@ enum DrawnOnScreen {
     static func wipe() {
         hide()
         Task { await sayYoursAgain() }
+    }
+
+    /// From the notification's own button (request 586), maybe on a locked phone: done once the Shortcut's notification is out.
+    static func wipedOff() async {
+        hide()
+        await sayYoursAgain(stay: false)
     }
 
     /// Previews are hidden from now on: no drawing on the lock screen.
@@ -180,14 +214,17 @@ enum DrawnOnScreen {
 
     /// The Shortcut last put a drawing on their real wallpaper: a silent notification lets it put their own
     /// photo back. "your screen" stays in these words and in the drawing's: the Shortcut goes by them.
-    @MainActor private static func sayYoursAgain() async {
+    @MainActor private static func sayYoursAgain(stay: Bool = true) async {
         guard DrawnPrefs.shortcutLives(), !DrawnPrefs.painted.isEmpty else { return }
         let work = BackgroundWork("ilov3u-screen-back")
-        defer { work.end() }
         DrawnPrefs.painted = [:]
         await notify("your screen is yours again ♡", id: yoursAgain, item: nil)
-        try? await Task.sleep(nanoseconds: UInt64(shortcutWait * 1_000_000_000))
-        _ = await remove { $0["kind"] as? String == yoursAgain }
+        let away = Task {
+            try? await Task.sleep(nanoseconds: UInt64(shortcutWait * 1_000_000_000))
+            _ = await remove { $0["kind"] as? String == yoursAgain }
+            work.end()
+        }
+        if stay { await away.value }
     }
 
     // ---------- the doors ----------
@@ -220,8 +257,13 @@ enum DrawnOnScreen {
         let debug = false
         #endif
         let ios = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        let style = WallTurn.state()
         return ["ios": ios, "card": cardDoor, "shortcut": DrawnPrefs.shortcutDoor(), "debug": debug,
          "hello": UIDevice.current.model.hasPrefix("iPhone") && (ios >= 27 || debug),
+         // request 590: the short setup (build 27). `seenAt`: the shortcut asked us, whether or not it got a picture.
+         "short": true, "seenAt": DrawnPrefs.wallpaperSeen.map { Int($0.timeIntervalSince1970 * 1000) as Any } ?? NSNull(),
+         "ready": WallTurn.ready(), "wallOff": DrawnPrefs.wallOff, "asks": DrawnPrefs.lookAsks, "photos": WallFinder.access,
+         "style": style.offer ? "offer" : style.filtered ? "on" : style.styled ? "ours" : "none",
          "ranAt": DrawnPrefs.wallpaperRan.map { Int($0.timeIntervalSince1970 * 1000) as Any } ?? NSNull(), "widget": await widgetPlaced()]
     }
 
@@ -242,7 +284,7 @@ enum DrawnOnScreen {
         var ran = false
         while turn == helloTurn, !ran, Date().timeIntervalSince(start) < 20 {
             try? await Task.sleep(nanoseconds: 400_000_000)
-            ran = (DrawnPrefs.wallpaperRan ?? .distantPast) >= start
+            ran = max(DrawnPrefs.wallpaperRan ?? .distantPast, DrawnPrefs.wallpaperSeen ?? .distantPast) >= start
         }
         guard turn == helloTurn else { return false }
         _ = await remove { $0["kind"] as? String == helloKind }
@@ -299,6 +341,7 @@ enum DrawnOnScreen {
         if let item {
             content.userInfo["itemId"] = item
             content.userInfo["onScreen"] = true
+            content.categoryIdentifier = AppNotificationCategories.screenDrawing
         }
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: id, content: content, trigger: nil))
@@ -315,6 +358,26 @@ enum DrawnOnScreen {
                 Task {
                     let said: [String: Any] = ["doors": await doors(), "allows": await AskingPhone.all()]
                     try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys]).write(to: file)
+                }
+            }
+        }
+        // The search for a wallpaper's photo, timed: every look in the folder, one after the other.
+        if words.contains("--ui-test-wall-find"), let looks = DrawnCards.folder?.deletingLastPathComponent().appendingPathComponent("looks"), let to = WallTurn.lookFile() {
+            Task {
+                var said: [[String: Any]] = []
+                for name in ((try? FileManager.default.contentsOfDirectory(atPath: looks.path)) ?? []).sorted() where name.hasPrefix("look-") {
+                    try? FileManager.default.removeItem(at: to)
+                    try? FileManager.default.copyItem(at: looks.appendingPathComponent(name), to: to)
+                    WallFinder.shared.counted = [:]
+                    let start = Date()
+                    let answer = await WallFinder.shared.find(screen: UIScreen.main.nativeBounds.size, ask: true)
+                    var one: [String: Any] = ["look": name, "seconds": Date().timeIntervalSince(start), "state": "\(answer)".prefix(5).description, "counted": WallFinder.shared.counted]
+                    if case let .found(found) = answer {
+                        one["sure"] = found.sure
+                        try? found.picture.jpegData(compressionQuality: 0.9)?.write(to: looks.appendingPathComponent("found-" + name))
+                    }
+                    said.append(one)
+                    try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys]).write(to: looks.appendingPathComponent("said.json"))
                 }
             }
         }

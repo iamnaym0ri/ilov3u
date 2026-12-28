@@ -9,7 +9,8 @@
 //
 // A `screen` item: { which: "lock" | "home", width, height, setAt } with the picture as its file. Since round 4 it's the
 // wallpaper itself, cut to the phone's screen: `wall: true`, and `tone`, how bright it is behind the clock. Without
-// `wall` it's a screenshot from before: shown as it is. One wallpaper stands for both screens until they choose another.
+// `wall` it's shown as it is: a screenshot from before. (What the lock screen really looks like, with its widgets, never leaves
+// this phone: request 590.) One wallpaper stands for both screens until they choose another.
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
@@ -17,7 +18,7 @@ import { readCard, saveCard, shareCardInSpace, usePartnerCard } from "./account.
 import { fromStore } from "./fromStore.js";
 import { itemFileUrl, uploadFile } from "./media.js";
 import { allowance, onReturn } from "../shared/ask/phone.js";
-import { cutOf, MIDDLE, openDoors, screensOf } from "../world/draw/doors.js";
+import { cutOf, MIDDLE, openDoors, screensOf, spotOf } from "../world/draw/doors.js";
 import { SCREEN_WISH, wished } from "./screenWish.js";
 
 export { openPhoneSettings } from "../shared/ask/phone.js";
@@ -65,11 +66,12 @@ export function toneOf(picture, { x, y, w, h }) {
 
 /**
  * The picked photo as the wallpaper it is on this phone: a JPEG as big as the screen, without the photo's hidden details
- * (a fresh canvas has none).
+ * (a fresh canvas has none). `whole`: it's a wallpaper already, all of it is the screen.
  */
-export async function wallpaperOf(file, { spot = MIDDLE, screen = screenSize() } = {}) {
+export async function wallpaperOf(file, { spot = MIDDLE, screen: glass = screenSize(), whole = false } = {}) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error("that picture couldn’t be read. try another?");
+  const screen = whole ? { width: bitmap.width, height: bitmap.height } : glass;
   const cut = cutOf(bitmap, screen, spot);
   const k = Math.min(1, 2868 / screen.height);
   const canvas = document.createElement("canvas");
@@ -90,8 +92,8 @@ const takeBack = async (which) => {
   for (const old of items) if (old.mine && old.state === "open" && old.body?.which === which) await core.delete(old.id);
 };
 
-/** A JPEG into the app's own keeping, for the wallpaper Shortcut and the widget: it stays on this phone. */
-async function keepHere(blob, which) {
+/** A picture into the app's own hands, in pieces: its stage. `use(stage)` takes it; if that fails it's let go. */
+async function staged(blob, use) {
   const core = defaultCore();
   const stage = await core.mediaStage();
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -101,9 +103,49 @@ async function keepHere(blob, which) {
       for (const byte of bytes.subarray(at, at + 384 * 1024)) text += String.fromCharCode(byte);
       await core.mediaAppend(stage, btoa(text));
     }
-    await core.wallpaperPhoto({ stage, which });
+    return await use(stage);
   } catch (error) {
     await core.mediaDiscard(stage).catch(() => {});
+    throw error;
+  }
+}
+/** A JPEG for the wallpaper Shortcut and the widget: it stays on this phone. */
+const keepHere = (blob, which, yes = false) => staged(blob, (stage) => defaultCore().wallpaperPhoto({ stage, which, yes }));
+
+/** Where a photo picked by hand sits on this lock screen, as the phone sees it: a spot (doors.js), or null when it can't tell. */
+export async function placedOnLook(bitmap) {
+  const k = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width: Math.round(bitmap.width * k), height: Math.round(bitmap.height * k) });
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  canvas.width = canvas.height = 0;
+  const piece = blob && (await staged(blob, (stage) => defaultCore().wallPlace({ stage })).catch(() => null));
+  return piece?.h > 0 ? spotOf(bitmap, screenSize(), piece) : null;
+}
+
+/** The photo that's on this lock screen, looked for on this phone: { state, screen, file } (core.js wallFind), `screen` as Phone shows one, with their lock screen's filter. */
+export async function findWallpaper({ ask = false } = {}) {
+  const { state = "none", data, shown } = await defaultCore().wallFind({ ask }).catch(() => ({}));
+  if (state !== "found" || !data) return { state: state === "found" ? "none" : state };
+  const jpeg = (text) => new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], { type: "image/jpeg" });
+  const file = jpeg(data);
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return { state: "none" };
+  const tone = toneOf(bitmap, { x: 0, y: 0, w: bitmap.width, h: bitmap.height });
+  bitmap.close?.();
+  return { state, file, screen: { url: URL.createObjectURL(shown ? jpeg(shown) : file), wall: true, tone } };
+}
+
+/** A picture of this person's screen, sealed, to the partner: the one before goes. */
+async function giveScreen({ which, blob, width, height, tone }) {
+  const core = defaultCore();
+  const { upload } = await uploadFile(blob, { mime: "image/jpeg", width, height, thumbEdge: 960, core });
+  try {
+    await takeBack(which);
+    await core.send(SCREEN, { which, width, height, wall: true, tone, setAt: Date.now() }, { uploads: [upload] });
+  } catch (error) {
+    await core.uploadDiscard(upload).catch(() => {});
     throw error;
   }
 }
@@ -111,12 +153,12 @@ async function keepHere(blob, which) {
 /**
  * Gives the partner this person's wallpaper to draw on, and keeps it on this phone for the real one. `which`: "lock" (both
  * screens, until a second one is given) or "home". `spot`: which piece of the photo the screen shows (doors.js cutOf).
- * `file: null` takes it back.
+ * `file: null` takes it back. `yes`: it's surely what's on their lock screen, so the shortcut may set it there again.
  */
 export function useGiveWallpaper() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ which = "lock", file, spot = MIDDLE }) => {
+    mutationFn: async ({ which = "lock", file, spot = MIDDLE, yes = false }) => {
       const core = defaultCore();
       if (!file) {
         await takeBack(which);
@@ -126,15 +168,8 @@ export function useGiveWallpaper() {
         }
       } else {
         const { blob, width, height, tone } = await wallpaperOf(file, { spot });
-        const { upload } = await uploadFile(blob, { mime: "image/jpeg", width, height, thumbEdge: 960 });
-        try {
-          await takeBack(which);
-          await core.send(SCREEN, { which, width, height, wall: true, tone, setAt: Date.now() }, { uploads: [upload] });
-        } catch (error) {
-          await core.uploadDiscard(upload).catch(() => {});
-          throw error;
-        }
-        await keepHere(blob, which).catch(() => {}); // (the partner has it; this phone's own copy is only for the Shortcut)
+        await giveScreen({ which, blob, width, height, tone });
+        await keepHere(blob, which, yes).catch(() => {}); // (the partner has it; this phone's own copy is only for the Shortcut)
       }
       await core.loveNote().catch(() => {});
     },
@@ -143,12 +178,6 @@ export function useGiveWallpaper() {
       queryClient.invalidateQueries({ queryKey: doorsKey });
     },
   });
-}
-
-/** The wallpaper they gave before, kept on this phone too (after a new install only the partner's copy is left). */
-export async function keepMine(screen) {
-  const answer = await fetch(screen.url);
-  await keepHere(await answer.blob(), "lock");
 }
 
 // ---------- this phone's switch ----------
@@ -184,13 +213,16 @@ export function useSetDrawnPrefs() {
 
 // ---------- the three doors ----------
 
-const SHUT = { available: false, ios: 0, on: null, push: "none", card: "none", shortcut: "none", ranAt: null, widget: false, wallpaper: false, hello: false, debug: false };
+const SHUT = { available: false, ios: 0, on: null, push: "none", card: "none", shortcut: "none", ranAt: null, widget: false, wallpaper: false, hello: false, debug: false, short: false, seenAt: null, ready: false, wallOff: false, asks: false, style: "none" };
 /**
  * What this phone allows: { available, ios (its big number), on (the switch: null, never touched, is a yes), push, card,
  * shortcut, ranAt, widget, wallpaper, hello, debug }. `push` (notifications): "on", "off" (refused) or "ask" (never asked). `card` (the
  * lock screen's): "on", "off" (Live Activities are off), "wait" (Apple hasn't given this phone its token yet) or "none".
  * `shortcut`: "on" once Apple's Shortcuts has run ours (`ranAt`, ms). `wallpaper`: their photo for it is kept here. `hello` (build 26): the
- * whole screen can be set up here (world/draw/wholeScreen.js); `debug`: a debug app.
+ * whole screen can be set up here (world/draw/wholeScreen.js); `debug`: a debug app. Build 27 (`short`): `seenAt`, the ready-made
+ * shortcut asked us, with or without getting a picture; `ready`: they said yes to the photo that's on their lock screen; `wallOff`:
+ * put back; `asks`: their lock screen shows another picture; `style`: iOS's filter over it: "offer" (they weren't asked yet),
+ * "on", "ours" (it's in the photo, the ink in colour) or "none".
  */
 export async function screenDoors() {
   const prefs = await readDrawnPrefs();
@@ -210,6 +242,9 @@ export function useDoors() {
 
 /** Does Apple's Shortcuts run ours by a notification? The app tries it, silently: true within 20 seconds, or false. */
 export const wallAnswers = () => defaultCore().screenHello().then((x) => Boolean(x?.ran), () => false);
+
+/** "put everything back": true when their clean photo is there again; false: Shortcuts has to be opened for it. */
+export const putBack = () => defaultCore().wallPutBack().then((x) => Boolean(x?.back), () => false);
 
 /** One of the drawings on this phone again, through every open door. Answers { lock, wall, widget }: where it is now. */
 export async function putOnMyScreen(id) {

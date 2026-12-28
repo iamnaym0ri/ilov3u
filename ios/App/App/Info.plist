@@ -58,7 +58,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ilov3u saves photos and videos from your chat to your library when you ask it to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ilov3u opens your photo library when you choose photos for your chat, your shrine or a chat wallpaper.</string>
+	<string>ilov3u opens your photo library when you choose photos for your chat, your shrine or a chat wallpaper. If you let drawings fill your lock screen, it looks for your wallpaper photo by comparing pictures on this iPhone only.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSUserActivityTypes</key>

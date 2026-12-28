@@ -6,12 +6,13 @@ import { useLocation, useNavigate } from "react-router";
 import { useAccount, useNames } from "../../lib/account.js";
 import { defaultCore } from "../../lib/core.js";
 import { localStore } from "../../lib/deviceUser.js";
-import { useDoors, useDrawnPrefs, useScreens, useTellDoors, wipe } from "../../lib/drawnScreens.js";
+import { findWallpaper, useDoors, useDrawnPrefs, useScreens, useTellDoors, wipe } from "../../lib/drawnScreens.js";
 import { askPushOnce } from "../../lib/pushQuestion.js";
 import { inQuietHours } from "../../../shared/quietHours.js";
 import { lockPrefs } from "../chat/lock/lockState.js";
 import { comesNow, nextArrival, withSeen } from "./arrivals.js";
 import ScreenDrawing from "./ScreenDrawing.jsx";
+import WholeScreen from "./WholeScreen.jsx";
 import { wholeOffered, wholeOn } from "./wholeScreen.js";
 import "./doors.css";
 
@@ -68,6 +69,30 @@ function WholeOffer({ locked }) {
   );
 }
 
+/**
+ * request 590: their lock screen shows another picture than the one they said yes to, so the shortcut left it alone. The new
+ * photo is looked for quietly (iOS isn't asked for anything here), and "is that it?" comes once; not found, nothing is said.
+ */
+function NewWallpaper({ name, still }) {
+  const asks = useDoors().data?.asks === true;
+  const [found, setFound] = useState(null);
+  const over = () => defaultCore().wallAsked().catch(() => {});
+  useEffect(() => {
+    if (!asks) return undefined;
+    let gone = false;
+    findWallpaper().then((x) => {
+      if (gone || x.state === "stopped") return;
+      if (x.state === "found") setFound(x);
+      else over();
+    });
+    return () => {
+      gone = true;
+    };
+  }, [asks]);
+  if (!found || still) return null;
+  return <WholeScreen name={name} changed={found} onClose={() => (over(), setFound(null))} />;
+}
+
 export default function ScreenArrivals({ locked, person }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -113,7 +138,14 @@ export default function ScreenArrivals({ locked, person }) {
     if (onCanvas) setShowing(null);
   }, [onCanvas]);
 
-  if (!showing || locked || onCanvas) return locked ? null : <WholeOffer locked={Boolean(account?.lockedNotifications)} />;
+  const name = partner === "your partner" ? "your person" : partner;
+  if (!showing || locked || onCanvas)
+    return locked ? null : (
+      <>
+        <WholeOffer locked={Boolean(account?.lockedNotifications)} />
+        <NewWallpaper name={name} still={/^\/world\/(draw|chat|play)(\/|$)/.test(pathname)} />
+      </>
+    );
   const { id, drawing } = showing;
   const away = () => {
     markSeen(id);
@@ -127,7 +159,7 @@ export default function ScreenArrivals({ locked, person }) {
       key={id}
       id={id}
       drawing={drawing}
-      name={partner === "your partner" ? "your person" : partner}
+      name={name}
       screen={screens?.mine[drawing.on] ?? null}
       onGone={away}
       onDrawBack={() => {

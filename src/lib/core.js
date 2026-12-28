@@ -399,8 +399,24 @@ export function createCore(backend, { request = appApi } = {}) {
     drawnPrefs: ({ on } = {}) => call("drawnPrefs", typeof on === "boolean" ? { on } : {}),
     /** The drawing `id` was wiped off (without it: all so far): it leaves the lock screen and the wallpaper too, and stays in the chat. */
     drawnWiped: ({ id } = {}) => call("drawnWiped", id ? { id } : {}),
-    /** The photo for the wallpaper Shortcut ("home": the widget on it too), a staged JPEG kept on this phone only; null lets it go. `which`: "lock" | "home", else both. */
-    wallpaperPhoto: ({ stage, which } = {}) => call("wallpaperPhoto", { ...(stage ? { stage } : {}), ...(which ? { which } : {}) }),
+    /** The photo for the wallpaper Shortcut ("home": the widget on it too), a staged JPEG kept on this phone only; null lets it go. `which`: "lock" | "home", else both. `yes` (build 27): they said it's the one on their lock screen. */
+    wallpaperPhoto: ({ stage, which, yes } = {}) => call("wallpaperPhoto", { ...(stage ? { stage } : {}), ...(which ? { which } : {}), ...(yes ? { yes } : {}) }),
+    /**
+     * Build 27 (request 590), this phone's own wallpaper, compared here only. The photo that's on the lock screen, looked for:
+     * { state: "found" | "none" | "off" | "stopped", data (a JPEG, base64), sure, shown? }. `ask`: iOS may ask for the library.
+     */
+    wallFind: ({ ask = false } = {}) => call("wallFind", { ask }),
+    wallStop: () => call("wallStop"),
+    /** Where a staged photo sits on the lock screen: { x, y, w, h } in parts of it, or {}. */
+    wallPlace: ({ stage }) => call("wallPlace", { stage }),
+    /** They were asked about their new lock screen: not again. */
+    wallAsked: () => call("wallAsked"),
+    /** Shortcuts couldn't set the picture: the yes is taken back, and drawings have their card. */
+    wallFailed: () => call("wallFailed"),
+    /** Their filter in the photo and the ink in colour (`want`), or as it is. */
+    wallStyle: ({ want }) => call("wallStyle", { want: Boolean(want) }),
+    /** Their clean photo once more, then off: { back } when the shortcut has done it by our notification. */
+    wallPutBack: () => call("wallPutBack"),
     /**
      * Build 22: what this phone lets through: { ios: 27, card: "none" | "off" | "wait" | "on",
      * shortcut: "none" | "off" | "on", ranAt: ms or null, widget: bool }.

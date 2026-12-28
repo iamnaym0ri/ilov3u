@@ -843,7 +843,8 @@ the new phone goes through the vault instead.
 - **Screenshots to draw on** (`screen` items, request 503) are sealed files like any photo, quiet, and
   gone from both phones when taken back. **The wish for one** (`screen_wish`, request 568) is an item
   like any other to the server, with a push; it's no message, and an app before 1.0 (25) shows it only as
-  "something new ♡". The photo for the wallpaper Shortcut never leaves its phone.
+  "something new ♡". The photo for the wallpaper Shortcut never leaves its phone, and
+  neither does what the lock screen looks like, nor the search for its photo in the library.
 - **The chat** (phase 5a). Messages, signals, named signals, reactions, read receipts and "our
   memories" are sealed items, seen like any other item (above). Around them:
   - **typing:** the composer tells the server at most every 2.5 s (`POST /space/typing`), and the

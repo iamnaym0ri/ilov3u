@@ -256,8 +256,8 @@ test("request 579: moved both ways and pinched, and the same cut in the sheet, t
   // One JPEG of that cut, screen-shaped: given to the partner and kept here.
   const lib = read("../src/lib/drawnScreens.js");
   assert.match(lib, /const cut = cutOf\(bitmap, screen, spot\)/);
-  assert.match(lib, /wallpaperOf\(file, \{ spot \}\)[\s\S]*uploadFile\(blob,[\s\S]*keepHere\(blob, which\)/);
-  assert.equal((read("../src/world/draw/WallpaperSheet.jsx") + read("../src/world/draw/WholeScreen.jsx")).match(/file: photo\.file, spot \}/g).length, 2);
+  assert.match(lib, /wallpaperOf\(file, \{ spot \}\)[\s\S]*giveScreen\(\{ which, blob, width, height, tone \}\)[\s\S]*keepHere\(blob, which, yes\)/);
+  assert.equal((read("../src/world/draw/WallpaperSheet.jsx") + read("../src/world/draw/WholeScreen.jsx")).match(/file: photo\.file, spot(, yes: true)? \}/g).length, 2);
 });
 
 test("it comes by itself once, the newest only, and never where it mustn't", () => {

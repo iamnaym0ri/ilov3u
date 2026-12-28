@@ -361,6 +361,7 @@ enum DrawnPrefs {
     /// (App/DrawnOnScreen.swift hello). "none": no notification can start a Shortcut before iOS 27, and it never ran.
     static func shortcutDoor(ios: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion, now: Date = Date()) -> String {
         guard let ran = wallpaperRan else { return ios >= 27 ? "off" : "none" }
+        if wallOff { return "off" }
         if let missed = wallpaperMissed, ran < missed { return "off" }
         if let came = drawingCame, ran < came, now.timeIntervalSince(came) > 60 { return "off" }
         return "on"
@@ -382,6 +383,25 @@ enum DrawnPrefs {
         get { (defaults?.dictionary(forKey: "wallpaperPainted") as? [String: String]) ?? [:] }
         set { defaults?.set(newValue, forKey: "wallpaperPainted") }
     }
+    /// request 590: when the ready-made Shortcut last asked us, whether or not it got a picture (`wallpaperRan`: it did).
+    static var wallpaperSeen: Date? {
+        get { defaults?.object(forKey: "wallpaperSeen") as? Date }
+        set { defaults?.set(newValue, forKey: "wallpaperSeen") }
+    }
+    /// "put everything back": the next run gives their clean photo once more; from then on (`wallOff`) none does.
+    static var wallBack: Bool {
+        get { defaults?.bool(forKey: "wallBack") ?? false }
+        set { defaults?.set(newValue, forKey: "wallBack") }
+    }
+    static var wallOff: Bool {
+        get { defaults?.bool(forKey: "wallOff") ?? false }
+        set { defaults?.set(newValue, forKey: "wallOff") }
+    }
+    /// Their lock screen shows another picture than the one they said yes to, and they weren't asked about it.
+    static var lookAsks: Bool {
+        get { defaults?.bool(forKey: "wallpaperAsks") ?? false }
+        set { defaults?.set(newValue, forKey: "wallpaperAsks") }
+    }
     /// Wiped off: for each screen, the moment up to which its drawings are gone from it (an older one never
     /// follows a newer). They stay in the chat and the sketchbook.
     static func wipe(_ screen: String? = nil, upTo at: Date) {
@@ -395,7 +415,7 @@ enum DrawnPrefs {
     /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
     static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
     static func forget() {
-        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperMissed", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperMissed", "wallpaperPainted", "wallpaperSeen", "wallBack", "wallOff", "wallpaperAsks", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
         for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
     }
 }
@@ -432,8 +452,13 @@ enum LoveNotes {
 
     /// A picture file at most `edge` pixels long, decoded at that size only.
     static func image(at url: URL, edge: CGFloat) -> UIImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+        image(CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary), edge: edge)
+    }
+    static func image(data: Data, edge: CGFloat) -> UIImage? {
+        image(CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary), edge: edge)
+    }
+    private static func image(_ source: CGImageSource?, edge: CGFloat) -> UIImage? {
+        guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                   kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: edge,
               ] as CFDictionary) else { return nil }

@@ -75,6 +75,8 @@ final class NotificationService: UNNotificationServiceExtension {
         var coupon = false
         /// request 525: the pinned drawing it's about: it opens in "our sketchbook".
         var doodle: String?
+        /// request 586: a drawing that goes on this person's screen: its buttons wipe it off or draw back.
+        var screen = false
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil. `quiet`: it's
@@ -117,7 +119,10 @@ final class NotificationService: UNNotificationServiceExtension {
             opened.words = DrawnPrefs.words(note)
             // Whether the wallpaper Shortcut runs by it is seen a minute later (DrawnPrefs.shortcutDoor). While it does, no
             // card: the drawing is on the wallpaper, and on this ordinary notification.
-            if note.drawing.on != nil, DrawnPrefs.allowed { DrawnPrefs.came() }
+            if note.drawing.on != nil, DrawnPrefs.allowed {
+                DrawnPrefs.came()
+                opened.screen = true
+            }
             if DrawnPrefs.card(on: note.drawing.on, quiet: quiet) {
                 opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, awake: quiet ? DrawnPrefs.awake() : nil, timeout: min(4, max(1, 24 - handled.seconds)))
             }
@@ -188,7 +193,7 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         content.body = opened.words ?? outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
-        if let category = opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
+        if let category = opened.screen ? "SCREEN_DRAWING" : opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
         if let thread = outcome.thread { content.threadIdentifier = thread }
         // What the app's handlers read (Notifications.swift): which item, which kind, which signal.
         var info = content.userInfo

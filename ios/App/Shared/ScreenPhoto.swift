@@ -2,6 +2,7 @@
 // kept on this phone only: for the wallpaper Shortcut (App/WallpaperIntent.swift) and for the Love note
 // widget "on my wallpaper", which shows the piece of the home photo that lies behind it.
 import UIKit
+import WidgetKit
 
 enum ScreenPhoto {
     static let screens = ["lock", "home"]
@@ -25,6 +26,33 @@ enum ScreenPhoto {
         }
     }
 
+    /// One piece of a photo (parts of it), filling a screen of `size` pixels.
+    static func piece(of photo: CGImage, _ cut: CGRect, size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let w = size.width / max(0.001, cut.width), h = size.height / max(0.001, cut.height)
+            UIImage(cgImage: photo).draw(in: CGRect(x: -cut.minX * w, y: -cut.minY * h, width: w, height: h))
+        }
+    }
+
+    /// The photo the wallpaper Shortcut paints for `screen`: its own, or the lock screen's, which stands for both
+    /// until a second one is given (as src/world/draw/doors.js screensOf).
+    static func source(_ screen: String, in folder: URL? = LoveNotes.folder) -> URL? {
+        [screen, "lock"].compactMap { file($0, in: folder) }.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// A small copy of the last picture with a drawing on it that we handed over: so our own ink is known again (App/WallTurn.swift).
+    static func inkedFile(_ screen: String, in folder: URL? = LoveNotes.folder) -> URL? {
+        screens.contains(screen) ? folder?.appendingPathComponent("wallpaper-inked-\(screen).png") : nil
+    }
+    static func handedOver(_ picture: UIImage, for screen: String, in folder: URL? = LoveNotes.folder) {
+        guard let to = inkedFile(screen, in: folder) else { return }
+        let small = Self.picture(picture, size: CGSize(width: 180, height: (180 * picture.size.height / max(1, picture.size.width)).rounded()))
+        try? small.pngData()?.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
     // ---------- the pieces behind the widgets ----------
 
     /// Cut once, when the photo is chosen: a widget has no memory to open a whole one.
@@ -43,6 +71,12 @@ enum ScreenPhoto {
                 try? data.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
         }
+    }
+
+    /// The home photo's pieces for this phone, from the one kept now, and the widgets with them.
+    @MainActor static func cutAgain() {
+        if !LoveNoteGrid.zoomed, let url = file("home"), let photo = LoveNotes.image(at: url, edge: 3000) { cut(photo, screen: UIScreen.main.nativeBounds.size) } else { forgetPieces() }
+        WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
     }
 
     static func forgetPieces(in folder: URL? = LoveNotes.folder) {

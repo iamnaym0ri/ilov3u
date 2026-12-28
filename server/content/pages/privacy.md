@@ -263,6 +263,13 @@ GIFs come from a company called **Klipy**, and they work differently from everyt
   and blurs anything that may contain nudity. The check happens on your phone, and the result isn't
   sent to us or to Apple.
 
+### Your lock screen
+- If you let drawings fill your whole lock screen, a shortcut in Apple's Shortcuts app shows ilov3u
+  what your lock screen looks like, and ilov3u looks for that photo in your library, if you allow it.
+  The pictures are compared on your phone only: what your lock screen looks like, your library and
+  the search are never sent to us, to your partner or to anyone else.
+- Your partner gets only the wallpaper photo you said yes to, locked like every other photo.
+
 ### Daily surprises
 We write these and send everyone the same ones. They contain nothing about you.
 

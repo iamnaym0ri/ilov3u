@@ -38,6 +38,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "mediaSensitivity", "exportOpened", "setLimits",
         "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
         "screenDoors", "screenHello", "putOnMyScreen",
+        "wallFind", "wallStop", "wallPlace", "wallAsked", "wallFailed", "wallStyle", "wallPutBack",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -979,7 +980,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func takeStaged(_ id: String?) -> URL? {
+    func takeStaged(_ id: String?) -> URL? {
         stagingQueue.sync { id.flatMap { staged.removeValue(forKey: $0) } }
     }
 
@@ -1276,7 +1277,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The photo for "our newest drawing on my wallpaper" (App/WallpaperIntent.swift) and, for the home
     /// screen, the widget on it: a staged JPEG kept on this phone only; without `stage` it goes. `which`:
-    /// "lock" or "home"; without it, both.
+    /// "lock" or "home"; without it, both. `yes`: they said it's the one on their lock screen (WallTurn.swift).
     @objc func wallpaperPhoto(_ call: CAPPluginCall) {
         let screens = call.getString("which").map { [$0] } ?? ScreenPhoto.screens
         let places = screens.compactMap { ScreenPhoto.file($0) }
@@ -1284,6 +1285,10 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let home = screens.contains("home")
         guard call.getString("stage") != nil else {
             for to in places { try? FileManager.default.removeItem(at: to) }
+            if screens.contains("lock") {
+                WallTurn.forget()
+                DrawnPrefs.lookAsks = false
+            }
             // The Shortcut has nothing to draw on: drawings have their card again.
             if screens.contains("lock") { DrawnPrefs.wallpaperMissed = Date() }
             if home {
@@ -1299,12 +1304,17 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
                 try FileManager.default.copyItem(at: file, to: to)
                 try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: to.path)
             }
+            if screens.contains("lock") {
+                // "yes ♡" (request 590): this photo is what's on their lock screen now, and may be set there. Given for the
+                // partner's canvas only, it may be another one: then nothing is set until they say so.
+                if call.getBool("yes") == true, WallTurn.yes() {
+                    (DrawnPrefs.wallOff, DrawnPrefs.wallBack, DrawnPrefs.lookAsks) = (false, false, false)
+                } else if WallTurn.ready(), !WallTurn.stillFits() { DrawnPrefs.wallpaperMissed = Date() }
+            }
             try? FileManager.default.removeItem(at: file)
-            guard home, let url = ScreenPhoto.file("home") else { return call.resolve() }
+            guard home else { return call.resolve() }
             uploadQueue.async {
-                let (size, zoomed) = DispatchQueue.main.sync { (UIScreen.main.nativeBounds.size, LoveNoteGrid.zoomed) }
-                if !zoomed, let photo = LoveNotes.image(at: url, edge: 3000) { ScreenPhoto.cut(photo, screen: size) } else { ScreenPhoto.forgetPieces() }
-                WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
+                DispatchQueue.main.sync { ScreenPhoto.cutAgain() }
                 call.resolve()
             }
         } catch {
@@ -1343,7 +1353,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let content = UNMutableNotificationContent()
         content.title = PartnerAvatar.displayName(name)
         content.body = DrawnPrefs.words(note) ?? (note.drawing.on == nil ? "drew you a little love note ♡" : "drew on your screen ♡")
-        content.categoryIdentifier = "CHAT_DRAWING"
+        content.categoryIdentifier = note.drawing.on != nil && DrawnPrefs.allowed ? AppNotificationCategories.screenDrawing : "CHAT_DRAWING"
         content.threadIdentifier = "chat"
         content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "chat.caf"))
         content.userInfo = ["itemId": note.id, "kind": "chat", "core": true, "navigate": "/world/draw?item=\(note.id.lowercased())"]

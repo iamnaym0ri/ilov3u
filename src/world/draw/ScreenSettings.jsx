@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { useAccount, useNames } from "../../lib/account.js";
-import { useDoors, useGiveWallpaper, useScreens, useSetDrawnPrefs, useWished } from "../../lib/drawnScreens.js";
+import { useQueryClient } from "@tanstack/react-query";
+import { doorsKey, putBack, useDoors, useGiveWallpaper, useScreens, useSetDrawnPrefs, useWished } from "../../lib/drawnScreens.js";
 import { haptic } from "../../lib/native.js";
 import { refused } from "../../shared/ask/index.js";
 import { useAppBack } from "../../shared/AppFrame.jsx";
@@ -18,7 +19,7 @@ import { SCREEN_TALL } from "./ink.js";
 import LockCard from "./LockCard.jsx";
 import WallpaperSheet from "./WallpaperSheet.jsx";
 import WholeScreen from "./WholeScreen.jsx";
-import { wholeOffered, wholeOn } from "./wholeScreen.js";
+import { runLink, wholeOffered, wholeOn } from "./wholeScreen.js";
 import "../me/MeSection.css";
 import "./doors.css";
 
@@ -73,8 +74,30 @@ export default function ScreenSettings() {
   const whole = offered && wholeOn(doors);
   const [filling, setFilling] = useState(null); // the sheet for the whole screen: { what }, how they came to it
   const back = params.get("whole");
+  // "put everything back": by our own notification, else through Shortcuts once, which comes back here.
+  const queryClient = useQueryClient();
+  const [backing, setBacking] = useState(false);
+  const [backSaid, setBackSaid] = useState(null);
+  const isBack = () => setBackSaid("your own photo is back ♡ you can delete “ilov3u on my wallpaper” in Shortcuts.");
+  const putItBack = async () => {
+    setBackSaid(null);
+    setBacking(true);
+    const done = await putBack();
+    setBacking(false);
+    queryClient.invalidateQueries({ queryKey: doorsKey });
+    if (done) return isBack();
+    sessionStorage.setItem("wall:back", "1");
+    window.location.assign(runLink());
+  };
   useEffect(() => {
     if (!back || !doors || !screens) return;
+    if (sessionStorage.getItem("wall:back")) {
+      sessionStorage.removeItem("wall:back");
+      queryClient.invalidateQueries({ queryKey: doorsKey });
+      if (back === "ran") isBack();
+      else setBackSaid("that didn’t go through. once more?");
+      return void setParams((now) => (now.delete("whole"), now), { replace: true });
+    }
     if (offered) setFilling({ what: ["ran", "cancel", "error"].includes(back) ? back : null });
     setParams((now) => (now.delete("whole"), now), { replace: true });
   }, [back, Boolean(doors && screens)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -104,9 +127,10 @@ export default function ScreenSettings() {
       <div className="landing" data-off={on ? undefined : ""}>
         <Phone screen={lock} tall={tall}>{on && (whole ? <InkCanvas strokes={ink} h={tall} edge /> : <LockCard strokes={ink} />)}</Phone>
       </div>
-      <Group note={doors && note}>
+      <Group note={doors && (backSaid ?? note)}>
         <SwitchRow icon="brush" tone="pink" label="their drawings on my lock screen" checked={on} disabled={!doors || locked || setPrefs.isPending} onChange={(next) => run(setPrefs.mutateAsync({ on: next }), null)} />
         {offered && <Row icon="phones" tone="peach" label="let drawings fill my whole screen" detail={whole ? "on ♡" : null} more onClick={() => setFilling({ what: null })} />}
+        {doors?.ready && !doors.wallOff && <Row icon="phones" tone="mint" label="put everything back" hint={backing ? "one moment…" : "your clean photo, without drawings"} onClick={() => !backing && putItBack()} />}
         {on && doors.push === "off" ? (
           <Row icon="bell" tone="lilac" label="your notifications are off" hint="without them nothing can come by itself" onClick={() => refused("notifications")} />
         ) : on && doors.card === "off" ? (

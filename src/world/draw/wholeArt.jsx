@@ -39,7 +39,7 @@ export const QuestionArt = () => (
   </svg>
 );
 
-/** Shortcuts' screen for ours: the round arrow beside the trigger, and what's under it. */
+/** Shortcuts' screen for ours: the blue round button beside the trigger, and what's under it. */
 export const SwitchArt = () => (
   <svg viewBox="0 0 200 433" preserveAspectRatio="xMidYMid slice" className="whole-art whole-art--all" aria-hidden="true">
     <rect width="200" height="433" fill="#fff6ef" />
@@ -48,8 +48,8 @@ export const SwitchArt = () => (
     <rect x="25" y="108" width="38" height="38" rx="11" fill="#e2435f" />
     <path d="M44 116c-6 0-9 4-9 9v5l-3 5h24l-3-5v-5c0-5-3-9-9-9ZM41 139c1 2 5 2 6 0" {...LINE} style={{ stroke: "#fffaf4", strokeWidth: 2.4 }} />
     <path d="M75 120c16-1 32 1 46 0M75 134c10 1 20-1 30 0" {...LINE} style={{ stroke: "#c99c97", strokeWidth: 5 }} />
-    <circle cx="156" cy="127" r="15" fill="#fffaf4" />
-    <path d="M163 122a8.5 8.5 0 1 0 1 8M164 115v8h-8" {...LINE} style={{ strokeWidth: 2.6 }} />
+    <circle cx="156" cy="127" r="13.5" fill="#2f7df6" />
+    <path d="M153.5 121l6 6-6 6" {...LINE} style={{ stroke: "#fffefc", strokeWidth: 3 }} />
     <path className="whole-art__ring" d="M156 104c16-1 25 9 25 23s-10 25-26 24-24-11-23-25 11-23 28-21" {...LINE} style={{ stroke: "#c32344" }} />
     <path d="M155 160c2 14-3 24-16 32M139 192l3-10M139 192l10-1" {...LINE} style={{ stroke: "#c32344" }} />
     <rect x="22" y="202" width="156" height="54" rx="20" fill="#2a121c" opacity=".12" transform="translate(2 4)" />
@@ -57,5 +57,37 @@ export const SwitchArt = () => (
     <text x="34" y="234" style={{ fontSize: 14.5 }}>Automation</text>
     <rect x="131" y="217" width="38" height="24" rx="12" fill="#4cb87c" /><circle cx="157" cy="229" r="9.5" fill="#fffefc" />
     <path d="M40 292c40-2 82 2 120 0M40 312c30 2 56-1 82 0" {...LINE} style={{ stroke: "#f1ddd3", strokeWidth: 7 }} />
+  </svg>
+);
+
+/** Looking for their photo: a few little pictures, and the glass over them. */
+export const LookArt = () => (
+  <svg viewBox="0 0 200 200" className="whole-art" aria-hidden="true">
+    <rect x="26" y="34" width="66" height="84" rx="11" transform="rotate(-9 59 76)" {...LINE} style={{ fill: "#fffaf4" }} />
+    <path d="M32 101c10-15 17-17 26-4 7-11 14-13 26-2" transform="rotate(-9 59 76)" {...LINE} style={{ stroke: "#4cb87c" }} />
+    <rect x="110" y="28" width="66" height="84" rx="11" transform="rotate(8 143 70)" {...LINE} style={{ fill: "#ffe3df" }} />
+    <circle cx="148" cy="60" r="9" {...LINE} style={{ fill: "#f7c63e" }} />
+    <rect x="66" y="82" width="70" height="90" rx="11" {...LINE} style={{ fill: "#ffd9d3" }} />
+    <path d={HEART} transform="translate(101 126) scale(1.5)" {...LINE} style={{ fill: "#e2435f", strokeWidth: 2 }} />
+    <g className="whole-art__glass">
+      <circle cx="128" cy="126" r="30" {...LINE} style={{ fill: "#fffaf4", fillOpacity: 0.55, strokeWidth: 4 }} />
+      <path d="M150 149l24 25" {...LINE} style={{ stroke: "#a66c4c", strokeWidth: 9 }} />
+      <path d="M112 118c3-8 9-11 16-11" {...LINE} style={{ stroke: "#fffefc" }} />
+    </g>
+  </svg>
+);
+
+/** The lock screen's own looks, side by side: swiped along to natural. */
+export const NaturalArt = () => (
+  <svg viewBox="0 0 200 200" className="whole-art whole-art--wide" aria-hidden="true">
+    <rect x="-8" y="52" width="58" height="104" rx="13" {...LINE} style={{ fill: "#b9b2b2" }} />
+    <path d={HEART} transform="translate(21 104) scale(1.3)" {...LINE} style={{ fill: "#8d8585", strokeWidth: 2 }} />
+    <rect x="64" y="40" width="72" height="128" rx="16" {...LINE} style={{ fill: "#ffd9d3", strokeWidth: 4 }} />
+    <path d={HEART} transform="translate(100 104) scale(1.8)" {...LINE} style={{ fill: "#e2435f", strokeWidth: 2 }} />
+    <rect x="150" y="52" width="58" height="104" rx="13" {...LINE} style={{ fill: "#9fb6c9" }} />
+    <path d={HEART} transform="translate(179 104) scale(1.3)" {...LINE} style={{ fill: "#6f8ba3", strokeWidth: 2 }} />
+    <rect x="60" y="178" width="80" height="26" rx="13" fill="#46152a" />
+    <text x="100" y="196" textAnchor="middle" style={{ fill: "#fffaf4", fontSize: 14 }}>natural</text>
+    <path d="M58 24c26-9 56-9 82 0M58 24l10-8M58 24l11 6" {...LINE} style={{ stroke: "#fffaf4" }} />
   </svg>
 );

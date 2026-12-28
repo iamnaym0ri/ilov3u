@@ -65,9 +65,9 @@ export function WallShell({ label, head = null, tall, onClose, phone, foot, chil
 
 /**
  * The photo being placed. `photo`: { file, screen (for Phone), size } or null; `spot`: where it sits (doors.js cutOf);
- * `style`: that, for the phone; `choose()` opens the photos; `input` and `hold` are to be rendered (hold over the phone).
+ * `style`: that, for the phone; `place(bitmap)`: where it sits, if somebody knows (a spot, or null); `choose()` opens the photos; `input` and `hold` are to be rendered (hold over the phone).
  */
-export function usePlacing({ onTrouble }) {
+export function usePlacing({ onTrouble, place: find = null }) {
   const [photo, setPhoto] = useState(null);
   const [spot, setSpot] = useState(MIDDLE);
   const input = useRef(null);
@@ -81,7 +81,7 @@ export function usePlacing({ onTrouble }) {
     const bitmap = await createImageBitmap(file).catch(() => null);
     if (!bitmap) return void onTrouble("that picture couldn’t be read. try another?");
     onTrouble("");
-    setSpot(MIDDLE);
+    setSpot((await find?.(bitmap).catch(() => null)) ?? MIDDLE);
     setPhoto({ file, size: { width: bitmap.width, height: bitmap.height }, screen: { url: URL.createObjectURL(file), wall: true, tone: toneOf(bitmap, cutOf(bitmap, screenSize())) } });
     bitmap.close?.();
   };

@@ -4,7 +4,7 @@ import { SCREENS } from "./ink.js";
 
 const SCREEN = "screen";
 
-/** { mine: { lock, home }, theirs: { lock, home } }: the newest of each, { id, url, tall, wall, tone } or null. */
+/** { mine: { lock, home }, theirs: { lock, home } }: the newest of each, { id, url, tall, wall, tone, at } or null. */
 export function screensOf(items, fileUrl) {
   const pick = (mine, which) => {
     const [newest] = items
@@ -36,6 +36,14 @@ export function cutOf(photo, screen, { x = 0.5, y = 0.5, zoom = 1 } = MIDDLE) {
   const k = Math.max(screen.width / photo.width, screen.height / photo.height) * zoom;
   const [w, h] = [screen.width / k, screen.height / k];
   return { x: (photo.width - w) * x, y: (photo.height - h) * y, w, h };
+}
+
+/** The other way round: the spot whose cut is this piece ({ x, y, w, h } in parts of the photo, as the phone found it). */
+export function spotOf(photo, screen, piece) {
+  const zoom = within(cutOf(photo, screen).h / (piece.h * photo.height), 1, ZOOM_MAX);
+  const { w, h } = cutOf(photo, screen, { zoom });
+  const along = (at, size, cut) => (size - cut > 0.5 ? within(at / (size - cut), 0, 1) : 0.5);
+  return { x: along(piece.x * photo.width, photo.width, w), y: along(piece.y * photo.height, photo.height, h), zoom };
 }
 
 const within = (n, low, high) => Math.min(high, Math.max(low, n));

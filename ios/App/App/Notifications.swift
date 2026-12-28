@@ -37,6 +37,10 @@ enum AppNotificationCategories {
 
     /// "♡ love it" on a chat message: a heart on it (NOTIFICATIONS.md section 2.4).
     static let loveIt = "LOVE_IT"
+    /// request 586: a drawing on this person's screen: "wipe it off ♡" and "draw back".
+    static let screenDrawing = "SCREEN_DRAWING"
+    static let wipeOff = "WIPE_OFF"
+    static let drawBack = "DRAW_BACK"
     /// lists/101: a candle or an offering in this person's shrine. "light one back 🕯" lights one in
     /// the partner's; "say thank you ♡" is the ledge's heart on it (a thank-you, an offering accepted).
     static let lightBack = "SHRINE_LIGHT_BACK"
@@ -162,6 +166,11 @@ enum AppNotificationCategories {
         }
 
         UNUserNotificationCenter.current().setNotificationCategories(Set(chats + signals + feelings + [
+            // A drawing on their screen, not a chat message: off the screen again without unlocking, or answered on the canvas.
+            category(Self.screenDrawing, [
+                UNNotificationAction(identifier: Self.wipeOff, title: "wipe it off ♡", options: [], icon: UNNotificationActionIcon(systemImageName: "sparkles")),
+                UNNotificationAction(identifier: Self.drawBack, title: "draw back", options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "scribble.variable")),
+            ], hidden: "drew you something ♡", showTitle: true),
             category("FEELING", [], hidden: "a little update from your person ♡"),
             // The shrine (section 1, 2.2): the extension makes the name its title (the line's own title
             // its subtitle), so with previews hidden the name shows beside the line.
@@ -327,6 +336,24 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     // lists/83: today's candle is already lit (limits on, no plus): said, not lit.
                     await Self.tellFailure(title: "ilov3u", body: "today’s candle is already lit ♡ open their shrine for more.")
                 }
+            }
+
+        case AppNotificationCategories.wipeOff:
+            // As swiped up in the app (CorePlugin.drawnWiped). The phone may be locked: with the store busy, everything
+            // up to this notification goes.
+            runInBackground(completionHandler, failure: "it’s still on your screen. open ilov3u to wipe it off?") {
+                let host = RustCore.extensionHost()
+                let note = (info["itemId"] as? String).flatMap { id in try? host?.core.openItem(id: id) }.flatMap(LoveNotes.note)
+                DrawnPrefs.wipe(note?.drawing.on, upTo: max(note?.at ?? .distantPast, response.notification.date))
+                await DrawnOnScreen.wipedOff()
+            }
+
+        case AppNotificationCategories.drawBack:
+            // The canvas, on their screen (src/world/draw/DrawPage.jsx).
+            let path = (info["itemId"] as? String).map { "/world/draw?back=\($0.lowercased())" } ?? "/world/draw?on=lock"
+            onMain {
+                if let url = URL(string: "ilov3u://open\(path)") { UIApplication.shared.open(url) }
+                completionHandler()
             }
 
         case AppNotificationCategories.respond:
