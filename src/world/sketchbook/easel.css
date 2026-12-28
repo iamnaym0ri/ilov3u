@@ -56,6 +56,23 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__lands { position: absolute; left: 24px; right: 24px; top: var(--under); display: grid; place-items: center; height: 40px; margin: 0; padding-top: 4px; box-sizing: border-box; text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: var(--desk-soft); font: 600 13.5px/1.25 var(--font-ui); }
 .easel .phone-screen :is(.phone-screen__clock, .phone-screen__icons, .phone-screen__dock) { animation: easel-screen 220ms linear; }
 @keyframes easel-screen { from { opacity: 0; } }
+/* their lock screen at its real size: it goes on behind the bar and the tools, which lie on the desk */
+.easel[data-card] :is(.easel__bar, .easel__dock)::before { content: ""; position: absolute; z-index: -1; inset: -120px 0 0; background: var(--desk); }
+.easel[data-card] .easel__dock::before { inset: 0 0 -60px; }
+/* the card: clear glass, a light line in a dark one so it reads on any photo; around it their screen steps back a little */
+.easel__card { position: absolute; border-radius: 6cqw; background: #ffffff1f; box-shadow: inset 0 0 0 1.5px #ffffffe0, 0 0 0 1px #46152a59, 0 2px 14px 1px #2c0f1a38, 0 0 0 200vmax #2c0f1a47; transition: opacity var(--t-small) linear; }
+.easel[data-step="leaving"] .easel__card { opacity: 0; }
+.easel[data-card] .easel__hint { padding: 0 20px; font-size: 23px; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; color: #46152a; text-shadow: 0 0 10px #fffaf4b3; }
+.easel[data-card] .easel__hint[data-dark] { color: #fff6e6; text-shadow: 0 0 12px #2c0f1a99, 0 1px 2px #2c0f1a66; }
+.easel__above { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; padding-bottom: 10px; pointer-events: none; }
+.easel__may { min-width: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #fffaf4e6; color: #b3213f; font: 650 14px/1.2 var(--font-ui); cursor: pointer; opacity: 0; transition: transform var(--t-tap) var(--go), opacity var(--t-small) linear; }
+.easel__may[data-there] { opacity: 1; pointer-events: auto; }
+.easel__may:active { transform: scale(0.96); }
+.easel__may span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.easel__above .easel__screens { position: static; flex: none; grid-auto-flow: column; gap: 0; margin-left: auto; padding: 2px; transform: none; border-radius: 99px; background: #fffaf4e6; pointer-events: auto; }
+.easel__above .easel__screens button { width: 48px; height: 44px; padding: 0; border-radius: 99px; color: #46152a; }
+.easel__above .easel__screens button[aria-checked="true"] { background: #ffe0e0; color: #b3213f; }
+.easel__above .easel__screens span { display: none; }
 /* the paper of a phone nobody has seen */
 .easel__ask { position: absolute; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 14% 9% 0; box-sizing: border-box; color: #fff; text-align: center; pointer-events: none; opacity: 0; transition: opacity var(--t-out) linear; }
 .easel__ask[data-there] { opacity: 1; transition: opacity var(--t-small) linear 260ms; }
@@ -85,5 +102,5 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__say[data-shown] { opacity: 1; transform: translate(-50%, 0); }
 /* a narrow phone: the page is its picture alone, the other one's name has the room */
 @media (max-width: 400px) { .easel__places button:first-child span { display: none; } .easel__places button:first-child { width: 48px; padding: 0; justify-content: center; } .easel__places button { padding: 0 12px 0 8px; font-size: 13.5px; } .easel__done { min-width: 66px; padding: 0 13px; } .easel__bar { gap: 6px; } }
-@media (max-height: 700px) { .easel[data-place="phone"] .easel__hint { font-size: 17px; } .easel__ask { gap: 10px; } .easel__ask p { font-size: 18px; } .easel__ask button { padding-inline: 14px; font-size: 13.5px; } .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
+@media (max-height: 700px) { .easel[data-place="phone"]:not([data-card]) .easel__hint { font-size: 17px; } .easel__ask { gap: 10px; } .easel__ask p { font-size: 18px; } .easel__ask button { padding-inline: 14px; font-size: 13.5px; } .easel__bar { padding-block: 4px 4px; } .easel__tools { padding-block: 4px 8px; } }
 @media (prefers-reduced-motion: reduce) { .easel__done, .easel__tool, .easel__say, .easel__hint { transition-duration: 1ms; } .easel .phone-screen :is(.phone-screen__clock, .phone-screen__icons, .phone-screen__dock) { animation: none; } }

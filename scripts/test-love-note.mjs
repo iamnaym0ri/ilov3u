@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { decodeStroke } from "../shared/duo/drawing.js";
 import { INKS, LIMITS, PAGE, chars, drawingBody, fitDrawing, inkBounds, pointsShown, readDrawing, recorder, timeline } from "../src/world/draw/ink.js";
 import { comesNow, nextArrival } from "../src/world/draw/arrivals.js";
-import { cutOf, landing, openDoors, screensOf } from "../src/world/draw/doors.js";
+import { cutOf, drawHere, landing, openDoors, screensOf } from "../src/world/draw/doors.js";
 import { chatPage, itemOfMessage, messageOf } from "../src/lib/chatItems.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -171,6 +171,9 @@ test("where a drawing lands is only what's open on the partner's phone; quiet ho
   assert.equal(door({ on: "home", doors: { lock: true } }).door, "lock");
   assert.equal(door({ on: "lock", doors: null }).words, "it comes to mochi as a notification", "their phone never said");
   for (const doors of [{}, { widget: true }]) assert.equal(door({ on: "lock", doors }).words, "mochi’s lock screen is closed for drawings: it comes as a notification");
+  assert.equal(drawHere({ name: "mochi", doors: { lock: true } }), "draw here, it lands on mochi’s lock screen ♡");
+  for (const doors of [null, {}, { widget: true }]) assert.doesNotMatch(drawHere({ name: "mochi", doors }), /lands on/);
+  assert.doesNotMatch(drawHere({ name: "mochi", doors: { lock: true }, quiet: true }), /lands on/);
   assert.deepEqual(door({ on: "lock", doors: { lock: true, wall: true }, quiet: true }), { door: null, words: "quiet hours: they see it now if they’re up, or when they wake ♡" });
 });
 

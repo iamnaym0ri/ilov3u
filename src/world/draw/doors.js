@@ -54,3 +54,11 @@ export function landing({ on = "lock", doors = null, name, quiet = false }) {
   if (doors) return { door: null, words: `${name}’s lock screen is closed for drawings: it comes as a notification` };
   return { door: null, words: `it comes to ${name} as a notification` };
 }
+
+/** The one line in the empty card on the canvas: as true as `landing`. */
+export function drawHere({ doors = null, name, quiet = false }) {
+  const { door } = landing({ on: "lock", doors, name, quiet });
+  if (door) return `draw here, it lands on ${name}’s lock screen ♡`;
+  if (quiet && (doors?.lock || doors?.wall || doors?.widget)) return `draw here, ${name} sees it when they’re up ♡`;
+  return `draw here, it comes to ${name} as a notification`;
+}

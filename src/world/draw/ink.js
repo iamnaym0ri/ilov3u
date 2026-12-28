@@ -8,7 +8,8 @@
 // - under: a draw-back's bottom layer, the drawing it answers (its strokes, painted first, no replay).
 // - back: the id of the drawing it answers.
 // Drawn over the partner's screen (request 503) it's { v: 1, w: 1000, h, on: "lock" | "home", strokes,
-// back? }: the page as tall as their screen, and only the ink, no paper; its picture is the ink alone.
+// under?, back? }: the page as tall as their screen, and only the ink, no paper; its picture is the ink alone. On the
+// lock screen all of it lies in the card (lockFrame.js).
 // The picture that goes with it (the photo the chat shows, the notification's and the widgets'
 // thumbnail) is painted from the same strokes on the same paper, with a little ribbon.
 // Over somebody's wallpaper every line wears a soft edge (round 4), so it reads on a bright photo and on a dark one.
@@ -350,7 +351,7 @@ export function paintRibbon(ctx, width) {
 
 /** The picture that goes with a love note: paper, the bottom layer, the strokes and the ribbon; only the ink, with its soft edge, for one on a screen. */
 export function paintPicture(ctx, { paper, strokes, under = [], on = null }, width) {
-  if (on) return paintStrokes(ctx, strokes, width, { edge: true });
+  if (on) return paintStrokes(ctx, [...under, ...strokes], width, { edge: true });
   paintPaper(ctx, paper, width);
   if (under.length) paintStrokes(ctx, under, width);
   paintStrokes(ctx, strokes, width);

@@ -26,7 +26,7 @@ export default function InkCanvas({ strokes, under = null, h = PAGE, paper = nul
       const on = live.current.paper;
       if (on?.startsWith("book:")) renderPaper(ctx, on.slice(5), canvas.width, canvas.height);
       else if (on) paintPaper(ctx, on, canvas.width, canvas.height);
-      if (live.current.under?.length) paintStrokes(ctx, live.current.under, canvas.width, { bold: penOf(canvas.clientWidth) });
+      if (live.current.under?.length) paintStrokes(ctx, live.current.under, canvas.width, { bold: penOf(canvas.clientWidth), edge: live.current.edge });
     };
     const still = () => {
       if (!canvas.width || gone) return;

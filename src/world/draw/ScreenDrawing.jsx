@@ -2,6 +2,9 @@
 // open app it lies over the page they're on; opened from outside, over their own wallpaper, or on its paper when they gave
 // none. There is no made-up lock screen: the real one has the card and the wallpaper.
 //
+// One drawn in the lock screen's card (request 574) lies where the card is. Opened from there it's as the card had it,
+// goes to its own size, and draws itself.
+//
 // Swipe it up: the screen it lies on becomes the little phone it is in our sketchbook, the book comes down to meet it, and
 // it lands on their page. One motion, that can be turned round at any point. Everything is kept there anyway; so there is
 // no "keep". Two things to do: draw back, and put it on this phone's own screens again.
@@ -19,6 +22,7 @@ import { HeartArt, PencilMark } from "../sketchbook/marks.jsx";
 import Phone, { EDGE, phoneTall } from "../sketchbook/Phone.jsx";
 import { sheetWide } from "../sketchbook/rows.js";
 import { PAGE } from "./ink.js";
+import { LOCK_CARD, asOnCard, drawnInCard } from "./lockFrame.js";
 import PhoneScreen from "./PhoneScreen.jsx";
 // (Light on purpose: a cold start on a drawing loads this before anything else of the app.)
 import "../sketchbook/section.css";
@@ -48,6 +52,7 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
   const book = useRef(null);
   const slot = useRef(null);
   const foot = useRef(null);
+  const was = useRef(null); // the ink as the card had it
   const [play, setPlay] = useState(quiet() ? 0 : -1);
   const [playing, setPlaying] = useState(!quiet());
   const [step, setStep] = useState("here"); // "here" → "flying" → "in" (in the book) → "gone"
@@ -62,8 +67,12 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
     return () => window.removeEventListener("resize", measure);
   }, []);
   const near = Math.abs((room.h / room.w) * PAGE - drawing.h) < 90; // drawn for a phone like this one: it fills it
-  const glass = (near && cold ? Math.max : Math.min)(room.w, (room.h * PAGE) / drawing.h);
+  const inCard = room.w < 500 && drawnInCard(drawing);
+  const fromCard = inCard && cold && !quiet();
+  const glass = inCard ? room.w : (near && cold ? Math.max : Math.min)(room.w, (room.h * PAGE) / drawing.h);
   const wide = glass / (1 - EDGE * 2);
+  // The card is as far from the bottom on every phone: so is the ink.
+  const lower = inCard ? (room.h - (glass * drawing.h) / PAGE) / 2 : 0;
 
   // The iPhone's own clock stays readable on their wallpaper.
   useEffect(() => {
@@ -80,6 +89,16 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
     glide(ground.current, {}, { ms: cold ? 0 : 260, ease: "linear" });
     root.current?.focus({ preventScroll: true });
     if (quiet()) return undefined;
+    if (fromCard) {
+      const { x, y, k } = asOnCard(drawing);
+      place(was.current, { transform: `translate(${(x * glass) / PAGE}px, ${(y * glass) / PAGE}px) scale(${k})` });
+      glide(was.current, {}, { ms: 460, delay: 260 }).then((there) => {
+        if (!there) return;
+        setPlay(1);
+        glide(was.current, { opacity: "0" }, { ms: 240, ease: "linear" });
+      });
+      return undefined;
+    }
     const timer = setTimeout(() => setPlay(1), cold ? 420 : 320);
     return () => clearTimeout(timer);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -88,6 +107,7 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
   }, [playing]);
   const skip = () => {
     if (!playing) return;
+    place(was.current, { opacity: "0" });
     setPlay(0);
     setPlaying(false);
   };
@@ -194,7 +214,7 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
   };
 
   return createPortal(
-    <div ref={root} className="arrive" role="dialog" aria-modal="true" aria-label={`${name} drew on your screen`} tabIndex={-1} data-cold={cold ? "" : undefined} data-step={step} onKeyDown={(event) => event.key === "Escape" && away()} {...hold}>
+    <div ref={root} className="arrive" role="dialog" aria-modal="true" aria-label={`${name} drew on your screen`} tabIndex={-1} data-cold={cold ? "" : undefined} data-card={inCard ? "" : undefined} style={inCard ? { "--card-top": `${((LOCK_CARD.below + LOCK_CARD.h) * glass) / PAGE}px` } : undefined} data-step={step} onKeyDown={(event) => event.key === "Escape" && away()} {...hold}>
       <div ref={ground} className="arrive__ground" aria-hidden="true" />
       {cold && <div ref={wall} className="arrive__wall" aria-hidden="true"><PhoneScreen which={drawing.on} screen={screen} bare /></div>}
       <div ref={lift} className="arrive__lift">
@@ -203,7 +223,7 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
           <span className="book__page" data-side="left">
             <span ref={slot} className="arrive__slot" style={{ width: `${sheetWide(1 / phoneTall(drawing.h))}cqw`, aspectRatio: `1 / ${phoneTall(drawing.h)}` }}>
               <Phone which={drawing.on} screen={screen} tall={drawing.h}>
-                <InkCanvas strokes={drawing.strokes} h={drawing.h} edge />
+                <InkCanvas strokes={drawing.strokes} under={drawing.under} h={drawing.h} edge />
               </Phone>
               <i className="arrive__heart"><HeartArt /></i>
             </span>
@@ -211,12 +231,13 @@ export default function ScreenDrawing({ id, drawing, name, screen = null, cold =
           <BookPencil />
         </span>
         <p className="arrive__in" role="status">{step === "in" || step === "gone" ? "it’s in our sketchbook ♡" : ""}</p>
-        <div ref={flyer} className="arrive__flyer" style={{ width: wide, marginLeft: -wide / 2, marginTop: (-wide * phoneTall(drawing.h)) / 2 }}>
+        <div ref={flyer} className="arrive__flyer" style={{ width: wide, marginLeft: -wide / 2, marginTop: (-wide * phoneTall(drawing.h)) / 2 + lower }}>
           <div ref={frame} className="arrive__frame" aria-hidden="true">
             <Phone which={drawing.on} screen={screen} tall={drawing.h} bare />
           </div>
           <div className="arrive__ink" role="img" aria-label={`a drawing from ${name}`}>
-            <InkCanvas strokes={drawing.strokes} h={drawing.h} play={play} most={12_000} onPlayed={() => setPlaying(false)} edge />
+            {fromCard && <span ref={was} className="arrive__was"><InkCanvas strokes={drawing.strokes} under={drawing.under} h={drawing.h} edge /></span>}
+            <InkCanvas strokes={drawing.strokes} under={fromCard && play < 0 ? null : drawing.under} h={drawing.h} play={play} most={12_000} onPlayed={() => setPlaying(false)} edge />
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@
 // coloured in with lines, what was rubbed out is cut away. Pure: no DOM (scripts/test-sketchbook.mjs).
 import { decodeStroke, encodeStroke, simplify } from "../../../shared/duo/drawing.js";
 import { INKS, PAGE, SCREEN_TALL, SIZES } from "../draw/ink.js";
+import { lockInk } from "../draw/lockFrame.js";
 
 export const WIDE = 800;
 /** The love pen's two widths on the plane: ink.js's nine and twenty-four on a page of a thousand. */
@@ -44,8 +45,8 @@ export function boundsOf(strokes) {
   return Number.isFinite(x0) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
-/** The strokes moved (and made smaller, if they must be) so all of the ink is inside `win`; the same list if it is already. */
-export function fitStrokes(strokes, win, margin = 28) {
+/** The strokes moved (and made smaller, if they must be) so all of the ink is inside `win`; the same list if it is already. `pens`: made smaller, a line gets the love pen that's nearest then. */
+export function fitStrokes(strokes, win, margin = 28, pens = false) {
   const box = boundsOf(strokes);
   const near = 6;
   if (!box || (box.x >= win.x - near && box.y >= win.y - near && box.x + box.w <= win.x + win.w + near && box.y + box.h <= win.y + win.h + near)) return strokes;
@@ -58,8 +59,22 @@ export function fitStrokes(strokes, win, margin = 28) {
     const { mirror, ...rest } = stroke;
     // A mirrored line keeps its mirror only while the page's middle stays where it is.
     const still = k === 1 && Math.abs(x - box.x) < 0.5;
-    return { ...rest, ...(mirror && still ? { mirror } : {}), points: stroke.points.map(([px, py, ...more]) => [x + (px - box.x) * k, y + (py - box.y) * k, ...more]) };
+    const size = pens && k < 1 && stroke.size ? { size: stroke.tool === "eraser" ? stroke.size * k : PENS[stroke.size * k > (PENS[0] + PENS[1]) / 2 ? 1 : 0] } : null;
+    return { ...rest, ...size, ...(mirror && still ? { mirror } : {}), points: stroke.points.map(([px, py, ...more]) => [x + (px - box.x) * k, y + (py - box.y) * k, ...more]) };
   });
+}
+
+/** Where ink can be in the card on their lock screen (draw/lockFrame.js), on the plane; `win`: their screen's window. */
+export function cardWindow(win, tall = SCREEN_TALL) {
+  const box = lockInk(tall);
+  const k = win.w / PAGE;
+  return { x: win.x + box.x * k, y: win.y + box.y * k, w: box.w * k, h: box.h * k };
+}
+/** What's drawn, inside `card`; the same list if it is already. */
+export function intoCard(strokes, card) {
+  const flat = visible(strokes).flatMap(({ mirror, ...stroke }) => (mirror ? [stroke, { ...stroke, points: stroke.points.map(([x, ...more]) => [WIDE - x, ...more]) }] : [stroke]));
+  const fitted = fitStrokes(flat, card, 0, true);
+  return fitted === flat ? strokes : fitted;
 }
 
 // ---------- shapes, as lines ----------
