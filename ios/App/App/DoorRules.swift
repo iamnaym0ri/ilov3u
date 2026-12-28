@@ -17,14 +17,6 @@ enum DoorRules {
         cards.max { ($0.at ?? .distantPast, $0.id) < ($1.at ?? .distantPast, $1.id) }?.id
     }
 
-    /// "on": our intent ran, and it still runs when a drawing comes. "off": it never ran, or a drawing came and
-    /// a minute later it hadn't. "none": no notification can start a Shortcut before iOS 27, and it never ran.
-    static func shortcut(ios: Int, ranAt: Date?, drawingCame: Date?, now: Date = Date()) -> String {
-        guard let ranAt else { return ios >= 27 ? "off" : "none" }
-        if let came = drawingCame, ranAt < came, now.timeIntervalSince(came) > 60 { return "off" }
-        return "on"
-    }
-
     /// A card that's gone and that we didn't end: swiped off, unless iOS ended it itself (after 8 hours) or
     /// the phone was started again since.
     static func swiped(since: Date, booted: Date, now: Date = Date()) -> Bool { booted < since && now.timeIntervalSince(since) < 8 * 3600 - 60 }

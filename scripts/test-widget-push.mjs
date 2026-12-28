@@ -113,6 +113,9 @@ try {
     assert.deepEqual(await startOnLockScreen(db, who, { token: start, id, awake: true }, at), { started: true });
     await startOnLockScreen(db, who, { token: start, id, awake: false }, at);
     assert.deepEqual(lines, ["live-start started", "live-start quiet"]);
+    // Request 579: a start token Apple knows no more (410): the phone is told, and drops it.
+    const over = await startOnLockScreen(db, who, { token: "f".repeat(64), id, awake: true }, { ...at, log: () => {} });
+    assert.deepEqual([over.started, over.reason, over.dead], [false, "apple", true]);
     await raw.update(schema.users).set({ quietStart: null, quietEnd: null }).where(eq(schema.users.id, SEEDED_USERS.b));
   });
 

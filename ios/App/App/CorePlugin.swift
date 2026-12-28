@@ -37,7 +37,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
         "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
-        "screenDoors", "putOnMyScreen",
+        "screenDoors", "screenHello", "putOnMyScreen",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -1254,7 +1254,12 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// requests 539, 542: `{ ios, card, shortcut, ranAt, widget }` (DrawnOnScreen.doors, DoorRules).
+    /// request 579: whether the wallpaper Shortcut runs by our notifications: `{ ran }`, within 20 seconds.
+    @objc func screenHello(_ call: CAPPluginCall) {
+        Task { @MainActor in call.resolve(["ran": await DrawnOnScreen.hello()]) }
+    }
+
+    /// requests 539, 542, 579: `{ ios, card, shortcut, ranAt, widget, hello, debug }` (DrawnOnScreen.doors, DoorRules).
     @objc func screenDoors(_ call: CAPPluginCall) {
         Task { call.resolve(await DrawnOnScreen.doors()) }
     }
@@ -1279,6 +1284,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let home = screens.contains("home")
         guard call.getString("stage") != nil else {
             for to in places { try? FileManager.default.removeItem(at: to) }
+            // The Shortcut has nothing to draw on: drawings have their card again.
+            if screens.contains("lock") { DrawnPrefs.wallpaperMissed = Date() }
             if home {
                 ScreenPhoto.forgetPieces()
                 WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)

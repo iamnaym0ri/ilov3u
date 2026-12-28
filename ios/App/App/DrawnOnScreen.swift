@@ -26,6 +26,8 @@ enum DrawnOnScreen {
         noteRefusal()
         Task { for await _ in ActivityAuthorizationInfo().activityEnablementUpdates { noteRefusal() } }
         if #available(iOS 17.2, *) {
+            // One Apple refused was dropped (LiveStart): the one it has now, before it says so itself.
+            if DrawnPrefs.startToken == nil { DrawnPrefs.startToken = Card.pushToStartToken.map { $0.map { String(format: "%02x", $0) }.joined() } }
             Task {
                 for await token in Card.pushToStartTokenUpdates {
                     DrawnPrefs.startToken = token.map { String(format: "%02x", $0) }.joined()
@@ -102,7 +104,7 @@ enum DrawnOnScreen {
     /// Whatever of ours iOS didn't leave the time to take away.
     private static func sweep() {
         let age = DrawnPrefs.shortcutLives() ? shortcutWait : 0
-        Task { _ = await remove(olderThan: age) { $0["onScreen"] as? Bool == true || $0["kind"] as? String == yoursAgain } }
+        Task { _ = await remove(olderThan: age) { $0["onScreen"] as? Bool == true || [yoursAgain, helloKind].contains($0["kind"] as? String) } }
     }
 
     // ---------- gone from the screen ----------
@@ -203,27 +205,57 @@ enum DrawnOnScreen {
         return false
         #endif
     }
-    static var shortcutDoor: String {
-        DoorRules.shortcut(ios: ProcessInfo.processInfo.operatingSystemVersion.majorVersion, ranAt: DrawnPrefs.wallpaperRan, drawingCame: DrawnPrefs.drawingCame)
-    }
     static func widgetPlaced() async -> Bool {
         await withCheckedContinuation { done in
             WidgetCenter.shared.getCurrentConfigurations { found in done.resume(returning: (try? found.get())?.contains { $0.kind == LoveNotes.kind } ?? false) }
         }
     }
 
-    /// What this phone lets through: `{ ios, card, shortcut, ranAt, widget }` (requests 539, 542; DoorRules).
-    static func doors() async -> [String: Any] {
-        ["ios": ProcessInfo.processInfo.operatingSystemVersion.majorVersion, "card": cardDoor, "shortcut": shortcutDoor,
+    /// What this phone lets through: `{ ios, card, shortcut, ranAt, widget }` (requests 539, 542; DoorRules), and whether
+    /// its whole screen can be set up here (`hello`, request 579: an iPhone, also when an iPad runs the iPhone's app).
+    @MainActor static func doors() async -> [String: Any] {
+        #if DEBUG
+        let debug = true
+        #else
+        let debug = false
+        #endif
+        let ios = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        return ["ios": ios, "card": cardDoor, "shortcut": DrawnPrefs.shortcutDoor(), "debug": debug,
+         "hello": UIDevice.current.model.hasPrefix("iPhone") && (ios >= 27 || debug),
          "ranAt": DrawnPrefs.wallpaperRan.map { Int($0.timeIntervalSince1970 * 1000) as Any } ?? NSNull(), "widget": await widgetPlaced()]
+    }
+
+    static let helloKind = "screen-hello"
+    @MainActor private static var helloTurn = 0
+
+    /// request 579: does the Shortcut run by our notifications? A silent one of our own, taken away again; true when the
+    /// intent ran within 20 seconds. A newer try takes over from an older one.
+    @MainActor static func hello() async -> Bool {
+        helloTurn += 1
+        let turn = helloTurn, start = Date()
+        let work = BackgroundWork("ilov3u-screen-hello")
+        defer { work.end() }
+        await notify("hello from your screen ♡", id: helloKind, item: nil)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-wall-runs") { DrawnPrefs.wallpaperRan = Date() }
+        #endif
+        var ran = false
+        while turn == helloTurn, !ran, Date().timeIntervalSince(start) < 20 {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            ran = (DrawnPrefs.wallpaperRan ?? .distantPast) >= start
+        }
+        guard turn == helloTurn else { return false }
+        _ = await remove { $0["kind"] as? String == helloKind }
+        if !ran { DrawnPrefs.wallpaperMissed = start }
+        return ran
     }
 
     // ---------- started by the open app ----------
 
     /// The newest drawing for this phone's screens, once: whoever locks the phone now finds it there. Older than three
-    /// days it's no surprise any more (src/world/draw/arrivals.js).
+    /// days it's no surprise any more (src/world/draw/arrivals.js). None while drawings go on the wallpaper itself.
     static func startNewest(_ host: CoreHost) {
-        guard DrawnPrefs.lockScreen, DrawnPrefs.allowed, !ChatPreviews.hidden, !LoveNotes.locked(host),
+        guard DrawnPrefs.lockScreen, DrawnPrefs.allowed, DrawnPrefs.shortcutDoor() != "on", !ChatPreviews.hidden, !LoveNotes.locked(host),
               let note = ["lock", "home"].compactMap({ try? LoveNotes.onScreen($0, host: host) }).max(by: { $0.at < $1.at }),
               DrawnPrefs.started != note.id, Date().timeIntervalSince(note.at) < 3 * 86_400 else { return }
         DispatchQueue.main.async {
@@ -239,10 +271,10 @@ enum DrawnOnScreen {
     @MainActor static func put(_ note: LoveNote) async -> [String: Any] {
         guard DrawnNow.put(note.id, drawing: note.raw) else { return ["lock": false, "wall": false, "widget": false] }
         WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
-        let lock = DrawnPrefs.lockScreen && allowed && show(item: note.id, drawing: note.raw)
-        let wall = shortcutDoor == "on"
+        let wall = DrawnPrefs.shortcutDoor() == "on"
+        let lock = !wall && DrawnPrefs.lockScreen && allowed && show(item: note.id, drawing: note.raw)
         if wall {
-            DrawnPrefs.drawingCame = Date()
+            DrawnPrefs.came()
             await notify("on your screen again ♡", id: "screen-put", item: note.id)
         }
         return ["lock": lock, "wall": wall, "widget": await widgetPlaced()]

@@ -35,7 +35,7 @@ export function liveStartNotification({ id }, { now = Date.now() } = {}) {
   return note;
 }
 
-/** Starts it on the phone that asked: { started } and why not. */
+/** Starts it on the phone that asked: { started } and why not; `dead`: Apple won't take this start token again. */
 export async function startOnLockScreen(db, me, ask, { now = new Date(), log = console.log } = {}) {
   const { apple = null, ...said } = await start(db, me, ask, now);
   log(`live-start ${said.started ? "started" : said.reason}${apple ? ` ${apple.status} ${apple.reason ?? "no reason"}` : ""}`);
@@ -57,5 +57,6 @@ async function start(db, me, { token, id, awake = false }, now) {
   if (device.environment !== "development" && answer.status === 400 && answer.reason === "BadDeviceToken") answer = await postToApns("development", token, note);
   if (answer.status === 200) return { started: true };
   // Apple's reason is one of its own fixed words (BadDeviceToken…).
-  return { started: false, reason: "apple", apple: { status: Number(answer.status) || 0, reason: /^\w{1,60}$/.test(answer.reason ?? "") ? answer.reason : null } };
+  const dead = answer.status === 410 || answer.reason === "BadDeviceToken";
+  return { started: false, reason: "apple", ...(dead ? { dead } : {}), apple: { status: Number(answer.status) || 0, reason: /^\w{1,60}$/.test(answer.reason ?? "") ? answer.reason : null } };
 }

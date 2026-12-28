@@ -17,7 +17,7 @@ import { readCard, saveCard, shareCardInSpace, usePartnerCard } from "./account.
 import { fromStore } from "./fromStore.js";
 import { itemFileUrl, uploadFile } from "./media.js";
 import { allowance, onReturn } from "../shared/ask/phone.js";
-import { cutOf, openDoors, screensOf } from "../world/draw/doors.js";
+import { cutOf, MIDDLE, openDoors, screensOf } from "../world/draw/doors.js";
 import { SCREEN_WISH, wished } from "./screenWish.js";
 
 export { openPhoneSettings } from "../shared/ask/phone.js";
@@ -25,7 +25,7 @@ export { openPhoneSettings } from "../shared/ask/phone.js";
 export const SCREEN = "screen";
 const screensKey = ["core", "items", "screens"];
 const prefsKey = ["drawn-prefs"];
-const doorsKey = ["screen-doors"];
+export const doorsKey = ["screen-doors"];
 
 // ---------- the pictures they draw on ----------
 
@@ -67,10 +67,10 @@ export function toneOf(picture, { x, y, w, h }) {
  * The picked photo as the wallpaper it is on this phone: a JPEG as big as the screen, without the photo's hidden details
  * (a fresh canvas has none).
  */
-export async function wallpaperOf(file, { at = 0.5, screen = screenSize() } = {}) {
+export async function wallpaperOf(file, { spot = MIDDLE, screen = screenSize() } = {}) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error("that picture couldn’t be read. try another?");
-  const cut = cutOf(bitmap, screen, at);
+  const cut = cutOf(bitmap, screen, spot);
   const k = Math.min(1, 2868 / screen.height);
   const canvas = document.createElement("canvas");
   Object.assign(canvas, { width: Math.round(screen.width * k), height: Math.round(screen.height * k) });
@@ -110,13 +110,13 @@ async function keepHere(blob, which) {
 
 /**
  * Gives the partner this person's wallpaper to draw on, and keeps it on this phone for the real one. `which`: "lock" (both
- * screens, until a second one is given) or "home". `at`: how far along the photo the screen's piece is (doors.js cutOf).
+ * screens, until a second one is given) or "home". `spot`: which piece of the photo the screen shows (doors.js cutOf).
  * `file: null` takes it back.
  */
 export function useGiveWallpaper() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ which = "lock", file, at = 0.5 }) => {
+    mutationFn: async ({ which = "lock", file, spot = MIDDLE }) => {
       const core = defaultCore();
       if (!file) {
         await takeBack(which);
@@ -125,7 +125,7 @@ export function useGiveWallpaper() {
           await core.wallpaperPhoto().catch(() => {});
         }
       } else {
-        const { blob, width, height, tone } = await wallpaperOf(file, { at });
+        const { blob, width, height, tone } = await wallpaperOf(file, { spot });
         const { upload } = await uploadFile(blob, { mime: "image/jpeg", width, height, thumbEdge: 960 });
         try {
           await takeBack(which);
@@ -143,6 +143,12 @@ export function useGiveWallpaper() {
       queryClient.invalidateQueries({ queryKey: doorsKey });
     },
   });
+}
+
+/** The wallpaper they gave before, kept on this phone too (after a new install only the partner's copy is left). */
+export async function keepMine(screen) {
+  const answer = await fetch(screen.url);
+  await keepHere(await answer.blob(), "lock");
 }
 
 // ---------- this phone's switch ----------
@@ -178,12 +184,13 @@ export function useSetDrawnPrefs() {
 
 // ---------- the three doors ----------
 
-const SHUT = { available: false, ios: 0, on: null, push: "none", card: "none", shortcut: "none", ranAt: null, widget: false, wallpaper: false };
+const SHUT = { available: false, ios: 0, on: null, push: "none", card: "none", shortcut: "none", ranAt: null, widget: false, wallpaper: false, hello: false, debug: false };
 /**
  * What this phone allows: { available, ios (its big number), on (the switch: null, never touched, is a yes), push, card,
- * shortcut, ranAt, widget, wallpaper }. `push` (notifications): "on", "off" (refused) or "ask" (never asked). `card` (the
+ * shortcut, ranAt, widget, wallpaper, hello, debug }. `push` (notifications): "on", "off" (refused) or "ask" (never asked). `card` (the
  * lock screen's): "on", "off" (Live Activities are off), "wait" (Apple hasn't given this phone its token yet) or "none".
- * `shortcut`: "on" once Apple's Shortcuts has run ours (`ranAt`, ms). `wallpaper`: their photo for it is kept here.
+ * `shortcut`: "on" once Apple's Shortcuts has run ours (`ranAt`, ms). `wallpaper`: their photo for it is kept here. `hello` (build 26): the
+ * whole screen can be set up here (world/draw/wholeScreen.js); `debug`: a debug app.
  */
 export async function screenDoors() {
   const prefs = await readDrawnPrefs();
@@ -200,6 +207,9 @@ export function useDoors() {
   useEffect(() => onReturn(() => queryClient.invalidateQueries({ queryKey: doorsKey })), [queryClient]);
   return useQuery({ queryKey: doorsKey, queryFn: screenDoors, staleTime: 0, refetchInterval: (query) => (query.state.data?.card === "wait" ? 5000 : false), meta: { persist: false } });
 }
+
+/** Does Apple's Shortcuts run ours by a notification? The app tries it, silently: true within 20 seconds, or false. */
+export const wallAnswers = () => defaultCore().screenHello().then((x) => Boolean(x?.ran), () => false);
 
 /** One of the drawings on this phone again, through every open door. Answers { lock, wall, widget }: where it is now. */
 export async function putOnMyScreen(id) {

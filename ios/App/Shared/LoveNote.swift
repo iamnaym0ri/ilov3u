@@ -324,7 +324,7 @@ enum DrawnPrefs {
     static func awake(_ now: Date = Date()) -> Bool { usedAt.map { abs(now.timeIntervalSince($0)) < awakeFor } ?? false }
     /// Whether a drawing that has just come goes onto the lock screen as a card.
     static func card(on screen: String?, quiet: Bool, now: Date = Date()) -> Bool {
-        lockScreen && screen != nil && allowed && !cardsRefused && (!quiet || awake(now))
+        lockScreen && screen != nil && allowed && !cardsRefused && (!quiet || awake(now)) && shortcutDoor(now: now) != "on"
     }
     /// Live Activities are off for ilov3u (iOS's own question, or Settings), as the app last saw it.
     static var cardsRefused: Bool {
@@ -351,6 +351,25 @@ enum DrawnPrefs {
         get { defaults?.object(forKey: "drawnCame") as? Date }
         set { defaults?.set(newValue, forKey: "drawnCame") }
     }
+    /// One has come. The first that found no Shortcut stays noted until it runs again: one miss closes that door.
+    static func came(_ now: Date = Date()) {
+        if let came = drawingCame, (wallpaperRan ?? .distantPast) < came { return }
+        drawingCame = now
+    }
+    /// request 579: "on": our intent ran, and it still runs when a drawing comes: that one is on the wallpaper, and has no
+    /// card on top. "off": it never ran, or a drawing came and a minute later it hadn't, or it missed a try of our own
+    /// (App/DrawnOnScreen.swift hello). "none": no notification can start a Shortcut before iOS 27, and it never ran.
+    static func shortcutDoor(ios: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion, now: Date = Date()) -> String {
+        guard let ran = wallpaperRan else { return ios >= 27 ? "off" : "none" }
+        if let missed = wallpaperMissed, ran < missed { return "off" }
+        if let came = drawingCame, ran < came, now.timeIntervalSince(came) > 60 { return "off" }
+        return "on"
+    }
+    /// When a try of our own last found that it doesn't run, or its photo was taken away.
+    static var wallpaperMissed: Date? {
+        get { defaults?.object(forKey: "wallpaperMissed") as? Date }
+        set { defaults?.set(newValue, forKey: "wallpaperMissed") }
+    }
     /// When the wallpaper Shortcut last ran (App/WallpaperIntent.swift).
     static var wallpaperRan: Date? {
         get { defaults?.object(forKey: "wallpaperRan") as? Date }
@@ -376,7 +395,7 @@ enum DrawnPrefs {
     /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
     static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
     static func forget() {
-        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperMissed", "wallpaperPainted", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
         for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
     }
 }

@@ -20,7 +20,7 @@ import Phone from "../sketchbook/Phone.jsx";
 import { CloseMark } from "../sketchbook/Colours.jsx";
 import { PENS, WIDE } from "../sketchbook/strokes.js";
 import NotePaper from "./NotePaper.jsx";
-import { markSeen } from "./ScreenArrivals.jsx";
+import { lookedAt, markSeen } from "./ScreenArrivals.jsx";
 import ScreenDrawing from "./ScreenDrawing.jsx";
 import { INKS, PAGE, SCREENS, readDrawing } from "./ink.js";
 import { playDemo } from "./demo.js";
@@ -196,6 +196,7 @@ export default function DrawPage() {
         cold
         onGone={() => {
           markSeen(opened.id);
+          setTimeout(lookedAt, 600);
           if (location.key !== "default") navigate(-1);
           else navigate("/world/play", { replace: true });
         }}

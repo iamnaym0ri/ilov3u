@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { decodeStroke } from "../shared/duo/drawing.js";
 import { INKS, LIMITS, PAGE, chars, drawingBody, fitDrawing, inkBounds, pointsShown, readDrawing, recorder, timeline } from "../src/world/draw/ink.js";
 import { comesNow, nextArrival } from "../src/world/draw/arrivals.js";
-import { cutOf, drawHere, landing, openDoors, screensOf } from "../src/world/draw/doors.js";
+import { cutOf, drawHere, movedSpot, wallStyle, landing, openDoors, screensOf } from "../src/world/draw/doors.js";
 import { chatPage, itemOfMessage, messageOf } from "../src/lib/chatItems.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -226,12 +226,38 @@ test("request 568: the wishes sent as messages until 24 aren't drawn, and nothin
 
 test("a photo is cut as iOS fills the screen with it, as far along as they put it", () => {
   const screen = { width: 828, height: 1792 };
-  const lying = cutOf({ width: 4000, height: 3000 }, screen, 0);
+  const lying = cutOf({ width: 4000, height: 3000 }, screen, { x: 0 });
   assert.deepEqual([Math.round(lying.x), Math.round(lying.y), Math.round(lying.h)], [0, 0, 3000]);
-  assert.equal(Math.round(cutOf({ width: 4000, height: 3000 }, screen, 1).x), Math.round(4000 - lying.w));
-  const tall = cutOf({ width: 1000, height: 4000 }, screen, 0.5);
+  assert.equal(Math.round(cutOf({ width: 4000, height: 3000 }, screen, { x: 1 }).x), Math.round(4000 - lying.w));
+  const tall = cutOf({ width: 1000, height: 4000 }, screen);
   assert.deepEqual([tall.x, Math.round(tall.w)], [0, 1000]);
   assert.equal(Math.round(tall.y), Math.round((4000 - tall.h) / 2));
+});
+
+test("request 579: moved both ways and pinched, and the same cut in the sheet, the kept JPEG and the given one", () => {
+  const screen = { width: 828, height: 1792 };
+  const photo = { width: 3024, height: 4032 };
+  const under = (cut, at) => [cut.x + at.x * cut.w, cut.y + at.y * cut.h];
+  // Pinched to twice the size and dragged down and right: what lay under the fingers still does.
+  const [from, to] = [{ x: 0.4, y: 0.3 }, { x: 0.55, y: 0.45 }];
+  const spot = movedSpot(photo, screen, { x: 0.5, y: 0.5, zoom: 1 }, { from, to, grow: 2 });
+  assert.equal(spot.zoom, 2);
+  const [was, is] = [under(cutOf(photo, screen), from), under(cutOf(photo, screen, spot), to)];
+  was.forEach((n, i) => assert.ok(Math.abs(n - is[i]) < 0.01));
+  // Never past the photo's edge, never smaller than the screen.
+  const far = movedSpot(photo, screen, spot, { from: { x: 0, y: 0 }, to: { x: 9, y: 9 }, grow: 0.1 });
+  assert.deepEqual([far.x, far.zoom], [0, 1]);
+  const cut = cutOf(photo, screen, far);
+  assert.ok(cut.x >= 0 && cut.y >= 0 && cut.x + cut.w <= photo.width + 0.01 && cut.y + cut.h <= photo.height + 0.01);
+  // The sheet lays the photo so that the cut's corners are the glass's.
+  const one = cutOf(photo, screen, spot);
+  const { "--wall-w": w, "--wall-x": x, "--wall-h": h, "--wall-y": y } = Object.fromEntries(Object.entries(wallStyle(photo, one)).map(([k, v]) => [k, parseFloat(v) / 100]));
+  for (const [a, b] of [[-x / w, one.x / photo.width], [(1 - x) / w, (one.x + one.w) / photo.width], [-y / h, one.y / photo.height], [(1 - y) / h, (one.y + one.h) / photo.height]]) assert.ok(Math.abs(a - b) < 1e-4);
+  // One JPEG of that cut, screen-shaped: given to the partner and kept here.
+  const lib = read("../src/lib/drawnScreens.js");
+  assert.match(lib, /const cut = cutOf\(bitmap, screen, spot\)/);
+  assert.match(lib, /wallpaperOf\(file, \{ spot \}\)[\s\S]*uploadFile\(blob,[\s\S]*keepHere\(blob, which\)/);
+  assert.equal((read("../src/world/draw/WallpaperSheet.jsx") + read("../src/world/draw/WholeScreen.jsx")).match(/file: photo\.file, spot \}/g).length, 2);
 });
 
 test("it comes by itself once, the newest only, and never where it mustn't", () => {
@@ -291,7 +317,7 @@ test("request 539: the card never opens the store; the web's doors; silent when 
   for (const words of [/"onScreen"\] as\? Bool == true/, /"your screen is yours again ♡"/, /shortcutWait: TimeInterval = 30/]) assert.match(app, words);
   const plugin = read("../ios/App/App/CorePlugin.swift");
   const bridge = read("../src/lib/core.js");
-  for (const name of ["screenDoors", "putOnMyScreen"]) {
+  for (const name of ["screenDoors", "screenHello", "putOnMyScreen"]) {
     assert.match(plugin, new RegExp(`@objc func ${name}\\(`));
     assert.equal(plugin.split(`"${name}"`).length, 2);
     assert.match(bridge, new RegExp(`${name}: .*call\\("${name}"`));

@@ -23,12 +23,39 @@ export function screensOf(items, fileUrl) {
   return { mine: both(true), theirs: both(false) };
 }
 
-/** Which piece of a photo a screen shows: iOS fills the screen and cuts what's over; `at` (0 to 1) is how far along that way. */
-export function cutOf(photo, screen, at = 0.5) {
-  const k = Math.max(screen.width / photo.width, screen.height / photo.height);
+/** Where a photo sits on a screen until somebody moves it: its middle, as large as it has to be. */
+export const MIDDLE = { x: 0.5, y: 0.5, zoom: 1 };
+export const ZOOM_MAX = 4;
+
+/**
+ * Which piece of a photo a screen shows: iOS fills the screen and cuts what's over. `spot`: how far along each way (0 to 1),
+ * and how much larger than it has to be. The one cut: the sheet shows it (wallStyle), the JPEG is made of it
+ * (lib/drawnScreens.js wallpaperOf), and that JPEG is what's given, kept for the real wallpaper and drawn on.
+ */
+export function cutOf(photo, screen, { x = 0.5, y = 0.5, zoom = 1 } = MIDDLE) {
+  const k = Math.max(screen.width / photo.width, screen.height / photo.height) * zoom;
   const [w, h] = [screen.width / k, screen.height / k];
-  const sideways = photo.width - w > 0.5;
-  return { x: (photo.width - w) * (sideways ? at : 0.5), y: (photo.height - h) * (sideways ? 0.5 : at), w, h };
+  return { x: (photo.width - w) * x, y: (photo.height - h) * y, w, h };
+}
+
+const within = (n, low, high) => Math.min(high, Math.max(low, n));
+/** Moved by one or two fingers: what lay under `from` lies under `to` (parts of the screen, 0 to 1), `grow` times as large. */
+export function movedSpot(photo, screen, spot, { from, to, grow = 1 }) {
+  const now = cutOf(photo, screen, spot);
+  const zoom = within(spot.zoom * grow, 1, ZOOM_MAX);
+  const next = cutOf(photo, screen, { zoom });
+  const along = (at, size, piece, was) => (size - piece > 0.5 ? within(at / (size - piece), 0, 1) : was);
+  return {
+    x: along(now.x + from.x * now.w - to.x * next.w, photo.width, next.w, 0.5),
+    y: along(now.y + from.y * now.h - to.y * next.h, photo.height, next.h, 0.5),
+    zoom,
+  };
+}
+
+/** The same piece, for the picture behind the clock: the whole photo, laid so that only the cut is on the glass. */
+export function wallStyle(photo, cut) {
+  const part = (n, of) => `${((n / of) * 100).toFixed(3)}%`;
+  return { "--wall-w": part(photo.width, cut.w), "--wall-h": part(photo.height, cut.h), "--wall-x": part(-cut.x, cut.w), "--wall-y": part(-cut.y, cut.h) };
 }
 
 /**

@@ -406,6 +406,8 @@ export function createCore(backend, { request = appApi } = {}) {
      * shortcut: "none" | "off" | "on", ranAt: ms or null, widget: bool }.
      */
     screenDoors: () => call("screenDoors"),
+    /** Build 26: whether the wallpaper Shortcut runs by our notifications: { ran }, after 20 seconds at most (`hello` in screenDoors: this phone can). */
+    screenHello: () => call("screenHello"),
     /** Build 22: one of their drawings on this person's screen again: { lock, wall, widget }, what took it. */
     putOnMyScreen: ({ id }) => call("putOnMyScreen", { id }),
     /**

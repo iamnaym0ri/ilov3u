@@ -45,8 +45,13 @@ final class PhoneDoorsTests: XCTestCase {
     }
 
     func testTheShortcutsDoor() {
-        func door(_ ios: Int, _ ran: TimeInterval?, _ came: TimeInterval?) -> String {
-            DoorRules.shortcut(ios: ios, ranAt: ran.map { now.addingTimeInterval($0) }, drawingCame: came.map { now.addingTimeInterval($0) }, now: now)
+        DrawnPrefs.forget()
+        defer { DrawnPrefs.forget() }
+        func door(_ ios: Int, _ ran: TimeInterval?, _ came: TimeInterval?, missed: TimeInterval? = nil) -> String {
+            DrawnPrefs.wallpaperRan = ran.map { now.addingTimeInterval($0) }
+            DrawnPrefs.drawingCame = came.map { now.addingTimeInterval($0) }
+            DrawnPrefs.wallpaperMissed = missed.map { now.addingTimeInterval($0) }
+            return DrawnPrefs.shortcutDoor(ios: ios, now: now)
         }
         XCTAssertEqual(door(26, nil, nil), "none")
         XCTAssertEqual(door(27, nil, nil), "off")
@@ -54,6 +59,33 @@ final class PhoneDoorsTests: XCTestCase {
         XCTAssertEqual(door(27, -500, -30), "on", "it still has its minute")
         XCTAssertEqual(door(27, -500, -61), "off")
         XCTAssertEqual(door(27, -50, -61), "on")
+        XCTAssertEqual(door(27, -50, nil, missed: -20), "off", "our own try found it off")
+        XCTAssertEqual(door(27, -5, nil, missed: -20), "on", "and it runs again")
+    }
+
+    /// Request 579: on the wallpaper there's no card on top; one miss, and the next drawing has its card again.
+    func testOnTheWallpaperThereIsNoCard() {
+        DrawnPrefs.forget()
+        defer { DrawnPrefs.forget() }
+        func comes(_ after: TimeInterval) -> Bool {
+            let at = now.addingTimeInterval(after)
+            DrawnPrefs.came(at)
+            return DrawnPrefs.card(on: "lock", quiet: false, now: at)
+        }
+        DrawnPrefs.wallpaperRan = now
+        XCTAssertFalse(comes(100), "the door is on")
+        DrawnPrefs.wallpaperRan = now.addingTimeInterval(103)
+        XCTAssertFalse(comes(500), "it ran, so it stays on")
+        XCTAssertTrue(comes(600), "that one was missed")
+        XCTAssertTrue(comes(610), "and a third right after it has its card too")
+        DrawnPrefs.wallpaperRan = now.addingTimeInterval(700)
+        XCTAssertFalse(comes(800), "it runs again")
+    }
+
+    func testADeadStartToken() {
+        XCTAssertTrue(LiveStart.dead(Data(#"{"started":false,"reason":"apple","dead":true}"#.utf8)))
+        XCTAssertFalse(LiveStart.dead(Data(#"{"started":false,"reason":"apple"}"#.utf8)))
+        XCTAssertFalse(LiveStart.dead(nil))
     }
 
     func testASwipe() {

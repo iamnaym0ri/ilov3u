@@ -1,6 +1,7 @@
 // Settings: "drawings on my phone" (request 503; request 568: one switch, nothing to set up). The partner's drawings land on
 // this lock screen by themselves; here that's switched off and on again, and the iPhone's own "no", if there is one, is said
 // once, quietly. Under it the wallpaper the partner draws on; `?give=1` (the partner's wish, tapped) opens its sheet.
+// "let drawings fill my whole screen" (request 579) is its own sheet: `?whole=1`, or how Shortcuts sent them back to it.
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { useAccount, useNames } from "../../lib/account.js";
@@ -10,11 +11,14 @@ import { refused } from "../../shared/ask/index.js";
 import { useAppBack } from "../../shared/AppFrame.jsx";
 import { Group, Note, Row, Screen as UsScreen, SwitchRow } from "../me/parts.jsx";
 import { HELLO } from "../sketchbook/hello.js";
+import InkCanvas from "../sketchbook/InkCanvas.jsx";
 import Phone from "../sketchbook/Phone.jsx";
 import { ontoPhone } from "../sketchbook/strokes.js";
 import { SCREEN_TALL } from "./ink.js";
 import LockCard from "./LockCard.jsx";
 import WallpaperSheet from "./WallpaperSheet.jsx";
+import WholeScreen from "./WholeScreen.jsx";
+import { wholeOffered, wholeOn } from "./wholeScreen.js";
 import "../me/MeSection.css";
 import "./doors.css";
 
@@ -65,6 +69,16 @@ export default function ScreenSettings() {
     setParams((now) => (now.delete("give"), now), { replace: true });
   }, [asked, Boolean(screens)]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const offered = wholeOffered(doors, { locked });
+  const whole = offered && wholeOn(doors);
+  const [filling, setFilling] = useState(null); // the sheet for the whole screen: { what }, how they came to it
+  const back = params.get("whole");
+  useEffect(() => {
+    if (!back || !doors || !screens) return;
+    if (offered) setFilling({ what: ["ran", "cancel", "error"].includes(back) ? back : null });
+    setParams((now) => (now.delete("whole"), now), { replace: true });
+  }, [back, Boolean(doors && screens)]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const tall = screens?.mine.lock?.tall ?? SCREEN_TALL;
   const ink = useMemo(() => ontoPhone({ strokes: HELLO, h: SCREEN_TALL, on: "lock" }, tall), [tall]);
 
@@ -80,16 +94,19 @@ export default function ScreenSettings() {
     ? "your notifications are locked, so nothing of a drawing shows outside the app. it waits in our sketchbook."
     : !on
       ? `${name}’s drawings come as a notification, and wait in our sketchbook.`
+      : whole
+        ? "a drawing lies on your wallpaper until you swipe it into our sketchbook. your own photo stays."
       : doors.card === "none"
         ? "the card needs iOS 17.2 or newer. until then a drawing comes as a notification."
         : "a drawing is there by itself, for up to eight hours. swipe it off, and it’s in our sketchbook. your quiet hours count.";
   return (
     <Screen title="drawings on my phone" short="drawings">
       <div className="landing" data-off={on ? undefined : ""}>
-        <Phone screen={lock} tall={tall}>{on && <LockCard strokes={ink} />}</Phone>
+        <Phone screen={lock} tall={tall}>{on && (whole ? <InkCanvas strokes={ink} h={tall} edge /> : <LockCard strokes={ink} />)}</Phone>
       </div>
       <Group note={doors && note}>
         <SwitchRow icon="brush" tone="pink" label="their drawings on my lock screen" checked={on} disabled={!doors || locked || setPrefs.isPending} onChange={(next) => run(setPrefs.mutateAsync({ on: next }), null)} />
+        {offered && <Row icon="phones" tone="peach" label="let drawings fill my whole screen" detail={whole ? "on ♡" : null} more onClick={() => setFilling({ what: null })} />}
         {on && doors.push === "off" ? (
           <Row icon="bell" tone="lilac" label="your notifications are off" hint="without them nothing can come by itself" onClick={() => refused("notifications")} />
         ) : on && doors.card === "off" ? (
@@ -107,6 +124,7 @@ export default function ScreenSettings() {
       </div>
       <p className="me-group__note">{`your own wallpaper, sealed before it leaves your phone. only ${name} sees it, and you can take it back.`}</p>
       <Note>{give.isPending ? "one moment…" : message}</Note>
+      {filling && <WholeScreen screen={lock} name={name} came={filling} on={whole} onClose={() => setFilling(null)} />}
       {giving && (
         <WallpaperSheet
           which={giving}

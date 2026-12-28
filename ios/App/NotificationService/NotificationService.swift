@@ -115,8 +115,9 @@ final class NotificationService: UNNotificationServiceExtension {
             if ChatPreviews.hidden { return opened }
             opened.thumbnail = LoveNotes.attachment(note, host: host)
             opened.words = DrawnPrefs.words(note)
-            // Whether the wallpaper Shortcut runs by it is seen a minute later (DoorRules.shortcut).
-            if note.drawing.on != nil, DrawnPrefs.allowed { DrawnPrefs.drawingCame = Date() }
+            // Whether the wallpaper Shortcut runs by it is seen a minute later (DrawnPrefs.shortcutDoor). While it does, no
+            // card: the drawing is on the wallpaper, and on this ordinary notification.
+            if note.drawing.on != nil, DrawnPrefs.allowed { DrawnPrefs.came() }
             if DrawnPrefs.card(on: note.drawing.on, quiet: quiet) {
                 opened.onScreen = LiveStart.ask(item: note.id, drawing: note.raw, at: note.at, awake: quiet ? DrawnPrefs.awake() : nil, timeout: min(4, max(1, 24 - handled.seconds)))
             }

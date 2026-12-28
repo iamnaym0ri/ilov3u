@@ -24,7 +24,11 @@ enum LiveStart {
         let done = DispatchSemaphore(value: 0)
         let answer = Answer()
         URLSession.shared.dataTask(with: request) { data, response, _ in
-            if (response as? HTTPURLResponse) != nil { answer.started = LiveStart.started(data) }
+            if (response as? HTTPURLResponse) != nil { 
+                answer.started = LiveStart.started(data)
+                // Apple knows this token no more: the app's next one takes its place.
+                if LiveStart.dead(data), DrawnPrefs.startToken == token { DrawnPrefs.startToken = nil }
+            }
             done.signal()
         }.resume()
         _ = done.wait(timeout: .now() + timeout)
@@ -37,6 +41,11 @@ enum LiveStart {
     /// The server's `{ started }`; anything else is a no.
     static func started(_ data: Data?) -> Bool {
         data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["started"] as? Bool ?? false
+    }
+
+    /// The server's `{ dead }`: Apple said the start token is over.
+    static func dead(_ data: Data?) -> Bool {
+        data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["dead"] as? Bool ?? false
     }
 
     private final class Answer: @unchecked Sendable {
