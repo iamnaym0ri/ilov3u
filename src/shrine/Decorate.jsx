@@ -54,8 +54,8 @@ function useView({ shrine, draft, partner, part }) {
     const own = backdrop.key === "custom" && backdrop.src;
     const kept = own && !backdrop.file ? shrine.look.backdrop : null;
     const stored = kept?.kind === "photo" ? { key: kept.media, src: mediaUrl(kept.media, "full") } : null;
-    return { background: backdrop.key, font: name.font, colour: name.colour, effect: name.effect, animation: backdrop.air, backdrop: own ? { media: kept?.media ?? backdrop.src, kind: backdrop.kind, src: backdrop.src, stored } : null };
-  }, [backdrop, name.font, name.colour, name.effect, shrine]);
+    return { background: backdrop.key, font: name.font, colour: name.colour, effect: name.effect, nameLine: name.nameLine, story: name.story, storyText: name.storyText, animation: backdrop.air, backdrop: own ? { media: kept?.media ?? backdrop.src, kind: backdrop.kind, src: backdrop.src, stored } : null };
+  }, [backdrop, name.font, name.colour, name.effect, name.nameLine, name.story, name.storyText, shrine]);
   const board = useMemo(() => pinsOf(shrine, pins, part === "pins"), [shrine, pins, part === "pins"]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = useMemo(() => songOf(shrine, song), [shrine, song]);
   const songs = useMemo(() => (now ? [now] : []), [now]);
@@ -108,6 +108,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   const ownLive = useRef(null);
   const tools = shell.tools ?? ownTools;
   const live = shell.live ?? ownLive;
+  const [nameSide, setNameSide] = useState("font"); // which of the name's looks is being chosen
   const card = useRef(null);
   const img = useRef(null);
   const picker = useRef(null);
@@ -169,7 +170,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   const tool = (key) => {
     const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change, looking) => d.set(key, change, looking) };
     if (key === "photo") return <PhotoTools {...common} pickerRef={picker} />;
-    if (key === "name") return <NameTools {...common} />;
+    if (key === "name") return <NameTools {...common} side={nameSide} setSide={setNameSide} days={days} />;
     if (key === "caption") return <CaptionTools {...common} />;
     if (key === "pins") return <PinsTools {...common} />;
     if (key === "backdrop") return <BackdropTools {...common} />;
@@ -180,7 +181,7 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   return (
     <div className="shrine-studio" data-part={part} data-front={front} data-typing={keyboard.up || undefined} data-keys={typed.current || undefined} data-pal={palette ? true : undefined} style={{ "--lift": `${keyboard.lift}px`, ...(palette ? paletteVars(palette) : {}) }}>
       <div ref={glass} className="studio__glass" data-sheet-no-drag={(part === "photo" && Boolean(view.hero.src)) || undefined} onClick={onGlass}>
-        <LiveShrine ref={live} view={view} part={part} open={shell.open} home={shell.home} topOf={shell.topOf} lift={keyboard.lift} days={days} by={bare ? null : (names.myName ?? "you")} tools={tools} imgRef={img} focus={focus} player={record} palette={palette} tone={tone} onCamera={onCamera} />
+        <LiveShrine ref={live} view={view} part={part} open={shell.open} home={shell.home} topOf={shell.topOf} lift={keyboard.lift} days={days} by={bare ? null : (names.myName ?? "you")} tools={tools} imgRef={img} nameSide={nameSide} focus={focus} player={record} palette={palette} tone={tone} onCamera={onCamera} />
       </div>
       <div ref={tools} className="studio__tools" data-rides-keyboard>
         <div ref={card} className="studio__card">

@@ -8,6 +8,8 @@ import { setPendingRestore, tabDepth, tabTarget } from "./AppFrame.jsx";
 import "./AppTabBar.css";
 import { useDuoTurns } from "../world/play/together/useDuo.js";
 import { useCard } from "../lib/account.js";
+import { RingAround } from "../world/me/us/rings/Ring.jsx";
+import { DRAWN } from "../world/me/us/rings/list.js";
 
 // The iPhone app's tab bar (2k, lists/60 section 3): Shrine · Notes & letters · Chat · Play · Us,
 // left to right. Us, the couple's shared profile, shows this person's round photo (their initial
@@ -85,15 +87,25 @@ const ICONS = {
   ),
 };
 
-/** Us: this person's round photo from their own sealed card, or their initial on a soft pink. */
-function UsIcon() {
+/** Us: this person's round photo from their own sealed card, or their initial on a soft pink, in the ring they wear. */
+function UsIcon({ open }) {
   const card = useCard();
+  const ring = card?.ring && card.ring !== "plain" ? card.ring : null;
+  const drawn = DRAWN.has(ring);
   const picture = typeof card?.picture === "string" ? card.picture : null;
   const initial = (card?.name ?? "").trim().slice(0, 1).toLowerCase();
-  return (
-    <span className="app-tabs__us" aria-hidden="true">
+  const face = (
+    <span className="app-tabs__us" data-ring={drawn ? "drawn" : (ring ?? undefined)} aria-hidden="true">
       {picture ? <img src={picture} alt="" width="34" height="34" draggable="false" /> : <span className="app-tabs__initial">{initial || "♡"}</span>}
     </span>
+  );
+  // (A drawn one stands still in the bar and has its one slow motion while Us is open.)
+  return drawn ? (
+    <RingAround className="app-tabs__ring" ring={ring} size={29} life={open ? "soft" : "none"}>
+      {face}
+    </RingAround>
+  ) : (
+    face
   );
 }
 
@@ -163,7 +175,7 @@ export default function AppTabBar() {
             onClick={(event) => choose(event, tab.key)}
           >
             <span className="app-tabs__icon">
-              {tab.key === "me" ? <UsIcon /> : <TabIcon name={icon} />}
+              {tab.key === "me" ? <UsIcon open={tab.key === current} /> : <TabIcon name={icon} />}
               {count > 0 &&
                 (tab.key === "play" ? (
                   // A game waiting on your move: a soft pink dot, not a red number to clear.

@@ -3,6 +3,7 @@
 // bring its own).
 import { useEffect, useRef } from "react";
 import { play, still, turns } from "../items/motion.js";
+import { performing } from "../taps/perform.js";
 
 const own = new WeakMap();
 /** What `ref`'s pin does when it's its turn. Its node carries `data-lively="own"`. */
@@ -33,7 +34,7 @@ export function useStirring(root, on, key) {
     let timer = 0;
     let last = null;
     const next = () => {
-      const all = [...near].filter((node) => node !== last || near.size === 1);
+      const all = [...near].filter((node) => (node !== last || near.size === 1) && !performing(node));
       if (all.length && !still() && document.visibilityState !== "hidden") {
         last = all[Math.floor(Math.random() * all.length)];
         STIRS[last.dataset.lively]?.(last);

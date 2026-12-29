@@ -13,6 +13,8 @@ import { haptic } from "../../../lib/native.js";
 import { RubyHeart } from "../art.jsx";
 import { heartOn, play, still } from "../items/motion.js";
 import { reply } from "../items/stories.js";
+import "../taps/index.js";
+import { perform } from "../taps/perform.js";
 import { clockwork, together } from "./clockwork.js";
 import { draftOf, dropNote, keepDraft } from "./openNote.js";
 import "./note.css";
@@ -241,7 +243,8 @@ export function NoteScene({ note }) {
     } else {
       busy.current = true;
       run.go(1).then((there) => there && opened());
-      setTimeout(() => clock.current?.now() > 400 && reply(at.current.after ?? at.current.grow), 640);
+      // up here, big, it does its own little show (taps/)
+      setTimeout(() => clock.current?.now() > 400 && (perform(at.current.after ?? at.current.grow) ?? reply(at.current.after ?? at.current.grow)), 640);
     }
   }, [box]); // eslint-disable-line react-hooks/exhaustive-deps
   // The page under it stays where it is.

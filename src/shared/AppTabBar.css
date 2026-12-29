@@ -240,3 +240,14 @@ body[data-app-tabs] .daily-style-corner {
 .app-tabs__tab[aria-current="page"] .app-tabs__us {
   box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--tab-active);
 }
+/* The ring they wear on Us (us/rings/): a drawn one goes round a smaller photo and takes the open tab's line's place; the
+   three edges are the material itself. */
+.app-tabs__ring { position: relative; display: grid; place-items: center; width: 29px; height: 29px; transition: scale 200ms var(--pop, ease); }
+.app-tabs__tab[aria-current="page"] .app-tabs__ring { scale: 1.06; }
+.app-tabs__tab .app-tabs__us[data-ring="drawn"] { width: 29px; height: 29px; box-shadow: none; }
+.app-tabs__us[data-ring="drawn"] .app-tabs__initial { font-size: 14px; }
+.app-tabs__tab .app-tabs__us:is([data-ring="crochet"], [data-ring="satin"], [data-ring="gold"]) { padding: 2.5px; overflow: visible; }
+.app-tabs__us:is([data-ring="crochet"], [data-ring="satin"], [data-ring="gold"]) img { border-radius: 50%; }
+.app-tabs__tab .app-tabs__us[data-ring="crochet"] { background: repeating-conic-gradient(var(--mat-yarn, var(--mat-cream)) 0 9deg, var(--mat-yarn-line) 9deg 14deg); box-shadow: 0 0 0 1px var(--mat-yarn-line); }
+.app-tabs__tab .app-tabs__us[data-ring="satin"] { background: linear-gradient(135deg, var(--mat-satin), var(--mat-satin-line) 50%, var(--mat-satin)); box-shadow: 0 0 0 1px var(--mat-satin-line); }
+.app-tabs__tab .app-tabs__us[data-ring="gold"] { background: linear-gradient(135deg, var(--mat-gold), var(--mat-gold-line) 45%, var(--mat-gold) 70%, var(--mat-gold-line)); box-shadow: 0 0 0 1px var(--mat-gold-line); }

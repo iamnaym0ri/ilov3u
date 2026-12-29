@@ -173,6 +173,9 @@ export default function Easel({ ref, slot = "pair", start = {}, answer = null, a
     return { x: base.left + area.x + area.w / 2, y: base.top + area.y + area.h / 2, w: area.w, h: area.h };
   };
   const slide = (x) => `translate3d(${x}px, 0, 0)`;
+  // On the play page their lock screen is seen close up, only its top and the card (LockPeek.jsx, `data-melt`): the card and
+  // its ink travel, and the rest of the phone comes and goes around them.
+  const around = (go) => flyer.current?.querySelectorAll(".easel__leaf[data-here] :is(.easel__phone, .easel__above)").forEach(go);
   const opened = useRef(false);
   useLayoutEffect(() => {
     if (!lay) return;
@@ -187,6 +190,12 @@ export default function Easel({ ref, slot = "pair", start = {}, answer = null, a
     put(bar.current, { opacity: "0", transform: "translateY(-14px)" });
     put(dock.current, { transform: "translateY(104%)" });
     put(flyer.current, spot ? { transform: onto(spot, restOf(leaves[live.current.at])), opacity: from.dataset.blank === undefined ? "1" : "0" } : { transform: "translateY(26px) scale(.96)", opacity: "0" });
+    if (spot && from.dataset.melt !== undefined) {
+      around((node) => {
+        put(node, { opacity: "0" });
+        glide(node, {}, { ms: 240, delay: 60, ease: "linear" });
+      });
+    }
     glide(ground.current, {}, { ms: 180, ease: "linear" });
     glide(bar.current, {}, { ms: 380, delay: 110 });
     glide(dock.current, {}, { ms: 460, delay: 30 });
@@ -304,7 +313,9 @@ export default function Easel({ ref, slot = "pair", start = {}, answer = null, a
     }
     // The page beneath draws what's there now, so what flies lands on its like.
     await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
-    const spot = prefersLessMotion() ? null : spotOf(spots[target]?.(result));
+    const place = spots[target]?.(result);
+    const spot = prefersLessMotion() ? null : spotOf(place);
+    if (spot && place.dataset.melt !== undefined) around((node) => glide(node, { opacity: "0" }, { ms: 220, delay: 130, ease: "linear" }));
     glide(ground.current, { opacity: "0" }, { ms: 300, ease: "linear", delay: spot ? 120 : 0 });
     if (spot) await glide(flyer.current, { transform: onto(spot, restOf(here)) }, how);
     else await glide(flyer.current, { transform: "translateY(30px) scale(.96)", opacity: "0" }, { ms: 260, ease: LEAVE });

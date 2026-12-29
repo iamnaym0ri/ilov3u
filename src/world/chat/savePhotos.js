@@ -45,18 +45,22 @@ async function saveOnWeb(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 15_000);
 }
 
+/** Whether one picture out of the viewer can be saved here. */
+export const canSaveItem = (item) => Boolean(item) && !item.missing && !["gif", "sticker"].includes(item.type) && typeof item.url === "string" && (isNativeApp() ? canSaveToPhotos() : true);
+
+/** Saves one photo or video. */
+export async function saveItem(item, { at = null, n = 0 } = {}) {
+  const day = (at ?? new Date().toISOString()).slice(0, 10);
+  const blob = await mediaBlob(item);
+  const mime = (item.sealed?.mime ?? item.mime ?? blob.type ?? "").split(";")[0];
+  const type = item.type === "video" || mime.startsWith("video/") ? "video" : "image";
+  if (isNativeApp()) await nativeSaveToPhotos(blob, { type, mime });
+  else await saveOnWeb(blob, `ilov3u-${day}-${n + 1}.${EXT[mime] ?? (type === "video" ? "mp4" : "jpg")}`);
+}
+
 /** Saves every photo and video of `message`; resolves to how many. */
 export async function savePhotos(message) {
   const items = savableItems(message);
-  const day = (message.createdAt ?? new Date().toISOString()).slice(0, 10);
-  let saved = 0;
-  for (const [i, item] of items.entries()) {
-    const blob = await mediaBlob(item);
-    const mime = (item.sealed?.mime ?? item.mime ?? blob.type ?? "").split(";")[0];
-    const type = item.type === "video" || mime.startsWith("video/") ? "video" : "image";
-    if (isNativeApp()) await nativeSaveToPhotos(blob, { type, mime });
-    else await saveOnWeb(blob, `ilov3u-${day}-${i + 1}.${EXT[mime] ?? (type === "video" ? "mp4" : "jpg")}`);
-    saved++;
-  }
-  return saved;
+  for (const [n, item] of items.entries()) await saveItem(item, { at: message.createdAt, n });
+  return items.length;
 }

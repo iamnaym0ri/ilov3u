@@ -803,3 +803,210 @@
 .look-grid--headers {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* ---------- round 6: shelves (ChatLook.jsx Shelves; the choices more than doubled) ---------- */
+/* The row of shelf names: slim to look at, 44 pt to tap, and it stays at the top while the cards go by. */
+.ca-chips {
+  position: sticky;
+  /* The body's own padding on top (.chat-sheet__body): sticky stops at it, and cards would show above. */
+  top: -14px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  margin: -6px -16px 0;
+  padding: 0 16px;
+  background: var(--sheet-bg);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ca-chips::-webkit-scrollbar {
+  display: none;
+}
+.ca-chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--sheet-ink) 82%, transparent);
+  font: 600 12.5px/1 var(--font-ui, system-ui), sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ca-chip span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 999px;
+}
+.ca-chip[aria-pressed="true"] span {
+  border-color: var(--sheet-fill);
+  background: var(--sheet-fill);
+  color: var(--sheet-fill-ink);
+}
+.ca-chip:active span {
+  transform: scale(0.96);
+}
+.ca-shelf {
+  margin-top: 6px;
+}
+.ca-shelf + .ca-shelf {
+  margin-top: 20px;
+}
+.ca-shelf > .look-heading {
+  margin: 0 2px 9px;
+}
+.ca-further > .look-heading {
+  margin: 24px 2px 10px;
+}
+.ca-further > .look-who {
+  margin-bottom: 12px;
+}
+/* Eleven ways of typing move for ever: only while they are on screen. */
+.ca-further:not([data-seen]) :is(*, *::before, *::after) {
+  animation-play-state: paused !important;
+}
+/* Three in a row now, like the backgrounds and the bubbles; what a theme is like is still read out. */
+.ca-shelf .look-grid--themes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ca-shelf .look-grid--themes .look-cap__name strong {
+  font-size: 12.5px;
+}
+.ca-shelf .look-grid--themes .look-cap__note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* No gap for a mark that isn't there: a name and its dot stay on one line on the smallest phone. */
+.ca-shelf .look-cap {
+  column-gap: 0;
+}
+.ca-shelf .look-cap > :nth-child(2):not(.look-cap__note) {
+  margin-left: 6px;
+}
+/* Brought into view: clear of the names above and of the line at the foot. */
+.ca-shelf .look-card {
+  scroll-margin: 58px 0 104px;
+}
+.look-grid--sounds {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* The fonts, for messages and for the name at the top: two in a row (three on an iPad), 70 px each. The sample
+   stands in a line of one height, so a tall script and a small typewriter make the same card. */
+.ca-shelves :is(.look-grid--fonts, .look-grid--headers) {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ca-shelves :is(.look-card--font, .look-card--header) {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  gap: 2px;
+  min-height: 70px;
+  padding: 6px 8px 7px;
+  border-radius: 18px;
+}
+.ca-shelves .look-card--font .look-card__sample {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ca-shelves .look-card--header .look-card__name {
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0;
+  padding: 0 4px;
+  line-height: 36px;
+}
+.look-card--sound .look-cap__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* In a small tile the cloud's puff came down over the words. */
+.ca-shelf .chat-preview--mini .msg[data-design="cloud"][data-first] .bubble::before {
+  clip-path: inset(0 0 8px);
+}
+/* The small pictures are still, and those out of sight aren't drawn. */
+.ca-shelf :is(.chat-preview--mini, .chat-preview--thumb) {
+  contain: layout paint style;
+  content-visibility: auto;
+}
+.ca-shelf .chat-preview .chat__backdrop::before,
+.ca-shelf .chat-preview .chat__backdrop::after,
+.ca-shelf .chat-preview .bubble::before,
+.ca-shelf .chat-preview .bubble::after {
+  animation: none !important;
+}
+
+/* One line at the sheet's foot: a world's theme is on, the rest of the world is one tap away. */
+.ca-wear {
+  position: absolute;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 18px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 24px;
+  background: var(--sheet-bg);
+  color: var(--sheet-ink);
+  box-shadow: 0 12px 30px -10px #24101166;
+  animation: ca-wear-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.ca-wear p {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.ca-wear strong {
+  font-size: 14.5px;
+}
+.ca-wear span {
+  color: color-mix(in srgb, var(--sheet-ink) 80%, transparent);
+}
+.ca-wear .look-pill {
+  flex: none;
+  padding: 0 16px;
+}
+.look-panel:has(+ .ca-wear) {
+  padding-bottom: 84px;
+}
+@keyframes ca-wear-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-wear {
+    animation: none;
+  }
+}

@@ -153,16 +153,18 @@ test("Free and paid looks: one config, a few good free ones, everything else plu
   // At least six new themes and six new bubble designs, and a few typing styles, each really drawn.
   const fresh = (list) => list.filter((item) => item.fresh).map((item) => item.key);
   assert.ok(fresh(THEMES).length >= 6 && fresh(BUBBLES).length >= 6 && fresh(TYPING).length >= 3);
-  const themes = read("src/world/chat/theme/themes.css");
+  // (round 6: the twelve worlds are drawn in worlds/)
+  const worlds = read("src/world/chat/theme/worlds/a.css") + read("src/world/chat/theme/worlds/b.css");
+  const themes = read("src/world/chat/theme/themes.css") + worlds;
   for (const key of fresh(THEMES)) assert.ok(themes.includes(`.chat[data-theme="${key}"]`), `theme ${key}`);
-  const bubbles = read("src/world/chat/theme/bubbles.css");
+  const bubbles = read("src/world/chat/theme/bubbles.css") + worlds;
   for (const key of fresh(BUBBLES)) assert.ok(bubbles.includes(`.msg[data-design="${key}"] .bubble`), `bubble ${key}`);
   const typing = read("src/world/chat/theme/Typing.jsx");
   for (const key of fresh(TYPING)) assert.match(typing, new RegExp(`\\b${key}: [A-Z]\\w+`), `typing ${key}`);
   for (const item of [...THEMES, ...BUBBLES, ...TYPING]) assert.ok(!item.free || !item.fresh, `${item.key}: the handmade ones are plus`);
 
   // Exactly these: the phase-0 drops (the character-tied themes and typing style) stay dropped.
-  assert.deepEqual(THEMES.map((t) => t.key), ["lilac", "white", "cream", "dark", "love", "sky", "gingham", "letter", "crochet", "linen", "pressed", "denim", "quilt"]);
+  assert.deepEqual(THEMES.map((t) => t.key), ["lilac", "white", "cream", "dark", "love", "sky", "gingham", "letter", "crochet", "linen", "pressed", "denim", "quilt", "space", "cats", "arcade", "ocean", "dino", "cassette", "magic", "forest", "ghosts", "bakery", "berries", "aurora"]);
   assert.deepEqual(TYPING.map((t) => t.key), ["hearts", "pencil", "dots", "bunny", "paws", "notes", "stars", "boba", "yarn", "envelope", "stitch"]);
 });
 

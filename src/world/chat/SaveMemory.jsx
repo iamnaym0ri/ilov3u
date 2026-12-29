@@ -1,31 +1,31 @@
-import { useState } from "react";
-import { useSaveMemory } from "../../lib/chat.js";
+import { useSaveMemory, useSavedMessages } from "../../lib/chat.js";
+import { isKept } from "../../lib/kept.js";
 import { haptic } from "../../lib/native.js";
-import "./SaveMemory.css";
+import { SHELF, keptWords, said } from "../../lib/said.js";
+import { RedHeart } from "./signals.jsx";
 
-/** "save to our memories ✿" for a letter, a little note or a jar note (the chat has its own, in the long-press menu). */
-export default function SaveMemory({ kind, sourceId, className = "text-link save-memory" }) {
+/** "keep in our memories" for a letter, a little note or a jar note (the chat has its own, on the held message and in the viewer). */
+export default function SaveMemory({ sourceId, what = "letter", className = "mail-reveal__pill" }) {
   const save = useSaveMemory();
-  const [done, setDone] = useState(false);
+  const kept = useSavedMessages().data?.get(sourceId);
   if (!sourceId) return null;
+  const on = isKept(kept);
+  const press = () => {
+    haptic("light");
+    save.mutate(
+      { sourceId, keep: !on },
+      {
+        onSuccess: () => {
+          haptic("success");
+          said(on ? { ...keptWords({ keep: false }), text: `the ${what} stays where it is` } : { ...keptWords({ keep: true }), to: SHELF.replace("photo", "words") });
+        },
+        onError: () => said({ title: on ? "that one stayed" : "that didn’t save", text: "try it again in a moment", mark: "out" }),
+      },
+    );
+  };
   return (
-    <button
-      type="button"
-      className={className}
-      disabled={save.isPending || done}
-      onClick={() =>
-        save.mutate(
-          { kind, sourceId },
-          {
-            onSuccess: () => {
-              setDone(true);
-              haptic("success");
-            },
-          },
-        )
-      }
-    >
-      {done ? "saved to our memories ✿" : save.isError ? "that didn’t save. try again?" : save.isPending ? "saving…" : "save to our memories ✿"}
+    <button type="button" className={className} aria-pressed={on} disabled={save.isPending} onClick={press}>
+      <RedHeart size={16} /> {on ? "in our memories" : "keep in our memories"}
     </button>
   );
 }

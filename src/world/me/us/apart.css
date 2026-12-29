@@ -107,7 +107,12 @@
 .apart__soft { min-height: 40px; margin-top: 8px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 14px/1 var(--font-ui); cursor: pointer; }
 
 /* The wait, one strip. */
-.strip { position: relative; margin-top: 14px; padding: 13px 0 0; overflow: hidden; border-radius: 22px; background: var(--primary); color: var(--text-on-primary); }
+.apart__count { position: relative; margin-top: 14px; }
+/* (the whole countdown can be tapped; the little brush on its corner says so) */
+.apart__looks { position: absolute; z-index: 1; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.apart__looks svg { position: absolute; right: -9px; top: -11px; box-sizing: border-box; width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: var(--surface); color: var(--primary-ink); box-shadow: 0 0 0 1px var(--border), 0 2px 6px var(--shadow); transition: transform var(--t-tap) var(--go); }
+.apart__looks:active svg { transform: scale(.88); }
+.strip { position: relative; padding: 13px 0 0; overflow: hidden; border-radius: 22px; background: var(--primary); color: var(--text-on-primary); }
 .strip__row { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; }
 .strip__unit { position: relative; display: grid; justify-items: center; gap: 2px; font: 800 29px/1 var(--font-ui); letter-spacing: -.02em; }
 .strip__unit + .strip__unit::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 0; border-left: 2px dotted color-mix(in srgb, currentColor 46%, transparent); }

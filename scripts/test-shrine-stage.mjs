@@ -322,6 +322,31 @@ test("a frame switch edits the hero forward, keeps the photo, and tells the part
   assert.equal(foldShrine(otherPhone(core.list), { whose: "mine" }).hero.frame, "fairy-lights", "seen in the partner's own");
 });
 
+test("round 6: the line and the words under the name are kept in the look, and only once they aren't the first ones", async () => {
+  const core = fakeCore([item("shrine_look", { background: "stars", font: "pen", colour: "plum", animation: "none", name: "mochi", setAt: 1 }, { id: "look1" })]);
+  const body = () => { const { setAt, ...rest } = core.list.find((i) => i.id === "look1").body; return rest; };
+  const save = async (look) => { const actions = actionsFor(core); await actions.setLook(look); await actions.settled(); };
+  const kept = { background: "stars", font: "pen", colour: "plum", animation: "none", name: "mochi" };
+  await save({ nameLine: "thread", story: "favourite", storyText: "" });
+  assert.deepEqual(body(), kept, "the first ones: nothing to write down");
+  await save({ nameLine: "cat", story: "own", storyText: "  mine for {n} " });
+  assert.deepEqual(body(), { ...kept, nameLine: "cat", story: "own", storyText: "mine for {n}" });
+  await flushShrineNotices();
+  assert.deepEqual([core.sent.at(-1).body.part, core.sent.at(-1).body.type], ["look", "name"], "told as a change of the name");
+  // Another change of the look leaves them be, on both phones.
+  await save({ background: "city" });
+  assert.deepEqual(body(), { ...kept, background: "city", nameLine: "cat", story: "own", storyText: "mine for {n}" });
+  assert.equal(foldShrine(otherPhone(core.list), { whose: "mine" }).look.storyText, "mine for {n}");
+  // Words of their own that were rubbed out again: no words. Then back to the first ones.
+  await save({ story: "own", storyText: " " });
+  assert.deepEqual(body(), { ...kept, background: "city", nameLine: "cat", story: "none" });
+  await save({ nameLine: "thread", story: "favourite" });
+  assert.deepEqual(body(), { ...kept, background: "city" });
+  await flushShrineNotices();
+  // A photo of their own behind the page writes the look anew: they go with it.
+  assert.match(read("../src/lib/shrine.js"), /background: "custom"[^\n]*\.\.\.nameWords\(current\)/);
+});
+
 test("the shrine's notification: the partner's name is its title, so it shows with previews hidden (NOTIFICATIONS.md 2.2)", () => {
   const nse = read("../ios/App/NotificationService/NotificationService.swift");
   // N1 (the partner's picture) reads the name for the partner's other pushes too.

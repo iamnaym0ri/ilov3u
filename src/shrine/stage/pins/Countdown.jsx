@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { play, still } from "../items/motion.js";
+import { calendar } from "../taps/board.js";
 import { RubyHeart } from "../art.jsx";
 import { recall, remember } from "./memory.js";
 import { useStir } from "./stir.js";
@@ -128,7 +129,7 @@ export function Countdown({ pin, spot, editing, front }) {
     });
   };
   const party = () => root.current?.querySelectorAll(".pin-cal__flag").forEach((flag, i) => play(flag, [0, 16, -12, 8, -4, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })), { duration: 1100, delay: i * 45 }));
-  /** Its pages are riffled: the front one lifts and falls back. */
+  /** Its pages stir: the front one lifts and falls back. (Pressed, they run on to the day itself: taps/board.js.) */
   const riffle = (by = 1) => {
     play(page.current, [{ transform: "none" }, { transform: `scaleY(${1 - 0.1 * by}) skewX(${-2.4 * by}deg)`, offset: 0.32 }, { transform: `scaleY(${1 + 0.012 * by}) skewX(${0.7 * by}deg)`, offset: 0.66 }, { transform: "none" }], { duration: 620 });
     if (days === 0) party();
@@ -136,7 +137,7 @@ export function Countdown({ pin, spot, editing, front }) {
   useStir(root, () => (days === 0 ? party() : riffle(0.55)));
   const said = days > 0 ? `${days} ${days === 1 ? "day" : "days"} until ${what || dayWords(date)}` : days === 0 ? `today: ${what || "the day"}` : `${-days} ${days === -1 ? "day" : "days"} since ${what || dayWords(date)}`;
   return (
-    <section ref={root} className="shrine-pin shrine-pin--countdown" {...spot} data-lively="own" data-day={days > 0 ? "coming" : days < 0 ? "past" : "today"} onClick={() => (haptic("light"), riffle())}>
+    <section ref={root} className="shrine-pin shrine-pin--countdown" {...spot} data-lively="own" data-day={days > 0 ? "coming" : days < 0 ? "past" : "today"} onClick={() => (days === 0 ? (haptic("light"), riffle()) : calendar(root.current, page.current, days))}>
       <span className="sr-only">{`counting down. ${said}, ${dayWords(date, { today })}`}</span>
       <span className="pin-cal__pages" aria-hidden="true" />
       <span className="pin-cal__head" aria-hidden="true">

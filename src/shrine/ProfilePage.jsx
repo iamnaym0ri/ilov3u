@@ -109,7 +109,7 @@ const Shrine = memo(function Shrine({ which, view, front, home, opening, ready, 
       </div>
       <div className="app-section__body home__body shrine-stage shrine-page">
         <div className="shrine-headroom" />
-        <ShrineName name={name} by={empty ? null : by} days={days} look={look} front={home} />
+        <ShrineName name={name} by={empty ? null : by} days={days} look={look} front={home} told={(look?.story ?? "favourite") !== "favourite"} />
         <Portrait hero={hero} name={name} canEdit={!own} gifts={<FrameGifts gifts={gifts} own={own} front={front} onTap={(gift) => actions.thank(gift.id, true)} />} />
         <Caption bio={view.bio} name={name} canEdit={!own} />
         {own && empty && <p className="shrine-waiting-line">{`${partner} hasn’t decorated your shrine yet. it’s coming ♡`}</p>}

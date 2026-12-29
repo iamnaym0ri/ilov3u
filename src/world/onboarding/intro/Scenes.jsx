@@ -79,7 +79,9 @@ const signalArt = {
   miss: (
     <>
       <circle cx="12" cy="12.5" r="10.5" />
-      <path d="M6 9.6l3.1 1.9L6 13.4M18 9.6l-3.1 1.9 3.1 1.9M8.2 17.8l1.9-1.5 1.9 1.5 1.9-1.5 1.9 1.5" fill="none" stroke="var(--tile)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M7.7 9.900a2.900 2.900 0 1 1-.010 0ZM16.300 9.900a2.900 2.900 0 1 1-.010 0Z" fill="var(--tile)" />
+      <path d="M6.900 11.700h.010M15.500 11.700h.010" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M5.300 8c1-.300 1.900-.900 2.500-1.700M18.700 8c-1-.300-1.900-.900-2.500-1.700M10.400 18.700c.900-1 2.300-1 3.200 0" fill="none" stroke="var(--tile)" strokeWidth="1.500" strokeLinecap="round" />
     </>
   ),
 };

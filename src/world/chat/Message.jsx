@@ -214,7 +214,7 @@ function Content({ message, mine, onOpenMedia, onOpenOnce, spoiler }) {
       return (
         <>
           <div className="msg__media">
-            <Album items={items} onOpen={onOpenMedia} spoiler={spoiler.media ? spoiler : null} onReveal={spoiler.reveal} mine={mine} />
+            <Album items={items} onOpen={(slides, index) => onOpenMedia(slides, index, message)} spoiler={spoiler.media ? spoiler : null} onReveal={spoiler.reveal} mine={mine} />
           </div>
           {message.body && (
             <div className={spoiler.words ? "bubble bubble--caption bubble--spoiler" : "bubble bubble--caption"} {...(spoiler.words ? spoilerTap(spoiler) : {})}>

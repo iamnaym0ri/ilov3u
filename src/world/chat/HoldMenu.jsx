@@ -58,7 +58,7 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
     copy.querySelectorAll("video").forEach((video) => video.removeAttribute("autoplay"));
     host.replaceChildren(copy);
     const row = element.closest(".msg");
-    for (const name of ["data-mine", "data-kind", "data-first", "data-last", "data-reacted"]) {
+    for (const name of ["data-mine", "data-kind", "data-first", "data-last", "data-reacted", "data-design"]) {
       if (row?.hasAttribute(name)) host.setAttribute(name, row.getAttribute(name));
     }
     // The overlay's own padding is the phone's safe area (CSS env()), already in pixels here.
@@ -161,7 +161,7 @@ export function HoldMenu({ held, me, reactions = [], saved = false, onPickEmoji,
           )}
           {!message.locked && !once && (
             <button type="button" disabled={saved} onClick={() => close(onSave)}>
-              {saved ? "in our memories" : "save to our memories"} <ChatIcon name="memories" size={20} />
+              {saved ? "in our memories" : message.kind === "image" && (message.media?.items?.length ?? 1) > 1 ? `keep all ${message.media.items.length} in our memories` : "keep in our memories"} <ChatIcon name="memories" size={20} />
             </button>
           )}
           {!mine && onHide && !message.pending && message.kind !== "deleted" && (

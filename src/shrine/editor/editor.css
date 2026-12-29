@@ -128,7 +128,7 @@ html[data-studio] :is(.scene-top, .app-tabs, .app-topbar, .app-topbar-strip) { v
 .live[data-part="photo"] :is(.shrine-name, .shrine-caption) { opacity: 0; }
 /* (And the name is shown large: the line of their story under it would run off both sides.) */
 .live :is(.shrine-story, .shrine-name__by) { transition: opacity var(--t-small) linear; }
-.live[data-part="name"] :is(.shrine-story, .shrine-name__by) { opacity: 0; }
+.live[data-part="name"]:not([data-nl-side="words"]) .shrine-story, .live[data-part="name"] .shrine-name__by { opacity: 0; }
 /* A pin nobody has written on yet: an example of what it will be. */
 .live-shrine [data-ghost] { opacity: .5; }
 .live-shrine .shrine-pin--polaroid[data-ghost] { opacity: .75; }

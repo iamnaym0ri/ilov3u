@@ -1,0 +1,13 @@
+/* The top of the partner's phone with the card on it (LockPeek.jsx). Everything goes by the phone's own width. */
+.lkp { position: relative; display: block; width: 100%; aspect-ratio: 100 / 76; overflow: hidden; container-type: inline-size; }
+.lkp__phone { position: absolute; inset: 0 0 auto; display: block; height: 130cqw; --phone-edge: 3.6cqw; }
+.lkp__phone > .phone__body { border-radius: 15cqw; }
+.lkp__glass { position: absolute; inset: var(--phone-edge); overflow: hidden; border-radius: 11.6cqw; background: #7a87a9; isolation: isolate; }
+.lkp__screen { position: absolute; inset: 0 0 auto; display: block; }
+.lkp__screen .phone-screen { --clock-at: 9cqw; border-radius: 0; }
+.lkp__screen .phone-screen__clock small { font-size: 4.6cqw; }
+.lkp__screen .phone-screen__clock strong { font-size: 17cqw; }
+.lkp .phone__island { top: 2.4cqw; width: 23cqw; height: 5.6cqw; margin-left: -11.5cqw; }
+/* the card itself: glass, with a glint along its upper edge */
+.lkp__card { position: absolute; top: 36cqw; left: 6.75cqw; width: 86.5cqw; height: 35.64cqw; display: block; overflow: hidden; border-radius: 6.6cqw; background: linear-gradient(#ffffff5e, #ffffff3d); box-shadow: inset 0 0 0 0.35cqw #ffffff70, 0 1.6cqw 5cqw #2c0f1a33; }
+.lkp__whole { position: absolute; left: 0; width: 100%; visibility: hidden; pointer-events: none; }

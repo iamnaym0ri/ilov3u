@@ -60,6 +60,7 @@ function albumOf(item, body, fileUrl) {
     const out = {
       type: entry.type === "video" ? "video" : "image",
       url: fileUrl(item.id, "full", part),
+      part,
       ...(entry.width ? { width: entry.width, height: entry.height } : {}),
       ...(entry.alt ? { alt: str(entry.alt, 200) } : {}),
       ...(entry.mime ? { mime: entry.mime } : {}),

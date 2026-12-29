@@ -6,6 +6,7 @@ import { haptic } from "../../../lib/native.js";
 import { getStroke } from "perfect-freehand";
 import { INKS, PAGE, pointsShown, timeline } from "../../../world/draw/ink.js";
 import { play, still, turns } from "../items/motion.js";
+import { pencil } from "../taps/board.js";
 import { hash, recall, remember } from "./memory.js";
 import { useStir } from "./stir.js";
 
@@ -36,9 +37,9 @@ export function strokePath(points, size, done = true) {
 
 /**
  * Strokes as they lie on the page, for a pin or for the pad. `playing`: a number that changes when they should be
- * drawn again; `onDone` once the last line is there.
+ * drawn again; `onDone` once the last line is there; `led`: a small pencil goes along with the line.
  */
-export function Ink({ strokes, playing = 0, onDone = null, most = 2800, className = "pin-ink" }) {
+export function Ink({ strokes, playing = 0, onDone = null, most = 2800, className = "pin-ink", led = false }) {
   const node = useRef(null);
   const line = useMemo(() => timeline(strokes, { gapMost: 160, dtMost: 120, most }), [strokes, most]);
   const whole = useMemo(() => line.entries.map(({ stroke }) => ({ d: strokePath(stroke.points, stroke.size), fill: INKS[stroke.ink] ?? INKS[0] })), [line]);
@@ -51,6 +52,14 @@ export function Ink({ strokes, playing = 0, onDone = null, most = 2800, classNam
     const started = performance.now();
     let frame = 0;
     let first = 0; // the first one that isn't whole yet
+    // (the pencil is in the page only while it writes)
+    const hand = led ? document.createElement("span") : null;
+    const k = node.current.clientWidth / PAGE;
+    if (hand) {
+      hand.style.cssText = "position:absolute;left:0;top:0;z-index:3;pointer-events:none";
+      hand.innerHTML = pencil();
+      node.current.after(hand);
+    }
     const draw = () => {
       const t = performance.now() - started;
       for (let i = first; i < paths.length; i += 1) {
@@ -58,18 +67,25 @@ export function Ink({ strokes, playing = 0, onDone = null, most = 2800, classNam
         if (t < entry.start) break;
         const count = pointsShown(entry, t);
         const done = count >= entry.stroke.points.length;
+        const [x, y] = entry.stroke.points[Math.max(0, Math.min(count, entry.stroke.points.length) - 1)];
+        if (hand) hand.style.transform = `translate(${r(x * k)}px, ${r(y * k)}px) rotate(${r(Math.sin(t / 55) * 5)}deg)`;
         paths[i].setAttribute("d", done ? whole[i].d : strokePath(entry.stroke.points.slice(0, count), entry.stroke.size, false));
         if (done && i === first) first += 1;
       }
       if (first < paths.length) frame = requestAnimationFrame(draw);
-      else latest.current?.();
+      else {
+        // written: it's lifted off, and gone
+        if (hand) hand.animate([{ transform: hand.style.transform, opacity: 1 }, { transform: `${hand.style.transform} translate(26px, -34px) rotate(16deg)`, opacity: 0 }], { duration: 380, easing: "ease-in", fill: "forwards" }).finished.catch(() => {}).then(() => hand.remove());
+        latest.current?.();
+      }
     };
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      hand?.remove();
       paths.forEach((path, i) => whole[i] && path.setAttribute("d", whole[i].d));
     };
-  }, [playing, line, whole]);
+  }, [playing, line, whole, led]);
   return (
     <svg ref={node} className={className} viewBox={`0 0 ${PAGE} ${PAGE}`} aria-hidden="true" focusable="false">
       {whole.map(({ d, fill }, i) => (
@@ -135,7 +151,7 @@ export function Drawing({ pin, name, own, spot, editing, front }) {
       </svg>
       <i className="pin-scrap__tape" aria-hidden="true" />
       <i className="pin-scrap__tape" aria-hidden="true" />
-      <Ink strokes={strokes} playing={playing} />
+      <Ink strokes={strokes} playing={playing} led />
     </figure>
   );
 }

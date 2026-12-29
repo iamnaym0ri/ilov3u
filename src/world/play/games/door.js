@@ -43,11 +43,12 @@ export function openDoor(id, panel) {
   if (!from) return false;
   const { tint, small } = sheetOfTint(from);
   tint.animate([{ transform: small }, { transform: "none" }], { duration: OPEN_MS, easing: GO, fill: "both" });
-  const art = from.node.querySelector("svg");
+  const art = from.node.querySelector("img, svg");
   if (art) {
     const at = art.getBoundingClientRect();
     const copy = art.cloneNode(true);
-    Object.assign(copy.style, { position: "fixed", left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`, margin: "0", zIndex: UNDER, pointerEvents: "none" });
+    Object.assign(copy.style, { position: "fixed", left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`, margin: "0", zIndex: UNDER, pointerEvents: "none", objectFit: "cover", borderRadius: getComputedStyle(from.node).borderRadius });
+    copy.removeAttribute("loading");
     document.body.append(copy);
     const go = `translate(${innerWidth / 2 - at.left - at.width / 2}px, ${innerHeight * 0.42 - at.top - at.height / 2}px) scale(2.1)`;
     copy.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: go, opacity: 0 }], { duration: OPEN_MS, easing: GO, fill: "both" }).finished.finally(() => copy.remove());

@@ -46,8 +46,8 @@ export function useHere(now) {
 /** Their steps as they are at this moment in `from`, for the same two in `to`. */
 export function sameSteps(from, to) {
   if (!from?.getAnimations || !to?.getAnimations) return;
-  const all = [...from.querySelectorAll(".walk__who *")];
-  const same = [...to.querySelectorAll(".walk__who *")];
+  const all = [...from.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *)")];
+  const same = [...to.querySelectorAll(".walk__who *:not([data-worn], [data-worn] *)")];
   const at = new Map(from.getAnimations({ subtree: true }).map((a) => [`${all.indexOf(a.effect?.target)} ${a.animationName}`, a.currentTime]));
   for (const a of to.getAnimations({ subtree: true })) {
     const time = a.animationName && at.get(`${same.indexOf(a.effect?.target)} ${a.animationName}`);

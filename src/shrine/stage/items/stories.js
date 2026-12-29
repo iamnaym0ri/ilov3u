@@ -3,6 +3,7 @@
 // Between stories nothing moves at all: the ledge (Life, below) picks whose turn it is, one at a time, with
 // long rests, and sometimes the one beside it looks over, or a breath of air goes along the whole shelf.
 // Parts are found by their name (`x-…` in the drawings). Transform and opacity only.
+import { performing } from "../taps/perform.js";
 import { lookOver, play, still, turns } from "./motion.js";
 
 const SOFT = "ease-in-out";
@@ -227,11 +228,11 @@ export function live(things, { first = 1600, every = [3600, 6400] } = {}) {
   };
   const next = () => {
     let ms = 0;
-    const all = document.visibilityState === "hidden" || still() ? [] : things().filter((t) => t.node?.isConnected);
+    const all = document.visibilityState === "hidden" || still() ? [] : things().filter((t) => t.node?.isConnected && !performing(t.node));
     turn += 1;
     if (all.length > 2 && turn % 7 === 0) {
       // a breath of air, left to right: flames lean, stems bend, what is heavy only gives a little
-      all.forEach(({ node }, i) => later(i * 130, () => (inside(node)?.dataset.kind === "candle" ? tell(node) : lookOver(node, 0.7))));
+      all.forEach(({ node }, i) => later(i * 130, () => performing(node) || (inside(node)?.dataset.kind === "candle" ? tell(node) : lookOver(node, 0.7))));
       ms = 1800;
     } else if (all.length) {
       const one = pick(all.length > 1 ? all.filter((t) => t.node !== last) : all);
@@ -240,7 +241,7 @@ export function live(things, { first = 1600, every = [3600, 6400] } = {}) {
       const beside = all.filter((t) => t !== one && Math.abs(t.n - one.n) <= 2);
       if (beside.length && turn % 3 === 0) {
         const other = pick(beside);
-        later(520, () => lookOver(other.node, Math.sign(one.n - other.n)));
+        later(520, () => performing(other.node) || lookOver(other.node, Math.sign(one.n - other.n)));
       }
     }
     timer = setTimeout(next, ms + every[0] + Math.random() * (every[1] - every[0]));

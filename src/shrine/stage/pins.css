@@ -52,6 +52,8 @@
   rotate: var(--tilt, 0deg);
   transition: opacity var(--t-panel) ease-out, transform var(--t-page) var(--go);
 }
+/* (these are pressed too, round 6: each does something of its own, taps/board.js) */
+.shrine-pin:is(.shrine-pin--polaroid, .shrine-pin--favourites, .shrine-pin--says, .shrine-pin--list, .shrine-pin--note), .shrine-song__record { -webkit-tap-highlight-color: transparent; }
 .shrine-pin[data-wait] { opacity: 0; transform: translateY(20px); }
 .shrine-pin h3 { margin: 0 0 8px; color: inherit; font: 700 18px/22px var(--font-hand); overflow-wrap: anywhere; }
 .shrine-pin ul, .shrine-pin ol { margin: 0; padding: 0; list-style: none; }
@@ -148,7 +150,7 @@ li[data-done] .shrine-pin__strike { transform: none; }
 
 /* our firsts: ticket stubs. */
 .shrine-pin--firsts ul { display: grid; gap: 8px; }
-.shrine-ticket { display: grid; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 16px 8px; border: 0; border-radius: 8px; background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat; color: var(--mat-butter-ink); text-align: start; -webkit-tap-highlight-color: transparent; }
+.shrine-ticket { position: relative; display: grid; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 16px 8px; border: 0; border-radius: 8px; background: radial-gradient(circle at 0 50%, transparent 6px, var(--mat-butter) 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, var(--mat-butter) 6.5px) right / 51% 100% no-repeat; color: var(--mat-butter-ink); text-align: start; -webkit-tap-highlight-color: transparent; }
 .shrine-ticket__no { opacity: .7; font: 600 11px/14px var(--font-ui); }
 .shrine-ticket__text { font: 400 18px/20px var(--font-hand); overflow-wrap: anywhere; }
 /* Just placed (request 445 A5): it settles onto the board. */

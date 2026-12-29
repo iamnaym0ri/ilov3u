@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { play, still, turns } from "../items/motion.js";
+import { coupon, stamped } from "../taps/board.js";
 import { useStir } from "./stir.js";
 import { dayOf, dayWords } from "./words.js";
 
@@ -37,6 +38,11 @@ function Coupon({ text, at, canUse, onUse }) {
       setTimeout(() => haptic("medium"), 720);
     });
   };
+  // Only pressed, not held: scissors come and go; a used one is stamped once more, as proof.
+  const tap = (event) => {
+    if (torn && Date.now() - torn < 1400) return;
+    (used ? stamped : coupon)(event.currentTarget);
+  };
   const press = (event) => {
     if (used || hold.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     haptic("light");
@@ -57,7 +63,7 @@ function Coupon({ text, at, canUse, onUse }) {
   );
   const said = used ? `${text}, used on ${dayWords(day)}` : text;
   return (
-    <li ref={node} className="pin-coupon" data-used={used ? "" : undefined} data-short={[...text].length < 18 || undefined}>
+    <li ref={node} onClick={tap} className="pin-coupon" data-used={used ? "" : undefined} data-short={[...text].length < 18 || undefined}>
       {canUse && !used ? (
         <button
           type="button"

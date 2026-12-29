@@ -233,6 +233,7 @@ export function Album({ items, onOpen, spoiler = null, onReveal, mine = false })
         height: item.height,
         alt: item.alt,
         element: urls.current[i]?.element,
+        item,
       })),
       index,
     );

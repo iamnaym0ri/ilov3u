@@ -10,6 +10,7 @@ import { SERVICE_NAMES, muchOf, waysOf } from "../../shared/music/ways.js";
 import { haptic } from "../../lib/native.js";
 import { EqBars } from "./art.jsx";
 import { showPencil } from "./Stage.jsx";
+import { sings, wicky } from "./taps/board.js";
 
 /** Where the song came from, said the way its provider asks (the link back goes with the card). */
 export function providerOf(url = "") {
@@ -220,7 +221,7 @@ export function SongCard({ songs, name, designer, player, front = true, says = n
   return (
     <section ref={root} className="shrine-song" id={front && place === "shrine" ? "shrine-song" : undefined} aria-label={says ?? `A song for ${name}`} data-playing={playing || undefined} data-phase={whole ? phase : undefined}>
       <div className="shrine-song__card">
-        <span className="shrine-song__record" aria-hidden="true">
+        <span className="shrine-song__record" aria-hidden="true" onClick={(event) => wicky(event.currentTarget)}>
           <Record />
           <span className="shrine-song__label">{song.cover ? <SongArtwork song={song} eager /> : <Label />}</span>
           <Arm />
@@ -234,7 +235,11 @@ export function SongCard({ songs, name, designer, player, front = true, says = n
           {song.artist && <small>{song.artist}</small>}
           {lined && <Line part={part} round={playing && !whole ? now.round : null} mark={whole ? now.mark : null} phase={phase} why={why} />}
         </span>
-        <Play way={way} playing={playing} phase={phase} title={song.title} onToggle={() => (haptic("light"), now.toggle?.(root.current))} />
+        <Play way={way} playing={playing} phase={phase} title={song.title} onToggle={() => {
+          haptic("light");
+          if (!playing && phase !== "loading") sings(root.current.querySelector(".shrine-song__record"));
+          now.toggle?.(root.current);
+        }} />
         <Foot way={way} song={song} more={now.more ?? null} onMore={() => (haptic("light"), now.all?.(root.current))} onHow={now.how} />
       </div>
       <Cinema show={Boolean(now.film)} place={place} state={now.film ? { phase, why: now.trouble, way: now.film } : null} root={root} onFold={() => (haptic("light"), now.fold?.())} other={other ? `hear ${muchOf(other, song)}` : null} onOther={() => (haptic("light"), now.other?.(other, root.current))} />

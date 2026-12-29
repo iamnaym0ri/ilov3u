@@ -8,7 +8,7 @@ import { usePartnerClock } from "../../lib/session.js";
 import { useDoors, useScreens, useTheirDoors, useWished } from "../../lib/drawnScreens.js";
 import { useResting } from "../../shared/resting.js";
 import { prefersLessMotion } from "../../shared/effects.js";
-import { landing, openDoors } from "../draw/doors.js";
+import { landing, mineSays } from "../draw/doors.js";
 import { SCREEN_TALL } from "../draw/ink.js";
 import { artTitle } from "../play/gallery/kinds.js";
 import { LetterIcon } from "../play/gallery/GalleryParts.jsx";
@@ -18,11 +18,10 @@ import { dayOf, isFromGame, usePieces } from "./pieces.js";
 import { halfDrawn, onDraft } from "./draft.js";
 import { HELLO } from "./hello.js";
 import { sheetWide } from "./rows.js";
-import { ontoPhone } from "./strokes.js";
 import DraftSheet from "./DraftSheet.jsx";
-import InkCanvas from "./InkCanvas.jsx";
 import { GO, MOVE, glide, onto, place, spotOf } from "./glide.js";
-import Phone, { phoneTall } from "./Phone.jsx";
+import LockPeek, { CardInk, cardInk } from "./LockPeek.jsx";
+import { phoneTall } from "./Phone.jsx";
 import Sheet, { sheetRatio } from "./Sheet.jsx";
 import "./section.css";
 
@@ -64,9 +63,9 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
   const theirTurn = theirs && (!mine || theirs.at > mine.at); // they drew last: answer in one tap
   const theirLock = screens.data?.theirs.lock ?? null;
   const tall = theirLock?.tall ?? SCREEN_TALL;
-  // On the glass: the last one I put there, or anything of mine as it would look there.
+  // On the card: the last one I put there, or anything of mine as it would look there.
   const inked = just?.kind === "phone" ? just : (own.find((piece) => piece.mine && piece.kind === "phone") ?? own.find((piece) => piece.mine && piece.drawing && !(landed && piece.at > landed.at - 60_000)));
-  const onGlass = useMemo(() => (inked ? ontoPhone(inked.drawing, tall) : HELLO), [inked?.id, inked?.at, tall]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onCard = useMemo(() => cardInk(inked?.drawing ?? { strokes: HELLO, h: SCREEN_TALL }, tall), [inked?.id, inked?.at, tall]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const right = draft ? "draft" : mine ? "mine" : "fresh";
   const draw = () => onDraw({ place: draft?.place ?? "page" });
@@ -118,7 +117,7 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
         </button>
       )}
 
-      <div className="sketch__ways">
+      <div className="sketch__card">
         <div className="sketch__words">
           {landed ? (
             <div key={landed.id} className="sketch__landed" role="status">
@@ -128,14 +127,14 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
           ) : (
             <>
               <h3>draw {name} a card</h3>
-              <p>{landing({ doors: theirDoors, name }).door ? "it lands on their lock screen, all by itself." : "it comes to them as a notification, with the drawing on it."} swipe there, and it’s a page of our sketchbook.</p>
+              <p>{landing({ doors: theirDoors, name }).door ? "it lands on their lock screen, all by itself." : "it comes to them as a notification, with the drawing on it."}</p>
             </>
           )}
-          <button type="button" className="sketch__draw" onClick={card}>
-            <PencilMark /> {draft?.place === "phone" ? "keep drawing" : "draw"}
-          </button>
         </div>
-        <PhoneFilm refTo={places.phone} name={name} strokes={onGlass} which={inked?.id ?? "hello"} off={!inked || inked.id === mine?.id} ready={ready} landed={landed?.kind === "phone" ? landed : null} seen={Boolean(landed)} away={Boolean(away)} tall={tall} screens={screens.data?.theirs} page={places.next} tz={clock.tz} onDraw={() => onDraw({ place: "phone" })} />
+        <button type="button" className="sketch__draw" onClick={card}>
+          <PencilMark /> {draft?.place === "phone" ? "keep drawing" : "draw"}
+        </button>
+        <PhoneFilm refTo={places.phone} name={name} strokes={onCard} which={inked?.id ?? "hello"} off={!inked || inked.id === mine?.id} ready={ready} landed={landed?.kind === "phone" ? landed : null} seen={Boolean(landed)} away={Boolean(away)} tall={tall} screens={screens.data?.theirs} page={places.next} tz={clock.tz} onDraw={() => onDraw({ place: "phone" })} />
       </div>
 
       {doors?.available && <MyPhone doors={doors} screen={screens.data?.mine.lock ?? null} name={name} onOpen={onMine} />}
@@ -145,19 +144,17 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
 
 /** This person's own phone, small: where the partner's drawings land on it. */
 function MyPhone({ doors, screen, name, onOpen }) {
-  const open = openDoors(doors);
-  const some = Object.keys(open).length > 0;
-  const off = doors.on === false;
+  const { open, title, words } = mineSays(doors, name);
   const wish = useWished();
   return (
-    <button type="button" className="sketch__mine" data-open={some ? "" : undefined} onClick={onOpen}>
+    <button type="button" className="sketch__mine" data-open={open ? "" : undefined} onClick={onOpen}>
       <span className="sketch__mini" aria-hidden="true">
-        <Phone screen={screen} tall={screen?.tall ?? SCREEN_TALL} />
-        {some && <HeartArt />}
+        {screen?.url && <img src={screen.url} alt="" draggable="false" />}
+        <i>{open && <HeartArt />}</i>
       </span>
       <span className="sketch__state">
-        <b>{off ? `${name}’s drawings stay off your lock screen` : `${name} can draw on yours`}</b>
-        <small>{wish ? `${name} would love your wallpaper ♡` : off ? "you switched it off" : open.lock ? "right on your lock screen" : open.widget ? "in your widget" : "it comes as a notification"}</small>
+        <b>{title}</b>
+        <small>{wish && open ? `${name} would love your wallpaper ♡` : words}</small>
       </span>
     </button>
   );
@@ -194,14 +191,13 @@ function LeftPage({ piece, name, signature, ready = true, answer = false, screen
 }
 
 /**
- * Their phone, and what happens to it, once: the ink comes up off our page (`off`: it's the one that lies there), flies over
- * and lands on their screen, and the phone buzzes. Then it rests, with the drawing on it. A tap draws right on the glass.
+ * Their lock screen, and what happens on it, once: the ink comes up off our page (`off`: it's the one that lies there), flies
+ * over and lands on the card, and the phone buzzes. Then it rests, with the drawing on it. A tap draws right on the card.
  */
 function PhoneFilm({ refTo, name, strokes, which, off, ready, landed, seen, away, tall, screens, page, tz, onDraw }) {
   const box = useRef(null);
   const ink = useRef(null);
   const [step, setStep] = useState("rest"); // "still" (only their wallpaper) → "fly" → "land" → "rest"
-  const on = landed?.on ?? "lock";
   // One that was just sent came flying with its ink on: it's there, and the phone buzzes once.
   const film = landed ? `sent-${landed.id}` : which;
   if (seen) shown.add(film);
@@ -246,12 +242,10 @@ function PhoneFilm({ refTo, name, strokes, which, off, ready, landed, seen, away
     };
   }, [film, ready, away]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <button ref={box} type="button" className="sketch__phone" data-step={step} data-buzz={landed || step === "land" ? "" : undefined} onClick={onDraw} aria-label={`${name}’s phone, with your drawing on it. draw right on it`}>
-      <Phone ref={refTo} which={on} screen={screens?.[on] ?? null} tz={tz} tall={tall}>
-        <span className="sketch__on" aria-hidden="true"><PencilMark /> draw on it</span>
-      </Phone>
+    <button ref={box} type="button" className="sketch__phone" data-step={step} data-buzz={landed || step === "land" ? "" : undefined} onClick={onDraw} aria-label={`${name}’s lock screen, with your drawing on its card. draw on it`}>
+      <LockPeek refTo={refTo} screen={screens?.lock ?? null} tz={tz} tall={tall} />
       {/* over the phone, not in it: it comes from outside */}
-      <span ref={ink} className="sketch__ink" aria-hidden="true"><InkCanvas strokes={strokes} h={tall} edge /></span>
+      <span ref={ink} className="sketch__ink" aria-hidden="true"><CardInk strokes={strokes} /></span>
     </button>
   );
 }

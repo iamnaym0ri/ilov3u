@@ -36,14 +36,16 @@ test("The shrine's name is in Allura unless a shrine saved the script", () => {
   assert.match(read("src/shrine/shrine.css").toString(), /--shrine-names: "Allura"/);
 });
 
-test("Parisienne is only the shrine's chosen script: no other CSS writes in it", () => {
+test("Parisienne is only a script somebody chose: the shrine's name, the chat's messages and names (round 6)", () => {
   const css = tracked.filter((f) => f.startsWith("src/") && f.endsWith(".css"));
   const uses = [];
   for (const file of css) {
     const text = read(file).toString().replace(/\/\*[\s\S]*?\*\//g, "");
     for (const line of text.split("\n")) if (/"Parisienne"/.test(line)) uses.push(`${file}: ${line.trim()}`);
   }
-  assert.deepEqual(uses.map((u) => u.replace(/^src\/shrine\/stage\/nameArt\.css: .*data-font="(\w+)".*$/, "$1")), ["script", "party"], "party falls back to it where iOS lacks its own");
+  const chosen = (u) => u.startsWith("src/world/chat/theme/fonts.css: ") && /data-(font|header)="(script|party)"/.test(u);
+  assert.equal(uses.filter(chosen).length, 3, "a message in script, one in party, their name in script");
+  assert.deepEqual(uses.filter((u) => !chosen(u)).map((u) => u.replace(/^src\/shrine\/stage\/nameArt\.css: .*data-font="(\w+)".*$/, "$1")), ["script", "party"], "party falls back to it where iOS lacks its own");
 });
 
 test("No name's font falls back to the system's cursive", () => {

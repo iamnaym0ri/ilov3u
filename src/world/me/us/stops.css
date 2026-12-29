@@ -1,0 +1,191 @@
+/* The days on their road (round 6): the places (landmarks.jsx and what it's drawn from), what happens when one is tapped,
+   the party on the day itself, the calendar, the shelf of little victories. Everything here is called st-something. */
+
+/* ---------- a place, and the few pieces of it that move ---------- */
+.st-live { position: absolute; display: block; }
+.st-live[data-clip] { overflow: hidden; }
+.st-live > svg { display: block; height: 100%; max-width: none; overflow: visible; }
+/* (Asleep in the mist only its number can be read: something to look forward to.) */
+.st-place[data-ahead] > :is(svg, .st-live) .st-num__line { stroke: var(--st-mist); }
+.st-place[data-ahead] :is(.st-live > svg, .place__charm) { animation: none !important; }
+
+.st-turn { animation: st-turn 21s linear infinite; }
+.st-wheel { animation: st-wheel 64s linear infinite; }
+.st-spin { animation: st-wheel 9s linear infinite; }
+.st-flag { animation: st-flag 3.8s ease-in-out var(--st-late, 0s) infinite; }
+.st-rock { animation: st-rock 7s ease-in-out infinite; }
+.st-nod { animation: st-nod 16s ease-in-out infinite; }
+.st-swing { animation: st-swing 7.400s ease-in-out infinite; }
+.st-ring { animation: st-ring 12s ease-in-out infinite; }
+.st-tug { animation: st-tug 9s ease-in-out infinite; }
+.st-lean { animation: st-lean 8s ease-in-out infinite; }
+.st-sway { animation: st-sway 6s ease-in-out infinite; }
+.st-hum { animation: st-hum 9s ease-in-out infinite; }
+.st-peck { animation: st-peck 9s ease-in-out var(--st-late, 0s) infinite; }
+.st-gull { animation: st-gull 11s ease-in-out infinite; }
+.st-flutter { animation: st-flutter 9s ease-in-out infinite; }
+.st-beam { animation: st-beam 9s ease-in-out infinite; }
+.st-water { animation: st-water 3.200s ease-in-out infinite; }
+.st-puff { opacity: 0; animation: st-puff 5.200s ease-out var(--st-late, 0s) infinite; }
+.st-glow { animation: st-glow 5s ease-in-out infinite; }
+.st-flicker { animation: st-flicker 1.900s ease-in-out infinite; }
+.st-shine { animation: st-shine 10s ease-in-out infinite; }
+.st-spark { animation: st-spark 6.400s ease-out var(--st-late, 0s) infinite; }
+
+@keyframes st-turn { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes st-wheel { to { transform: rotate(360deg); } }
+@keyframes st-flag { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(6deg) scaleX(.9); } }
+@keyframes st-rock { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translate3d(0, 1%, 0) rotate(2.200deg); } }
+@keyframes st-nod { 0%, 22%, 100% { transform: none; } 40%, 62% { transform: rotate(-13deg); } 80% { transform: rotate(5deg); } }
+@keyframes st-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes st-ring { 0%, 62%, 100% { transform: none; } 67% { transform: rotate(15deg); } 73% { transform: rotate(-13deg); } 79% { transform: rotate(9deg); } 85% { transform: rotate(-6deg); } 92% { transform: rotate(2deg); } }
+@keyframes st-tug { 0%, 100% { transform: rotate(-3deg); } 36% { transform: translate3d(0, -1.500%, 0) rotate(2.200deg); } 62% { transform: translate3d(0, .5%, 0) rotate(-.5deg); } }
+@keyframes st-lean { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes st-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3.500deg) skewX(-3deg); } }
+@keyframes st-hum { 0%, 58%, 100% { transform: none; } 62% { transform: translate3d(-.8%, -.4%, 0); } 66% { transform: translate3d(.8%, -1%, 0); } 70% { transform: translate3d(-.6%, -.6%, 0); } 74% { transform: translate3d(.5%, 0, 0); } }
+@keyframes st-peck { 0%, 56%, 100% { transform: none; } 60% { transform: translate3d(0, -7%, 0) rotate(-5deg); } 64% { transform: none; } 68% { transform: translate3d(0, -5%, 0) rotate(5deg); } 73% { transform: none; } }
+@keyframes st-gull { 0%, 100% { transform: none; } 24% { transform: translate3d(22%, -30%, 0) scaleY(.8); } 50% { transform: translate3d(48%, 6%, 0); } 76% { transform: translate3d(14%, 24%, 0) scaleY(.86); } }
+@keyframes st-flutter { 0%, 100% { transform: none; } 14% { transform: translate3d(-40%, -30%, 0) scaleX(.5); } 28% { transform: translate3d(-90%, 10%, 0); } 44% { transform: translate3d(-120%, 80%, 0) scaleX(.5); } 60% { transform: translate3d(-60%, 120%, 0); } 80% { transform: translate3d(10%, 60%, 0) scaleX(.6); } }
+@keyframes st-beam { 0%, 100% { transform: scaleX(1); opacity: 1; } 25% { transform: scaleX(.12); opacity: .4; } 50% { transform: scaleX(1) rotate(4deg); opacity: 1; } 75% { transform: scaleX(.12); opacity: .4; } }
+@keyframes st-water { 0%, 100% { transform: none; opacity: .92; } 50% { transform: scale(1.030, .96); opacity: 1; } }
+@keyframes st-puff { 0% { opacity: 0; transform: translate3d(8%, 26%, 0) scale(.35); } 22% { opacity: .95; } 100% { opacity: 0; transform: translate3d(-12%, -26%, 0) scale(1.250); } }
+@keyframes st-glow { 0%, 100% { transform: none; opacity: 1; } 50% { transform: translate3d(3%, -5%, 0); opacity: .5; } }
+@keyframes st-flicker { 0%, 100% { transform: none; } 30% { transform: scaleY(1.100) skewX(-4deg); } 64% { transform: scaleY(.93) skewX(4deg); } }
+@keyframes st-shine { 0%, 60%, 100% { transform: none; } 68% { transform: scale(1.160) rotate(12deg); } 78% { transform: scale(.96) rotate(-5deg); } 88% { transform: none; } }
+@keyframes st-spark { 0% { opacity: 0; transform: scale(.15); } 14% { opacity: 1; } 34% { opacity: 1; transform: scale(1); } 52%, 100% { opacity: 0; transform: scale(1.120); } }
+
+/* ---------- a touch (celebrate.jsx) ---------- */
+.st-tap { position: absolute; inset: 0; z-index: 2; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 24px; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.st-burst { position: absolute; left: 50%; top: 42%; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.st-burst i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; opacity: 0; animation: st-fly 980ms cubic-bezier(.16, .8, .36, 1) var(--st-late) both; }
+.st-burst svg { display: block; width: 100%; height: 100%; transform: scale(var(--st-s)); overflow: visible; }
+@keyframes st-fly { 0% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; } 58% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--st-x), calc(var(--st-y) + 26px)) rotate(var(--st-r)); } }
+
+/* ---------- the day itself ---------- */
+.st-party { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.st-party[data-size="2"] ~ .days__top, .st-party[data-size="3"] ~ .days__top { top: 30px; }
+.st-garland { position: absolute; top: 0; display: block; height: auto; overflow: visible; transform-origin: 50% 0; animation: st-breeze 6.400s ease-in-out var(--st-late) infinite; }
+@keyframes st-breeze { 0%, 100% { transform: skewX(-1.500deg); } 50% { transform: skewX(2deg) scaleY(1.050); } }
+.st-firework { position: absolute; display: block; aspect-ratio: 1; margin: -8% 0 0 -8%; overflow: visible; opacity: 0; animation: st-boom 8.600s ease-out var(--st-late) infinite; }
+.st-firework[data-once] { animation-iteration-count: 1; }
+@keyframes st-boom { 0% { opacity: 0; transform: translateY(46%) scale(.06); } 5% { opacity: 1; transform: translateY(0) scale(.12); } 13% { opacity: 1; transform: scale(1); } 19% { opacity: .8; transform: translateY(3%) scale(1.080); } 27%, 100% { opacity: 0; transform: translateY(10%) scale(1.120); } }
+.st-sparkle { position: absolute; display: block; aspect-ratio: 1; overflow: visible; opacity: 0; animation: st-wink 5.600s ease-in-out var(--st-late) infinite; }
+.st-sparkle[data-once] { animation-iteration-count: 1; }
+@keyframes st-wink { 0%, 34%, 100% { opacity: 0; transform: scale(.2) rotate(-30deg); } 12% { opacity: 1; transform: scale(1.250); } 22% { opacity: .9; transform: scale(.9) rotate(10deg); } }
+.st-confetti { position: absolute; inset: 0; overflow: hidden; }
+.st-confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: st-fall var(--st-fall) cubic-bezier(.3, .3, .6, 1) var(--st-late) both; }
+.st-confetti i[data-round] { height: 8px; border-radius: 50%; }
+.st-confetti svg { display: block; width: 14px; height: 14px; overflow: visible; }
+@keyframes st-fall { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--st-x), 270px) rotate(var(--st-r)); } }
+
+/* The day on the card's paper: what it is, where it stands, and one warm line. */
+.st-today { position: relative; display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 10px 14px 10px 10px; border-radius: 22px; background: var(--primary-soft); color: var(--on-primary-soft); }
+.st-today__place { position: relative; flex: none; display: block; width: 92px; }
+.st-today > span:last-child { display: grid; gap: 4px; min-width: 0; }
+.st-today b { font: 800 19px/1.150 var(--font-ui); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.st-today span span { font: 600 14.500px/1.350 var(--font-ui); text-wrap: pretty; }
+
+/* What comes next, at the end of the thread: the place itself, as far as it's built. */
+.days__thread.st-thread { padding-top: calc(var(--st-room, 0px) + 13px); }
+.st-thread .days__line { top: calc(var(--st-room, 0px) - 9px); right: 66px; }
+.st-thread .days__knot { top: calc(var(--st-room, 0px) - 26px); }
+.st-thread .days__knot--now { right: 66px; }
+.st-next { position: absolute; right: 0; top: 0; width: 84px; transform-origin: 50% 100%; animation: st-wait 9s ease-in-out infinite; }
+.st-next[data-small] { width: 62px; }
+.st-next[data-soon] { animation-name: st-soon; animation-duration: 5s; }
+@keyframes st-wait { 0%, 74%, 100% { transform: none; } 80% { transform: scale(1.040, .97); } 87% { transform: scale(.98, 1.030); } 94% { transform: none; } }
+@keyframes st-soon { 0%, 56%, 100% { transform: none; } 60% { transform: rotate(-2.500deg); } 65% { transform: rotate(2.500deg); } 70% { transform: rotate(-2deg); } 75% { transform: rotate(1.500deg); } 82% { transform: none; } }
+.st-then { display: block; margin-top: 12px; padding: 9px 14px; border-radius: 16px; background: var(--surface-sunken); color: var(--text-muted); font: 600 13.500px/1.300 var(--font-ui); text-align: center; text-wrap: balance; }
+.st-then b { color: var(--text); font-weight: 750; }
+
+/* ---------- a day of their own ---------- */
+.st-own__all { display: grid; gap: 16px; min-width: 0; }
+.st-own__all.is-theirs .st-own__charms button:not([aria-checked="true"]) { opacity: .35; }
+.st-own__words { display: grid; gap: 10px; min-width: 0; }
+.st-own__row { position: relative; display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+.st-own__row::-webkit-scrollbar { display: none; }
+.st-own__idea { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px 0 9px; border: 0; border-radius: 22px; background: var(--surface-sunken); color: var(--text); font: 650 14.500px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: transform var(--t-tap) var(--go); -webkit-tap-highlight-color: transparent; }
+.st-own__idea[aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); }
+.st-own__idea:active, .st-own__charms button:active { transform: scale(.94); }
+.st-own__charms { padding-top: 2px; padding-bottom: 2px; }
+.st-own__charms button { flex: none; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 17px; background: var(--surface-sunken); cursor: pointer; transition: transform var(--t-tap) var(--go); -webkit-tap-highlight-color: transparent; }
+.st-own__charms [aria-checked="true"] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.st-own__day { display: grid; gap: 8px; min-width: 0; }
+.st-own__said { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; margin: 0; min-height: 20px; color: var(--text-muted); font: 550 14px/1.400 var(--font-ui); text-align: center; }
+.st-own__said b { color: var(--text); font-weight: 700; }
+.st-own__more { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--primary-ink); font: 650 14.500px/1.300 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-keep { display: grid; gap: 8px; }
+.st-keep .us-switch-row { min-height: 60px; padding: 9px 16px 9px 12px; }
+
+/* ---------- the month ---------- */
+.st-cal { padding: 6px 6px 8px; border-radius: 22px; background: var(--surface-sunken); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.st-cal button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-cal__head { display: grid; grid-template-columns: 1fr 44px 44px; align-items: center; }
+.st-cal__name { justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px !important; font: 750 17px/1 var(--font-ui) !important; }
+.st-cal__name svg { color: var(--primary-ink); transition: transform var(--t-small) var(--go); }
+.st-cal__name[aria-expanded="true"] svg { transform: rotate(180deg); }
+.st-cal__head > button:not(.st-cal__name) { display: grid; place-items: center; height: 44px; color: var(--primary-ink); }
+.st-cal__head > button:disabled { opacity: .3; }
+.st-cal__page { height: 288px; overflow: hidden; }
+.st-cal__week { display: grid; grid-template-columns: repeat(7, 1fr); height: 24px; color: var(--text-faint); font: 600 12.500px/22px var(--font-ui); text-align: center; }
+.st-cal__days { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 44px; }
+.st-cal__day { position: relative; display: block; }
+.st-cal__day b { position: absolute; left: 0; right: 0; top: 0; z-index: 1; display: grid; place-items: center; height: 44px; font: 600 16px/1 var(--font-ui); }
+.st-cal__day::before { content: ""; position: absolute; left: 50%; top: 2px; width: 40px; height: 40px; margin-left: -20px; border-radius: 14px; background: var(--primary); opacity: 0; transform: scale(.6); transition: transform var(--t-small) var(--go), opacity var(--t-tap) ease; }
+.st-cal__day[aria-pressed="true"]::before { opacity: 1; transform: none; }
+.st-cal__day[aria-pressed="true"] b { color: var(--text-on-primary); font-weight: 800; }
+.st-cal__day[data-today]:not([aria-pressed="true"]) b { color: var(--primary-ink); font-weight: 800; }
+.st-cal__day:disabled { opacity: .32; cursor: default; }
+/* (With something on it the number makes room.) */
+.st-cal__day[data-marked] b { height: 27px; }
+.st-cal__mark { position: absolute; left: 0; right: 0; bottom: 3px; z-index: 1; display: grid; place-items: center; height: 19px; pointer-events: none; }
+.st-cal__bead { width: 7px; height: 7px; border-radius: 50%; background: var(--mat-gold); box-shadow: 0 0 0 1.500px var(--surface-sunken); }
+.st-cal__months { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 60px; gap: 8px; padding: 12px 6px 0; }
+.st-cal__months button { border-radius: 16px; background: var(--surface); font: 650 15px/1 var(--font-ui); }
+.st-cal__months button[aria-pressed="true"] { background: var(--primary); color: var(--text-on-primary); }
+.st-cal__months button:disabled { opacity: .4; }
+.st-cal :is([data-way]) { animation: st-page 260ms cubic-bezier(.22, 1, .36, 1) both; }
+.st-cal [data-way="-1"] { animation-name: st-page-back; }
+@keyframes st-page { from { opacity: 0; transform: translateX(26px); } }
+@keyframes st-page-back { from { opacity: 0; transform: translateX(-26px); } }
+
+/* ---------- the shelf at the end of the road ---------- */
+.st-end__keep { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 0; background: none; color: var(--primary-ink); font: 650 15px/1.300 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-near { display: flex; align-items: center; gap: 14px; margin: 10px 0 18px; padding: 12px 16px 12px 10px; border-radius: 22px; background: var(--primary-soft); color: var(--on-primary-soft); }
+.st-near__cup { flex: none; width: 66px; }
+.st-near__words { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.st-near__words b { font: 800 17px/1.200 var(--font-ui); text-wrap: balance; }
+.st-near__words > span { font: 600 14px/1.300 var(--font-ui); }
+.st-near__way { display: block; height: 7px; margin-top: 6px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--primary) 20%, transparent); }
+.st-near__way i { display: block; height: 100%; border-radius: 4px; background: var(--primary); transform-origin: 0 50%; }
+.st-shelf { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 -4px; padding: 0 0 6px; list-style: none; }
+.st-shelf li { position: relative; display: grid; grid-template-rows: auto 1fr; min-width: 0; text-align: center; }
+/* (The board: one long one under each three.) */
+.st-shelf li:nth-child(3n + 1)::before { content: ""; position: absolute; left: 0; width: 300%; top: 98px; height: 13px; border-radius: 6px; background: #c98f5c; box-shadow: inset 0 3px 0 #e3b483, inset 0 -3px 0 #a3714a, 0 6px 8px -4px var(--shadow); }
+.st-shelf button { position: relative; display: block; width: 100%; height: 111px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-shelf__cup { position: absolute; left: 50%; bottom: 10px; width: 92px; margin-left: -46px; transform-origin: 50% 100%; }
+.st-shelf__cup svg, .st-near__cup svg { display: block; width: 100%; overflow: visible; }
+.st-shelf[data-seen] .st-shelf__cup { animation: st-stand 460ms cubic-bezier(.34, 1.400, .64, 1) calc(var(--i) * 60ms) backwards; }
+.st-shelf .st-shelf__cup[data-touched] { animation: st-hop 620ms ease-in-out; }
+.st-shelf li[data-new] .st-shelf__cup { animation: st-won 900ms cubic-bezier(.34, 1.300, .64, 1) 200ms backwards; }
+.st-shelf em { position: absolute; right: 8px; top: 8px; z-index: 2; padding: 4px 8px 5px; border-radius: 11px; background: var(--primary); color: var(--text-on-primary); font: 800 12px/1 var(--font-ui); animation: st-stand 420ms cubic-bezier(.34, 1.400, .64, 1) 700ms backwards; }
+.st-shelf__words { display: grid; align-content: start; gap: 3px; padding: 10px 5px 20px; }
+.st-shelf__words b { font: 700 14px/1.200 var(--font-ui); text-wrap: balance; }
+.st-shelf__words small { color: var(--text-faint); font: 600 12.500px/1.250 var(--font-ui); }
+/* What isn't won yet: its shape in the wood's own shade, waiting. */
+svg[data-none] path:not([fill="none"]) { fill: var(--surface-sunken); }
+svg[data-none] path { stroke: color-mix(in srgb, var(--primary) 46%, var(--text-faint)); stroke-width: 1.500; stroke-dasharray: .1 3.200; }
+.st-near__cup svg[data-none] path:not([fill="none"]) { fill: var(--surface); }
+svg[data-none] .st-num__line { stroke: color-mix(in srgb, var(--primary) 46%, var(--text-faint)); }
+svg[data-none] .st-num__line path { fill: none; stroke-width: 2.700; stroke-dasharray: none; }
+.st-shelf li[data-none] .st-shelf__words b { color: var(--text-muted); font-weight: 650; }
+@keyframes st-stand { from { opacity: 0; transform: translateY(8px) scale(.7); } }
+@keyframes st-hop { 0%, 100% { transform: none; } 18% { transform: scale(1.080, .88); } 45% { transform: translateY(-16px) scale(.97, 1.050) rotate(-4deg); } 72% { transform: scale(1.050, .94); } }
+@keyframes st-won { 0% { opacity: 0; transform: translateY(-46px) scale(.8) rotate(-10deg); } 45% { opacity: 1; transform: scale(1.120, .86); } 68% { transform: translateY(-9px) scale(.98, 1.040); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.st-live > svg, .st-garland, .st-next, .st-shelf *, .st-cal *) { animation: none !important; }
+  /* (What comes and goes rests where it's prettiest.) */
+  .st-puff, .st-spark, .st-firework, .st-sparkle { opacity: 1; animation: none !important; }
+}
+[data-little-motion="off"] :is(.st-live > svg, .st-garland, .st-next, .st-firework, .st-sparkle) { animation-play-state: paused !important; }

@@ -1,0 +1,639 @@
+/* Worlds for the chat (round 6), part a: ./a.js names them. Six places, each a whole theme, a
+   background and a bubble that belong together and also work apart: space, a cat's afternoon, a night
+   arcade, the sea, a small green valley with two dinosaurs, and a mixtape at sunset.
+   Every custom property and animation of this file starts with "ca-". The pictures are plain files in
+   public/chat: <key>.svg stands on the composer, <key>-top.svg hangs from the header, the third is a
+   tile for the sky or the wall between them (and, by itself, the theme's own quiet background). */
+
+/* ---------- the themes (plain hex: scripts/test-chat-themes.mjs reads them) ---------- */
+.chat[data-theme="space"],
+:is(.chat-preview, .chat-themed)[data-theme="space"] {
+  --chat-bg: #10153a;
+  --chat-ink: #ecebff;
+  --chat-meta: #b3b8e2;
+  --chat-line: #262d63;
+  --chat-accent: #f4c98a;
+  --chat-accent-ink: #2b1a10;
+  --chat-mine: #f4d9a0;
+  --chat-mine-ink: #2c2040;
+  --chat-theirs: #283070;
+  --chat-theirs-ink: #f0efff;
+  --chat-bar: #141a44e6;
+  --chat-bar-ink: #ecebff;
+  --chat-field: #1f2659;
+  --chat-field-ink: #ecebff;
+  --chat-menu: #1d2454f5;
+  --chat-menu-ink: #ecebff;
+  --chat-reply: #e08c78;
+  --chat-danger: #ff9aa6;
+  --chat-active: #6fd39a;
+  --chat-sleep: #f2c46b;
+  --chat-active-ink: #86e0ad;
+  --chat-sleep-ink: #f5d08a;
+  --chat-glow: #2a2f6e;
+  --chat-send: #e98a72;
+  --chat-send-ink: #2b120c;
+  --chat-backdrop: url("/chat/space-stars.svg") 50% 0 / 276px 312px, radial-gradient(70% 34% at 88% 16%, #5a356e 0%, #5a356e00 100%), linear-gradient(#0d1132 0%, #131843 55%, #232863 100%), #10153a;
+  color-scheme: dark;
+}
+.chat[data-theme="cats"],
+:is(.chat-preview, .chat-themed)[data-theme="cats"] {
+  --chat-bg: #fbe6bd;
+  --chat-ink: #4a2f1d;
+  --chat-meta: #74502f;
+  --chat-line: #eecf98;
+  --chat-accent: #24606b;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #24606b;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #fffaf0;
+  --chat-theirs-ink: #4a2f1d;
+  --chat-bar: #fdefd2e8;
+  --chat-bar-ink: #4a2f1d;
+  --chat-field: #fffaf0;
+  --chat-field-ink: #4a2f1d;
+  --chat-menu: #fffaf0f5;
+  --chat-menu-ink: #4a2f1d;
+  --chat-reply: #e08f45;
+  --chat-danger: #b02a3a;
+  --chat-active: #27774a;
+  --chat-sleep: #8f580b;
+  --chat-active-ink: #1b5c37;
+  --chat-sleep-ink: #6f4408;
+  --chat-glow: #f8d79a;
+  --chat-send: #c0392f;
+  --chat-send-ink: #ffffff;
+  --chat-backdrop: url("/chat/cats-paws.svg") 50% 0 / 300px 330px, linear-gradient(155deg, #fdefcb 0%, #fbe6bd 45%, #f6d79e 100%), #fbe6bd;
+}
+.chat[data-theme="arcade"],
+:is(.chat-preview, .chat-themed)[data-theme="arcade"] {
+  --chat-bg: #0d1626;
+  --chat-ink: #e2f2ff;
+  --chat-meta: #9db3cc;
+  --chat-line: #22344f;
+  --chat-accent: #58dba0;
+  --chat-accent-ink: #06281b;
+  --chat-mine: #58dba0;
+  --chat-mine-ink: #06281b;
+  --chat-theirs: #1d2c47;
+  --chat-theirs-ink: #e2f2ff;
+  --chat-bar: #101b2ee8;
+  --chat-bar-ink: #e2f2ff;
+  --chat-field: #182640;
+  --chat-field-ink: #e2f2ff;
+  --chat-menu: #16233af5;
+  --chat-menu-ink: #e2f2ff;
+  --chat-reply: #f2bb45;
+  --chat-danger: #ff8d9b;
+  --chat-active: #58dba0;
+  --chat-sleep: #f2bb45;
+  --chat-active-ink: #74e6b3;
+  --chat-sleep-ink: #f5cd74;
+  --chat-glow: #1b2f4c;
+  --chat-send: #f2bb45;
+  --chat-send-ink: #2a1a02;
+  --chat-backdrop: url("/chat/arcade-maze.svg") 50% 0 / 240px 240px, linear-gradient(#0b1220, #0f1a2b), #0d1626;
+  color-scheme: dark;
+}
+.chat[data-theme="ocean"],
+:is(.chat-preview, .chat-themed)[data-theme="ocean"] {
+  --chat-bg: #0d4c64;
+  --chat-ink: #e8fbfb;
+  --chat-meta: #a9d8de;
+  --chat-line: #1d667d;
+  --chat-accent: #ffb29b;
+  --chat-accent-ink: #3a140b;
+  --chat-mine: #ffb29b;
+  --chat-mine-ink: #3a140b;
+  --chat-theirs: #176079;
+  --chat-theirs-ink: #f0fdfd;
+  --chat-bar: #0c4359e8;
+  --chat-bar-ink: #e8fbfb;
+  --chat-field: #0a3a4e;
+  --chat-field-ink: #e8fbfb;
+  --chat-menu: #0b3f54f5;
+  --chat-menu-ink: #e8fbfb;
+  --chat-reply: #6fd0cf;
+  --chat-danger: #ffb0b0;
+  --chat-active: #79e0ab;
+  --chat-sleep: #f6cd77;
+  --chat-active-ink: #8ce8b8;
+  --chat-sleep-ink: #f8d78f;
+  --chat-glow: #1a7288;
+  --chat-send: #ff9c80;
+  --chat-send-ink: #34110a;
+  --chat-backdrop: url("/chat/ocean-bubbles.svg") 50% 0 / 240px 300px, radial-gradient(90% 46% at 60% 0%, #3b9fae 0%, #3b9fae00 100%), linear-gradient(#1a7288 0%, #0f546d 42%, #0a3c52 100%), #0d4c64;
+  color-scheme: dark;
+}
+.chat[data-theme="dino"],
+:is(.chat-preview, .chat-themed)[data-theme="dino"] {
+  --chat-bg: #e6efce;
+  --chat-ink: #22351f;
+  --chat-meta: #4b6240;
+  --chat-line: #c9dbab;
+  --chat-accent: #3a6a3c;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #3a6a3c;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #fffef4;
+  --chat-theirs-ink: #22351f;
+  --chat-bar: #eff5dde8;
+  --chat-bar-ink: #22351f;
+  --chat-field: #fffef4;
+  --chat-field-ink: #22351f;
+  --chat-menu: #fbfcf0f5;
+  --chat-menu-ink: #22351f;
+  --chat-reply: #e09a75;
+  --chat-danger: #a8303a;
+  --chat-active: #26744a;
+  --chat-sleep: #8a560c;
+  --chat-active-ink: #1b5b38;
+  --chat-sleep-ink: #6c4309;
+  --chat-glow: #d6e6b6;
+  --chat-send: #bf5a34;
+  --chat-send-ink: #ffffff;
+  --chat-backdrop: url("/chat/dino-sprigs.svg") 50% 0 / 256px 280px, linear-gradient(#f1f2d6 0%, #e6efce 50%, #d9e8bd 100%), #e6efce;
+}
+.chat[data-theme="cassette"],
+:is(.chat-preview, .chat-themed)[data-theme="cassette"] {
+  --chat-bg: #241043;
+  --chat-ink: #fbeaff;
+  --chat-meta: #cfaee0;
+  --chat-line: #43235f;
+  --chat-accent: #6fdde2;
+  --chat-accent-ink: #0c2b33;
+  --chat-mine: #cc2f78;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #43235f;
+  --chat-theirs-ink: #fbeaff;
+  --chat-bar: #281249e8;
+  --chat-bar-ink: #fbeaff;
+  --chat-field: #381b57;
+  --chat-field-ink: #fbeaff;
+  --chat-menu: #331950f5;
+  --chat-menu-ink: #fbeaff;
+  --chat-reply: #ff9a62;
+  --chat-danger: #ff9db4;
+  --chat-active: #6fdcb0;
+  --chat-sleep: #ffc46b;
+  --chat-active-ink: #86e6c0;
+  --chat-sleep-ink: #ffd08a;
+  --chat-glow: #5a2a78;
+  --chat-send: #ff8a5c;
+  --chat-send-ink: #35100a;
+  --chat-backdrop: url("/chat/cassette-notes.svg") 50% 0 / 260px 290px, linear-gradient(#1c0f38 0%, #2f1553 58%, #6b2768 100%), #241043;
+  color-scheme: dark;
+}
+
+/* ---------- the backgrounds ---------- */
+/* Where the pictures stand: under the header and on the composer. In the previews there is neither, or a small one. */
+.chat[data-background] {
+  --ca-high: calc(56px + env(safe-area-inset-top, 0px));
+  --ca-low: calc(46px + var(--app-tabs-h, 0px));
+}
+.chat-preview[data-background] {
+  --ca-high: 0px;
+  --ca-low: 0px;
+  --ca-ink: initial;
+  --ca-halo: initial;
+  --ca-pill: initial;
+}
+.chat-preview--live[data-background] {
+  --ca-high: 33px;
+  --ca-low: -40px;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="space"] {
+  --ca-pics: url("/chat/space.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/space-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#343a7c, #343a7c) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/space-stars.svg") 50% 0 / 276px 312px, linear-gradient(#0c1030 0%, #131843 45%, #252a66 72%, #343a7c 100%);
+  --ca-ink: #eeeeff;
+  --ca-halo: 0 0 2px #23285f, 0 0 3px #23285f, 0 0 5px #23285f, 0 0 9px #23285f;
+  --ca-pill: #1c2255d9;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="cats"] {
+  --ca-pics: url("/chat/cats.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/cats-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#e2b26c, #e2b26c) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/cats-paws.svg") 50% 0 / 300px 330px, linear-gradient(#fbe3b4 0%, #fbe6bd 60%, #f5d7a2 100%);
+  --ca-ink: #4a2a12;
+  --ca-halo: 0 0 2px #fbe3b4, 0 0 3px #fbe3b4, 0 0 5px #fbe3b4, 0 0 9px #fbe3b4;
+  --ca-pill: #fff6e0d9;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="arcade"] {
+  --ca-pics: url("/chat/arcade.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/arcade-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#1b1c42, #1b1c42) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/arcade-maze.svg") 50% 0 / 240px 240px, linear-gradient(#0b1220 0%, #0f1a2b 100%);
+  --ca-ink: #dcecff;
+  --ca-halo: 0 0 2px #10142c, 0 0 3px #10142c, 0 0 5px #10142c, 0 0 9px #10142c;
+  --ca-pill: #1a2742e0;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="ocean"] {
+  --ca-pics: url("/chat/ocean.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/ocean-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#2a7c7c, #2a7c7c) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/ocean-bubbles.svg") 50% 0 / 240px 300px, linear-gradient(#1f7f93 0%, #136078 32%, #0c465f 66%, #0b3b50 100%);
+  --ca-ink: #f0fffd;
+  --ca-halo: 0 0 2px #0c465f, 0 0 3px #0c465f, 0 0 5px #0c465f, 0 0 9px #0c465f;
+  --ca-pill: #0b3f55d9;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="dino"] {
+  --ca-pics: url("/chat/dino.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/dino-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#94ba72, #94ba72) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/dino-sprigs.svg") 50% 34px / 256px 280px, linear-gradient(#f3f1cf 0%, #e3edcb 50%, #cfe2b4 100%);
+  --ca-ink: #1f331c;
+  --ca-halo: 0 0 2px #dcebbf, 0 0 3px #dcebbf, 0 0 5px #dcebbf, 0 0 9px #dcebbf;
+  --ca-pill: #fbfcead9;
+}
+:is(.chat, .chat-preview)[data-theme][data-background="cassette"] {
+  --ca-pics: url("/chat/cassette.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/cassette-top.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#241044, #241044) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/cassette-notes.svg") 50% 0 / 260px 290px, linear-gradient(#1c0f38 0%, #3a1a57 42%, #8a2f6d 72%, #c44a70 100%);
+  --ca-ink: #ffeefa;
+  --ca-halo: 0 0 2px #2a1149, 0 0 3px #2a1149, 0 0 5px #2a1149, 0 0 9px #2a1149;
+  --ca-pill: #331753e0;
+}
+/* A window sill and a valley have an evening too: on a dark theme (list.js data-dark), and on the first
+   theme when the phone is dark. */
+:is(.chat, .chat-preview)[data-theme][data-dark][data-background="cats"],
+:root[data-scheme="dark"] :is(.chat, .chat-preview)[data-theme="lilac"]:not([data-custom])[data-background="cats"] {
+  --ca-pics: url("/chat/cats-dark.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/cats-top-dark.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#33262f, #33262f) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/cats-paws-dark.svg") 50% 0 / 300px 330px, linear-gradient(#2c2433 0%, #3a2c3a 70%, #453140 100%);
+  --ca-ink: #fbead9;
+  --ca-halo: 0 0 2px #2f2430, 0 0 3px #2f2430, 0 0 5px #2f2430, 0 0 9px #2f2430;
+  --ca-pill: #463646e0;
+}
+:is(.chat, .chat-preview)[data-theme][data-dark][data-background="dino"],
+:root[data-scheme="dark"] :is(.chat, .chat-preview)[data-theme="lilac"]:not([data-custom])[data-background="dino"] {
+  --ca-pics: url("/chat/dino-dark.svg") left 0 bottom var(--ca-low) / 100% auto no-repeat, url("/chat/dino-top-dark.svg") left 0 top var(--ca-high) / 100% auto no-repeat, linear-gradient(#285646, #285646) left 0 bottom 0 / 100% calc(var(--ca-low) + 2px) no-repeat, url("/chat/dino-sprigs-dark.svg") 50% 34px / 256px 280px, linear-gradient(#13262a 0%, #1a3433 60%, #1f3d36 100%);
+  --ca-ink: #e9f5e2;
+  --ca-halo: 0 0 2px #173029, 0 0 3px #173029, 0 0 5px #173029, 0 0 9px #173029;
+  --ca-pill: #22433fe0;
+}
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) > .chat__backdrop,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__backdrop {
+  background: var(--ca-pics);
+}
+/* The little that moves: a star that takes a breath now and then, and one bubble going up. Never in the previews. */
+.chat[data-theme][data-background="space"] > .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--ca-high) + 176px);
+  left: 9%;
+  width: 17px;
+  height: 17px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 17 17'%3E%3Cpath d='M8.500 0C9 6 11 8 17 8.500 11 9 9 11 8.500 17 8 11 6 9 0 8.500 6 8 8 6 8.500 0Z' fill='%23fff1cf'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: ca-spark 9s ease-in-out infinite;
+}
+.chat[data-theme][data-background="ocean"] > .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--ca-low) + 150px);
+  left: 47%;
+  width: 13px;
+  height: 13px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'%3E%3Ccircle cx='6.500' cy='6.500' r='5.600' fill='%23bff3ee' fill-opacity='.16' stroke='%23bff3ee' stroke-width='1.200'/%3E%3Cpath d='M3.200 6A3.500 3.500 0 0 1 6 3.200' fill='none' stroke='%23fff' stroke-width='1.400' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  animation: ca-rise 14s linear infinite;
+}
+@keyframes ca-spark {
+  0%,
+  72%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ca-rise {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  52% {
+    opacity: 0.6;
+  }
+  70% {
+    transform: translate(7px, -80px) scale(0.85);
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -210px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat[data-theme]:is([data-background="space"], [data-background="ocean"]) > .chat__backdrop::after {
+    animation: none;
+  }
+}
+/* The words that sit straight on a picture: its own ink, with a soft halo of its ground. Only on these backgrounds. */
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status button,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__time,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .quote__label,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__empty,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__older,
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__beginning,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status button,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__time,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .quote__label,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__empty,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__older,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__beginning {
+  color: var(--ca-ink, var(--chat-meta));
+  text-shadow: var(--ca-halo, none);
+}
+/* "try again" and "remove" have the same ink here: a line under them says they can be tapped. */
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status button,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .msg__status button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat[data-theme]:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__day span,
+.chat-preview:is([data-background="space"], [data-background="cats"], [data-background="arcade"], [data-background="ocean"], [data-background="dino"], [data-background="cassette"]) .chat__day span {
+  background: var(--ca-pill);
+  color: var(--ca-ink);
+}
+
+/* ---------- the bubbles ---------- */
+/* in orbit: mine is a piece of the moon, theirs the night beside it; a planet or a moon goes round the last one */
+.msg[data-design="space"] {
+  --chat-mine: #f4d9a0;
+  --chat-mine-ink: #2c2040;
+  --chat-theirs: #283070;
+  --chat-theirs-ink: #f0efff;
+  --chat-radius: 21px;
+}
+:is(.chat, .chat-preview) .msg[data-design="space"] .bubble {
+  background-image: linear-gradient(#2e3780, #232a63);
+  box-shadow: inset 0 0 0 1px #4a55a8, 0 2px 8px -4px #05081f;
+}
+/* three far stars in its corners, in the room round the words */
+:is(.chat, .chat-preview) .msg[data-design="space"]:not([data-mine]) .bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(1.5px 1.5px at 11px 8px, #c6cdfb 60%, #c6cdfb00 100%), radial-gradient(1px 1px at 23px 5px, #9aa5e8 60%, #9aa5e800 100%), radial-gradient(1.2px 1.2px at calc(100% - 12px) calc(100% - 8px), #aab4f0 60%, #aab4f000 100%);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="space"][data-mine] .bubble {
+  background-image: radial-gradient(7px 5px at 12px calc(100% - 5px), #e6c484 92%, #e6c48400 100%), radial-gradient(4px 3px at 25px calc(100% - 4px), #ebcd90 90%, #ebcd9000 100%), radial-gradient(5px 3.5px at calc(100% - 17px) 5px, #ebcd90 90%, #ebcd9000 100%), linear-gradient(#f9e6ba, #f0d195);
+  box-shadow: inset 0 0 0 1px #fdf1d2, 0 2px 8px -4px #05081f;
+}
+:is(.chat, .chat-preview) .msg[data-design="space"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  right: -10px;
+  width: 26px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22' viewBox='0 0 26 22'%3E%3Ccircle cx='11' cy='12' r='8' fill='%23f3e3bd'/%3E%3Cpath d='M13 4.300a8 8 0 1 1-6.500 14.300A10.500 10.500 0 0 0 13 4.300Z' fill='%23cdb78f' opacity='.75'/%3E%3Cellipse cx='8' cy='10' rx='1.900' ry='1.600' fill='%23d9c597'/%3E%3Ccircle cx='11.500' cy='14.500' r='1.200' fill='%23d0ba8b'/%3E%3Ccircle cx='7' cy='14.200' r='.9' fill='%23d9c597'/%3E%3Cpath d='M21.500 2c.4 2.400 1.300 3.300 3.700 3.700-2.400.4-3.300 1.300-3.700 3.700-.4-2.400-1.300-3.300-3.700-3.700 2.400-.4 3.300-1.300 3.700-3.700Z' fill='%23fff4cf'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="space"][data-mine][data-last] .bubble::after {
+  top: -13px;
+  right: auto;
+  left: -13px;
+  width: 32px;
+  height: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='24' viewBox='0 0 32 24'%3E%3Cg transform='translate(16 12) rotate(-20)'%3E%3Cpath d='M-14.500 0A14.500 4.200 0 0 1 14.500 0' fill='none' stroke='%23a5698a' stroke-width='2.600'/%3E%3Ccircle r='8.200' fill='%23e58f78'/%3E%3Cpath d='M-8-2.500C-3-1 4-1.300 8-3v3.500C4 2-3 2.300-8.200 1Z' fill='%23f2b090'/%3E%3Cpath d='M1-8.100A8.200 8.200 0 0 1-2.500 7.800 11 11 0 0 0 1-8.100Z' fill='%23a34e63' opacity='.5'/%3E%3Cpath d='M1-8.100A8.200 8.200 0 1 1-2.500 7.800 12 12 0 0 0 1-8.100Z' fill='%23a34e63' opacity='.45'/%3E%3Cpath d='M-14.500 0A14.500 4.200 0 0 0 14.500 0' fill='none' stroke='%23f6cfa4' stroke-width='2.600'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* cat nap: the theme's own colours, and a cat asleep on the first bubble of a run, its tail over the edge */
+.msg[data-design="cats"] {
+  --chat-radius: 18px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cats"] .bubble {
+  box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--chat-ink) 28%, transparent);
+}
+:is(.chat, .chat-preview) .msg[data-design="cats"][data-first] .bubble {
+  min-width: 64px;
+  margin-top: 14px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cats"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: 1px;
+  width: 48px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='30' viewBox='0 0 48 30'%3E%3Cg transform='translate(48 0) scale(-1 1)'%3E%3Cpath d='M41 14C46.500 16 45 21 43.800 24.500c-.6 2.300 1 3.300 2.500 2.300' fill='none' stroke='%234a535f' stroke-width='3.400' stroke-linecap='round'/%3E%3Cpath d='M43.600 25.200c0 1.900 1.300 2.500 2.700 1.600' fill='none' stroke='%23efeae0' stroke-width='3.400' stroke-linecap='round'/%3E%3Cpath d='M8 18C7 8 15 4.500 25 4.500S44 9 44 18Z' fill='%2369747f'/%3E%3Cpath d='M30 5C38 6 44 10 44 18H35C39 13 37 8 30 5Z' fill='%234a535f' opacity='.6'/%3E%3Cpath d='M3.500 8C3 4 3.500 1.500 4.500 1 6.500 1.500 8.500 3 9.500 5Z M12 5c.8-2.300 2.500-3.800 4.500-4.200 1.200 1.300 1.500 4 .8 7Z' fill='%2369747f'/%3E%3Cpath d='M1.500 12C1.500 7 5.500 4.300 10.500 4.300S19.500 7 19.500 12 15.500 18 10.500 18 1.500 17 1.500 12Z' fill='%2369747f'/%3E%3Cpath d='M19.300 10c.6 3.500-.6 6-3 8h3c1.500-2.500 1.300-5.500 0-8Z' fill='%234a535f' opacity='.7'/%3E%3Cpath d='M5.500 14.500C5.500 12 7.500 11 9.500 11.200 12 11.200 14 12.300 14 14.600 14 17 12 18 9.700 18S5.500 17 5.500 14.500Z' fill='%23efeae0'/%3E%3Cpath d='M4 10.300c1 1.300 2.500 1.300 3.500.2M12 10.500c1 1.300 2.500 1.300 3.500.1' stroke='%23232a33' stroke-width='1.100' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8.600 12.300h2.200c0 1-.7 1.500-1.100 1.500s-1.100-.5-1.100-1.500Z' fill='%23c8605a'/%3E%3Cpath d='M5 17h4.500v3a2.200 2.200 0 0 1-4.500 0Z' fill='%23efeae0'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cats"][data-mine][data-first] .bubble::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='30' viewBox='0 0 48 30'%3E%3Cg transform='translate(48 0) scale(-1 1)'%3E%3Cpath d='M41 14C46.500 16 45 21 43.800 24.500c-.6 2.300 1 3.300 2.500 2.300' fill='none' stroke='%23c5762f' stroke-width='3.400' stroke-linecap='round'/%3E%3Cpath d='M8 18C7 8 15 4.500 25 4.500S44 9 44 18Z' fill='%23e39a52'/%3E%3Cpath d='M30 5C38 6 44 10 44 18H35C39 13 37 8 30 5Z' fill='%23c5762f' opacity='.6'/%3E%3Cpath d='M23 5c1 2 1.300 4 .8 6M29 5.300c1.300 2 1.700 4 1.200 6M35 7.300c1.200 1.700 1.600 3.500 1.200 5.200' stroke='%23c5762f' stroke-width='1.900' fill='none' stroke-linecap='round'/%3E%3Cpath d='M3.500 8C3 4 3.500 1.500 4.500 1 6.500 1.500 8.500 3 9.500 5Z M12 5c.8-2.300 2.500-3.800 4.500-4.200 1.200 1.300 1.500 4 .8 7Z' fill='%23e39a52'/%3E%3Cpath d='M1.500 12C1.500 7 5.500 4.300 10.500 4.300S19.500 7 19.500 12 15.500 18 10.500 18 1.500 17 1.500 12Z' fill='%23e39a52'/%3E%3Cpath d='M19.300 10c.6 3.500-.6 6-3 8h3c1.500-2.500 1.300-5.500 0-8Z' fill='%23c5762f' opacity='.7'/%3E%3Cpath d='M5.500 14.500C5.500 12 7.500 11 9.500 11.200 12 11.200 14 12.300 14 14.600 14 17 12 18 9.700 18S5.500 17 5.500 14.500Z' fill='%23f8d3a0'/%3E%3Cpath d='M4 10.300c1 1.300 2.500 1.300 3.500.2M12 10.500c1 1.300 2.500 1.300 3.500.1' stroke='%236b3a22' stroke-width='1.100' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8.600 12.300h2.200c0 1-.7 1.500-1.100 1.500s-1.100-.5-1.100-1.500Z' fill='%23c8605a'/%3E%3Cpath d='M5 17h4.500v3a2.200 2.200 0 0 1-4.500 0Z' fill='%23f8d3a0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* press start: a round pixel button with a lit edge; a life for mine, a coin for theirs */
+.msg[data-design="arcade"] {
+  --chat-mine: #58dba0;
+  --chat-mine-ink: #06281b;
+  --chat-theirs: #1d2c47;
+  --chat-theirs-ink: #e2f2ff;
+  --chat-radius: 6px;
+}
+:is(.chat, .chat-preview) .msg[data-design="arcade"] .bubble {
+  padding: 1px 6px;
+  border: 8px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%234a6a9c' d='M6 0h12v2h-12zM2 2h4v2h-4zM18 2h4v2h-4zM2 4h2v2h-2zM20 4h2v2h-2zM0 6h2v2h-2zM22 6h2v2h-2zM0 8h2v2h-2zM22 8h2v2h-2zM0 10h2v2h-2zM22 10h2v2h-2zM0 12h2v2h-2zM22 12h2v2h-2zM0 14h2v2h-2zM22 14h2v2h-2zM0 16h2v2h-2zM22 16h2v2h-2zM2 18h2v2h-2zM20 18h2v2h-2zM2 20h4v2h-4zM18 20h4v2h-4zM6 22h12v2h-12z'/%3E%3Cpath fill='%233a527e' d='M6 2h12v2h-12zM4 4h2v2h-2zM2 6h2v2h-2zM2 8h2v2h-2zM2 10h2v2h-2zM2 12h2v2h-2zM2 14h2v2h-2zM2 16h2v2h-2z'/%3E%3Cpath fill='%231d2c47' d='M6 4h14v2h-14zM4 6h16v2h-16zM4 8h16v2h-16zM4 10h16v2h-16zM4 12h16v2h-16zM4 14h16v2h-16zM4 16h16v2h-16zM4 18h14v2h-14z'/%3E%3Cpath fill='%23142036' d='M20 6h2v2h-2zM20 8h2v2h-2zM20 10h2v2h-2zM20 12h2v2h-2zM20 14h2v2h-2zM20 16h2v2h-2zM18 18h2v2h-2zM6 20h12v2h-12z'/%3E%3C/svg%3E") 8 fill / 8px / 0 stretch;
+  background-color: transparent;
+  box-shadow: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="arcade"][data-mine] .bubble {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%230b3b2c' d='M6 0h12v2h-12zM2 2h4v2h-4zM18 2h4v2h-4zM2 4h2v2h-2zM20 4h2v2h-2zM0 6h2v2h-2zM22 6h2v2h-2zM0 8h2v2h-2zM22 8h2v2h-2zM0 10h2v2h-2zM22 10h2v2h-2zM0 12h2v2h-2zM22 12h2v2h-2zM0 14h2v2h-2zM22 14h2v2h-2zM0 16h2v2h-2zM22 16h2v2h-2zM2 18h2v2h-2zM20 18h2v2h-2zM2 20h4v2h-4zM18 20h4v2h-4zM6 22h12v2h-12z'/%3E%3Cpath fill='%23b4f7d6' d='M6 2h12v2h-12zM4 4h2v2h-2zM2 6h2v2h-2zM2 8h2v2h-2zM2 10h2v2h-2zM2 12h2v2h-2zM2 14h2v2h-2zM2 16h2v2h-2z'/%3E%3Cpath fill='%2358dba0' d='M6 4h14v2h-14zM4 6h16v2h-16zM4 8h16v2h-16zM4 10h16v2h-16zM4 12h16v2h-16zM4 14h16v2h-16zM4 16h16v2h-16zM4 18h14v2h-14z'/%3E%3Cpath fill='%2335b07b' d='M20 6h2v2h-2zM20 8h2v2h-2zM20 10h2v2h-2zM20 12h2v2h-2zM20 14h2v2h-2zM20 16h2v2h-2zM18 18h2v2h-2zM6 20h12v2h-12z'/%3E%3C/svg%3E");
+}
+:is(.chat, .chat-preview) .msg[data-design="arcade"] .bubble--voice {
+  padding: 0 4px 0 0;
+}
+.chat .msg.msg--quote[data-design="arcade"] .bubble.quote__bubble {
+  padding: 0 4px;
+}
+:is(.chat, .chat-preview) .msg[data-design="arcade"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  top: -17px;
+  right: -14px;
+  width: 18px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 21 21' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2bb45' d='M6 0h9v3h-9zM3 3h3v3h-3zM9 3h6v3h-6zM0 6h3v3h-3zM6 6h3v3h-3zM12 6h6v3h-6zM0 9h9v3h-9zM12 9h6v3h-6zM0 12h9v3h-9zM12 12h6v3h-6zM3 15h12v3h-12z'/%3E%3Cpath fill='%23fff0bd' d='M6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3Cpath fill='%23b87a26' d='M15 3h3v3h-3zM9 6h3v3h-3zM18 6h3v3h-3zM9 9h3v3h-3zM18 9h3v3h-3zM9 12h3v3h-3zM18 12h3v3h-3zM15 15h3v3h-3zM6 18h9v3h-9z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="arcade"][data-mine][data-last] .bubble::after {
+  right: auto;
+  left: -14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 21 21' shape-rendering='crispEdges'%3E%3Cpath fill='%23e8475c' d='M3 0h6v3h-6zM12 0h6v3h-6zM0 3h3v3h-3zM6 3h15v3h-15zM0 6h18v3h-18zM0 9h15v3h-15zM3 12h9v3h-9zM6 15h3v3h-3z'/%3E%3Cpath fill='%23ffd0cf' d='M3 3h3v3h-3z'/%3E%3Cpath fill='%23a62c49' d='M18 6h3v3h-3zM15 9h6v3h-6zM12 12h6v3h-6zM9 15h6v3h-6zM9 18h3v3h-3z'/%3E%3C/svg%3E");
+}
+
+/* whale dive: water with a wet shine on its shoulder; a whale goes down into the first one of a run */
+.msg[data-design="ocean"] {
+  --chat-mine: #a5e8e0;
+  --chat-mine-ink: #06303c;
+  --chat-theirs: #17617a;
+  --chat-theirs-ink: #f2fefe;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ocean"] .bubble {
+  background-image: linear-gradient(#1c6c85, #125069);
+  box-shadow: inset 0 0 0 1px #7fd3d673, inset 0 -5px 8px -5px #7fd3d680, 0 3px 9px -5px #042331;
+}
+:is(.chat, .chat-preview) .msg[data-design="ocean"][data-mine] .bubble {
+  background-image: linear-gradient(#c9f6ee, #8fdcd9);
+  box-shadow: inset 0 0 0 1px #ffffffa6, inset 0 -5px 8px -5px #ffffffd9, 0 3px 9px -5px #042331;
+}
+:is(.chat, .chat-preview) .msg[data-design="ocean"] .bubble::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  width: 15px;
+  height: 11.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14' viewBox='0 0 18 14'%3E%3Cpath d='M2.500 11.500C2.500 6 6 2.500 12 2.200' fill='none' stroke='%23fff' stroke-width='2.400' stroke-linecap='round' opacity='.9'/%3E%3Ccircle cx='16.200' cy='2.600' r='1.200' fill='%23fff' opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.75;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="ocean"][data-first] .bubble {
+  min-width: 62px;
+  margin-top: 13px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ocean"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -19px;
+  left: 16px;
+  width: 34px;
+  height: 21px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='21' viewBox='0 0 34 21'%3E%3Cpath d='M12.900 19.800C14 16 14.500 13.500 13.500 11.500 8.500 11 3 8 1 2c5.500.3 12 1.500 16 5 4-3.500 10.500-4.700 16-5-2 6-7.500 9-12.500 9.500-1 2 -.500 4.500 .700 8.300Z' fill='%230b3448'/%3E%3Cpath d='M1 2c5.500.3 12 1.500 16 5 4-3.500 10.500-4.700 16-5-.6 1.700-1.400 3.200-2.500 4.400C26 5.500 21 7 17 10.500 13 7 8 5.500 3.500 6.400 2.400 5.200 1.600 3.700 1 2Z' fill='%234f9fb2'/%3E%3Cpath d='M6 20.800c3-2.600 19-2.600 22 0Z' fill='%23dffaf5'/%3E%3Cg fill='%23bdf0ea'%3E%3Cpath d='M5 12.500c1.600 1.800 1.600 4 0 4s-1.600-2.200 0-4Z'/%3E%3Cpath d='M29.500 12c1.900 2.100 1.900 4.600 0 4.600s-1.900-2.500 0-4.600Z'/%3E%3Ccircle cx='32.500' cy='18.500' r='1.100'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* long-neck: the bubble is the dinosaur. Its neck comes up from the first one of a run, looking over at the
+   other's; its tail curls out under the last. The theme's own colours. */
+.msg[data-design="dino"] {
+  --chat-radius: 20px;
+  --ca-hide: var(--chat-theirs);
+}
+.msg[data-design="dino"][data-mine] {
+  --ca-hide: var(--chat-mine);
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"] .bubble {
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--chat-ink) 20%, transparent);
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"][data-first] .bubble {
+  min-width: 56px;
+  margin-top: 19px;
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"][data-first] .bubble::before {
+  content: "";
+  position: absolute;
+  top: -25px;
+  right: 18px;
+  width: 32px;
+  height: 28px;
+  background: var(--ca-hide);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' viewBox='0 0 32 28'%3E%3Cg transform='translate(32 0) scale(-1 1)'%3E%3Cmask id='e'%3E%3Cpath d='M0 0H32V28H0Z' fill='%23fff'/%3E%3Cpath d='M6.600 6.900c1.100 1.500 2.900 1.500 4 0' stroke='%23000' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2.500 10.200c1.500.7 3.500.7 5.300 0' stroke='%23000' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M11.500 27C14 21 15 16 13.500 12.300 11 13.300 7 13.800 4 12.800 1 11.800.6 8.800 2 6.700 4 3.700 9 2.100 13.500 2.600c1.300-1.700 4-1.200 4.200 1 .8.400 1.500 1 2 1.700 2-.3 3.300 1.700 2.300 3.500.3.900.5 1.900.6 2.900 1.900.4 2.500 2.800 1 4.100.2 1.300.4 2.500.8 3.600 1.500.7 1.900 2.300 1.100 3.500.7 1.500 1.600 2.900 3 4.100Z' fill='%23000' mask='url(%23e)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' viewBox='0 0 32 28'%3E%3Cg transform='translate(32 0) scale(-1 1)'%3E%3Cmask id='e'%3E%3Cpath d='M0 0H32V28H0Z' fill='%23fff'/%3E%3Cpath d='M6.600 6.900c1.100 1.500 2.900 1.500 4 0' stroke='%23000' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2.500 10.200c1.500.7 3.500.7 5.300 0' stroke='%23000' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M11.500 27C14 21 15 16 13.500 12.300 11 13.300 7 13.800 4 12.800 1 11.800.6 8.800 2 6.700 4 3.700 9 2.100 13.500 2.600c1.300-1.700 4-1.200 4.200 1 .8.400 1.500 1 2 1.700 2-.3 3.300 1.700 2.300 3.500.3.900.5 1.900.6 2.900 1.900.4 2.500 2.800 1 4.100.2 1.300.4 2.500.8 3.600 1.500.7 1.900 2.300 1.100 3.500.7 1.500 1.600 2.900 3 4.100Z' fill='%23000' mask='url(%23e)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"][data-mine][data-first] .bubble::before {
+  right: auto;
+  left: 9px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' viewBox='0 0 32 28'%3E%3Cmask id='e'%3E%3Cpath d='M0 0H32V28H0Z' fill='%23fff'/%3E%3Cpath d='M6.600 6.900c1.100 1.500 2.900 1.500 4 0' stroke='%23000' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2.500 10.200c1.500.7 3.500.7 5.300 0' stroke='%23000' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M11.500 27C14 21 15 16 13.500 12.300 11 13.300 7 13.800 4 12.800 1 11.800.6 8.800 2 6.700 4 3.700 9 2.100 13.500 2.600c1.300-1.700 4-1.200 4.200 1 .8.400 1.500 1 2 1.700 2-.3 3.300 1.700 2.300 3.500.3.900.5 1.900.6 2.900 1.900.4 2.500 2.800 1 4.100.2 1.300.4 2.500.8 3.600 1.500.7 1.900 2.300 1.100 3.500.7 1.500 1.600 2.900 3 4.100Z' fill='%23000' mask='url(%23e)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' viewBox='0 0 32 28'%3E%3Cmask id='e'%3E%3Cpath d='M0 0H32V28H0Z' fill='%23fff'/%3E%3Cpath d='M6.600 6.900c1.100 1.500 2.900 1.500 4 0' stroke='%23000' stroke-width='1.500' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2.500 10.200c1.500.7 3.500.7 5.300 0' stroke='%23000' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M11.500 27C14 21 15 16 13.500 12.300 11 13.300 7 13.800 4 12.800 1 11.800.6 8.800 2 6.700 4 3.700 9 2.100 13.500 2.600c1.300-1.700 4-1.200 4.200 1 .8.400 1.500 1 2 1.700 2-.3 3.300 1.700 2.300 3.500.3.900.5 1.900.6 2.900 1.900.4 2.500 2.800 1 4.100.2 1.300.4 2.500.8 3.600 1.500.7 1.900 2.300 1.100 3.500.7 1.500 1.600 2.900 3 4.100Z' fill='%23000' mask='url(%23e)'/%3E%3C/svg%3E");
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -8px;
+  width: 30px;
+  height: 17px;
+  background: var(--ca-hide);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='17' viewBox='0 0 30 17'%3E%3Cg transform='translate(30 0) scale(-1 1)'%3E%3Cpath d='M0 17V12H8L16 8C18.500 12 22 13.200 24.500 12 26.800 10.900 27.300 8.500 26 5.500 30.500 8 31.500 17 21 17Z' fill='%23000'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='17' viewBox='0 0 30 17'%3E%3Cg transform='translate(30 0) scale(-1 1)'%3E%3Cpath d='M0 17V12H8L16 8C18.500 12 22 13.200 24.500 12 26.800 10.900 27.300 8.500 26 5.500 30.500 8 31.500 17 21 17Z' fill='%23000'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="dino"][data-mine][data-last] .bubble::after {
+  right: -8px;
+  left: auto;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='17' viewBox='0 0 30 17'%3E%3Cpath d='M0 17V12H8L16 8C18.500 12 22 13.200 24.500 12 26.800 10.900 27.300 8.500 26 5.500 30.500 8 31.500 17 21 17Z' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='17' viewBox='0 0 30 17'%3E%3Cpath d='M0 17V12H8L16 8C18.500 12 22 13.200 24.500 12 26.800 10.900 27.300 8.500 26 5.500 30.500 8 31.500 17 21 17Z' fill='%23000'/%3E%3C/svg%3E");
+}
+
+/* side a, side b: a tape's label with its three stripes, neon round the edge; the tape itself by the last one */
+.msg[data-design="cassette"] {
+  --chat-mine: #cc2f78;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #3a1d5c;
+  --chat-theirs-ink: #fbeaff;
+  --chat-radius: 12px;
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"] .bubble {
+  padding-bottom: 13px;
+  background-image: linear-gradient(120deg, #43235f, #331850);
+  box-shadow: inset 0 0 0 1.5px #5fc6d0, 0 3px 10px -5px #12052a;
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"][data-mine] .bubble {
+  background-image: linear-gradient(120deg, #cc2f78, #b32a4e);
+  box-shadow: inset 0 0 0 1.5px #ff9ac4, 0 3px 10px -5px #12052a;
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"] .bubble::before {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 5px;
+  left: 12px;
+  height: 5px;
+  background: linear-gradient(#5fc6d0 0 1px, #5fc6d000 1px 2px, #8f7fe0 2px 3px, #8f7fe000 3px 4px, #c06fd0 4px 5px);
+  border-radius: 1px;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"][data-mine] .bubble::before {
+  background: linear-gradient(#ffd98a 0 1px, #ffd98a00 1px 2px, #ffb07a 2px 3px, #ffb07a00 3px 4px, #ff9ac4 4px 5px);
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"][data-last] .bubble::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -11px;
+  width: 28px;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' viewBox='0 0 28 20'%3E%3Cpath d='M3 1H25a2.500 2.500 0 0 1 2.500 2.500V16a2.500 2.500 0 0 1-2.500 2.500H3A2.500 2.500 0 0 1 .5 16V3.500A2.500 2.500 0 0 1 3 1Z' fill='%234fbfc4'/%3E%3Cpath d='M4 3H24a1 1 0 0 1 1 1V12.500H3V4A1 1 0 0 1 4 3Z' fill='%23fff8ec'/%3E%3Cpath d='M3 9.500H25v1.600H3Z' fill='%235fc6d0'/%3E%3Cpath d='M3 11.100H25v1.600H3Z' fill='%236a62bd'/%3E%3Cpath d='M8.500 5.400h11a2.600 2.600 0 0 1 0 5.200h-11a2.600 2.600 0 0 1 0-5.200Z' fill='%2324133f'/%3E%3Ccircle cx='8.700' cy='8' r='1.500' fill='%23fff'/%3E%3Ccircle cx='19.300' cy='8' r='1.500' fill='%23fff'/%3E%3Cpath d='M7.500 18.500 9 14.500H19l1.500 4Z' fill='%232c8593'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(9deg);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="cassette"][data-mine][data-last] .bubble::after {
+  right: auto;
+  left: -11px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' viewBox='0 0 28 20'%3E%3Cpath d='M3 1H25a2.500 2.500 0 0 1 2.500 2.500V16a2.500 2.500 0 0 1-2.500 2.500H3A2.500 2.500 0 0 1 .5 16V3.500A2.500 2.500 0 0 1 3 1Z' fill='%23f3ddc8'/%3E%3Cpath d='M4 3H24a1 1 0 0 1 1 1V12.500H3V4A1 1 0 0 1 4 3Z' fill='%23fff8ec'/%3E%3Cpath d='M3 9.500H25v1.600H3Z' fill='%23f7a64f'/%3E%3Cpath d='M3 11.100H25v1.600H3Z' fill='%23d8477f'/%3E%3Cpath d='M8.500 5.400h11a2.600 2.600 0 0 1 0 5.200h-11a2.600 2.600 0 0 1 0-5.200Z' fill='%2324133f'/%3E%3Ccircle cx='8.700' cy='8' r='1.500' fill='%23fff'/%3E%3Ccircle cx='19.300' cy='8' r='1.500' fill='%23fff'/%3E%3Cpath d='M7.500 18.500 9 14.500H19l1.500 4Z' fill='%23d0b0a8'/%3E%3C/svg%3E");
+  transform: rotate(-9deg);
+}
+
+/* A quote (over a reply, and in the composer) keeps the shape and the colours, without the extras. */
+.msg:is(.msg--quote, .msg--chip):is([data-design="space"], [data-design="cats"], [data-design="arcade"], [data-design="ocean"], [data-design="dino"], [data-design="cassette"])[data-design] .bubble {
+  min-width: 0;
+  margin-top: 0;
+}
+.msg:is(.msg--quote, .msg--chip):is([data-design="space"], [data-design="cats"], [data-design="arcade"], [data-design="ocean"], [data-design="dino"], [data-design="cassette"])[data-design] .bubble:is(.bubble, .bubble)::before,
+.msg:is(.msg--quote, .msg--chip):is([data-design="space"], [data-design="cats"], [data-design="arcade"], [data-design="ocean"], [data-design="dino"], [data-design="cassette"])[data-design] .bubble:is(.bubble, .bubble)::after {
+  content: none;
+}
+
+/* Held: the lifted copy may show what stands on the bubble (HoldMenu.jsx gives it data-design; see the README). */
+.hold__message:is([data-design="space"], [data-design="cats"], [data-design="arcade"], [data-design="ocean"], [data-design="dino"], [data-design="cassette"]):not([data-clipped]) {
+  overflow: visible;
+}
+
+/* In the sheet's small tiles they sit a little closer, whole. */
+.chat-sheet .chat-preview--mini .msg:is([data-design="cats"], [data-design="ocean"], [data-design="dino"])[data-first] .bubble {
+  margin-top: 8px;
+}
+.chat-sheet .chat-preview--mini .msg:is([data-design="cats"], [data-design="ocean"], [data-design="dino"])[data-first] .bubble::before {
+  transform: scale(0.8);
+  transform-origin: 20% 84%;
+}
+.chat-sheet .chat-preview--mini .msg:is([data-design="space"], [data-design="arcade"], [data-design="cassette"])[data-last] .bubble::after {
+  transform: scale(0.74);
+  transform-origin: 100% 0;
+}
+.chat-sheet .chat-preview--mini .msg:is([data-design="space"], [data-design="arcade"], [data-design="cassette"])[data-mine][data-last] .bubble::after {
+  transform-origin: 0 0;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="arcade"] .bubble {
+  padding: 0 4px;
+  border-width: 6px;
+}
+.chat-sheet .chat-preview--mini .msg[data-design="cassette"] .bubble {
+  padding: 4px 10px 10px;
+}

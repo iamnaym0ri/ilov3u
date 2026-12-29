@@ -23,12 +23,13 @@ import PartnerSheet from "./PartnerSheet.jsx";
 import StorySheet from "./StorySheet.jsx";
 import StreakFlame from "./StreakFlame.jsx";
 import ApartCard from "./ApartCard.jsx";
+import CountSheet from "./counts/CountSheet.jsx";
 import DaysCard from "./DaysCard.jsx";
 import ThreadSheet from "./ThreadSheet.jsx";
 import UsTitle from "./UsTitle.jsx";
 import { Scene, Settled } from "./scenes/Scene.jsx";
 import { usePageTitle } from "../../../lib/pageTitle.js";
-import MemoryGrid, { MemoryPicture, fromBox } from "./MemoryGrid.jsx";
+import MemoryGrid, { MemoryPicture } from "./MemoryGrid.jsx";
 import { critterOf } from "./critters.jsx";
 import CritterSheet, { useNewFriend } from "./CritterSheet.jsx";
 import { MeetSheet } from "../MeetCard.jsx";
@@ -180,7 +181,8 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
     if (initialSheet) setSheet(initialSheet);
   }, [initialSheet]);
   const [heroRef, scale] = useHeroScale();
-  const scene = usePageTitle().data?.scene ?? null;
+  const { scene = null, count = null } = usePageTitle().data ?? {};
+  const [counting, setCounting] = useState(null); // the countdown's designs are open: { target, zone, share }
   const [looks, setLooks] = useState(false); // the page's look, open at its scenes
   const link = useLinkPlay();
   const myName = me?.name ?? "you";
@@ -233,7 +235,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
           <Settled scene={scene} />
         </div>
 
-        <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} />
+        <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} design={count} onLooks={setCounting} />
         <DaysCard since={together?.since ?? null} story={together?.story ?? ""} own={own} kinds={kinds} onOpen={() => setSheet("thread")} onSet={() => setSheet("story")} />
         <MemoryGrid start={shelf} />
 
@@ -248,10 +250,11 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
 
       <HalfSheet open={sheet === "mine"} onClose={close} today={myToday} partnerName={theirName} partner={partner} paired={paired} card={me} />
       {paired && <PartnerSheet open={sheet === "theirs"} onClose={close} partner={partner} name={theirName} today={theirToday} onSent={beat} me={me} />}
-      <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} onPicture={(memory, node) => setPicture({ memory, from: fromBox(node) })} />
+      <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} onPicture={(memory, node) => setPicture({ memory, node })} />
       {picture && <MemoryPicture {...picture} onClose={() => setPicture(null)} />}
       <StorySheet open={sheet === "story"} onClose={close} together={together} />
       <CritterSheet open={sheet === "critter"} onClose={close} card={me} partner={partner} partnerName={theirName} />
+      <CountSheet at={counting} design={count} onClose={() => setCounting(null)} />
       <MeetSheet open={sheet === "meet"} onClose={close} meeting={plan} mine={zone} theirs={partnerZone ?? zone} distance={distance} />
     </div>
   );

@@ -62,15 +62,23 @@ function boxIn(root, node) {
   return { x, y, w: node.offsetWidth, h: node.offsetHeight };
 }
 /** The name itself with the thread under it, as wide as it's written (its row is as wide as the page). */
-function nameBox(root) {
+function nameBox(root, side) {
   const words = root.querySelector(".shrine-name h1");
   if (!words) return null;
   const box = boxIn(root, words);
   const range = document.createRange();
-  range.selectNodeContents(words);
   const scale = words.getBoundingClientRect().width / Math.max(1, words.offsetWidth) || 1; // (the camera's, mid-motion or not)
-  const wide = Math.min(box.w, Math.max(...[...range.getClientRects()].map((r) => r.width / scale), 0)) || box.w;
-  const thread = root.querySelector(".shrine-name__swash");
+  const wideOf = (node) => (range.selectNodeContents(node), Math.max(...[...range.getClientRects()].map((r) => r.width / scale), 0));
+  const wide = Math.min(box.w, wideOf(words)) || box.w;
+  // The words under it are looked at too while they're the ones being chosen.
+  const story = side === "words" ? root.querySelector(".shrine-story") : null;
+  if (story) {
+    const told = boxIn(root, story);
+    const half = Math.max(wide, 200) / 2;
+    const [from, to] = [Math.min(box.x + box.w / 2 - half, told.x), Math.max(box.x + box.w / 2 + half, told.x + told.w)];
+    return { x: from, y: box.y, w: to - from, h: told.y + told.h - box.y };
+  }
+  const thread = root.querySelector(".shrine-name :is(.shrine-name__swash, .nl-under)");
   const under = thread ? boxIn(root, thread.closest("svg") ?? thread) : null;
   const low = under?.h ? under.y + under.h : box.y + box.h;
   const w = Math.max(wide, 200);
@@ -130,7 +138,7 @@ const WAYS = {
  * `tools`: the panel over the glass, `lift`: how far that stands up for the keyboard, `topOf()`: where the free
  * glass begins. The ref: `{ root, top, hold(), pull(p), free() }`, for a finger that closes the editor.
  */
-export default forwardRef(function LiveShrine({ view, part, open = true, home = null, topOf = null, lift = 0, days, by, tools, imgRef, focus, player, palette, tone, onCamera }, handle) {
+export default forwardRef(function LiveShrine({ view, part, open = true, home = null, topOf = null, lift = 0, days, by, tools, imgRef, focus, player, palette, tone, nameSide = null, onCamera }, handle) {
   const glass = useRef(null);
   const stage = useRef(null);
   const page = useRef(null);
@@ -164,10 +172,10 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
       const room = { w: screen.w, top: topOf?.(part) ?? 0, bottom: screen.h - (tools.current?.offsetHeight ?? 0) - lift };
       const pin = part === "pins" && focus?.id ? p.querySelector(`[data-pin="${CSS.escape(focus.id)}"]`) : null;
       const node = part === "backdrop" || part === "name" ? null : part === "pins" ? (pin ?? p.querySelector(".shrine-board__head")) : p.querySelector(TARGET[part]);
-      const at = cameraFor(part, part === "name" ? nameBox(p) : node && boxIn(p, node), { room, screen, page: { w: p.offsetWidth, h: p.offsetHeight } });
+      const at = cameraFor(part, part === "name" ? nameBox(p, nameSide) : node && boxIn(p, node), { room, screen, page: { w: p.offsetWidth, h: p.offsetHeight } });
       return part === "backdrop" ? { ...at, bx: at.x, by: at.y, bs: at.s, m: 1 } : { ...at, bx: 0, by: 0, bs: 1, m: 0 };
     },
-    [part, focus, lift, home, topOf, tools],
+    [part, focus, nameSide, lift, home, topOf, tools],
   );
 
   const aim = useCallback(() => {
@@ -228,7 +236,7 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
   const ink = inkOf(look.colour);
   const side = sceneSide({ look, scheme: usePageScheme(), tone });
   return (
-    <div ref={glass} className="live" data-part={open ? part : "home"} aria-hidden="true">
+    <div ref={glass} className="live" data-part={open ? part : "home"} data-nl-side={open && part === "name" ? nameSide : undefined} aria-hidden="true">
       <div
         ref={stage}
         className="app-section app-section--home home shrine shrine--stage live-shrine"
@@ -249,7 +257,7 @@ export default forwardRef(function LiveShrine({ view, part, open = true, home = 
         <div ref={page} className="live__page">
           <div className="app-section__body home__body shrine-stage">
             <div ref={top} className="shrine-top" />
-            <Name name={view.name} by={by} days={days} look={look} />
+            <Name name={view.name} by={by} days={days} look={look} told={part === "name" && nameSide === "words"} />
             <Portrait src={hero.src} frame={hero.frame} crop={hero.crop} name={view.name} gifts={view.gifts} imgRef={imgRef} away={open && (part === "pins" || part === "song")} />
             <Words words={view.words} name={view.name} />
             <Shelf ledge={view.ledge} name={view.name} />

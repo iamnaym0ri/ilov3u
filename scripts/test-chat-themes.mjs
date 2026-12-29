@@ -23,8 +23,8 @@ const rules = (css) =>
       ),
     }));
 
-const themesCss = rules(read("themes.css"));
-const bubblesCss = rules(read("bubbles.css"));
+const themesCss = rules(read("themes.css") + read("worlds/a.css") + read("worlds/b.css"));
+const bubblesCss = rules(read("bubbles.css") + read("worlds/a.css") + read("worlds/b.css"));
 const { THEMES, BUBBLES } = await import("../src/world/chat/theme/list.js");
 
 const themeVars = {};

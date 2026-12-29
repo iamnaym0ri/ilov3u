@@ -180,3 +180,5 @@
   font-display: swap;
   src: url("/fonts/allura-400.woff2") format("woff2");
 }
+/* The ♡ for ui-serif (the chat's "bookish"): asked for one it lacks, iOS drew a box instead of looking further. (A file the app has anyway.) */
+@font-face { font-family: "Chat Heart"; font-style: normal; font-display: swap; font-weight: 400; src: url("../../node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-97-400-normal.woff2") format("woff2"); unicode-range: U+2661; }

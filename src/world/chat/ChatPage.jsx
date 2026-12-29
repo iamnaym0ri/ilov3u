@@ -23,6 +23,7 @@ import {
   useMarkRead,
   useNamedSignals,
   useReact,
+  mediaItems,
   useSaveMemory,
   useSavedMessages,
   useSendMessage,
@@ -46,6 +47,10 @@ import { HoldMenu } from "./HoldMenu.jsx";
 import { useKeyboardLift } from "./keyboard.js";
 import { HEART, Message, isHeart } from "./Message.jsx";
 import { closeViewer, openViewer } from "./viewer.js";
+import { KeepBar, useViewer } from "./ViewerBar.jsx";
+import { SHELF, keptWords, said } from "../../lib/said.js";
+import { keptOf } from "../../lib/kept.js";
+import { mediaSrc } from "../../lib/chatMedia.js";
 import { useChatRoom } from "./lock/useChatRoom.jsx";
 import { WALLPAPERS } from "./wallpapers.js";
 import { ChatIcon } from "./parts.jsx";
@@ -463,6 +468,27 @@ function ChatRoom() {
   const react = useReact();
   const saveMemory = useSaveMemory();
   const savedIds = useSavedMessages({ enabled: Boolean(first) }).data;
+  /** Keeps a message, or some pictures of a bundle, and says so at the top once it's done. */
+  const keep = (message, { on = true, parts = null } = {}) => {
+    const items = mediaItems(message);
+    const of = items.map((item) => item.part);
+    const before = new Set(keptOf(savedIds?.get(message.id), of));
+    for (const part of parts ?? of) on ? before.add(part) : before.delete(part);
+    const shown = (parts ? items.filter((item) => parts.includes(item.part)) : items).slice(0, 3);
+    saveMemory.mutate(
+      { sourceId: message.id, keep: on, ...(parts && of.length > 1 ? { parts, of } : {}) },
+      {
+        onSuccess: () =>
+          said({
+            ...keptWords({ keep: on, n: parts?.length ?? of.length, of: Math.max(1, of.length), now: before.size, what: items.every((item) => item.type === "video") ? "video" : items.some((item) => item.type === "video") ? "thing" : "picture" }),
+            thumbs: on ? shown.map((item) => mediaSrc(item.type === "video" ? item.poster : { ...item, url: item.thumb ?? item.url })) : [],
+            to: on ? SHELF : null,
+          }),
+        onError: () => say("that couldn’t be saved"),
+      },
+    );
+  };
+  const [openPictures, pictureBar] = useViewer((at) => <KeepBar at={at} kept={savedIds?.get(at.about.id)} onKeep={(change) => keep(at.about, change)} onTrouble={() => say("that couldn’t be saved just now")} />);
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [held, setHeld] = useState(null);
@@ -628,12 +654,13 @@ function ChatRoom() {
           say("that couldn’t open just now ♡ try again in a moment"),
         );
       },
-      open: (slides, index) => {
+      open: (slides, index, message = null) => {
         if (!slides[index]?.src && !slides[index]?.poster) return;
-        openViewer(
-          slides.filter((s) => s.src || s.poster),
-          slides.slice(0, index).filter((s) => s.src || s.poster).length,
-        ).catch(() => say("that couldn’t open just now"));
+        const there = slides.filter((s) => s.src || s.poster);
+        const at = slides.slice(0, index).filter((s) => s.src || s.poster).length;
+        // (On its way still: nothing to keep yet.)
+        const sent = message && !message.pending && !message.failed && !String(message.id).startsWith("pending-");
+        (sent ? openPictures(there, at, message, { height: there.length > 1 ? 134 : 78 }) : openViewer(there, at)).catch(() => say("that couldn’t open just now"));
       },
       // Double-tap a message: a red heart, or taking it back if it's already yours.
       heart: (message) => {
@@ -779,6 +806,7 @@ function ChatRoom() {
         keys={app ? keys : null}
         messages={list}
       />
+      {pictureBar}
       {toast && (
         <p className="chat__toast" role="status">
           {toast}
@@ -792,7 +820,7 @@ function ChatRoom() {
           held={held}
           me={me}
           reactions={quickReactions(list, me, held.message.reactions?.[me])}
-          saved={Boolean(savedIds?.has(held.message.id))}
+          saved={Boolean(savedIds?.has(held.message.id)) && keptOf(savedIds.get(held.message.id), mediaItems(held.message).map((item) => item.part)).length === mediaItems(held.message).length}
           onPickEmoji={pickEmoji}
           onClose={() => setHeld(null)}
           onReact={(emoji) => {
@@ -813,7 +841,7 @@ function ChatRoom() {
           onSavePhotos={() => {
             const message = held.message;
             withIt("photos", () => savePhotos(message), (error) => error?.code === "denied").then(
-              (count) => count && (haptic("success"), say(!isNativeApp() ? "saved ♡" : count > 1 ? `saved ${count} to your photos ♡` : "saved to your photos ♡")),
+              (count) => count && said({ title: isNativeApp() ? "saved to your photos" : "saved", text: count > 1 ? `${count} of them` : "on this phone", thumbs: mediaItems(message).slice(0, 3).map((item) => mediaSrc(item.type === "video" ? item.poster : { ...item, url: item.thumb ?? item.url })), mark: "photos" }),
               (error) => (error?.code === "cancelled" ? null : say("that couldn’t be saved just now")),
             );
           }}
@@ -823,12 +851,7 @@ function ChatRoom() {
             haptic("light");
             hide.mutate(message, { onSuccess: () => say("hidden on your phones ♡"), onError: () => say("that couldn’t be hidden just now") });
           }}
-          onSave={() =>
-            saveMemory.mutate(
-              { kind: "message", sourceId: held.message.id },
-              { onSuccess: () => (haptic("success"), say("saved to our memories ✿")), onError: () => say("that couldn’t be saved") },
-            )
-          }
+          onSave={() => keep(held.message)}
           onDelete={() => {
             const message = held.message;
             if (message.pending || message.failed || String(message.id).startsWith("pending-")) return discard(message);

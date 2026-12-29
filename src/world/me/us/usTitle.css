@@ -56,7 +56,10 @@
 .ut-choice__plate { display: grid; place-items: center; height: 60px; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .ut-choice__name { display: block; margin: 5px 0 1px; overflow: hidden; color: var(--text-faint); font: 550 12px/1.3 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .ut-choice[aria-checked="true"] .ut-choice__name { color: var(--text); font-weight: 700; }
-.ut-choices--scenes .ut-choice__plate { place-items: stretch; height: 74px; }
+.ut-choices--scenes .ut-choice__plate { place-items: stretch; height: 80px; }
+.ut-choices--scenes [data-group="none"] > div { grid-template-columns: 1fr; margin-top: 4px; }
+.ut-choices--scenes [data-group="none"] .ut-choice__plate { height: 42px; }
+.ut-choices--scenes [data-group="none"] .ut-choice__name { margin: -29px 0 13px; font-size: 13px; }
 .ut-choices--inks .ut-choices__group > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ut-choices--inks .ut-choice__plate { height: 48px; }
 .ut-choices--inks .ut-choice__plate i { width: 26px; height: 26px; border-radius: 50%; }

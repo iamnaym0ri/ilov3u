@@ -325,3 +325,33 @@ export function wayOf(sun, now) {
   const [from, to] = now > sun.set ? [sun.set, sun.rise + DAY] : [sun.set - DAY, sun.rise];
   return clamp((now - from) / (to - from));
 }
+
+// ---------- the whole road (round 6) ----------
+
+/** A colour one can write on: as it is, or a little deeper (or lighter) until the ink that suits it reads well. */
+export function legible(colour, least = 4.7) {
+  let c = channels(colour);
+  for (let i = 0; i < 14; i += 1) {
+    if (Math.max(against(c, "dark"), against(c, "light")) >= least) break;
+    c = mixRgb(c, against(c, "dark") > against(c, "light") ? [255, 255, 255] : [16, 12, 48], 0.07);
+  }
+  return css(c);
+}
+/** A drawn colour in the light of the moon: each keeps its own hue, only deeper and bluer. (`tone` lays one grey-blue over all.) */
+export function moonlit(hex, light) {
+  const c = rgb(hex);
+  if (light >= 1) return hex;
+  return css(mixRgb(c.map((v, i) => v * MOON[i] + LIFT[i]), c, light));
+}
+/**
+ * A colour in the low light of dawn, of the golden hour, of dusk: `cast` as above, but it shines through the colour and
+ * doesn't lie over it like dust, so green grass turns golden and never khaki.
+ */
+export function gilded(colour, cast) {
+  if (!cast?.[1]) return colour;
+  const light = rgb(cast[0]);
+  const l = luma(light);
+  return css(channels(colour).map((v, i) => Math.round(Math.min(255, v * (1 + (light[i] / l - 1) * cast[1] * 1.15)))));
+}
+const MOON = [0.65, 0.61, 0.75];
+const LIFT = [6, 4, 20];

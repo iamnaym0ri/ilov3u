@@ -16,13 +16,14 @@ import { GiftPicker } from "./GiftPicker.jsx";
 import { wickAt } from "./items/candles.jsx";
 import { Item, offsetOf } from "./items/gifts.jsx";
 import { ItemCard, candleLabel, dayWords, giftLabel, untilWords } from "./items/ItemCard.jsx";
-import { answer, heartOn, land, liftAway, makeRoom, still } from "./items/motion.js";
+import { heartOn, land, liftAway, makeRoom, still } from "./items/motion.js";
 import { bestFramePlace, bestLedgePlace, burnsUntil, candleLeft, frameGifts, LEDGE_PLACES, layFrame, layLedge, ledgeThings, thingKey } from "./items/places.js";
 import { InHand, Place } from "./items/Placing.jsx";
 import { aboutThing, addSeen, forget, readSeen, remember, sceneNow, setScene, slotOf, useScene } from "./items/scene.js";
 import { Match, Shelf } from "./items/Shelf.jsx";
-import { live, reply } from "./items/stories.js";
+import { live } from "./items/stories.js";
 import { hasRead, openNote, setRead } from "./notes/openNote.js";
+import { pressed } from "./taps/press.js";
 import "./items.css";
 
 export { frameGifts, season } from "./items/places.js";
@@ -106,7 +107,7 @@ function Thing({ thing, place, now, warm, fire, match, smoke, own, name, hidden,
   const wick = candle ? wickAt(thing.candle, left) : null;
   return (
     <div className="ledge-thing" data-front={place % 2 === 1 || undefined} data-hidden={hidden || undefined} data-lighting={match || undefined} data-giving={giving || undefined} style={{ "--x": (place + 0.5) * (100 / LEDGE_PLACES) }}>
-      <button type="button" className="ledge-thing__tap" onClick={() => onTap(thing, ref.current)} aria-label={`${label}${note ? ", with a note" : ""}${said}`} tabIndex={demo ? -1 : undefined}>
+      <button type="button" className="ledge-thing__tap" onClick={() => onTap(thing, ref.current, place)} aria-label={`${label}${note ? ", with a note" : ""}${said}`} tabIndex={demo ? -1 : undefined}>
         <span className="ledge-thing__act" ref={ref}>
           <Item
             gift={candle ? undefined : thing.offering}
@@ -402,15 +403,13 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     openThing(lift);
   }, [lift]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tap = (thing, node) => {
+  const tap = (thing, node, place) => {
     if (demo || placing) return;
     if (own && !(thing.kind === "candle" ? thing.thanked : thing.accepted)) actions.thank?.(thing.id, true);
     if (thing.text) return setScene({ lift: { own, node: node.closest(".ledge-thing") ?? node, thing: { ...thing, hung: false } } });
-    answer(node, thing.kind === "candle" ? "candle" : thing.offering);
-    reply(node);
-    haptic("light");
-    const rect = node.getBoundingClientRect();
-    setScene({ card: { own, node: node.closest(".ledge-thing") ?? node, thing: { ...thing, hung: false }, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom } } });
+    // it does its own little show (taps/); what stands beside it looks, or flares up
+    const beside = [-1, 1, -2, 2].map((far) => ({ node: thingNode(place + far), side: -Math.sign(far), far })).filter((one, i, all) => one.node && !all.slice(0, i).some((near) => near.node && near.side === one.side));
+    pressed({ node, home: node.closest(".ledge-thing") ?? node, thing: { ...thing, hung: false }, own, beside });
   };
   const move = (thing, rect) =>
     pickUp({

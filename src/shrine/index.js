@@ -14,6 +14,7 @@ export { default as InterestIcon, INTEREST_LABELS } from "./InterestIcon.jsx";
 export { IntroSplash, PinBoard, ProfileBio, ProfileLinks, ProfileLoves, TodayCard, ViewCount, useIntroSong } from "./PublicStatus.jsx";
 // lists/69, 71, 72, 74, 75: the centre stage (each person's shrine, made by their partner) and its editor.
 export { Caption, EditButton, Portrait, PortraitFrame, ShrineName, StoryLine, WhoseSwitch, leanOf, nameSize, placeLine } from "./stage/Stage.jsx";
+export { DRAWN, NameLine } from "./stage/NameLine.jsx";
 export { Ledge, frameGifts, ledgeRow, season } from "./stage/Ledge.jsx";
 export { FrameGifts } from "./stage/FrameGifts.jsx";
 export { GiftPicker } from "./stage/GiftPicker.jsx";

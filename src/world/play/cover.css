@@ -1,0 +1,5 @@
+/* A game's cover fills the place it's given (Cover.jsx); a hair of a line keeps a pale one off a pale card. */
+.gc-cover { grid-area: 1 / 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; border-radius: inherit; object-fit: cover; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+:is(.game-tile__art, .duo-waiting__art, .play-tile__art):has(> .gc-cover) { position: relative; overflow: hidden; }
+:is(.game-tile__art, .duo-waiting__art):has(> .gc-cover)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(70 21 42 / .08); pointer-events: none; }
+:root[data-scheme="dark"] .gc-cover { filter: brightness(.94); }

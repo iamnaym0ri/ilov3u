@@ -1,21 +1,28 @@
 // Their days together (round 2), and the road they came by (round 4): the two of them walk along it side by side, the land
 // going by with their steps under the real sky of this moment (walk.jsx), the number in the sky over them. Under it how it
-// began, in their own words, and the red thread from that day over today to what comes next. A tap opens the whole road
-// out of this very scene (ThreadSheet.jsx).
+// began, in their own words, and the red thread from that day over today to what comes next (round 6: the very place that
+// will stand there, as far as it's built). On a day that counts everything is in party dress (celebrate.jsx). A tap opens
+// the whole road out of this very scene (ThreadSheet.jsx).
 //
 // Before their day one is chosen it's the same card (round 5): their two ways have just come together before a gate of roses
 // with a dotted heart in it, and it asks. As soon as the day is there the heart fills, the number rolls into the sky, the
 // paper comes out from under the picture, and through the gate they go: one film, the same two, the same land.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Roll from "../../../shared/Roll.jsx";
 import { phoneDay } from "../../../lib/days.js";
 import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { useResting } from "../../../shared/resting.js";
 import { EASE, still } from "../../../shared/edit/motion.js";
-import { Bead, Charm } from "./charms.jsx";
-import { dayOfDate, howLong, milestones, nextUp, withOwn } from "./milestones.js";
+import { Party, useOnce } from "./celebrate.jsx";
+import { Charm } from "./charms.jsx";
+import { Landmark, landmarkSize, mistPens } from "./landmarks.jsx";
+import { builtOf, dayOfDate, howLong, nextUp } from "./milestones.js";
+import { moodOf, wordsFor } from "./occasions.js";
+import { pens } from "./road.jsx";
 import { useRoadShown } from "./roadShown.js";
+import { groundOf } from "./sky.js";
+import { useOurDays } from "./useOurDays.js";
 import WalkScene, { SkyOnly, useHere } from "./walk.jsx";
 import "./days.css";
 
@@ -50,41 +57,50 @@ export function Together({ day, since, today, rise = null }) {
   );
 }
 
-function Confetti() {
-  return (
-    <span className="days__confetti" aria-hidden="true">
-      {Array.from({ length: 22 }, (_, i) => (
-        <i key={i} style={{ "--x": `${((i * 61) % 100) - 50}`, "--r": `${(i * 47) % 360}deg`, "--i": i % 6 }} data-tone={i % 4} />
-      ))}
-    </span>
-  );
-}
+// On the card's paper a place stands in daylight; what isn't there yet is only its outline, dotted.
+const DAY = { ...pens(1, ""), lamp: false };
+const dotted = (width) => ({ stroke: "var(--primary-ink)", strokeWidth: width, strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: ".1 3.9" });
+const PAPER = { ...mistPens(DAY, false), t: () => "var(--primary-soft)", ink: "var(--primary-ink)", line: dotted(1.7), thin: dotted(1.4) };
+/** A place on the paper. `built`: how much of it stands already. */
+const Place = ({ m, season, built = 1 }) => <Landmark m={m} p={DAY} mist={PAPER} season={season} built={built} />;
 
-/** The thread from the day it began, over today, to the next thing: how near it is, is how near today stands to it. */
-function Thread({ since, next, day, from }) {
+/** The thread from the day it began, over today, to the next place: how near it is, is how near today stands to it. */
+function Thread({ since, next, then, day, from, built, season }) {
   const far = next ? Math.min(1, Math.max(0, (day - from) / (next.day - from))) : 0;
+  const left = next ? next.day - day : 0;
+  const tall = next ? landmarkSize(next) : null;
+  const small = next && !next.big;
   return (
-    <span className="days__thread" style={{ "--at": 0.3 + far * 0.42 }} aria-hidden="true">
-      <i className="days__line" />
-      <i className="days__line days__line--had" />
-      <span className="days__knot days__knot--first">
-        <Charm name="heart" size={34} />
+    <>
+      <span className="days__thread st-thread" style={{ "--at": 0.26 + far * 0.4, "--st-room": `${tall ? Math.round((small ? 62 : 84) * (tall.h / tall.w)) : 0}px` }} aria-hidden="true">
+        <i className="days__line" />
+        <i className="days__line days__line--had" />
+        <span className="days__knot days__knot--first">
+          <Charm name="heart" size={34} />
+        </span>
+        <span className="days__knot days__knot--now">
+          <svg width="22" height="21" viewBox="0 0 24 23"><path d="M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z" /></svg>
+        </span>
+        <span className="days__under">
+          <b>day one</b>
+          {nice(since)}
+        </span>
+        {next && (
+          <span className="days__under days__under--next">
+            <span className="st-next" data-small={small || undefined} data-soon={left <= 3 || undefined}>
+              <Place m={next} season={season} built={Math.min(0.94, Math.max(0.16, built))} />
+            </span>
+            <b>{next.big || /[a-z]/.test(next.short) ? next.label : `day ${next.short}`}</b>
+            {inDays(left)}
+          </span>
+        )}
       </span>
-      <span className="days__knot days__knot--now">
-        <svg width="22" height="21" viewBox="0 0 24 23"><path d="M12 20.500S3 14.700 3 8.600A4.900 4.900 0 0 1 12 6.200a4.900 4.900 0 0 1 9 2.400c0 6.100-9 11.900-9 11.900Z" /></svg>
-      </span>
-      {next && <span className="days__knot days__knot--next">{next.big ? <Charm name={next.charm} size={38} ghost /> : <Bead name={next.bead} size={26} ghost />}</span>}
-      <span className="days__under">
-        <b>day one</b>
-        {nice(since)}
-      </span>
-      {next && (
-        <span className="days__under days__under--next">
-          <b>{next.big || /[a-z]/.test(next.short) ? next.label : `day ${next.short}`}</b>
-          {inDays(next.day - day)}
+      {then && (
+        <span className="st-then" aria-hidden="true">
+          and then <b>{then.label}</b>, {inDays(then.day - day)}
         </span>
       )}
-    </span>
+    </>
   );
 }
 
@@ -179,39 +195,20 @@ function Days({ since, own, story = "", kinds, here, onOpen, onSet }) {
   useResting(card);
   const shown = useRoadShown(); // the whole road is open: it's walking there now
   const day = begun ? dayOfDate(first, today) : null;
-  const list = useMemo(() => (begun ? withOwn(milestones(first, day + 1100), first, own) : []), [begun, first, day, own]);
-  const { today: reached, small } = nextUp(list, day ?? 0);
+  const { list, them } = useOurDays(begun ? first : null, day, own);
+  const { today: reached, small, big } = nextUp(list, day ?? 0);
+  const season = groundOf(here.place, Date.now());
   // The day itself is celebrated once on each phone, as the card comes into view.
-  const [party, setParty] = useState(false);
-  useEffect(() => {
-    if (!begun || !reached.length || !card.current) return undefined;
-    const mark = `days-party:${first}:${day}`;
-    if (localStore.getItem(mark)) return undefined;
-    const watch = new IntersectionObserver(
-      (reports) => {
-        const entry = reports.at(-1);
-        if (!entry.isIntersecting) return;
-        watch.disconnect();
-        localStore.setItem(mark, "1");
-        setTimeout(() => {
-          setParty(true);
-          haptic("success");
-        }, 900);
-      },
-      { threshold: 0.6 },
-    );
-    watch.observe(card.current);
-    return () => watch.disconnect();
-  }, [day, first, begun, reached.length]);
-
-  const now = reached.find((m) => m.big) ?? reached[0];
+  const now = reached[0] ?? null;
+  const party = useOnce(card, begun && now ? `days-party:${first}:${day}` : null);
   const last = begun ? (list.filter((m) => m.day <= day).at(-1)?.day ?? 1) : 1;
   const says = begun
-    ? [`${number(day)} days together, since ${nice(first)}.`, story && `how it began: ${story}.`, now && `today: ${now.label}.`, small && `next: ${small.label}, ${inDays(small.day - day)}.`, "open the whole road."].filter(Boolean).join(" ")
+    ? [`${number(day)} days together, since ${nice(first)}.`, story && `how it began: ${story}.`, now && `today: ${now.label}. ${wordsFor(now, them)}`, small && `next: ${small.label}, ${inDays(small.day - day)}.`, "open the whole road."].filter(Boolean).join(" ")
     : "when did you two begin? choose your day one, and every day from then on counts.";
   return (
-    <button ref={card} type="button" className="profile-card days" data-party={party || undefined} data-film={film || undefined} onClick={begun ? onOpen : onSet} aria-label={says}>
+    <button ref={card} type="button" className="profile-card days" data-film={film || undefined} onClick={begun ? onOpen : onSet} aria-label={says}>
       <WalkScene kinds={kinds} here={here} day={day} words={begun ? `day ${number(day)}` : ""} glad={Boolean(now)} on={!shown.on} after={shown.scene}>
+        {begun && now && <Party m={now} kinds={kinds} go={party} />}
         {begun && <Together day={day} since={first} today={today} rise={film ? `days:${first}` : "days"} />}
         {(!begun || film) && <Question leaving={begun} />}
       </WalkScene>
@@ -219,16 +216,19 @@ function Days({ since, own, story = "", kinds, here, onOpen, onSet }) {
         {begun && (
           <span className="days__page">
             {now && (
-              <span className="days__today">
-                <Charm name={now.big ? now.charm : "heart"} size={44} />
-                <b>{now.label}, today</b>
+              <span className="st-today" data-mood={moodOf(now)}>
+                <span className="st-today__place"><Place m={now} season={season} /></span>
+                <span>
+                  <b>{now.day === 1 ? "day one" : now.label}, today</b>
+                  <span>{wordsFor(now, them)}</span>
+                </span>
               </span>
             )}
             <span className="days__story">
               <small>how it began</small>
               {story ? <q>{story}</q> : <q className="is-day">{nice(first, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</q>}
             </span>
-            <Thread since={first} next={small} day={day} from={last} />
+            <Thread since={first} next={small} then={big && big !== small ? big : (list.find((m) => m.big && m.day > (small?.day ?? 0)) ?? null)} day={day} from={last} built={small ? builtOf(list, small, day) : 0} season={season} />
             <span className="days__more">
               see the whole road
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5.500 15.500 12 9 18.500" /></svg>
@@ -237,7 +237,6 @@ function Days({ since, own, story = "", kinds, here, onOpen, onSet }) {
         )}
         {(!begun || film) && <Ask leaving={begun} />}
       </span>
-      {party && <Confetti />}
     </button>
   );
 }

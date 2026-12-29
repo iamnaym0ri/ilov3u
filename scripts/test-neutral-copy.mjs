@@ -14,6 +14,7 @@ const GENDERED = /\b(he|she|him|her|his|hers|himself|herself|boyfriend|girlfrien
 
 // Each entry: a file (or folder) and why its words may stay. `inside` narrows it to one function.
 const ALLOWED = [
+  { path: "src/world/me/us/occasions.js", why: "the names of two days of the year (girlfriend day, boyfriend day), offered to everybody; nothing says whose they are" },
   { path: "shared/moods.js", why: "the identity check-in's forms of address, the ones a person picks for themselves (phase 2c makes the check-in per person)" },
   { path: "shared/checkin.js", why: "the check-in's copy in the form of address the person picked for themselves" },
   { path: "shared/duo/meet-in-the-middle.js", why: "a word game's spelling rules (words that only look plural), not copy" },

@@ -12,8 +12,10 @@ import { answerHung, hang, heartOn, press } from "./items/motion.js";
 import { layFrame, thingKey } from "./items/places.js";
 import { Place } from "./items/Placing.jsx";
 import { aboutThing, forget, setScene, slotOf, useScene } from "./items/scene.js";
-import { live, reply } from "./items/stories.js";
+import { live } from "./items/stories.js";
 import { hasRead } from "./notes/openNote.js";
+import { performing } from "./taps/perform.js";
+import { pressed } from "./taps/press.js";
 
 /** How far down the frame each pin sits, in per cent. */
 const DOWN = [10, 40, 70];
@@ -64,11 +66,9 @@ function Gift({ gift, place, own, hidden, onTap }) {
         if (own && !gift.accepted) onTap?.(gift);
         const node = event.currentTarget;
         if (gift.text) return setScene({ lift: { own, node, thing: { ...gift, kind: "offering", hung: true } } });
-        answerHung(ref.current, how);
-        reply(ref.current);
-        haptic("light");
-        const { left, top, width, height, bottom } = ref.current.getBoundingClientRect();
-        setScene({ card: { own, node, thing: { ...gift, kind: "offering", hung: true }, rect: { left, top, width, height, bottom } } });
+        // it swings, and does its own little show (taps/)
+        if (!performing(ref.current)) answerHung(ref.current, how);
+        pressed({ node: ref.current, home: node, thing: { ...gift, kind: "offering", hung: true }, own });
       }}
       aria-label={`${giftLabel(gift.offering)}${gift.text ? ", with a note" : ""}, by the frame${gift.accepted ? (own ? ", you sent a heart back" : ", a heart came back") : own ? ". send a heart back" : ""}`}
     >

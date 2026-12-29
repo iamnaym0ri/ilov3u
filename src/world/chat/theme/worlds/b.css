@@ -1,0 +1,733 @@
+/* Worlds for the chat (round 6), part b: ./b.js names them. Six places: a potion shelf at midnight, a fairy
+   forest at dusk, two shy ghosts, a little bakery, a strawberry garden and a cabin under the northern lights.
+   Each has a theme (its --chat-* colours, plain hex: scripts/test-chat-themes.mjs reads them), a background and
+   a bubble. A picture is two files that stand still: what hangs under the header (public/chat/<key>-top.svg) and
+   what stands on the composer (public/chat/<key>.svg); between them only the world's own ground, so it fits
+   every phone and leaves the middle calm. Everything new here is named cb-. */
+
+/* where the header ends and the composer begins, for the two pictures */
+.chat[data-theme] { --cb-top: 56px; --cb-foot: 62px; }
+html.app-shell .chat[data-theme] { --cb-top: calc(env(safe-area-inset-top, 0px) + 52px); --cb-foot: calc(60px + var(--app-tabs-h, 0px)); }
+.chat-preview[data-theme] { --cb-top: 0px; --cb-foot: 0px; }
+/* the wide little previews are too low for both: only what stands at the bottom */
+.chat-preview--live[data-theme] { --cb-top: -600px; --cb-foot: 36px; }
+.chat-preview--mini[data-theme] { --cb-top: -600px; --cb-foot: -14px; }
+
+/* ---------- themes ---------- */
+.chat[data-theme="magic"],
+:is(.chat-preview, .chat-themed)[data-theme="magic"] {
+  --chat-bg: #1a1d47;
+  --chat-ink: #eeebff;
+  --chat-meta: #bab7de;
+  --chat-line: #30346c;
+  --chat-accent: #f0c566;
+  --chat-accent-ink: #2a1d05;
+  --chat-mine: #f0c566;
+  --chat-mine-ink: #2a1d05;
+  --chat-theirs: #2b3066;
+  --chat-theirs-ink: #eeebff;
+  --chat-bar: #181a40e6;
+  --chat-bar-ink: #eeebff;
+  --chat-field: #262a5c;
+  --chat-field-ink: #eeebff;
+  --chat-menu: #262a5cf5;
+  --chat-menu-ink: #eeebff;
+  --chat-reply: #d3ae62;
+  --chat-danger: #ff9dab;
+  --chat-active: #6fd6a4;
+  --chat-sleep: #f2c46b;
+  --chat-active-ink: #86e2b4;
+  --chat-sleep-ink: #f5d08a;
+  --chat-glow: #2c3070;
+  --chat-backdrop: linear-gradient(#1a1d472e, #1a1d472e), url("/chat/magic-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/magic.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#14173a, #1a1d47 55%, #22214f);
+  color-scheme: dark;
+}
+.chat[data-theme="forest"],
+:is(.chat-preview, .chat-themed)[data-theme="forest"] {
+  --chat-bg: #1f4138;
+  --chat-ink: #eff6e6;
+  --chat-meta: #bcd2bd;
+  --chat-line: #335a4d;
+  --chat-accent: #f2a68c;
+  --chat-accent-ink: #33120a;
+  --chat-mine: #a8402f;
+  --chat-mine-ink: #fff5ec;
+  --chat-theirs: #2e5a4b;
+  --chat-theirs-ink: #eff6e6;
+  --chat-bar: #1a382fe6;
+  --chat-bar-ink: #eff6e6;
+  --chat-field: #28503f;
+  --chat-field-ink: #eff6e6;
+  --chat-menu: #234a3ef5;
+  --chat-menu-ink: #eff6e6;
+  --chat-reply: #cf8a6f;
+  --chat-danger: #ffb0a4;
+  --chat-active: #7fdc9c;
+  --chat-sleep: #f2c46b;
+  --chat-active-ink: #97e6ae;
+  --chat-sleep-ink: #f5d08a;
+  --chat-glow: #2f5f4c;
+  --chat-send: #c9553f;
+  --chat-send-ink: #ffffff;
+  --chat-backdrop: linear-gradient(#1f413833, #1f413833), url("/chat/forest-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/forest.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#17332d, #1f4138 45%, #2a5143);
+  color-scheme: dark;
+}
+.chat[data-theme="ghosts"],
+:is(.chat-preview, .chat-themed)[data-theme="ghosts"] {
+  --chat-bg: #2a1b48;
+  --chat-ink: #f3edff;
+  --chat-meta: #c5b6e4;
+  --chat-line: #43316b;
+  --chat-accent: #ffab5e;
+  --chat-accent-ink: #301400;
+  --chat-mine: #f0984a;
+  --chat-mine-ink: #2b1300;
+  --chat-theirs: #40306a;
+  --chat-theirs-ink: #f3edff;
+  --chat-bar: #231640e6;
+  --chat-bar-ink: #f3edff;
+  --chat-field: #382860;
+  --chat-field-ink: #f3edff;
+  --chat-menu: #362660f5;
+  --chat-menu-ink: #f3edff;
+  --chat-reply: #d79a68;
+  --chat-danger: #ff9fb4;
+  --chat-active: #7fdba6;
+  --chat-sleep: #f2c46b;
+  --chat-active-ink: #93e5b6;
+  --chat-sleep-ink: #f5d08a;
+  --chat-glow: #40306a;
+  --chat-backdrop: linear-gradient(#2a1b4833, #2a1b4833), url("/chat/ghosts-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/ghosts.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#1f1435, #2a1b48 50%, #38245a);
+  color-scheme: dark;
+}
+.chat[data-theme="bakery"],
+:is(.chat-preview, .chat-themed)[data-theme="bakery"] {
+  --chat-bg: #fff3dc;
+  --chat-ink: #46290f;
+  --chat-meta: #745031;
+  --chat-line: #f0dcb8;
+  --chat-accent: #3f5c9c;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #ffd77a;
+  --chat-mine-ink: #46290f;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #46290f;
+  --chat-bar: #fffaf0e6;
+  --chat-bar-ink: #46290f;
+  --chat-field: #ffffff;
+  --chat-field-ink: #46290f;
+  --chat-menu: #fffdf8f5;
+  --chat-menu-ink: #46290f;
+  --chat-reply: #8faee3;
+  --chat-danger: #b3283f;
+  --chat-active: #2b8050;
+  --chat-sleep: #9b5f0d;
+  --chat-active-ink: #1f683f;
+  --chat-sleep-ink: #7b4d0b;
+  --chat-glow: #ffe6b8;
+  --chat-backdrop: linear-gradient(#fff3dc40, #fff3dc40), url("/chat/bakery-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/bakery.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#fff7e6, #fff1d8 60%, #ffebca);
+}
+.chat[data-theme="berries"],
+:is(.chat-preview, .chat-themed)[data-theme="berries"] {
+  --chat-bg: #ecf7e8;
+  --chat-ink: #21401f;
+  --chat-meta: #456343;
+  --chat-line: #cfe6c6;
+  --chat-accent: #b82a3b;
+  --chat-accent-ink: #ffffff;
+  --chat-mine: #2f7440;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #ffffff;
+  --chat-theirs-ink: #21401f;
+  --chat-bar: #f6fbf3e6;
+  --chat-bar-ink: #21401f;
+  --chat-field: #ffffff;
+  --chat-field-ink: #21401f;
+  --chat-menu: #fbfef9f5;
+  --chat-menu-ink: #21401f;
+  --chat-reply: #e08a90;
+  --chat-danger: #b3283f;
+  --chat-active: #2b8050;
+  --chat-sleep: #985d0d;
+  --chat-active-ink: #1f683f;
+  --chat-sleep-ink: #784b0b;
+  --chat-glow: #d8efcd;
+  --chat-send: #c22d3f;
+  --chat-send-ink: #ffffff;
+  --chat-backdrop: linear-gradient(#ecf7e852, #ecf7e852), url("/chat/berries-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/berries.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#e8f6f4, #eff9ec 50%, #e6f4da);
+}
+.chat[data-theme="aurora"],
+:is(.chat-preview, .chat-themed)[data-theme="aurora"] {
+  --chat-bg: #112c40;
+  --chat-ink: #eaf7fb;
+  --chat-meta: #abc8d6;
+  --chat-line: #25485d;
+  --chat-accent: #8ff0cd;
+  --chat-accent-ink: #06281f;
+  --chat-mine: #8ff0cd;
+  --chat-mine-ink: #06281f;
+  --chat-theirs: #214559;
+  --chat-theirs-ink: #eaf7fb;
+  --chat-bar: #0e2536e6;
+  --chat-bar-ink: #eaf7fb;
+  --chat-field: #1c3e52;
+  --chat-field-ink: #eaf7fb;
+  --chat-menu: #1b3c50f5;
+  --chat-menu-ink: #eaf7fb;
+  --chat-reply: #6cc4b0;
+  --chat-danger: #ff9fae;
+  --chat-active: #74e0a8;
+  --chat-sleep: #f2c46b;
+  --chat-active-ink: #8aeab8;
+  --chat-sleep-ink: #f5d08a;
+  --chat-glow: #1d4a5c;
+  --chat-backdrop: linear-gradient(#112c4026, #112c4026), url("/chat/aurora-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/aurora.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#0c1f30, #112c40 50%, #183a4f);
+  color-scheme: dark;
+}
+
+/* ---------- backgrounds: the same places over any theme. The two bright ones have a night of their own, for a
+   theme that is dark. ---------- */
+.chat[data-theme][data-background="magic"] > .chat__backdrop,
+.chat-preview[data-background="magic"] .chat__backdrop {
+  background: url("/chat/magic-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/magic.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#14173a, #1a1d47 55%, #22214f);
+}
+.chat[data-theme][data-background="forest"] > .chat__backdrop,
+.chat-preview[data-background="forest"] .chat__backdrop {
+  background: url("/chat/forest-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/forest.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#17332d, #1f4138 45%, #2a5143);
+}
+.chat[data-theme][data-background="ghosts"] > .chat__backdrop,
+.chat-preview[data-background="ghosts"] .chat__backdrop {
+  background: url("/chat/ghosts-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/ghosts.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#1f1435, #2a1b48 50%, #38245a);
+}
+.chat[data-theme][data-background="bakery"] > .chat__backdrop,
+.chat-preview[data-background="bakery"] .chat__backdrop {
+  background: url("/chat/bakery-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/bakery.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#fff7e6, #fff1d8 60%, #ffebca);
+}
+.chat[data-theme][data-background="berries"] > .chat__backdrop,
+.chat-preview[data-background="berries"] .chat__backdrop {
+  background: url("/chat/berries-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/berries.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#e8f6f4, #eff9ec 50%, #e6f4da);
+}
+.chat[data-theme][data-background="aurora"] > .chat__backdrop,
+.chat-preview[data-background="aurora"] .chat__backdrop {
+  background: url("/chat/aurora-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/aurora.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#0c1f30, #112c40 50%, #183a4f);
+}
+:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="bakery"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="bakery"] .chat__backdrop,
+.chat[data-theme][data-dark][data-background="bakery"] > .chat__backdrop,
+.chat-preview[data-theme][data-dark][data-background="bakery"] .chat__backdrop {
+  background: url("/chat/bakery-dark-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/bakery-dark.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#2f221c, #3a2a21 60%, #453226);
+}
+:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="berries"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="berries"] .chat__backdrop,
+.chat[data-theme][data-dark][data-background="berries"] > .chat__backdrop,
+.chat-preview[data-theme][data-dark][data-background="berries"] .chat__backdrop {
+  background: url("/chat/berries-dark-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/berries-dark.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#12262b, #172f2c 50%, #1c3829);
+}
+
+/* The words that stand straight on a picture ("read", the day, "how it began", a quote's label) take the place's own
+   ink, over a soft halo of its ground, whatever the theme's colours are. */
+.chat-preview--live[data-theme] { --cb-ink: var(--chat-meta); --cb-ground: var(--chat-bg); }
+:is(.chat, .chat-preview--live)[data-theme][data-background="magic"],
+:is(.chat, .chat-preview--live)[data-theme="magic"][data-background="theme"] { --cb-ink: #d3d0f2; --cb-ground: #171a40; }
+:is(.chat, .chat-preview--live)[data-theme][data-background="forest"],
+:is(.chat, .chat-preview--live)[data-theme="forest"][data-background="theme"] { --cb-ink: #d6e6d2; --cb-ground: #19372f; }
+:is(.chat, .chat-preview--live)[data-theme][data-background="ghosts"],
+:is(.chat, .chat-preview--live)[data-theme="ghosts"][data-background="theme"] { --cb-ink: #d9ccf2; --cb-ground: #24173f; }
+:is(.chat, .chat-preview--live)[data-theme][data-background="bakery"],
+:is(.chat, .chat-preview--live)[data-theme="bakery"][data-background="theme"] { --cb-ink: #69431f; --cb-ground: #fff4e0; }
+:is(.chat, .chat-preview--live)[data-theme][data-background="berries"],
+:is(.chat, .chat-preview--live)[data-theme="berries"][data-background="theme"] { --cb-ink: #34532f; --cb-ground: #eef8ea; }
+:is(.chat, .chat-preview--live)[data-theme][data-background="aurora"],
+:is(.chat, .chat-preview--live)[data-theme="aurora"][data-background="theme"] { --cb-ink: #cfe3ec; --cb-ground: #10293c; }
+:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"][data-background="bakery"],
+:is(.chat, .chat-preview--live)[data-theme][data-dark][data-background="bakery"] { --cb-ink: #f0dcc0; --cb-ground: #33251d; }
+:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"][data-background="berries"],
+:is(.chat, .chat-preview--live)[data-theme][data-dark][data-background="berries"] { --cb-ink: #d3e4d6; --cb-ground: #152d2b; }
+:is(.chat, .chat-preview--live):is([data-background="magic"], [data-theme="magic"][data-background="theme"], [data-background="forest"], [data-theme="forest"][data-background="theme"], [data-background="ghosts"], [data-theme="ghosts"][data-background="theme"], [data-background="bakery"], [data-theme="bakery"][data-background="theme"], [data-background="berries"], [data-theme="berries"][data-background="theme"], [data-background="aurora"], [data-theme="aurora"][data-background="theme"]) :is(.msg .msg__status, .msg .msg__status button, .msg .msg__time, .msg .quote__label, .msg .msg__lovenote-words, .chat__viewport .chat__older, .chat__viewport .chat__beginning, .chat__viewport .chat__empty) {
+  color: var(--cb-ink);
+  text-shadow: 0 0 2px var(--cb-ground), 0 0 5px var(--cb-ground), 0 0 9px var(--cb-ground), 0 0 14px var(--cb-ground);
+}
+/* over a pumpkin or a mushroom these two need ground of their own; over the calm middle it can't be seen */
+:is(.chat, .chat-preview--live):is([data-background="magic"], [data-theme="magic"][data-background="theme"], [data-background="forest"], [data-theme="forest"][data-background="theme"], [data-background="ghosts"], [data-theme="ghosts"][data-background="theme"], [data-background="bakery"], [data-theme="bakery"][data-background="theme"], [data-background="berries"], [data-theme="berries"][data-background="theme"], [data-background="aurora"], [data-theme="aurora"][data-background="theme"]) :is(.msg .msg__status, .msg .quote__label) {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cb-ground) 72%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb-ground) 72%, transparent);
+}
+:is(.chat, .chat-preview--live):is([data-background="magic"], [data-theme="magic"][data-background="theme"], [data-background="forest"], [data-theme="forest"][data-background="theme"], [data-background="ghosts"], [data-theme="ghosts"][data-background="theme"], [data-background="bakery"], [data-theme="bakery"][data-background="theme"], [data-background="berries"], [data-theme="berries"][data-background="theme"], [data-background="aurora"], [data-theme="aurora"][data-background="theme"]) .chat__day { color: var(--cb-ink); }
+:is(.chat, .chat-preview--live):is([data-background="magic"], [data-theme="magic"][data-background="theme"], [data-background="forest"], [data-theme="forest"][data-background="theme"], [data-background="ghosts"], [data-theme="ghosts"][data-background="theme"], [data-background="bakery"], [data-theme="bakery"][data-background="theme"], [data-background="berries"], [data-theme="berries"][data-background="theme"], [data-background="aurora"], [data-theme="aurora"][data-background="theme"]) .chat__day span { background: color-mix(in srgb, var(--cb-ground) 78%, transparent); }
+
+/* ---------- what is alive in them: two quiet things at most (a flame, fireflies, steam, a bee), each lying exactly
+   on its picture, with long rests. They stand still in the previews and with Reduce Motion. ---------- */
+.chat:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 330;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cdefs%3E%3CradialGradient id='o'%3E%3Cstop offset='0' stop-color='%23ffd98c' stop-opacity='0.5'/%3E%3Cstop offset='0.5' stop-color='%23ffb95e' stop-opacity='0.16'/%3E%3Cstop offset='1' stop-color='%23ffb95e' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='186' r='84' fill='url(%23o)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) > .chat__backdrop::before { animation: cb-flame 7s ease-in-out infinite; }
+.chat:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) > .chat__backdrop::after,
+.chat-preview:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 330;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cg transform='translate(160 172) rotate(10) scale(0.95)'%3E%3Cpath d='M0-10C.6-3.2 2-1.5 7.5 0 2 1.3 1 3 0 14-1 3-2 1.3-7.5 0-2-1.5-.6-3.2 0-10Z' fill='%23e3c078'/%3E%3C/g%3E%3Cg transform='translate(141 148) rotate(-8) scale(0.6)'%3E%3Cpath d='M0-10C.6-3.2 2-1.5 7.5 0 2 1.3 1 3 0 14-1 3-2 1.3-7.5 0-2-1.5-.6-3.2 0-10Z' fill='%23a7f0e0'/%3E%3C/g%3E%3Cg transform='translate(150 88) rotate(4) scale(0.42)'%3E%3Cpath d='M0-10C.6-3.2 2-1.5 7.5 0 2 1.3 1 3 0 14-1 3-2 1.3-7.5 0-2-1.5-.6-3.2 0-10Z' fill='%23a7f0e0' opacity='0.8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="magic"], [data-theme="magic"][data-background="theme"]) > .chat__backdrop::after { animation: cb-blink 9s ease-in-out -4s infinite; }
+.chat:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 340;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 340'%3E%3Cdefs%3E%3CradialGradient id='f'%3E%3Cstop offset='0' stop-color='%23ffe58a' stop-opacity='0.55'/%3E%3Cstop offset='1' stop-color='%23ffe58a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='186' cy='214' r='9' fill='url(%23f)'/%3E%3Ccircle cx='186' cy='214' r='1.7' fill='%23ffeaa0'/%3E%3Ccircle cx='284' cy='208' r='8.1' fill='url(%23f)'/%3E%3Ccircle cx='284' cy='208' r='1.5' fill='%23ffeaa0'/%3E%3Ccircle cx='380' cy='176' r='9' fill='url(%23f)'/%3E%3Ccircle cx='380' cy='176' r='1.7' fill='%23ffeaa0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) > .chat__backdrop::before { animation: cb-blink 8s ease-in-out infinite; }
+.chat:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) > .chat__backdrop::after,
+.chat-preview:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 340;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 340'%3E%3Cdefs%3E%3CradialGradient id='f'%3E%3Cstop offset='0' stop-color='%23ffe58a' stop-opacity='0.55'/%3E%3Cstop offset='1' stop-color='%23ffe58a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='228' cy='262' r='7.2' fill='url(%23f)'/%3E%3Ccircle cx='228' cy='262' r='1.4' fill='%23ffeaa0'/%3E%3Ccircle cx='252' cy='148' r='6.3' fill='url(%23f)'/%3E%3Ccircle cx='252' cy='148' r='1.2' fill='%23ffeaa0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="forest"], [data-theme="forest"][data-background="theme"]) > .chat__backdrop::after { animation: cb-blink 11s ease-in-out -6s infinite; }
+.chat:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 330;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cdefs%3E%3CradialGradient id='o'%3E%3Cstop offset='0' stop-color='%23ffc46e' stop-opacity='0.5'/%3E%3Cstop offset='0.5' stop-color='%23ffb45c' stop-opacity='0.18'/%3E%3Cstop offset='1' stop-color='%23ffb45c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='352' cy='272' rx='62' ry='46' fill='url(%23o)'/%3E%3Cellipse cx='352' cy='280' rx='20' ry='12' fill='url(%23o)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) > .chat__backdrop::before { animation: cb-flame 8s ease-in-out infinite; }
+.chat:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) > .chat__backdrop::after,
+.chat-preview:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--cb-top);
+  aspect-ratio: 414 / 170;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 170'%3E%3Cpath d='M206 51.2Q206 58 212.8 58Q206 58 206 64.8Q206 58 199.2 58Q206 58 206 51.2Z' fill='%23f0e6ff'/%3E%3Cpath d='M132 94.9Q132 100 137.1 100Q132 100 132 105.1Q132 100 126.9 100Q132 100 132 94.9Z' fill='%23f0e6ff'/%3E%3Cpath d='M398 126.2Q398 132 403.8 132Q398 132 398 137.8Q398 132 392.2 132Q398 132 398 126.2Z' fill='%23f0e6ff'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="ghosts"], [data-theme="ghosts"][data-background="theme"]) > .chat__backdrop::after { animation: cb-blink 10s ease-in-out -3s infinite; }
+.chat:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 300;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 300'%3E%3Cpath d='M239 216q-7 -8 0 -16t0 -16q-3 -7 2 -11' fill='none' stroke='%23c9ad86' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' opacity='.62'/%3E%3Cpath d='M248 210q-5.6 -6.4 0 -12.8t0 -12.8q-2.4 -5.6 1.6 -8.8' fill='none' stroke='%23c9ad86' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' opacity='.62'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) > .chat__backdrop::before { animation: cb-steam 8s ease-in-out infinite; }
+.chat:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) > .chat__backdrop::after,
+.chat-preview:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 300;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 300'%3E%3Cpath d='M287 220q-5.9 -6.8 0 -13.6t0 -13.6q-2.5 -5.9 1.7 -9.3' fill='none' stroke='%23c9ad86' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' opacity='.62'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="bakery"], [data-theme="bakery"][data-background="theme"]) > .chat__backdrop::after { animation: cb-steam 8s ease-in-out -3.5s infinite; }
+.chat:is([data-background="berries"], [data-theme="berries"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="berries"], [data-theme="berries"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 330;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cg transform='translate(252 128) rotate(-14)'%3E%3Cellipse cx='-2' cy='-10' rx='7' ry='10' fill='%23ffffff' opacity='.85' transform='rotate(-24 -2 -10)'/%3E%3Cellipse cx='6' cy='-10' rx='6' ry='9' fill='%23ffffff' opacity='.85' transform='rotate(16 6 -10)'/%3E%3Cpath d='M-15 1C-15-8-7-10 1-10S15-7 15 0 9 10 1 10-15 9-15 1Z' fill='%23f5c64f'/%3E%3Cpath d='M-7-9Q-3-10-1-10-3 0-1 10-4 10-7 8.5-9 0-7-9ZM4-10Q8-9.5 10-8 8 0 10 7.5 7 9.5 4 10 2 0 4-10Z' fill='%234d3a2c'/%3E%3Cpath d='M-15 1L-20 2-15 4Z' fill='%234d3a2c'/%3E%3Cellipse cx='12.3' cy='-1.5' rx='1.2' ry='1.6' fill='%234d3a2c'/%3E%3Cpath d='M11-7Q14-13 18-13M8-8.500Q9-15 13-16' fill='none' stroke='%234d3a2c' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='11' cy='3.4' rx='1.8' ry='1.2' fill='%23e8877f'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform-origin: 61% 38%;
+}
+.chat:is([data-background="berries"], [data-theme="berries"][data-background="theme"]) > .chat__backdrop::before { animation: cb-bee 9s ease-in-out infinite; }
+.chat:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) > .chat__backdrop::before,
+.chat-preview:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) .chat__backdrop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cb-foot);
+  aspect-ratio: 414 / 330;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cdefs%3E%3CradialGradient id='o'%3E%3Cstop offset='0' stop-color='%23ffcf7a' stop-opacity='0.5'/%3E%3Cstop offset='1' stop-color='%23ffcf7a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='77' cy='206' rx='46' ry='38' fill='url(%23o)'/%3E%3Cpath d='M66 232L88 232 112 262 40 262Z' fill='%23ffd07c' opacity='.22'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) > .chat__backdrop::before { animation: cb-flame 12s ease-in-out infinite; }
+.chat:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) > .chat__backdrop::after,
+.chat-preview:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) .chat__backdrop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--cb-top);
+  aspect-ratio: 414 / 260;
+  background: url("/chat/aurora-glow.svg") 0 0 / 100% 100% no-repeat;
+}
+.chat:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) > .chat__backdrop::after { animation: cb-shimmer 16s ease-in-out infinite; }
+:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="berries"] > .chat__backdrop::before,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="berries"] .chat__backdrop::before,
+.chat[data-theme][data-dark][data-background="berries"] > .chat__backdrop::before,
+.chat-preview[data-theme][data-dark][data-background="berries"] .chat__backdrop::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cg transform='translate(252 128) rotate(-14)'%3E%3Cellipse cx='-2' cy='-10' rx='7' ry='10' fill='%239fb6b4' opacity='.85' transform='rotate(-24 -2 -10)'/%3E%3Cellipse cx='6' cy='-10' rx='6' ry='9' fill='%239fb6b4' opacity='.85' transform='rotate(16 6 -10)'/%3E%3Cpath d='M-15 1C-15-8-7-10 1-10S15-7 15 0 9 10 1 10-15 9-15 1Z' fill='%23c49a4a'/%3E%3Cpath d='M-7-9Q-3-10-1-10-3 0-1 10-4 10-7 8.5-9 0-7-9ZM4-10Q8-9.5 10-8 8 0 10 7.5 7 9.5 4 10 2 0 4-10Z' fill='%23101d1c'/%3E%3Cpath d='M-15 1L-20 2-15 4Z' fill='%23101d1c'/%3E%3Cellipse cx='12.3' cy='-1.5' rx='1.2' ry='1.6' fill='%23101d1c'/%3E%3Cpath d='M11-7Q14-13 18-13M8-8.500Q9-15 13-16' fill='none' stroke='%23101d1c' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='11' cy='3.4' rx='1.8' ry='1.2' fill='%23e8877f'/%3E%3C/g%3E%3C/svg%3E"); }
+@keyframes cb-flame {
+  0%, 52%, 100% { opacity: 0.6; }
+  60% { opacity: 1; }
+  66% { opacity: 0.72; }
+  76% { opacity: 1; }
+}
+@keyframes cb-blink {
+  0%, 48%, 100% { opacity: 1; }
+  62%, 74% { opacity: 0.12; }
+}
+@keyframes cb-steam {
+  0%, 18% { opacity: 0; transform: translateY(5px); }
+  42%, 58% { opacity: 1; transform: translateY(0); }
+  84%, 100% { opacity: 0; transform: translateY(-7px); }
+}
+@keyframes cb-bee {
+  0%, 50%, 100% { transform: none; }
+  58% { transform: translate(3px, -5px) rotate(4deg); }
+  68% { transform: translate(-2px, -9px) rotate(-3deg); }
+  80% { transform: translate(2px, -3px) rotate(2deg); }
+}
+@keyframes cb-shimmer {
+  0%, 30%, 100% { opacity: 0.15; }
+  60%, 70% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat > .chat__backdrop::before,
+  .chat > .chat__backdrop::after { animation: none !important; }
+}
+html[data-little-motion="off"] .chat > .chat__backdrop::before,
+html[data-little-motion="off"] .chat > .chat__backdrop::after { animation: none !important; }
+
+/* ---------- bubbles: each its own shape, and one small ornament on a run's first bubble (never on a quote) ---------- */
+
+/* little potions: glass with something glowing in it, a cork in the neck */
+.msg[data-design="magic"] {
+  --chat-mine: #74357f;
+  --chat-mine-ink: #fff3fd;
+  --chat-theirs: #17635f;
+  --chat-theirs-ink: #effffb;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="magic"] .bubble {
+  background-image: linear-gradient(#1c6f69, #135652);
+  box-shadow: inset 0 0 0 1.5px #d7e2ff73, inset 0 -7px 9px -7px #06122b99, 0 3px 9px -4px #0b0d2e99;
+}
+:is(.chat, .chat-preview) .msg[data-design="magic"][data-mine] .bubble {
+  background-image: linear-gradient(#7f3d89, #662c71);
+}
+:is(.chat, .chat-preview) .msg[data-design="magic"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  margin-top: 15px;
+}
+:is(.chat, .chat-preview) .msg[data-design="magic"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: min(16px, calc(50% - 13px));
+  width: 26px;
+  height: 19px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 19'%3E%3Cpath d='M6 19V8H20V19Z' fill='%23cfd9ff' fill-opacity='.28'/%3E%3Cpath d='M6 19V8M20 19V8' stroke='%23dfe6ff' stroke-width='1.3'/%3E%3Crect x='3.6' y='6' width='18.8' height='3.6' rx='1.8' fill='%23c3ccf4'/%3E%3Cpath d='M7.5 6.5 6.6 1.8Q13-.4 19.4 1.8L18.5 6.5Z' fill='%23a9794c'/%3E%3Cellipse cx='13' cy='1.7' rx='6.2' ry='1.2' fill='%23cda070'/%3E%3Cpath d='M8.7 11V17' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="magic"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  left: auto;
+  right: min(16px, calc(50% - 13px));
+  transform: rotate(5deg);
+}
+
+/* leaf & toadstool: theirs a leaf, mine a toadstool's cap; two pointed corners, two round ones */
+.msg[data-design="forest"] {
+  --chat-mine: #ab4433;
+  --chat-mine-ink: #fff7ef;
+  --chat-theirs: #dcebc6;
+  --chat-theirs-ink: #1e3a2a;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="forest"] .bubble {
+  border-radius: 24px 8px 24px 8px !important;
+  box-shadow: inset 0 -2.5px 0 #9dbd8566, 0 2px 6px -3px #0a1f1899;
+}
+:is(.chat, .chat-preview) .msg[data-design="forest"][data-mine] .bubble {
+  border-radius: 8px 24px 8px 24px !important;
+  box-shadow: inset 0 -2.5px 0 #7c2a1d80, 0 2px 6px -3px #0a1f1899;
+}
+:is(.chat, .chat-preview) .msg[data-design="forest"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  margin-top: 18px;
+}
+:is(.chat, .chat-preview) .msg[data-design="forest"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  content: "";
+  position: absolute;
+  top: -19px;
+  left: min(22px, calc(50% - 10px));
+  width: 30px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M15 22C14 16 12 12 7 8M15 22C16 14 18 10 23 6M15 22V12' fill='none' stroke='%235f9468' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M15 13C10 10 10 4 15 1 20 4 20 10 15 13Z' fill='%237fb585'/%3E%3Cpath d='M15 13C20 10 20 4 15 1Z' fill='%23649c6e'/%3E%3Cpath d='M8.5 10C3 11 .5 7 1 3 6 3 9 5.5 8.5 10Z' fill='%237fb585'/%3E%3Cpath d='M21.5 9C20.5 4 24 1.5 29 2 29 7 26 10 21.5 9Z' fill='%23649c6e'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="forest"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  top: -21px;
+  left: auto;
+  right: min(24px, calc(50% - 8px));
+  width: 34px;
+  height: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M10.5 24C11.5 20 11 17 10.5 14H16.500C16 17 16 20 17.5 24Z' fill='%23e3d6b6'/%3E%3Cpath d='M14 24C14 20 14 17 14 14H16.500C16 17 16 20 17.5 24Z' fill='%23bfae88'/%3E%3Cpath d='M2 14C1.5 6 7 1.5 13.5 1.500S25.5 6 25 14Q13.5 17.5 2 14Z' fill='%23c24a38'/%3E%3Cpath d='M17 2C22 3.5 25.3 7.5 25 14Q22 15 19 15.500C21 11 20 5 17 2Z' fill='%239c3628'/%3E%3Cellipse cx='9' cy='8' rx='2.5' ry='2' fill='%23f3e8cb'/%3E%3Cellipse cx='15' cy='5.5' rx='1.9' ry='1.5' fill='%23f3e8cb'/%3E%3Cellipse cx='14.5' cy='11.5' rx='1.9' ry='1.5' fill='%23f3e8cb'/%3E%3Cellipse cx='21' cy='9.5' rx='1.5' ry='1.7' fill='%23e6d8b4'/%3E%3Cpath d='M27.5 24C28 22 27.8 20.5 27.5 19H30.500C30.2 20.5 30.2 22 31 24Z' fill='%23e3d6b6'/%3E%3Cpath d='M23.5 19.500C23.3 15.5 26 13 29 13S34.3 15.5 34 19.500Q29 21 23.5 19.500Z' fill='%23cf7a52'/%3E%3Ccircle cx='27.5' cy='16.5' r='1.1' fill='%23f3e8cb'/%3E%3Ccircle cx='31' cy='17' r='.9' fill='%23f3e8cb'/%3E%3C/svg%3E");
+}
+
+/* ghost & pumpkin: theirs a sheet with a wavy hem and somebody peeking over it, mine a pumpkin with its stalk */
+.msg[data-design="ghosts"] {
+  --chat-mine: #ee9246;
+  --chat-mine-ink: #2b1300;
+  --chat-theirs: #ece6fb;
+  --chat-theirs-ink: #2c1d4b;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"] .bubble {
+  box-shadow: 0 2px 7px -3px #12082680;
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"][data-mine] .bubble {
+  background-image: linear-gradient(90deg, #e4863a, #f09a50 22%, #ee9246 50%, #f09a50 78%, #e4863a);
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  margin-top: 17px;
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  content: "";
+  position: absolute;
+  top: -18px;
+  left: min(18px, calc(50% - 17px));
+  width: 34px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Cpath d='M4 20C4 8 9 1 17 1S30 8 30 20Z' fill='%23fff'/%3E%3Cpath d='M22 2.500C27 5 30 11 30 20H25C26.5 13 25.5 7 22 2.500Z' fill='%23d3c6ee'/%3E%3Cellipse cx='13' cy='11' rx='1.9' ry='2.5' fill='%2333214f'/%3E%3Cellipse cx='21' cy='11' rx='1.9' ry='2.5' fill='%2333214f'/%3E%3Ccircle cx='13.6' cy='10' r='.7' fill='%23fff'/%3E%3Ccircle cx='21.6' cy='10' r='.7' fill='%23fff'/%3E%3Cellipse cx='9.8' cy='14.5' rx='1.9' ry='1.2' fill='%23eda6c4'/%3E%3Cellipse cx='24.2' cy='14.5' rx='1.9' ry='1.2' fill='%23eda6c4'/%3E%3Cellipse cx='17' cy='14.8' rx='1.1' ry='1.3' fill='%2333214f'/%3E%3Cpath d='M5.5 18.500a3 2.7 0 0 1 6 0v1a3 2.5 0 0 1-6 0ZM22.5 18.500a3 2.7 0 0 1 6 0v1a3 2.5 0 0 1-6 0Z' fill='%23fff' stroke='%23cabbe9' stroke-width='.9'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  top: -15px;
+  left: auto;
+  right: min(12px, calc(50% - 20px));
+  width: 36px;
+  height: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 18'%3E%3Cpath d='M10 18C11 12 9 9 5 7L9 2C15 5 17.5 11 18 18Z' fill='%236f8a45'/%3E%3Cpath d='M14 18C14 12 12 7 8 3.500L9 2C15 5 17.5 11 18 18Z' fill='%2354703a'/%3E%3Cpath d='M17 15C23 6 30 9 27 13S21 11 25 6 32 4 34 7' fill='none' stroke='%236f8a45' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"]:not([data-mine])[data-last]:not(.msg--quote):not(.msg--chip) .bubble {
+  margin-bottom: 8px;
+  box-shadow: none;
+  border-bottom-left-radius: 3px !important;
+  border-bottom-right-radius: 3px !important;
+}
+:is(.chat, .chat-preview) .msg[data-design="ghosts"]:not([data-mine])[data-last]:not(.msg--quote):not(.msg--chip) .bubble::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10' preserveAspectRatio='none'%3E%3Cpath transform='translate(0 1)' d='M0 0H30V2C29 6.5 26.5 9 23 9S17 6.5 15.5 3C14 6 11.5 7.5 8 7.500S1.5 5.5 0 2Z' fill='%23ece6fb'/%3E%3C/svg%3E") 0 0 / 30px 10px;
+  background-repeat: round no-repeat;
+  pointer-events: none;
+}
+
+/* dripping icing: sponge, with icing running over a run's first bubble (its words start lower for it) */
+.msg[data-design="bakery"] {
+  --chat-mine: #ffe3a3;
+  --chat-mine-ink: #4a2a10;
+  --chat-theirs: #fffbf3;
+  --chat-theirs-ink: #4a2a10;
+  --chat-radius: 18px;
+}
+:is(.chat, .chat-preview) .msg[data-design="bakery"] .bubble {
+  box-shadow: inset 0 0 0 1px #f0d9b2, inset 0 -3px 0 #ecca93, 0 2px 6px -3px #6b3f1a66;
+}
+:is(.chat, .chat-preview) .msg[data-design="bakery"][data-mine] .bubble {
+  box-shadow: inset 0 -3px 0 #f0c469, 0 2px 6px -3px #6b3f1a66;
+}
+:is(.chat, .chat-preview) .msg[data-design="bakery"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  padding-top: 21px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 19'%3E%3Cg transform='translate(0 1)'%3E%3Cpath d='M0 0H92V7C89 7 87.5 9 86 12.5 84.5 16.5 78.5 16.5 77 12.5 76 9 74 7.5 71.5 7.500S67.5 9 66.5 10.500C65 13 60.5 13 59 10.5 58 8.5 56 7.5 53.5 7.5 50.5 7.5 49.5 10 48.5 13.5 47 18.5 40 18.5 38.5 13.5 37.5 10 36 8 33 8S29 9 28 10.500C26.5 12.5 22.5 12.5 21 10.5 20 9 18.5 7.5 16 7.5 13.5 7.5 13 9.5 12 12 10.5 15 5.5 15 4 12 3 9 2 7 0 7Z' fill='%237a4a30'/%3E%3Cpath d='M41 13.500Q41.8 15.3 43.5 15.400M79.3 12Q80 13.6 81.5 13.7' fill='none' stroke='%23a87352' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(8 6) rotate(35)' stroke='%23f6c4cd' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(22 4) rotate(-40)' stroke='%23fff3d8' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(32 4.5) rotate(15)' stroke='%23ffd77a' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(44 7) rotate(70)' stroke='%23a9c3ee' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(55 3.5) rotate(-20)' stroke='%23f6c4cd' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(66 5) rotate(50)' stroke='%23fff3d8' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(81 6) rotate(-35)' stroke='%23ffd77a' stroke-width='1.9' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 92px 19px;
+  background-position: 0 -1px;
+  background-repeat: repeat-x;
+}
+:is(.chat, .chat-preview) .msg[data-design="bakery"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 19'%3E%3Cg transform='translate(0 1)'%3E%3Cpath d='M0 0H92V7C89 7 87.5 9 86 12.5 84.5 16.5 78.5 16.5 77 12.5 76 9 74 7.5 71.5 7.500S67.5 9 66.5 10.500C65 13 60.5 13 59 10.5 58 8.5 56 7.5 53.5 7.5 50.5 7.5 49.5 10 48.5 13.5 47 18.5 40 18.5 38.5 13.5 37.5 10 36 8 33 8S29 9 28 10.500C26.5 12.5 22.5 12.5 21 10.5 20 9 18.5 7.5 16 7.5 13.5 7.5 13 9.5 12 12 10.5 15 5.5 15 4 12 3 9 2 7 0 7Z' fill='%23f2a0b1'/%3E%3Cpath d='M41 13.500Q41.8 15.3 43.5 15.400M79.3 12Q80 13.6 81.5 13.7' fill='none' stroke='%23ffd6de' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(8 6) rotate(35)' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(22 4) rotate(-40)' stroke='%23c93a50' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(32 4.5) rotate(15)' stroke='%23fff3b8' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(44 7) rotate(70)' stroke='%236f97dc' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(55 3.5) rotate(-20)' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(66 5) rotate(50)' stroke='%23c93a50' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M-2 0H2' transform='translate(81 6) rotate(-35)' stroke='%23fff3b8' stroke-width='1.9' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* strawberries: mine a ripe one with its leaves, theirs a pale one with a blossom; the seeds keep to the edges */
+.msg[data-design="berries"] {
+  --chat-mine: #c4303f;
+  --chat-mine-ink: #ffffff;
+  --chat-theirs: #fff6f1;
+  --chat-theirs-ink: #5a1b26;
+  --chat-radius: 22px;
+}
+:is(.chat, .chat-preview) .msg[data-design="berries"] .bubble {
+  padding-top: 12px;
+  padding-bottom: 13px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 8'%3E%3Cpath d='M6 2.200C8 4.2 8 6 6 7 4 6 4 4.2 6 2.200ZM23 .6C25 2.6 25 4.4 23 5.4 21 4.4 21 2.6 23 .6Z' fill='%23eba0a4'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 8'%3E%3Cpath d='M6 2.200C8 4.2 8 6 6 7 4 6 4 4.2 6 2.200ZM23 .6C25 2.6 25 4.4 23 5.4 21 4.4 21 2.6 23 .6Z' fill='%23eba0a4'/%3E%3C/svg%3E");
+  background-size: 34px 8px;
+  background-repeat: repeat-x;
+  background-position: 7px 2px, 24px calc(100% - 3px);
+  box-shadow: inset 0 0 0 1px #f3cfcb, 0 2px 6px -3px #6b1a2480;
+}
+:is(.chat, .chat-preview) .msg[data-design="berries"][data-mine] .bubble {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 8'%3E%3Cpath d='M6 2.200C8 4.2 8 6 6 7 4 6 4 4.2 6 2.200ZM23 .6C25 2.6 25 4.4 23 5.4 21 4.4 21 2.6 23 .6Z' fill='%23f3c77e'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 8'%3E%3Cpath d='M6 2.200C8 4.2 8 6 6 7 4 6 4 4.2 6 2.200ZM23 .6C25 2.6 25 4.4 23 5.4 21 4.4 21 2.6 23 .6Z' fill='%23f3c77e'/%3E%3C/svg%3E");
+  box-shadow: inset 0 -3px 0 #8f1d2b73, 0 2px 6px -3px #6b1a2499;
+}
+:is(.chat, .chat-preview) .msg[data-design="berries"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  margin-top: 14px;
+}
+:is(.chat, .chat-preview) .msg[data-design="berries"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: min(12px, calc(50% - 17px));
+  width: 34px;
+  height: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M13 15C6 20 2 18 1 14L4 12.5 3 9C7 7 11 9 13 15Z' fill='%236cb061'/%3E%3Cpath d='M22 17C28 23 32 21 33 17L30.5 15 31 12C27 10 23 12 22 17Z' fill='%23569a50'/%3E%3Cpath d='M0-1.500C-5.5-3-6-10-0-10.5 6-10 5.5-3 0-1.500Z' transform='translate(18 12) rotate(0)' fill='%23fff' stroke='%23e3d3cf' stroke-width='.7'/%3E%3Cpath d='M0-1.500C-5.5-3-6-10-0-10.5 6-10 5.5-3 0-1.500Z' transform='translate(18 12) rotate(72)' fill='%23fff' stroke='%23e3d3cf' stroke-width='.7'/%3E%3Cpath d='M0-1.500C-5.5-3-6-10-0-10.5 6-10 5.5-3 0-1.500Z' transform='translate(18 12) rotate(144)' fill='%23fff' stroke='%23e3d3cf' stroke-width='.7'/%3E%3Cpath d='M0-1.500C-5.5-3-6-10-0-10.5 6-10 5.5-3 0-1.500Z' transform='translate(18 12) rotate(216)' fill='%23fff' stroke='%23e3d3cf' stroke-width='.7'/%3E%3Cpath d='M0-1.500C-5.5-3-6-10-0-10.5 6-10 5.5-3 0-1.500Z' transform='translate(18 12) rotate(288)' fill='%23fff' stroke='%23e3d3cf' stroke-width='.7'/%3E%3Ccircle cx='18' cy='12' r='3.4' fill='%23f2c24d'/%3E%3Ccircle cx='17.2' cy='11.2' r='1.1' fill='%23fbe3a0'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="berries"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  top: -12px;
+  left: auto;
+  right: min(14px, calc(50% - 19px));
+  width: 38px;
+  height: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 20'%3E%3Cpath d='M20 9Q20 4 24 1.5' fill='none' stroke='%235c9f56' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M19 10C14 17 8 19 2 17 6 14 6 11 5 8 10 7 15 7 19 10Z' fill='%236cb061'/%3E%3Cpath d='M19 10C24 17 30 19 36 17 32 14 32 11 33 8 28 7 23 7 19 10Z' fill='%23569a50'/%3E%3Cpath d='M19 9C14 12 13.5 16 15 20 17 18.5 18 18 19 18S21 18.5 23 20C24.5 16 24 12 19 9Z' fill='%237dbf70'/%3E%3Cpath d='M19 9C19 12 19 15 19 18 20 18 21 18.5 23 20 24.5 16 24 12 19 9Z' fill='%2363a75a'/%3E%3C/svg%3E");
+}
+
+/* first snow: mine the northern lights, theirs the night; snow lies on a run's first bubble */
+.msg[data-design="aurora"] {
+  --chat-mine: #97f0d0;
+  --chat-mine-ink: #07272b;
+  --chat-theirs: #1f485e;
+  --chat-theirs-ink: #effaff;
+  --chat-radius: 20px;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"] .bubble {
+  background-image: linear-gradient(#24526a, #1b4055);
+  box-shadow: inset 0 0 0 1px #bfe4f52e, 0 2px 7px -3px #03121f99;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-mine] .bubble {
+  background-image: linear-gradient(105deg, #8cefc6, #93e6e0 55%, #b9c4f6);
+  box-shadow: 0 2px 9px -3px #2fbf9a80;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption) {
+  margin-top: 11px;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 6px;
+  width: min(calc(100% - 12px), 112px);
+  height: 13px;
+  border-radius: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 14' preserveAspectRatio='none'%3E%3Cpath d='M0 5.500C3 2 10 1 14 4 18 0 28 0 31 4.5 36 1.5 46 1.5 52 5.500V11C48 14 44 13.5 41 11.5 37 14.5 31 14 28 11.5 24 13.5 19 13 16 11 12 14 5 14 0 11Z' fill='%23f6fbff'/%3E%3Cpath d='M0 11C5 14 12 14 16 11 19 13 24 13.5 28 11.5 31 14 37 14.5 41 11.5 44 13.5 48 14 52 11V8.500C48 11 44 11 41 9 37 11.5 31 11.5 28 9 24 11 19 10.5 16 8.5 12 11 5 11 0 8.500Z' fill='%23aed0e2'/%3E%3C/svg%3E") 0 0 / 52px 100% round;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-mine][data-first]:not(.msg--quote):not(.msg--chip) .bubble:not(.bubble--caption)::before {
+  left: auto;
+  right: 6px;
+  transform: scaleX(-1);
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-last]:not(.msg--quote):not(.msg--chip) .bubble {
+  margin-bottom: 7px;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-last]:not(.msg--quote):not(.msg--chip) .bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  right: 16px;
+  width: 30px;
+  height: 11px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 11'%3E%3Cpath d='M0 0H30C29 1 28.5 4 27.5 7 26.5 4 26 2 24 1.5 22 3 21.5 7 20.5 11 19 7 18.5 3 16 1.5 14 2 13.5 5 12.5 8 11.5 5 11 2 9 1.5 7 2 6.5 4 5.5 6 4.5 4 3 1 0 0Z' fill='%23dff1fa'/%3E%3Cpath d='M20.5 11C19 7 18.5 3 16 1.500H20Z' fill='%23b5d8e8'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+:is(.chat, .chat-preview) .msg[data-design="aurora"][data-mine][data-last]:not(.msg--quote):not(.msg--chip) .bubble::after {
+  right: auto;
+  left: 16px;
+}
+
+/* the picker's previews are small: ornaments a size down, and less air, so both bubbles show whole */
+:is(.chat-preview--mini, .chat-preview--live):not(#cb) .msg:is([data-design="magic"], [data-design="forest"], [data-design="ghosts"], [data-design="berries"]) .bubble::before {
+  scale: 0.8;
+  transform-origin: 50% 100%;
+}
+.chat-preview--live:not(#cb) .msg:is([data-design="magic"], [data-design="forest"], [data-design="ghosts"], [data-design="bakery"], [data-design="berries"], [data-design="aurora"]) {
+  margin-top: 2px;
+}
+.chat-preview--live:not(#cb) .msg:is([data-design="magic"], [data-design="forest"], [data-design="ghosts"], [data-design="aurora"]) .bubble {
+  margin-top: 13px;
+  padding: 4px 11px;
+}
+.chat-preview--live:not(#cb) .msg[data-design="aurora"] .bubble {
+  margin-top: 8px;
+}
+.chat-preview--live:not(#cb) .msg[data-design="berries"] .bubble {
+  margin-top: 8px;
+  padding: 7px 12px 8px;
+  background-size: 26px 6.1px;
+  background-position: 5px 1px, 18px calc(100% - 2px);
+}
+.chat-preview--live:not(#cb) .msg[data-design="bakery"] .bubble {
+  padding-top: 15px;
+  background-size: 68px 14px;
+}
+.chat-preview--mini:not(#cb) .msg:is([data-design="ghosts"], [data-design="berries"]) .bubble {
+  margin-top: 12px;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="ghosts"]:not([data-mine]) .bubble {
+  padding-top: 6px;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="bakery"] .bubble {
+  padding-top: 14px;
+  background-size: 62px 12.8px;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="berries"] .bubble {
+  padding: 8px 11px 9px;
+  background-size: 22px 5.2px;
+  background-position: 5px 1.5px, 16px calc(100% - 2px);
+}
+.chat-preview--mini:not(#cb) .msg[data-design="aurora"] .bubble {
+  margin-bottom: 0;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="aurora"] .bubble::before {
+  top: -5px;
+  height: 9px;
+  background-size: 34px 100%;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="aurora"] .bubble::after {
+  right: 9px;
+  bottom: -6px;
+  width: 20px;
+  height: 7px;
+}
+.chat-preview--mini:not(#cb) .msg[data-design="aurora"][data-mine] .bubble::after {
+  right: auto;
+  left: 9px;
+}
+
+/* a voice note's play button in the bubble's own ink: in the accent it would vanish on some of these */
+:is(.chat, .chat-preview) .msg[data-mine]:is([data-design="magic"], [data-design="forest"], [data-design="ghosts"], [data-design="bakery"], [data-design="berries"], [data-design="aurora"]) .voice,
+.chat:is([data-theme="magic"], [data-theme="forest"], [data-theme="ghosts"], [data-theme="bakery"], [data-theme="berries"], [data-theme="aurora"]) .msg[data-mine] .voice {
+  --vn-play: var(--chat-mine-ink);
+  --vn-play-ink: var(--chat-mine);
+}

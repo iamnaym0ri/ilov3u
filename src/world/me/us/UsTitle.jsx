@@ -18,7 +18,7 @@ import { clockwork } from "../../../shrine/stage/notes/clockwork.js";
 import { openPaywall } from "../../plus/open.js";
 import { usePaid } from "../../plus/usePlus.js";
 import { Scene, SceneSample } from "./scenes/Scene.jsx";
-import { SCENES, isFreeScene, sceneOf } from "./scenes/list.js";
+import { SCENE_GROUPS, isFreeScene, sceneOf } from "./scenes/list.js";
 import "./usTitle.css";
 
 const SIZE = 36; // on the page
@@ -58,7 +58,7 @@ export function Choices({ label, value, groups, onPick, look, className = "" }) 
     <div ref={box} className={`ut-choices ${className}`.trim()} role="radiogroup" aria-label={label}>
       <span ref={ring} className="ut-choices__ring" aria-hidden="true" />
       {groups.map((group) => (
-        <div key={group.key} className="ut-choices__group">
+        <div key={group.key} className="ut-choices__group" data-group={group.key}>
           {group.label && <p aria-hidden="true">{group.label}</p>}
           <div>
             {group.items.map((item) => (
@@ -255,7 +255,7 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
           </div>
           <div key={side} className="ut__list">
             {side === "scene" ? (
-              <Choices label="behind you two" className="ut-choices--scenes" value={draft.scene ?? "plain"} groups={[{ key: "scene", label: "behind you two", items: SCENES }]} onPick={wear} look={sceneLook} />
+              <Choices label="behind you two" className="ut-choices--scenes" value={draft.scene ?? "plain"} groups={SCENE_GROUPS} onPick={wear} look={sceneLook} />
             ) : side === "font" ? (
               <Choices label="font" value={draft.font} groups={FONT_GROUPS} onPick={picks.font} look={fontLook} />
             ) : (

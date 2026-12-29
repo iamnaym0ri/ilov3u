@@ -8,7 +8,9 @@
 //   shrine_hero    { photo: "media:<id>", frame, focus?, setAt }   the hero photo in its frame.
 //                  The newest of either person's is the one shown, so a partner swaps it by
 //                  setting theirs ({ cleared: true } takes the photo down).
-//   shrine_look    { background, font, colour, animation, setAt }  the newest wins.
+//   shrine_look    { background, font, colour, animation, nameLine?, story?, storyText?, setAt }  the newest wins.
+//                  (`nameLine`: what's drawn under the name; `story`, `storyText`: the words under that. Left out
+//                  while they're the first ones; an older phone passes over them.)
 //   shrine_bio     { lines: [..], setAt }                           the newest wins.
 //   pin            { type: photo | note | song | memory | drawing, text?, photo?, url?, ref?,
 //                    colour?, style?, sticker?, tilt?, board?, prompt?, width?, height?, about?, items?,
@@ -296,6 +298,105 @@ export const EFFECTS = Object.freeze([
   { key: "tide", label: "high tide" },
   { key: "print", label: "two prints" },
 ]);
+/** The line drawn under the name (stage/NameLine.jsx). The first is the one every shrine has had. */
+export const NAME_LINES = Object.freeze([
+  { key: "thread", label: "red thread" },
+  { key: "ribbon", label: "ribbon" },
+  { key: "pearls", label: "pearls" },
+  { key: "lace", label: "lace" },
+  { key: "stitches", label: "stitches" },
+  { key: "vine", label: "vine" },
+  { key: "garland", label: "garland" },
+  { key: "cat", label: "long cat" },
+  { key: "plane", label: "paper plane" },
+  { key: "waves", label: "waves" },
+  { key: "stave", label: "a little tune" },
+  { key: "heartbeat", label: "heartbeat" },
+  { key: "brush", label: "brush stroke" },
+  { key: "stars", label: "tiny stars" },
+  { key: "moons", label: "moon phases" },
+  { key: "constellation", label: "constellation" },
+  { key: "none", label: "no line" },
+]);
+
+/** Where the number of days goes in a story: "412 days", its number the small sticker. */
+export const STORY_DAYS = "{n}";
+export const STORY_TEXT_MAX = 60;
+/**
+ * The words under the name. `text` is with the days in it, `bare` is for two who haven't said since when. The first
+ * is the one every shrine has had; "own" is what somebody wrote (`storyText`).
+ */
+export const STORIES = Object.freeze([
+  { key: "favourite", bare: "my favourite person", text: "my favourite person for {n}" },
+  { key: "own", bare: "", text: "" },
+  { key: "loved", bare: "so very loved", text: "loved for {n}" },
+  { key: "home", bare: "my home", text: "my home for {n}" },
+  { key: "crush", bare: "still my crush", text: "still my crush after {n}" },
+  { key: "hoodies", bare: "stealing my hoodies", text: "stealing my hoodies for {n}" },
+  { key: "best", bare: "the best part of my day", text: "the best part of my day, {n} in a row" },
+  { key: "again", bare: "i’d pick you again", text: "{n} in, and i’d pick you again" },
+  { key: "butterflies", bare: "still butterflies", text: "{n} later, still butterflies" },
+  { key: "crime", bare: "my partner in crime", text: "my partner in crime for {n}" },
+  { key: "blanket", bare: "hogging the blanket", text: "hogging the blanket for {n}" },
+  { key: "safe", bare: "my safe place", text: "my safe place for {n}" },
+  { key: "jokes", bare: "laughing at my jokes", text: "laughing at my jokes for {n}" },
+  { key: "bite", bare: "always gets the last bite", text: "getting the last bite for {n}" },
+  { key: "lucky", bare: "i’m the lucky one", text: "{n} of me being the lucky one" },
+  { key: "dishes", bare: "us against the dishes", text: "us against the dishes for {n}" },
+  { key: "days", bare: "", text: "{n}" },
+  { key: "none", bare: "", text: "" },
+]);
+
+/** What somebody wrote for the line, as it's kept: one line, plain letters, the days in it once at most. */
+export function cleanStory(text) {
+  const [before, ...rest] = plainLetters(text).replace(/\s+/g, " ").trim().slice(0, STORY_TEXT_MAX).replace(/\{n?$/, "").split(STORY_DAYS);
+  return (rest.length ? `${before}${STORY_DAYS}${rest.join("")}` : before).trim();
+}
+const daysWords = (count) => `${count.toLocaleString("en-GB")} ${count === 1 ? "day" : "days"}`;
+/** Their own words without the days: neither a gap nor the "for" that led up to them is left standing. */
+const withoutDays = (text) => {
+  if (!text.includes(STORY_DAYS)) return text;
+  const [before, after] = text.split(STORY_DAYS).map((part) => part.trim());
+  const start = after && !/^[,.!?]/.test(after) ? before : before.replace(/(^|\s)(for|after|since|in|of|on|with|and|,)$/i, "").replace(/,$/, "");
+  return `${start.trim()} ${after}`.replace(/ ([,.!?])/g, "$1").replace(/^[,.\s]+/, "").trim();
+};
+
+/**
+ * The words under the name today: `{ lead, count, tail }`, `count` the days (null: no number in it), or null when
+ * there's nothing to say. `days`: since "together since", or null.
+ */
+export function storyOf(look, days) {
+  const count = Number.isFinite(days) && days > 0 ? days : null;
+  const story = STORIES.find((one) => one.key === look?.story) ?? STORIES[0];
+  const text = story.key === "own" ? cleanStory(look?.storyText) : count ? story.text : story.bare;
+  if (!count || !text.includes(STORY_DAYS)) {
+    const lead = withoutDays(text);
+    return lead ? { lead, count: null, tail: "" } : null;
+  }
+  const [lead, tail] = text.split(STORY_DAYS);
+  return { lead, count, tail: `${count === 1 ? " day" : " days"}${tail}` };
+}
+
+/** For the field they're written in: the days as they'd be read ("412 days")… */
+export const storyShown = (text, count) => (count ? text.replace(STORY_DAYS, daysWords(count)) : withoutDays(text));
+/** …and back: those same words, typed or put in with the button, are the days again. */
+export function storyTyped(raw, count) {
+  if (!count || raw.includes(STORY_DAYS)) return raw;
+  const words = daysWords(count);
+  const at = raw.search(new RegExp(`(?<![\\d,.])${words}(?![\\p{L}\\d])`, "u"));
+  return at < 0 ? raw : raw.slice(0, at) + STORY_DAYS + raw.slice(at + words.length);
+}
+/** What of a look's line and words is written down: nothing while they're the first ones. */
+export function nameWords({ nameLine, story, storyText } = {}) {
+  const own = story === "own" ? cleanStory(storyText) : "";
+  const told = story === "own" && !own ? "none" : story;
+  return {
+    ...(nameLine && nameLine !== SHRINE_DEFAULTS.nameLine ? { nameLine } : {}),
+    ...(told && told !== SHRINE_DEFAULTS.story ? { story: told } : {}),
+    ...(own ? { storyText: own } : {}),
+  };
+}
+
 /** 5b's name fonts, read as the new ones ("default" was the plain sans: now the default script, Allura). */
 const OLD_FONTS = Object.freeze({ default: "flourish" });
 
@@ -348,7 +449,7 @@ export function cropStyle(crop = CROP_DEFAULT) {
 /** The nearest old focus, for a phone that only knows that. */
 export const focusOf = (crop) => (crop.y < 34 ? "top" : crop.y > 66 ? "bottom" : "center");
 
-export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none", effect: "plain" });
+export const SHRINE_DEFAULTS = Object.freeze({ frame: "plain", background: "lilac", font: "flourish", colour: "plum", animation: "none", effect: "plain", nameLine: "thread", story: "favourite" });
 
 const known = (list, key, fallback) => (list.some((item) => item.key === key) ? key : fallback);
 const bodyOf = (item) => (item?.body && typeof item.body === "object" ? item.body : {});
@@ -518,6 +619,7 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
 
   const lookItem = newest(open, SHRINE_LOOK);
   const lookBody = bodyOf(lookItem);
+  const ownStory = cleanStory(lookBody.storyText);
   const look = {
     background: known(BACKGROUNDS, lookBody.background, SHRINE_DEFAULTS.background),
     font: known(FONTS, OLD_FONTS[lookBody.font] ?? lookBody.font, SHRINE_DEFAULTS.font),
@@ -531,6 +633,10 @@ export function foldShrine(items = [], { whose = null, now = Date.now() } = {}) 
         : null,
     animation: known(ANIMATIONS, lookBody.animation, SHRINE_DEFAULTS.animation),
     effect: known(EFFECTS, lookBody.effect, SHRINE_DEFAULTS.effect),
+    // What's drawn under the name, and the words under that (their own: nothing written, then the first ones).
+    nameLine: known(NAME_LINES, lookBody.nameLine, SHRINE_DEFAULTS.nameLine),
+    story: lookBody.story === "own" && !ownStory ? SHRINE_DEFAULTS.story : known(STORIES, lookBody.story, SHRINE_DEFAULTS.story),
+    storyText: lookBody.story === "own" && ownStory ? ownStory : null,
     by: lookItem ? (lookItem.mine ? "me" : "partner") : null,
   };
 

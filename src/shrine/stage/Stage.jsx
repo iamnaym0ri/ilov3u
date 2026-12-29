@@ -4,9 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
 import { mediaUrl } from "../../lib/media.js";
-import { cropStyle } from "../../../shared/shrine.js";
+import { cropStyle, storyOf } from "../../../shared/shrine.js";
 import { NameArt } from "./NameArt.jsx";
-import { Pencil, Swash } from "./art.jsx";
+import { Pencil } from "./art.jsx";
+import { NameLine } from "./NameLine.jsx";
 import { Burst, PortraitFrame, useTapAnswer } from "./frames.jsx";
 import { Item } from "./items/gifts.jsx";
 import { live } from "./items/stories.js";
@@ -66,18 +67,19 @@ export function showPencil() {
 }
 
 /**
- * The person's name, big (NameArt: its face, size, ink and entrance), the red thread with its heart, and who
- * made the shrine: "by {name}" only once they've decorated something (lists/101 B9). Once it scrolls under the
- * clock, the compact bar carries the name (data-bar-title, AppTopBar): `front`, the one in front only.
+ * The person's name, big (NameArt: its face, size, ink and entrance), the red thread with its heart (or the line
+ * chosen in its place: NameLine.jsx), the words under it, and who made the shrine: "by {name}" only once they've decorated something (lists/101 B9). Once it scrolls under the
+ * clock, the compact bar carries the name (data-bar-title, AppTopBar): `front`, the one in front only. `told`: the words show on a
+ * bare shrine too (the editor, while they're being chosen).
  */
-export function ShrineName({ name, by, days, look, front = true }) {
+export function ShrineName({ name, by, days, look, front = true, told = false }) {
   return (
     <header className="shrine-name" data-companion-ok>
       <h1 data-bar-title={front ? "" : undefined} data-short={name}>
         <NameArt text={name} font={look?.font} colour={look?.colour} effect={look?.effect} />
       </h1>
-      <Swash className="shrine-name__swash" />
-      {by && <StoryLine days={days} />}
+      <NameLine key={look?.nameLine ?? "thread"} line={look?.nameLine} />
+      {(by || told) && <StoryLine days={days} look={look} />}
       {by && <p className="shrine-name__by">{`by ${by}`}</p>}
     </header>
   );
@@ -85,26 +87,30 @@ export function ShrineName({ name, by, days, look, front = true }) {
 
 /**
  * One line of their story (request 445 B2, lists/144 note 4): "my favourite person for 412 days", the
- * number a little sticker that hops when tapped. Without a "together since" day, just the words.
+ * number a little sticker that hops when tapped. Without a "together since" day, just the words. Which words is a
+ * choice (shared/shrine.js STORIES): the first ones, others, their own, or none.
  */
-export function StoryLine({ days }) {
+export function StoryLine({ days, look }) {
   const number = useRef(null);
-  const count = Number.isFinite(days) && days > 0 ? days : null;
+  const story = storyOf(look, days);
+  if (!story) return null;
+  const { lead, count, tail } = story;
+  const first = (look?.story ?? "favourite") === "favourite"; // (its words and its "for" stand apart, as they always did)
   const hop = () => {
     haptic("light");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     number.current?.animate([{ transform: "none" }, { transform: "translateY(1px) scale(1.06, .9)", offset: 0.14 }, { transform: "translateY(-8px) rotate(5deg) scale(.98, 1.04)", offset: 0.42 }, { transform: "translateY(0) scale(1.05, .92)", offset: 0.66 }, { transform: "none" }], { duration: 620, easing: "ease-in-out" });
   };
   return (
-    <p className="shrine-story">
-      <span>my favourite person</span>
+    <p className="shrine-story" data-nl={first ? undefined : look.story}>
+      <span>{first ? lead.replace(/ for $/, "") : lead}</span>
       {count && (
         <>
-          {" for "}
+          {first && " for "}
           <button ref={number} type="button" className="shrine-story__days" onClick={hop} aria-label={`${count} ${count === 1 ? "day" : "days"}`}>
             {count.toLocaleString("en-GB")}
           </button>
-          {count === 1 ? " day" : " days"}
+          {tail}
         </>
       )}
     </p>

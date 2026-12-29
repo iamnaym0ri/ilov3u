@@ -19,7 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { coreAvailable, defaultCore } from "./core.js";
 import { itemOf, sendFile } from "./media.js";
-import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, PIN_ABOUT, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, THING_NOTE_MAX, TICK, USED, WISH, cleanCrop, cleanPin, focusOf, foldShrine } from "../../shared/shrine.js";
+import { BIO, BIO_LINES_MAX, BIO_LINE_MAX, COMMENT, COMMENT_MAX, HERO, NOTICE, PIN, PIN_ABOUT, REACTION, SHRINE_KINDS, SHRINE_LOOK, SONG, THING_NOTE_MAX, TICK, USED, WISH, cleanCrop, cleanPin, focusOf, foldShrine, nameWords } from "../../shared/shrine.js";
 import { plainLetters } from "../../shared/plainLetters.js";
 import { fromStore, useSame } from "./fromStore.js";
 import { createOptimistic, keyOf } from "./optimistic.js";
@@ -293,6 +293,9 @@ export function useShrineActions({ core = defaultCore() } = {}) {
     setLook(look) {
       const current = foldShrine(items(), { whose: "theirs" }).look;
       const next = { background: current.background, font: current.font, colour: current.colour, animation: current.animation, effect: current.effect, ...(current.backdrop ? { backdrop: current.backdrop } : {}), ...look };
+      // The line under the name and the words under that: written down only once they aren't the first ones.
+      for (const key of ["nameLine", "story", "storyText"]) delete next[key];
+      Object.assign(next, nameWords({ ...current, ...look }));
       if (!next.effect || next.effect === "plain") delete next.effect;
       if (!next.backdrop) delete next.backdrop;
       // The name as the designer writes it: plain letters only (lists/71: fancy letters are fonts).
@@ -308,7 +311,7 @@ export function useShrineActions({ core = defaultCore() } = {}) {
           const { id } = await setOwn(SHRINE_LOOK, body);
           // The backdrop (its animation with it), and the names' font and colour: each its own line.
           const scenery = next.background !== current.background || next.animation !== current.animation;
-          const name = next.font !== current.font || next.colour !== current.colour || (next.effect ?? "plain") !== (current.effect ?? "plain") || (next.name ?? null) !== (current.name ?? null);
+          const name = next.font !== current.font || next.colour !== current.colour || (next.effect ?? "plain") !== (current.effect ?? "plain") || (next.name ?? null) !== (current.name ?? null) || keyOf("words", nameWords(next)) !== keyOf("words", nameWords(current));
           if (scenery) notice("look", "changed", id, "background");
           if (name) notice("look", "changed", id, "name");
           return id;
@@ -413,7 +416,7 @@ export function useShrineActions({ core = defaultCore() } = {}) {
       if (!file) return Promise.reject(new Error("Choose a photo or a video first."));
       const shown = localPhoto(file);
       const current = foldShrine(items(), { whose: "theirs" }).look;
-      const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.effect && current.effect !== "plain" ? { effect: current.effect } : {}), ...(current.name ? { name: current.name } : {}), backdrop: { media: shown, kind }, setAt: now() };
+      const body = { background: "custom", font: current.font, colour: current.colour, animation: current.animation, ...(current.effect && current.effect !== "plain" ? { effect: current.effect } : {}), ...(current.name ? { name: current.name } : {}), ...nameWords(current), backdrop: { media: shown, kind }, setAt: now() };
       return o.act({
         what: "backdrop",
         failWords: kind === "video" ? "couldn’t save the video, try again" : "couldn’t save the photo, try again",

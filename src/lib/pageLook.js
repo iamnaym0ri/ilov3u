@@ -7,11 +7,15 @@
 // behind them: us/scenes/list.js) and `wear`, how one of them dressed a picture: { me, you }, each { ring, nameLook },
 // `me` being whoever wrote the item. Every change carries the whole set on. Someone who dresses their own picture
 // afterwards (rings/DressUp.jsx) takes the other's choice for it off again. The photo and the name itself are never here:
-// those are only their owner's. An older phone reads the title and leaves the rest.
+// those are only their owner's. An older phone reads the title and leaves the rest. Round 6: `count`, how the countdown to
+// their next meeting is drawn (us/counts/list.js); it's here and not with the date, so a new date keeps it. And `road`, which of the days everybody has are on their road
+// (us/occasions.js).
 import { cleanNameLook } from "../../shared/nameLook.js";
 import { plainLetters } from "../../shared/plainLetters.js";
 import { COLOURS, EFFECTS, FONTS, isHexColour } from "../../shared/shrine.js";
 import { clearedBody } from "../world/me/widgetValues.js";
+import { countOf } from "../world/me/us/counts/list.js";
+import { roadOf } from "../world/me/us/occasions.js";
 import { ringOf } from "../world/me/us/rings/list.js";
 import { sceneOf } from "../world/me/us/scenes/list.js";
 
@@ -42,21 +46,21 @@ function wornOf(worn) {
   const ring = ringOf(worn.ring) && worn.ring !== "plain" ? worn.ring : null;
   return { ring, nameLook: worn.nameLook ? cleanNameLook(worn.nameLook) : null };
 }
-export const PLAIN_PAGE = Object.freeze({ ...PLAIN_TITLE, scene: null, wear: Object.freeze({ mine: null, theirs: null }) });
+export const PLAIN_PAGE = Object.freeze({ ...PLAIN_TITLE, scene: null, count: null, road: null, wear: Object.freeze({ mine: null, theirs: null }) });
 /** The whole look an item holds, seen from this phone (`mine`: this person wrote it). */
 export function pageOf(body, mine = true) {
   if (!body || typeof body !== "object" || body.cleared === true) return PLAIN_PAGE;
   const [me, you] = [wornOf(body.wear?.me), wornOf(body.wear?.you)];
-  return { ...titleOf(body), scene: sceneOf(body.scene), wear: mine ? { mine: me, theirs: you } : { mine: you, theirs: me } };
+  return { ...titleOf(body), scene: sceneOf(body.scene), count: countOf(body.count), road: roadOf(body.road), wear: mine ? { mine: me, theirs: you } : { mine: you, theirs: me } };
 }
 
 /** What is kept: the page's look, or (all of it plain again) that it was taken away. */
 export function titleBody(page, now = Date.now()) {
   const title = titleOf(page);
-  const scene = sceneOf(page.scene);
+  const scene = sceneOf(page.scene), count = countOf(page.count), road = roadOf(page.road);
   const [me, you] = [wornOf(page.wear?.mine), wornOf(page.wear?.theirs)];
-  if (sameTitle(title, PLAIN_TITLE) && !scene && !me && !you) return clearedBody({ now });
-  return { ...title, ...(scene ? { scene } : {}), ...(me || you ? { wear: { ...(me ? { me } : {}), ...(you ? { you } : {}) } } : {}), setAt: Math.floor(now / 1000) };
+  if (sameTitle(title, PLAIN_TITLE) && !scene && !count && !road && !me && !you) return clearedBody({ now });
+  return { ...title, ...(scene ? { scene } : {}), ...(count ? { count } : {}), ...(road ? { road } : {}), ...(me || you ? { wear: { ...(me ? { me } : {}), ...(you ? { you } : {}) } } : {}), setAt: Math.floor(now / 1000) };
 }
 
 /** A card with what the other one put on it (`side`: whose card, "mine" or "theirs"). */

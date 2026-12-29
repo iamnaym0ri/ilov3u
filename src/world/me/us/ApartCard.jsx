@@ -10,6 +10,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { useFirstTime } from "../../../shared/firstTime.js";
 import { useResting } from "../../../shared/resting.js";
 import { still as calm } from "../../../shared/edit/motion.js";
+import { celebrate } from "../../../shared/effects.js";
 import Roll from "../../../shared/Roll.jsx";
 import { countdown, progress, wallClock } from "../../../../shared/meetCountdown.js";
 import { OWN_REGION_TEXT, PARTNER_REGION_TEXT, roundDistance } from "../../../../shared/distance.js";
@@ -23,6 +24,8 @@ import { usePartnerPresence } from "../../../lib/presence.js";
 import { useSession } from "../../../lib/session.js";
 import { degrees, feltAs, tellWords, useWeather, useWeatherMark } from "../../../lib/weather.js";
 import { critterOf, stepTime, stanceOf } from "./critters.jsx";
+import Count from "./counts/Count.jsx";
+import { countOf } from "./counts/list.js";
 import Fade from "./Fade.jsx";
 import { Crown } from "./garden.jsx";
 import { Heavens, moonShown, moonSpot, sunSpot } from "./heavens.jsx";
@@ -471,8 +474,12 @@ function Settled({ value, middle = false, children = null, ...rest }) {
   );
 }
 
-/** One strip for the whole wait: days, hours, minutes, seconds, and under them the thread of it, filled so far. */
-function Countdown({ target, zone, share, onDone }) {
+/**
+ * One strip for the whole wait: days, hours, minutes, seconds, and under them the thread of it, filled so far; or whichever of
+ * the designs the two of them picked (counts/Count.jsx). A tap on it opens them
+ * (`onLooks`; without it, it's the one in their sheet).
+ */
+export function Countdown({ target, zone, share, design, onDone, onLooks }) {
   const [now, setNow] = useState(() => Date.now());
   const strip = useRef(null);
   const seen = useSeen(strip, 0);
@@ -489,7 +496,7 @@ function Countdown({ target, zone, share, onDone }) {
   }, [seen]);
   const done = countdown(now, target, zone).done;
   useEffect(() => {
-    if (done) onDone();
+    if (done) onDone?.();
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const ms = Math.max(0, target - now);
   const parts = { days: Math.floor(ms / 86_400_000), hours: Math.floor(ms / 3_600_000) % 24, minutes: Math.floor(ms / 60_000) % 60, seconds: Math.floor(ms / 1000) % 60 };
@@ -499,8 +506,24 @@ function Countdown({ target, zone, share, onDone }) {
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => setDrawn(share)));
     return () => cancelAnimationFrame(frame);
   }, [share]);
+  const drawnAs = countOf(design);
   return (
-    <div ref={strip} className="strip" role="timer" aria-live="off" aria-label={`${parts.days} days, ${parts.hours} hours and ${parts.minutes} minutes. ${Math.round(share * 100)} percent of the wait is behind you.`}>
+    <div ref={strip} className="apart__count" role="timer" aria-live="off" aria-label={`${parts.days} days, ${parts.hours} hours and ${parts.minutes} minutes. ${Math.round(share * 100)} percent of the wait is behind you.`}>
+      {drawnAs ? <Count design={drawnAs} left={parts} share={drawn} soon={ms < 86_400_000} /> : <Strip parts={parts} drawn={drawn} />}
+      {onLooks && <button type="button" className="apart__looks" aria-label="how the countdown looks, for both of you" aria-haspopup="dialog" onClick={() => (haptic("light"), onLooks({ target, zone, share }))}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.100" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19.800 4.200c-1-1-2.500-.7-3.700.4l-6.300 6.600 3 3 6.600-6.300c1.100-1.200 1.400-2.700.4-3.700Z" />
+          <path d="M9.600 11.400c-2.500-.1-4.100 1.300-4.300 3.500-.1 1.700-.7 2.700-2 3.400 1.400 1.500 3.400 2.100 5.400 1.800 2.500-.4 4.200-2.300 4-5.600" />
+        </svg>
+      </button>}
+    </div>
+  );
+}
+
+/** The one they start with: the red thread. */
+export function Strip({ parts, drawn }) {
+  return (
+    <div className="strip">
       <div className="strip__row" aria-hidden="true">
         {UNITS.map(([key, one, many]) => (
           <span key={key} className="strip__unit">
@@ -676,8 +699,8 @@ function useKnown(there) {
   return { now: there || enough, late };
 }
 
-/** `meeting`: the space's `meeting` item or null; `distance`: useDistance()'s data; `onEdit`, `onPick` open their sheets. */
-export default function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, onEdit, onPick }) {
+/** `meeting`: the space's `meeting` item or null; `distance`: useDistance()'s data; `onEdit`, `onPick`, `onLooks` open their sheets; `design`: how the countdown is drawn. */
+export default function ApartCard({ paired, me, partner, names, meeting, distance, partnerZone, design = null, onEdit, onPick, onLooks }) {
   const now = useNow();
   const root = useRef(null);
   const until = useRef(null);
@@ -753,7 +776,7 @@ export default function ApartCard({ paired, me, partner, names, meeting, distanc
         </div>
         {ahead ? (
           <>
-            <Countdown target={target} zone={meeting.zone || zone} share={share} onDone={() => setDone(true)} />
+            <Countdown target={target} zone={meeting.zone || zone} share={share} design={design} onDone={() => (setDone(true), haptic("success"), celebrate({ x: 0.5, y: 0.6 }))} onLooks={onLooks} />
             <button type="button" className="apart__when" onClick={onEdit} aria-label={`until ${when}${meeting.place ? `, ${meeting.place}` : ""}. change it`}>
               <span ref={until}>
                 until {when}

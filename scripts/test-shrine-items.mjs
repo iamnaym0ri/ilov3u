@@ -4,7 +4,7 @@
 // free plan's limits are counted and never stop anything while the switch is off.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SHRINE_KINDS, foldShrine, noticeWords, cleanPin } from "../shared/shrine.js";
+import { NAME_LINES, STORIES, STORY_TEXT_MAX, SHRINE_KINDS, foldShrine, noticeWords, cleanPin, storyOf, storyShown, storyTyped } from "../shared/shrine.js";
 import { LIMITS_ON, LOOK_LIMITS, SHRINE_LIMITS, countLook, countShrine } from "../shared/limits.js";
 
 let place = 0;
@@ -32,11 +32,50 @@ test("The look and the bio: the newest wins; unknown choices fall back", () => {
     item("shrine_look", { background: "cream", font: "???", setAt: 5 }),
     item("shrine_bio", { lines: ["two little moons", "", "x".repeat(500)], setAt: 7 }),
   ]);
-  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", name: null, colour: "rose", backdrop: null, animation: "hearts", effect: "plain", by: "partner" });
+  assert.deepEqual(shrine.look, { background: "stars", font: "handwritten", name: null, colour: "rose", backdrop: null, animation: "hearts", effect: "plain", nameLine: "thread", story: "favourite", storyText: null, by: "partner" });
   assert.equal(shrine.bio.lines.length, 2);
   assert.equal(shrine.bio.lines[1].length, 120);
   // lists/71: the default is the script (Allura since request 417); 5b's "default" font reads as it.
-  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "flourish", name: null, colour: "plum", backdrop: null, animation: "none", effect: "plain", by: null });
+  assert.deepEqual(foldShrine([]).look, { background: "lilac", font: "flourish", name: null, colour: "plum", backdrop: null, animation: "none", effect: "plain", nameLine: "thread", story: "favourite", storyText: null, by: null });
+});
+
+test("Round 6: the line under the name and the words under that; what a phone doesn't know reads as the first ones", () => {
+  const look = (body) => foldShrine([item("shrine_look", body)]).look;
+  const three = (body) => { const { nameLine, story, storyText } = look(body); return [nameLine, story, storyText]; };
+  assert.deepEqual(three({ nameLine: "cat", story: "home" }), ["cat", "home", null]);
+  assert.deepEqual(three({ nameLine: "???", story: 4, storyText: "left over" }), ["thread", "favourite", null]);
+  assert.deepEqual(three({ story: "own", storyText: "  𝓶𝔂 moon\nfor {n}, or {n} " }), ["thread", "own", "my moon for {n}, or"], "one line, plain letters, the days once");
+  assert.deepEqual(three({ story: "own", storyText: " " }), ["thread", "favourite", null], "their own, but nothing in it");
+  assert.equal(look({ story: "own", storyText: "x".repeat(200) }).storyText.length, STORY_TEXT_MAX);
+  assert.equal(look({ story: "own", storyText: `${"x".repeat(58)}{n}` }).storyText, "x".repeat(58), "never half a sign for the days");
+  assert.equal(new Set(NAME_LINES.map((l) => l.key)).size, NAME_LINES.length);
+  assert.equal(new Set(STORIES.map((s) => s.key)).size, STORIES.length);
+});
+
+test("Round 6: the words read well with many days, with one, and with none", () => {
+  const say = (look, days) => { const s = storyOf(look, days); return s && `${s.lead}${s.count ?? ""}${s.tail}`; };
+  assert.equal(say({}, 412), "my favourite person for 412 days");
+  assert.equal(say({}, null), "my favourite person");
+  assert.equal(say({ story: "best" }, 412), "the best part of my day, 412 days in a row");
+  assert.equal(say({ story: "again" }, 1), "1 day in, and i’d pick you again");
+  assert.deepEqual([say({ story: "days" }, 412), say({ story: "days" }, null), say({ story: "none" }, 412)], ["412 days", null, null]);
+  for (const { key } of STORIES.filter((s) => !["own", "days", "none"].includes(s.key))) {
+    assert.match(say({ story: key }, 412), /412 days/, key);
+    assert.match(say({ story: key }, 1), /(^| )1 day(?!s)/, key);
+    const bare = say({ story: key }, null);
+    assert.ok(bare && !/\d|\{| (for|after|in)$/.test(bare), `${key}: ${bare}`);
+    assert.equal(bare, bare.toLowerCase());
+  }
+  // Their own: the days where they put them, and no gap where they'd be on a phone without the day.
+  const own = (storyText, days) => say({ story: "own", storyText }, days);
+  assert.deepEqual([own("madly in love for {n}", 2), own("madly in love for {n}", null)], ["madly in love for 2 days", "madly in love"]);
+  assert.equal(own("my moon for {n}, and counting", null), "my moon, and counting");
+  assert.equal(own("just you", 412), "just you");
+  // In the field the days stand as they're read; typed that way they are the days, and nothing near them is.
+  assert.equal(storyShown("for {n} now", 1412), "for 1,412 days now");
+  assert.equal(storyTyped("for 1,412 days now", 1412), "for {n} now");
+  assert.deepEqual(["412 day", "1412 days", "412 daysies"].map((raw) => storyTyped(raw, 412)), ["412 day", "1412 days", "412 daysies"]);
+  assert.equal(storyTyped("412 days", null), "412 days");
 });
 
 test("Pins: each its own item, on the board in order; a doodle kept off the board is in the gallery only", () => {

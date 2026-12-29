@@ -5,6 +5,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { RubyHeart } from "../art.jsx";
+import { arrive } from "../taps/board.js";
 import { play, still } from "../items/motion.js";
 import { dice, hash } from "./memory.js";
 import { useStir } from "./stir.js";
@@ -134,7 +135,7 @@ export function Places({ pin, spot }) {
   useLayoutEffect(stand, [stand]);
 
   /** One leg on, hopping like on a board game, the second a step behind; the heart they come to is glad. */
-  const go = () => {
+  const go = (pressed = false) => {
     const w = walk.current;
     if (w.busy || names.length < 2 || still()) return;
     if (w.at + w.way < 0 || w.at + w.way > names.length - 1) w.way = -w.way;
@@ -161,15 +162,16 @@ export function Places({ pin, spot }) {
       if (i === 1)
         run.onfinish = () => {
           w.busy = false;
+          if (pressed) arrive(root.current, box.hearts[w.at], to);
         };
     });
     w.at += w.way;
     const heart = root.current.querySelectorAll(".pin-map__heart")[w.at];
     play(heart, [{ transform: "none" }, { transform: "translateY(-5px) scale(1.12)", offset: 0.3 }, { transform: "scale(1.08, .9)", offset: 0.6 }, { transform: "none" }], { duration: 560, delay: hops * 230 - 40 });
   };
-  useStir(root, go);
+  useStir(root, () => go());
   return (
-    <section ref={root} className="shrine-pin shrine-pin--places" {...spot} data-lively="own" aria-label={`our places: ${names.join(", ")}`} onClick={() => (haptic("light"), go())}>
+    <section ref={root} className="shrine-pin shrine-pin--places" {...spot} data-lively="own" aria-label={`our places: ${names.join(", ")}`} onClick={() => (haptic("light"), go(true))}>
       {drawn && (
         <svg className="pin-map__sheet" width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" focusable="false">
           <clipPath id={clip}>

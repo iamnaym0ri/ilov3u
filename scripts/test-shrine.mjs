@@ -323,6 +323,7 @@ test("The editor: six tabs in the stage's order; the frames are the real frames;
   assert.match(photo, /class="live" data-part="photo" aria-hidden="true"[\s\S]*live-shrine"[^>]*inert=""/);
   const name = html(shrine.DecoratePanel, { ...props, tab: "name" });
   for (const { label } of FONTS) assert.match(name, new RegExp(`aria-label="${label}"`), label);
+  for (const side of ["font", "effect", "colour", "line", "words"]) assert.match(name, new RegExp(`role="tab"[^>]*>${side}<`), side);
   const pins = html(shrine.DecoratePanel, { ...props, tab: "pins" });
   assert.equal((pins.match(/aria-label="Pin: /g) ?? []).length, 15, "fifteen kinds of pin");
   assert.match(pins, /aria-label="Pin: amazing at"/);
@@ -357,6 +358,24 @@ test("29 frames with their own art; gifts by the frame; the story line's days; t
   // The story line, its number a sticker; the picker: candles first, then where a gift goes.
   assert.match(html(shrine.ShrineName, { name: "mochi", by: "bun", days: 412 }), /my favourite person<\/span> for <button type="button" class="shrine-story__days"[^>]*>412<\/button> days/);
   assert.doesNotMatch(html(shrine.ShrineName, { name: "mochi", by: "bun" }), /shrine-story__days/);
+  // Round 6: another line and other words under the name; the thread that joins two names is only the thread's.
+  const { NAME_LINES } = await import("../shared/shrine.js");
+  assert.deepEqual([...shrine.DRAWN].sort(), NAME_LINES.map((l) => l.key).filter((key) => key !== "thread" && key !== "none").sort(), "every line in the list is drawn");
+  for (const { key } of NAME_LINES) {
+    const page = html(shrine.ShrineName, { name: "mochi", by: "bun", days: 412, look: { nameLine: key } });
+    assert.equal(page.includes("shrine-name__swash"), key === "thread", key);
+    assert.equal(page.includes(`data-line="${key}"`), key !== "thread" && key !== "none", key);
+    assert.doesNotMatch(page, /NaN|undefined/, key);
+  }
+  const told = (look, days = 412) => html(shrine.ShrineName, { name: "mochi", by: "bun", days, look }).replace(/<svg[\s\S]*?<\/svg>/g, "");
+  assert.match(told({ story: "best" }), /<span>the best part of my day, <\/span><button type="button" class="shrine-story__days"[^>]*>412<\/button> days in a row/);
+  assert.match(told({ story: "own", storyText: "mine for {n}" }, 1), /<span>mine for <\/span><button[^>]*aria-label="1 day"[^>]*>1<\/button> day</);
+  assert.doesNotMatch(told({ story: "none" }), /shrine-story/);
+  assert.match(told({ story: "none" }), /by bun/);
+  assert.doesNotMatch(html(shrine.ShrineName, { name: "mochi", by: null, days: 412 }), /shrine-story/, "a bare shrine says nothing yet");
+  const lines = source("stage/nameLine.css");
+  for (const [, name, frames] of lines.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) for (const [, prop] of frames.matchAll(/([a-z-]+):/g)) assert.ok(["transform", "opacity", "stroke-dashoffset"].includes(prop), `${name} moves ${prop}`);
+  assert.match(lines, /prefers-reduced-motion: reduce/);
   const charms = html(shrine.FrameGifts, { gifts: hung, own: true });
   assert.equal((charms.match(/class="frame-gift"/g) ?? []).length, FRAME_SPOTS);
   assert.match(charms, /aria-label="a moon charm[^"]*send a heart back"/);

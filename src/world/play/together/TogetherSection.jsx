@@ -1,3 +1,4 @@
+import Cover from "../Cover.jsx";
 import { cardSays } from "./DuoStage.jsx";
 import { openFrom } from "./outOfCard.js";
 import { Face, Mark, useFaces } from "./Players.jsx";
@@ -42,7 +43,6 @@ export default function TogetherSection({ onOpen, seen, ready }) {
           </header>
           <ul className="play-shelf__row app-bleed" data-few={row.games.length < 3 || undefined}>
             {row.games.map((game) => {
-              const Icon = game.Icon;
               const entry = data?.games?.[game.id];
               const chip = chipFor(game, entry, { me, them, themName });
               const last = entry?.live && me ? lastMove(entry.live, { me, themName }) : null;
@@ -51,7 +51,7 @@ export default function TogetherSection({ onOpen, seen, ready }) {
                 <li key={game.id}>
                   <button type="button" className="play-tile duo-tile" data-turn={chip?.tone === "you" || undefined} onClick={(event) => (openFrom(event.currentTarget), onOpen(game.id))} aria-label={`${game.title}${isNew ? ", new" : ""}. ${chip?.label ? `${chip.label}. ` : ""}${last ?? game.blurb ?? ""}`}>
                     <span className="play-tile__art" aria-hidden="true">
-                      {Icon ? <Icon /> : <span className="play-tile__glyph">{row.mark}</span>}
+                      <Cover game={game} />
                       {isNew && <span className="play-tile__new">new</span>}
                       {chip && (
                         <span className="duo-tile__chip" data-tone={chip.tone}>
@@ -148,7 +148,6 @@ export function TogetherWaiting({ onOpen }) {
       <h2 className="duo-waiting__title">{waiting.length > 1 ? `${waiting.length} games wait for you ♡` : waiting.length ? "your move ♡" : `${themName} is playing ♡`}</h2>
       <ul className="play-shelf__row app-bleed" data-one={games.length === 1 || undefined}>
         {games.map((game) => {
-          const Icon = game.Icon;
           const live = liveOf(game);
           const here = game === playing;
           const last = live ? lastMove(live, { me, themName }) : `${themName} is looking at it`;
@@ -157,7 +156,7 @@ export function TogetherWaiting({ onOpen }) {
             <li key={game.id}>
               <button type="button" className="duo-waiting__card" onClick={(event) => (openFrom(event.currentTarget), onOpen(game.id))} aria-label={`${game.title}. ${here ? `${themName} is here. ` : ""}${last}`}>
                 <span className="duo-waiting__art" data-shelf={`duo-${game.kind}`} aria-hidden="true">
-                  {Icon ? <Icon /> : null}
+                  <Cover game={game} />
                 </span>
                 <span className="duo-waiting__words" aria-hidden="true">
                   <strong>{game.title}</strong>

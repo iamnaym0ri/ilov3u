@@ -1,0 +1,91 @@
+/* The lines under the name (NameLine.jsx) and the words under those (Stage.jsx StoryLine). The first line, the thread,
+   is stage.css's own. `--thread` is its red: every other line has some of it too. */
+.nl {
+  --nl-gold: #c98a1c; --nl-green: #5d8f5c; --nl-deep: #41734b; --nl-blue: #4f7fc0; --nl-cream: #fffaf0; --nl-ink: #4a2f42; --nl-edge: #b58a70; --nl-steel: #7f8ca3;
+  display: block; overflow: visible; color: var(--thread, var(--primary)); fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+:is(.shrine--stage[data-side="dark"], :root[data-scheme="dark"]) .nl { --nl-gold: #ffd27a; --nl-green: #96cf94; --nl-deep: #6fae78; --nl-blue: #9cc4f5; --nl-ink: #fbe9dd; --nl-edge: #b99a86; --nl-steel: #ccd5e6; }
+.shrine-name .nl-under { flex: none; width: 200px; height: 22px; margin: -8px calc(50% - 100px) 0; }
+.nl-line { stroke-width: 1.7; }
+.nl-line, .nl-lace { fill: none; }
+.nl-own, .nl-lace, .nl-stitch, .nl-cross { stroke: currentColor; }
+.nl-fine { stroke-width: 1; opacity: .8; }
+.nl-lace { stroke-width: 1.1; }
+.nl-soft { opacity: .62; }
+.nl-thread { fill: currentColor; }
+.nl-gold { fill: var(--nl-gold); }
+.nl-cream { fill: var(--nl-cream); }
+.nl-ink { fill: var(--nl-ink); }
+.nl-green { stroke: var(--nl-green); }
+.nl-blue { stroke: var(--nl-blue); }
+.nl-full { stroke: none; }
+.nl-full.nl-green { fill: var(--nl-green); }
+.nl-full.nl-blue { fill: var(--nl-blue); }
+.nl-edge { stroke: var(--nl-edge); stroke-width: .7; }
+.nl-leaf { fill: var(--nl-green); }
+.nl-leaf--deep { fill: var(--nl-deep); }
+.nl-stem { stroke: var(--nl-green); stroke-width: 1.3; }
+.nl-ribbon { stroke: currentColor; stroke-width: 5; stroke-linecap: butt; }
+.nl-ribbon--light { stroke: color-mix(in oklab, currentColor 62%, white); stroke-width: 1.2; stroke-linecap: round; }
+.nl-ribbon__dark { fill: color-mix(in oklab, currentColor 74%, black); }
+.nl-ribbon__shine { stroke: color-mix(in oklab, currentColor 45%, white); stroke-width: 1.2; }
+.nl-boat { fill: var(--nl-ink); }
+.nl-pearl { fill: var(--nl-cream); stroke: var(--nl-edge); stroke-width: 1.8; }
+.nl-pearl__shade { fill: var(--nl-edge); opacity: .45; }
+.nl-pearl__shine { fill: white; }
+.nl-dash { stroke: currentColor; stroke-width: 1.6; }
+.nl-plane { stroke: currentColor; stroke-width: .8; }
+.nl-plane__dark { fill: color-mix(in oklab, currentColor 74%, black); }
+.nl-plane__deep { fill: currentColor; }
+.nl-cat { stroke: var(--nl-ink); stroke-width: 3.4; }
+.nl-cat__head { fill: var(--nl-ink); }
+.nl-cat__face { stroke: var(--nl-cream); stroke-width: 1.1; }
+:is(.shrine--stage[data-side="dark"], :root[data-scheme="dark"]) .nl-cat__face { stroke: #4a2f42; }
+.nl-moon { fill: var(--nl-gold); opacity: .24; }
+.nl-moon__marks { fill: color-mix(in oklab, var(--nl-gold) 76%, var(--nl-ink)); opacity: .5; }
+.nl-stave { stroke: currentColor; stroke-width: .9; opacity: .7; }
+.nl-stitch { stroke-width: 2.4; }
+.nl-cross { stroke-width: 1.1; }
+.nl-needle { fill: var(--nl-steel); }
+.nl-needle__eye { stroke: currentColor; stroke-width: .9; }
+.nl-brush__light { stroke: color-mix(in oklab, currentColor 58%, white); stroke-width: .8; opacity: .8; }
+.nl-sky { stroke: var(--nl-blue); stroke-width: 1; opacity: .85; }
+
+/* The words. A line of their own takes the room it needs (two rows at most); the first one stays as it always was. */
+.shrine-story[data-nl] { display: block; height: auto; max-width: 100%; min-height: 24px; white-space: normal; text-wrap: balance; }
+.shrine-story[data-nl] .shrine-story__days { display: inline-block; margin: 0 -2px; vertical-align: top; }
+/* (A little further off than after the first words: "still my crush" and who made it are two things.) */
+.shrine-name > :is(h1, svg) + .shrine-name__by { max-width: 100%; }
+.shrine-story[data-nl] + .shrine-name__by { max-width: 100%; margin-inline: 8px; font-size: 16px; }
+
+/* Drawn as the shrine opens, and as one is chosen in the editor (there at once). */
+.shrine--stage[data-opening] .nl { --nl-wait: .5s; }
+.live[data-nl-side="line"] .nl { --nl-wait: .04s; }
+:is(.shrine--stage[data-opening], .live[data-nl-side="line"]) .nl-line { stroke-dasharray: 1; animation: nl-draw .55s ease-out calc(var(--nl-wait) + var(--nl-at, 0) * .3s) both; }
+:is(.shrine--stage[data-opening], .live[data-nl-side="line"]) .nl-bit { transform-box: fill-box; transform-origin: center; animation: nl-pop .3s ease-out calc(var(--nl-wait) + .06s + var(--nl-at, 0) * .4s) both; }
+:is(.shrine--stage[data-opening], .live[data-nl-side="line"]) .nl-brush { transform-origin: 5px 11px; animation: nl-sweep .5s var(--go) var(--nl-wait) both; }
+@keyframes nl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nl-pop { from { opacity: 0; transform: scale(0); } 40% { opacity: 1; } 70% { transform: scale(1.18); } to { transform: none; } }
+@keyframes nl-sweep { from { opacity: 0; transform: scaleX(0); } 20% { opacity: 1; } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nl * { animation: none !important; } }
+html[data-little-motion="off"] .nl * { animation: none !important; }
+
+/* ---------- in the editor ---------- */
+/* (All of them at once: two to a row, as wide as they can be.) */
+.nl-choices[data-open] { --w: min(calc(50vw - 22px), 240px) !important; }
+.nl-choices .choice__look > svg { width: 132px; height: auto; overflow: visible; color: var(--mat-ruby); }
+:root[data-scheme="dark"] .nl-choices .choice__look > svg { color: #f0667c; }
+.nl-swash .art-swash__line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.nl-swash .art-ruby { fill: currentColor; stroke: none; }
+.nl-say { display: block; max-width: 100%; padding: 0 4px; box-sizing: border-box; color: var(--text); font: 400 16px/18px var(--font-hand); text-wrap: balance; }
+.nl-say b { padding: 0 1px; color: var(--primary-ink); font: 700 12.5px/18px var(--font-ui); }
+.nl-say--quiet { color: var(--text-muted); font: 500 14px/20px var(--font-ui); }
+.nl-say--own { font: 600 14px/20px var(--font-ui); }
+/* The days, to put into their own words (or take out again): in the field's own end, beside the tick. */
+.nl-field[data-days] .tool-input { padding-right: 112px; }
+.nl-field[data-days][data-typing] .tool-input { padding-right: 150px; }
+.nl-days { position: absolute; right: 8px; top: 50%; height: 32px; margin-top: -16px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--soft); color: var(--on-primary-soft); font: 700 13px/32px var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform var(--t-small) var(--go), background-color var(--t-small) linear, opacity var(--t-small) linear; -webkit-tap-highlight-color: transparent; }
+.nl-days::after { content: ""; position: absolute; inset: -8px -2px; }
+.nl-days[aria-pressed="true"] { background: var(--primary); color: var(--text-on-primary); }
+.nl-days:disabled { opacity: .4; }
+.nl-field[data-typing] .nl-days { transform: translate3d(-38px, 0, 0); }

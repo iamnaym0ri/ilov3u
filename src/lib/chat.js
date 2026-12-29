@@ -23,7 +23,8 @@ import { joinLive, wakeLive } from "./live.js";
 import { SIGNAL_LIMITS } from "../../shared/limits.js";
 import { typingDone } from "./presence.js";
 import { sessionKey } from "./session.js";
-import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody, theirNewestOf, waitingIn } from "./chatItems.js";
+import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, namedSignals, readsOf, signalKindBody, theirNewestOf, waitingIn } from "./chatItems.js";
+import { changedBody, keptMap } from "./kept.js";
 
 export { ALBUM_MAX };
 export const chatKey = ["core", "chat", "messages"];
@@ -199,8 +200,8 @@ export const prefetchChat = (queryClient) => queryClient.prefetchInfiniteQuery(c
 export const chatAvailable = () => coreAvailable();
 
 function rememberSide(queryClient, side) {
-  const saved = new Set(memoriesByParent(side).keys());
-  queryClient.setQueryData(savedMessagesKey, (was) => (was?.size === saved.size && [...saved].every((id) => was.has(id)) ? was : saved));
+  const saved = keptMap(side);
+  queryClient.setQueryData(savedMessagesKey, (was) => (was?.size === saved.size && [...saved].every(([id, kept]) => sameKept(was.get?.(id), kept)) ? was : saved));
   queryClient.setQueryData(signalsKey, namedSignals(side));
 }
 
@@ -729,18 +730,61 @@ export function useChatSummary({ enabled = true } = {}) {
 
 // ---------- memories ----------
 
-/** Keeps a message in our memories (a `memory` child item), or lets it go (`keep: false`). */
+const sameKept = (a, b) => Boolean(a && b) && JSON.stringify([a.all, a.gone, [...a.only], [...a.out]]) === JSON.stringify([b.all, b.gone, [...b.only], [...b.out]]);
+const turns = new Map(); // one change of a thing's memory at a time, in the order of the taps
+/** Writes down what of `sourceId` this person keeps (lib/kept.js): all of it, or some `parts` of a bundle (`of`: every part it has). */
+export function changeKept({ sourceId, keep = true, parts = null, of = null }, c = core()) {
+  const turn = (turns.get(sourceId) ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      const items = (await c.items({ kinds: ["memory"] })).filter((item) => item.state === "open" && item.body?.parent === sourceId);
+      const [own, ...more] = items.filter((item) => item.mine);
+      const body = changedBody(items, sourceId, { keep, parts, of });
+      if (!body) for (const item of [own, ...more].filter(Boolean)) await c.delete(item.id);
+      else if (own) {
+        if (JSON.stringify(body) !== JSON.stringify(own.body)) await c.edit(own.id, body);
+        for (const item of more) await c.delete(item.id);
+      } else if (!body.only) await c.remember(sourceId, true);
+      else {
+        // (`remember` checks this itself: something to be seen once is never kept.)
+        const it = await c.open(sourceId);
+        if (it?.state !== "open" || it.viewOnce) throw new Error("that one can’t be kept");
+        await c.send("memory", body);
+      }
+    });
+  turns.set(sourceId, turn);
+  const done = () => turns.get(sourceId) === turn && turns.delete(sourceId);
+  turn.then(done, done);
+  return turn;
+}
+
+/** Keeps a message in our memories (a `memory` child item), or lets it go (`keep: false`); of a bundle of pictures also only some `parts`. */
 export function useSaveMemory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ sourceId, keep = true }) => core().remember(sourceId, keep),
-    onMutate: ({ sourceId, keep = true }) =>
+    mutationFn: (change) => changeKept(change),
+    onMutate: (change) => {
+      const { sourceId } = change;
       queryClient.setQueryData(savedMessagesKey, (current) => {
-        const next = new Set(current ?? []);
-        if (keep) next.add(sourceId);
+        const next = new Map(current ?? []);
+        const was = next.get(sourceId);
+        // What's there now, said as items again: the other one's part of it, and the change laid over it.
+        const says = (side, mine) => (side?.all || side?.only.size ? [{ kind: "memory", state: "open", mine, body: { parent: sourceId, ...(side.all ? {} : { only: [...side.only] }), ...(mine && was.out.size ? { out: [...was.out] } : {}) } }] : []);
+        const before = was ? [...says(was.theirs, false), ...says(was.mine, true)] : [];
+        const body = changedBody(before, sourceId, change);
+        const kept = keptMap([...before.filter((item) => !item.mine), ...(body ? [{ kind: "memory", state: "open", mine: true, body }] : [])]).get(sourceId);
+        if (kept) next.set(sourceId, kept);
         else next.delete(sourceId);
         return next;
-      }),
+      });
+      // Off the shelf at once; what's new on it comes with the next read.
+      if (change.keep === false)
+        queryClient.setQueriesData({ queryKey: ["core", "memories"] }, (data) =>
+          data?.pages
+            ? { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.map((memory) => (memory.parent !== sourceId ? memory : change.parts && memory.parts ? { ...memory, parts: memory.parts.filter((part) => !change.parts.includes(part)) } : null)).filter((memory) => memory && memory.parts?.length !== 0) })) }
+            : data,
+        );
+    },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: savedMessagesKey });
       queryClient.invalidateQueries({ queryKey: ["core", "memories"] });
@@ -748,11 +792,11 @@ export function useSaveMemory() {
   });
 }
 
-/** The chat messages kept in our memories, as a Set of their ids (a little mark on each). */
+/** The chat messages kept in our memories, as a Map of their ids (a little mark on each) to what of them is kept (lib/kept.js). */
 export function useSavedMessages({ enabled = true } = {}) {
   return useQuery({
     queryKey: savedMessagesKey,
-    queryFn: async () => new Set(memoriesByParent(await core().items({ kinds: ["memory"] })).keys()),
+    queryFn: async () => keptMap(await core().items({ kinds: ["memory"] })),
     enabled: enabled && coreAvailable(),
     ...fromStore(["memory"]),
   });

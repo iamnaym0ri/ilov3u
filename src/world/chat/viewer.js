@@ -41,16 +41,18 @@ export function closeViewer() {
  * @param slides [{ type: "image"|"video", src, poster?, width, height, alt?, element? }]
  * @param index which slide to start on
  * @param options `once`: a view-once photo or video: it says so, can't be held to
- *   save, and closing it is for good; `onClose` is called once the viewer has closed.
+ *   save, and closing it is for good; `onClose` is called once the viewer has closed. `bar`: { height, onReady({ node,
+ *   pswp }) }: an empty node over the foot of the screen for what can be done with the pictures (ViewerBar.jsx draws in
+ *   it); the pictures keep `height` clear of it, and a tap on one hides it with the rest.
  */
-export async function openViewer(slides, index = 0, { once = false, onClose = null } = {}) {
+export async function openViewer(slides, index = 0, { once = false, onClose = null, bar = null } = {}) {
   const mine = ++ticket;
   const [{ default: PhotoSwipeLightbox }, { default: PhotoSwipeVideoPlugin }] = await Promise.all([import("photoswipe/lightbox"), import("photoswipe-video-plugin")]);
   if (mine !== ticket) return null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse = matchMedia("(pointer: coarse)").matches;
   const dataSource = slides.map((slide) => ({
-    ...(slide.type === "video" ? { type: "video", videoSrc: slide.src, msrc: slide.poster ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
+    ...(slide.type === "video" ? { type: "video", videoSrc: slide.src, msrc: slide.poster ?? "" } : slide.mp4 ? { type: "loop", loop: slide.mp4, msrc: slide.thumb ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
     width: slide.width || 1080,
     height: slide.height || 1080,
     alt: slide.alt ?? "",
@@ -68,7 +70,7 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     initialZoomLevel: "fit",
     secondaryZoomLevel: 2.5,
     maxZoomLevel: 5,
-    paddingFn: () => ({ top: safeArea().top, bottom: safeArea().bottom, left: 0, right: 0 }),
+    paddingFn: () => ({ top: safeArea().top + (bar ? 52 : 0), bottom: safeArea().bottom + (bar?.height ?? 0), left: 0, right: 0 }),
     arrowPrev: !coarse,
     arrowNext: !coarse,
     zoom: !coarse,
@@ -86,6 +88,22 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     lightbox.on("uiRegister", () =>
       lightbox.pswp.ui.registerElement({ name: "once-note", order: 6, isButton: false, appendTo: "root", html: "① view once · it’s gone when you close it" }),
     );
+  if (bar)
+    lightbox.on("uiRegister", () =>
+      lightbox.pswp.ui.registerElement({ name: "foot", order: 9, isButton: false, appendTo: "root", onInit: (node, pswp) => bar.onReady({ node, pswp }) }),
+    );
+  // A GIF that's a small film: it plays by itself, without a sound or controls.
+  lightbox.on("contentLoad", (event) => {
+    const { content } = event;
+    if (content.data.type !== "loop") return;
+    event.preventDefault();
+    const film = Object.assign(document.createElement("video"), { src: content.data.loop, poster: content.data.msrc, autoplay: !reduced, loop: true, muted: true, playsInline: true });
+    film.setAttribute("playsinline", "");
+    content.element = film;
+    content.state = "loading";
+    film.addEventListener("loadeddata", () => content.onLoaded(), { once: true });
+    film.addEventListener("error", () => content.onError(), { once: true });
+  });
   if (onClose) lightbox.on("destroy", () => onClose());
   // A video that can't start by itself (no gesture left) simply waits for its play button.
   lightbox.on("contentActivate", ({ content }) => {

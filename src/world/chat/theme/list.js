@@ -6,6 +6,8 @@
 // handmade looks ilov3u added (lists/68): seven themes, six bubbles, three typing styles.
 import { WALLPAPERS, wallpaperUrl } from "../wallpapers.js";
 import { freeLook } from "../../../../shared/limits.js";
+import { BACKGROUNDS_A, BUBBLES_A, THEMES_A } from "./worlds/a.js";
+import { BACKGROUNDS_B, BUBBLES_B, THEMES_B } from "./worlds/b.js";
 
 /** Each item's `free`, from LOOK_LIMITS. */
 const priced = (kind, list) => Object.freeze(list.map((item) => Object.freeze({ ...item, free: freeLook(kind, item.key) })));
@@ -26,6 +28,8 @@ export const THEMES = priced("themes", [
   { key: "pressed", label: "pressed flowers", note: "petals in a book", swatch: ["#faf6f1", "#8c3f5e", "#fffcf8"], fresh: true },
   { key: "denim", label: "denim & stitches", note: "soft blue, orange thread", swatch: ["#edf1f7", "#2e4a78", "#ffffff"], fresh: true },
   { key: "quilt", label: "night quilt", note: "stitched stars, for late", swatch: ["#171e2c", "#f1b4c9", "#252d40"], fresh: true },
+  ...THEMES_A,
+  ...THEMES_B,
 ]);
 
 /** Bubble designs: each person's own (their messages look this way on both phones). */
@@ -50,6 +54,8 @@ export const BUBBLES = priced("bubbles", [
   { key: "lace", label: "lace doily", fresh: true },
   { key: "buttons", label: "sewn buttons", fresh: true },
   { key: "gingham", label: "gingham", fresh: true },
+  ...BUBBLES_A,
+  ...BUBBLES_B,
 ]);
 
 /** Backgrounds. "theme" follows whichever theme is on. */
@@ -61,6 +67,8 @@ export const BACKGROUNDS = priced("backgrounds", [
   { key: "clouds", label: "clouds" },
   { key: "notebook", label: "notebook" },
   { key: "night", label: "night sky" },
+  ...BACKGROUNDS_A,
+  ...BACKGROUNDS_B,
   ...Object.entries(WALLPAPERS).map(([key, wallpaper]) => ({ key, label: wallpaper.label, wallpaper: true })),
 ]);
 
@@ -78,12 +86,32 @@ export const TYPING = priced("typing", [
   { key: "stitch", label: "running stitch", fresh: true },
 ]);
 
-/** Fonts for the messages (each ships with the app: src/styles/fonts.css, japanese-fonts.css). */
+/** Fonts for the messages. The first four ship with the app (src/styles/fonts.css, japanese-fonts.css); the rest are the iPhone's own (./fonts.css). */
 export const CHAT_FONTS = priced("font", [
   { key: "default", label: "classic" },
   { key: "rounded", label: "rounded" },
   { key: "handwritten", label: "handwritten" },
   { key: "pixel", label: "pixel" },
+  { key: "bubble", label: "soft & round", fresh: true },
+  { key: "notebook", label: "notebook", fresh: true },
+  { key: "chalk", label: "chalkboard", fresh: true },
+  { key: "marker", label: "felt marker", fresh: true },
+  { key: "felt", label: "quick pen", fresh: true },
+  { key: "blackboard", label: "dusty chalk", fresh: true },
+  { key: "roundhand", label: "love letter", fresh: true },
+  { key: "script", label: "parisian", fresh: true },
+  { key: "pen", label: "fine pen", fresh: true },
+  { key: "party", label: "party", fresh: true },
+  { key: "typewriter", label: "typewriter", fresh: true },
+  { key: "terminal", label: "terminal", fresh: true },
+  { key: "storybook", label: "storybook", fresh: true },
+  { key: "novel", label: "old novel", fresh: true },
+  { key: "bookish", label: "bookish", fresh: true },
+  { key: "cinema", label: "film credits", fresh: true },
+  { key: "magazine", label: "magazine", fresh: true },
+  { key: "modern", label: "geometric", fresh: true },
+  { key: "poster", label: "tall & slim", fresh: true },
+  { key: "quest", label: "quest log", fresh: true },
 ]);
 
 /**
@@ -96,6 +124,21 @@ export const HEADER_FONTS = Object.freeze([
   { key: "handwritten", label: "handwritten" },
   { key: "notes", label: "notebook" },
   { key: "rounded", label: "rounded" },
+  { key: "bubble", label: "soft & round" },
+  { key: "script", label: "parisian" },
+  { key: "pen", label: "fine pen" },
+  { key: "felt", label: "quick pen" },
+  { key: "marker", label: "felt marker" },
+  { key: "chalk", label: "chalkboard" },
+  { key: "blackboard", label: "dusty chalk" },
+  { key: "typewriter", label: "typewriter" },
+  { key: "storybook", label: "storybook" },
+  { key: "magazine", label: "magazine" },
+  { key: "modern", label: "geometric" },
+  { key: "poster", label: "tall & slim" },
+  { key: "cinema", label: "film credits" },
+  { key: "pixel", label: "pixel" },
+  { key: "quest", label: "quest log" },
 ]);
 
 /** The little sound a message from them makes while the chat is open (drawn by ./sounds.js). */
@@ -182,9 +225,12 @@ export function chatLook(prefs = {}) {
   const theirs = known(BUBBLES, prefs.theirs?.bubble, "lilac");
   const font = known(CHAT_FONTS, prefs.font, "default");
   const theirFont = known(CHAT_FONTS, prefs.theirs?.font, "default");
+  const ground = custom ? style["--chat-bg"] : THEMES.find((item) => item.key === theme).swatch[0];
   return {
     "data-theme": theme,
     ...(custom ? { "data-custom": "" } : {}),
+    // A theme with a dark ground: a background with an evening of its own (the window sill) shows that.
+    ...(luminance(ground) < 0.12 ? { "data-dark": "" } : {}),
     "data-bubble": bubble,
     "data-bubble-theirs": theirs,
     "data-font": font,
@@ -193,4 +239,62 @@ export function chatLook(prefs = {}) {
     "data-background": background,
     style,
   };
+}
+
+// ---------- The sheet's shelves (round 6; ChatLook.jsx) ----------
+// Every choice stands on one titled shelf of its tab. An item may name its own (`shelf`); else this says
+// which; anything else is on the tab's last-resort shelf (`rest`).
+const SHELVES = Object.freeze({
+  themes: {
+    rest: "worlds",
+    names: { simple: "simple", worlds: "worlds", paper: "paper & cloth" },
+    of: { simple: ["lilac", "white", "dark", "love", "sky"], paper: ["cream", "gingham", "letter", "crochet", "linen", "pressed", "denim", "quilt"] },
+  },
+  backgrounds: {
+    rest: "worlds",
+    names: { simple: "simple", worlds: "worlds" },
+    of: { simple: ["theme", "plain", "petals", "hearts", "clouds", "notebook", "night"] },
+  },
+  bubbles: {
+    rest: "worlds",
+    names: { sweet: "round & sweet", worlds: "worlds", paper: "paper & cloth" },
+    of: { sweet: ["lilac", "jelly", "cloud", "kawaii", "cat", "flowers", "fairy", "lovey", "ribbon"], paper: ["paper", "stamp", "stitched", "crochet", "airmail", "lace", "buttons", "gingham"] },
+  },
+  font: {
+    rest: "playful",
+    names: { clear: "easy to read", hand: "by hand", book: "from a book", playful: "playful" },
+    of: {
+      clear: ["default", "rounded", "bubble", "modern", "poster"],
+      hand: ["handwritten", "notebook", "chalk", "marker", "felt", "blackboard", "roundhand", "script", "pen"],
+      book: ["storybook", "novel", "bookish", "magazine", "cinema", "typewriter"],
+    },
+  },
+});
+const LISTS = { themes: THEMES, backgrounds: BACKGROUNDS, bubbles: BUBBLES, font: CHAT_FONTS };
+/** The shelf an item of a tab stands on. */
+export function shelfOf(kind, item) {
+  const { rest, names, of } = SHELVES[kind];
+  if (names[item.shelf]) return item.shelf;
+  return Object.keys(of).find((shelf) => of[shelf].includes(item.key)) ?? rest;
+}
+/** A tab's shelves in order, each with its items, the new ones first; a shelf with nothing on it is left out. */
+export function shelvesOf(kind) {
+  const byNew = (items) => [...items.filter((item) => isNew(kind, item.key)), ...items.filter((item) => !isNew(kind, item.key))];
+  return Object.entries(SHELVES[kind].names)
+    .map(([key, label]) => ({ key, label, items: byNew(LISTS[kind].filter((item) => shelfOf(kind, item) === key)) }))
+    .filter((shelf) => shelf.items.length);
+}
+
+/** A world: a theme that has a background and a bubble design by the same key (worlds/). Its key, or null. */
+export const worldOf = (theme) => (LISTS.themes.some((t) => t.key === theme) && BACKGROUNDS.some((b) => b.key === theme) && BUBBLES.some((b) => b.key === theme) ? theme : null);
+
+/** New this time (round 6): the worlds. The dot by a name says so. */
+const NEW = { themes: [...THEMES_A, ...THEMES_B], backgrounds: [...BACKGROUNDS_A, ...BACKGROUNDS_B], bubbles: [...BUBBLES_A, ...BUBBLES_B] };
+export const isNew = (kind, key) => Boolean(NEW[kind]?.some((item) => item.key === key));
+
+/** Dark ground: a theme by its paper, a background by its world's theme (and the night sky). */
+export function isDark(kind, item) {
+  if (kind === "backgrounds" && item.key === "night") return true;
+  const theme = THEMES.find((one) => one.key === item.key);
+  return Boolean(theme) && luminance(theme.swatch[0]) < 0.12;
 }

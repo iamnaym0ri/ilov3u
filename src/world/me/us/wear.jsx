@@ -17,7 +17,7 @@ const shapes = (part) => [...part.querySelectorAll("path")].filter((p) => p.getA
 const large = (list) => list.map((p) => [p, p.getBBox()]).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height);
 
 /** Where the neck and the top of the head of a drawn one are, in its own units; null when it can't be told. */
-function measure(svg, name) {
+export function measure(svg, name) {
   try {
     const k = CAST[name];
     const chest = svg.querySelector(".cr__torso .cr__breath");

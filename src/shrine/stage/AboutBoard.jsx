@@ -23,6 +23,7 @@ import { Places } from "./pins/Places.jsx";
 import { Scratch } from "./pins/Scratch.jsx";
 import { Strip } from "./pins/Strip.jsx";
 import { whenOf } from "./pins/words.js";
+import { cheer, favourite, first, ladybird, polaroid, reason, rosette, says, ticked, wish as wished } from "./taps/board.js";
 import "./pins.css";
 
 const possessive = (name) => `${name}’s`;
@@ -48,11 +49,12 @@ function Reasons({ pin, line = null }) {
   const next = () => {
     haptic("light");
     const go = () => setTurn((i) => (i + 1) % reasons.length);
-    if (reasons.length < 2) return void play(card.current, turns([0, -1.2, 0.9, 0]), { duration: 520 });
+    if (reasons.length < 2) return void (play(card.current, turns([0, -1.2, 0.9, 0]), { duration: 520 }), reason(card.current));
     if (still() || !card.current?.animate) return go();
     play(card.current, [{ transform: "none", opacity: 1 }, { transform: "translate(-34px, -6px) rotate(-5deg)", opacity: 0 }], { duration: 190, easing: "cubic-bezier(.5, 0, .75, 0)", fill: "forwards" }).then(() => {
       go();
       requestAnimationFrame(() => play(card.current, [{ transform: "translateY(7px) scale(.975)", opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.22, 1, .36, 1)" }));
+      reason(card.current);
     });
   };
   return (
@@ -86,7 +88,7 @@ function Polaroid({ pin, name }) {
   const hung = useRef(null);
   const src = pin.photo ? mediaUrl(pin.photo, "thumb") : null;
   return (
-    <figure ref={hung} className="shrine-pin shrine-pin--polaroid" {...spot(pin)} data-lively="hang" style={{ "--tilt": `${Math.max(-1.7, Math.min(1.7, pin.tilt || -1.4))}deg` }} onClick={() => play(hung.current, turns([0, 3.4, -2.6, 1.6, -0.7, 0]), { duration: 1300 })}>
+    <figure ref={hung} className="shrine-pin shrine-pin--polaroid" {...spot(pin)} data-lively="hang" style={{ "--tilt": `${Math.max(-1.7, Math.min(1.7, pin.tilt || -1.4))}deg` }} onClick={() => polaroid(hung.current)}>
       <PinHead className="shrine-pin__pinhead" />
       <span className="shrine-pin__photo">{src && !failed ? <img src={src} alt={pin.text || `${name}`} onError={() => setFailed(true)} draggable={false} /> : null}</span>
       {pin.text && <figcaption>{pin.text}</figcaption>}
@@ -100,8 +102,16 @@ export const factOf = (line) => {
   return answer ? { what: what.trim(), answer } : { what: null, answer: line };
 };
 function Favourites({ pin, name }) {
+  const last = useRef(-1);
+  // The line that was pressed gets underlined; pressed beside them, the next one.
+  const press = (event) => {
+    const lines = [...event.currentTarget.querySelectorAll("li")];
+    const at = event.target.closest("li");
+    last.current = at ? lines.indexOf(at) : (last.current + 1) % lines.length;
+    favourite(event.currentTarget, lines[last.current]);
+  };
   return (
-    <section className="shrine-pin shrine-pin--favourites" {...spot(pin)} aria-label={`${possessive(name)} favourites`}>
+    <section onClick={press} className="shrine-pin shrine-pin--favourites" {...spot(pin)} aria-label={`${possessive(name)} favourites`}>
       <Washi tone="dusk" />
       <h3>{possessive(name)} favourites</h3>
       <ul>
@@ -182,17 +192,13 @@ export function stickerFit(line) {
   return { size: 10.5, rows: 2 };
 }
 
-/** "amazing at": rosettes, each in its own ink, with a heart or a star. Tapped, one turns once and settles. */
+/** "amazing at": rosettes, each in its own ink, with a heart or a star. Tapped, one spins and is crowned. */
 function Amazing({ pin }) {
   // measured again once the hand has arrived
   const [, ready] = useState(false);
   useEffect(() => void globalThis.document?.fonts?.ready.then(() => ready(true)), []);
   // rosettes first, then what is too long for one
   const lines = [...pin.items].sort((a, b) => stickerShape(b).localeCompare(stickerShape(a)));
-  const wave = (event) => {
-    haptic("light");
-    play(event.currentTarget, turns([0, -13, 10, -6, 3, 0], ""), { duration: 900 });
-  };
   return (
     <section className="shrine-pin shrine-pin--amazing" {...spot(pin)} aria-label="amazing at">
       <h3>amazing at</h3>
@@ -201,7 +207,7 @@ function Amazing({ pin }) {
           const shape = stickerShape(line);
           const fit = shape === "round" ? stickerFit(line) : null;
           return (
-            <li key={i} className="shrine-sticker" data-shape={shape} data-lively="wave" onClick={wave} style={{ "--tilt": `${i % 2 ? 4 : -4}deg`, ...(fit ? { fontSize: fit.size } : {}) }}>
+            <li key={i} className="shrine-sticker" data-shape={shape} data-lively="wave" onClick={(event) => rosette(event.currentTarget, INKS[i % INKS.length])} style={{ "--tilt": `${i % 2 ? 4 : -4}deg`, ...(fit ? { fontSize: fit.size } : {}) }}>
               {shape === "round" && <Rosette k={INKS[i % INKS.length]} />}
               {fit?.rows !== 2 && (i % 2 ? <RubyHeart className="shrine-sticker__mark" /> : <Star className="shrine-sticker__mark" />)}
               <span className="shrine-sticker__text">{line}</span>
@@ -216,7 +222,7 @@ function Amazing({ pin }) {
 function Says({ pin, name }) {
   const lines = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
   return (
-    <section className="shrine-pin shrine-pin--says" {...spot(pin)} aria-label={`things ${name} says`}>
+    <section onClick={(event) => says(event.currentTarget)} className="shrine-pin shrine-pin--says" {...spot(pin)} aria-label={`things ${name} says`}>
       <h3>{`things ${name} says`}</h3>
       {lines.map((line, i) => (
         <blockquote key={i}>{line}</blockquote>
@@ -232,7 +238,7 @@ function Says({ pin, name }) {
  * One row of a paper list: its box (the ✓ sits inside it once ticked) and its words, the same on
  * both phones; only the designer can tick. One rule under each row follows the words at any size.
  */
-function Row({ text, done, onTick, label }) {
+function Row({ text, done, onTick, label, wish }) {
   const box = useRef(null);
   const inner = (
     <>
@@ -251,6 +257,7 @@ function Row({ text, done, onTick, label }) {
       onClick={() => {
         haptic("light");
         play(box.current, [{ transform: "none" }, { transform: "scale(.84)", offset: 0.25 }, { transform: "scale(1.14)", offset: 0.6 }, { transform: "none" }], { duration: 380 });
+        if (!done) ticked(box.current, wish);
         onTick();
       }}
       aria-pressed={Boolean(done)}
@@ -273,8 +280,14 @@ function PaperList({ pin, name, title, tape = "lilac", wishes = [], designer, ow
   const [wish, setWish] = useState(null);
   const done = new Set(pin?.done ?? []);
   const none = !(pin?.items ?? []).length && !wishes.length;
+  const cheers = pin?.about === "cheer";
+  const press = (event) => {
+    if (event.target.closest("button, input, form")) return;
+    if (cheers) cheer(event.currentTarget);
+    else if (!none) wished(event.currentTarget, event.target.closest("li"));
+  };
   return (
-    <section className="shrine-pin shrine-pin--list" {...spot(pin)} aria-label={title}>
+    <section onClick={press} className="shrine-pin shrine-pin--list" {...spot(pin)} aria-label={title}>
       <Washi tone={tape} />
       <h3>{title}</h3>
       {none && own && <p className="shrine-pin__hint">small things you’d love, for them to find</p>}
@@ -282,12 +295,12 @@ function PaperList({ pin, name, title, tape = "lilac", wishes = [], designer, ow
         <ol>
           {(pin?.items ?? []).map((line, i) => (
             <li key={i} data-done={done.has(i) || undefined}>
-              <Row text={line} done={done.has(i)} onTick={designer ? () => actions.tickLine(pin.id, i, !done.has(i)) : null} />
+              <Row wish={!cheers} text={line} done={done.has(i)} onTick={designer ? () => actions.tickLine(pin.id, i, !done.has(i)) : null} />
             </li>
           ))}
           {wishes.map((w) => (
             <li key={w.id} className="shrine-pin__wish" data-done={w.ticked || undefined}>
-              <Row text={w.text} done={w.ticked} onTick={designer ? () => actions.tickWish(w.id, !w.ticked) : null} label={designer ? `${name}’s wish: ${w.text}. ${w.ticked ? "Untick" : "Tick it off"}` : null} />
+              <Row wish text={w.text} done={w.ticked} onTick={designer ? () => actions.tickWish(w.id, !w.ticked) : null} label={designer ? `${name}’s wish: ${w.text}. ${w.ticked ? "Untick" : "Tick it off"}` : null} />
             </li>
           ))}
         </ol>
@@ -316,7 +329,7 @@ function PaperList({ pin, name, title, tape = "lilac", wishes = [], designer, ow
   );
 }
 
-/** "our firsts" (request 445 B1, the eighth pin): little ticket stubs, one per first; a tap makes one flutter. */
+/** "our firsts" (request 445 B1, the eighth pin): little ticket stubs, one per first; a tap brings the conductor. */
 function Firsts({ pin }) {
   const firsts = pin.items.length ? pin.items : pin.text ? [pin.text] : [];
   if (!firsts.length) return null;
@@ -326,7 +339,7 @@ function Firsts({ pin }) {
       <ul>
         {firsts.map((line, i) => (
           <li key={i}>
-            <button type="button" className="shrine-ticket" onClick={(event) => (haptic("light"), play(event.currentTarget, turns([0, -3, 2.4, -1.4, 0]), { duration: 700 }))}>
+            <button type="button" className="shrine-ticket" onClick={(event) => first(event.currentTarget)}>
               <span className="shrine-ticket__no" aria-hidden="true">{`no. ${i + 1}`}</span>
               <span className="shrine-ticket__text">{line}</span>
             </button>
@@ -341,7 +354,7 @@ function Firsts({ pin }) {
 function OldNote({ pin }) {
   if (!pin.text) return null;
   return (
-    <section className="shrine-pin shrine-pin--note" {...spot(pin)}>
+    <section onClick={(event) => ladybird(event.currentTarget)} className="shrine-pin shrine-pin--note" {...spot(pin)}>
       <p>{pin.text}</p>
     </section>
   );

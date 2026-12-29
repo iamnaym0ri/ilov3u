@@ -91,14 +91,29 @@ function restoreScroll(y) {
 // Scrolls to #anchor once it exists.
 function scrollToAnchor(id) {
   let frame = 0;
-  const started = performance.now();
+  let at = null;
+  let until = performance.now() + 5000; // (a page that's still loading)
+  const touched = ["touchstart", "wheel", "pointerdown", "keydown"];
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const name of touched) window.removeEventListener(name, stop);
+  };
   const attempt = () => {
     const target = document.getElementById(id);
-    if (target) target.scrollIntoView({ block: "start" });
-    else if (performance.now() - started < 1500) frame = requestAnimationFrame(attempt);
+    // What's above it may still be coming in and push it down, and what's under it make the page long enough to get there:
+    // it's followed for a moment, unless a finger is there first.
+    const now = target ? `${Math.round(target.getBoundingClientRect().top + window.scrollY)} ${document.documentElement.scrollHeight}` : null;
+    if (now && !at) until = performance.now() + 1500;
+    if (now && now !== at) {
+      at = now;
+      target.scrollIntoView({ block: "start" });
+    }
+    if (performance.now() < until) frame = requestAnimationFrame(attempt);
+    else stop();
   };
+  for (const name of touched) window.addEventListener(name, stop, { passive: true });
   frame = requestAnimationFrame(attempt);
-  return () => cancelAnimationFrame(frame);
+  return stop;
 }
 
 /** The shell's half: old links, history per tab, scroll positions, and data-nav for transitions. */

@@ -3,9 +3,11 @@
 // list, each played right where it is. Letters, notes and messages: papers laid out with room around them,
 // each on what it was written on. "everything" shows the newest of each, one kind after the other. The tabs
 // stay at the top while it scrolls; a picture opens full screen, words open on their paper.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "../../../lib/session.js";
-import { useMediaUrl } from "../../../lib/chatMedia.js";
+import { mediaSrc, useMediaUrl } from "../../../lib/chatMedia.js";
+import { keptWords, said } from "../../../lib/said.js";
+import { useSongPreview } from "../../../lib/songCard.js";
 import { useCard, useNamesById, usePartnerCard } from "../../../lib/account.js";
 import { haptic } from "../../../lib/native.js";
 import { namedTap, tapByKey } from "../../../../shared/taps.js";
@@ -13,11 +15,12 @@ import { phoneZone } from "../../../../shared/timeZone.js";
 import { Voice } from "../../../shared/Voice.jsx";
 import Sheet from "../../chat/theme/Sheet.jsx";
 import { SignalGlyph } from "../../chat/signals.jsx";
-import { picturesOf, sortOf, useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
-import { Viewer } from "../../chat/memories/Viewer.jsx";
+import { picturesOf, piecesOf, sortOf, useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
+import { SaveOne, useViewer } from "../../chat/ViewerBar.jsx";
+import { useVeils } from "../../chat/media.jsx";
+import { EmojiText, OurEmojiProvider } from "../../chat/emoji/EmojiText.jsx";
 import { Critter, critterOf } from "./critters.jsx";
 import "../../chat/theme/sheet.css";
-import "../../chat/memories/memories.css";
 import "./critters.css";
 import "./memories.css";
 
@@ -86,17 +89,11 @@ function useWho() {
   };
 }
 
-/** Where a tile is, so what it opens can grow out of it. */
-export const fromBox = (node) => {
-  const box = node.getBoundingClientRect();
-  return { x: box.left + box.width / 2 - innerWidth / 2, y: box.top + box.height / 2 - innerHeight / 2, s: box.width / innerWidth };
-};
-
 /** Newest first, in runs of the same month. */
 function byMonth(items) {
   const runs = [];
   for (const memory of items) {
-    const title = month(atOf(memory));
+    const title = month(atOf(memory.memory ?? memory));
     if (runs.at(-1)?.title !== title) runs.push({ title, items: [] });
     runs.at(-1).items.push(memory);
   }
@@ -105,61 +102,64 @@ function byMonth(items) {
 
 // ---------- photos: the grid ----------
 
+/** What a tile shows of it: a film its first picture, a GIF its still. */
+const stillOf = (item) => (item.type === "video" ? (item.poster ?? null) : item.type === "gif" ? { url: item.still ?? item.url } : item);
+const smallOf = (item) => mediaSrc(item.type === "image" && item.thumb ? { ...item, url: item.thumb } : stillOf(item));
+
 function Picture({ item }) {
-  const still = item.type === "video" ? (item.poster ?? null) : item.type === "gif" ? { url: item.still ?? item.url } : item;
-  const src = useMediaUrl(still);
+  const src = useMediaUrl(stillOf(item));
   return src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} data-sticker={item.type === "sticker" || undefined} /> : <span className="memo__blank" />;
 }
 
-function PhotoTile({ memory, who, i, onOpen }) {
-  const items = picturesOf(memory);
-  const first = items[0];
+/** Under Sensitive Content Warnings one of theirs stays blurred here too, until it's tapped. */
+function useVeil(piece, who, bared) {
+  const link = useMemo(() => [mediaSrc(piece.item) ?? ""], [piece.item]);
+  return useVeils(link, who.mine(piece.memory))[0] !== "show" && !bared.has(piece.key);
+}
+
+/** One picture. Every picture of a bundle that was kept has its own place. */
+function PhotoTile({ piece, who, i, bared, onOpen }) {
+  const { item, memory } = piece;
+  const veil = useVeil(piece, who, bared);
   return (
-    <button type="button" className="memo" style={{ "--i": Math.min(i, 11) }} aria-label={`${items.length > 1 ? `${items.length} pictures` : `a ${!first || first.type === "image" ? "photo" : first.type}`}, ${who.line(memory)}`} onClick={(event) => onOpen(memory, event.currentTarget)}>
-      {first ? <Picture item={first} /> : <span className="memo__locked">still unlocking</span>}
-      {first?.type === "gif" && <span className="memo__badge">GIF</span>}
-      {items.length > 1 && (
-        <span className="memo__many">
-          <svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
-            <path d="M5 2h9a2.5 2.5 0 0 1 2.5 2.5V13H15V4.5a1 1 0 0 0-1-1H5Z" />
-            <rect x="1.5" y="5" width="12" height="11.5" rx="2.5" />
-          </svg>
-        </span>
-      )}
+    <button type="button" className="memo" data-piece={piece.key} data-veil={veil || undefined} style={{ "--i": Math.min(i, 11) }} aria-label={veil ? "a picture that may be sensitive, blurred, tap to see it" : `a ${item.type === "image" ? "photo" : item.type}, ${who.line(memory)}`} onClick={() => onOpen(piece, veil)}>
+      <Picture item={item} />
+      {item.type === "gif" && <span className="memo__badge">GIF</span>}
     </button>
   );
 }
-const Photos = ({ items, who, onOpen, lead = false }) => (
+const Photos = ({ items, who, bared, onOpen, lead = false }) => (
   <div className="memos__photos" data-lead={(lead && items.length > 2) || undefined}>
-    {items.map((memory, i) => (
-      <PhotoTile key={memory.id} memory={memory} who={who} i={i} onOpen={onOpen} />
+    {items.map((piece, i) => (
+      <PhotoTile key={piece.key} piece={piece} who={who} i={i} bared={bared} onOpen={onOpen} />
     ))}
   </div>
 );
 
 // ---------- videos: posters with a play button ----------
 
-function VideoCard({ memory, who, i, onOpen }) {
-  const item = picturesOf(memory)[0];
+function VideoCard({ piece, who, i, bared, onOpen }) {
+  const { item, memory } = piece;
+  const veil = useVeil(piece, who, bared);
   return (
-    <button type="button" className="film" style={{ "--i": Math.min(i, 8) }} aria-label={`a video, ${item?.duration ? clock(item.duration) : ""}, ${who.line(memory)}`} onClick={(event) => onOpen(memory, event.currentTarget)}>
-      {item && <Picture item={item} />}
+    <button type="button" className="film" data-piece={piece.key} data-veil={veil || undefined} style={{ "--i": Math.min(i, 8) }} aria-label={veil ? "a video that may be sensitive, blurred, tap to see it" : `a video, ${item.duration ? clock(item.duration) : ""}, ${who.line(memory)}`} onClick={() => onOpen(piece, veil)}>
+      <Picture item={item} />
       <span className="film__play">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M8.6 5.6v12.8c0 .8.9 1.3 1.6.8l9.2-6.4c.6-.4.6-1.2 0-1.6L10.2 4.8c-.7-.5-1.6 0-1.6.8Z" fill="currentColor" />
         </svg>
       </span>
       <span className="film__foot">
-        <b>{item?.duration ? clock(item.duration) : "video"}</b>
+        <b>{item.duration ? clock(item.duration) : "video"}</b>
         <span>{short(atOf(memory))}</span>
       </span>
     </button>
   );
 }
-const Videos = ({ items, who, onOpen, reel = false }) => (
+const Videos = ({ items, who, bared, onOpen, reel = false }) => (
   <div className={reel ? "memos__reel" : "memos__films"}>
-    {items.map((memory, i) => (
-      <VideoCard key={memory.id} memory={memory} who={who} i={i} onOpen={onOpen} />
+    {items.map((piece, i) => (
+      <VideoCard key={piece.key} piece={piece} who={who} i={i} bared={bared} onOpen={onOpen} />
     ))}
   </div>
 );
@@ -194,21 +194,35 @@ const wordsOf = (memory) => {
   const s = memory.snapshot;
   if (memory.kind === "message") {
     const tap = s.kind === "tap" ? (tapByKey[s.body] ?? (s.signal ? namedTap(s.body, s.signal) : null)) : null;
-    return { tap, text: tap ? tap.label : (s.body ?? ""), paper: "say" };
+    if (s.kind === "song" && s.media?.url) return { song: s.media.url, text: s.body ?? "", paper: "say" };
+    return { tap, text: tap ? tap.label : (s.body ?? ""), emoji: s.emoji, paper: "say" };
   }
   if (memory.kind === "jar") return { title: "from the jar", text: s.text, paper: "slip" };
   return { title: s.title, text: s.body, paper: memory.kind };
 };
 /** About how tall a paper will be, to share them out evenly between the two columns. */
-const heightOf = ({ text, title }) => 80 + Math.min(7, Math.ceil(String(text ?? "").length / 19)) * 21 + (title ? 26 : 0);
+const heightOf = ({ text, title, song }) => (song ? 210 : 80 + Math.min(7, Math.ceil(String(text ?? "").length / 19)) * 21 + (title ? 26 : 0));
+
+/** A song they sent: its cover, what it's called and who sings it (this phone asks the music service, as in the chat). */
+function Song({ url }) {
+  const preview = useSongPreview(url).data;
+  return (
+    <span className="paper__song">
+      <span className="paper__cover">{preview?.cover ? <img src={preview.cover} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} /> : <span aria-hidden="true">♫</span>}</span>
+      <b>{preview?.title ?? "a song"}</b>
+      {preview?.artist && <span>{preview.artist}</span>}
+    </span>
+  );
+}
 
 function Paper({ memory, who, i, onOpen }) {
-  const { title, text, tap, paper } = wordsOf(memory);
+  const { title, text, tap, song, emoji, paper } = wordsOf(memory);
   return (
-    <button type="button" className="paper" data-paper={paper} data-mine={(paper === "say" && who.mine(memory)) || undefined} style={{ "--i": Math.min(i, 8), "--turn": `${((i * 37) % 5) * 0.5 - 1}deg` }} aria-label={`${title ? `${title}. ` : ""}${text}. ${who.line(memory)}`} onClick={() => onOpen(memory)}>
+    <button type="button" className="paper" data-paper={paper} data-mine={(paper === "say" && who.mine(memory)) || undefined} style={{ "--i": Math.min(i, 8), "--turn": `${((i * 37) % 5) * 0.5 - 1}deg` }} aria-label={`${title ? `${title}. ` : ""}${song ? "a song" : text}. ${who.line(memory)}`} onClick={() => onOpen(memory)}>
       {tap && <SignalGlyph tap={tap} size={30} />}
       {title && <b>{title}</b>}
-      <span className="paper__text">{text}</span>
+      {song && <Song url={song} />}
+      {(text || !song) && <span className="paper__text"><EmojiText text={text} map={emoji} /></span>}
       <span className="paper__foot">{paper === "say" ? `${who.name(memory)}, ${short(atOf(memory))}` : short(atOf(memory))}</span>
       {paper === "letter" && (
         <svg className="paper__seal" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
@@ -242,15 +256,39 @@ function Papers({ items, who, onOpen }) {
   );
 }
 
-function Reading({ memory, meta, onClose, onRemove }) {
+/** Taking something out asks once. `className` of its two forms: on paper and over a picture. */
+function TakeOut({ className, onRemove, first = "take it out" }) {
   const [asking, setAsking] = useState(false);
+  return asking ? (
+    <span className={`${className}__ask`}>
+      <button type="button" data-danger onClick={onRemove}>
+        {first}
+      </button>
+      <button type="button" onClick={() => setAsking(false)}>
+        keep
+      </button>
+    </span>
+  ) : (
+    <button type="button" className={`${className}__remove`} onClick={() => setAsking(true)}>
+      remove
+    </button>
+  );
+}
+
+function Reading({ memory, meta, onClose, onRemove }) {
   const words = sortOf(memory) === "words" ? wordsOf(memory) : null;
   return (
     <Sheet title={words ? (words.title ?? "words you kept") : "a voice note"} onClose={onClose} className="memo-sheet">
       {words ? (
         <div className="memo-sheet__paper" data-paper={words.paper}>
           {words.tap && <SignalGlyph tap={words.tap} size={40} />}
-          <p>{words.text}</p>
+          {words.song && <Song url={words.song} />}
+          {words.song && (
+            <a className="memo-sheet__listen" href={words.song} target="_blank" rel="noopener noreferrer">
+              listen to it
+            </a>
+          )}
+          {words.text && <p><EmojiText text={words.text} map={words.emoji} /></p>}
           {memory.caption && <p className="memo-sheet__caption">{memory.caption}</p>}
         </div>
       ) : (
@@ -258,43 +296,65 @@ function Reading({ memory, meta, onClose, onRemove }) {
       )}
       <div className="memo-sheet__foot">
         <span>{meta}</span>
-        {asking ? (
-          <span className="memo-sheet__ask">
-            <button type="button" data-danger onClick={onRemove}>
-              take it out
-            </button>
-            <button type="button" onClick={() => setAsking(false)}>
-              keep
-            </button>
-          </span>
-        ) : (
-          <button type="button" className="memo-sheet__remove" onClick={() => setAsking(true)}>
-            remove
-          </button>
-        )}
+        <TakeOut className="memo-sheet" onRemove={onRemove} />
       </div>
     </Sheet>
   );
 }
 
-/** One kept picture or video, full screen (also opened from the journey). */
-export function MemoryPicture({ memory, from, onClose }) {
-  const who = useWho();
-  const remove = useRemoveMemory();
+// ---------- full screen: the chat's own viewer, through every picture that's kept ----------
+
+/** A picture as the viewer takes it. `node`: its tile, which it grows out of and goes back into. */
+const slideOf = ({ item }, node) => {
+  const [w, h] = [item.width || 1080, item.height || 1080];
+  const k = Math.max(1, 1080 / w); // (a sticker or a small GIF still fills the width)
+  return { type: item.type === "video" ? "video" : "image", src: mediaSrc(item), mp4: item.type === "gif" && item.mp4 ? mediaSrc({ url: item.mp4 }) : null, poster: item.poster ? mediaSrc(item.poster) : null, thumb: smallOf(item), width: w * k, height: h * k, alt: item.alt ?? "", element: node ?? undefined, item };
+};
+
+/** Its foot: the words that came with it, who it's from, save it to the phone, take it out. */
+function ShelfBar({ at, who, onRemove }) {
+  const { about: pieces, index, slides } = at;
+  const piece = pieces[index];
+  const words = piece.memory.snapshot.body;
   return (
-    <Viewer
-      memory={memory}
-      items={picturesOf(memory)}
-      from={from}
-      caption={memory.snapshot.body}
-      meta={who.line(memory)}
-      onClose={onClose}
-      onRemove={() => {
-        onClose();
-        remove.mutate(memory.id);
+    <div className="vb vb--shelf">
+      <div className="vb__words">
+        {words && <p><EmojiText text={words} map={piece.memory.snapshot.emoji} /></p>}
+        <span>{who.line(piece.memory)}</span>
+      </div>
+      <div className="vb__row" key={piece.key}>
+        <TakeOut className="vb" onRemove={() => onRemove(piece)} />
+        <SaveOne slide={slides[index]} at={atOf(piece.memory)} onTrouble={() => said({ title: "that didn’t save", text: "try it again in a moment", mark: "out" })} />
+      </div>
+    </div>
+  );
+}
+
+/** [open(pieces, which, nodeOf), foot]: the viewer over our memories. */
+function useShelfViewer(who) {
+  const remove = useRemoveMemory();
+  const [open, foot] = useViewer((at) => (
+    <ShelfBar
+      at={at}
+      who={who}
+      onRemove={(piece) => {
+        at.pswp.close();
+        remove.mutate({ memory: piece.memory, part: piece.part }, { onSuccess: () => said(keptWords({ keep: false })) });
       }}
     />
-  );
+  ));
+  const show = (pieces, index, nodeOf = () => null, onClose = null) => open(pieces.map((piece) => slideOf(piece, nodeOf(piece))), index, pieces, { height: 118, onClose });
+  return [show, foot];
+}
+
+/** The pictures of one memory, full screen, over whatever page is open (the road's). `node`: what was tapped. */
+export function MemoryPicture({ memory, node = null, onClose }) {
+  const who = useWho();
+  const [show, foot] = useShelfViewer(who);
+  useEffect(() => {
+    show(piecesOf([memory]), 0, () => node, onClose);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <OurEmojiProvider>{foot}</OurEmojiProvider>;
 }
 
 /** A kind's own heading on "everything": its name, how many there are, and the way to all of them. */
@@ -316,17 +376,43 @@ const Head = ({ title, count, more, onMore }) => (
 
 const SHOWN = { photo: 6, voice: 3, words: 4, video: 6 };
 
-export default function MemoryGrid({ start = "all" }) {
+export default function MemoryGrid(props) {
+  return (
+    <OurEmojiProvider>
+      <Shelves {...props} />
+    </OurEmojiProvider>
+  );
+}
+
+function Shelves({ start = "all" }) {
   const query = useMemories();
   const remove = useRemoveMemory();
   const who = useWho();
   const [tab, setTab] = useState(TABS.some((t) => t.key === start) ? start : "all");
   const [open, setOpen] = useState(null);
+  const [bared, setBared] = useState(() => new Set());
+  const [showPicture, foot] = useShelfViewer(who);
   const all = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const kinds = useMemo(() => {
     const sorted = [...all].sort((a, b) => String(atOf(b)).localeCompare(String(atOf(a))));
-    return Object.fromEntries(["photo", "video", "voice", "words"].map((kind) => [kind, sorted.filter((memory) => sortOf(memory) === kind)]));
+    const pieces = piecesOf(sorted);
+    return {
+      photo: pieces.filter((piece) => piece.kind === "photo"),
+      video: pieces.filter((piece) => piece.kind === "video"),
+      voice: sorted.filter((memory) => sortOf(memory) === "voice"),
+      words: sorted.filter((memory) => sortOf(memory) === "words"),
+    };
   }, [all]);
+  const count = Object.values(kinds).reduce((sum, list) => sum + list.length, 0);
+  // "Kept in our memories" was tapped (shared/SaidIsland.jsx): that kind, at the top of the shelf.
+  useEffect(() => {
+    const come = ({ detail }) => {
+      setTab(TABS.some((t) => t.key === detail) ? detail : "all");
+      requestAnimationFrame(() => root.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    };
+    window.addEventListener("ilov3u:shelf", come);
+    return () => window.removeEventListener("ilov3u:shelf", come);
+  }, []);
   const at = TABS.findIndex((t) => t.key === tab);
   const root = useRef(null);
   // What's new on screen comes in once per tab, not each time something else on the page changes.
@@ -343,21 +429,30 @@ export default function MemoryGrid({ start = "all" }) {
     // Further down in a long tab: the new one starts at its top, the tabs where they are.
     if ((root.current?.getBoundingClientRect().top ?? 0) < 0) root.current.scrollIntoView({ block: "start" });
   };
-  const show = (memory, tile) => {
+  const show = (memory) => {
     haptic("light");
-    setOpen({ memory, from: tile ? fromBox(tile) : null });
+    setOpen({ memory });
+  };
+  /** A tap on a tile: a blurred one comes clear first; else the viewer, with all of its kind to swipe through. */
+  const view = (piece, veil) => {
+    haptic("light");
+    if (veil) return setBared((was) => new Set(was).add(piece.key));
+    // (Those still blurred on the page stay out of the row: nobody swipes into one.)
+    const veiled = new Set([...root.current.querySelectorAll("[data-veil]")].map((node) => node.dataset.piece));
+    const row = kinds[piece.kind].filter((one) => !veiled.has(one.key));
+    const nodes = new Map([...root.current.querySelectorAll("[data-piece]")].map((node) => [node.dataset.piece, node]));
+    showPicture(row, row.indexOf(piece), (one) => nodes.get(one.key));
   };
   const close = () => setOpen(null);
   const drop = () => {
-    const { id } = open.memory;
+    const { memory } = open;
     close();
-    remove.mutate(id);
+    remove.mutate({ memory }, { onSuccess: () => said(keptWords({ keep: false })) });
   };
-  const isPicture = open && ["photo", "video"].includes(sortOf(open.memory)) && picturesOf(open.memory).length > 0;
 
   const draw = {
-    photo: (items, preview) => <Photos items={items} who={who} onOpen={show} lead={preview} />,
-    video: (items, preview) => <Videos items={items} who={who} onOpen={show} reel={preview} />,
+    photo: (items, preview) => <Photos items={items} who={who} bared={bared} onOpen={view} lead={preview} />,
+    video: (items, preview) => <Videos items={items} who={who} bared={bared} onOpen={view} reel={preview} />,
     voice: (items) => <Voices items={items} who={who} onMore={show} />,
     words: (items) => <Papers items={items} who={who} onOpen={show} />,
   };
@@ -367,7 +462,7 @@ export default function MemoryGrid({ start = "all" }) {
     <section ref={root} className="memos" id="memories" aria-label="our memories">
       <header className="memos__head">
         <h2>our memories</h2>
-        {all.length > 0 && <span>{all.length} kept</span>}
+        {count > 0 && <span>{count} kept</span>}
       </header>
       <div className="memos__tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at }}>
         {TABS.map((t) => (
@@ -420,8 +515,8 @@ export default function MemoryGrid({ start = "all" }) {
           </button>
         </p>
       )}
-      {open && isPicture && <MemoryPicture memory={open.memory} from={open.from} onClose={close} />}
-      {open && !isPicture && <Reading memory={open.memory} meta={who.line(open.memory)} onClose={close} onRemove={drop} />}
+      {foot}
+      {open && <Reading memory={open.memory} meta={who.line(open.memory)} onClose={close} onRemove={drop} />}
     </section>
   );
 }

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CANDLES, OFFERINGS } from "../../../../shared/shrine.js";
+import { performing } from "../taps/perform.js";
+import { roomUnder } from "../taps/room.js";
 import { burnsUntil } from "./places.js";
 import { setScene } from "./scene.js";
 
@@ -59,7 +61,8 @@ export function ItemCard({ card, own, name, partner, onMove, onTakeBack, onNote 
     const h = ref.current.offsetHeight;
     const middle = rect.left + rect.width / 2;
     const left = Math.max(12, Math.min(window.innerWidth - w - 12, middle - w / 2));
-    const above = rect.top - h - 6 > 64;
+    // under it if there's room: what it does when it's pressed goes up, not down
+    const above = !roomUnder(rect.bottom, h) && rect.top - h - 6 > 64;
     const top = above ? rect.top - h - 6 : Math.min(window.innerHeight - h - 12, rect.bottom + 8);
     if (box) setPlace({ left, top, above, tail: Math.max(20, Math.min(w - 20, middle - left)) });
   }, [rect]);
@@ -68,7 +71,9 @@ export function ItemCard({ card, own, name, partner, onMove, onTakeBack, onNote 
     ref.current?.focus({ preventScroll: true });
     const key = (event) => event.key === "Escape" && close();
     const away = (event) => {
-      if (!ref.current?.contains(event.target)) close();
+      // (pressed again in the middle of its show: the card stays, the show goes on)
+      if (ref.current?.contains(event.target) || (card.node?.contains(event.target) && performing(card.node))) return;
+      close();
     };
     window.addEventListener("keydown", key);
     window.addEventListener("scroll", close, { passive: true });
@@ -81,7 +86,7 @@ export function ItemCard({ card, own, name, partner, onMove, onTakeBack, onNote 
       document.removeEventListener("pointerdown", away, true);
       back.current?.focus?.({ preventScroll: true });
     };
-  }, [close]);
+  }, [close, card]);
 
   const title = thing.kind === "candle" ? candleLabel(thing.candle) : giftLabel(thing.offering);
   const [first, second] = linesFor({ thing, own, name, partner });

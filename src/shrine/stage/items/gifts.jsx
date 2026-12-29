@@ -70,7 +70,7 @@ export const Item = memo(function Item({ gift, candle, pose = "stand", lit = fal
   const paper = note && gift !== "note" ? <NoteTag of={candle ?? gift} /> : null;
   const y = art?.how === "stick" ? 6 : art?.how === "tape" ? 7 : 22;
   return (
-    <span className={`it ${className}`.trim()} data-pose={pose} data-kind={candle ? "candle" : GIFTS[gift] ? gift : "flower"} data-catching={catching || undefined} data-noted={note || undefined} style={offset ? { "--off": offset } : undefined} aria-hidden="true">
+    <span className={`it ${className}`.trim()} data-pose={pose} data-kind={candle ? "candle" : GIFTS[gift] ? gift : "flower"} data-candle={candle || undefined} data-lit={(candle && lit) || undefined} data-catching={catching || undefined} data-noted={note || undefined} style={offset ? { "--off": offset } : undefined} aria-hidden="true">
       {hung && art.how !== "stick" && art.how !== "tape" && <Ring />}
       {!hung && paper}
       {candle ? (

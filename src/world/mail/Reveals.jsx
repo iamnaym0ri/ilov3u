@@ -15,13 +15,13 @@ import { FoldCard, SweptPaper, rectOf, reducedMotion, useLeaving, wayHere } from
 import { CARRY, LEAVE, MOVE, again, during, lift, mix, putBack, sampled, together } from "./flight.js";
 import { useDeleteLetter, useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
 import { DELETE_LINE } from "./mailItems.js";
+import SaveMemory from "../chat/SaveMemory.jsx";
 
 // What opens in the middle of the screen in notes & letters (inside RevealLayer): a note from the
 // jar, a little note, a letter. Each is its paper (Papers.jsx) and, once it has opened, what goes
 // under it: the reader's reaction, and for the jar "another one". On a note or letter this person
 // sent, the partner's reaction shows (only the partner changes it); their own letters carry the
-// pencil and their own notes a delete. ("Save to our memories" comes back when memories are items,
-// phase 5.)
+// pencil and their own notes a delete. All three can be kept in our memories (chat/SaveMemory.jsx).
 
 // The writer sees their own sealed letter open the way their partner will, once per visit.
 const openedHere = new Set();
@@ -83,6 +83,7 @@ export function JarReveal({ entry, home, onHome, onAnother, onReact }) {
       <After shown={shown || entry.status === "empty"}>
         {after}
         <div className="mail-reveal__row">
+          {entry.note && <SaveMemory key={entry.note.id} sourceId={entry.note.id} what="note" />}
           {entry.status !== "empty" && (
             <button type="button" className="mail-reveal__pill mail-reveal__pill--jar" onClick={another}>
               <JarMini size={24} />
@@ -142,6 +143,7 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
           error={react.isError && react.variables?.id === note.id ? "that reaction didn’t save. try again?" : null}
         />
         <div className="mail-reveal__row">
+          <SaveMemory sourceId={note.id} what="note" />
           {sent && (
             <button
               type="button"
@@ -297,16 +299,19 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
             error={react.isError ? "that reaction didn’t save. try again?" : null}
           />
         )}
-        {edit && (
-          <div className="mail-reveal__row">
+        <div className="mail-reveal__row">
+          {!letter.locked && <SaveMemory sourceId={letter.id} />}
+          {edit && (
+            <>
             <button type="button" className="mail-reveal__pill" onClick={() => onEdit(letter)}>
               <PencilIcon size={15} /> edit
             </button>
             <button type="button" className="mail-reveal__pill" disabled={remove.isPending} onClick={() => window.confirm(`Delete “${letter.title}” for both of you? ${DELETE_LINE}`) && remove.mutate(letter.id, { onSuccess: () => onDeleted?.() })}>
               delete for both
             </button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </After>
     </>
   );

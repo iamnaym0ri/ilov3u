@@ -1,18 +1,26 @@
-// The places on their road (round 4): every day worth stopping for is somewhere, not a dot. A small one is a milestone with
-// its number cut into the stone; a big one is a little building that suits its charm: a shop for the cake, a pond for the
-// boat, a tower for the moon. What hasn't come yet is the same place asleep in the mist, dotted, and it's built from the
-// ground up as the day comes nearer. Every one stands on 0 0 in a box from -50 -84 to 50 8.
+// The places on their road (round 4; anew in round 6): every day worth stopping for is somewhere, not a dot, and one knows it
+// from far off. A year is the grandest (yearPlaces.jsx), then the hundreds and the halves (hundredPlaces.jsx), the days
+// everybody has and their own (feastPlaces.jsx); the small ones are dear little things with their number (littlePlaces.jsx).
+// What hasn't come yet is the same place asleep in the mist, dotted, and it's built from the ground up as the day comes
+// nearer. `landmarkSize(row)`: how large each is, in units of the road; every one stands on 0 0 in the middle of it.
 import { memo } from "react";
-import { Bead, Charm } from "./charms.jsx";
-import { BigTree, Bush, House, LEAF, r } from "./road.jsx";
+import { Charm } from "./charms.jsx";
+import { FEAST_BOX, Feast, Pavilion } from "./feastPlaces.jsx";
+import { HUNDRED_BOX, HalfMoon, Hundred, movesLike } from "./hundredPlaces.jsx";
+import { Little, SMALL_BOX } from "./littlePlaces.jsx";
+import { moodOf } from "./occasions.js";
+import { BigTree, House, LEAF, r } from "./road.jsx";
+import { Pic, Shade, Sheet } from "./stopParts.jsx";
+import { Thousand, YEAR_BOX, Year } from "./yearPlaces.jsx";
 
+/** What each of their own charms lives in; the others hang in the pavilion. */
 const KIND = {
-  heart: "gate", ring: "gate", swans: "pond", boat: "pond", shell: "pond", moon: "tower", star: "tower", comet: "tower", rocket: "tower",
-  key: "home", house: "home", lantern: "home", cake: "shop", teapot: "shop", record: "shop", camera: "shop", guitar: "shop", book: "shop", umbrella: "shop",
-  tree: "tree", balloon: "tree", sprout: "plinth", crown: "plinth", mountain: "plinth", diamond: "plinth",
+  ring: "gate", swans: "pond", boat: "pond", shell: "pond", moon: "tower", star: "tower", comet: "tower", rocket: "tower", plane: "tower",
+  key: "home", house: "home", lantern: "home", paw: "home", cake: "shop", teapot: "shop", record: "shop", camera: "shop", guitar: "shop", book: "shop", umbrella: "shop",
+  tree: "tree", balloon: "tree", sprout: "tree",
 };
 /** Where the charm belongs on each: its middle and its size. */
-const SPOT = { gate: [0, -33, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [31, -24, 30], shop: [0, -57, 38], tree: [1, -38, 40], plinth: [0, -45, 50] };
+const SPOT = { gate: [0, -33, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [31, -24, 30], shop: [0, -57, 38], tree: [1, -52, 40], pavilion: [0, -29, 36] };
 
 /** The gate of roses, the very one they went through on the first day (places.jsx draws it from the side). */
 const ROSES = [[-29, -28, 4.2], [-30, -38, 5.6], [-28, -48, 6.8], [-22, -57, 7.6], [-13, -64, 8.2], [-2, -67, 8.4], [9, -65, 8.2], [19, -59, 7.6], [26, -50, 6.8], [30, -40, 5.8], [29, -30, 4.4]];
@@ -89,61 +97,65 @@ const Home = ({ p, season }) => (
   </>
 );
 
-const Plinth = ({ p, season }) => (
-  <>
-    <path d="M-34 4V-4H34V4Z" fill={p.t("#d5cbd6")} {...p.line} />
-    <path d="M-25-4V-11H25V-4Z" fill={p.t("#e3dbe3")} {...p.line} />
-    <path d="M-17-11C-14-15-14-19-15-23H15C14-19 14-15 17-11Z" fill={p.t("#f1ebf0")} {...p.line} />
-    <Bush p={p} season={season} x={-35} y={5} s={0.62} />
-    <Bush p={p} season={season} x={36} y={5} s={0.56} />
-  </>
-);
+const DRAW = { gate: Gate, pond: Pond, tower: Tower, shop: Shop, home: Home, tree: ({ p, season }) => <BigTree p={p} season={season} x={0} y={2} s={0.98} /> };
 
-const DRAW = { gate: Gate, pond: Pond, tower: Tower, shop: Shop, home: Home, plinth: Plinth, tree: ({ p, season }) => <BigTree p={p} season={season} x={0} y={2} s={0.98} /> };
-
-/** The number cut into a milestone: "77"; months have a small moon under theirs, years a star. */
-function Stone({ p, season, words }) {
-  const [n, unit] = String(words).split(" ");
-  const size = n.length > 4 ? 10.5 : n.length > 3 ? 12 : 15;
+const OWN_BOX = [-50, -84, 100, 92];
+/** A day of their own: the building that suits its charm, and the charm on it. (Day one is the gate with the heart.) */
+function Own({ m, p, season, ghost }) {
+  const first = m.day === 1;
+  const kind = first ? "gate" : (KIND[m.charm] ?? "pavilion");
+  const Draw = DRAW[kind];
+  const [x, y, size] = SPOT[kind];
+  const share = (v, of) => `${r((v / of) * 100)}%`;
   return (
     <>
-      <path d="M-19 2V-25C-19-41 19-41 19-25V2Z" fill={p.t("#dcd3dc")} {...p.line} />
-      <path d="M-15-5V-24C-15-31-9-34.500-2-35" fill="none" stroke={p.t("#f4eef4")} strokeWidth="2.600" strokeLinecap="round" />
-      <path d="M19-14V2H9C15-1 16-8 15-17Z" fill={p.t("#bfb3c2")} />
-      <path d="M-19 2V-25C-19-41 19-41 19-25V2Z" fill="none" {...p.line} />
-      <text x="0" y={unit ? -14.500 : -12} textAnchor="middle" fill={p.ink} style={{ font: `800 ${size}px var(--font-ui)`, letterSpacing: "-.02em" }}>
-        {n}
-      </text>
-      {unit?.startsWith("month") && <path d="M1.500-12.500A5 5 0 1 0 5-4.500 4.200 4.200 0 0 1 1.500-12.500Z" fill={p.ink} />}
-      {unit && !unit.startsWith("month") && <path d="M0-13l1.500 3 3.300.500-2.400 2.300.6 3.300L0-5.400-3-3.900l.6-3.300-2.400-2.300 3.300-.5Z" fill={p.ink} />}
-      {season === "winter" ? <path d="M-20-24C-18-38-8-38 0-37S17-38 20-24C15-29 12-26 8-29S-3-27-8-30-15-28-20-24Z" fill={p.t("#f8fbfe")} {...p.thin} /> : <path d="M-23 3C-24-3-19-6-16-3-14-8-8-6-9 0M12 3C12-3 17-5 19-1 23-4 27 0 24 3" fill={p.t(LEAF[season === "spring" ? "summer" : season][1])} {...p.thin} />}
+      {Draw ? (
+        <Pic>
+          {!ghost && <Shade p={p} w={42} h={5.500} />}
+          <Draw p={p} season={season} snow={season === "winter"} ghost={ghost} />
+        </Pic>
+      ) : (
+        <Pavilion p={p} />
+      )}
+      <span className="place__charm" data-lead="" style={{ left: share(x + 50 - size / 2, 100), top: share(y + 84 - size / 2, 92), width: share(size, 100) }}>
+        <Charm name={first ? "heart" : m.charm} size="100%" ghost={ghost} />
+      </span>
     </>
   );
 }
 
-const share = (v, of) => `${r((v / of) * 100)}%`;
-/** A charm or a bead on its place in the box of a landmark. */
-const Set = ({ x, y, size, children }) => (
-  <span className="place__charm" style={{ left: share(x + 50 - size / 2, 100), top: share(y + 84 - size / 2, 92), width: share(size, 100) }}>
-    {children}
-  </span>
-);
+/** What stands there: [the sheet it's drawn on, the drawing, its burst and its motion when it's tapped (celebrate.jsx)]. */
+function standsAt(m) {
+  const mood = moodOf(m);
+  if (m.day === 1) return [OWN_BOX, Own, "petals", "ring"];
+  if (mood === "year") return [YEAR_BOX, YearOf, "stars", "hop"];
+  if (mood === "hundred") return m.day % 1000 === 0 ? [YEAR_BOX, ThousandOf, "stars", "hop"] : [HUNDRED_BOX, HundredOf, ["hearts", "stars", "drops", "petals", "notes", "hearts", "hearts", "stars"][Math.max(0, m.day / 100 - 1) % 8 | 0], movesLike(m.day)];
+  if (mood === "half") return [HUNDRED_BOX, HalfOf, "stars", "ring"];
+  if (m.occasion) return [FEAST_BOX, Feast, { birthday: "confetti", newyear: "stars", halloween: "bats", christmas: "snow" }[mood] ?? (m.occasion === "valentine" ? "petals" : "hearts"), { boyfriend: "up", valentine: "up", girlfriend: "ring" }[m.occasion] ?? "hop"];
+  if (mood === "own") return [KIND[m.charm] ? OWN_BOX : FEAST_BOX, Own, "hearts", "ring"];
+  return [SMALL_BOX, LittleOf, "sparks", "hop"];
+}
+const yearsOf = (m) => Number(/^\d+/.exec(m.short)?.[0]) || 1;
+const YearOf = ({ m, ...all }) => <Year {...all} n={yearsOf(m)} />;
+const HalfOf = ({ m, ...all }) => <HalfMoon {...all} n={Math.floor(yearsOf(m) / 12)} />;
+const HundredOf = ({ m, ...all }) => <Hundred {...all} n={m.day} />;
+const ThousandOf = ({ m, ...all }) => <Thousand {...all} text={m.day.toLocaleString("en-GB")} />;
+const LittleOf = ({ m, ...all }) => <Little {...all} bead={m.bead} words={m.short} />;
 
-/** One place. `m`: the milestone; `p`: the pens of the hour (road.jsx) or of the mist (`ghost`). */
-function Art({ m, p, season, ghost }) {
-  const kind = KIND[m.charm] ?? "plinth";
-  const Draw = m.big ? DRAW[kind] : Stone;
-  const [x, y, size] = m.big ? SPOT[kind] : [0, -39, 19];
+/** How large the place of `row` is on the road (WIDE units across): { w, h, foot }: `foot`: so far under the line it stands on. */
+export function landmarkSize(row) {
+  const [[, y, w, h]] = standsAt(row);
+  return { w, h, foot: h + y };
+}
+/** What happens when it's tapped: { burst, move }. */
+export const momentOf = (row) => (([, , burst, move]) => ({ burst, move }))(standsAt(row));
+
+function Art({ m, p, season, ghost = false }) {
+  const [box, Draw] = standsAt(m);
   return (
-    <>
-      <svg viewBox="-50 -84 100 92" aria-hidden="true" focusable="false">
-        {!ghost && <ellipse cx="0" cy="3" rx={m.big ? 42 : 24} ry={m.big ? 5.500 : 4} fill={p.ink} opacity=".12" />}
-        <Draw p={p} season={season} words={m.short} snow={season === "winter"} ghost={ghost} />
-      </svg>
-      <Set x={x} y={y} size={size}>
-        {m.big ? <Charm name={m.charm} size="100%" ghost={ghost} /> : <Bead name={m.bead} size="100%" ghost={ghost} />}
-      </Set>
-    </>
+    <Sheet.Provider value={box}>
+      <Draw m={m} p={p} season={season} ghost={ghost} />
+    </Sheet.Provider>
   );
 }
 
@@ -152,28 +164,28 @@ function Art({ m, p, season, ghost }) {
  * is how high it has been built (`mist`: the pens it's sketched with).
  */
 export const Landmark = memo(function Landmark({ m, p, season, built = 1, mist = null }) {
-  if (built >= 1)
-    return (
-      <span className="place" data-big={m.big || undefined} aria-hidden="true">
-        <Art m={m} p={p} season={season} />
-      </span>
-    );
-  return (
-    <span className="place" data-big={m.big || undefined} data-ahead="" aria-hidden="true">
+  const { w, h } = landmarkSize(m);
+  const place = (more, children) => (
+    <span className="place st-place" data-big={m.big || undefined} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true" {...more}>
+      {children}
+    </span>
+  );
+  if (built >= 1) return place({}, <Art m={m} p={p} season={season} />);
+  return place(
+    { "data-ahead": "", style: { aspectRatio: `${w} / ${h}`, "--st-mist": mist?.ink } },
+    <>
       <Art m={m} p={mist} season={season} ghost />
       {built > 0.06 && (
         <span className="place__built" style={{ height: `${r((0.1 + built * 0.8) * 100)}%` }}>
-          <span className="place">
-            <Art m={m} p={p} season={season} />
-          </span>
+          {place({}, <Art m={m} p={p} season={season} />)}
         </span>
       )}
-    </span>
+    </>,
   );
 });
 
 /** Pens for what isn't there yet: every colour mostly mist, every line a row of dots. */
 export function mistPens(p, night) {
   const line = { stroke: night ? "#5b4a78" : "#b0637c", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: ".1 3.9" };
-  return { ...p, t: () => (night ? "#c3c9ea" : "#ffffff"), ink: night ? "#5b4a78" : "#a85a74", lit: 0, on: () => false, lamp: false, line, thin: { ...line, strokeWidth: 1.4 } };
+  return { ...p, mist: true, t: () => (night ? "#c3c9ea" : "#ffffff"), ink: night ? "#5b4a78" : "#a85a74", lit: 0, on: () => false, lamp: false, line, thin: { ...line, strokeWidth: 1.4 } };
 }

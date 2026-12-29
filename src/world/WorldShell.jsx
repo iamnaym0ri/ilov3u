@@ -20,6 +20,7 @@ import { ClosingBanner, SafetyBanner } from "./me/AccountScreens.jsx";
 import FinishSetup from "./me/FinishSetup.jsx";
 import UndoNote from "../shared/UndoNote.jsx";
 import MessageIsland from "../shared/MessageIsland.jsx";
+import SaidIsland from "../shared/SaidIsland.jsx";
 import "./WorldShell.css";
 import "../styles/app-shell.css";
 import LogoWord from "../shared/LogoWord.jsx";
@@ -222,6 +223,8 @@ function AppShell({ pages }) {
         <UndoNote />
         {/* Round 2: what arrives from the partner while the chat isn't on screen; a tap goes there. */}
         <MessageIsland hidden={tab === "chat"} />
+        {/* Round 6: "kept in our memories", "saved to your photos". */}
+        <SaidIsland />
         <AppTabBar />
         <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />
       </div>

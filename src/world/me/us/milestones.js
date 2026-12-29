@@ -1,6 +1,9 @@
 // The days of the two of them, and what's worth stopping for (round 2). Pure: no React, no core.
-// Day 1 is the first day. Every small victory is a bead on their thread, every big one a charm.
+// Day 1 is the first day. Every small one is a dear little thing by the road, every big one a building of its own
+// (landmarks.jsx). The days everybody has (valentine's, their birthdays ...) are occasions.js.
 // Nothing is ever lost or broken here: the thread only grows (no streaks, no guilt).
+import { moodOf, occasionsBetween } from "./occasions.js";
+
 const DAY = 86_400_000;
 const noon = (day) => Date.parse(`${day}T12:00:00Z`);
 const dayText = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -48,7 +51,7 @@ export function milestones(since, until) {
   add(dayOfDate(since, monthsOn(since, 6)), "half a year", true, "sprout", "6 months");
   for (let n = 1; dayOfDate(since, yearsOn(since, n)) <= until; n += 1) {
     add(dayOfDate(since, yearsOn(since, n)), YEARS[n - 1] ?? `${n} years`, true, YEAR_CHARMS[(n - 1) % YEAR_CHARMS.length], n === 1 ? "1 year" : `${n} years`);
-    add(dayOfDate(since, monthsOn(since, n * 12 + 6)), n === 1 ? "a year and a half" : `${n} and a half years`, false, "pair");
+    add(dayOfDate(since, monthsOn(since, n * 12 + 6)), n === 1 ? "a year and a half" : `${n} and a half years`, true, "moon", `${n * 12 + 6} months`);
   }
   for (let day = 100; day <= until; day += 100) add(day, day === 100 ? "a hundred days" : `${day.toLocaleString("en-GB")} days`, true, HUNDREDS[day] ?? MORE[(day / 100) % MORE.length]);
   return [...found.values()].sort((a, b) => a.day - b.day);
@@ -63,10 +66,56 @@ export function howLong(since, today) {
   return parts.length ? `${parts.slice(0, -1).join(", ")}${parts.length > 1 ? " and " : ""}${parts.at(-1)}` : "the very first day";
 }
 
-/** Their own days (a first trip, a first home) among them: `own` is [{ id, title, date, charm }]. */
-export function withOwn(list, since, own = []) {
-  const mine = own.filter((m) => m?.date && dayOfDate(since, m.date) >= 1).map((m) => ({ day: dayOfDate(since, m.date), date: m.date, label: m.title, short: m.title, big: true, charm: m.charm ?? "star", own: true, id: m.id }));
+const counted = (n) => YEARS[n - 1] ?? `${n} years`;
+/**
+ * Their own days (a first trip, a first home) among them: `own` is [{ id, title, date, charm, yearly }]. One that comes back
+ * every year is there every year up to `until` days ("our first kiss, two years on"); `of`: the kept day itself.
+ */
+export function withOwn(list, since, own = [], until = null) {
+  const mine = [];
+  for (const m of own) {
+    if (!m?.date) continue;
+    const add = (date, label, more = {}) => {
+      const day = dayOfDate(since, date);
+      if (day >= 1) mine.push({ day, date, label, short: label, big: true, charm: m.charm ?? "star", own: true, id: m.id, of: m, ...more });
+    };
+    add(m.date, m.title);
+    if (!m.yearly || until == null) continue;
+    for (let n = 1; dayOfDate(since, yearsOn(m.date, n)) <= until; n += 1) add(yearsOn(m.date, n), `${m.title}, ${counted(n)} on`, { id: `${m.id}+${n}`, again: n });
+  }
   return [...list, ...mine].sort((a, b) => a.day - b.day || Number(Boolean(b.own)) - Number(Boolean(a.own)));
+}
+
+// ---------- two on one day share one hill ----------
+/** How much a day weighs: the heaviest of those on one day stands there, the others are in its name. */
+const weightOf = (m) => {
+  if (m.day === 1) return 100;
+  const mood = moodOf(m);
+  if (mood === "hundred" && m.day % 1000 === 0) return 95;
+  return { year: 90, hundred: 80, half: 75, own: 70, birthday: 65, valentine: 60, christmas: 58, newyear: 56, halloween: 54, sweetheart: 52 }[mood] ?? 10;
+};
+const beside = (m) => m.at ?? (moodOf(m) === "small" ? (/month|week/.test(m.label) ? `at ${m.label}` : null) : `and ${m.label}`); // (a small number isn't said)
+/** One place for each day, in order. */
+export function shared(list) {
+  const days = new Map();
+  for (const m of list) days.set(m.day, [...(days.get(m.day) ?? []), m]);
+  return [...days.values()].map((all) => {
+    if (all.length === 1) return all[0];
+    const [first, ...rest] = [...all].sort((a, b) => weightOf(b) - weightOf(a));
+    const kept = all.find((m) => m.own); // (a day of their own can still be opened and changed)
+    const more = rest.map((m) => (m.occasion === "birthday" && first.occasion === "birthday" ? `and ${m.label}` : beside(m))).filter(Boolean).slice(0, 2);
+    return { ...first, mood: moodOf(first), label: [first.label, more.join(" ")].filter(Boolean).join(", "), name: first.label, with: rest, ...(kept ? { own: true, id: kept.id, of: kept.of } : {}) };
+  });
+}
+
+/**
+ * Everything on their road from day one up to day `until`, one place for each day. `kept`: the kinds of days they keep;
+ * `birthdays`: { mine, theirs }; `them`: the other one's name.
+ */
+export function ourDays({ since, until, own = [], kept, birthdays, them }) {
+  // (Day one is day one, whatever else that day is.)
+  const feasts = occasionsBetween(since, dateOfDay(since, until), { kept, birthdays, them }).map((m) => ({ ...m, day: dayOfDate(since, m.date) })).filter((m) => m.day > 1);
+  return shared(withOwn([...milestones(since, until), ...feasts].sort((a, b) => a.day - b.day), since, own, until));
 }
 
 /** The next small one, the next big one, and today's (a milestone reached today). */
@@ -75,29 +124,51 @@ export function nextUp(list, day) {
   return { today: list.filter((m) => m.day === day), small: ahead[0] ?? null, big: ahead.find((m) => m.big) ?? null };
 }
 
-/** What lies ahead on the road, the nearest first: the next three, the next big one, the next year, and days of their own. */
-export function aheadOf(list, day, most = 7) {
+const isYear = (m) => moodOf(m) === "year";
+const isHundred = (m) => moodOf(m) === "hundred";
+/** One of each kind of the days that come back: "birthday mine", "valentine", their own by its id. */
+const kindOf = (m) => (m.occasion ? `${m.occasion} ${m.whose ?? ""}` : m.of ? `own ${m.of.id}` : null);
+const kindsOf = (m) => [m, ...(m.with ?? [])].map(kindOf).filter(Boolean);
+/** Those of `list` that are the first of some kind. */
+function firstsOf(list) {
+  const seen = new Set();
+  return list.filter((m) => {
+    const fresh = kindsOf(m).filter((kind) => !seen.has(kind));
+    fresh.forEach((kind) => seen.add(kind));
+    return fresh.length > 0;
+  });
+}
+/**
+ * What lies ahead on the road, the nearest first: the next three, the next hundred and the next year, days of their own,
+ * and the next of every kind within the year.
+ */
+export function aheadOf(list, day, most = 8) {
   const next = list.filter((m) => m.day > day);
-  const picks = new Set([...next.slice(0, 3), next.find((m) => m.big), next.find((m) => m.big && /year/.test(m.short) && !m.own), ...next.filter((m) => m.own)]);
-  picks.delete(undefined);
-  return [...picks].sort((a, b) => a.day - b.day).slice(0, most);
+  const firsts = firstsOf(next);
+  const wanted = [next.find(isYear), next.find(isHundred), ...next.slice(0, 3), next.find((m) => m.big), ...firsts.filter((m) => m.own), ...firsts.filter((m) => m.day - day <= 366)];
+  const picks = new Set(wanted.filter(Boolean));
+  return [...picks].slice(0, most).sort((a, b) => a.day - b.day);
 }
 /** How much of the way to `m` is behind them (0 to 1): from the last one of its kind. (Their own days are none of the calendar's.) */
 export function builtOf(list, m, day) {
-  const from = list.filter((one) => one.day <= day && (m.own || (!one.own && (!m.big || one.big)))).at(-1)?.day ?? 1;
-  return m.day <= day ? 1 : Math.min(1, Math.max(0, (day - from) / (m.day - from)));
+  if (m.day <= day) return 1;
+  const calendar = (one) => !one.own && !one.occasion;
+  const from = m.occasion || m.again ? Math.max(1, m.day - 366) : (list.filter((one) => one.day <= day && (m.own || (calendar(one) && (!m.big || one.big)))).at(-1)?.day ?? 1);
+  return Math.min(1, Math.max(0, (day - from) / (m.day - from)));
 }
-const SHOWN = 26; // so many places are all shown; a longer road folds up its far stretches
+const SHOWN = 34; // so many places are all shown; a longer road folds up its far stretches
+const HUNDREDS_SHOWN = 1100; // up to here every hundred stands there; on a longer road the first and the thousands
 /**
  * What lies behind them, the newest first. In a long story the far stretches fold up: the last six, the years, days of
- * their own, a hundred and every thousand stay, what's between them is one `{ fold: its first day, items }` until it's in
- * `opened` (a set of those days).
+ * their own, the hundreds, and of the days that come back the first one and the last year's stay; what's between them is one
+ * `{ fold: its first day, items }` until it's in `opened` (a set of those days).
  */
 export function behindOf(list, day, opened = new Set()) {
   const past = list.filter((m) => m.day <= day);
   if (past.length <= SHOWN) return past.reverse();
   const last = new Set(past.slice(-6));
-  const stays = (m) => m.day === 1 || m.own || last.has(m) || (m.big && (/year/.test(m.short) || m.day === 100 || m.day % 1000 === 0));
+  const firsts = new Set(firstsOf(past));
+  const stays = (m) => m.day === 1 || last.has(m) || firsts.has(m) || (m.own && !m.again) || isYear(m) || (isHundred(m) && (day <= HUNDREDS_SHOWN || m.day === 100 || m.day % 1000 === 0)) || (kindsOf(m).length > 0 && day - m.day <= 366);
   const rows = [];
   let run = [];
   const end = () => {
@@ -111,20 +182,29 @@ export function behindOf(list, day, opened = new Set()) {
 }
 
 // ---------- little victories: things they did, not days that passed ----------
+const some = (n, one, many) => `${n.toLocaleString("en-GB")} more ${n === 1 ? one : many}`;
 const STEPS = [
-  { key: "messages", icon: "talk", steps: [100, 1000, 5000, 20000], words: (n) => `${n.toLocaleString("en-GB")} messages` },
-  { key: "letters", icon: "letter", steps: [1, 10, 50, 100], words: (n) => (n === 1 ? "the first letter" : `${n} letters`) },
-  { key: "notes", icon: "note", steps: [1, 25, 100, 365], words: (n) => (n === 1 ? "the first little note" : `${n} little notes`) },
-  { key: "signals", icon: "hug", steps: [10, 100, 500, 1000], words: (n) => `${n.toLocaleString("en-GB")} hugs, kisses and hearts` },
-  { key: "games", icon: "play", steps: [1, 10, 50, 100], words: (n) => (n === 1 ? "the first game together" : `${n} games together`) },
-  { key: "streak", icon: "flame", steps: [3, 7, 30, 100, 365], words: (n) => `${n} days in a row` },
+  { key: "messages", icon: "talk", steps: [100, 1000, 5000, 20000], words: (n) => `${n.toLocaleString("en-GB")} messages`, more: (n) => some(n, "message", "messages") },
+  { key: "letters", icon: "letter", steps: [1, 10, 50, 100], words: (n) => (n === 1 ? "the first letter" : `${n} letters`), more: (n) => some(n, "letter", "letters") },
+  { key: "notes", icon: "note", steps: [1, 25, 100, 365], words: (n) => (n === 1 ? "the first little note" : `${n} little notes`), more: (n) => some(n, "little note", "little notes") },
+  { key: "signals", icon: "hug", steps: [10, 100, 500, 1000], words: (n) => `${n.toLocaleString("en-GB")} hugs, kisses and hearts`, more: (n) => some(n, "hug, kiss or heart", "hugs, kisses and hearts") },
+  { key: "games", icon: "play", steps: [1, 10, 50, 100], words: (n) => (n === 1 ? "the first game together" : `${n} games together`), more: (n) => some(n, "game", "games") },
+  { key: "streak", icon: "flame", steps: [3, 7, 30, 100, 365], words: (n) => `${n} days in a row`, more: (n) => some(n, "day in a row", "days in a row") },
 ];
-/** `numbers`: { messages, letters, notes, signals, games, streak }: the newest reached and the next of each. */
-export function victories(numbers = {}) {
-  return STEPS.map(({ key, icon, steps, words }) => {
+/**
+ * `numbers`: { messages, letters, notes, signals, games, streak }: the newest reached and the next of each. `had`: how many
+ * of each were won already ({ key: level }): what has been won once is never taken away, also when a streak begins anew.
+ */
+export function victories(numbers = {}, had = {}) {
+  return STEPS.map(({ key, icon, steps, words, more }) => {
     const now = Number(numbers[key]) || 0;
-    const won = steps.filter((n) => now >= n);
-    const next = steps.find((n) => now < n) ?? null;
-    return { key, icon, now, won: won.map(words), level: won.length, of: steps.length, next: next ? { at: next, words: words(next), left: next - now, share: now / next } : null };
+    const level = Math.max(steps.filter((n) => now >= n).length, Math.min(steps.length, Number(had?.[key]) || 0));
+    const won = steps.slice(0, level);
+    const next = steps[level] ?? null;
+    return { key, icon, now, won: won.map(words), level, of: steps.length, at: won.at(-1) ?? 0, next: next ? { at: next, words: words(next), left: next - now, more: more(next - now), share: now / next } : null };
   });
 }
+/** The one they're nearest to: the most of its way is done. */
+export const nearestWin = (wins) => wins.filter((win) => win.next && win.now > 0).sort((a, b) => b.next.share - a.next.share)[0] ?? null;
+/** What was won since `had` was kept ({ key: level }, null: this phone has never looked): [key]. */
+export const newWins = (wins, had) => (had ? wins.filter((win) => win.level > (had[win.key] ?? 0)).map((win) => win.key) : []);

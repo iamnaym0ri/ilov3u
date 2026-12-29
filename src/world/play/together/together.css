@@ -113,8 +113,8 @@
   --art: var(--look-blush);
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
+  width: 84px;
+  height: 64px;
   border-radius: 16px;
   background: var(--art);
 }
@@ -210,16 +210,11 @@
   box-sizing: border-box;
   border-radius: 99px;
   background: var(--surface-raised);
+  box-shadow: 0 1px 4px rgb(70 21 42 / .18);
   color: var(--text-muted);
   font: 700 12px/1 var(--font-ui);
   white-space: nowrap;
   overflow: hidden;
-}
-/* With a label below, the picture sits a touch higher and smaller, so the two never overlap. */
-.duo-tile .play-tile__art:has(.duo-tile__chip) > svg {
-  width: 62px;
-  height: 62px;
-  translate: 0 -13px;
 }
 .duo-tile__chip[data-tone="you"] {
   background: var(--primary);

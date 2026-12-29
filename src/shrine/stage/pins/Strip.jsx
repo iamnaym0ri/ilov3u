@@ -1,9 +1,9 @@
-// "photo booth" (round 3): two to four photos on one strip, hung from a clip. Touched, it swings, and the booth flashes
-// again, one window after another; at rest the light goes down it once in a while.
+// "photo booth" (round 3): two to four photos on one strip, hung from a clip. Touched, it swings, the booth flashes
+// again, one window after another, and somebody has drawn on them; at rest the light goes down it once in a while.
 import { useRef, useState } from "react";
 import { mediaUrl } from "../../../lib/media.js";
-import { haptic } from "../../../lib/native.js";
 import { play, turns } from "../items/motion.js";
+import { booth } from "../taps/board.js";
 import { useStir } from "./stir.js";
 
 /** Two birds in the booth, for a window that has no photo yet (`n`: which face they make). */
@@ -51,7 +51,7 @@ export function Strip({ pin, name, spot }) {
       {...spot}
       data-lively="own"
       style={{ "--tilt": `${(pin.tilt || 1) > 0 ? 0.7 : -0.7}deg` }}
-      onClick={() => (haptic("light"), flash(0.95, 170), play(root.current, turns([0, 2.4, -1.8, 1.1, -0.5, 0]), { duration: 1500 }))}
+      onClick={() => booth(root.current)}
       role="group"
       aria-label={`photo booth: ${shots.length} photos of ${name}${words ? `, ${words}` : ""}`}
     >

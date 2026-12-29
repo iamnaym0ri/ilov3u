@@ -39,6 +39,22 @@ export function openDoors(doors, { locked = false } = {}) {
 }
 
 /**
+ * This person's own phone, in the row under the sketchbook: { open, title, words }. When a door is shut it says which one,
+ * because that's what a tap leads to; "wait" is Apple still getting the phone ready, which takes care of itself.
+ */
+export function mineSays(doors, name) {
+  if (doors?.on === false) return { open: false, title: `${name}’s cards stay off your lock screen`, words: "you switched it off. tap to change it" };
+  const open = openDoors(doors);
+  const title = `${name} can draw on yours`;
+  if (open.lock) return { open: true, title, words: "right on your lock screen" };
+  if (doors?.push === "off" || doors?.push === "ask") return { open: false, title: `${name}’s cards can’t reach you yet`, words: "notifications are off. tap to turn on" };
+  if (doors?.card === "off") return { open: false, title: `${name}’s cards come as a notification`, words: "live activities are off. tap to turn on" };
+  if (open.widget) return { open: true, title, words: "in your widget" };
+  if (doors?.card === "wait") return { open: true, title, words: "getting your lock screen ready…" };
+  return { open: true, title, words: "it comes as a notification" };
+}
+
+/**
  * Where a card lands: { door: "lock" | null, words }: on their lock screen, or why not. In their quiet hours it lights up only if
  * they used ilov3u just now, which this phone can't know; without the door their phone shows it on an ordinary notification.
  */

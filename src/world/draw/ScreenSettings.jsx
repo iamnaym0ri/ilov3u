@@ -82,7 +82,13 @@ export default function ScreenSettings() {
       ? `${name}’s drawings come as a notification, and wait in our sketchbook.`
       : doors.card === "none"
         ? "the card needs iOS 17.2 or newer. until then a drawing comes as a notification."
-        : "a drawing is there by itself, for up to eight hours. swipe it off, and it’s in our sketchbook. your quiet hours count.";
+        : doors.push === "off" || doors.push === "ask"
+          ? "without notifications nothing can come by itself. a drawing waits in our sketchbook."
+          : doors.card === "off"
+            ? "a drawing comes as a notification, and waits in our sketchbook."
+            : doors.card === "wait"
+              ? "your iPhone is getting your lock screen ready. that can take a moment the first time."
+              : "a drawing is there by itself, for up to eight hours. swipe it off, and it’s in our sketchbook. your quiet hours count.";
   return (
     <Screen title="drawings on my phone" short="drawings">
       <div className="landing" data-off={on ? undefined : ""}>

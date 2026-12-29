@@ -2,11 +2,14 @@
 // dozen small things at most, each one layer that only moves and fades, always behind their faces and their words, and a
 // little of it that has settled on the edge of the card below (`Settled`). It stands still off the screen and for whoever
 // asked for less motion.
-import { memo, useRef } from "react";
+import { Fragment, memo, useRef } from "react";
 import { useResting } from "../../../../shared/resting.js";
 import { sceneOf } from "./list.js";
+import { MORE, MORE_SAMPLES, MORE_SETTLED } from "./more.jsx";
 import "./moves.css";
 import "./scenes.css";
+import "./moreMoves.css";
+import "./more.css";
 
 const HEART = "M12 20.4C5.6 16 2.8 12.7 2.8 9.1 2.8 6.3 4.9 4.3 7.5 4.3c1.8 0 3.5 1 4.5 2.7 1-1.7 2.7-2.7 4.5-2.7 2.6 0 4.7 2 4.7 4.8 0 3.6-2.8 6.9-9.2 11.3Z";
 const svg = (box, inner) => (
@@ -107,9 +110,7 @@ export const Scene = memo(function Scene({ scene }) {
     <div ref={box} className="us-sc" aria-hidden="true">
       {key && (
         <div key={key} className="us-sc-in" data-sc={key}>
-          {BITS[key].map((bit, i) => (
-            <Bit key={i} bit={bit} />
-          ))}
+          {MORE[key] ?? BITS[key].map((bit, i) => <Bit key={i} bit={bit} />)}
         </div>
       )}
     </div>
@@ -120,12 +121,13 @@ export const Scene = memo(function Scene({ scene }) {
 export const SceneSample = memo(function SceneSample({ scene }) {
   const key = sceneOf(scene);
   if (!key) return <span className="us-sc-sample" />;
+  if (MORE_SAMPLES[key]) return <span className="us-sc-sample us-sc-in" data-sc={key}>{MORE_SAMPLES[key]}</span>;
   const few = { butterflies: 2, stars: 9 }[key] ?? 6;
-  const at = [[14, 20], [70, 16], [42, 52], [86, 56], [22, 68], [56, 14], [6, 48], [34, 22], [62, 74]];
+  const at = key === "butterflies" ? [[20, 44], [60, 18]] : [[14, 20], [70, 16], [42, 52], [86, 56], [22, 68], [56, 14], [6, 48], [34, 22], [62, 74]];
   return (
     <span className="us-sc-sample us-sc-in" data-sc={key}>
       {BITS[key].slice(0, few).map((bit, i) => (
-        <Bit key={i} still bit={{ ...bit, x: at[i][0], y: (at[i][1] / 100) * 60 - 4, w: bit.w * (key === "butterflies" ? 0.8 : key === "bubbles" ? 0.62 : 0.85) }} />
+        <Bit key={i} still bit={{ ...bit, x: at[i][0], y: (at[i][1] / 100) * 66 - 4, w: bit.w * (key === "butterflies" ? 1.3 : key === "bubbles" ? 0.62 : 0.85) }} />
       ))}
     </span>
   );
@@ -175,6 +177,9 @@ const SETTLED = {
   ),
 };
 export const Settled = memo(function Settled({ scene }) {
+  const box = useRef(null);
+  useResting(box);
   const key = sceneOf(scene);
-  return key && SETTLED[key] ? <span key={key} className="us-sc-settled" data-sc={key} aria-hidden="true">{SETTLED[key]}</span> : null;
+  const what = key && (SETTLED[key] ?? MORE_SETTLED[key]);
+  return <span ref={box} className="us-sc-settled" data-sc={key ?? undefined} aria-hidden="true">{what && <Fragment key={key}>{what}</Fragment>}</span>;
 });

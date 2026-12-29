@@ -6,6 +6,7 @@ import PageLoader from "../../shared/PageLoader.jsx";
 import { GAMES, SHELVES, gameById } from "./games/registry.js";
 import GameSheet from "./games/GameSheet.jsx";
 import { tappedDoor } from "./games/door.js";
+import Cover from "./Cover.jsx";
 import PlayScore from "./PlayScore.jsx";
 import Sketchbook from "../sketchbook/Sketchbook.jsx";
 import { StickerMoment } from "./Stickers.jsx";
@@ -286,7 +287,6 @@ const SOFT = { kaleidoscope: "kaleido\u00adscope" };
 
 /** A game: its picture and its name. The picture is the door it opens out of (games/door.js). */
 function Tile({ game, shelf, isNew = false, onOpen }) {
-  const Icon = game.Icon;
   return (
     <button
       type="button"
@@ -302,7 +302,7 @@ function Tile({ game, shelf, isNew = false, onOpen }) {
       }}
     >
       <span className="game-tile__art" data-door={game.id} aria-hidden="true">
-        {Icon ? <Icon /> : null}
+        <Cover game={game} />
       </span>
       {isNew && <i className="game-tile__dot" aria-hidden="true" />}
       <span className="game-tile__name" aria-hidden="true">

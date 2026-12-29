@@ -1,0 +1,130 @@
+/* The ten scenes of round 6 (more.jsx draws them, moreMoves.css moves them): their colours and how each thing is put
+   together. The light at the top of the page is `--sky`, as in scenes.css. */
+.us-sc-it { position: absolute; display: block; color: inherit; }
+.us-sc-it svg, .us-sc-still svg { display: block; width: 100%; overflow: visible; }
+.us-sc-it :is(b, u), .us-sc-still :is(b, u) { display: block; font: inherit; text-decoration: none; }
+/* A thing that goes right across: its layer is as wide as the page, so a percent of it is a percent of the way. */
+.us-sc-way { pointer-events: none; }
+.us-sc-way.us-sc-way { transform-origin: calc(var(--us-sc-w) * .5) calc(var(--us-sc-w) * .25); }
+.us-sc-way > svg { width: var(--us-sc-w); }
+.us-sc-back > svg, .us-sc-sample .us-sc-back > * { transform: scaleX(-1); }
+
+[data-sc="planes"] { --sky: #cfe3f6; --c1: rgb(255 255 255 / .85); --us-sc-p1: #fffdfa; --us-sc-p2: #dbe8f5; --us-sc-p3: #93b1d6; --us-sc-dash: #7fa3cf; --us-sc-red: #d8344f; }
+[data-sc="koi"] { --sky: #bfe1dc; --c1: #fff8ef; --c2: #ea6a3c; --us-sc-fin: #f6d9c4; --us-sc-deep: rgb(36 98 96 / .16); --us-sc-pad: #86bd8d; --us-sc-vein: #6aa575; --us-sc-lotus: #f7a9b6; --us-sc-lotus2: #ee8b9d; --us-sc-lotus3: #fcd3d8; --us-sc-c3: #6fb3ab; }
+[data-sc="koi"] [data-tone="1"] { --c1: #f2914a; --c2: #fff3e2; --us-sc-fin: #fac995; }
+[data-sc="koi"] [data-tone="2"] { --c1: #fff8ef; --c2: #d63b4c; }
+[data-sc="lanterns"] { --sky: #e3d2ec; --c1: #f6a05a; --c2: #ffd27c; --us-sc-c3: #fff6da; --us-sc-rib: rgb(178 84 40 / .35); --rim: #b5623a; --halo: rgb(255 176 84 / .5); --us-sc-red: #cf2e4a; }
+[data-sc="lanterns"] [data-tone="1"] { --c1: #ee7f78; --c2: #ffc08c; --us-sc-rib: rgb(150 48 60 / .3); --rim: #a8484c; }
+[data-sc="lanterns"] [data-tone="2"] { --c1: #f7bc62; --c2: #ffe298; --us-sc-rib: rgb(170 110 30 / .32); --rim: #b27a2e; }
+[data-sc="rain"] { --sky: #ccdae7; --c1: #7fa2c2; --us-sc-cloud: #eef3f8; --us-sc-red: #d13a50; --us-sc-c3: #ffe9dc; --us-sc-stick: #7a4a3a; --us-sc-boot1: #e0a02c; --us-sc-boot2: #5d84b8; }
+[data-sc="dandelion"] { --sky: #f6e7a9; --c1: #a08a5c; --us-sc-puff: rgb(255 255 255 / .72); --us-sc-seed: #8a5f36; --us-sc-stem: #7fa561; }
+[data-sc="birds"] { --sky: #fbd9c0; --us-sc-cloud: #fff3e8; --us-sc-far: #a86a62; --us-sc-b1: #dd5264; --us-sc-b2: #b83a50; --us-sc-b3: #ffd9cf; --us-sc-beak: #eda63a; --us-sc-leg: #a8623a; --us-sc-red: #d8344f; }
+[data-sc="birds"] [data-tone="1"] { --us-sc-b1: #7f8fd2; --us-sc-b2: #5e6db4; --us-sc-b3: #e6e6fb; }
+[data-sc="paws"] { --sky: #f3dfc6; --c1: #d99a72; --us-sc-k1: #e39a55; --us-sc-k2: #bd6c30; --us-sc-k3: #8d7f9a; --us-sc-k4: #6b5f7a; }
+[data-sc="paws"] [data-tone="1"] { --c1: #aa9ab8; }
+[data-sc="planets"] { --sky: #ccd0ef; --us-sc-line: rgb(96 98 170 / .45); --us-sc-spark: #e0a02c; --us-sc-ring: #eab54e; --c1: #ee8a72; --c2: #dd6c5c; --us-sc-c3: #ffc9a8; --us-sc-red: #d8344f; --us-sc-hull: #fffaf3; --us-sc-hull2: #cfc7e4; --us-sc-fin: #6e6aa6; }
+[data-sc="planets"] [data-tone="1"] { --c1: #9d8fe0; --c2: #8475cc; }
+[data-sc="planets"] [data-tone="2"] { --c1: #6fb7b4; --c2: #559f9e; }
+[data-sc="jellyfish"] { --sky: #bcd9f1; --c1: #f39a96; --c2: #ec8186; --us-sc-c3: #ffd6cb; --us-sc-eye: #6b2a45; --us-sc-air: #6fa5d0; }
+[data-sc="jellyfish"] [data-tone="1"] { --c1: #a99ae6; --c2: #9484d8; --us-sc-c3: #ddd6fb; }
+[data-sc="jellyfish"] [data-tone="2"] { --c1: #f4c065; --c2: #e6aa49; --us-sc-c3: #ffeabc; }
+[data-sc="ghosts"] { --sky: #dcd2ee; --c1: #fffdfb; --c2: #d6c9ea; --us-sc-blush: #f7b3b8; --us-sc-eye: #4a2a44; --us-sc-c3: #b9a4dc; }
+:root[data-scheme="dark"] [data-sc="planes"] { --sky: #1f3150; --c1: #35486d; --us-sc-p1: #c9d6ec; --us-sc-p2: #9fb2d4; --us-sc-p3: #6c83ad; --us-sc-dash: #7d97c4; }
+:root[data-scheme="dark"] [data-sc="koi"] { --sky: #103a3e; --c1: #ecdccd; --c2: #d65f38; --us-sc-fin: #b98f7c; --us-sc-deep: rgb(0 20 24 / .4); --us-sc-pad: #3f7d5a; --us-sc-vein: #326749; --us-sc-c3: #4f958f; }
+:root[data-scheme="dark"] [data-sc="koi"] [data-tone="1"] { --c1: #dd8244; --c2: #f3e0c8; --us-sc-fin: #b5794a; }
+:root[data-scheme="dark"] [data-sc="koi"] [data-tone="2"] { --c1: #ecdccd; --c2: #c93c4e; }
+:root[data-scheme="dark"] [data-sc="lanterns"] { --sky: #2e2150; --halo: rgb(255 158 70 / .42); }
+:root[data-scheme="dark"] [data-sc="rain"] { --sky: #253447; --c1: #7f9dbd; --us-sc-cloud: #34465c; }
+:root[data-scheme="dark"] [data-sc="dandelion"] { --sky: #2c3b27; --c1: #d8caa0; --us-sc-puff: rgb(255 246 214 / .14); --us-sc-seed: #c79a62; --us-sc-stem: #6d8f55; }
+:root[data-scheme="dark"] [data-sc="birds"] { --sky: #4b2a39; --us-sc-cloud: #5c3a4a; --us-sc-far: #c98f8c; }
+:root[data-scheme="dark"] [data-sc="paws"] { --sky: #3f2d20; --c1: #a86f4e; --us-sc-k3: #a294b0; --us-sc-k4: #7c6f8c; }
+:root[data-scheme="dark"] [data-sc="paws"] [data-tone="1"] { --c1: #85779a; }
+:root[data-scheme="dark"] [data-sc="planets"] { --sky: #1c1e48; --us-sc-line: rgb(160 162 230 / .4); --us-sc-spark: #ffd98a; }
+:root[data-scheme="dark"] [data-sc="jellyfish"] { --sky: #0f2c52; --us-sc-air: #6f9fd0; }
+:root[data-scheme="dark"] [data-sc="ghosts"] { --sky: #2f2450; --c1: #efe8fb; --c2: #b7a6d8; --us-sc-c3: #a48fd4; }
+:is([data-sc="rain"], [data-sc="birds"]) [data-tone="cloud"] { --c1: var(--us-sc-cloud); }
+
+/* a paper plane and the dashes it leaves */
+.us-sc-dash { fill: none; stroke: var(--us-sc-dash); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 4 5; opacity: .75; }
+
+/* koi, seen from above: the shadow on the ground of the pond, a tail that wags on its own */
+.us-sc-koi > svg { position: relative; }
+.us-sc-koi > .us-sc-koi__under { position: absolute; left: 0; top: 0; }
+.us-sc-koi__tail { position: absolute; left: 0; top: 0; width: calc(var(--us-sc-w, 100%) * .3125); margin-top: calc(var(--us-sc-w, 0px) * .094); transform-origin: 96% 50%; animation: us-sc-wag 1.5s ease-in-out infinite alternate; }
+.us-sc-sample .us-sc-koi__tail { margin-top: 9.4%; }
+.us-sc-ring { aspect-ratio: 2; opacity: .5; }
+.us-sc-ring::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--us-sc-c3); border-radius: 50%; }
+
+/* lanterns: a light round each */
+.us-sc-lit::before { content: ""; position: absolute; inset: -34% -62%; border-radius: 50%; background: radial-gradient(closest-side, var(--halo), transparent); }
+.us-sc-lit > * { position: relative; }
+.us-sc-two { aspect-ratio: 62 / 60; }
+.us-sc-two > svg { position: absolute; inset: 0; }
+.us-sc-two > b { position: absolute; width: 26px; }
+.us-sc-two > b[data-tone="0"] { left: 0; top: 0; }
+.us-sc-two > b[data-tone="1"] { left: 36px; top: 12px; }
+
+/* rain */
+.us-sc-drop, .us-sc-land > b { border-radius: 9px; background: var(--c1); }
+.us-sc-drop { height: 11px; opacity: .6; rotate: 0deg; }
+.us-sc-land { aspect-ratio: 26 / 9; margin-left: -13px; }
+.us-sc-land > b { position: absolute; left: 12px; bottom: 50%; width: 2px; height: 15px; transform: rotate(4deg); }
+.us-sc-land > u { position: absolute; inset: 0; border: 1.5px solid var(--c1); border-radius: 50%; }
+
+/* birds */
+.us-sc-bird__fold, .us-sc-bird__beat { position: absolute; }
+.us-sc-bird__fold { left: 20%; top: 37%; width: 45%; }
+.us-sc-bird__beat { left: 12%; top: -20%; width: 45%; opacity: 0; }
+.us-sc-bird__beat > u { transform-origin: 92% 94%; animation: us-sc-whirr 150ms ease-in-out infinite alternate; }
+.us-sc-bird__turn { position: relative; }
+.us-sc-bird[data-tone="1"] > .us-sc-bird__turn { transform: scaleX(-1); animation: us-sc-turn 24s linear -.4s infinite; }
+.us-sc-far.us-sc-way { display: flex; gap: 0; }
+.us-sc-far > b { width: calc(var(--us-sc-w) * .5); transform-origin: 100% 80%; animation: us-sc-far-flap 420ms ease-in-out infinite alternate; }
+.us-sc-far > b + b { transform-origin: 0 80%; animation-name: us-sc-far-flap-b; }
+.us-sc-perch { height: 40%; border-top: 1.5px solid color-mix(in oklab, var(--us-sc-far) 45%, transparent); background: color-mix(in oklab, var(--surface) 88%, transparent); }
+
+/* prints: soft enough to walk under anything that's written */
+.us-sc-paw { opacity: .75; }
+.us-sc-cat { aspect-ratio: 52 / 36; }
+.us-sc-cat > svg { position: relative; }
+.us-sc-cat__tail { position: absolute; bottom: -1px; width: 31%; transform-origin: 80% 92%; animation: us-sc-tail 5.2s ease-in-out infinite; }
+.us-sc-cat__tail[data-side="left"] { left: -4%; }
+.us-sc-cat__tail[data-side="right"] { right: 0; transform-origin: 20% 92%; animation-name: us-sc-tail-b; animation-delay: -1.7s; }
+
+/* worlds: a round window, and the ground going by in it */
+.us-sc-orbit { opacity: .8; }
+.us-sc-ringed { aspect-ratio: 92 / 60; }
+.us-sc-ringed > svg { position: absolute; inset: 0; }
+.us-sc-ball { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 50%; transform: translateZ(0); }
+.us-sc-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / .22) 0 36%, transparent 37%), radial-gradient(circle at 36% 34%, transparent 62%, rgb(52 32 92 / .2) 63%); }
+.us-sc-ringed > .us-sc-ball { position: absolute; left: 26.1%; top: 13.3%; width: 47.8%; }
+.us-sc-ball > u { width: 200%; animation: us-sc-spin 30s linear infinite; }
+.us-sc-small > .us-sc-ball > u { animation-duration: 21s; }
+.us-sc-moon { position: absolute; inset: -34%; animation: us-sc-orbit 13s linear infinite; transform: rotate(40deg); }
+.us-sc-moon > u { position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--us-sc-ring); }
+
+/* jellyfish */
+.us-sc-jelly { position: relative; }
+.us-sc-jelly__bell { position: relative; transform-origin: 50% 20%; }
+.us-sc-jelly__arms { position: absolute; left: 8%; top: 74%; width: 84%; transform-origin: 50% 0; }
+.us-sc-air { aspect-ratio: 1; }
+.us-sc-air::before { content: ""; position: absolute; inset: 0; border: 1.3px solid var(--us-sc-air); border-radius: 50%; }
+
+/* ghosts */
+.us-sc-ghost__eyes { position: absolute; left: 30%; top: 29%; width: 35%; }
+.us-sc-mote { aspect-ratio: 1; border-radius: 50%; background: var(--us-sc-c3); }
+
+/* on the edge of the card */
+.us-sc-settled:is([data-sc="planes"], [data-sc="koi"], [data-sc="lanterns"], [data-sc="rain"], [data-sc="dandelion"], [data-sc="birds"], [data-sc="paws"], [data-sc="planets"], [data-sc="jellyfish"]) { z-index: 1; }
+/* (These two look out from behind the card.) */
+.us-sc-settled[data-sc="ghosts"] { z-index: -1; }
+.us-sc-settled > .us-sc-still { aspect-ratio: auto; }
+.us-sc-settled > .us-sc-floats { animation: us-sc-buoy 5s ease-in-out infinite; }
+.us-sc-settled > .us-sc-sways { transform-origin: 50% 100%; animation: us-sc-sway 6.4s ease-in-out infinite; }
+.us-sc-settled > .us-sc-leaves { opacity: 0; animation: us-sc-seed-off 13s linear infinite backwards; }
+.us-sc-settled > .us-sc-says { opacity: 0; }
+.us-sc-settled > .us-sc-rocket { transform-origin: 50% 100%; animation: us-sc-lift-off 11s ease-in-out infinite; }
+.us-sc-settled > .us-sc-boo { animation: us-sc-boo 16s var(--move) infinite; }
+.us-home[data-covered] :is(.us-sc, .us-sc-settled) *, :is(.us-sc, .us-sc-settled)[data-resting] * { animation-play-state: paused !important; }
+/* A thumbnail is a still. */
+.us-sc-sample * { animation: none !important; }

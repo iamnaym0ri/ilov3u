@@ -49,7 +49,7 @@ test("2k: the tabs, left to right: shrine, notes & letters, chat, play, us (phot
   const labels = [...bar.slice(bar.indexOf("export const TABS"), bar.indexOf("];", bar.indexOf("export const TABS"))).matchAll(/key: "(\w+)", label: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(labels, [["home", "shrine"], ["mail", "notes"], ["chat", "chat"], ["play", "play"], ["me", "us"]]);
   assert.match(bar, /name: "notes & letters"/, "its full name for VoiceOver");
-  assert.match(bar, /tab\.key === "me" \? <UsIcon \/>/, "Us shows the round photo");
+  assert.match(bar, /tab\.key === "me" \? <UsIcon open=\{[^}]+\} \/>/, "Us shows the round photo");
   assert.match(bar, /useCard\(\)/, "from this person's own sealed card");
   assert.doesNotMatch(bar, /settings/i, "no settings tab or icon");
 });

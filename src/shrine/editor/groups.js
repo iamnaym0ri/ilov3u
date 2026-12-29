@@ -4,6 +4,8 @@ const WHAT = {
   frame: [["simple", "simple"], ["nature", "nature"], ["creatures", "creatures"], ["cosy", "cosy"], ["night", "night"], ["more", "more"]],
   backdrop: [["simple", "simple"], ["home", "indoors"], ["out", "outdoors"], ["sky", "sky"], ["more", "more"]],
   font: [["script", "flowing"], ["hand", "by hand"], ["book", "bookish"], ["play", "playful"], ["more", "more"]],
+  line: [["simple", "simple"], ["sewn", "sewn"], ["little", "little things"], ["sky", "sky"], ["more", "more"]],
+  story: [["sweet", "sweet"], ["play", "playful"], ["own", "short, or yours"], ["more", "more"]],
 };
 const OF = {
   frame: {
@@ -24,6 +26,17 @@ const OF = {
     hand: "handwritten notebook chalk felt marker blackboard",
     book: "storybook novel typewriter magazine modern engraved",
     play: "rounded bubble pixel blackletter poster party",
+  },
+  line: {
+    simple: "thread heartbeat brush none",
+    sewn: "ribbon pearls lace stitches",
+    little: "vine cat garland waves stave",
+    sky: "stars moons constellation plane",
+  },
+  story: {
+    sweet: "favourite loved home best again butterflies safe lucky",
+    play: "crush hoodies crime blanket jokes bite dishes",
+    own: "own days none",
   },
 };
 const byKey = Object.fromEntries(Object.entries(OF).map(([what, groups]) => [what, Object.fromEntries(Object.entries(groups).flatMap(([group, keys]) => keys.split(" ").map((key) => [key, group])))]));

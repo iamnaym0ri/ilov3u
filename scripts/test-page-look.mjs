@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PLAIN_PAGE, PLAIN_TITLE, dressed, pageOf, titleBody, titleOf } from "../src/lib/pageLook.js";
-import { SCENES, isFreeScene, sceneOf } from "../src/world/me/us/scenes/list.js";
+import { SCENES, SCENE_GROUPS, isFreeScene, sceneOf } from "../src/world/me/us/scenes/list.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -40,7 +40,7 @@ test("the card shows what it was dressed in; the photo and the name stay its own
 });
 
 test("every scene is drawn, light and dark, and a few are free", () => {
-  const css = read("src/world/me/us/scenes/scenes.css"), art = read("src/world/me/us/scenes/Scene.jsx");
+  const css = read("src/world/me/us/scenes/scenes.css") + read("src/world/me/us/scenes/more.css"), art = read("src/world/me/us/scenes/Scene.jsx") + read("src/world/me/us/scenes/more.jsx");
   for (const { key } of SCENES.filter((scene) => sceneOf(scene.key))) {
     assert.match(css, new RegExp(`\\n\\[data-sc="${key}"\\] \\{ --sky`), key);
     assert.match(css, new RegExp(`dark"\\] \\[data-sc="${key}"\\]`), `${key}, dark`);
@@ -48,4 +48,21 @@ test("every scene is drawn, light and dark, and a few are free", () => {
   }
   assert.deepEqual(SCENES.filter((scene) => isFreeScene(scene.key)).map((scene) => scene.key), ["plain", "snow", "hearts"]);
   assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test("the picker has every scene once, in rows of three", () => {
+  const shown = SCENE_GROUPS.flatMap((group) => group.items);
+  assert.equal(shown.length, SCENES.length);
+  assert.deepEqual(new Set(shown), new Set(SCENES));
+  assert.equal(new Set(SCENES.map((scene) => scene.label)).size, SCENES.length, "no two have the same name");
+  for (const { key, items } of SCENE_GROUPS) assert.ok(key === "none" ? items.length === 1 : items.length % 3 === 0, `${key}: ${items.length}`);
+});
+
+test("the scenes move with transform and opacity only, and everything they ask for is there", () => {
+  const dir = "src/world/me/us/scenes/";
+  const moves = read(`${dir}moreMoves.css`), css = read(`${dir}more.css`), art = read(`${dir}more.jsx`);
+  for (const [, body] of moves.matchAll(/%\{([^}]*)\}/g)) for (const part of body.split(";")) assert.match(part, /^(transform|opacity):/, part);
+  const made = new Set([...moves.matchAll(/@keyframes us-sc-([\w-]+)/g)].map((found) => found[1]));
+  for (const [, name] of css.matchAll(/animation(?:-name)?: us-sc-([\w-]+)/g)) assert.ok(made.has(name), name);
+  for (const [, name] of art.matchAll(/run\("([\w-]+)"/g)) assert.ok(made.has(name), name);
 });

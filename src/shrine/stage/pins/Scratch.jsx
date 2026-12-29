@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../../lib/native.js";
 import { play, still, turns } from "../items/motion.js";
+import { scratch } from "../taps/board.js";
 import { hash, recall, remember } from "./memory.js";
 import { useStir } from "./stir.js";
 
@@ -177,7 +178,7 @@ export function Scratch({ pin, own, spot }) {
   useEffect(() => () => void (rub.current = null), []);
 
   return (
-    <section ref={root} className="shrine-pin shrine-pin--scratch" {...spot} data-lively="own" data-open={!covered || undefined} aria-label="scratch card" onClick={(event) => event.target !== silver.current && (haptic("light"), wobble(1), covered && glint())}>
+    <section ref={root} className="shrine-pin shrine-pin--scratch" {...spot} data-lively="own" data-open={!covered || undefined} aria-label="scratch card" onClick={(event) => event.target !== silver.current && !event.target.closest("button") && scratch(root.current, covered)}>
       <h3>{covered ? "scratch me" : own ? "you found it" : "scratch card"}</h3>
       <div className="pin-scratch__heart">
         <svg viewBox="0 0 100 90" aria-hidden="true" focusable="false">

@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { shrinkImage } from "../../lib/uploads.js";
 import { mediaUrl } from "../../lib/media.js";
 import { songPlayable } from "./songs.js";
-import { BIO_LINES_MAX, CROP_DEFAULT, PIN_ABOUT, clipToKeep, isDay, linesOfKind } from "../../../shared/shrine.js";
+import { BIO_LINES_MAX, CROP_DEFAULT, PIN_ABOUT, clipToKeep, isDay, linesOfKind, nameWords } from "../../../shared/shrine.js";
 import { plainLetters } from "../../../shared/plainLetters.js";
 import { placeLine } from "../stage/Stage.jsx";
 import { dayOf, whenLine, whenOf } from "../stage/pins/words.js";
@@ -62,7 +62,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function draftOf(shrine) {
   return {
     photo: { file: null, src: shrine.hero ? mediaUrl(shrine.hero.photo, "full") : null, frame: shrine.hero?.frame ?? "plain", crop: shrine.hero?.crop ?? { ...CROP_DEFAULT }, down: false },
-    name: { name: shrine.look.name ?? "", font: shrine.look.font, colour: shrine.look.colour, effect: shrine.look.effect ?? "plain", hint: false },
+    name: { name: shrine.look.name ?? "", font: shrine.look.font, colour: shrine.look.colour, effect: shrine.look.effect ?? "plain", nameLine: shrine.look.nameLine ?? "thread", story: shrine.look.story ?? "favourite", storyText: shrine.look.storyText ?? "", hint: false },
     caption: { lines: captionLines(shrine.bio), at: 0, hint: false },
     // `adds`: { id, kind, ...heldBy's fields, file, src }; `edits`: { [pin id]: those that were touched }.
     pins: { adds: [], edits: {}, removes: [], on: null, at: 0, hint: false },
@@ -108,7 +108,7 @@ export function changedParts(shrine, start, draft) {
   return {
     // A frame alone, with no photo yet, has nowhere to be kept: it goes with the first photo.
     photo: Boolean(p.file) || (p.down && hadPhoto) || (hadPhoto && !p.down && (p.frame !== start.photo.frame || !same(p.crop, start.photo.crop))),
-    name: n.name.trim() !== start.name.name.trim() || n.font !== start.name.font || n.colour !== start.name.colour || n.effect !== start.name.effect,
+    name: n.name.trim() !== start.name.name.trim() || n.font !== start.name.font || n.colour !== start.name.colour || n.effect !== start.name.effect || !same(nameWords(n), nameWords(start.name)),
     caption: !same(cleanLines(draft.caption.lines, BIO_LINES_MAX), cleanLines(start.caption.lines, BIO_LINES_MAX)),
     pins: pins.adds.some(addReady) || pins.removes.length > 0 || Object.entries(pins.edits).some(([id, edit]) => { const pin = shrine.pins.find((x) => x.id === id); return pin && editChanged(pin, edit); }),
     song: Boolean(song.add) || (song.off && shrine.songs.some((s) => s.mine)) || Object.entries(song.clips).some(([id, clip]) => !same(clip, shrine.songs.find((s) => s.id === id)?.clip ?? null)) || Object.entries(song.linked ?? {}).some(([id, links]) => !same(links, shrine.songs.find((s) => s.id === id)?.links ?? null)),
@@ -232,7 +232,7 @@ export function saveDraft({ shrine, draft, changed, actions }) {
     else if (shrine.hero) run(actions.setHero({ photo: shrine.hero.photo, frame: p.frame, crop: p.crop }));
   }
   const look = {};
-  if (changed.name) Object.assign(look, { name: draft.name.name.trim() || null, font: draft.name.font, colour: draft.name.colour, effect: draft.name.effect });
+  if (changed.name) Object.assign(look, { name: draft.name.name.trim() || null, font: draft.name.font, colour: draft.name.colour, effect: draft.name.effect, nameLine: draft.name.nameLine, story: draft.name.story, storyText: draft.name.storyText });
   const b = draft.backdrop;
   if (changed.backdrop && !b.file && b.key !== shrine.look.background) look.background = b.key;
   if (changed.backdrop && b.air !== (shrine.look.animation ?? "none")) look.animation = b.air;
