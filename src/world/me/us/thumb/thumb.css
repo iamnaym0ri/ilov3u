@@ -1,4 +1,4 @@
-/* The thumb kiss: the place (ThumbPlace.jsx), the little card on the Us page (ThumbTag.jsx) and the notice (ThumbNotice.jsx).
+/* The thumb kiss: the place (ThumbPlace.jsx), the heart on the Us page (ThumbHeart.jsx) and the notice (ThumbNotice.jsx).
    Only transform and opacity move. Love red is this person's ink, lavender the other one's, as in the logo. */
 :root {
   --tk-mine: #c32344; --tk-mine-skin: #fbe3e4; --tk-theirs: #8f69c4; --tk-theirs-skin: #ebe2f6;
@@ -125,17 +125,15 @@
 .tk[data-leaving] .tk-pad { animation: tk-sink 220ms var(--leave) both; }
 .tk[data-leaving][data-plain] .tk-card { animation: tk-sink 220ms var(--leave) both; }
 
-/* ---------- the little card that hangs from the heart on the Us page ---------- */
-.tk-tag { position: absolute; z-index: 4; left: 155px; top: 118px; width: 44px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tk-tag__hang { position: absolute; left: 0; top: 0; display: block; width: 44px; height: 52px; transform-origin: 22px 0; transition: transform var(--t-small) var(--go); }
-.tk-tag__thread { position: absolute; left: 21px; top: 2px; }
-.tk-tag__card { position: absolute; left: 4px; top: 15px; display: grid; place-items: center; width: 36px; height: 28px; border-radius: 7px; background: var(--tk-paper); box-shadow: 0 0 0 1px var(--mat-yarn-line), 0 2px 4px -1px var(--shadow); }
-.tk-tag__card[data-out] { visibility: hidden; }
-.tk-tag:active .tk-tag__hang { transform: scale(.93); }
-.tk-tag:focus-visible { outline: none; }
-.tk-tag:focus-visible .tk-tag__card { box-shadow: 0 0 0 2px var(--focus-ring); }
-.tk-tag__glow { position: absolute; left: -10px; top: 1px; width: 64px; height: 56px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-theirs) 55%, transparent), transparent); opacity: 0; transition: opacity 300ms ease; }
-.tk-tag[data-theirs] .tk-tag__glow { opacity: 1; }
+/* ---------- the heart between the two pictures on the Us page (it lies over LoveLink.jsx's drawing) ---------- */
+.tk-heart-at { position: absolute; z-index: 4; left: 149px; top: 86px; width: 56px; height: 54px; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tk-heart-at:focus-visible { outline: 2px solid var(--focus-ring); }
+.tk-heart-glow { position: absolute; z-index: 0; pointer-events: none; left: 143px; top: 79px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-theirs) 46%, transparent) 36%, transparent); opacity: 0; transition: opacity 300ms ease; }
+.tk-heart-at[data-theirs] + .tk-heart-glow { opacity: 1; }
+/* A press gives a little; while they hold out a thumb, the heart beats for it. (`scale`, as the drawing's own moves use transform.) */
+.us-link__kn .drop { transition: scale var(--t-small) var(--go); }
+.us-hero:has(.tk-heart-at:active) .us-link .drop { scale: .88; }
+.us-hero:has(.tk-heart-at[data-theirs]:not([data-calm])) .us-link .beat { animation: us-beat 1.15s cubic-bezier(.3, 0, .3, 1) infinite; }
 
 /* ---------- "<name> is holding out a thumb" ---------- */
 .tk-note { position: fixed; z-index: 1190; top: calc(max(env(safe-area-inset-top), 8px) + 4px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; transition: transform var(--t-panel) var(--go); }
@@ -159,11 +157,6 @@
 @keyframes tk-note-in { from { opacity: 0; transform: translate3d(0, -84px, 0) scale(.9); } 40% { opacity: 1; } }
 @keyframes tk-note-out { to { opacity: 0; transform: translate3d(0, -84px, 0) scale(.94); } }
 @keyframes tk-note-ring { 0% { opacity: .42; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.55); } }
-
-.tk-tag:not([data-calm]) .tk-tag__hang { animation: tk-sway 9s ease-in-out 2.4s infinite; }
-.tk-tag[data-theirs]:not([data-calm]) .tk-tag__hang { animation: tk-tug 1.9s ease-in-out infinite; }
-@keyframes tk-sway { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(4deg); } 83% { transform: rotate(-3deg); } 90% { transform: rotate(1.5deg); } }
-@keyframes tk-tug { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 
 /* Less motion (data-calm: the phone's Reduce Motion, or the app's own switch): nothing travels. The two fade, and the heart
    is there as they touch. */

@@ -294,23 +294,10 @@
   transform-origin: 177px 95px;
 }
 .us-link__kn .beat {
-  transform-origin: 177px 109.16px;
+  transform-origin: 177px 112.8px;
 }
 .us-link__kn .drop {
   transform-origin: 177px 98px;
-}
-.us-link__heart {
-  position: absolute;
-  left: 155px;
-  top: 88px;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  pointer-events: auto;
-  z-index: 5;
-  -webkit-tap-highlight-color: transparent;
 }
 .us-link.is-playing .us-link__win--l {
   animation: us-wipe-l 280ms cubic-bezier(0.25, 0.75, 0.35, 1) both;

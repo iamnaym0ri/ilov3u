@@ -26,7 +26,7 @@ export const Spot = () => (
   </svg>
 );
 
-/** The two of them so small that only the shapes are left: the little card on the Us page, the notice. */
+/** The two of them so small that only the shapes are left, for the notice. */
 export const TinyPrints = ({ size = 24 }) => (
   <svg className="tk-tiny" width={size} height={(size * 20) / 26} viewBox="0 0 26 20" fill="none" strokeLinecap="round" aria-hidden="true" focusable="false">
     <g transform="translate(9 10) rotate(-41)">

@@ -74,7 +74,6 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
     clearThumb();
     if (still()) return;
     const start = wayFrom(from, card.current);
-    from?.setAttribute("data-out", "");
     card.current.animate([{ transform: start ?? "translate3d(0, 26px, 0)", opacity: start ? 1 : 0 }, { transform: "none", opacity: 1 }], { duration: IN_MS, easing: EASE.go });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -87,13 +86,7 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
     }, OUT_MS);
     return () => clearTimeout(gone);
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(
-    () => () => {
-      thumbUp();
-      from?.removeAttribute("data-out");
-    },
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  useEffect(() => () => thumbUp(), []);
 
   // ---------- the thumb ----------
   useEffect(() => {

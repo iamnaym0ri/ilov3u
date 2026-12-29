@@ -29,7 +29,7 @@ import DaysCard from "./DaysCard.jsx";
 import PetCard from "../../pet/PetCard.jsx";
 import QuestionCard from "./question/QuestionCard.jsx";
 import ThreadSheet from "./ThreadSheet.jsx";
-import ThumbTag from "./thumb/ThumbTag.jsx";
+import ThumbHeart from "./thumb/ThumbHeart.jsx";
 import UsTitle from "./UsTitle.jsx";
 import { Scene, Settled } from "./scenes/Scene.jsx";
 import { usePageTitle } from "../../../lib/pageTitle.js";
@@ -221,8 +221,8 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
           </Link>
         </header>
         <div ref={heroRef} className="us-hero" style={scale < 1 ? { zoom: scale } : undefined}>
-          <LoveLink paired={paired} play={opened} run={link.run} onHeart={paired ? beat : undefined} />
-          {paired && <ThumbTag name={theirName} />}
+          <LoveLink paired={paired} play={opened} run={link.run} />
+          {paired && <ThumbHeart name={theirName} />}
           <Half side="mine" mine name={myName} look={me?.name ? me.nameLook : null} address={me?.address} picture={me?.picture} ring={me?.ring} today={myToday} onOpen={() => setSheet("mine")} />
           {paired ? (
             <Half side="theirs" name={theirName} look={partner?.name ? partner.nameLook : null} ghost={!partner?.name} address={partner?.address} picture={partner?.picture} ring={partner?.ring} today={theirToday} onOpen={() => setSheet("theirs")} />

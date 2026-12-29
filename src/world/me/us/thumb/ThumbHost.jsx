@@ -1,5 +1,5 @@
 // The thumb kiss, once, in the app's shell: it hears the partner's thumb wherever this person is in the app, says so
-// (ThumbNotice), and opens the place (ThumbPlace) from there or from the little card on the Us page.
+// (ThumbNotice), and opens the place (ThumbPlace) from there or from the heart between the two pictures on Us.
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useAccount, usePartnerCard } from "../../../../lib/account.js";
