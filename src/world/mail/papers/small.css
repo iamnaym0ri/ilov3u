@@ -33,3 +33,5 @@
 .nt-card[data-air="cut"] .nt-card__sight { position: absolute; top: -60px; left: -60px; right: -60px; box-sizing: border-box; height: calc(var(--nt-most) + 60px); padding: 60px 60px 0; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); }
 .nt-card[data-air="cut"] :is(.nt-card__in, .nt-card__front, .reveal-paper) { flex: none; max-height: none; }
 .nt-card[data-air="cut"] .page-scroll { flex: none; height: var(--nt-most); -webkit-mask-image: none; mask-image: none; }
+/* ... and one just written, going off (SendOff.jsx): the same drawing, as large as it was in the hand. */
+.nt-off { --nt-k: 1; flex: none; }

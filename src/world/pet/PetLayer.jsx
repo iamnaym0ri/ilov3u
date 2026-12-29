@@ -13,6 +13,7 @@ import { breedOf } from "./body/breeds.js";
 import { IDLES } from "./live/idle.js";
 import { Life } from "./live/life.js";
 import { lowered, onLedge } from "./live/places.js";
+import { isTap, lie, press, thingAt } from "./live/page.js";
 import { ledgeUnder, measureRoom, writing } from "./live/room.js";
 import { View } from "./live/View.js";
 import PetMenu from "./PetMenu.jsx";
@@ -50,7 +51,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
 
     /**
      * What's on the page now, and whether it's in the way of it. `why`: "now" a new page, before it's seen; "scroll" one has just
-     * come to an end; "content" something on it has changed: for that it doesn't get up again and again.
+     * come to an end, or the page has changed its height, or a sheet has gone; "content" something on it has changed: for that it
+     * doesn't get up again and again.
      */
     const measure = (why = "content") => {
       const one = kept.current;
@@ -58,19 +60,26 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       const room = measureRoom();
       one.looked = performance.now();
       if (one.ledge) {
-        const r = one.ledge.el.isConnected ? one.ledge.el.getBoundingClientRect() : null;
-        const same = r && r.width && Math.abs(r.top + scrollY - one.ledge.top) < 3;
-        const seen = r && r.top > room.top + 30 && r.top < room.floor - 20;
-        if (!same || !seen || room.shut) return void toGround(room, !same || !seen);
-        const [x0, x1] = life.room.ledge;
-        life.room = onLedge(lowered(room, scrollY), { el: one.ledge.el, y: one.ledge.top, x0, x1 });
+        const { ledge } = one;
+        const r = ledge.el.isConnected ? ledge.el.getBoundingClientRect() : null;
+        const y = r?.width ? r.top + ledge.off : ledge.top - scrollY;
+        const there = y > room.top + 30 && y < room.floor - 20;
+        if (!there || room.shut || !r?.width || life.x < r.left + 4 || life.x > r.right - 4) return void toGround(room, !there);
+        // (A card that has moved takes it along: softly, or with a hop.)
+        const by = y + scrollY - ledge.top;
+        ledge.top += by;
+        ledge.left = r.left;
+        const edge = room.ledges.find((it) => it.el === ledge.el);
+        const [x0, x1] = edge ? [edge.x0, edge.x1] : life.room.ledge;
+        life.room = onLedge(lowered(room, scrollY), { el: ledge.el, y: ledge.top, x0, x1 });
+        if (Math.abs(by) > 14 && !life.air && !life.calmly) life.hopAlong();
       } else life.room = room;
       if (room.shut) life.leave();
       else if (why === "now") {
         view.last = {};
         life.settle();
-      } else if (life.job === "idle" && (life.misplaced || (life.aside && !life.bed && life.find()))) {
-        const rest = why === "content" && one.looked - one.came > 2500 ? one.moved + 8000 - one.looked : 0;
+      } else if (life.job === "idle" && ((life.misplaced && (life.careful || life.visit == null)) || life.peeksBadly || (life.aside && !life.bed && life.find()))) {
+        const rest = why === "content" && one.looked - one.came > 2500 ? one.moved + 3000 - one.looked : 0;
         if (rest > 0) later(rest);
         else {
           one.moved = one.looked;
@@ -85,12 +94,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     /** From a card back to the ground: it hops down, or, when the card has gone, comes in from the side. */
     const toGround = (room, lost) => {
       life.unmount(room);
-      if (lost) {
-        const left = life.x < room.width / 2;
-        life.x = left ? -60 : room.width + 60;
-        life.y = room.floor;
-        life.run("come", life.constructor.back(life, left));
-      } else life.hopDown();
+      if (lost) life.comeIn();
+      else life.hopDown();
     };
     const onPage = (on) => {
       kept.current.page = on;
@@ -104,8 +109,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
         const one = kept.current;
         const by = one.page ? 0 : scrollY;
         const top = edge.y + by;
-        if (!edge.el.isConnected || Math.abs(edge.el.getBoundingClientRect().top + scrollY - top) > 3) return null;
-        one.ledge = { el: edge.el, top };
+        if (!edge.el.isConnected || Math.abs(edge.el.getBoundingClientRect().top + edge.off + scrollY - top) > 3) return null;
+        one.ledge = { el: edge.el, top, off: edge.off, left: edge.el.getBoundingClientRect().left };
         onPage(true);
         return by;
       },
@@ -131,9 +136,18 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     // ---------- the page around it ----------
     let timer = 0;
     let content = null;
-    const soon = (ms = 560) => {
+    const soon = (ms = 400) => {
       clearTimeout(timer);
-      timer = setTimeout(measure, ms, "scroll");
+      timer = setTimeout(quiet, ms);
+    };
+    /** Not while the cards are still on their way: twice in the same place, then it looks. */
+    let lay = "";
+    let moved = false; // the page itself, not a list in it
+    const quiet = (again = 8) => {
+      const now = lie();
+      if (now === lay || !again) return void (moved && life.leafed(), (moved = false), measure("scroll"));
+      lay = now;
+      timer = setTimeout(quiet, 160, again - 1);
     };
     let due = 0;
     const later = (ms) => {
@@ -145,6 +159,17 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     const scrolled = (event) => {
       if (refs.layer.current?.contains(event.target)) return;
       if (latest.current.menu) setMenu(null);
+      // A list of its own that somebody moves (the chat, a row of photos): the ground goes from under it.
+      const { ledge } = kept.current;
+      if (ledge && event.target !== document && event.target.contains(ledge.el)) {
+        const r = ledge.el.getBoundingClientRect();
+        if (Math.abs(r.top + ledge.off + scrollY - ledge.top) + Math.abs(r.left - ledge.left) > 12) {
+          const room = lowered(life.room, -scrollY);
+          life.unmount({ ...room, floor: room.base, ledge: null, el: null });
+          life.hopDown();
+        }
+      }
+      moved ||= event.target === document;
       soon();
     };
     const typed = () => {
@@ -163,14 +188,29 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     document.addEventListener("focusin", typed);
     document.addEventListener("focusout", typed);
     document.addEventListener("visibilitychange", hidden);
-    // (A page that changes all the time is looked at now and then, not all the time.)
-    const changes = new MutationObserver(() => later(Math.max(600, kept.current.looked + 4000 - performance.now())));
+    // Something to read has come, or gone: like after a scroll. (What changes all the time, a second, a spark, is looked at now and
+    // then, not all the time.)
+    const says = (node) => node.textContent.length > 4 || (node.nodeType === 1 && Boolean(node.matches("img, button") || node.querySelector("img, button")));
+    const changes = new MutationObserver((all) => {
+      if (all.some((one) => (one.type === "characterData" ? says(one.target) : [...one.addedNodes, ...one.removedNodes].some(says)))) soon();
+      later(Math.max(600, kept.current.looked + 4000 - performance.now()));
+    });
     const main = document.getElementById("world-main");
-    if (main) changes.observe(main, { childList: true, subtree: true });
+    if (main) changes.observe(main, { childList: true, characterData: true, subtree: true });
+    // A card that grows, a new one, one that goes: that moves what lies below it, like a scroll.
+    let tall = main?.offsetHeight ?? 0;
+    const grown = main && typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      if (Math.abs(main.offsetHeight - tall) < 2) return;
+      tall = main.offsetHeight;
+      soon();
+    }) : null;
+    grown?.observe(main);
     const uncover = watchCover((on) => {
       view.ticker.block("covered", on);
       refs.layer.current?.toggleAttribute("data-covered", on);
       if (on) setMenu(null), setPlay(null);
+      else if (kept.current.covered) soon(120); // (what's under it may have changed)
+      kept.current.covered = on;
     }, () => refs.layer.current);
     const unasked = onAsk((what, more) => doIt(what, more));
     hidden();
@@ -186,6 +226,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
       document.removeEventListener("focusout", typed);
       document.removeEventListener("visibilitychange", hidden);
       changes.disconnect();
+      grown?.disconnect();
       uncover();
       unasked();
       view.stop();
@@ -283,7 +324,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     const at = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture?.(event.pointerId);
     clearTimeout(touch.current?.timer);
-    touch.current = { at, moved: false, held: false };
+    touch.current = { at, since: performance.now(), moved: false, held: false };
     touch.current.timer = setTimeout(() => {
       const t = touch.current;
       if (!t || t.moved) return;
@@ -311,21 +352,34 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
   };
   const up = (event) => {
     const t = touch.current;
-    touch.current = t ? { ...t, over: performance.now(), held: false, was: t.held || t.moved } : null;
+    touch.current = t ? { ...t, over: performance.now(), held: false, was: !isTap(t, event.clientX, event.clientY, performance.now()) } : null;
     clearTimeout(t?.timer);
+    // (It can leap away from under the finger; then the browser gives the tap to nobody. It counts all the same.)
+    if (t && event.type === "pointerup" && !touch.current.was) touch.current.timer = setTimeout(tap, 90);
     const one = kept.current;
     if (!t?.held || !one) return;
     const { life } = one;
     life.touched(event.clientX);
-    const ledge = ledgeUnder(life.x, life.y, life.room);
-    if (ledge) life.byHand = life.mount(ledge);
+    const ledge = ledgeUnder(life.x, life.y);
+    if (ledge) life.mount(ledge);
     life.putDown(life.room.floor);
     one.view.last = {};
   };
   const tap = () => {
-    if (touch.current?.was && performance.now() - touch.current.over < 500) return;
+    const t = touch.current && performance.now() - touch.current.over < 500 ? touch.current : null;
+    if (t?.was) return;
+    if (t) (clearTimeout(t.timer), (t.was = true)); // (once)
     const one = kept.current;
     if (!one) return;
+    // What it sits on can be pressed all the same, at the first tap. (Without a finger, VoiceOver or a key, it's always the pet.)
+    const thing = t && !menu && !play ? thingAt(t.at.x, t.at.y) : null;
+    if (thing) {
+      press(thing, t.at.x, t.at.y);
+      const by = one.page ? scrollY : 0;
+      const [a, b, c, d] = thing.box;
+      if (kept.current === one) one.life.hopAside([a - 8, b - 6 + by, c + 8, d + 6 + by]);
+      return;
+    }
     haptic("light");
     one.life.touched(one.life.x);
     if (menu || play) return void setMenu(null);

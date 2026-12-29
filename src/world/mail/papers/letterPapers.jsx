@@ -96,7 +96,7 @@ const laid = ({ w, h, id }) => (
     </pattern>
     <rect width={w} height={h} fill={`url(#${id}-laid)`} />
     <path d={range(8).map((i) => `M${16 + i * 50} 0V${h}`).join("")} stroke="var(--pb)" strokeWidth="1" opacity=".34" />
-    <g transform={`translate(${w - 78} ${h - 84})`} opacity=".5" {...line("var(--pb)", 1.6)}>
+    <g transform={`translate(${w * 0.42} ${h - 58}) scale(.8)`} opacity=".5" {...line("var(--pb)", 1.6)}>
       <circle r="35" />
       <circle r="30" strokeWidth=".9" />
       <path d={HEART} transform="translate(0 4) scale(1.5)" />

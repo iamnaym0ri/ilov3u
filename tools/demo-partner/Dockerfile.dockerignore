@@ -1,0 +1,11 @@
+# Only what mochi's Dockerfile copies (Docker reads this file because it's named after that one).
+*
+!package.json
+!package-lock.json
+!core
+!shared
+!tools
+tools/*
+!tools/demo-partner
+**/target
+**/node_modules

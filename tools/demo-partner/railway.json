@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "tools/demo-partner/Dockerfile",
+    "watchPatterns": ["/tools/demo-partner/**", "/shared/**", "/core/**", "/package-lock.json"]
+  },
+  "deploy": {
+    "numReplicas": 1,
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 120,
+    "restartPolicyType": "ALWAYS",
+    "requiredMountPath": "/data"
+  }
+}

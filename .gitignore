@@ -13,3 +13,6 @@ dist-app/
 *.p8
 AuthKey_*
 issuer.txt
+
+# mochi's core, built
+tools/demo-partner/core-rpc/target/

@@ -1,15 +1,28 @@
-// Where it may stay. Walking past words is fine; sitting, lying or sleeping on them isn't. What's written on the page (page.js) comes
-// in as boxes, [left, top, right, bottom] in px, and so does the animal, one box for every 22 units of its height. Pure
+// Where it keeps clear of things, and which card says whether it does: seven times in ten, or simply wherever it likes. What's
+// written on the page, or to be pressed (page.js), comes in as boxes, [left, top, right, bottom] in px, and so does the animal, one box for every 22 units of its height. Pure
 // (scripts/test-pet-places.mjs).
 import { BAND, reachOf } from "../body/reach.js";
 
+/** Ten cards, dealt one for each choice of a place: seven careful ones, three free ones. Never three free ones running. */
+const PACK = [..."cccccccfff"];
+export function shuffled(before = "") {
+  while (true) {
+    const pack = [...PACK];
+    for (let n = pack.length - 1; n > 0; n--) {
+      const k = Math.floor(Math.random() * (n + 1));
+      [pack[n], pack[k]] = [pack[k], pack[n]];
+    }
+    if (!(before + pack.join("")).includes("fff")) return pack;
+  }
+}
+
 /** What else stands around it, in units, looking right: [left, bottom, right, top] over the ground. All of it has to be in sight. */
 const THINGS = {
-  weak: [[50, 0, 100, 24]], // its empty bowl
-  bowl: [[10, 0, 70, 24]],
+  weak: [[48, 0, 100, 24]], // its empty bowl
+  bowl: [[10, 0, 70, 30]],
   toy: [[24, 0, 84, 24]],
-  cushion: [[-47, 0, 47, 22]],
-  basket: [[-49, 0, 49, 37]],
+  cushion: [[-53, 0, 53, 26]],
+  basket: [[-54, 0, 54, 40]],
 };
 /** What it does there, and how high it lies. */
 const AS = { weak: [["lie"], 0], bowl: [["sit", "big"], 0], toy: [["sit", "big"], 0], cushion: [["small"], 9], basket: [["neat"], 11], nest: [["lie", "small"], 20] };
@@ -56,12 +69,60 @@ export function fitsAt(shape, { x, y, dir, u, busy, wide = Infinity, pad = 0 }) 
   return inSight(boxes, wide) && !covers(boxes, busy, pad);
 }
 
+/** How much of what's to be seen it covers there (px²; the empty rim of a button isn't seen, and beside it a finger still finds it). */
+export const over = (boxes, busy) => boxes.reduce((sum, one) => busy.reduce((all, word) => all + (word[4] ? 0 : 1) * Math.max(0, Math.min(one[2], word[2]) - Math.max(one[0], word[0])) * Math.max(0, Math.min(one[3], word[3]) - Math.max(one[1], word[1])), sum), 0);
+
+/** Nothing's free for it, and it has to be somewhere all the same (somebody has just put a bowl down): where it covers the least. */
+export function leastOver(shape, { y, x0, x1, busy, near, u, wide }) {
+  let best = null;
+  for (let x = x0; x <= x1; x += STEP * 2)
+    for (const dir of [1, -1]) {
+      const boxes = boxesAt(shape, x, y, dir, u);
+      if (!inSight(boxes, wide)) continue;
+      const much = over(boxes, busy) + Math.abs(x - near) * 0.2;
+      if (!best || much < best.much) best = { x, dir, much };
+    }
+  return best;
+}
+
+/** Looking in from the side: so much of its head (units) shows an eye, and so much is as little as it can be. */
+const EYE = 29;
+const LEAST = 19;
+/**
+ * Where it looks in from: `{ x, dir, kind, over }`. `shapes`: `{ kind: shape }`, what it can do there, the best first. At the nearer side
+ * as much of it as covers nothing, down to one eye; else at the other side; else as little as it can be, where that covers the least.
+ */
+export function peekFrom(shapes, { y, width, busy, left, u }) {
+  const here = busy.filter((word) => word[3] > y - 6 * BAND * u).map(([a, b, c, d, ...more]) => [a - 3, b - 3, c + 3, d + 3, ...more]);
+  const ways = Object.entries(shapes).map(([kind, shape]) => ({ kind, shape: shape.map((one) => one.slice(0, 4)), ahead: Math.max(...shape.filter((one) => !one[4]).map((one) => one[2])), most: Math.max(...shape.map((one) => one[2])) }));
+  const at = ({ kind, shape }, side, out) => {
+    const [x, dir] = side ? [-out * u, 1] : [width + out * u, -1];
+    return { x, dir, kind, over: over(boxesAt(shape, x, y, dir, u), here) };
+  };
+  const most = Math.max(...ways.map((one) => one.ahead));
+  for (const side of [left, !left])
+    for (let out = 3; out <= most - EYE; out += 3)
+      for (const way of ways) {
+        const to = out <= way.ahead - EYE ? at(way, side, out) : null;
+        if (to && !to.over) return to;
+      }
+  let best = null;
+  for (let see = EYE - 2; see >= LEAST; see -= 2)
+    for (const side of [left, !left])
+      for (const way of ways) {
+        const to = at(way, side, way.most - see);
+        if (!to.over) return to;
+        if (!best || to.over < best.over) best = to;
+      }
+  return best;
+}
+
 /** The same room, `by` px further down: on a card everything counts from the top of the page, not of the screen. */
 export const lowered = (room, by) => ({
   ...room,
   base: room.base + by,
   floor: room.floor + by,
-  busy: (room.busy ?? []).map(([a, b, c, d]) => [a, b + by, c, d + by]),
+  busy: (room.busy ?? []).map(([a, b, c, d, ...more]) => [a, b + by, c, d + by, ...more]),
   ledges: (room.ledges ?? []).map((one) => ({ ...one, y: one.y + by })),
 });
 /** And on that edge of it. */

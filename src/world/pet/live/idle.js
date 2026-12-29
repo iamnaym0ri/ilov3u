@@ -1,6 +1,7 @@
 // What it does when nothing happens. Most of the time: nothing, sitting or lying there and breathing. In between one small thing,
 // chosen by how it is, by the time of day and by what it did last. Never the same twice running, and never anything that would
-// cover a word where it is (`needs`: what it takes up, places.js).
+// cover a word where it is (`needs`: what it takes up, places.js). And now and then it goes somewhere else: the whole screen is its
+// playground (`roam`). Seven times in ten to where it's in nobody's way, else wherever it likes, and there it's only visiting.
 import { clamp } from "../body/bones.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -15,7 +16,9 @@ const down = (l) => DOWN.has(l.rig.end);
 /** What a small movement takes up in the pose it's in: `sat` when it sits, a little more than its rest when it lies. */
 const here = (l, sat = "sit") => (l.rig.end === "sit" ? sat : "lie");
 /** How it rests where it is: sitting, else lying, else curled up small. */
-const rest = (l) => (l.fits("neat") ? "sit" : l.fits("lie") ? (l.cat ? "loaf" : "lie") : l.fits("small") ? (l.cat ? "loaf" : "curl") : "sit");
+const rest = (l) => (l.aside ? AT_THE_SIDE[l.peeks]?.(l) ?? "sit" : l.fits("neat") ? "sit" : l.fits("lie") ? (l.cat ? "loaf" : "lie") : l.fits("small") ? (l.cat ? "loaf" : "curl") : "sit");
+/** How it looks in from the side: its head up, or low over the ground. */
+const AT_THE_SIDE = { neat: () => "sit", lie: () => "chin", small: (l) => (l.cat ? "loaf" : "curl") };
 /** Room for a ball: what's free round it, or null. */
 function clearing(l) {
   const [lo, hi] = l.ends;
@@ -40,16 +43,6 @@ export const IDLES = {
   lie: { w: (l) => (down(l) ? 0 : 5), needs: () => "lie", *run(l) { yield* l.pose(l.cat && Math.random() < 0.5 ? "loaf" : "lie"); yield rnd(3000, 9000); } },
   up: { w: (l) => (down(l) ? 3 : 0), needs: () => "neat", *run(l) { yield* l.pose("sit"); } },
   chin: { w: (l) => (down(l) ? 4 : 0), needs: () => "lie", *run(l) { yield* l.pose("chin"); yield rnd(4000, 9000); yield* l.move("sigh"); } },
-  walk: {
-    w: (l) => (l.stays ? 0 : 6),
-    *run(l) {
-      const to = l.spot(rnd(...l.ends), l.wants.slice(0, 1));
-      if (!to || Math.abs(to.x - l.x) < 40) return;
-      yield* l.goTo(to, { how: l.cat || Math.random() < 0.3 ? "walk" : "trot" });
-      yield rnd(200, 700);
-      yield* l.pose(rest(l));
-    },
-  },
   sniff: {
     w: (l) => (l.stays ? 0 : 3),
     needs: () => "big",
@@ -60,16 +53,6 @@ export const IDLES = {
       if (to && Math.abs(to.x - l.x) < 90) yield* l.goTo(to);
       yield* l.move("sniff");
       yield* l.move("look");
-      yield* l.pose("sit");
-    },
-  },
-  // It jumped onto a card because the ground was full; there's room down there again.
-  ground: {
-    w: (l) => (l.stays || l.low || l.night || !l.room.ledge || l.byHand ? 0 : 3),
-    *run(l) {
-      const to = l.spot(l.x, l.wants.slice(0, 1), { on: l.levels(false)[1] });
-      if (!to) return;
-      yield* l.goTo(to);
       yield* l.pose("sit");
     },
   },
@@ -158,6 +141,7 @@ export const IDLES = {
     w: (l) => (l.stays || l.low || !clearing(l) ? 0 : 3.2),
     *run(l) {
       const [lo, hi] = clearing(l);
+      const by = 44 * l.scale; // (so far the ball may roll out of the clearing, not the dog)
       const side = l.x - lo < hi - l.x ? 1 : -1;
       const at = clamp(l.x + side * 74, lo, hi);
       l.toys.ball = { x: at, y: l.y - 60, vx: side * -14, vy: 0, spin: 0, size: 0, want: 1 };
@@ -169,7 +153,7 @@ export const IDLES = {
       yield* l.pose("bow");
       yield 700;
       for (let i = 0; i < 2 && l.toys.ball; i++) {
-        yield* l.walk(l.toys.ball.x - l.dir * 40 * l.scale, { how: "trot" });
+        yield* l.walk(clamp(l.toys.ball.x - l.dir * 40 * l.scale, lo + by, hi - by), { how: "trot" });
         yield* l.face(l.toys.ball.x);
         l.rig.go("bow");
         yield 240;
@@ -179,7 +163,7 @@ export const IDLES = {
         yield () => Math.abs(l.toys.ball.vx) < 6 && Math.abs(l.toys.ball.vy) < 6;
         yield 240;
       }
-      yield* l.walk(l.toys.ball.x - l.dir * 34 * l.scale, { how: "walk" });
+      yield* l.walk(clamp(l.toys.ball.x - l.dir * 34 * l.scale, lo + by, hi - by), { how: "walk" });
       l.wag(0);
       yield* l.pose("lie");
       yield* l.move("chew");
@@ -238,6 +222,50 @@ export function* sleep(l, ms) {
   if (l.fits("big")) yield* IDLES.stretch.run(l);
 }
 
+// ---------- the whole screen ----------
+/** How long it stays where it's in the way of something: until when. */
+export const aLittle = (l) => l.time + rnd(5, 11);
+/** Somewhere else, because it wants to: along, up onto a card, down again. `card`: "c" careful, "f" free (life.js: `draw`). */
+export function* roam(l, card = l.draw(), to = null) {
+  const how = to || (!l.cat && Math.random() < 0.7) ? "trot" : "walk"; // (out of the way it's a little quicker)
+  to ??= l.somewhere(card === "f");
+  l.visit = null;
+  if (!to) {
+    // Nothing free but where it is; or not even that: then it looks in from the side for a while.
+    if (!l.aside && l.misplaced) yield* stepAside(l);
+    l.rests = l.time + rnd(8, 18);
+    return;
+  }
+  l.aside = false;
+  if (["lie", "chin", "loaf", "curl", "side"].includes(l.rig.end)) yield* l.pose("sit");
+  yield* l.goTo(to, { how });
+  l.been = [l.room.el ?? null, ...l.been].slice(0, 3);
+  l.rests = l.time + (l.night ? rnd(50, 140) : rnd(12, 34));
+  if (card === "f" && l.misplaced) l.visit = aLittle(l);
+  yield rnd(200, 700);
+  if (to.want || !l.misplaced) yield* l.pose(rest(l));
+}
+/**
+ * It's on something somebody may want to read or to press. If it went there itself (or was put there), it stays for a little: sits,
+ * looks about, and goes on. If something has come to lie under it, a card says whether it does, or looks up and goes at its ease.
+ */
+function* visiting(l) {
+  let card;
+  if (l.visit == null) {
+    card = l.draw();
+    l.visit = card === "f" ? aLittle(l) : l.time + (l.leafing ? rnd(1.4, 2.6) : rnd(0.5, 1.4));
+  }
+  if (!["sit", "lie", "loaf"].includes(l.rig.end)) yield* l.pose("sit");
+  while (l.time < l.visit - 0.1) {
+    yield Math.min(rnd(900, 2600), (l.visit - l.time) * 1000);
+    if (l.visit - l.time > 2.2) yield* l.move(pick([["atYou", 4], ["look", 4], ["twitch", 3], ["tilt", 2], [l.cat ? "slowBlink" : "lickNose", 3]]));
+  }
+  l.rig.lookAt(null);
+  l.visit = null;
+  // (Out of the way is a few steps, not a journey.)
+  if (l.misplaced) yield* card === "c" ? roam(l, card, l.find()) : roam(l);
+}
+
 /** Goes where it isn't in the way, for one of `wants`: what there's room for, or null when it only looks in from the side. */
 function* makeRoom(l, wants = l.wants, more = {}) {
   // (What it was going to can be gone when it gets there: then it looks again.)
@@ -248,7 +276,7 @@ function* makeRoom(l, wants = l.wants, more = {}) {
     yield* l.goTo(to, { how: Math.abs(to.x - l.x) > 80 && !l.low ? "trot" : "walk" });
     if (l.fits(to.want)) return to.want;
   }
-  if (!l.aside) yield* stepAside(l, wants.at(-1)[0]);
+  if (!l.aside) yield* stepAside(l);
   return null;
 }
 
@@ -269,7 +297,7 @@ function* toBed(l, kind = "basket", up = 20, way = 1) {
     yield* l.outOfBed();
     yield* l.goTo(to);
   }
-  const at = to ?? l.edge(takes[0], [4]);
+  const at = to ?? l.edge();
   if (l.toys[kind] && Math.abs(l.toys[kind].x - at.x) > 2) {
     // Something to read is there now: it takes its bed somewhere else.
     yield* l.outOfBed();
@@ -279,6 +307,7 @@ function* toBed(l, kind = "basket", up = 20, way = 1) {
   l.toys[kind].want = 1;
   yield* l.hopIn(at.x, up);
   l.aside = out || !to;
+  l.peeks = takes[0];
   l.takes = takes;
   l.turn(at.dir);
 }
@@ -364,7 +393,7 @@ function* huddled(l) {
   // Its back half turned to the room.
   const to = l.stays && l.fits("small") ? null : l.find(l.wants, { near: left ? 42 : l.room.width - 42, way: left ? -1 : 1, jump: false });
   if (to && !l.aside && (Math.abs(to.x - l.x) > 5 || to.dir !== l.dir || !l.fits("small"))) yield* l.goTo(to);
-  else if (!to && !l.fits("small")) yield* stepAside(l, "small");
+  else if (!to && !l.fits("small")) yield* stepAside(l);
   yield* l.pose(l.cat ? "loaf" : "curl");
   l.takes = ["small"];
   while (true) {
@@ -423,6 +452,12 @@ export function* idle(l) {
   l.wag(0);
   l.rig.sleeps = false;
   l.rig.pant = false;
+  if (l.air) {
+    // (Whatever has come up in the middle of a leap: first it lands.)
+    yield () => !l.air;
+    yield 220;
+    yield* l.pose("stand");
+  }
   if (l.calmly) {
     // Reduce Motion: it sits there, looks and blinks.
     if (!l.aside && l.misplaced) l.put();
@@ -444,8 +479,15 @@ export function* idle(l) {
       if (how.mood === "huddled") yield* huddled(l);
     }
     yield* l.outOfBed();
-    // On something that's being read? Out of the way, without any hurry.
-    if (!l.aside && l.misplaced) yield* makeRoom(l);
+    // On something somebody may want? It's only visiting; or, when it has to be careful, it goes out of the way.
+    if (!l.aside && l.misplaced) {
+      if (l.careful) yield* makeRoom(l);
+      else if (l.visit == null && ["neat", "lie", "small"].some((kind) => l.fits(kind))) yield* l.pose(rest(l)); // (lying down it isn't)
+      else {
+        yield* l.x === l.inside(l.x) ? visiting(l) : roam(l);
+        continue;
+      }
+    }
     if (l.aside) {
       yield* peeking(l);
       continue;
@@ -453,6 +495,10 @@ export function* idle(l) {
     if (!["sit", "lie", "loaf", "chin"].includes(l.rig.end) || !l.fits(here(l, "neat"))) yield* l.pose(rest(l));
     yield rnd(2600, 9000);
     if (l.misplaced) continue;
+    if (!l.careful && !l.leafing && l.time > l.rests) {
+      yield* roam(l);
+      continue;
+    }
     if (how?.mood === "seeks" && !l.night && Math.random() < 0.35) {
       yield* seeks(l);
       continue;
@@ -493,28 +539,44 @@ function* athome(l) {
 }
 
 /** Nowhere to stay without being in the way: it goes to the side and looks in from there. */
-export function* stepAside(l, kind = "neat") {
+export function* stepAside(l) {
   if (l.room.ledge) {
     const down = l.levels(false)[1];
-    yield* l.goTo({ x: clamp(l.x, down.x0, down.x1), dir: l.dir, want: ["neat"], on: down });
+    yield* l.goTo({ x: clamp(l.x, down.x0, down.x1), dir: l.dir, want: null, on: down });
   }
-  const to = l.edge(kind);
-  if (Math.abs(to.x - l.x) > 1) {
+  const to = l.edge();
+  const far = Math.abs(to.x - l.x);
+  const pace = l.breed.stride * l.scale * (l.low ? 1 : far > 120 ? 2.4 : 1.6);
+  if (far > 1) {
     yield* l.pose("stand");
+    const left = l.x < l.room.width / 2;
+    const out = left ? -90 * l.scale : l.room.width + 90 * l.scale;
+    if (far > l.room.width / 2 && Math.abs(out - l.x) < far) {
+      // To the other side: not past everything there is to read, but out here, and in again over there.
+      l.turn(left ? -1 : 1);
+      yield 260;
+      l.goal = { x: out, max: pace, fast: false };
+      yield () => !l.goal;
+      yield 700;
+      l.x = l.room.width - out;
+    }
     l.turn(to.x < l.x ? -1 : 1);
     yield 260;
     // (Only its face looks round the edge: whatever lies there can still be touched.)
-    l.goal = { x: to.x, max: l.breed.stride * l.scale * (l.low ? 1 : 1.6), fast: false };
+    l.goal = { x: to.x, max: pace, fast: false };
     yield () => !l.goal;
   }
   l.turn(to.dir);
   l.aside = true;
+  l.peeks = to.kind;
 }
-/** There it sits, its face round the edge, and looks what you're doing. (PetLayer: back in as soon as there's room.) */
+/** There it sits, its face round the edge, and looks what you're doing: until there's room, or until it draws a card that lets it. */
 function* peeking(l) {
-  yield* l.pose("sit");
-  while (true) {
-    yield rnd(3500, 9000);
+  yield* l.pose(rest(l));
+  l.rests = l.time + rnd(8, 18);
+  while (l.careful || l.time < l.rests) {
+    yield rnd(2500, 6000);
     yield* l.move(pick([["atYou", 4], ["twitch", 3], [l.cat ? "slowBlink" : "lickNose", 3], ["sigh", 1]]));
   }
+  yield* roam(l);
 }

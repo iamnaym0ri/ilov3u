@@ -1,245 +1,286 @@
-// mochi's brain, the pure part (#433, #435): which of the person's actions are new, and what mochi
-// does about each one. Fixed lines only: no AI service, nothing sent anywhere but the space. Every
-// answer is a list of small "doings" that mochi.mjs carries out, 2 to 6 seconds later.
-// Tests: scripts/test-demo-partner.mjs.
+// mochi's brain, the pure part: which of the person's actions are new, and what mochi does about each
+// one. Fixed lines only: no AI service, nothing sent anywhere but the space. mochi is openly a script and
+// says so: in its first message, on its name card, and whenever somebody asks, in any words (lines.mjs).
+// Every answer is a list of small "doings" that doings.mjs carries out 2 to 6 seconds later, or later
+// still for one that waits for a locked phone (`after`, ms). What mochi answers to what is one table
+// (table.mjs), and the tests go through it row by row.
+import { comfortFor, usFeeling } from "../../shared/feelings.js";
+import { line, topicOf } from "./lines.mjs";
+import { LOCK_MS, isCard, tourStep } from "./tour.mjs";
 
-export const NAME = "mochi";
-export const FIRST_LINE = "hi, i'm mochi, ilov3u's demo partner. i answer by myself, so try anything";
-
-// ---------- the lines (short, sweet, lowercase, clean) ----------
-
-const L = {
-  hello: ["hi you ♡ i was hoping you'd say hi", "hello hello! how's your day going?", "hey! you made me smile already", "hiya ♡ i saved you a seat"],
-  love: ["i love you too, so much ♡", "love you more, and that's a fact", "you just made my whole day ♡", "i love you, today and every day"],
-  miss: ["i miss you too. here's a big hug", "missing you right back ♡", "come here, i'll keep you warm", "i was just thinking about you"],
-  night: ["goodnight ♡ sweet dreams", "sleep tight, i'll be here in the morning", "night night, dream of something soft", "rest well, my favourite person"],
-  morning: ["good morning, sunshine ♡", "morning! did you sleep well?", "rise and shine, i made pretend tea", "morning ♡ i hope today is kind to you"],
-  question: ["good question! i'd say yes ♡", "hmm, let me think... you already know the answer", "ask me anything, i love your questions", "i think so! what do you think?"],
-  thanks: ["anytime ♡", "always, for you", "you're so welcome", "my pleasure, always ♡"],
-  sad: ["oh no, come here. a big hug for you", "i'm right here with you ♡", "sending you the softest hug", "i'm sorry it's hard today. i'm here ♡"],
-  general: ["tell me more ♡", "that's so you, i love it", "aww, you're the best", "i'm smiling at my screen", "noted in my little heart ♡", "you always make things nicer", "hehe, i like talking with you", "that sounds lovely"],
-  photo: ["what a lovely picture ♡", "saving this one in my heart", "oh i love this", "that's so pretty!"],
-  video: ["i watched it twice ♡", "this made me smile so much", "more of these please!", "the best little film ♡"],
-  once: ["i saw it! it's gone now, but i'll remember ♡", "opened it, and wow ♡", "just for me? i'm honoured", "seen, and kept in my heart ♡"],
-  voice: ["i love hearing you ♡ here's a little hum back", "your voice is my favourite sound", "a little hum for you, back ♡", "that made me smile. listen to mine"],
-  sticker: ["that sticker is so cute ♡", "hehe, perfect sticker", "i'm keeping that one", "that's exactly my mood ♡"],
-  gif: ["hahaha i love it", "this is exactly us", "i laughed out loud ♡", "perfect choice"],
-  song: ["adding this to our little playlist ♡", "ooh, playing it now", "this one's going on repeat", "thank you, i love new songs ♡"],
-  edit: ["i see you changed it, i like the new words ♡", "edited! i read it again ♡", "the new version is lovely too", "i noticed the change, hehe"],
-  unsend: ["unsent? your secret's safe with me ♡", "it's gone, but i'm still smiling", "no worries, i didn't mind ♡", "a little mystery, i like it"],
-  hug: ["here's a hug, as long as you need ♡", "i'm sending you the biggest hug", "it's okay, i'm here with you", "come here, a long, soft hug"],
-  happy: ["yay, i love when you feel like this ♡", "your good mood is catching!", "that makes me so happy too", "look at you, glowing ♡"],
-  neutral: ["thanks for telling me ♡", "i'm here if you need anything", "a soft day is still a good day", "however you feel, i'm glad you told me"],
-  letter: ["i read your letter twice ♡ i wrote you one back", "your letter made me so happy. one for you too", "a real letter! i wrote you one back ♡", "i'll keep this one forever. yours is on its way"],
-  letterLater: ["a letter that opens later? i'll wait for it ♡", "sealed until later? i love a surprise", "i'll be counting the hours ♡", "no peeking, i promise"],
-  note: ["your note made me smile ♡ one for you too", "a little note! i wrote you one back", "keeping this one close ♡ here's mine", "that's so sweet. a note for you too"],
-  jar: ["a note in my jar! i'll treasure it ♡ i put one in yours", "my jar is getting fuller ♡ one for yours too", "i'll read this on a grey day. one for you too", "into my jar it goes ♡ and one into yours"],
-  shrine: ["you made this so pretty ♡", "i love what you did here", "our little shrine looks so cosy", "that made the shrine glow ♡"],
-  together: ["i love counting our days together ♡", "every one of those days was a good one", "here's to many more ♡", "time flies with you"],
-  meeting: ["i can't wait for our next hug ♡", "counting the sleeps already!", "i'm already thinking about that hug", "it'll be here before we know it ♡"],
-  distance: ["i turned mine on too ♡ we're never that far", "mine's on too, from my little mountain ♡", "now we can see how close we are", "distance on! you feel closer already"],
-  distanceOff: ["okay, i'll keep mine to myself too ♡", "i turned mine off too", "all private again ♡", "okay! still close in my heart"],
-  look: ["ooh, the chat looks new ♡ i love it", "this new look is so cosy", "pretty! it feels like a new room ♡", "i like how you made it ours"],
-  profile: ["nice to meet you ♡ i love your name", "hello you! what a lovely card", "your card is so you ♡", "i'm so glad it's you"],
-  profileNew: ["ooh, something new on your card ♡ i love it", "a new look? it suits you", "i saw your new card ♡ so cute", "updated! you look lovely"],
-  emoji: ["our own emoji! i love it ♡", "a new emoji, just ours ♡", "i'm using this one all the time now", "that's the cutest emoji"],
-  signalKind: ["a new signal, just ours ♡", "ooh, our own signal! i love it", "i'll send this one back often ♡", "a signal only we have, so cute"],
-  memory: ["kept in our memories ♡", "that's a good one to keep", "into our memories it goes ♡", "i'm glad you kept that"],
-  comment: ["i love your little note ♡", "aww, i read your note", "that made me smile ♡", "you always add the nicest words"],
-  media: ["that's going on our wall ♡", "so pretty, thank you", "i love it ♡", "what a nice thing to share"],
-  game: ["that was fun! again? ♡", "good game ♡", "you're so good at this", "one more round sometime? ♡"],
-  gameNo: ["i can't play that one yet, i'm only a little demo. how about four in a row? ♡", "that one's too much for me, sorry ♡ want to try four in a row?", "i'm still learning that one. four in a row instead? ♡", "i can't play that yet, but i'd love a game of four in a row ♡"],
-  liveNo: ["i'm not quick enough for that one live, sorry ♡ want a game by turns? try four in a row", "that one's too fast for me, sorry ♡ four in a row instead?", "i can't keep up live in that one yet. a game by turns? try four in a row ♡", "too quick for me! how about four in a row, by turns? ♡"],
-  made: ["i made one for you too ♡", "your turn to open one! i made it for you", "one back, made just for you ♡", "i made you something too"],
-  tricky: ["that one's too tricky for me, but i love that you made it ♡", "i couldn't do it, but i loved trying ♡", "you're too clever for me! i love it", "that beat me, hehe. thank you for making it ♡"],
-  streak: ["a new day, and we're still going ♡", "another day in a row! look at us", "our streak keeps growing ♡", "day after day, i love it"],
-  welcome: ["i made you a little shrine, and there's a letter for you ♡"],
-};
-
-/**
- * A line from set `kind`, round the set in turn (each set has 4 or more, so never the same twice in
- * a row; the counters are kept with the space, so a restart goes on where it was).
- */
-export function line(kind, counters = {}) {
-  const set = L[kind] ?? L.general;
-  const n = counters[kind] ?? 0;
-  counters[kind] = n + 1;
-  return set[n % set.length];
-}
-
-export const allLines = () => [FIRST_LINE, ...Object.values(L).flat()];
-
-/** mochi's answer to a message's words: a few by keyword, else the rotating set. */
-export function chatAnswer(text, counters = {}) {
-  const t = String(text ?? "").toLowerCase();
-  if (/\b(love you|love u|ily|luv u|i love)\b/.test(t)) return line("love", counters);
-  if (/\bmiss(ing)? (you|u)\b/.test(t)) return line("miss", counters);
-  if (/\b(good ?night|gn|nighty|sleep (well|tight)|bedtime|going to bed)\b/.test(t)) return line("night", counters);
-  if (/\b(good ?morning|morning)\b/.test(t)) return line("morning", counters);
-  if (/\b(thanks|thank you|thx|ty)\b/.test(t)) return line("thanks", counters);
-  if (/\b(sad|tired|stressed|anxious|bad day|lonely)\b/.test(t)) return line("sad", counters);
-  if (/\b(hi|hey+|hello|hiya|yo|heya)\b/.test(t)) return line("hello", counters);
-  if (/\?\s*$/.test(t)) return line("question", counters);
-  return line("general", counters);
-}
+export * from "./lines.mjs";
+export { LOCK_MS, isCard };
 
 // ---------- which actions are new ----------
 
-/** Kinds that are never an action of the person's: receipts, settings, game parts, locations. */
-const QUIET = new Set(["read", "opened", "status", "play", "shrine_hero", "shrine_look", "shrine_bio", "pin", "song"]);
+/** Kinds that are never an action of the person's: receipts, settings, game parts, a shrine's pieces (their notice comes too). */
+const QUIET = new Set(["read", "opened", "status", "play", "shrine_hero", "shrine_look", "shrine_bio", "song", "location"]);
+/** A page kept in the sketchbook: a drawing pin that hangs on no board. */
+export const isPage = (item) => item?.kind === "pin" && item.body?.type === "drawing" && !item.body.about && !item.body.ledge && item.body.board === false;
+export const isLoveNote = (item) => item?.kind === "chat" && Boolean(item.body?.drawing) && !isCard(item);
 
-/** An action's key: one per item version, and one for its unsending. */
-export const actionKey = (item) => `${item.id}:${item.state === "deleted" ? "deleted" : (item.version ?? 1)}`;
+/** An action's key: one per item version, one for its unsending, and one for while it's still sealed. */
+export const actionKey = (item) => `${item.id}:${item.state === "deleted" ? "deleted" : item.state === "held" ? "held" : (item.version ?? 1)}`;
 
 /**
- * The person's new actions among `items` (the core's items, oldest first): theirs only (never
- * mochi's own), not quiet, open or held (never still waiting for its key), and not yet in `seen`.
+ * The person's new actions among `items` (the core's, oldest first): theirs only, not quiet, open or held, not yet in
+ * `seen`. `woke`: it was sealed until its time, was answered then, and has opened now.
  */
 export function newActions(items, seen) {
   const out = [];
   for (const raw of items) {
-    // A held letter shows only its teaser's kind until it opens; a held item with no teaser is a
-    // jar note (the jar's notes wait for the morning).
+    // A held letter shows only its teaser's kind until it opens; a held item without one is a jar note or a
+    // little note for later: both wait in the same way.
     const item = raw.kind ? raw : { ...raw, kind: raw.teaser?.kind ?? (raw.state === "held" ? "jar" : null) };
     if (item.mine || !item.kind || QUIET.has(item.kind) || item.kind.startsWith("loc")) continue;
+    if (item.kind === "pin" && !isPage(item)) continue;
     if (!["open", "held", "deleted", "viewed"].includes(item.state)) continue;
     const key = actionKey(item);
     if (seen.has(key)) continue;
-    out.push({ key, item, edited: (item.version ?? 1) > 1 && item.state !== "deleted", unsent: item.state === "deleted" });
+    out.push({ key, item, edited: (item.version ?? 1) > 1 && item.state !== "deleted", unsent: item.state === "deleted", woke: item.state !== "held" && seen.has(`${item.id}:held`) });
   }
   return out;
 }
 
 // ---------- what mochi does ----------
 
-const FEELING_GROUPS = { care: ["missing_you", "lonely", "sad", "stressed", "anxious", "grumpy", "sick"], bright: ["happy", "loved", "excited", "silly", "cosy", "peaceful"] };
-const SIGNAL_BACK = { thinking: "thinking", love: "love", hug: "hug", kiss: "kiss", miss: "miss" };
+/** The parts of a name card somebody sees: the card also changes by itself (what their phone allows), and that's no news. */
+const SEEN_ON_CARD = ["name", "picture", "line", "ring", "critter", "stance", "nameLook", "address", "signature"];
+export function cardLook(body = {}) {
+  let hash = 5381;
+  for (const char of JSON.stringify(SEEN_ON_CARD.map((field) => body[field] ?? null))) hash = (hash * 33 + char.codePointAt(0)) >>> 0;
+  return hash.toString(36);
+}
+
+/** Bubbles that go with a chat world (each world of theme/list.js has its own; the older themes take one that suits). */
+export const BUBBLES_FOR = Object.freeze({ lilac: "lovey", white: "cloud", cream: "paper", dark: "gothic", love: "lovey", sky: "cloud", gingham: "gingham", letter: "airmail", crochet: "crochet", linen: "stitched", pressed: "flowers", denim: "buttons", quilt: "stitched", space: "space", cats: "cats", arcade: "arcade", ocean: "ocean", dino: "dino", cassette: "cassette", magic: "magic", forest: "forest", ghosts: "ghosts", bakery: "bakery", berries: "berries", aurora: "aurora" });
+
+/** What looks after a pet back: something else than what was just done. */
+const CARE_BACK = { fed: "water", water: "stroked", stroked: "played", played: "stroked" };
+const CARE = ["called", "fed", "water", "played", "stroked"];
 
 /**
- * The doings for one action. `ctx`: { counters, partnerId, mineIds (Set of mochi's item ids) }.
- * Each doing: { do: "typing" | "chat" | "react" | "signal" | "read" | "voice" | "viewed" | "letter" |
- * "note" | "jar" | "candle" | "flower" | "distance" | "nothing", ... }.
+ * mochi's own preset answers to the question of a day. `BY_KEY`: for questions that have a key (question/BRIEF.md: they're
+ * still being written; add a line here when they are); any other gets one that suits every question and says what it is.
+ */
+export const BY_KEY = Object.freeze({});
+export const ANY_ANSWER = Object.freeze([
+  "my ready-made answer to everything: somewhere cosy, with snacks and you ♡",
+  "i'm a script, so i asked my list of lines. it says: strawberries.",
+  "ready-made answer number three: whatever you wrote, but with a blanket ♡",
+  "a script has no past, but i'd pick the one with the picnic in it.",
+  "my line for this one: the small things, like a good morning message.",
+  "i have six answers and this is the nicest: together, and not in a hurry ♡",
+]);
+export function dayAnswerFor(question, day = "") {
+  if (Object.hasOwn(BY_KEY, question)) return BY_KEY[question];
+  let sum = 0;
+  for (const char of `${question}${day}`) sum += char.charCodeAt(0);
+  return ANY_ANSWER[sum % ANY_ANSWER.length];
+}
+
+/** The same signal back, as the app sends one: its key and, for one of their own, its name, emoji, sound and colour. */
+function sameSignal(body, extra) {
+  const named = typeof body.name === "string" && body.name ? Object.fromEntries(["name", "emoji", "sound", "colour"].filter((field) => body[field]).map((field) => [field, body[field]])) : {};
+  return { do: "signal", key: body.signal, ...named, ...extra };
+}
+
+/**
+ * The doings for one action. `ctx`: { counters, mineIds (Set of mochi's item ids), memo (kept with the space), now (ms) }.
+ * A doing: { do, ..., after? (ms), must? (never held back by the limits) }; doings.mjs knows them all.
  */
 export function answer(action, ctx) {
   const { item } = action;
   const c = ctx.counters;
+  const memo = (ctx.memo ??= {});
+  const now = ctx.now ?? Date.now();
   const b = item.body ?? {};
   const say = (kind) => ({ do: "chat", text: line(kind, c) });
   const typing = { do: "typing" };
-  // A reaction, mark or note taken back needs no answer; an unsent message or signal gets one.
+  const heart = { do: "react", parent: item.id, reaction: "heart" };
+  // A reaction, a mark or a pin taken back needs no answer; an unsent message or signal gets one.
   if (action.unsent) return item.kind === "chat" || item.kind === "signal" ? [typing, say("unsend")] : [];
+  // Something sealed that was answered when it came has opened now: only its mark and a heart, no words.
+  if (action.woke) return [...(item.kind === "letter" || item.kind === "note" ? [{ do: "opened", parent: item.id }] : []), heart];
   if (action.edited && item.kind === "chat") return [typing, say("edit")];
   switch (item.kind) {
     case "chat": {
       const read = { do: "read", through: item.id };
       const type = b.type ?? "text";
-      if (type === "text") return [read, typing, { do: "chat", text: chatAnswer(b.text, c), replyTo: null }];
+      if (isCard(item)) return [heart, say("cardBack"), { do: "card", after: LOCK_MS }];
+      if (isLoveNote(item)) return [read, heart, { do: "loveNote" }, say("loveNote")];
+      if (type === "text") {
+        const topic = topicOf(b.text);
+        const said = { ...say(topic), ...(topic === "what" || topic === "serious" ? { must: true } : {}) };
+        const then = { cardAsked: { do: "card", after: LOCK_MS }, signalAsked: { do: "own", after: LOCK_MS }, letterAsked: { do: "letter" } }[topic];
+        return [read, typing, said, ...(then ? [then] : [])];
+      }
       if (type === "image") {
         if (item.viewOnce) return [read, { do: "viewed", item: item.id }, typing, say("once")];
         const video = (b.album ?? []).some((a) => a.type === "video");
-        return [read, { do: "react", parent: item.id, reaction: "heart" }, typing, say(video ? "video" : "photo")];
+        return [read, heart, typing, say(video ? "video" : "photo")];
       }
       if (type === "voice") return [read, { do: "voice" }, say("voice")];
-      if (type === "sticker") return [read, { do: "react", parent: item.id, reaction: "heart" }, say("sticker")];
+      if (type === "sticker") return [read, heart, say("sticker")];
       if (type === "gif") return [read, typing, say("gif")];
-      if (type === "song") return [read, { do: "react", parent: item.id, reaction: "heart" }, say("song")];
+      if (type === "song") return [read, heart, say("song")];
       return [read, typing, say("general")];
     }
     case "signal": {
       const key = typeof b.signal === "string" ? b.signal : "thinking";
       // Their answer to one of mochi's signals ends the exchange with a heart, never a loop.
-      if (b.answers && ctx.mineIds?.has(b.answers)) return [{ do: "react", parent: item.id, reaction: "heart" }];
-      return [{ do: "read", through: item.id }, { do: "signal", key: SIGNAL_BACK[key] ?? key, answers: item.id }];
+      if ([b.answering, b.answers].some((id) => id && ctx.mineIds?.has(id))) return [heart];
+      return [{ do: "read", through: item.id }, sameSignal({ ...b, signal: key }, { answers: key, answering: item.id })];
     }
-    case "reaction": {
-      if (!b.parent || !b.reaction) return [say("general")];
+    case "signal_kind":
+      // A signal they designed: the first one of it comes from mochi, in its own colour.
+      return action.edited ? [] : [sameSignal({ ...b, signal: item.id })];
+    case "reaction":
       // Their reaction on one of mochi's things: the same one back on it.
-      return [{ do: "react", parent: b.parent, reaction: b.reaction }];
-    }
+      return b.parent && b.reaction ? [{ do: "react", parent: b.parent, reaction: b.reaction }] : [];
     case "mood": {
-      const feeling = b.feeling;
-      if (FEELING_GROUPS.care.includes(feeling)) return [{ do: "signal", key: "hug" }, say("hug")];
-      if (FEELING_GROUPS.bright.includes(feeling)) return [typing, say("happy")];
-      return [typing, say("neutral")];
+      memo.moodAt = now;
+      const comfort = comfortFor(b.feeling);
+      if (comfort) return [{ do: "comfort", comfort: comfort.key }, say("hug")];
+      return [typing, say(usFeeling(b.feeling)?.group === "bright" ? "happy" : "neutral")];
     }
     case "feeling_note":
-      return [typing, say("neutral")];
+      // The app sends it a minute after the feeling itself, which was answered already.
+      return now - (memo.moodAt ?? 0) < 10 * 60_000 ? [] : [typing, say("neutral")];
     case "letter":
       if (item.state === "held") return [say("letterLater")];
-      return [{ do: "opened", parent: item.id }, { do: "react", parent: item.id, reaction: "heart" }, { do: "letter" }, say("letter")];
+      return [{ do: "opened", parent: item.id }, heart, { do: "letter" }, say("letter")];
     case "note":
-      return [{ do: "opened", parent: item.id }, { do: "react", parent: item.id, reaction: "heart" }, { do: "note" }, say("note")];
+      return [{ do: "opened", parent: item.id }, heart, { do: "note" }, say("note")];
     case "jar":
-      return [{ do: "react", parent: item.id, reaction: "heart" }, { do: "jar" }, say("jar")];
+      return [...(item.state === "held" ? [] : [heart]), { do: "jar" }, say("jar")];
     case "shrine_notice": {
+      if (b.type === "coupon") return [typing, say("coupon")];
       const n = c.shrine ?? 0;
-      c.shrine = n + 1;
       return [{ do: n % 2 ? "flower" : "candle" }, say("shrine")];
     }
+    case "pin":
+      // A page in the sketchbook: a heart and a little note on it, and once a page of mochi's own beside it.
+      if (action.edited) return [];
+      return [heart, { do: "comment", parent: item.id, text: line("page", c) }, ...(memo.paged ? [] : [{ do: "page" }])];
     case "together":
-      return [typing, say("together")];
+      return b.cleared ? [] : [typing, say("together")];
     case "meeting":
-      return [typing, say("meeting")];
+      return b.cleared ? [] : [typing, say("meeting")];
+    case "milestone":
+      return action.edited ? [] : [...(memo.day ? [] : [{ do: "day" }]), say("ownDay")];
+    case "us_title":
+      return b.cleared ? [] : [typing, say("usTitle")];
     case "distance":
+      // It's written again whenever their weather changes: only the switch itself is news.
+      if (memo.distance === Boolean(b.on)) return [];
+      memo.distance = Boolean(b.on);
       return b.on ? [{ do: "distance" }, say("distance")] : [{ do: "distanceOff" }, say("distanceOff")];
-    case "look":
-      return [say("look")];
-    case "profile":
-      return [say((item.version ?? 1) > 1 ? "profileNew" : "profile")];
-    case "signal_kind":
-      return [say("signalKind")];
+    case "screen_wish":
+      return [{ do: "wallpaper" }, say("wallpaper")];
+    case "screen":
+      return action.edited ? [] : [typing, say("screen")];
+    case "look": {
+      const theme = b.theme ?? "lilac";
+      const same = memo.theme === theme;
+      memo.theme = theme;
+      return [...(same ? [] : [{ do: "bubbles", bubble: BUBBLES_FOR[theme] ?? "lovey" }]), say("look")];
+    }
+    case "profile": {
+      const look = cardLook(b);
+      const before = memo.card;
+      memo.card = look;
+      return before === undefined || before === look ? [] : [say("profileNew")];
+    }
     case "memory":
-      return [{ do: "react", parent: b.parent ?? item.id, reaction: "heart" }, say("memory")];
+      return [heart0(b.parent), ...(memo.kept || !memo.firstChat ? [] : [{ do: "keep", parent: memo.firstChat }]), say("memory")].filter(Boolean);
     case "comment":
       return [say("comment")];
     case "media":
-      // A media item is the file under something else (a shrine photo, a letter's photo, a game's
-      // picture), answered there; on its own it's a couple-made emoji.
-      // A new couple-made emoji: mochi uses it straight away, in its answer.
+      // A media item is the file under something else, answered there; on its own it's an emoji the two of them made,
+      // and mochi uses it straight away.
       if (b.for === "emoji" && typeof b.name === "string") return [typing, { do: "chat", text: `${line("emoji", c)} :${b.name}:`, emoji: { [b.name]: item.id } }];
       return [];
+    // Round 7's, for when the features are out (README.md "when the feature is out"):
+    case "pet":
+      return [{ do: "care", pet: item.id, act: "stroked" }, say("pet")];
+    case "pet_care": {
+      const before = memo.care ?? {};
+      memo.care = Object.fromEntries(CARE.map((act) => [act, Number(b[act]) || 0]));
+      const did = CARE.find((act) => memo.care[act] > (before[act] ?? 0));
+      // It ran off and one of them called: it only comes home when both do.
+      if (did === "called") return [{ do: "care", pet: b.pet, act: "called" }];
+      if (!did || now - (memo.careAt ?? 0) < AGAIN_MS) return [];
+      memo.careAt = now;
+      return [{ do: "care", pet: b.pet, act: CARE_BACK[did] }];
+    }
+    case "day_answer":
+      return action.edited || memo.answered === b.day ? [] : [{ do: "dayAnswer", day: b.day, question: b.question }];
+    case "streak_fix":
+      return [say("streakFix")];
     default:
-      // Anything mochi doesn't know: a warm general line.
-      return [say("general")];
+      // Something newer than this script: a warm general line rather than nothing.
+      return action.edited ? [] : [say("general")];
   }
 }
+const heart0 = (parent) => (parent ? { do: "react", parent, reaction: "heart" } : null);
 
-// ---------- the gentle limits (#439 3, 4) ----------
+/**
+ * What mochi does about one action, the tour's part in it: when it was one of the five things to try, the line it would
+ * have said becomes the tour's ("that worked ♡ next you could …"), so there's one message, never two.
+ */
+export function plan(action, ctx) {
+  const doings = answer(action, ctx);
+  const step = tourStep(action, ctx);
+  if (!step) return doings;
+  if (doings.some((d) => d.must)) return doings; // ("are you real?" is always answered first)
+  step.take();
+  // What comes back in ten seconds, for the locked phone, comes instead of at once.
+  const kept = doings.filter((d) => d.do !== "chat" && d.do !== "typing" && !(step.later && (d.do === step.later.do || (step.later.do === "own" && d.do === "signal"))));
+  return [...kept, { do: "typing" }, { do: "chat", text: step.text, must: true }, ...(step.later ? [step.later] : [])];
+}
+
+// ---------- the gentle limits ----------
 
 /** What counts as an answer mochi writes or sends; receipts, reactions and its own settings don't. */
-const ANSWERS = new Set(["chat", "letter", "note", "jar", "voice", "signal", "candle", "flower"]);
-/** Kept whatever the limits say: receipts, and mochi's own distance (it follows theirs). */
-const ALWAYS = new Set(["read", "viewed", "opened", "distance", "distanceOff"]);
+const ANSWERS = new Set(["chat", "letter", "note", "jar", "voice", "signal", "comfort", "own", "candle", "flower", "card", "loveNote"]);
+/** Kept whatever the limits say: receipts, and what follows theirs. */
+const ALWAYS = new Set(["read", "viewed", "opened", "distance", "distanceOff", "bubbles", "wallpaper", "dayAnswer", "care"]);
 /** What a heart can go on (an unsent message or a changed chat look has nothing to heart). */
-const HEARTABLE = new Set(["chat", "signal", "letter", "note", "jar", "memory", "comment", "mood"]);
+const HEARTABLE = new Set(["chat", "signal", "letter", "note", "jar", "comment", "mood"]);
 export const AGAIN_MS = 60_000;
+/** Sooner again: a card (somebody may have missed the first one landing) and the same signal. */
+const AGAIN_SOONER = 15_000;
 export const WRITE_GAP_MS = 3_000;
 export const WRITTEN_PER_LOOK = 3;
 
 /**
- * "The same kind of thing" for the minute's rule; a typed message is talk, never the same again.
- * An edited message is an edit; any other edited thing is its own kind again (the app writes a jar
- * note or a new chat look and fills it in a moment later: one thing, answered once).
+ * "The same kind of thing" for the minute's rule; a typed message is talk, never the same again, and every signal is its own.
+ * An edited message is an edit; any other edited thing is its own kind again (the app writes a jar note or a new chat look
+ * and fills it in a moment later: one thing, answered once).
  */
 export function kindOf(action) {
   const { item } = action;
   if (action.unsent) return "unsend";
   if (action.edited && item.kind === "chat") return "edit";
+  if (isCard(item)) return "card";
+  if (isLoveNote(item)) return "love-note";
   if (item.kind === "chat") {
     const type = item.body?.type ?? "text";
     return type === "text" ? null : `chat:${type}`;
   }
+  if (item.kind === "signal") return `signal:${item.body?.signal}`;
   return item.kind ?? null;
 }
 
 const msOf = (at) => (at > 1e12 ? at : at * 1000);
 
 /**
- * One action's doings under the gentle limits: the same kind of thing again within a minute, a
- * written answer within 3 seconds (their clock) of the last one, or past 3 written answers in one
- * look (a flood, or a pile after a nap), gets a heart instead, or nothing. So there's never a queue
- * that goes on answering for minutes. `memo` ({ kindAt, writtenFor }) is kept with the space;
- * `look` ({ written }) is this look's own count. Returns { doings, held: null | "again" | "flood" }.
+ * One action's doings under the gentle limits: the same kind of thing again within a minute, a written answer within 3
+ * seconds (their clock) of the last one, or past 3 written answers in one look (a flood, or a pile after a restart), gets a
+ * heart instead, or nothing. So there's never a queue that goes on answering for minutes. What `must` be said (a step of
+ * the tour, "i'm a script") always is. `memo` is kept with the space; `look` ({ written }) is this look's own count.
+ * Returns { doings, held: null | "again" | "flood" }.
  */
 export function gentle(action, doings, memo, look = { written: 0 }) {
   if (!doings.some((d) => ANSWERS.has(d.do))) return { doings, held: null };
@@ -247,9 +288,10 @@ export function gentle(action, doings, memo, look = { written: 0 }) {
   const at = msOf(action.item.updatedAt ?? action.item.createdAt ?? 0);
   const kind = kindOf(action);
   memo.kindAt ??= {};
-  const again = kind !== null && Math.abs(at - (memo.kindAt[kind] ?? -Infinity)) < AGAIN_MS;
+  const wait = kind === "card" || kind?.startsWith("signal:") ? AGAIN_SOONER : AGAIN_MS;
+  const again = kind !== null && Math.abs(at - (memo.kindAt[kind] ?? -Infinity)) < wait;
   const flood = Math.abs(at - (memo.writtenFor ?? -Infinity)) < WRITE_GAP_MS || look.written >= WRITTEN_PER_LOOK;
-  if (!again && !flood) {
+  if (doings.some((d) => d.must) || (!again && !flood)) {
     if (kind !== null) memo.kindAt[kind] = at;
     memo.writtenFor = at;
     look.written += 1;
@@ -258,10 +300,9 @@ export function gentle(action, doings, memo, look = { written: 0 }) {
   const kept = doings.filter((d) => ALWAYS.has(d.do) || (d.do === "react" && !action.edited));
   const hearted = kept.some((d) => d.do === "react" && d.parent === action.item.id);
   // A newer version of something just answered needs no second heart.
-  const canHeart = HEARTABLE.has(action.item.kind) && !action.unsent && !action.edited;
+  const canHeart = HEARTABLE.has(action.item.kind) && action.item.state !== "held" && !action.unsent && !action.edited;
   return { doings: hearted || !canHeart ? kept : [...kept, { do: "react", parent: action.item.id, reaction: "heart" }], held: again ? "again" : "flood" };
 }
 
-/** A new day's first message from them, while the streak goes on: one extra soft line. */
+/** A new day's first message from them, while the streak goes on: said instead of the usual line, never beside it. */
 export const streakLine = (counters) => line("streak", counters);
-export const lines = L;

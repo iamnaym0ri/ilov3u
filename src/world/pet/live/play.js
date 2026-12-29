@@ -70,6 +70,7 @@ export function* fetch(l) {
   const { rig, scale: u } = l;
   yield* outOfBasket(l);
   rig.sleeps = false;
+  yield* l.toGround();
   l.toys.ball = { x: clamp(l.x + l.dir * 60, 30, l.room.width - 30), y: l.y - 90, vx: 0, vy: 0, spin: 0, size: 0, want: 1, thrown: 0 };
   const b = l.toys.ball;
   let throws = 0;
@@ -160,6 +161,7 @@ export function* laser(l) {
   const { rig, scale: u } = l;
   yield* outOfBasket(l);
   rig.sleeps = false;
+  yield* l.toGround();
   l.toys.dot ??= { x: l.x + l.dir * 100, y: l.y - 6, on: false };
   const d = l.toys.dot;
   let seen = 0;
@@ -240,6 +242,7 @@ export function* feather(l) {
   const { rig, scale: u } = l;
   yield* outOfBasket(l);
   rig.sleeps = false;
+  yield* l.toGround();
   let lone = 0;
   let catches = 0;
   yield* l.pose("sit");

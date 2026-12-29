@@ -81,7 +81,9 @@ export class View {
     if (at !== last.at) canvas.style.transform = last.at = at;
     // Where a finger finds it: its body, no more.
     const low = ["lie", "chin", "loaf", "curl", "side", "back"].includes(life.rig.pose);
-    const side = life.aside && !life.goal ? (life.x < 60 ? -34 : life.room.width - 30) : life.x - 32;
+    // (Looking in from the side: only what's seen of it.)
+    const seen = Math.min(30, Math.max(16, 60 * u - Math.max(-life.x, life.x - life.room.width)));
+    const side = life.aside && !life.goal ? (life.x < 60 ? seen - 64 : life.room.width - seen) : life.x - 32;
     const hit = `translate3d(${Math.round(side)}px,${Math.round(life.y - (low ? 50 : 62))}px,0)`;
     if (hit !== last.hit) this.hit.style.transform = last.hit = hit;
     this.toys.paint(life);

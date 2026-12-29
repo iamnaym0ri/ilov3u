@@ -20,7 +20,8 @@
 .vn__wave > svg { opacity: .32; }
 /* The played part: the same drawing under a window that slides open, so only transforms move. */
 .vn__played, .vn__played > span { position: absolute; inset: 0; display: block; }
-.vn__played { overflow: hidden; transform: translateX(calc((var(--p) - 1) * 100%)); }
+/* pointer-events: until it plays this window lies over the play button, which must get its taps. */
+.vn__played { overflow: hidden; pointer-events: none; transform: translateX(calc((var(--p) - 1) * 100%)); }
 .vn__played > span { transform: translateX(calc((1 - var(--p)) * 100%)); }
 .vn__side { position: relative; flex: none; display: grid; justify-items: end; width: 36px; font: 650 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 .vn__time { transition: transform var(--t-small) var(--go); }

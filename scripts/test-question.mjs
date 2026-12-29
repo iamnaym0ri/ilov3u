@@ -44,12 +44,17 @@ test("both phones begin on the same day, whoever's card is the older one, whatev
   // A card changed later keeps the time it was first sent.
   assert.equal(beganOf(on("a", cards.map((card) => ({ ...card, version: 9, updatedAt: T + 9e6 })))), mine);
 });
-test("with only one card here nothing is certain, so nothing is asked", () => {
-  assert.equal(beganOf(on("a", [cards[0]])), null);
-  assert.equal(beganOf(on("a", [cards[1]])), null);
+test("somebody without a name yet: the other one's card is enough, on both phones, and theirs changes nothing later", () => {
+  const first = [...cards].sort((x, y) => x.createdAt - y.createdAt)[0];
+  const alone = [beganOf(on("a", [first])), beganOf(on("b", [first]))];
+  assert.deepEqual(alone, [beganOf(on("a", cards)), beganOf(on("a", cards))]);
+  // A name given five days later: the list goes on as it was.
+  const late = make("profile", {}, first === cards[0] ? "b" : "a", first.createdAt + 5 * 86_400);
+  assert.equal(beganOf(on("a", [late, first])), alone[0]);
+  assert.ok(dayOf(bookOf(on("b", [first])), "2027-03-02"));
+  // Without any card, or with one that can't be read yet, nothing is asked.
   assert.equal(beganOf([]), null);
-  assert.equal(beganOf(on("a", [cards[0], { ...cards[1], state: "waiting", body: null }])), null);
-  assert.equal(dayOf(bookOf(on("a", [cards[0]])), "2027-03-02"), null);
+  assert.equal(beganOf(on("a", [{ ...first, state: "waiting", body: null }])), null);
 });
 test("no phone on earth is before the beginning, and each day has the next question", () => {
   for (const second of [0, 1, 43_200, 86_399]) {

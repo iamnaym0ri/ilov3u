@@ -1,9 +1,10 @@
-// mochi at play (#433, #435): the two-player games through the same API the app uses (/me/duo), the
+// mochi at play: the two-player games through the same API the app uses (/me/duo), the
 // server refereeing as always. By turns: four in a row, paper boats, teacup shuffle. Live: hush
 // (it stays "here" while the match is on and lays its lowest card after a wait that grows with the
-// gap, the way people play it). Made for each other: it opens what they made (a bouquet, an outfit,
-// a fortune, a photo puzzle...) and makes one back where it can. Anything else: it says so in the
-// chat, kindly, and offers four in a row. Never silent.
+// gap, the way people play it). Words and drawings: meet in the middle, somewhere between, whisper grid,
+// folded monsters, letter garden (wordplay.mjs). Made for each other: it opens what they made (a bouquet,
+// an outfit, a fortune, a photo puzzle...) and makes one back where it can. One in common needs a person,
+// live: it says so in the chat, kindly, and opens four in a row. Never silent.
 import { COLS, landingRow, lineThrough } from "../../shared/duo/four-in-a-row.js";
 import { charmAfter, CUPS } from "../../shared/duo/teacup-shuffle.js";
 import { DROPS_MAX, PAINTS } from "../../shared/duo/colour-club.js";
@@ -11,8 +12,9 @@ import { answerMessage } from "../../shared/duo/quizzes.js";
 import { MAX_SLIDES } from "../../shared/duo/us-in-pieces.js";
 import { distance, isSolved, slide } from "../../shared/games/slidePuzzle.js";
 import { createHmac } from "node:crypto";
+import { WORDPLAY, wordHint } from "./wordplay.mjs";
 
-export const PLAYS = Object.freeze(["four-in-a-row", "paper-boats", "teacup-shuffle", "doodle-post", "hush"]);
+export const PLAYS = Object.freeze(["four-in-a-row", "paper-boats", "teacup-shuffle", "doodle-post", "hush", ...Object.keys(WORDPLAY)]);
 const OPENS = new Set(["bouquet-gift", "doll-gift", "fortune-send", "us-in-pieces", "colour-club", "quizzes"]);
 const FORTUNES = ["a cosy surprise is coming your way", "someone is thinking of you right now", "today is a good day for a hug", "a little adventure is waiting"];
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -117,10 +119,10 @@ export function solvePuzzle(n, tiles) {
 /**
  * One look at the space's games: plays where it's mochi's turn, opens what they made and makes one
  * back, keeps hush company. `ctx`: { api, send (kind, body) => id, item (id) => item, say (text),
- * memory (an object saved with the space), lines }. Returns true when a live game wants a fast look.
+ * memory (an object saved with the space), line (kind), tour () => what to say once four in a row was tried, or null, now () }. Returns true when a live game wants a fast look.
  */
 export async function playTurns(ctx) {
-  const { api, memory } = ctx;
+  const { api, memory, now = Date.now } = ctx;
   memory.games ??= {};
   const summary = await api.json("GET", "/me/duo");
   if (summary.status !== 200 || !summary.data?.games) return false;
@@ -133,8 +135,8 @@ export async function playTurns(ctx) {
       fast = true;
       await api.json("POST", "/me/duo/here", { game: "hush" });
     }
-    if (!live.yourTurn && game !== "hush") continue;
-    const seen = memory.games[live.id] ?? (memory.games[live.id] = { at: Date.now() });
+    if (!live.yourTurn && !["hush", "one-in-common"].includes(game)) continue;
+    const seen = memory.games[live.id] ?? (memory.games[live.id] = { at: now() });
     const one = await api.json("GET", `/me/duo/games/${game}`);
     const match = one.data?.match;
     if (!match || match.status !== "active" || match.id !== live.id) continue;
@@ -143,17 +145,30 @@ export async function playTurns(ctx) {
     else if (game === "paper-boats") move = match.yourTurn ? boatsMove(match.view, me) : null;
     else if (game === "teacup-shuffle") move = match.yourTurn && match.view.receiver === me ? cupsMove(match.view) : null;
     else if (game === "hush") move = hushMove(match.view, me, one.data.serverNow, seen);
-    else if (game === "doodle-post") move = match.yourTurn ? await doodleMove(ctx, match.view, me, seen) : null;
+    else if (WORDPLAY[game]) {
+      // What it sealed for a move that didn't go is used again, never sealed twice (three times, then afresh).
+      if (seen.step === match.version && seen.move) move = seen.move;
+      else if (match.yourTurn) move = await WORDPLAY[game](ctx, match.view, me, seen);
+      Object.assign(seen, move ? { step: match.version, move } : { step: null, move: null });
+      // Nothing it could do, look after look: it says so and closes the game, rather than leaving them waiting.
+      seen.stuck = move || !match.yourTurn ? 0 : (seen.stuck ?? 0) + 1;
+      if (seen.stuck >= 4) {
+        await ctx.say(ctx.line("tricky"));
+        await api.json("POST", `/me/duo/matches/${match.id}/end`);
+        continue;
+      }
+    } else if (game === "doodle-post") move = match.yourTurn ? await doodleMove(ctx, match.view, me, seen) : null;
     else if (OPENS.has(game) && match.yourTurn && match.view.receiver === me) {
       move = await madeMove(ctx, game, match.view);
       if (!move && !seen.declined) {
         seen.declined = true;
-        ctx.say(ctx.line("tricky"));
+        await ctx.say(ctx.line("tricky"));
       }
     }
-    else if (match.yourTurn && !seen.declined) {
+    // (Its race is live: said at once, whoever's turn it is. Its time trial can wait until it's mochi's.)
+    else if ((match.yourTurn || (game === "one-in-common" && match.view.mode === "race")) && !seen.declined) {
       seen.declined = true;
-      ctx.say(ctx.line(game === "one-in-common" ? "liveNo" : "gameNo"));
+      await ctx.say(ctx.line(game === "one-in-common" ? "liveNo" : "gameNo"));
       ctx.log?.(`declined ${game}, offered four in a row`);
       await api.json("POST", `/me/duo/matches/${match.id}/end`);
       await api.json("POST", "/me/duo/games/four-in-a-row/start", { options: {} });
@@ -164,6 +179,7 @@ export async function playTurns(ctx) {
     if (moved.status !== 200) {
       // A move the rules refused (a stale version, a guess shape it doesn't know): for a made
       // thing, open it instead; otherwise try again on the next look.
+      if (WORDPLAY[game] && (seen.refused = (seen.refused ?? 0) + 1) % 3 === 0) seen.step = seen.move = null;
       if (OPENS.has(game) && move.type !== "open") await api.json("POST", `/me/duo/matches/${match.id}/move`, { version: match.version, move: { type: "open" } });
       continue;
     }
@@ -171,34 +187,37 @@ export async function playTurns(ctx) {
     const after = moved.data?.match ?? moved.data;
     if (game === "doodle-post" && move.type === "pass" && !memory.doodleBack) {
       memory.doodleBack = true;
-      ctx.say("i couldn't guess it! was it something cute? i'll draw one for you ♡");
+      await ctx.say(ctx.line("doodle"));
       await api.json("POST", "/me/duo/games/doodle-post/start", { options: {} });
     }
     if (OPENS.has(game) || game === "teacup-shuffle") {
-      if (!seen.madeBack && (match.view.receiver === me)) {
+      // (Once theirs is over: before that, starting one would only give theirs back.)
+      if (!seen.madeBack && match.view.receiver === me && after?.status === "done") {
         seen.madeBack = true;
         await makeBack(ctx, game, match.view);
       }
     }
     if (after?.status === "done" && !seen.over) {
       seen.over = true;
-      ctx.say(ctx.line("game"));
+      await ctx.say(ctx.line("game"));
+    } else if (game === "four-in-a-row") {
+      const text = ctx.tour?.();
+      if (text) await ctx.say(text);
     }
   }
   return fast;
 }
 
 /** Doodle post: it guesses twice with the letters given (it can't see the word), then passes; as
- * the drawer it picks the first word and posts a doodle drawn from theirs. */
+ * the drawer it picks the first word and writes half of it (wordHint): a script can't draw. */
 async function doodleMove(ctx, view, me, seen) {
   if (view.drawer === me) {
     if (view.phase === "pick") return { type: "pick", choice: 0 };
-    if (view.phase !== "draw" || !ctx.memory.doodleStrokes) return null;
-    const item = await ctx.send("play", { game: "doodle-post", part: "drawing", strokes: ctx.memory.doodleStrokes });
+    if (view.phase !== "draw") return null;
+    const item = await ctx.send("play", { game: "doodle-post", part: "drawing", strokes: wordHint(view.word) });
     return { type: "draw", item, ms: 15000 };
   }
   if (view.phase !== "guess") return null;
-  if (view.drawing && !ctx.memory.doodleStrokes) ctx.memory.doodleStrokes = (await ctx.item(view.drawing))?.body?.strokes ?? null;
   seen.tries = (seen.tries ?? 0) + 1;
   if (seen.tries > 2 || !Array.isArray(view.bank) || !Array.isArray(view.pattern)) return { type: "pass" };
   const want = view.pattern.reduce((sum, n) => sum + n, 0);
@@ -249,7 +268,7 @@ async function makeBack(ctx, game, view) {
       const item = await ctx.send("play", { game, part, ...made });
       await ctx.api.json("POST", `/me/duo/games/${game}/start`, { options: { item } });
     } else return;
-    ctx.say(ctx.line("made"));
+    await ctx.say(ctx.line("made"));
   } catch {
     // Making one back is a bonus; the answer itself already went.
   }

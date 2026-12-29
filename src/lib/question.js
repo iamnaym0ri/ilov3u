@@ -35,16 +35,15 @@ const older = (a, b) => num(a.createdAt) - num(b.createdAt) || (String(a.id) < S
 
 // ---------- which question ----------
 /**
- * The day their list begins, as a number, or null while it isn't certain. Both phones hold both people's cards (`profile`
- * items); each was sent once, as they were paired, and its time is sealed inside it by whoever wrote it and stays when the
- * card is changed. The older of the two is the beginning. In world time, and a day early: so no phone anywhere on earth is
- * ever before it, and none sees the first question twice. (Most of them begin with the second one, then.)
+ * The day their list begins, as a number, or null without a single card. Both phones hold both people's cards (`profile`
+ * items); each is sent once, as they're paired or whenever somebody gives a name, and its time is sealed inside it by whoever
+ * wrote it and stays when the card is changed. The older one is the beginning; one alone is enough, because a card that comes
+ * later is younger and changes nothing. In world time, and a day early: so no phone anywhere on earth is ever before it, and
+ * none sees the first question twice. (Most of them begin with the second one, then.)
  */
 export function beganOf(items = []) {
   const cards = items.filter((item) => open(item, PROFILE) && num(item.createdAt)).sort(older);
-  // (With only one of them here the other may turn out to be the older one.)
-  if (!cards.some((item) => item.mine) || !cards.some((item) => !item.mine)) return null;
-  return Math.floor(cards[0].createdAt / DAY_SECONDS) - 1;
+  return cards.length ? Math.floor(cards[0].createdAt / DAY_SECONDS) - 1 : null;
 }
 
 /** A question's own key: its place in the list, which never changes. */

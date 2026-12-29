@@ -6,8 +6,6 @@ import { daysUntil, longDate, writtenOn } from "./format.js";
 import { phoneZone } from "../../../shared/timeZone.js";
 import { openWhenWords } from "../../../shared/letters.js";
 import { LetterPage, NotePage, PageScroll } from "./papers/Page.jsx";
-import { NOTE, noteCut } from "./papers/notePapers.jsx";
-import { useTall } from "./papers/Page.jsx";
 
 // The papers that open in the middle of the screen (Reveals.jsx): a jar note, a little note, a
 // letter, a sealed letter and a quiet message. Each is drawn the same way every time it's called (a folded
@@ -78,19 +76,6 @@ export function JarPaper({ entry }) {
 const NOTE_DATA = { butter: "butter", cream: "cream", paper: "white", kraft: "kraft" };
 /** The name its paper's colours go by (papers.css `.note-cut`, stationery.css `.note-art`). */
 export const noteData = (note) => (note.look === 2 ? note.paper : (NOTE_DATA[note.colour] ?? "butter"));
-/** The back of a note, folded down over its words: its own outline, seen from behind. */
-export function NoteBack({ note }) {
-  const box = useRef(null);
-  const tall = useTall(box, NOTE, 300);
-  return (
-    <span ref={box} className="note-back note-cut" data-note={note.paper}>
-      <svg viewBox={`0 0 ${NOTE} ${tall}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d={noteCut(note.paper, NOTE, tall)} fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d={`M0 ${tall / 2}H${NOTE}`} stroke="var(--nl)" strokeWidth="1.6" opacity=".6" />
-      </svg>
-    </span>
-  );
-}
 /** A little note (or an update, or a surprise): the same drawing small in the list (`still`) and open in the hands. */
 export function NotePaper({ note, signature, still = false }) {
   return (

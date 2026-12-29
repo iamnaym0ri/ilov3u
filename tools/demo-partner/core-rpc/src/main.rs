@@ -112,6 +112,8 @@ fn run(accounts: &mut HashMap<String, Account>, req: &Value) -> Answer {
         if let Some((account, secrets)) = load_secrets(&dir)? {
             engine.unlock(&account, secrets).map_err(err)?;
         }
+        // As the app does when it starts: what a killed mochi had under way goes again now, not after a minute.
+        engine.release_leases().map_err(err)?;
         let st = engine.status().map_err(err)?;
         accounts.insert(acct, Account { engine, dir });
         return Ok(status_json(st));

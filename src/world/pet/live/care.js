@@ -1,5 +1,6 @@
 // What it does when somebody is good to it: a tap, a stroking finger, being carried, a bowl, "sit" and "come".
 import { clamp } from "../body/bones.js";
+import { aLittle, stepAside } from "./idle.js";
 
 /** Up from wherever it lies, as fast as it can today. */
 export function* up(l, to = "sit") {
@@ -101,9 +102,14 @@ export function* carried(l) {
     yield* l.move(l.cat ? "twitch" : "lickNose");
   }
 }
-export function* landed(l) {
+/** `hand`: somebody has put it there. Then it stays for a while, or, on something somebody may want, for as long as a visitor. */
+export function* landed(l, hand) {
   yield () => !l.air;
   yield 190;
+  if (l.misplaced) {
+    if (l.careful) return;
+    if (hand) l.visit = aLittle(l);
+  } else if (hand) l.rests = l.time + 30 + Math.random() * 30;
   yield* l.pose("stand");
   yield 140;
   yield* l.move("shake");
@@ -120,8 +126,19 @@ export function* eat(l, kind, full) {
   const { rig, scale: u } = l;
   const near = l.weak || l.stays;
   const room = (dir) => (dir > 0 ? l.room.width - l.x : l.x);
-  // Where neither the bowl nor its back is in the way; if there's no such place, right here (somebody has just asked for it).
-  const to = l.spot(l.x + l.dir * (near ? 0 : 58), [["bowl"]]);
+  // Where neither the bowl nor its back is in the way: here, on the ground, on some edge. If there's no such place, where it's the
+  // least (somebody has just asked for it).
+  let to = l.spot(l.x + l.dir * (near ? 0 : 58), [["bowl"]]);
+  if (!to && !l.lift) {
+    to = l.find([["bowl"]], { jump: !near && !l.low }) ?? l.least("bowl");
+    if (to && to.on.el !== (l.room.el ?? null)) {
+      rig.s.ear.v += 150;
+      rig.sleeps = false;
+      l.watchYou();
+      l.wag(0.7);
+      yield* l.goTo(to, { how: l.low ? "walk" : "trot" });
+    }
+  }
   const dir = to ? to.dir : room(l.dir) > 96 ? l.dir : -l.dir;
   const far = near ? 40 * u : Math.min(104, room(dir) - 34);
   const at = to ? to.x + dir * 43 * u : clamp(l.x + dir * Math.max(40 * u, far), 30, l.room.width - 30);
@@ -208,6 +225,26 @@ export function* come(l, px) {
   l.wag(1);
   yield 1500;
   l.wag(0);
+}
+
+/** Somebody has pressed what was under it. Oh! One hop, or a few quick steps, and it isn't in the way any more. */
+export function* hopAside(l) {
+  const { rig } = l;
+  rig.sleeps = false;
+  rig.s.ear.v += 150;
+  const to = l.find(l.wants);
+  l.rests = l.time + 8 + Math.random() * 10;
+  if (!to) return yield* stepAside(l);
+  if (l.weak || to.on.el !== (l.room.el ?? null) || Math.abs(to.x - l.x) > 150) yield* l.goTo(to, { how: l.low ? "walk" : "trot" });
+  else if (Math.abs(to.x - l.x) > 4) {
+    l.jump(to.x, 20 + Math.abs(to.x - l.x) * 0.1);
+    yield () => !l.air;
+    yield 200;
+  }
+  l.turn(to.dir);
+  yield* l.pose("sit");
+  l.watchYou();
+  yield 1400;
 }
 
 /** Out of the picture while somebody writes; back when there's room again. */
