@@ -14,6 +14,7 @@ export const SHRINES = ["theirs", "mine"];
 const indexOf = (which) => Math.max(0, SHRINES.indexOf(which));
 
 const DECIDE = 8; // px before the direction counts
+const READY = 3; // px sideways, and the other shrine is made ready
 const STIFF = 15; // the spring's pace, per second (it never swings past more than the hand's own speed takes it)
 const FLICK = 0.32; // px per ms: faster than this, and the direction decides alone
 const STEP = 16;
@@ -113,7 +114,11 @@ export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
     [parts, front],
   );
 
-  /** The other shrine is made ready the moment a finger touches the page: before anything has to move. */
+  /**
+   * The other shrine is made ready the moment a finger goes sideways: before anything has to move. Never on the touch
+   * itself: when something comes into view between a touch and its click, iOS takes the touch for a hover and there is no
+   * click (round 6: the first press on a gift did nothing).
+   */
   const wake = useCallback(() => root.current?.toggleAttribute("data-near", true), [root]);
 
   const begin = useCallback(() => {
@@ -228,7 +233,7 @@ export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
         s.run = null;
         put(at);
         Object.assign(d, { on: true, from: at });
-      } else if (!still()) wake();
+      }
     };
     const move = (event) => {
       if (!d) return;
@@ -236,7 +241,10 @@ export function usePager({ root, whose, enabled = true, onFront, onSettle }) {
       if (!d.on) {
         const dx = x - d.x;
         const dy = y - d.y;
-        if (Math.hypot(dx, dy) < DECIDE) return;
+        if (Math.hypot(dx, dy) < DECIDE) {
+          if (Math.abs(dx) > READY && Math.abs(dx) > Math.abs(dy) && !still()) wake();
+          return;
+        }
         if (Math.abs(dx) < Math.abs(dy) * 1.15 || d.target.closest?.("[data-held]") || stripUnder(d.target, box, dx)) {
           d = null;
           if (!p.current.moving) box.removeAttribute("data-near");

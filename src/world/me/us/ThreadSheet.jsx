@@ -81,6 +81,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   const root = useRef(null), whole = useRef(null), foot = useRef(null), footIn = useRef(null), head = useRef(null), headIn = useRef(null);
   const scroll = useRef(null), stage = useRef(null), band = useRef(null), bar = useRef(null), behind = useRef(null);
   const film = useRef(null);
+  const going = useRef(null); // on the way back to today: how to stop it
   const leaving = useRef(false);
   useModal(root, true, () => close());
 
@@ -142,18 +143,48 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     });
     return () => all.forEach((node, i) => Object.assign(node.style, { transform: "", visibility: "", zIndex: before[i] }));
   }, []);
-  const toToday = useCallback(() => {
-    haptic("light");
-    const back = nearer();
-    const from = bandAt();
+  /**
+   * Scrolls to today. The page itself scrolls: a road that is only moved past isn't drawn by an iPhone until it stands
+   * still, and for a second there was no ground under today. Returns where today will be.
+   */
+  const glide = useCallback((ms, done) => {
+    going.current?.();
     const node = scroll.current;
-    node.style.overflow = "hidden";
-    node.scrollTop += from - wanted();
-    const by = from - bandAt();
-    const finish = () => (back(), (node.style.overflow = ""));
-    if (still()) return void finish();
-    stage.current.animate([{ transform: `translate3d(0, ${by}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration: 620, easing: "cubic-bezier(.65, 0, .35, 1)" }).onfinish = finish;
-  }, [nearer]); // eslint-disable-line react-hooks/exhaustive-deps
+    const from = node.scrollTop;
+    node.style.overflow = "hidden"; // (a flick still under way stops here)
+    node.scrollTop += bandAt() - wanted();
+    const to = node.scrollTop;
+    const top = bandAt();
+    let frame = 0, began = 0;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      node.removeEventListener("touchstart", finish);
+      going.current = null;
+      node.style.overflow = "";
+      node.scrollTop = to;
+      done?.();
+    };
+    if (still()) return finish(), top;
+    node.scrollTop = from;
+    going.current = finish;
+    node.addEventListener("touchstart", finish, { passive: true }); // (a finger on it: there at once)
+    const step = (at) => {
+      began ||= at;
+      const t = Math.min(1, (at - began) / ms);
+      if (t >= 1) return finish();
+      if (t > 0.1) node.style.overflow = "";
+      node.scrollTop = from + (to - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return top;
+  }, []);
+  useEffect(() => () => going.current?.(), []);
+  const toToday = useCallback(() => {
+    if (going.current) return;
+    haptic("light");
+    glide(620, nearer());
+  }, [nearer, glide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- the film ----------
   const parts = () => ({ whole: whole.current, foot: foot.current, footIn: footIn.current, head: head.current, headIn: headIn.current, behind: behind.current });
@@ -226,17 +257,15 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     root.current.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
     const extra = [...root.current.querySelectorAll("[data-chrome]")].map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: "ease-in", fill: "both" }));
     // Somewhere else on the road: back to today first, and closing around it as it arrives.
-    let wait = 0;
-    if (Math.abs(bandAt() - wanted()) > scroll.current.offsetHeight * 0.3) {
+    going.current?.();
+    let wait = 0, top = bandAt();
+    if (Math.abs(top - wanted()) > scroll.current.offsetHeight * 0.3) {
       nearer();
-      const from = bandAt();
-      scroll.current.style.overflow = "hidden";
-      scroll.current.scrollTop += from - wanted();
+      top = glide(470);
       wait = 210;
-      extra.push(stage.current.animate([{ transform: `translate3d(0, ${from - bandAt()}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration: 470, easing: "cubic-bezier(.55, 0, .2, 1)", fill: "both" }));
     }
     extra.push(...paper().map((one) => one.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: wait + 330, easing: "ease-out", fill: "both" })));
-    const motion = play(filmOf(parts(), { top: bandAt(), height: band.current.offsetHeight }, card).map(([node, from, to]) => [node, to, from]), 500, "cubic-bezier(.6, 0, .2, 1)", extra, wait);
+    const motion = play(filmOf(parts(), { top, height: band.current.offsetHeight }, card).map(([node, from, to]) => [node, to, from]), 500, "cubic-bezier(.6, 0, .2, 1)", extra, wait);
     motion.finished.then(leave).catch(() => {});
     return () => motion.drop();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
