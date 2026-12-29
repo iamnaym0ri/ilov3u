@@ -1,8 +1,6 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BirthdayFields } from "../../shared/edit/BirthdayFields.jsx";
-import { birthdayOf } from "../../../shared/birthday.js";
 import { accountKey, bringCardBack, finishStartOver, forgetCoreStart, forgetPartnerPhoto, keptKeyFor, partnerCard, readCard, restoreKeys, saveCard, startOverKeys, shareCardInSpace, smallPicture, spaceLifeKey, startCore, useAccount, useKeptForSomeoneElse, useSpaceLife } from "../../lib/account.js";
 import { api, lastSignIn, rememberSafety, rememberWayIn } from "../../lib/api.js";
 import { appleNameForCard, canSignInNatively, declaredAge, freshProof, isCancelled } from "../../lib/auth.js";
@@ -10,9 +8,12 @@ import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { deviceUser, localStore } from "../../lib/deviceUser.js";
 import { safetySettled } from "../../lib/ownCard.js";
 import { sessionKey, sessionOnly } from "../../lib/session.js";
-import { haptic } from "../../lib/native.js";
+import { haptic, registerForPush } from "../../lib/native.js";
+import { pushNotAskedYet } from "../../lib/pushQuestion.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../shared/plainLetters.js";
+import { share, toolsAvailable } from "../../lib/tools.js";
 import PairHome from "./PairHome.jsx";
+import { useMeanwhile } from "./Meanwhile.jsx";
 import SafetyCode from "./SafetyCode.jsx";
 import { isGateSettings } from "./gateScreens.js";
 import AccountNotice from "../legal/AccountNotice.jsx";
@@ -38,17 +39,24 @@ const step = (node) => <StepLinksOn.Provider value>{node}</StepLinksOn.Provider>
  * One onboarding screen: a step of the first-run journey (journey/ui.jsx), with the quiet links under
  * it. `foot` is its main button and whatever goes with it; `children` is what's asked above that.
  */
-export function Screen({ children, foot, busy = false, className = "", ...step }) {
+export function Screen({ children, foot, onSkip, skip = "not now", onTop, top, busy = false, className = "", ...step }) {
   const links = useContext(StepLinksOn);
   return (
     <Step
       {...step}
       className={`onboard ${className}`}
       busy={busy}
+      onSkip={onTop}
+      skip={top}
       foot={
-        foot || links ? (
+        foot || onSkip || links ? (
           <>
             {foot}
+            {onSkip && (
+              <button type="button" className="fr-way" onClick={onSkip} disabled={busy}>
+                {skip}
+              </button>
+            )}
             {/* Their place is kept while the step is busy, so nothing moves. */}
             {links && <div className="onboard__under">{links && !busy && <StepLinks />}</div>}
           </>
@@ -88,16 +96,49 @@ const Waiting = ({ line, title = "one moment", act = "keys", how = "rise", at, l
 );
 
 /** Both in the space: your person hops onto the bench while the phones finish setting it up. */
-const BothHere = () => <Waiting act="here" at={6} title="you’re both [here]!" how="sticker" line="setting up your space…" least={2600} />;
+const BothHere = () => <Waiting act="here" at={5} title="you’re both [here]!" how="sticker" line="setting up your space…" least={2600} />;
 
-/** ...and their phone isn't open just now. */
-const AlmostThere = () => (
-  <Screen className="jy--wait" act="setting" detail={{ hour: new Date().getHours() }} at={6} title="almost [there]" how="ink" line="your partner’s phone finishes setting up the space the next time ilov3u is open on it.">
-    <p className="app-signin__fine" role="status">
-      this screen moves on by itself.
-    </p>
-  </Screen>
+/**
+ * The same, on a phone iOS hasn't asked about notifications yet (the one who joined): now it's worth something, and the
+ * space is being made meanwhile. One button, and iOS's own question does the asking, as after an invite (PairHome.jsx).
+ */
+const BothHereAsking = ({ busy, onAsk }) => (
+  <Screen
+    key="asking"
+    act="here"
+    detail={{ hour: new Date().getHours() }}
+    at={5}
+    title="you’re both [here]!"
+    how="sticker"
+    line="with notifications on, you’ll know the moment they think of you."
+    busy={busy}
+    foot={
+      <Go busy={busy} said="setting up your space…" disabled={busy} onClick={onAsk}>
+        continue
+      </Go>
+    }
+  />
 );
+
+/** ...and their phone isn't open just now: a word to them, and small things to do meanwhile. */
+function AlmostThere() {
+  const { step: doing, tiles } = useMeanwhile();
+  if (doing) return doing;
+  return (
+    <Screen
+      key="almost"
+      act="setting"
+      detail={{ hour: new Date().getHours() }}
+      at={5}
+      title="almost [there]"
+      how="ink"
+      line="your person’s phone gets your space ready the next time they open ilov3u. this moves on by itself."
+      foot={toolsAvailable() && <Soft onClick={() => share({ text: "i’m in! open ilov3u for a moment, and our space is ready ♡" }).catch(() => {})}>tell them</Soft>}
+    >
+      {tiles}
+    </Screen>
+  );
+}
 
 const SAFETY_SEEN = "safety-seen";
 
@@ -122,9 +163,15 @@ export default function AccountGate({ session, children }) {
   // request 445 A2: until there's a space, every step has "i have an invite" at its top left; tapped, the
   // steps that can wait (the recovery code, the name) wait, and the invite comes next.
   const joining = useJoining();
-  const gate = <AccountGateSteps session={session} joining={joining}>{children}</AccountGateSteps>;
-  if (session.space) return gate;
-  return <InviteCornerContext.Provider value={joining ? null : { onTap: () => setJoining(true) }}>{gate}</InviteCornerContext.Provider>;
+  // (Around the space too, with nothing in it: the gate stays the same one as the space arrives, and knows that
+  // it was just now, on this phone.)
+  return (
+    <InviteCornerContext.Provider value={joining || session.space ? null : { onTap: () => setJoining(true) }}>
+      <AccountGateSteps session={session} joining={joining}>
+        {children}
+      </AccountGateSteps>
+    </InviteCornerContext.Provider>
+  );
 }
 
 function AccountGateSteps({ session, joining, children }) {
@@ -137,6 +184,8 @@ function AccountGateSteps({ session, joining, children }) {
   const [card, setCard] = useState(() => readCard());
   const [attempt, setAttempt] = useState(0);
   const [paired, setPaired] = useState(false); // just now, on this phone
+  const [redo, setRedo] = useState(false); // back from pairing to their name and picture
+  const [unsure, setUnsure] = useState(false); // a step asked how the account is now, and there was no answer
   const ageOk = Boolean(account.data?.ageConfirmed);
   const hasKeys = account.data?.hasKeys;
 
@@ -158,7 +207,10 @@ function AccountGateSteps({ session, joining, children }) {
     // `hasKeys` is read once per start: it turns true as soon as the keys are made.
   }, [ageOk, me?.id, attempt, keptAnswered]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const refreshAccount = useCallback(() => queryClient.invalidateQueries({ queryKey: accountKey }), [queryClient]);
+  const refreshAccount = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: accountKey });
+    setUnsure(queryClient.getQueryState(accountKey)?.status === "error");
+  }, [queryClient]);
   const appleAge = useAppleAge(Boolean(account.data) && !ageOk && keptAnswered, refreshAccount);
 
   // request 445 A2: joining without a card, the name Apple shared is it (none: "your partner" to them).
@@ -195,7 +247,9 @@ function AccountGateSteps({ session, joining, children }) {
   // never enters twice): the account, the store's owner, Apple's age answer and the keys.
   const settle = <Waiting key="settle" title="one [moment]" act="keys" line="getting everything ready on your phone…" />;
   if (account.isPending) return settle;
-  if (account.isError) return <Problem error={account.error} retry={() => account.refetch()} />;
+  // Only when it's needed: nothing is known yet, or the step just done asked. A look in the background that
+  // finds no connection (back from the share sheet, say) leaves them where they are.
+  if (account.isError && (unsure || !account.data)) return <Problem error={account.error} retry={refreshAccount} />;
   if (native && kept.isPending) return settle;
   // The start's own refusal asks the same, if the store's owner wasn't known before it.
   if (kept.data === true || core?.state === "someone_else")
@@ -245,7 +299,19 @@ function AccountGateSteps({ session, joining, children }) {
   if (native && !account.data.hasRecovery && !joining && !session.space) return step(<RecoveryStep onDone={refreshAccount} />);
   // request 445 A1: someone already in a space never sees the first run's name step again: their card
   // went across when they paired (Us → profile changes it).
-  if (native && !card && !session.space && !joining) return step(<NameStep onDone={setCard} suggested={appleNameForCard()} canSkip />);
+  if (native && (!card || redo) && !session.space && !joining)
+    return step(
+      <NameStep
+        initial={card}
+        from={card?.name ? "picture" : "name"}
+        onDone={(made) => {
+          setCard(made);
+          setRedo(false);
+        }}
+        suggested={appleNameForCard()}
+        canSkip
+      />,
+    );
   if (!session.space)
     return (
       <>
@@ -257,9 +323,12 @@ function AccountGateSteps({ session, joining, children }) {
           <PairHome
             card={card}
             joining={joining}
+            onCard={setCard}
+            onBack={native ? () => setRedo(true) : undefined}
             onPaired={async () => {
-              const now = sessionOnly(await api("/session"));
               setPaired(true);
+              if (await pushNotAskedYet().catch(() => false)) setPaired("ask");
+              const now = sessionOnly(await api("/session"));
               queryClient.setQueryData(sessionKey, now);
               // Only now, with the space in the session: earlier, a frame without it would show the
               // first run's own steps (the spare key, the name) for a moment.
@@ -284,6 +353,7 @@ function AccountGateSteps({ session, joining, children }) {
  * In a space. Until its group exists: the inviter's phone founds it (GET /space carries the
  * joiner's reply); the joiner's waits for it and then joins. Then the cards go across, and the safety
  * code is offered once. An already-founded space never waits on the network here (offline opens).
+ * `paired`: just now, on this phone; "ask": and iOS hasn't asked about notifications here yet.
  */
 function SpaceReady({ native, spaceId, paired, children }) {
   const queryClient = useQueryClient();
@@ -299,7 +369,11 @@ function SpaceReady({ native, spaceId, paired, children }) {
   // The app waits for what comes before it, the space made and the safety code, instead of showing
   // itself for a moment first. Not for long, and never in a space that has had both (offline opens).
   const [arriving, setArriving] = useState(() => onTheWay() || !safetySeen);
-  const [met, setMet] = useState(paired); // the space is being made now
+  const [met, setMet] = useState(Boolean(paired)); // the space is being made now
+  const [asked, setAsked] = useState(paired === "ask" ? false : null); // about notifications: null: nothing to ask
+  useEffect(() => {
+    if (paired === "ask") setAsked((was) => was ?? false);
+  }, [paired]);
   useEffect(() => {
     if (unfounded) {
       setMet(true);
@@ -391,8 +465,20 @@ function SpaceReady({ native, spaceId, paired, children }) {
         }}
       />
     );
-  if (unfounded) return reply || (paired && !slow) ? <BothHere /> : <AlmostThere />;
   const settling = (space?.id !== spaceId && (life.isPending || life.isFetching)) || (space?.status === "active" && joined === null);
+  // It stays up, its hearts beating, until the space is there too.
+  if (asked !== null && !(asked === "done" && (slow || !(unfounded || (arriving && settling)))))
+    return (
+      <BothHereAsking
+        busy={Boolean(asked)}
+        onAsk={async () => {
+          setAsked("asking");
+          await registerForPush({ ask: true }).catch(() => {});
+          setAsked("done");
+        }}
+      />
+    );
+  if (unfounded) return reply || (paired && !slow) ? <BothHere /> : <AlmostThere />;
   if (native && arriving && settling) return slow ? <AlmostThere /> : met ? <BothHere /> : <Waiting line="opening…" />;
   if (native && restoring) return <RestoringStep onJoined={() => setRestoring(false)} />;
   if (native && joined && !safetySeen)
@@ -895,12 +981,13 @@ export function RecoveryStep({ onDone, again = false, onBack }) {
  * `suggested`: the given name Apple shared at sign-in (phase 6b), prefilled; `canSkip`: the step
  * can be left without a name ("your partner" to them until one is set in Me).
  *
- * Three small moments instead of one form: the name (and how they sign, if it's not their name), a
- * picture, a birthday. Only the name is needed; the other two are one tap past. The card is saved as
- * soon as there's a name, so closing the app halfway loses nothing.
+ * Two small moments instead of one form: the name (and how they sign, if it's not their name), and a
+ * picture. Only the name is needed. (Their birthday is asked while they wait, Meanwhile.jsx.) The card is
+ * saved as soon as there's a name, so closing the app halfway loses nothing. `from`: which one is first
+ * ("picture": they're back from pairing). `onBack`: from the waiting screen.
  */
-export function NameStep({ onDone, initial = null, title = "what should your person [call you]?", suggested = null, canSkip = false }) {
-  const [moment, setMoment] = useState("name");
+export function NameStep({ onDone, initial = null, title = "what should your person [call you]?", suggested = null, canSkip = false, from = "name", onBack }) {
+  const [moment, setMoment] = useState(from);
   const [name, setName] = useState(initial?.name ?? suggested ?? "");
   // lists/71: the name is a design field: plain letters only (fancy ones come from fonts).
   const [fancy, setFancy] = useState(false);
@@ -908,17 +995,14 @@ export function NameStep({ onDone, initial = null, title = "what should your per
   // How they sign letters and notes (left empty: their name). Sealed in the profile item too.
   const [signature, setSignature] = useState(initial?.signature ?? "");
   const [signing, setSigning] = useState(Boolean(initial?.signature));
-  // Their birthday, month and day (optional, phase 5d): sealed in the profile item; the phones greet it.
-  const [birthMonth, setBirthMonth] = useState(initial?.birthday ? Number(initial.birthday.slice(0, 2)) : "");
-  const [birthDay, setBirthDay] = useState(initial?.birthday ? Number(initial.birthday.slice(3, 5)) : "");
   const [error, setError] = useState(null);
   const file = useRef(null);
   const signatureField = useRef(null);
 
-  /** The card as it is now; null (with why) when it can't be kept. */
+  /** The card as it is now, on top of whatever else is on it; null (with why) when it can't be kept. */
   function keep(more = {}) {
     try {
-      return saveCard({ name, picture, signature, birthday: birthMonth && birthDay ? birthdayOf(birthMonth, birthDay) : null, ...more });
+      return saveCard({ ...(readCard() ?? {}), name, picture, signature, ...more });
     } catch (problem) {
       setError(problem.message);
       return null;
@@ -961,12 +1045,12 @@ export function NameStep({ onDone, initial = null, title = "what should your per
         how="ink"
         line="it goes next to your name, for your person only."
         onBack={() => setMoment("name")}
-        onSkip={picture ? undefined : () => next("birthday")}
+        onSkip={picture ? undefined : () => finish()}
         foot={
           <>
-            {picture ? <Go onClick={() => keep() && next("birthday")}>continue</Go> : <Go onClick={() => file.current?.click()}>choose a picture</Go>}
+            {picture ? <Go onClick={() => finish()}>continue</Go> : <Go onClick={() => file.current?.click()}>choose a picture</Go>}
             {picture && (
-              <button type="button" className="app-signin__link" onClick={() => file.current?.click()}>
+              <button type="button" className="fr-way" onClick={() => file.current?.click()}>
                 choose another
               </button>
             )}
@@ -978,52 +1062,6 @@ export function NameStep({ onDone, initial = null, title = "what should your per
       </Screen>
     );
 
-  if (moment === "birthday") {
-    const turn = (month, day) => {
-      haptic("selection");
-      tellStage("day", { month: month ? MONTHS[month - 1] : "", day });
-    };
-    return (
-      <Screen
-        key="birthday"
-        act="birthday"
-        detail={{ words: { month: birthMonth ? MONTHS[birthMonth - 1] : "your day", day: birthDay ? String(birthDay) : "" } }}
-        at={4}
-        title="and when’s your [birthday]?"
-        how="pop"
-        line="just the month and the day. it’s sealed like your name, and ilov3u remembers it for you both."
-        onBack={() => setMoment("picture")}
-        onSkip={() => finish({ birthday: null })}
-        foot={
-          <Go onClick={() => finish()} disabled={!birthMonth || !birthDay}>
-            continue
-          </Go>
-        }
-      >
-        <div className="jy-field">
-          <span className="jy-field__label" id="onboard-birthday">
-            your birthday <span className="onboard__optional">(optional)</span>
-          </span>
-          <BirthdayFields
-            labelledBy="onboard-birthday"
-            month={birthMonth}
-            day={birthDay}
-            onMonth={(month) => {
-              setBirthMonth(month);
-              turn(month, birthDay);
-            }}
-            onDay={(day) => {
-              setBirthDay(day);
-              turn(birthMonth, day);
-            }}
-            className="app-signin__field"
-          />
-        </div>
-        <Wrong>{error}</Wrong>
-      </Screen>
-    );
-  }
-
   const signs = signature.trim() || name.trim();
   return (
     <Screen
@@ -1034,8 +1072,9 @@ export function NameStep({ onDone, initial = null, title = "what should your per
       title={title}
       how="type"
       line="your name and picture go to your person only, sealed like everything else in the space."
+      onBack={onBack}
       onSkip={canSkip ? () => finish({ name: "", skipName: true }) : undefined}
-      skip={<span aria-label="Skip for now">skip</span>}
+      skip={<span aria-label="Skip for now">not now</span>}
       foot={
         <Go type="submit" form="onboard-card" disabled={!name.trim()}>
           continue

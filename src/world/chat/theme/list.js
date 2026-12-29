@@ -119,11 +119,11 @@ export const CHAT_FONTS = priced("font", [
  * cursive that's easy to read) unless they choose another; Allura is the fancy one it used to be.
  */
 export const HEADER_FONTS = Object.freeze([
-  { key: "roundhand", label: "soft cursive" },
+  { key: "roundhand", label: "soft cursive", free: true },
   { key: "swirly", label: "swirly" },
-  { key: "handwritten", label: "handwritten" },
+  { key: "handwritten", label: "handwritten", free: true },
   { key: "notes", label: "notebook" },
-  { key: "rounded", label: "rounded" },
+  { key: "rounded", label: "rounded", free: true },
   { key: "bubble", label: "soft & round" },
   { key: "script", label: "parisian" },
   { key: "pen", label: "fine pen" },

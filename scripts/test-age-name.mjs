@@ -34,7 +34,7 @@ test("Apple's shared name is cleaned for the name field", () => {
 test("the pages: the age step asks Apple first, the name step is prefilled and can be skipped", async () => {
   const gate = await read("src/world/onboarding/AccountGate.jsx");
   assert.match(gate, /declaredAge\(\)\.then/, "the age step asks Apple's Declared Age Range first");
-  assert.match(gate, /<NameStep onDone=\{setCard\} suggested=\{appleNameForCard\(\)\} canSkip \/>/);
+  assert.match(gate, /<NameStep[\s\S]{0,260}suggested=\{appleNameForCard\(\)\}\s+canSkip\s+\/>/);
   assert.match(gate, /useState\(initial\?\.name \?\? suggested \?\? ""\)/);
   assert.match(gate, /Skip for now/);
   assert.match(gate, /skipName: true/);

@@ -1,0 +1,11 @@
+/* The widget "latest from them" as drawn on the page about the widgets (LatestFace.jsx): the iPhone's own numbers and colours, still. */
+.wl-thing { position: absolute; display: block; }
+.wl-sheet { display: block; box-sizing: border-box; width: 100%; height: 100%; border-radius: calc(var(--wg-u) * 5); box-shadow: 0 0 0 calc(var(--wg-u) * 1.1) #dcbcab, 0 calc(var(--wg-u) * 2) calc(var(--wg-u) * 4) rgb(70 21 42 / .2); }
+.wl-line { position: absolute; display: flex; align-items: center; justify-content: center; gap: .45em; transform: translateY(-50%); font-family: var(--font-ui); line-height: 1.2; white-space: nowrap; }
+.wl-line b { min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+.wl-line small { display: block; margin-top: .2em; color: #85606b; font-size: .92em; font-weight: 700; }
+.wl-face[data-dark] .wl-line small { color: #cfaab0; }
+.wl-who { flex: none; display: grid; place-content: center; overflow: hidden; border-radius: 50%; background: #f3dcf4; color: #6d3562; font-style: normal; font-weight: 700; line-height: 1.25; }
+.wl-who img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wl-face[data-size="medium"] .wl-line { flex-direction: column; text-align: center; }
+.wl-face[data-mono] :is(.wl-line, .wl-line small) { color: #fff; }

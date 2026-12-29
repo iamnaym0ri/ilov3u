@@ -110,9 +110,10 @@ function usePullAway({ root, live, tools, enabled, onLeave }) {
 
 /**
  * `children(shell)` is the editor's inside. `onSave()` writes the changes and says which part to come back to;
+ * `before()`, if there is one, is asked first and may say false (they keep editing).
  * `onClose()` as it starts to leave, `onGone()` once the page is itself again.
  */
-export default function Studio({ title, dirty, middle = null, onSave, onClose, onGone, children }) {
+export default function Studio({ title, dirty, middle = null, before = null, onSave, onClose, onGone, children }) {
   const titleId = useId();
   const marker = useRef(null);
   const page = useRef(null);
@@ -132,7 +133,7 @@ export default function Studio({ title, dirty, middle = null, onSave, onClose, o
   const saved = useRef(false);
   const covered = useRef(0); // the moment after which the page needn't be drawn any more
   const latest = useRef({});
-  latest.current = { phase, dirty, onClose, onGone, onSave };
+  latest.current = { phase, dirty, before, onClose, onGone, onSave };
 
   // (Asked for by the camera before anything here has run: the marker lies in the page already.)
   const home = useCallback(() => homeOf((page.current ??= pageOf(marker.current))), []);
@@ -198,10 +199,11 @@ export default function Studio({ title, dirty, middle = null, onSave, onClose, o
   usePullAway({ root, live, tools, enabled: phase !== "leaving", onLeave: ask });
   useModal(root, phase !== "leaving", () => (asking ? setAsking(false) : ask()), { rests: false });
 
-  const save = () => {
+  const save = async () => {
     if (!dirty || saved.current) return;
     doneTyping();
     saved.current = true;
+    if (latest.current.before && (!(await latest.current.before()) || !latest.current.dirty)) return void (saved.current = false);
     leave(latest.current.onSave?.() ?? null);
   };
   const shell = useMemo(() => ({ live, tools, home, topOf, open: phase === "open" || (phase === "leaving" && still()) }), [home, topOf, phase]);

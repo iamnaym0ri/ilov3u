@@ -7,7 +7,7 @@ import { emojiAllowed, emojiLimit } from "../../../../shared/emoji.js";
 import { LIMITS_ON } from "../../../../shared/limits.js";
 import { useNames } from "../../../lib/account.js";
 import { haptic } from "../../../lib/native.js";
-import { openPaywall } from "../../plus/open.js";
+import { PlusMark, plusSaid, usePlusGate } from "../../plus/gate.jsx";
 import { usePaid } from "../../plus/usePlus.js";
 import { ChatIcon } from "../parts.jsx";
 import EmojiCard from "./EmojiCard.jsx";
@@ -80,6 +80,7 @@ export default function OursSheet({ onPick, onMake, used, coming, searching, doc
   const kept = useKept();
   const names = useNames();
   const paid = usePaid();
+  const gate = usePlusGate();
   const [query, setQuery] = useState("");
   const [near, setNear] = useState(null); // { id, spot, look }
   const [moving, setMoving] = useState(null); // the group being put in order
@@ -116,11 +117,13 @@ export default function OursSheet({ onPick, onMake, used, coming, searching, doc
     return () => clearTimeout(gone);
   }, [hint]);
 
+  const room = emojiAllowed(ours.list.length, { on: LIMITS_ON, paid });
   function make() {
-    if (!emojiAllowed(ours.list.length, { on: LIMITS_ON, paid })) {
-      if (!openPaywall("emoji")) setHint(`you two have ${emojiLimit({ on: LIMITS_ON, paid })}, the most there’s room for ♡`);
-      return;
-    }
+    if (!room && !gate.on) return setHint(`you two have ${emojiLimit({ on: LIMITS_ON, paid })}, the most there’s room for ♡`);
+    if (!gate.may({ ok: room, reason: "emoji", name: "more than six of your own", kept: go })) return;
+    go();
+  }
+  function go() {
     search.current?.blur();
     haptic("light");
     onMake(sheet.current ?? paper.current, word && !ours.byName.has(word) ? word : "");
@@ -330,6 +333,7 @@ export default function OursSheet({ onPick, onMake, used, coming, searching, doc
             </svg>
           </span>
           make one
+          {gate.marks(room) && <><PlusMark /><span className="sr-only">{plusSaid(true)}</span></>}
         </button>
         <div className="olist__done" aria-hidden={!moving} inert={!moving}>
           <span>put them where you like</span>

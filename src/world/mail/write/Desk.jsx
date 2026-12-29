@@ -3,6 +3,7 @@ import { haptic } from "../../../lib/native.js";
 import { reducedMotion } from "../flight.js";
 import { Sticker, stickerName } from "../stickers/Sticker.jsx";
 import { STICKERS_MAX, STICKER_SIZE } from "../../../../shared/letters.js";
+import { PlusMark, plusSaid } from "../../plus/gate.jsx";
 import "./write.css";
 
 // The writing desk, the same for a letter and a little note: the real paper on top, a calm row of tools under it, and
@@ -126,13 +127,13 @@ export function TrayGrid({ label, options, value, onChange, rows = 2, kind }) {
   return (
     <div ref={box} className="mail-offers" data-kind={kind} role="radiogroup" aria-label={label} style={{ "--rows": rows, "--col": Math.floor(Math.max(0, at) / rows), "--row": Math.max(0, at) % rows }}>
       <span className="mail-offers__ring" aria-hidden="true" data-none={at < 0 || undefined} />
-      {options.map(({ key, label: name, art }) => (
+      {options.map(({ key, label: name, art, mark }) => (
         <button
           key={key}
           type="button"
           role="radio"
           aria-checked={value === key}
-          aria-label={name}
+          aria-label={`${name}${plusSaid(mark)}`}
           className="mail-offer"
           onClick={() => {
             if (value === key) return;
@@ -146,6 +147,7 @@ export function TrayGrid({ label, options, value, onChange, rows = 2, kind }) {
           <span className="mail-offer__name" aria-hidden="true">
             {name}
           </span>
+          {mark && <PlusMark />}
         </button>
       ))}
     </div>
@@ -320,9 +322,10 @@ export function StickerTray({ groups, onAdd, full, count }) {
   return (
     <div className="mail-stickers">
       <div className="mail-stickers__groups" role="group" aria-label="kinds of sticker">
-        {groups.map(({ key, label }) => (
-          <button key={key} type="button" aria-pressed={group === key} onClick={() => go(key)}>
+        {groups.map(({ key, label, mark }) => (
+          <button key={key} type="button" aria-pressed={group === key} aria-label={mark ? `${label}${plusSaid(mark)}` : undefined} onClick={() => go(key)}>
             {label}
+            {mark && <PlusMark />}
           </button>
         ))}
       </div>

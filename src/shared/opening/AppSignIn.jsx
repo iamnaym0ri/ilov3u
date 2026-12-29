@@ -240,7 +240,7 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
       act={ended ? "quiet" : "world"}
       title={ended?.title ?? (one ? "welcome [back]" : title) ?? "a little world [for two]"}
       how={ended ? "rise" : "pop"}
-      line={ended?.line ?? line ?? (one ? "sign in, and everything of yours comes back." : undefined)}
+      line={ended?.line ?? line ?? (one ? "sign in, and everything of yours comes back." : native ? "no password, no email. your name and pictures stay between the two of you." : undefined)}
       className="jy--signin"
       at={at}
       atSays={atSays}
@@ -313,7 +313,6 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
               </button>
             </div>
           )}
-          {native && <p className="app-signin__fine">No password, no email. Your name and pictures stay between the two of you.</p>}
           {!native && !dev && <SiteFooter />}
         </>
       }

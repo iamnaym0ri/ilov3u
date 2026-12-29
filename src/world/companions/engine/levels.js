@@ -198,9 +198,10 @@ function newestMessages() {
  * What is at (x, y) under the stage, as a weight: 0 paper; 0.7 a picture; 1 text; 1.5 a chat
  * bubble; 2 (HARD) a title, a heading, a name, an avatar, a button or a link (a card that is one
  * whole link or button too); 3 the chat's newest messages (row and all: what partner A is reading right
- * now); 4 something marked `data-companion-never` (home's greeting and partner A's name).
+ * now); 4 something marked `data-companion-never` (home's greeting and partner A's name). `onCard(button)`: is something written
+ * here on a card that is one whole button?
  */
-export function busyPoint(x, y) {
+export function busyPoint(x, y, onCard = null) {
   if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return 0;
   // The topmost thing that isn't the stage itself. (elementsFromPoint, not switching the bodies'
   // pointer-events off and on: that restyled the stage for every probe, a forced style and layout
@@ -225,7 +226,11 @@ export function busyPoint(x, y) {
   // Any other message: its bubble is what partner A reads in the chat, a little more than ordinary text.
   if (row && el.closest(".bubble")) return 1.5;
   // A title, a heading, a name, an avatar, a button or a link (a whole card that is one, too).
-  if (el.closest(HEADING) || el.closest(INTERACTIVE)) return HARD;
+  if (el.closest(HEADING)) return HARD;
+  // (A card that is one whole button is a surface like any other: a tap beside the pet still reaches it.)
+  const press = el.closest(INTERACTIVE);
+  if (press && (press.offsetWidth ?? 0) < innerWidth * 0.55) return HARD;
+  if (press && onCard?.(press)) return 1;
   if (el.closest(MEDIA)) return 0.7;
   return textUnder(el, x, y) ? 1 : 0;
 }

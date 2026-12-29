@@ -17,7 +17,6 @@ import { currentSpaceOf } from "../db/members.js";
 import { env } from "../env.js";
 import { entitlementFrom, plusFor, trialReminderDue, trialReminderWords } from "../../shared/plus.js";
 import { publish } from "./realtime.js";
-import { FALLBACK_WORDS } from "../push/content.js";
 
 const RC_API = "https://api.revenuecat.com/v1/subscribers/";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +49,12 @@ export function userIdOf(event) {
   return ids.find((id) => typeof id === "string" && UUID.test(id))?.toLowerCase() ?? null;
 }
 
+/** Everyone an event is about: its own person, and both sides of a TRANSFER (restored under another account, which names nobody else). */
+export function userIdsOf(event) {
+  const moved = [event?.transferred_from, event?.transferred_to].flatMap((ids) => (Array.isArray(ids) ? ids : []));
+  return [...new Set([userIdOf(event), ...moved.filter((id) => typeof id === "string" && UUID.test(id)).map((id) => id.toLowerCase())])].filter(Boolean).slice(0, 10);
+}
+
 /** RevenueCat's customer record, fetched fresh. `fetcher` is injectable for the tests. */
 export async function fetchSubscriber(userId, { fetcher = fetch, key = process.env.REVENUECAT_SECRET_KEY } = {}) {
   const res = await fetcher(RC_API + encodeURIComponent(userId), { headers: { Authorization: `Bearer ${key}`, Accept: "application/json" } });
@@ -68,6 +73,13 @@ export async function keepEntitlement(db, userId, subscriber, now = new Date()) 
   return row;
 }
 
+/** Asks RevenueCat about this person now, keeps the answer and tells both phones (the partner's unlocks at once). */
+export async function readAgain(db, userId, { fetcher = fetch, vars = process.env, now = new Date() } = {}) {
+  await keepEntitlement(db, userId, await fetchSubscriber(userId, { fetcher, key: vars.REVENUECAT_SECRET_KEY }), now);
+  const space = await currentSpaceOf(db, userId, now);
+  if (space?.spaceId) await publish(space.spaceId, "plus", { changed: true }).catch(() => {});
+}
+
 /** The plus both of them see, for one person (theirs, or their partner's while they share a space). */
 export async function plusOf(db, userId, now = new Date(), { vars = process.env, isProd = env.isProd } = {}) {
   const space = await currentSpaceOf(db, userId, now);
@@ -80,8 +92,7 @@ export async function plusOf(db, userId, now = new Date(), { vars = process.env,
 }
 
 /**
- * One webhook event: taken once by its id, then the customer re-fetched and kept, and both phones told
- * over the space's live channel (the partner's unlocks at once). -> { status, body }
+ * One webhook event: taken once by its id, then everyone it is about read again (readAgain). -> { status, body }
  */
 export async function handleWebhook(db, { header, event }, { fetcher = fetch, vars = process.env, now = new Date() } = {}) {
   if (!plusConfigured(vars)) return { status: 503, body: { error: "not_configured" } };
@@ -89,22 +100,18 @@ export async function handleWebhook(db, { header, event }, { fetcher = fetch, va
   const id = typeof event?.id === "string" ? event.id.slice(0, 200) : null;
   const type = typeof event?.type === "string" ? event.type.slice(0, 60) : "UNKNOWN";
   if (!id) return { status: 400, body: { error: "bad_request" } };
-  const userId = userIdOf(event);
-  const taken = await db.insert(schema.revenuecatEvents).values({ id, userId, type }).onConflictDoNothing().returning({ id: schema.revenuecatEvents.id });
+  const about = userIdsOf(event);
+  const taken = await db.insert(schema.revenuecatEvents).values({ id, userId: about[0] ?? null, type }).onConflictDoNothing().returning({ id: schema.revenuecatEvents.id });
   if (!taken.length) return { status: 200, body: { ok: true, repeat: true } };
-  if (!userId || type === "TEST") return { status: 200, body: { ok: true } };
-  const [known] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId));
-  if (!known) return { status: 200, body: { ok: true } };
+  if (!about.length || type === "TEST") return { status: 200, body: { ok: true } };
+  const known = await db.select({ id: schema.users.id }).from(schema.users).where(inArray(schema.users.id, about));
   try {
-    const subscriber = await fetchSubscriber(userId, { fetcher, key: vars.REVENUECAT_SECRET_KEY });
-    await keepEntitlement(db, userId, subscriber, now);
+    for (const { id: userId } of known) await readAgain(db, userId, { fetcher, vars, now });
   } catch (error) {
     // Let RevenueCat send it again: forget that we took it.
     await db.delete(schema.revenuecatEvents).where(eq(schema.revenuecatEvents.id, id));
     throw error;
   }
-  const space = await currentSpaceOf(db, userId, now);
-  if (space?.spaceId) await publish(space.spaceId, "plus", { changed: true }).catch(() => {});
   return { status: 200, body: { ok: true } };
 }
 
@@ -116,8 +123,9 @@ export async function sweepTrialReminders(db, now = new Date(), { send } = {}) {
     if (!trialReminderDue(row, now)) continue;
     const [who] = await db.select({ tz: schema.users.tz, locked: schema.users.lockedNotifications, status: schema.users.status }).from(schema.users).where(eq(schema.users.id, row.userId));
     if (who?.status === "active" && send) {
-      const words = trialReminderWords(row, who.tz || "UTC");
-      await send(db, { title: "ilov3u", body: who.locked ? FALLBACK_WORDS : words.body, navigate: "/world/me/plus" }, { userIds: [row.userId], ttlSeconds: 24 * 60 * 60 }).catch(() => {});
+      // Locked notifications: words that say what it's about to the payer, and nothing to anybody else.
+      const words = trialReminderWords(row, who.tz || "UTC", { quiet: Boolean(who.locked) });
+      await send(db, { title: "ilov3u", body: words.body, navigate: "/world/me/plus" }, { userIds: [row.userId], ttlSeconds: 24 * 60 * 60 }).catch(() => {});
     }
     await db.update(schema.entitlements).set({ trialRemindedAt: now }).where(eq(schema.entitlements.userId, row.userId));
     reminded += 1;

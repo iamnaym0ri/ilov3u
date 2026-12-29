@@ -56,8 +56,6 @@ test("The phone reads birthdays from the core's profile items, the card saves on
   const theirs = await readFile(new URL("../src/world/me/us/PartnerSheet.jsx", import.meta.url), "utf8");
   assert.match(theirs, /birthdayInfo\(phoneDay\(\), partner\.birthday\)/);
   for (const text of [half, theirs]) assert.doesNotMatch(text, /\bapi\(|displayName|avatarUrl/, "nothing from the server");
-  const companion = await readFile(new URL("../src/world/companions/CompanionHost.jsx", import.meta.url), "utf8");
-  assert.match(companion, /birthday=\{birthday\.mine\.isBirthday\}/);
   const account = await readFile(new URL("../src/lib/account.js", import.meta.url), "utf8");
   assert.match(account, /\.\.\.\(day \? \{ birthday: day \} : \{\}\)/, "saveCard keeps it on the card the profile item carries");
   assert.match(account, /const birthday = cleanBirthday\(body\.birthday\)[\s\S]*const card = cardOfBody\(latest\.body\);/, "the partner's comes from their profile item");

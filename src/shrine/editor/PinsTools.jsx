@@ -12,6 +12,7 @@ import { PIN_GROUPS, PIN_KINDS, blankPin, heldBy, kindOf, minePins, untouched } 
 import { Done, Icon } from "./parts.jsx";
 import { Picker } from "./Picker.jsx";
 import { PinArt } from "./pinArt.jsx";
+import { useRoomForPin } from "./gate.jsx";
 
 const pinLook = (item) => <PinArt kind={item.kind} />;
 
@@ -42,9 +43,14 @@ export function PinsTools({ shrine, draft, set, typing }) {
 
   /** To another pin: a new one nobody wrote on is let go. */
   const choose = (id, add = null) => set((d) => ({ on: id, at: 0, hint: false, adds: [...d.adds.filter((a) => a.id === id || !untouched(a)), ...(add ? [add] : [])] }), true);
+  const room = useRoomForPin();
+  const count = theirs.length + draft.adds.filter((add) => !untouched(add)).length;
   const start = (key) => {
-    const add = blankPin(key);
-    choose(add.id, add);
+    const go = () => {
+      const add = blankPin(key);
+      choose(add.id, add);
+    };
+    if (room.ok(count, <span className="pl-pin"><PinArt kind={key} /></span>, go)) go();
   };
   // The first time in: the first pin (or the first that could be), so there's something to see at once.
   useEffect(() => {
@@ -79,7 +85,7 @@ export function PinsTools({ shrine, draft, set, typing }) {
   const help = missing ?? (used ? "write over a used one, and it’s a new one" : form === "strip" ? "drag one to put it elsewhere" : kind?.help);
   return (
     <>
-      <Picker groups={groups} value={draft.on} onPick={(key) => (key.startsWith("add:") ? (start(key.slice(4)), false) : key !== draft.on ? choose(key) : undefined)} render={pinLook} width={64} height={60} label="pin" className="pin-choices" open={all} setOpen={setAll} shutOnPick />
+      <Picker groups={groups} value={draft.on} onPick={(key) => (key.startsWith("add:") ? (start(key.slice(4)), false) : key !== draft.on ? choose(key) : undefined)} render={pinLook} marks={room.marks(count) ? (item) => item.fresh : null} width={64} height={60} label="pin" className="pin-choices" open={all} setOpen={setAll} shutOnPick />
       {/* (With all of them in sight there's one thing to do: choose.) */}
       {all ? null : form === "photo" ? (
         <div className="tool-field tool-field--photo" data-typed>

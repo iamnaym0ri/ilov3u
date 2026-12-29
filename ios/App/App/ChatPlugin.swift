@@ -162,7 +162,10 @@ public class ChatPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func setPrivacy(_ call: CAPPluginCall) {
         let hidePreviews = call.getBool("hidePreviews") ?? false
+        let isNew = ChatPreviews.hidden != hidePreviews
         ChatPreviews.set(hidden: hidePreviews)
+        // the widget "latest from them" closes its envelope, or opens it again
+        if isNew { LatestFromThem.lockChanged(isHidden: hidePreviews) }
         if hidePreviews { DrawnOnScreen.wipe() }
         let on = call.getBool("cover") ?? false
         DispatchQueue.main.async { self.setReason("chat", on) }

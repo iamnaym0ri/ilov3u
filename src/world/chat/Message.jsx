@@ -277,9 +277,11 @@ function Status({ message, readByThem, actions, canRetry }) {
           ? "the chat is still unlocking on this phone"
           : message.failure === "too_big"
             ? "that was too big to send"
-            : message.type === "image" || message.album?.length
-              ? "couldn’t save the photo"
-              : "didn’t send"}
+            : message.failure === "no_room"
+              ? "there’s no room for it yet"
+              : message.type === "image" || message.album?.length
+                ? "couldn’t save the photo"
+                : "didn’t send"}
         {canRetry && message.failure !== "too_big" && (
           <>
             {" · "}

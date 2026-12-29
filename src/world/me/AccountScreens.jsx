@@ -9,6 +9,7 @@ import { accountKey, acceptReopen, askToReopen, declineReopen, deleteAccount, de
 import { confirmItsYou, freshProof, isCancelled } from "../../lib/auth.js";
 import { rememberAppLock } from "../../shared/AppLock.jsx";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
+import { withoutCovered } from "../../lib/question.js";
 import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
 import { zonePicked } from "../../lib/ownZone.js";
@@ -23,6 +24,7 @@ import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import SafetyCode from "../onboarding/SafetyCode.jsx";
 import { RecoveryStep } from "../onboarding/AccountGate.jsx";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
+import StillPaying from "../plus/StillPaying.jsx";
 import { clockFormat } from "../../../shared/phoneUnits.js";
 
 // Settings for the account and the space (ACCOUNTS.md sections 2, 5–8): You, Devices, Space,
@@ -852,7 +854,8 @@ export function LegalScreen() {
 
 /** What this phone has opened, as a zip (ACCOUNTS.md section 7): one JSON file per item and an index. */
 export async function openedZip() {
-  const items = (await defaultCore().items()).filter((item) => item.state === "open" || item.state === "viewed");
+  // (An answer to a daily question that's still covered here stays covered in the zip.)
+  const items = withoutCovered(await defaultCore().items()).filter((item) => item.state === "open" || item.state === "viewed");
   const files = items.map((item) => ({ name: `items/${item.kind ?? "item"}-${item.id}.json`, data: JSON.stringify({ id: item.id, kind: item.kind, mine: item.mine, createdAt: new Date(item.createdAt * 1000).toISOString(), body: item.body, media: item.media }, null, 2) }));
   // The iPhone app adds the photos, videos and voice notes (CorePlugin.exportOpened); this one is the web's.
   files.unshift({ name: "README.txt", data: "What this phone had opened in ilov3u, one file per item.\n" });
@@ -959,6 +962,7 @@ export function DeleteScreen() {
 
   return (
     <Screen title="delete account">
+      <StillPaying />
       <Group
         note="If you’re in a space, it closes for both of you. Your sign-ins, devices, keys and backups are deleted at once; the last of it goes when the space does, in 7 days, and your account with it. What your partner already opened stays on their phone. Reports and blocks stay. This can’t be undone."
       >

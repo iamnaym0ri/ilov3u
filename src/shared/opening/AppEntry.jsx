@@ -8,6 +8,7 @@ import { introSeen, keepIntroSeen, wantsIntro } from "../../world/onboarding/int
 import { InviteCornerContext } from "../../world/onboarding/journey/ui.jsx";
 import { setJoining, useJoining } from "../../lib/joining.js";
 import AppSignIn from "./AppSignIn.jsx";
+import FrontPage from "./FrontPage.jsx";
 import InvitePage from "./InvitePage.jsx";
 import PageLoader from "../PageLoader.jsx";
 
@@ -30,7 +31,8 @@ const Blank = () => (
  * The app's front door ("/" inside the app). Signed in, it goes straight to the world; signed out,
  * it's the sign-in screen, with the slideshow before it the first time. An invite link (`/pair#…`) is
  * held in memory first (lib/pairLink.js), and the world's pairing screen picks it up after the sign-in.
- * In a browser there's nothing to sign in to: the invite has its own page (InvitePage.jsx).
+ * In a browser there's nothing to sign in to: the invite has its own page (InvitePage.jsx), and so has
+ * everybody else (FrontPage.jsx). Development keeps the sign-in, for its own seats.
  */
 export default function AppEntry() {
   const session = useSession();
@@ -42,6 +44,7 @@ export default function AppEntry() {
   const signedIn = Boolean(session.data?.me);
   const next = () => (heldInviteLink() ? "/world/pair" : "/world");
   if (invited && !isAppShell()) return <InvitePage />;
+  if (!isAppShell() && !import.meta.env.DEV && !signedIn) return <FrontPage />;
   // Still asking who this is: the pink stand-in, with the page loader once the opening has gone
   // (a slow network; lists/123). The opening doesn't count it as a first screen.
   if (session.isPending) return <Blank />;
@@ -81,7 +84,7 @@ function SignedOut({ onUnlocked }) {
       {(ready || !intro) && (
         <AppSignIn
           onUnlocked={onUnlocked}
-          {...(joining ? { line: "sign in first. then you open their invite, and you’re in your space together." } : {})}
+          {...(joining ? { line: "no password, no email. sign in, then you open their invite." } : {})}
           {...(intro ? { at: 6, atSays: "the last page: sign in", onBack: () => pages.current?.back() } : {})}
         />
       )}

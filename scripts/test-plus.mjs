@@ -98,6 +98,19 @@ test("the webhook: its secret in constant time, each event once, the customer fe
   for (const k of Object.keys(VARS)) delete process.env[k];
 });
 
+test("restored under another account (TRANSFER names no user): both are read again, strangers aren't", async () => {
+  const event = { id: "t1", type: "TRANSFER", transferred_from: [A.toUpperCase(), "$RCAnonymousID:x"], transferred_to: [B, "00000000-0000-4000-8000-00000000dead"] };
+  assert.deepEqual(server.userIdsOf(event), [A, B, "00000000-0000-4000-8000-00000000dead"]);
+  await db.delete(schema.entitlements);
+  await db.insert(schema.entitlements).values({ userId: A, ...plus.entitlementFrom(subscriber({ expires: new Date(now.getTime() + 30 * DAY).toISOString() })) });
+  const has = subscriber({ expires: new Date(now.getTime() + 30 * DAY).toISOString() });
+  const fetcher = async (url) => ({ ok: true, json: async () => ({ subscriber: url.endsWith(B) ? has : { entitlements: {}, subscriptions: {} } }) });
+  assert.equal((await server.handleWebhook(db, { header: `Bearer ${VARS.REVENUECAT_WEBHOOK_SECRET}`, event }, { fetcher, vars: VARS, now })).status, 200);
+  const rows = await db.select().from(schema.entitlements);
+  const active = (id) => plus.isActive(rows.find((r) => r.userId === id) ?? null, now);
+  assert.deepEqual([rows.length, active(A), active(B)], [2, false, true]);
+});
+
 test("the partner unlocks with the payer (currentSpaceOf covers the 7 read-only days after leaving); expiry deletes nothing", async () => {
   await db.delete(schema.entitlements);
   await db.insert(schema.entitlements).values({ userId: A, ...plus.entitlementFrom(subscriber({ expires: new Date(now.getTime() + 30 * DAY).toISOString() })) });
@@ -126,4 +139,10 @@ test("the trial reminder: 2 days before a trial ends, to the payer only, once", 
   assert.equal(await server.sweepTrialReminders(db, now, { send }), 0, "once");
   assert.deepEqual(sent.map((s) => s.userIds), [[A]]);
   assert.match(sent[0].note.body, /^your free week of plus ends [a-z]+day\./);
+  // Locked notifications: the payer still knows what it is about; nobody else learns what the app is for.
+  await db.update(schema.users).set({ lockedNotifications: true }).where(eq(schema.users.id, A));
+  await db.update(schema.entitlements).set({ trialRemindedAt: null }).where(eq(schema.entitlements.userId, A));
+  assert.equal(await server.sweepTrialReminders(db, now, { send }), 1);
+  await db.update(schema.users).set({ lockedNotifications: false }).where(eq(schema.users.id, A));
+  assert.match(sent[1].note.body, /^your free week ends [a-z]+day, then it renews\. tap to change that\.$/);
 });

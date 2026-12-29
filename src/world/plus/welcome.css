@@ -1,0 +1,24 @@
+/* "it's yours": one moment on one page (Welcome.jsx); the page itself is the paywall's (paywall.css). */
+.pl-hi .pl-top { padding-top: calc(env(safe-area-inset-top) + 6vh); }
+.pl-hi .pl-stage { position: relative; gap: 26px; height: 150px; }
+.pl-hi .pl-one { width: 104px; height: 96px; margin-bottom: -6px; }
+.pl-tie { position: absolute; left: 50%; bottom: 0; width: 200px; height: 32px; margin-left: -100px; overflow: visible; }
+.pl-tie path { fill: none; stroke: var(--accent-red); stroke-width: 2.2; stroke-linecap: round; }
+.pl-tie .pl-tie__heart { fill: var(--accent-red); stroke: none; transform-origin: 100px 17px; animation: pl-tie-heart 520ms var(--pop) 820ms both; }
+.pl-tie__a { transform-origin: 4px 5px; animation: pl-tie 460ms var(--move) 380ms both; }
+.pl-tie__b { transform-origin: 196px 5px; animation: pl-tie 460ms var(--move) 380ms both; }
+@keyframes pl-tie { from { opacity: 0; transform: scaleX(0); } 20% { opacity: 1; } }
+@keyframes pl-tie-heart { from { opacity: 0; transform: scale(.2); } 40% { opacity: 1; } }
+.pl-hi__list { margin: 0 0 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.pl-hi .pl-row { min-height: 34px; animation: pl-row 420ms var(--go) calc(560ms + var(--n) * var(--stagger) * 2) both; }
+@keyframes pl-row { from { opacity: 0; transform: translateY(10px); } }
+.pl-hi .pl-foot { padding-top: 10px; padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
+.pl-hi__on { margin-top: 10px; font-size: 13px; }
+/* small paper hearts and dots come down once, behind everything */
+.pl-hi__bits { position: absolute; z-index: -1; inset: 0 0 auto; height: 0; }
+.pl-hi__bits i { position: absolute; top: 0; width: 9px; height: 9px; border-radius: 50% 50% 50% 2px; background: var(--rose-soft); opacity: 0; animation: pl-bit 2.2s cubic-bezier(.3, .2, .6, 1) calc(700ms + var(--n) * 53ms) both; }
+.pl-hi__bits i[data-k="1"] { background: var(--mat-gold); width: 6px; height: 6px; }
+.pl-hi__bits i[data-k="2"] { background: var(--accent-red); width: 7px; height: 7px; }
+@keyframes pl-bit { from { opacity: 0; transform: translateY(-20px) rotate(0); } 15% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translateY(230px) rotate(260deg); } }
+@media (min-height: 740px) { .pl-hi .pl-row { min-height: 40px; font-size: 15px; } .pl-hi .pl-stage { height: 180px; } }
+@media (prefers-reduced-motion: reduce) { .pl-hi__bits { display: none; } .pl-hi .pl-row, .pl-tie path, .pl-tie .pl-tie__heart { animation: none; } }

@@ -105,8 +105,10 @@ test("the gate: with plus off nothing opens, and every plus-thing tap goes throu
   assert.equal(openPaywall("candle"), false);
   assert.equal(heard, 0);
   delete globalThis.window;
-  const taps = { "src/world/chat/SignalPicker.jsx": "signal:", "src/shrine/stage/Ledge.jsx": '"candle"', "src/shrine/editor/gate.jsx": "shrine:", "src/world/chat/ChatLook.jsx": '"look"', "src/world/me/us/rings/DressUp.jsx": '"ring"' };
-  for (const [file, reason] of Object.entries(taps)) assert.ok(read(file).includes(`openPaywall(${reason.startsWith('"') ? reason : "`" + reason}`), `${file} opens the paywall`);
+  // Every chooser asks the one gate (src/world/plus/gate.jsx); nothing else opens the paywall by itself.
+  const gated = ["src/world/chat/SignalPicker.jsx", "src/world/chat/SignalCard.jsx", "src/world/chat/SignalMaker.jsx", "src/world/chat/WidgetSignals.jsx", "src/world/chat/emoji/OursSheet.jsx", "src/shrine/stage/Ledge.jsx", "src/shrine/editor/gate.jsx", "src/world/plus/lookGate.jsx", "src/world/plus/mailGate.jsx", "src/world/me/us/CritterSheet.jsx", "src/world/me/us/UsTitle.jsx", "src/world/me/us/rings/DressUp.jsx", "src/world/me/us/counts/CountSheet.jsx"];
+  for (const file of gated) assert.match(read(file), /usePlusGate\(\)/, file);
+  assert.match(read("src/world/plus/gate.jsx"), /if \(!LIMITS_ON \|\| !PLUS_ON \|\| paid\) return ALL;/, "off, everything passes");
   // Never after the intro: the intro has no plan page, and nothing in it opens the paywall.
   assert.doesNotMatch(read("src/world/onboarding/intro/Intro.jsx") + read("src/shared/opening/AppEntry.jsx"), /openPaywall|PlusHost|Paywall/);
 });
@@ -176,24 +178,19 @@ test("the development route keeps a sandbox purchase for both phones, restores i
   void SEEDED_USERS;
 });
 
-test("the paywall's and welcome's markup: the store's prices, the couple's names, the symbols untouched", async () => {
-  const { planCards } = await import("../shared/plus.js");
-  const { cast, paywallHTML, welcomeOpenHTML, welcomeSlideHTML, SLIDES } = await import("../src/world/plus/markup.js");
+test("the paywall's words: the store's prices, a trial only when the store gave one, nothing typed", async () => {
+  const { planCards, smallPrint } = await import("../shared/plus.js");
+  const { PAYWALL, WELCOME } = await import("../src/world/plus/words.js");
   const store = standIn({ post: async () => ({}) });
-  const cards = planCards((await store.offering()).packages, await store.eligibility(), "en-US");
-  const html = paywallHTML(cards, "year");
-  assert.match(html, /\$29\.99/);
-  assert.match(html, /\$2\.50 a month/);
-  assert.match(html, /save 58%/);
-  assert.match(html, /7 days free, then \$29\.99 a year/);
-  assert.match(html, /restore purchases/);
-  assert.doesNotMatch(read("src/world/plus/words.js").replace(/\/\/.*$/gm, ""), /\$\d/, "no price is typed in");
-  const named = cast(welcomeSlideHTML(0) + '<use href="#av-mochi"/><use href="#photo-mochi"/>', { me: "Sam", partner: "Ari <3" });
-  assert.match(named, /sent to Ari &lt;3/);
-  assert.match(named, /href="#av-mochi"/);
-  assert.match(named, /href="#photo-mochi"/);
-  assert.doesNotMatch(named, /\bmochi\b(?!")/);
-  assert.match(welcomeOpenHTML({ paired: true }), /it’s on for both of you, right now\./);
-  assert.match(welcomeOpenHTML({ restore: true }), /class="page page-wopen restore"/);
-  assert.equal(SLIDES.length, 7, "six slides and the summary");
+  const { packages } = await store.offering();
+  const [year] = planCards(packages, await store.eligibility(), "en-US");
+  assert.equal(PAYWALL.join(year), "start 7 days free");
+  assert.match(smallPrint(year), /7 days free, then \$29\.99 a year/);
+  const [again] = planCards(packages, {}, "en-US");
+  assert.equal(PAYWALL.join({ ...again, trialDays: 0 }), "join for $29.99 a year");
+  assert.equal(WELCOME.theirs("Ari"), "Ari got you both plus");
+  // The month's worth of a year is written the way the store wrote the price.
+  const euro = planCards([{ packageType: "ANNUAL", product: { identifier: "y", price: 29.99, priceString: "29,99 €", currencyCode: "EUR" } }], {}, "en-US")[0];
+  assert.equal(euro.perMonth, "2,50 € a month");
+  for (const file of ["words.js", "Paywall.jsx", "Welcome.jsx", "PlusNote.jsx", "rows.jsx", "gate.jsx"]) assert.doesNotMatch(read(`src/world/plus/${file}`).replace(/\/\/.*$/gm, ""), /[$€£]\d/, `no price is typed in ${file}`);
 });

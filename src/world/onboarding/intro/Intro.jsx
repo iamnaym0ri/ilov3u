@@ -1,11 +1,10 @@
 // The slideshow: five pages the first time the app opens, before the sign-in (shared/opening/AppEntry.jsx
-// decides when, introSeen.js). Approved by the owner on 12 Dec: design/intro.
+// decides when, introSeen.js). One picture and one line each.
 //
 // Here is only the markup. The words are in pages.js, the pictures in Scenes.jsx and how they build in
 // build.css; everything that moves with the finger is in pager.js, and "<" and "3" in cast.js.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Back, Go, Heart, InviteCorner, Words } from "../journey/ui.jsx";
-import { Glyph } from "./glyphs.jsx";
 import { SCENES } from "./Scenes.jsx";
 import { DOOR, PAGES } from "./pages.js";
 import { makePager } from "./pager.js";
@@ -14,7 +13,7 @@ import "./build.css";
 
 /** The pages. `built`: how many have their picture yet. */
 const Pages = memo(function Pages({ built }) {
-  return PAGES.map(({ id, eyebrow, title, how, mark, chips, says }, n) => {
+  return PAGES.map(({ id, title, how, mark, says }, n) => {
     const Scene = SCENES[id];
     return (
       <section key={id} className="intro-page" data-page={id}>
@@ -23,20 +22,8 @@ const Pages = memo(function Pages({ built }) {
         </div>
         <div className="intro-page__words">
           <div className="intro-copy">
-            <p className="intro-eyebrow">
-              <Glyph name={eyebrow[0]} />
-              {eyebrow[1]}
-            </p>
             <Words title={title} how={how} mark={mark} />
             <p className="sr-only">{says}</p>
-            <ul className="intro-chips">
-              {chips.map(([glyph, words]) => (
-                <li key={words}>
-                  <Glyph name={glyph} />
-                  {words}
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
@@ -90,9 +77,6 @@ export default function Intro({ pages, onReady, onSeen, onDone }) {
     <div ref={root} className="intro" data-opening-ready="true" data-opening-wait={all ? undefined : "true"}>
       <div className="jy-top intro-top">
         <InviteCorner />
-        <button type="button" className="jy-skip" data-off={at === DOOR} disabled={at === DOOR} onClick={() => pager.current.skip()}>
-          skip
-        </button>
       </div>
       <div className="intro-pages">
         <Pages built={built} />
@@ -117,6 +101,9 @@ export default function Intro({ pages, onReady, onSeen, onDone }) {
             {word}
           </span>
         </Go>
+        <button type="button" className="fr-way" disabled={at === DOOR} onClick={() => pager.current.skip()}>
+          skip
+        </button>
       </div>
       <div className="intro-cast" aria-hidden="true" />
       <div className="intro-flights" aria-hidden="true" />

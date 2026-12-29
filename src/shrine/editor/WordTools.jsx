@@ -11,7 +11,6 @@ import { Lines } from "./LineComposer.jsx";
 import { Done, Switch } from "./parts.jsx";
 import { Picker } from "./Picker.jsx";
 import { grouped } from "./groups.js";
-import { useGate } from "./gate.jsx";
 
 const { BIO_LINE_MAX, BIO_LINES_MAX, FONTS, EFFECTS = [], NAME_LINES, STORIES, STORY_DAYS, STORY_TEXT_MAX, storyOf, storyShown, storyTyped } = shrineLists;
 const NAME_MAX = 40;
@@ -84,11 +83,8 @@ function StoryField({ draft, set, days, typing, field }) {
   );
 }
 
-export function NameTools({ shrine, partner, draft, set, typing, side, setSide, days }) {
+export function NameTools({ partner, draft, set, marks, typing, side, setSide, days }) {
   const [all, setAll] = useState(false);
-  const gateFont = useGate(shrine, "font");
-  const gateEffect = useGate(shrine, "effect");
-  const gateInk = useGate(shrine, "colour");
   const { font, effect = "plain", colour } = draft;
   const sample = sampleOf(draft.name.trim() || partner);
   const fontLook = useCallback((item) => <NameArt sample text={sample} font={item.key} effect="plain" colour={colour} size={27} width={96} />, [sample, colour]);
@@ -142,13 +138,12 @@ export function NameTools({ shrine, partner, draft, set, typing, side, setSide, 
         }}
       />
       {side === "font" && (
-        <Picker key="font" groups={FONT_GROUPS} value={font} onPick={(key) => gateFont.pick(FONTS.find((f) => f.key === key), () => set({ font: key }))} render={fontLook} width={108} height={60} label="font" open={all} setOpen={setAll} className="name-choices" />
+        <Picker key="font" groups={FONT_GROUPS} value={font} marks={marks?.("font")} onPick={(key) => set({ font: key })} render={fontLook} width={108} height={60} label="font" open={all} setOpen={setAll} className="name-choices" />
       )}
-      {side === "effect" && <Picker key="effect" groups={EFFECT_GROUPS} value={effect} onPick={(key) => gateEffect.pick(EFFECTS.find((f) => f.key === key), () => set({ effect: key }))} render={effectLook} width={108} height={60} label="effect" className="name-choices" />}
-      {side === "colour" && <ColourPicker key="colour" value={colour} onChange={(next) => gateInk.pick(null, () => set({ colour: next }))} onNamed={(one) => gateInk.pick(one, () => set({ colour: one.key }))} />}
+      {side === "effect" && <Picker key="effect" groups={EFFECT_GROUPS} value={effect} marks={marks?.("effect")} onPick={(key) => set({ effect: key })} render={effectLook} width={108} height={60} label="effect" className="name-choices" />}
+      {side === "colour" && <ColourPicker key="colour" value={colour} marks={marks?.("colour")} onChange={(next) => set({ colour: next })} onNamed={(one) => set({ colour: one.key })} />}
       {side === "line" && <Picker key="line" groups={LINE_GROUPS} value={draft.nameLine} onPick={(key) => set({ nameLine: key })} render={lineLook} width={150} height={60} label="the line under the name" open={all} setOpen={setAll} className="name-choices nl-choices" />}
       {side === "words" && <Picker key="words" groups={STORY_GROUPS} value={draft.story} onPick={pickStory} render={storyLook} width={150} height={60} label="the words under the name" open={all} setOpen={setAll} className="name-choices nl-choices" />}
-      {{ font: gateFont, effect: gateEffect, colour: gateInk }[side]?.note}
     </>
   );
 }

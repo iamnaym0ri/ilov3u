@@ -1,4 +1,4 @@
-/* The page about the Home Screen widgets (WidgetsScreen.jsx): the three as they look, and how to add them. */
+/* The page about the Home Screen widgets (WidgetsScreen.jsx): as they look, and how to add them. */
 .wg-demos { display: grid; grid-template-columns: repeat(2, 158px); justify-content: center; gap: 18px 22px; }
 .wg-demo { margin: 0; }
 .wg-demo:nth-child(n + 3) { grid-column: 1 / -1; }

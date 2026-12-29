@@ -12,6 +12,8 @@ import { still as calm } from "../../../shared/edit/motion.js";
 export const CRITTERS = Object.freeze(Object.entries(CAST).map(([key, kind]) => ({ key, label: kind.label })));
 /** The same, on the sheet's shelves. */
 export const CRITTER_SHELVES = SHELVES.map(({ key, label, kinds }) => ({ key, label, kinds: CRITTERS.filter((c) => kinds.includes(c.key)) }));
+/** Free for everybody: the ones that were here first. Every other one, new ones too, comes with plus. */
+export const FREE_CRITTERS = Object.freeze(["cat", "midnight", "bunny", "bear", "panda", "fox"]);
 export const isCritter = (key) => Object.hasOwn(CAST, key ?? "");
 /** Round 4 said goodbye to five (the hedgehog came back in round 7). Whoever had one of the others is asked once who comes along
     now (CritterSheet.jsx). */

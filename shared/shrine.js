@@ -122,8 +122,8 @@ export const CANDLES = Object.freeze([
 export const OFFERINGS = Object.freeze([
   { key: "flower", label: "a flower", free: true },
   { key: "note", label: "a folded note", free: true },
-  { key: "tea", label: "a cup of tea" },
-  { key: "cake", label: "a slice of cake" },
+  { key: "tea", label: "a cup of tea", free: true },
+  { key: "cake", label: "a slice of cake", free: true },
   { key: "star", label: "a little star" },
   { key: "mochi", label: "a sweet" },
   // request 445 B2 (lists/144 note 4): more to give: flowers, stickers and small charms, each drawn here.
@@ -213,7 +213,7 @@ const frameKey = (key) => (FRAMES.some((f) => f.key === key) ? key : OLD_FRAMES[
 export const BACKGROUNDS = Object.freeze([
   { key: "lilac", label: "morning light", free: true },
   { key: "cream", label: "writing desk", free: true },
-  { key: "city", label: "city lights" },
+  { key: "city", label: "city lights", free: true },
   { key: "harbour", label: "harbour" },
   { key: "cabin", label: "forest cabin" },
   { key: "clouds", label: "clouds" },

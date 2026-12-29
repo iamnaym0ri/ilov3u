@@ -13,7 +13,7 @@
 import { haptic } from "../../../lib/native.js";
 import { afterOpeningLeft } from "../../../shared/opening/index.js";
 import { behindFront, closeFront, leaveFront, openFront, seatStage, unseatStage } from "../journey/journey.js";
-import { rise, writeWords } from "../journey/words.js";
+import { writeWords } from "../journey/words.js";
 import { HELD_HEART, makeCast } from "./cast.js";
 import { AHEAD, makeFlights } from "./flights.js";
 import { DOOR, PAGES } from "./pages.js";
@@ -87,9 +87,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     const { copy } = layers[n];
     pages[n].dataset.state = "active";
     turned[n] = now();
-    rise(copy.querySelector(".intro-eyebrow"), at.eyebrow);
     writeWords(copy.querySelector(".jy-title"), how, at.words, at.mark);
-    copy.querySelectorAll(".intro-chips li").forEach((chip, i) => rise(chip, at.chips + i * 70, { y: 8, ms: 380 }));
     later(done + 60, () => stateOf(n) === "active" && finish(n));
   }
   const built = (n) => n === DOOR || stateOf(n) === "done";
@@ -273,7 +271,6 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     const { done } = PAGES[acted ?? 0];
     // Pulled away before they were finished here: they do it again when they're back.
     if (acted !== null && now() - turned[acted] < done + 200) acted = null;
-    if (standing && target !== 1) cast.climbed = stateOf(1) === "done";
     cast.grab(pos, door?.box ?? null, flying(), way);
     standing = false;
     touched = null;
@@ -351,7 +348,7 @@ export function makePager(root, { onTurn, onSeen, onDone }) {
     commit(n);
     // They set off at once; the pages follow.
     if (n < DOOR && !still) act(n, { walk: true });
-    const pieces = [field, $(".intro-flights"), ...(n === DOOR ? [foot.firstElementChild] : []), ...(still ? [$(".intro-cast")] : []), ...(opened && n < DOOR ? [door.el] : [])];
+    const pieces = [field, $(".intro-flights"), ...(n === DOOR ? [...foot.children] : []), ...(still ? [$(".intro-cast")] : []), ...(opened && n < DOOR ? [door.el] : [])];
     const fades = pieces.map((piece) => piece.animate([{ opacity: 1 }, { opacity: 0 }], { duration: still ? 100 : FADE, easing: "ease-in", fill: "forwards" }));
     later(still ? 100 : FADE, () => {
       fades.forEach((fade) => fade.cancel());

@@ -1,15 +1,26 @@
 // The streak, beside the settings at the top of Us (round 2): a small living flame and the days in a
 // row. Lit today, it burns; while today is still open, it's a low ember waiting for either of them; at
-// nothing it's only an outline. A tap says what it means, in one line.
+// nothing it's only an outline. A tap says what it means, in one line. Broken lately (round 7), it's small and smoky, and
+// a tap opens the mending (src/world/streak); mended by the other one, it says so once.
 import { useEffect, useState } from "react";
 import Roll from "../../../shared/Roll.jsx";
 import { haptic } from "../../../lib/native.js";
+import { MEND } from "../../streak/mends.js";
+import { nowLooked, openMend } from "../../streak/open.js";
+import "../../streak/streak.css";
 
 export function LivingFlame({ size = 28, state = "lit" }) {
   return (
     <svg className="flame" data-state={state} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle className="flame__glow" cx="16" cy="19" r="12" fill="#ffc861" />
-      {state === "out" ? (
+      {state !== "broken" && <circle className="flame__glow" cx="16" cy="19" r="12" fill="#ffc861" />}
+      {state === "broken" ? (
+        <g transform="scale(1.250)">
+          <path className="pl-smoke" d="M15.400 13.500c-1.700-1.500 1.700-2.800.2-4.700s1.300-2.600.2-4.300" />
+          <path className="pl-smoke pl-smoke--b" d="M17.800 13c1.300-1.400-1.200-2.500.1-4.100s-.8-2.400.3-3.700" />
+          <path className="pl-ember" d="M16.300 14.500c.5 3 5.100 4.700 5.100 9a5.400 5.400 0 0 1-10.800 0c0-2 1-3.300 2-4.300.3 1.200.9 2 1.700 2.300-.1-2.700.4-5.100 2-7Z" />
+          <path className="pl-ember--in" d="M16.200 21.800c.3 1.200 2 1.900 2 3.500a2.200 2.200 0 0 1-4.400 0c0-1.500 1.600-2 2.400-3.500Z" />
+        </g>
+      ) : state === "out" ? (
         // The flame it will be, in outline (the bare wick read as a stray mark next to the settings).
         <path d="M16.500 5c.7 4.500 7 7.300 7 14a7.500 7.500 0 0 1-15 0c0-3 1.400-5 2.900-6.600.3 1.900 1.200 3 2.500 3.600C13.500 11.500 14.200 7.900 16.500 5Z" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinejoin="round" strokeDasharray="3 2.600" />
       ) : (
@@ -25,14 +36,23 @@ export function LivingFlame({ size = 28, state = "lit" }) {
   );
 }
 
-export default function StreakFlame({ streak, today }) {
+/** `broken`, `dot`, `mended`: what useStreak (src/world/streak) says of it; without them it's the flame as it always was. */
+export default function StreakFlame({ streak, today, broken = null, dot = false, mended = null, partner = null }) {
   const days = Number.isFinite(streak) ? Math.max(0, Math.floor(streak)) : 0;
-  const state = days === 0 ? "out" : today ? "lit" : "low";
+  const state = broken ? "broken" : days === 0 ? "out" : today ? "lit" : "low";
   const [tip, setTip] = useState(false);
+  const [told, setTold] = useState(false); // "mochi mended our streak" is up
+  useEffect(() => {
+    if (!mended) return undefined;
+    setTold(true);
+    setTip(true);
+    const said = setTimeout(() => nowLooked({ mended }), 1200); // (seen, not only drawn)
+    return () => clearTimeout(said);
+  }, [mended]);
   useEffect(() => {
     if (!tip) return undefined;
-    const away = setTimeout(() => setTip(false), 3600);
-    const close = () => setTip(false);
+    const close = () => (setTip(false), setTold(false));
+    const away = setTimeout(close, told ? 5200 : 3600);
     document.addEventListener("pointerdown", close, true);
     document.addEventListener("scroll", close, true);
     return () => {
@@ -40,8 +60,8 @@ export default function StreakFlame({ streak, today }) {
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener("scroll", close, true);
     };
-  }, [tip]);
-  const words = state === "out" ? "say something to each other today and it lights" : state === "lit" ? `${days} ${days === 1 ? "day" : "days"} in a row, both of you` : `${days} ${days === 1 ? "day" : "days"} in a row. today’s still open`;
+  }, [tip]); // eslint-disable-line react-hooks/exhaustive-deps
+  const words = told ? MEND.theirs(partner) : broken ? MEND.broken(broken) : state === "out" ? "say something to each other today and it lights" : state === "lit" ? `${days} ${days === 1 ? "day" : "days"} in a row, both of you` : `${days} ${days === 1 ? "day" : "days"} in a row. today’s still open`;
   return (
     <span className="streak">
       <button
@@ -49,8 +69,10 @@ export default function StreakFlame({ streak, today }) {
         className="streak__button"
         data-state={state}
         aria-label={words}
+        aria-haspopup={broken ? "dialog" : undefined}
         onClick={() => {
           haptic("light");
+          if (broken) return openMend(broken);
           setTip((on) => !on);
         }}
       >
@@ -60,6 +82,7 @@ export default function StreakFlame({ streak, today }) {
             <Roll value={days} rise="streak" />
           </b>
         )}
+        {dot && <i className="pl-dot" aria-hidden="true" />}
       </button>
       {tip && <span className="streak__tip" role="status">{words}</span>}
     </span>

@@ -252,7 +252,7 @@ function Waiting({ name, canEdit, broken }) {
         <Item gift="birds" />
       </span>
       <span className="shrine-waiting__words">{words}</span>
-      {canEdit && !broken && <span className="shrine-waiting__how">the pencil, top left</span>}
+      {canEdit && !broken && <span className="shrine-waiting__how">the pencil, top left, puts it there</span>}
     </>
   );
   return (

@@ -5,7 +5,7 @@
 // While a page turns, where they are is worked out from how far it has turned (`follow`), like
 // everything else on the pages: the finger can hold them in the air, turn them back, or throw them on.
 // Standing still they're the stage's again, and do something small of their own (the acts below):
-// they tap, watch, read, hide and wait. They never stand in front of what a page shows.
+// they tap, watch, read and wait. They never stand in front of what a page shows.
 import { ACTS, HAPPY, HEART_UP, ON_WORLD, OPEN, WORLD, glance, jump } from "../journey/acts.js";
 import { borrowStage } from "../journey/journey.js";
 import { THINGS } from "../journey/things.js";
@@ -23,25 +23,19 @@ const MIDDLE = 177; // of a picture, 354 across
 
 /** Where they stand on each page: their feet, in the picture's points, and their size. */
 const PLACES = [
-  { lt: { x: 84, y: 46, s: 0.9 }, three: { x: 268, y: 46, s: 0.9 } }, // on top of the two phones: yours, and theirs
-  { lt: { x: 29, y: 388, s: 0.9 }, three: { x: 327, y: 388, s: 0.9 } }, // either side of your phone
-  { lt: { x: 66, y: 46, s: 0.8 }, three: { x: 314, y: 382, s: 0.68 } }, // on top of the chat, and next to its themes
-  { lt: { x: 96, y: 296, s: 0.6 }, three: { x: 320, y: 354, s: 0.66 } }, // on the candles' shelf, and on mochi's notification
-  { lt: { x: 159, y: 213, s: 0.62 }, three: { x: 191, y: 213, s: 0.62 } }, // together, on their cards, under the yarn
+  { lt: { x: 98, y: 46, s: 0.9 }, three: { x: 274, y: 92, s: 0.9 } }, // on top of the two phones: yours, and theirs
+  { lt: { x: 26, y: 390, s: 0.78 }, three: { x: 305, y: 266, s: 0.72 } }, // beside the letter, and on top of the jar
+  { lt: { x: 66, y: 46, s: 0.8 }, three: { x: 288, y: 46, s: 0.8 } }, // on top of the chat, an end each
+  { lt: { x: 40, y: 367, s: 0.66 }, three: { x: 314, y: 367, s: 0.66 } }, // on the shelf, either side of what stands there
+  { lt: { x: 150, y: 46, s: 0.74 }, three: { x: 204, y: 46, s: 0.74 } }, // side by side, over the road
 ];
-/** Page 2: once the jar's sticker is there, "<" stands on it. */
-const ON_STICKER = { x: 44, y: 287, s: 0.9 };
-/** Page 2's phone ends here on the right, and "3" hides behind it... */
-const PHONE_EDGE = 296;
-/** ...this far, in the stage's points: watching, and shy. */
-const PEEKS = -48, HIDES = -86;
 /** From each page to the next: when each one sets off and lands (0 to 1), how high, and how they lean. */
 const WAYS = [
   { lt: { off: 0.08, on: 0.7, lift: 30, lean: 10 }, three: { off: 0.12, on: 0.9, lift: 26, lean: -12, pushes: true } },
   { lt: { off: 0.08, on: 0.74, lift: 60, lean: 8 }, three: { off: 0.16, on: 0.86, lift: 50, lean: -8 } },
   { lt: { off: 0.1, on: 0.76, lift: 46, lean: 8 }, three: { off: 0.2, on: 0.88, lift: 40, lean: -8 } },
   { lt: { off: 0.18, on: 0.88, lift: 46, lean: 8 }, three: { off: 0.08, on: 0.76, lift: 40, lean: -8 } },
-  { lt: { off: 0.4, on: 0.92, lift: 62, lean: 9, runs: true }, three: { off: 0.32, on: 0.88, lift: 66, lean: 6, runs: true } }, // along their cards, and off the edge onto their world
+  { lt: { off: 0.4, on: 0.92, lift: 62, lean: 9, runs: true }, three: { off: 0.32, on: 0.88, lift: 66, lean: 6, runs: true } }, // along the road, and off its edge onto their world
 ];
 
 // ---------- what they do on each page ----------
@@ -87,7 +81,7 @@ const toStage = ({ x, y, s }) => ({ x: (x - MIDDLE) / SIZE, y: y / SIZE, s });
 
 Object.assign(ACTS.any.tell, held);
 Object.assign(ACTS, {
-  // 1: "<" lands on your phone, and that's the tap. "3" sees the heart come, and gets it.
+  // 1: "<" lands on your phone, and that's the tap. "3" sees the heart come, and gets it; then the drawing.
   "intro-signals": {
     set: ({ first }) => ({ lt: { ...place(0).lt, wait: first ? 120 : 0, hops: 1, high: 150 }, three: { ...place(0).three, wait: first ? 210 : 60, hops: 1, high: 150 }, things: {} }),
     play(d, detail, there) {
@@ -100,10 +94,10 @@ Object.assign(ACTS, {
         return;
       }
       d.ltFace({ looks: [[0, OPEN], [down, HAPPY], [down + 420, OPEN], [at(1080), HAPPY], [at(1960), OPEN]], gaze: { x: track([down + 60, 0], [down + 160, -2, outQ], [at(780), 2], [at(1060), 7, ioSine], [at(1900), 7], [at(2050), 0]), y: track([down + 60, 0], [down + 160, 6, outQ], [at(780), 2], [at(1060), 3], [at(1900), 3], [at(2050), 0]) } }, at(2100));
-      d.threeFace({ looks: [[0, OPEN], [at(680), { eyes: "open", mouth: "oh", cheeks: 1 }], [at(1060), HAPPY], [at(2300), OPEN]], gaze: { x: track([at(640), 0], [at(740), -7, outQ], [at(1040), -2, ioSine], [at(1700), 0]), y: track([at(640), 0], [at(740), 2, outQ], [at(1040), 6, ioSine], [at(1700), 5], [at(1850), 0]) } }, at(2400));
+      d.threeFace({ looks: [[0, OPEN], [at(680), { eyes: "open", mouth: "oh", cheeks: 1 }], [at(1060), HAPPY], [at(1700), OPEN], [at(2300), HAPPY], [at(3000), OPEN]], gaze: { x: track([at(640), 0], [at(740), -7, outQ], [at(1040), -2, ioSine], [at(2700), -1], [at(2900), 0]), y: track([at(640), 0], [at(740), 2, outQ], [at(1040), 6, ioSine], [at(2700), 7], [at(2900), 0]) } }, at(3000));
       d.three(jump(at(1090), 30, 380), at(1800));
-      // Answered: it's "<"'s turn to be happy.
-      d.after(at(1980), () => d.lt(jump(120, 16, 300), 800));
+      // The drawing's there: they both like it.
+      d.after(at(2560), () => (d.three(jump(60, 20, 320), 700), d.lt(jump(220, 16, 300), 800)));
     },
     rest: [
       (d) => {
@@ -116,54 +110,37 @@ Object.assign(ACTS, {
       small.hop("three", 14),
     ],
   },
-  // 2: "3" wrote it, and hides behind the phone while it's read. "<" reads, and gets up on the jar.
+  // 2: "3" wrote it, and is shy about it up on the jar while "<" reads.
   "intro-notes": {
-    set: ({ again }) => ({ lt: { ...(again ? toStage(ON_STICKER) : place(1).lt), hops: 1, high: 120 }, three: { ...place(1).three, hops: 1, high: 120, wait: 60 }, things: {} }),
-    play(d, detail, there) {
+    set: () => ({ lt: { ...place(1).lt, hops: 1, high: 120 }, three: { ...place(1).three, hops: 1, high: 120, wait: 60 }, things: {} }),
+    play(d, detail) {
       const at = clock(detail);
       held.landed(d);
-      const shy = { eyes: "happy", mouth: "none", cheeks: 1 };
-      if (detail.again) {
-        d.ltFace({ looks: [[0, HAPPY], [900, OPEN]], gaze: glance(6, -4, 300, 1500) }, 1700);
-        d.threeFace({ looks: [[0, HAPPY], [900, OPEN]] }, 1000);
-        d.after(there.three + 320, () => (detail.hide(), d.three({ x: track([0, 0], [300, PEEKS, ioSine]) }, 320)));
-        return;
-      }
-      // Behind the phone; further as the letter comes out; and out again, once it's been read.
-      d.after(Math.max(there.three, at(300)) + 20, () => {
-        detail.hide();
-        const from = (ms) => Math.max(0, at(ms) - at(300) - 20);
-        d.three({ x: track([0, 0], [260, PEEKS, ioSine], [from(640), PEEKS], [from(900) + 10, HIDES, ioSine], [from(1500) + 20, HIDES], [from(1760) + 60, PEEKS + 8, outQ], [from(2300) + 80, PEEKS, ioSine]), r: track([from(1500) + 20, 0], [from(1760) + 60, -7, outQ], [from(2300) + 80, 0, ioSine]) }, from(2400) + 100);
-      });
-      d.threeFace({ looks: [[0, HAPPY], [at(300), OPEN], [at(620), shy], [at(1600) + 60, HAPPY], [at(2600), OPEN]], gaze: glance(-6, -5, at(1500) + 20, at(2500)) }, at(2700));
-      d.ltFace({ looks: [[0, HAPPY], [at(340), { eyes: "open", mouth: "oh", cheeks: 1 }], [at(1080), HAPPY], [at(2300), OPEN]], gaze: { x: track([at(200), 0], [at(340), 6, outQ], [at(1150), 6], [at(1300), 0]), y: track([at(200), 0], [at(340), -7, outQ], [at(1150), -7], [at(1300), 0]) } }, at(2400));
-      d.after(at(1120), () => {
-        d.walk("lt", toStage(ON_STICKER), { hops: 1, high: 66, ms: 330 });
-        detail.up?.();
-      });
+      if (detail.again) return;
+      const out = at(700), read = at(1700);
+      d.ltFace({ looks: [[0, HAPPY], [at(340), { eyes: "open", mouth: "oh", cheeks: 1 }], [out + 400, OPEN], [read, HAPPY], [read + 1500, OPEN]], gaze: { x: track([at(200), 0], [at(340), 6, outQ], [read + 1100, 6], [read + 1250, 0]), y: track([at(200), 0], [at(340), -3, outQ], [out, -3], [out + 420, -7, ioSine], [read + 1100, -7], [read + 1250, 0]) } }, read + 1700);
+      d.lt({ ...GIVE, ...jump(read + 60, 16, 300) }, read + 900);
+      d.three({ ...GIVE, r: track([out, 0], [out + 300, 5, ioSine], [read + 300, 5], [read + 700, 0, ioSine]) }, read + 720);
+      d.threeFace({ looks: [[0, HAPPY], [at(300), OPEN], [out, { eyes: "happy", mouth: "none", cheeks: 1 }], [read + 300, HAPPY], [read + 1500, OPEN]], gaze: glance(-6, 2, at(320), out) }, read + 1600);
     },
     rest: [
-      (d) => d.ltFace({ looks: [[0, OPEN], [1100, HAPPY], [1900, OPEN]], gaze: glance(6, -5, 0, 1500) }, 2000),
-      (d) => {
-        // Peekaboo.
-        d.three({ x: track([0, PEEKS], [240, HIDES, ioSine], [760, HIDES], [980, PEEKS + 12, outQ], [1500, PEEKS, ioSine]), r: track([760, 0], [980, -8, outQ], [1500, 0, ioSine]) }, 1520);
-        d.threeFace({ looks: [[0, OPEN], [860, HAPPY], [1800, OPEN]], gaze: glance(-6, 0, 800, 1600) }, 1900);
-      },
-      small.hop("lt", 12),
+      (d) => d.ltFace({ looks: [[0, OPEN], [1100, HAPPY], [1900, OPEN]], gaze: glance(6, -7, 0, 1500) }, 2000),
+      small.eachOther(7),
+      small.hop("three", 10),
     ],
   },
-  // 3: "<" listens to the voice note up there, and sways; "3" picks the theme.
+  // 3: "<" listens to the voice note up there, and sways; "3" sees its photo go, and then the world change.
   "intro-chat": {
     set: () => ({ lt: { ...place(2).lt, hops: 1, high: 150 }, three: { ...place(2).three, hops: 1, high: 120, wait: 60 }, things: {} }),
     play(d, detail) {
       const at = clock(detail);
       held.landed(d);
       if (detail.again) return;
-      const v = at(600), pick = at(1090);
+      const v = at(600), pick = at(2300);
       d.lt({ ...GIVE, r: sway(v) }, v + 1400);
       d.ltFace({ looks: [[0, HAPPY], [v - 60, OPEN], [v + 160, HAPPY], [v + 1500, OPEN]], gaze: glance(3, 6, v - 60, v + 1300) }, v + 1700);
       d.three(jump(pick, 24, 340), pick + 700);
-      d.threeFace({ looks: [[0, HAPPY], [at(620), OPEN], [pick + 260, HAPPY], [pick + 1300, OPEN]], gaze: glance(-7, 1, at(800), pick + 900) }, pick + 1500);
+      d.threeFace({ looks: [[0, HAPPY], [at(620), OPEN], [pick + 260, HAPPY], [pick + 1300, OPEN]], gaze: glance(-1, 7, at(640), pick + 700) }, pick + 1500);
     },
     rest: [
       (d) => {
@@ -173,18 +150,18 @@ Object.assign(ACTS, {
       small.hop("three", 12),
     ],
   },
-  // 4: "<" is by the candle as it lights; mochi's phone tells them, under "3"'s feet.
+  // 4: "<" is by the candle as it lights, and "3" sees it from the other end of the shelf.
   "intro-shrine": {
     set: () => ({ lt: { ...place(3).lt, hops: 1, high: 120 }, three: { ...place(3).three, hops: 1, high: 120, wait: 60 }, things: {} }),
     play(d, detail) {
       const at = clock(detail);
       held.landed(d);
       if (detail.again) return;
-      const lit = at(1110), told = at(1290);
+      const lit = at(1120), told = at(1500);
       d.lt({ ...GIVE, r: track([lit - 120, 0], [lit + 60, 6, outQ], [lit + 900, 6], [lit + 1200, 0, ioSine]) }, lit + 1220);
       d.ltFace({ looks: [[0, HAPPY], [at(620), OPEN], [lit, { eyes: "open", mouth: "oh", cheeks: 1 }], [lit + 360, HAPPY], [lit + 1500, OPEN]], gaze: glance(7, -3, at(760), lit + 1200) }, lit + 1700);
       d.three(jump(told, 22, 340), told + 700);
-      d.threeFace({ looks: [[0, HAPPY], [at(700), OPEN], [told + 240, HAPPY], [told + 1400, OPEN]], gaze: glance(-5, 5, told + 100, told + 1100) }, told + 1600);
+      d.threeFace({ looks: [[0, HAPPY], [at(700), OPEN], [told + 240, HAPPY], [told + 1400, OPEN]], gaze: glance(-7, -2, lit, told + 1100) }, told + 1600);
     },
     rest: [
       // The candle again: it's nice and warm.
@@ -195,15 +172,15 @@ Object.assign(ACTS, {
       small.hop("three", 12),
     ],
   },
-  // 5: side by side now, where their two cards meet, and they look up at what ties the photos.
+  // 5: side by side now, over the road, and they look down at the other two on their way.
   "intro-us": {
     set: () => ({ lt: { ...place(4).lt, hops: 1, high: 150 }, three: { ...place(4).three, hops: 1, high: 150, wait: 60 }, things: {} }),
     play(d, detail) {
       const at = clock(detail);
       held.landed(d);
       const up = at(760);
-      d.ltFace({ looks: [[0, HAPPY], [up, OPEN], [up + 520, HAPPY], [up + 1500, OPEN]], gaze: { x: track([up, 0], [up + 120, 3, outQ], [up + 520, 3], [up + 640, 6], [up + 1300, 6], [up + 1450, 0]), y: track([up, 0], [up + 120, -6, outQ], [up + 520, -6], [up + 640, 0]) } }, up + 1600);
-      d.threeFace({ looks: [[0, HAPPY], [up + 80, OPEN], [up + 620, HAPPY], [up + 1600, OPEN]], gaze: { x: track([up + 80, 0], [up + 200, -3, outQ], [up + 600, -3], [up + 720, -6], [up + 1400, -6], [up + 1550, 0]), y: track([up + 80, 0], [up + 200, -6, outQ], [up + 600, -6], [up + 720, 0]) } }, up + 1700);
+      d.ltFace({ looks: [[0, HAPPY], [up, OPEN], [up + 520, HAPPY], [up + 1500, OPEN]], gaze: { x: track([up, 0], [up + 120, 3, outQ], [up + 520, 3], [up + 640, 6], [up + 1300, 6], [up + 1450, 0]), y: track([up, 0], [up + 120, 6, outQ], [up + 520, 6], [up + 640, 0]) } }, up + 1600);
+      d.threeFace({ looks: [[0, HAPPY], [up + 80, OPEN], [up + 620, HAPPY], [up + 1600, OPEN]], gaze: { x: track([up + 80, 0], [up + 200, -3, outQ], [up + 600, -3], [up + 720, -6], [up + 1400, -6], [up + 1550, 0]), y: track([up + 80, 0], [up + 200, 6, outQ], [up + 600, 6], [up + 720, 0]) } }, up + 1700);
       d.lt({ ...GIVE, r: track([up + 560, 0], [up + 760, 5, ioSine], [up + 1300, 5], [up + 1600, 0, ioSine]) }, up + 1620);
       d.three({ ...GIVE, r: track([up + 620, 0], [up + 820, -5, ioSine], [up + 1300, -5], [up + 1600, 0, ioSine]) }, up + 1620);
     },
@@ -216,10 +193,10 @@ Object.assign(ACTS, {
         d.threeFace({ looks: [[340, HAPPY], [980, OPEN]] }, 1100);
       },
       small.eachOther(6),
-      // Up at the heart on the yarn, both.
+      // Down at the road, both.
       (d) => {
-        d.ltFace({ looks: [[0, OPEN], [1300, HAPPY], [2100, OPEN]], gaze: glance(3, -7, 0, 1400) }, 2200);
-        d.threeFace({ looks: [[240, OPEN], [1400, HAPPY], [2200, OPEN]], gaze: glance(-3, -7, 260, 1500) }, 2300);
+        d.ltFace({ looks: [[0, OPEN], [1300, HAPPY], [2100, OPEN]], gaze: glance(3, 7, 0, 1400) }, 2200);
+        d.threeFace({ looks: [[240, OPEN], [1400, HAPPY], [2200, OPEN]], gaze: glance(-3, 7, 260, 1500) }, 2300);
       },
     ],
   },
@@ -232,13 +209,11 @@ export function makeCast(layer) {
   let room = null; // { width, k, top, x }: the pictures on the glass
   let lens = null; // where the stage hangs here: { x, y, k }
   let mine = false;
-  let climbed = false; // page 2: "<" is up on the jar's sticker
   const drift = { lt: null, three: null }; // where one still was when it was caught, easing off
-  let hidden = "";
 
   /** A picture's point, on this stage. */
   const toUnits = (x, y) => ({ x: (x - MIDDLE) / SIZE, y: y / SIZE });
-  const home = (n, who) => (n === 1 && who === "lt" && climbed ? ON_STICKER : PLACES[n][who]);
+  const home = (n, who) => PLACES[n][who];
   /** The sign-in's world, on the same stage (`door`: where its stage stands on the glass). */
   const atDoor = (door, { x, y, s = 1 }) => ({ x: (door.x + x * door.k - lens.x) / lens.k, y: (door.y + y * door.k - lens.y) / lens.k, s: (s * door.k) / lens.k });
 
@@ -268,25 +243,8 @@ export function makeCast(layer) {
     const fold = track([0, 0], [0.1, 0.1], [0.28, -0.07], [0.7, -0.05], [1, 0])(p);
     pose.sx = 1 + fold * 0.6;
     pose.sy = 1 - fold;
-    pose.p = p;
     return pose;
   }
-
-  /** Page 2's phone, in front of "3" while it stands there (never while it's in the air). */
-  function hide(pos, p) {
-    const n = Math.floor(pos), f = pos - n;
-    let shape = "";
-    if ((n === 1 && p < 0.05) || (n === 0 && p > 0.97)) {
-      const edge = (toUnits(PHONE_EDGE, 0).x + ((n === 1 ? -f : 1 - f) * room.width * AHEAD) / lens.k).toFixed(1), far = 4000;
-      shape = `polygon(${edge}px ${-far}px, ${far}px ${-far}px, ${far}px ${far}px, ${edge}px ${far}px)`;
-    }
-    if (hidden === shape) return;
-    hidden = shape;
-    stage.spots.three.style.clipPath = shape;
-  }
-
-  /** In front of everything again. */
-  const unhide = () => hide(DOOR, 1);
 
   /** From where one is to where it should be: not at once. */
   function ease(who, from, to) {
@@ -297,9 +255,6 @@ export function makeCast(layer) {
   return {
     get mine() {
       return mine;
-    },
-    set climbed(up) {
-      climbed = up;
     },
     /** The pictures' place on the glass. */
     size(next) {
@@ -347,7 +302,6 @@ export function makeCast(layer) {
           if (left < 0.01) drift[who] = null;
         }
         stage.carry(who, pose);
-        if (who === "three") hide(pos, pose.p);
       }
       // Their world rolls in with the sign-in.
       const f = pos - (DOOR - 1);
@@ -366,18 +320,11 @@ export function makeCast(layer) {
     landed: () => stage.tell("landed"),
     /** They're there: what they do on page `n`. `walk`: they go there by themselves (a dot, not a swipe). */
     play(n, detail, walk = false) {
-      if (n === 1 && climbed !== detail.again) {
-        // (It's all there already, and "<" isn't up yet: it's on its way.)
-        const from = spot("lt", n, null, null);
-        climbed = detail.again;
-        if (!walk) ease("lt", from, spot("lt", n, null, null));
-      }
       if (walk) {
         drift.lt = drift.three = null;
-        unhide();
         stage.tell("upright");
       }
-      stage.play(`intro-${PAGES[n].id}`, { ...detail, up: () => (climbed = true), hide: () => hide(n, 0) }, { held: !walk });
+      stage.play(`intro-${PAGES[n].id}`, detail, { held: !walk });
     },
     /** Only pulled at: they carry on. */
     carryOn: () => stage.carryOn(),
@@ -397,7 +344,6 @@ export function makeCast(layer) {
         stage.carryThing("heart", HEART_UP);
       }
       drift.lt = drift.three = null;
-      unhide();
     },
     heartAt: (door) => ({ x: door.x + HEART_UP.x * door.k, y: door.y + HEART_UP.y * door.k, w: THINGS.heart.w * HEART_UP.s * door.k, h: THINGS.heart.h * HEART_UP.s * door.k }),
   };

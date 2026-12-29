@@ -37,11 +37,10 @@ test("the front door: the sign-in sits behind the last page; no plus page in the
   assert.equal(flow.match(/skipIntro\(\)\n\s+ready\(showing: signIn\)/g)?.length, 2);
 });
 
-test("no emoji or kaomoji in the intro: envelopes, candles and hearts are our drawn glyphs", async () => {
+test("no emoji or kaomoji in the intro but the two signals of one's own: locks and hearts are our drawn glyphs", async () => {
   const scenes = await readFile(new URL("../src/world/onboarding/intro/Scenes.jsx", import.meta.url), "utf8");
-  const words = scenes.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  const words = scenes.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").replace(/^const SIGNALS = .*$/m, "");
   assert.doesNotMatch(words, /\p{Extended_Pictographic}|[\u2709\uFE0F\uFE36\u02D8]/u);
-  assert.match(scenes, /a new letter for you <Glyph name="envelope"/);
-  assert.match(scenes, /thinking of you <Glyph name="candle"/);
-  assert.match(scenes, /right now <RubyHeart/);
+  assert.match(scenes, /<Glyph name="lock" \/>/);
+  assert.match(scenes, /<RubyHeart/);
 });

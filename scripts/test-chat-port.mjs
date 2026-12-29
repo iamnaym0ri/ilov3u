@@ -143,8 +143,9 @@ test("Free and paid looks: one config, a few good free ones, everything else plu
   assert.deepEqual(free(TYPING), [...LOOK_LIMITS.typing]);
   assert.equal(free(TYPING).length, 2);
   assert.deepEqual(free(BACKGROUNDS).filter((key) => key !== "plain"), [...LOOK_LIMITS.backgrounds]);
-  assert.equal(LOOK_LIMITS.backgrounds.length, 2);
-  assert.deepEqual(free(CHAT_FONTS), ["default"]);
+  assert.equal(LOOK_LIMITS.backgrounds.length, 3);
+  assert.deepEqual(free(CHAT_FONTS), [...LOOK_LIMITS.font]);
+  assert.equal(LOOK_LIMITS.font.length, 3);
   assert.deepEqual(free(SOUNDS), ["default", "none"]);
   for (const kind of ["themes", "bubbles", "typing", "backgrounds"]) for (const key of LOOK_LIMITS[kind]) assert.equal(freeLook(kind, key), true, `${kind} ${key}`);
   assert.deepEqual(countLook({ theme: "quilt", bubble: "lace", typing: "yarn" }).blocked, [], "nothing is stopped while the limits are off");

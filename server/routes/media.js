@@ -5,6 +5,9 @@ import { meOf, spaceDb } from "../auth/session.js";
 import { limited, tooMany } from "../auth/rateLimit.js";
 import { MediaError, createUpload, deleteUpload, downloadLink, storageUse } from "../lib/mediaObjects.js";
 import { isObjectId, storage } from "../lib/storage.js";
+import { getDb } from "../db/client.js";
+import { plusOf } from "../lib/plus.js";
+import { LIMITS_ON } from "../../shared/limits.js";
 
 // Sealed files (phase 4b; ENCRYPTION.md section 3, "Media"; lib/mediaObjects.js, lib/storage.js).
 // The phone seals a file with its own key (the core's seal_file), then:
@@ -12,8 +15,10 @@ import { isObjectId, storage } from "../lib/storage.js";
 //   (PUT the sealed bytes to upload.url; the item that carries the file names `id` in PUT /items)
 //   GET    /api/media/:id                → { id, size, url, expiresAt }: a five-minute download link
 //   DELETE /api/media/:id                → takes back an upload no item has claimed
+//                                           With LIMITS_ON: 402 { error: "no_room" } for a big file when
+//                                           the two of them are over their room (lib/mediaObjects.js)
 //   GET    /api/media/usage              → { bytes, limit, over, blocked }: the space's stored bytes
-//                                           against its plan (phase 4c: counted, never gated yet)
+//                                           against its plan (`blocked`: never while LIMITS_ON is off)
 // Members of the space only: another space's file looks like no file at all. The widgets and
 // notification extensions (their extension key) may fetch download links, for thumbnails.
 //
@@ -38,6 +43,8 @@ const run = async (c, task) => {
 };
 
 const origin = (c) => new URL(c.req.url).origin;
+/** Whether this space has plus, whoever of the two pays. Asked only while the limits are on. */
+const hasPlus = async (c) => LIMITS_ON && (await plusOf(await getDb(), meOf(c).userId)).on;
 // Hono reads `{…}` as the pattern, so no counted braces inside; the length is checked below.
 const OBJECT_ID = "{[A-Za-z0-9_-]+}";
 
@@ -48,11 +55,11 @@ mediaRoutes.post("/", async (c) => {
   const parsed = z.object({ size: z.number().int() }).strict().safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "bad_request" }, 400);
   if (limited(`media:${me.userId}`, 120, 10 * 60 * 1000)) return tooMany(c);
-  return run(c, async () => createUpload(await spaceDb(c), me, parsed.data, { origin: origin(c) }));
+  return run(c, async () => createUpload(await spaceDb(c), me, parsed.data, { origin: origin(c), paid: () => hasPlus(c) }));
 });
 
 // Before the id routes: "usage" isn't an object id.
-mediaRoutes.get("/usage", async (c) => c.json(await storageUse(await spaceDb(c))));
+mediaRoutes.get("/usage", async (c) => c.json(await storageUse(await spaceDb(c), { paid: await hasPlus(c) })));
 
 // A malformed id is the plain 404 before anything else (scripts/test-route-ids.mjs).
 mediaRoutes.use(`/:id${OBJECT_ID}`, async (c, next) => {

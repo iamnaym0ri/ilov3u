@@ -89,13 +89,16 @@ fn mended_days(p: &Provider) -> Result<Vec<i64>> {
         let body: Value = r.body.as_deref().and_then(|b| serde_json::from_str(b).ok()).unwrap_or(Value::Null);
         out.extend(body.get("days").and_then(Value::as_array).into_iter().flatten().take(items::STREAK_FIX_DAYS).filter_map(|d| d.as_str().and_then(day_number)));
     }
+    // Both can mend the same day at the same moment: it counts once.
+    out.sort_unstable();
+    out.dedup();
     Ok(out)
 }
 
 /// Whether `day` was mended; that day is then used up. In another time zone the missed day can be the
-/// one before or after it.
-fn mend(mended: &mut Vec<i64>, day: i64) -> bool {
-    let found = mended.iter().position(|m| *m == day).or_else(|| mended.iter().position(|m| (m - day).abs() == 1));
+/// one before or after it, but only when that one wasn't missed here: then it was mended for itself.
+fn mend(mended: &mut Vec<i64>, both: &impl Fn(i64) -> bool, day: i64) -> bool {
+    let found = mended.iter().position(|m| *m == day).or_else(|| mended.iter().position(|m| (m - day).abs() == 1 && both(*m)));
     found.map(|i| mended.swap_remove(i)).is_some()
 }
 
@@ -155,7 +158,7 @@ pub fn stats(p: &Provider, me: &str, today: &str, offset_minutes: i32) -> Result
     let mut day = if both(today_n) { today_n } else { today_n - 1 };
     let mut streak = 0u64;
     // A mended day carries the streak over it without counting as one.
-    while both(day) || mend(&mut mended, day) {
+    while both(day) || mend(&mut mended, &both, day) {
         streak += u64::from(both(day));
         day -= 1;
     }
@@ -290,6 +293,21 @@ mod tests {
         put(&p, 99, &json!({ "who": "theirs", "kind": "streak_fix", "at": "2026-12-07T13:00:00Z", "body": { "days": ["2026-12-06"], "setAt": 1 } }));
         let whole = on("2026-12-07");
         assert_eq!((&whole["streak"], &whole["streakBroken"]), (&json!(6), &Value::Null));
+        drop(p);
+        let _ = std::fs::remove_dir_all(dir);
+
+        // The day after a mended one is missed too: both are named, not the mended one again.
+        let (dir, p) = store("mended-twice");
+        for (n, day) in ["01", "02", "03", "06"].iter().enumerate() {
+            for (k, who) in ["mine", "theirs"].iter().enumerate() {
+                put(&p, n * 2 + k + 1, &json!({ "who": who, "kind": "chat", "at": format!("2026-12-{day}T12:00:00Z"), "body": { "type": "text", "text": "hi" } }));
+            }
+        }
+        for (n, who) in ["mine", "theirs"].iter().enumerate() {
+            put(&p, 90 + n, &json!({ "who": who, "kind": "streak_fix", "at": "2026-12-05T08:00:00Z", "body": { "days": ["2026-12-04"], "setAt": 1 } }));
+        }
+        let twice = crate::tx(&p, |p| stats(p, ME, "2026-12-06", 0)).unwrap();
+        assert_eq!((&twice["streak"], &twice["streakBroken"]["days"]), (&json!(1), &json!(["2026-12-04", "2026-12-05"])));
         drop(p);
         let _ = std::fs::remove_dir_all(dir);
     }

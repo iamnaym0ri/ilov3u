@@ -143,7 +143,7 @@ test("the partner's phone: every drawing is painted from its strokes; locked sta
   // Gone with the person: signing out, leaving, the store erased; the lock screen too.
   assert.equal((plugin.match(/LoveNotes\.forget\(\)\n\s*DrawnOnScreen\.wipe\(\)/g) ?? []).length, 4);
   assert.match(plugin, /if changed \{ WidgetCenter\.shared\.reloadTimelines\(ofKind: LoveNotes\.kind\) \}/);
-  assert.match(read("../ios/scripts/targets.rb"), /%w\[Notes Con Signals Stats LoveNote Jar\]/);
+  assert.match(read("../ios/scripts/targets.rb"), /%w\[Notes Con Signals Stats LoveNote Jar Latest\]/);
 });
 
 // ---------- request 503: on their screen ----------

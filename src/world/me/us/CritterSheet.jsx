@@ -10,7 +10,8 @@ import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { still } from "../../../shared/edit/motion.js";
 import Sheet from "../../chat/theme/Sheet.jsx";
-import { CRITTER_SHELVES, Critter, critterOf, goneFriend, isCritter, stanceOf, stepTime } from "./critters.jsx";
+import { PlusMark, TryingOn, plusSaid, stays, usePlusGate, useStays } from "../../plus/gate.jsx";
+import { CRITTERS, CRITTER_SHELVES, Critter, FREE_CRITTERS, critterOf, goneFriend, isCritter, stanceOf, stepTime } from "./critters.jsx";
 import "./critters.css";
 import "./critterSheet.css";
 
@@ -219,7 +220,7 @@ function Land({ kind, wide }) {
   );
 }
 
-function Shelf({ shelf, chosen, theirs, partnerName, onChoose }) {
+function Shelf({ shelf, chosen, theirs, partnerName, marks, onChoose }) {
   const row = useRef(null);
   // It opens with the chosen one in sight (once the sheet has a width: a frame later, still on its way up); from then on
   // it stays where the finger left it.
@@ -241,10 +242,11 @@ function Shelf({ shelf, chosen, theirs, partnerName, onChoose }) {
             const on = c.key === chosen;
             const taken = c.key === theirs;
             return (
-              <button key={c.key} type="button" role="radio" aria-checked={on} aria-label={`${c.label}${taken ? `, ${partnerName} has this one` : ""}`} onClick={() => onChoose(c.key)}>
+              <button key={c.key} type="button" role="radio" aria-checked={on} aria-label={`${c.label}${taken ? `, ${partnerName} has this one` : ""}${plusSaid(marks(c.key))}`} onClick={() => onChoose(c.key)}>
                 <span className="crit-shelf__glow" aria-hidden="true" />
                 <Critter name={c.key} size={86} still={!on} />
                 <span className="crit-shelf__name">{taken ? partnerName : c.label}</span>
+                {marks(c.key) && <PlusMark className="crit-shelf__plus" />}
               </button>
             );
           })}
@@ -254,24 +256,32 @@ function Shelf({ shelf, chosen, theirs, partnerName, onChoose }) {
   );
 }
 
-export default function CritterSheet({ open, onClose, card, partner, partnerName }) {
+/** `onKeep`: before there’s a space (onboarding/Meanwhile.jsx) whoever opened it keeps what’s chosen; nothing is sent. */
+export default function CritterSheet({ open, onClose, card, partner, partnerName, onKeep }) {
   const queryClient = useQueryClient();
   const [mine, setMine] = useState(() => critterOf(card, partner));
   const [stance, setStance] = useState(() => stanceOf(card));
   const [gone, setGone] = useState(null);
   const [round, setRound] = useState(0);
+  const gate = usePlusGate();
+  const [had, setHad] = useState(mine); // the one that's kept: a plus one is only tried on until "keep it"
   useLayoutEffect(() => {
     if (!open) return;
     const now = readCard();
     setMine(critterOf(now, partner));
+    setHad(critterOf(now, partner));
     setStance(stanceOf(now));
     setGone(goneFriend(now));
     setRound(0);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useStays(gate.on, () => open && mine !== had && keep(mine));
   if (!open) return null;
   const theirs = critterOf(partner, card, "bunny", "cat");
+  const marks = (key) => gate.marks(FREE_CRITTERS.includes(key) || key === had);
+  const labelOf = (key) => CRITTERS.find((c) => c.key === key)?.label ?? "one";
   const save = (patch) => {
     haptic("light");
+    if (onKeep) return onKeep(patch);
     const now = readCard() ?? {};
     saveCard({ ...now, ...patch, skipName: !now.name });
     // Shown here at once; it goes to them behind (again with the next catch-up, when offline).
@@ -283,9 +293,16 @@ export default function CritterSheet({ open, onClose, card, partner, partnerName
     setRound((n) => n + 1); // (the one that's already chosen shows its moves again)
     if (key === mine && isCritter(readCard()?.critter)) return;
     setMine(key);
+    if (marks(key)) return;
+    keep(key);
+  };
+  const keep = (key) => {
+    setHad(key);
     setGone(null);
     save({ critter: key });
   };
+  const back = () => (setRound((n) => n + 1), setMine(had));
+  const wanted = `this ${labelOf(mine).replace(/^(?!little|small|tiny|baby)/, "little ")}`;
   const stand = (next) => {
     if (next === stance) return;
     setStance(next);
@@ -306,6 +323,13 @@ export default function CritterSheet({ open, onClose, card, partner, partnerName
           <Critter name={theirs} size={92} flip sit={stanceOf(partner) === "sit"} />
         </span>
       </div>
+      {gate.on && mine !== had ? (
+        <TryingOn
+          name={labelOf(mine)}
+          onBack={back}
+          onKeep={() => gate.may({ ok: false, reason: "critter", name: wanted, art: <Critter name={mine} size={92} />, free: { words: `keep your ${labelOf(had)}`, act: back }, kept: stays })}
+        />
+      ) : (
       <div className="crit-wait">
         <p>
           <b>while you wait</b>
@@ -313,6 +337,7 @@ export default function CritterSheet({ open, onClose, card, partner, partnerName
         </p>
         <Stance value={stance} onChange={stand} />
       </div>
+      )}
     </div>
   );
   return (
@@ -324,7 +349,7 @@ export default function CritterSheet({ open, onClose, card, partner, partnerName
       )}
       <div role="radiogroup" aria-label="who you are">
         {CRITTER_SHELVES.map((shelf) => (
-          <Shelf key={shelf.key} shelf={shelf} chosen={gone ? null : mine} theirs={theirs} partnerName={partnerName} onChoose={choose} />
+          <Shelf key={shelf.key} shelf={shelf} chosen={gone ? null : mine} theirs={theirs} partnerName={partnerName} marks={marks} onChoose={choose} />
         ))}
       </div>
     </Sheet>

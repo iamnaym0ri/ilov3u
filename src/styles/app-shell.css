@@ -99,7 +99,8 @@ html.app-shell #root::before { background: linear-gradient(var(--header-bg), var
 html.app-shell .world-pulldown:not([data-pulled]) :is(*, *::before, *::after) {
   animation-play-state: paused !important;
 }
-/* The drifting charms are only ever seen on play; the other tabs have their own ground in front of them. */
+/* The drifting charms are only ever seen on play; the other tabs, and the first run (no tab yet), have their own ground in front of them. */
+html.app-shell body:not([data-tab]) .ambient-charms,
 html.app-shell body[data-tab]:not([data-tab="play"]) .ambient-charms {
   display: none;
 }

@@ -74,7 +74,7 @@ end
 
 # --- App target -------------------------------------------------------------------------------
 app_group = main_group.children.find { |g| g.display_name == "App" && g.isa == "PBXGroup" }
-%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift DoorRules.swift AskingPhone.swift Mornings.swift PetReminders.swift WeatherPlugin.swift].each do |name|
+%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift DoorRules.swift AskingPhone.swift Mornings.swift PetReminders.swift WeatherPlugin.swift LatestPhoto.swift].each do |name|
   add_source(app, file_in(app_group, name))
 end
 add_resource(app, file_in(app_group, "PrivacyInfo.xcprivacy"))
@@ -156,10 +156,10 @@ add_source(widgets, app_signals)
 add_source(widgets, widget_signals)
 
 # Each widget lives in its own folder (Notes/ the little note, Con/ the next event, Signals/ thinking
-# of you, Stats/ our stats, Jar/ the note jar): every top-level .swift file compiles into the widget
+# of you, Stats/ our stats, Jar/ the note jar, Latest/ latest from them): every top-level .swift file compiles into the widget
 # extension, and its Fonts/ (OFL, with their licences) go in as resources.
 widget_groups = {}
-%w[Notes Con Signals Stats LoveNote Jar].each do |name|
+%w[Notes Con Signals Stats LoveNote Jar Latest].each do |name|
   dir = File.join(IOS, "App", "Widgets", name)
   next unless File.directory?(dir)
   group = widget_groups[name] = subgroup(widgets_group, name)
@@ -229,6 +229,12 @@ content_dir = File.join(IOS, "App", "NotificationContent")
   end
 end
 
+# "latest from them" shows a little note on the cards' own papers, and their closed envelope: the same files, in the widgets too.
+cards_group = subgroup(content_group, "Cards")
+card_pictures = subgroup(cards_group, "Pictures")
+add_resource(widgets, file_in(cards_group, "papers.json"))
+Dir.children(File.join(content_dir, "Cards", "Pictures")).sort.grep(/\Acd-(note-(?!back|lining).+|sticker)\.png\z/).each { |file| add_resource(widgets, file_in(card_pictures, file)) }
+
 # Until round 7 each card had a folder of its own: those files leave the project.
 %w[Letter Jar FormalLetter].each do |old|
   group = content_group.children.find { |g| g.isa == "PBXGroup" && g.display_name == old }
@@ -275,6 +281,9 @@ screen_photo = file_in(shared, "ScreenPhoto.swift")
 # The partner's picture (N1): on their notifications, and small on the Love note widgets.
 partner_avatar = file_in(shared, "PartnerAvatar.swift")
 [app, widgets, service].each { |target| add_source(target, partner_avatar) }
+# "latest from them": which thing it is, and a photo's one small copy (the app and the notification service make it, the widget shows it).
+latest_from_them = file_in(shared, "LatestFromThem.swift")
+[app, widgets, service].each { |target| add_source(target, latest_from_them) }
 [app, widgets, service, content].each do |target|
   add_source(target, core_swift)
   next if target.package_product_dependencies.any? { |d| d.product_name == "Ilov3uKit" }

@@ -22,10 +22,14 @@ import HalfSheet from "./HalfSheet.jsx";
 import PartnerSheet from "./PartnerSheet.jsx";
 import StorySheet from "./StorySheet.jsx";
 import StreakFlame from "./StreakFlame.jsx";
+import { useStreak } from "../../streak/useStreak.js";
 import ApartCard from "./ApartCard.jsx";
 import CountSheet from "./counts/CountSheet.jsx";
 import DaysCard from "./DaysCard.jsx";
+import PetCard from "../../pet/PetCard.jsx";
+import QuestionCard from "./question/QuestionCard.jsx";
 import ThreadSheet from "./ThreadSheet.jsx";
+import ThumbTag from "./thumb/ThumbTag.jsx";
 import UsTitle from "./UsTitle.jsx";
 import { Scene, Settled } from "./scenes/Scene.jsx";
 import { usePageTitle } from "../../../lib/pageTitle.js";
@@ -126,6 +130,7 @@ function useUsData() {
   const theirs = useCheckin("theirs", { enabled: paired }).data?.current ?? null;
   const notes = useNotes().data?.counts ?? {};
   const stats = useStats().data;
+  const streak = useStreak();
   const all = stats?.allTime;
   const both = (key) => (all ? (all.mine?.[key] ?? 0) + (all.theirs?.[key] ?? 0) : 0);
   const games = useGames();
@@ -148,7 +153,7 @@ function useUsData() {
     distance,
     partnerZone,
     own: own ?? NONE,
-    streak: { days: stats?.streak ?? null, today: Boolean(stats?.streakToday) },
+    streak,
     numbers: { messages: both("messages"), signals: both("signals"), letters: Math.max(both("letters"), notes.letters ?? 0), notes: Math.max(both("notes"), notes.notes ?? 0), games: games ?? 0, streak: stats?.streak ?? 0 },
   };
 }
@@ -207,7 +212,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
       <div className="us-page">
         <header className="us-bar">
           <UsTitle looks={looks} onLooks={setLooks} />
-          <StreakFlame streak={streak?.days} today={streak?.today} />
+          <StreakFlame streak={streak?.days} today={streak?.today} broken={streak?.broken} dot={streak?.dot} mended={streak?.mended} partner={partner?.name} />
           <button type="button" className="us-bar__gear us-bar__look" aria-label="this page’s look, for both of you" aria-haspopup="dialog" onClick={() => (haptic("light"), setLooks(true))}>
             <Brush />
           </button>
@@ -217,6 +222,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
         </header>
         <div ref={heroRef} className="us-hero" style={scale < 1 ? { zoom: scale } : undefined}>
           <LoveLink paired={paired} play={opened} run={link.run} onHeart={paired ? beat : undefined} />
+          {paired && <ThumbTag name={theirName} />}
           <Half side="mine" mine name={myName} look={me?.name ? me.nameLook : null} address={me?.address} picture={me?.picture} ring={me?.ring} today={myToday} onOpen={() => setSheet("mine")} />
           {paired ? (
             <Half side="theirs" name={theirName} look={partner?.name ? partner.nameLook : null} ghost={!partner?.name} address={partner?.address} picture={partner?.picture} ring={partner?.ring} today={theirToday} onOpen={() => setSheet("theirs")} />
@@ -237,6 +243,8 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
 
         <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} design={count} onLooks={setCounting} />
         <DaysCard since={together?.since ?? null} story={together?.story ?? ""} own={own} kinds={kinds} onOpen={() => setSheet("thread")} onSet={() => setSheet("story")} />
+        <PetCard paired={paired} partnerName={theirName} />
+        <QuestionCard paired={paired} me={me} partner={partner} />
         <MemoryGrid start={shelf} />
 
         <p className="us-seal">

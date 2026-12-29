@@ -27,6 +27,7 @@ import Studio from "./editor/Studio.jsx";
 import { CaptionTools, NameTools, PinsTools } from "./editor/WordTools.jsx";
 import { PARTS, captionLines, minePins, pinsOf, saveDraft, songOf, useDraft } from "./editor/draft.js";
 import { GlideContext, Icon, doneTyping, still, useKeyboard } from "./editor/parts.jsx";
+import { useMarks, useSaveGate } from "./editor/gate.jsx";
 import { saySaved } from "./editor/saved.js";
 import { hush, songPlayable } from "./editor/songs.js";
 import { PART, usePlayer } from "./editor/usePlayer.js";
@@ -167,8 +168,9 @@ export function DecoratePanel({ tab, setTab, shrine, name: partner, state, shell
   const record = useMemo(() => ({ kind: !song ? null : songPlayable(song) ? "loop" : "link", playing: Boolean(round), muted: false, held: !round, round, ways: waysOf(song, { listens }) }), [song, round, listens]);
   const focus = useMemo(() => (part === "pins" ? { id: draft.pins.on, line: draft.pins.at } : null), [part, draft.pins.on, draft.pins.at]);
   const onCamera = useCallback((at) => (camera.current = at), []);
+  const marks = useMarks(d.start);
   const tool = (key) => {
-    const common = { shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change, looking) => d.set(key, change, looking) };
+    const common = { marks, shrine: d.shrine, name: view.name, partner, typing: keyboard.up && front === key, draft: draft[key], set: (change, looking) => d.set(key, change, looking) };
     if (key === "photo") return <PhotoTools {...common} pickerRef={picker} />;
     if (key === "name") return <NameTools {...common} side={nameSide} setSide={setNameSide} days={days} />;
     if (key === "caption") return <CaptionTools {...common} />;
@@ -239,6 +241,7 @@ export default function Decorate({ tab, setTab, shrine, name: partner, actions, 
   const done = useRef(false);
   const latest = useRef(state);
   latest.current = state;
+  const before = useSaveGate(state, state.draft.name.name.trim() || partner);
   useEffect(() => {
     waiting = null;
     return () => {
@@ -252,6 +255,7 @@ export default function Decorate({ tab, setTab, shrine, name: partner, actions, 
     <Studio
       title={`${state.draft.name.name.trim() || partner}’s shrine`}
       dirty={state.dirty}
+      before={before}
       onClose={() => {
         done.current = true;
         hush();

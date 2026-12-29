@@ -7,6 +7,7 @@
 //   back     said here, not on the channel: the phone has (re)joined it. { resumed }: nothing was
 //            missed; otherwise what was said in the last 2 minutes comes again (lib/realtime.js)
 //   typing   { from, stop? } the partner typing in the chat
+//   thumb    { from, down, now } and thumbs { at, now }: the thumb kiss (lib/thumb.js)
 //   look     the chat's look changed      space   the space's life (pairing, closing, reopening)
 //   duo, here, live   play together (src/world/play/together/live.js listens through here)
 // Presence ("here now") is Ably's: each device enters with its own id; `people` maps it to a person.
@@ -26,7 +27,7 @@ let here = [];
 let joinedAt = 0;
 
 // What's only true for a moment: not listened to while the channel says the last 2 minutes again.
-const PASSING = new Set(["typing", "live", "here"]);
+const PASSING = new Set(["typing", "live", "here", "thumb", "thumbs"]);
 const AGAIN_MS = 1000;
 
 const tell = (name, data, clientId = null) => listeners.forEach((listener) => listener(name, data, clientId));

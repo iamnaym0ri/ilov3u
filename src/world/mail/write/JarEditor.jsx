@@ -9,6 +9,7 @@ import Jar from "../Jar.jsx";
 import { NoteArt } from "../stationery.jsx";
 import { SoftList } from "../soft.jsx";
 import { FeelingFace, feelVars } from "../../me/us/Feeling.jsx";
+import { useMailGate } from "../../plus/mailGate.jsx";
 import { US_FEELINGS, olderFeeling, usFeeling } from "../../../../shared/feelings.js";
 
 // Filling the partner's note jar: write one, see it drop in, write the next; and the ones this person put in, with how
@@ -71,6 +72,7 @@ function Moods({ value, onChange }) {
 export default function JarEditor({ open, onClose }) {
   const jar = useJarNotes(open);
   const { add, change, remove } = useJarEdit();
+  const gate = useMailGate();
   const [text, setText] = useState("");
   const [feelings, setFeelings] = useState([]);
   const [editing, setEditing] = useState(null);
@@ -103,6 +105,7 @@ export default function JarEditor({ open, onClose }) {
       saveDisabled={!text.trim()}
       dirty={Boolean(text.trim())}
       onSave={async () => {
+        if (!(await gate.room("jar", text))) return false;
         const saved = await add.mutateAsync({ text: text.trim(), feelings });
         setText("");
         setFeelings([]);

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { COLOURS, COLOUR_HEX } from "../../../shared/shrine.js";
 import { haptic } from "../../lib/native.js";
+import { PlusMark, plusSaid } from "../../world/plus/gate.jsx";
 import { useTravel } from "../../shared/edit/motion.js";
 import { Done } from "./parts.jsx";
 
@@ -52,7 +53,7 @@ function useDrag(ref, onMove) {
 const INKS = [...COLOURS.map((c) => ({ ...c, hex: COLOUR_HEX[c.key], named: true })), { key: "#b3213f", label: "love red", hex: "#b3213f" }, { key: "#7a5ab2", label: "lavender", hex: "#7a5ab2" }, { key: "#b5562a", label: "terracotta", hex: "#b5562a" }];
 
 /** `value`: a named ink or a hex. `onNamed(ink)`: one of the shrine's own; `onChange(hex)`: any other. */
-export default function ColourPicker({ value, onChange, onNamed }) {
+export default function ColourPicker({ value, marks = null, onChange, onNamed }) {
   const known = INKS.find((ink) => ink.key === value);
   const shown = known?.hex ?? (isHex(value) ? value : INKS[0].hex);
   const [any, setAny] = useState(!known);
@@ -94,7 +95,7 @@ export default function ColourPicker({ value, onChange, onNamed }) {
             role="radio"
             aria-checked={ink === known}
             data-on={ink === known || undefined}
-            aria-label={ink.label}
+            aria-label={`${ink.label}${plusSaid(marks?.(ink))}`}
             style={{ "--swatch": ink.hex }}
             onClick={() => {
               haptic("selection");
@@ -102,7 +103,9 @@ export default function ColourPicker({ value, onChange, onNamed }) {
               if (ink.named) onNamed(ink);
               else onChange(ink.hex);
             }}
-          />
+          >
+            {marks?.(ink) && <PlusMark />}
+          </button>
         ))}
         <button
           type="button"
@@ -111,12 +114,14 @@ export default function ColourPicker({ value, onChange, onNamed }) {
           aria-checked={!known}
           data-on={!known || undefined}
           aria-expanded={any}
-          aria-label="any other colour"
+          aria-label={`any other colour${plusSaid(marks)}`}
           onClick={() => {
             haptic("selection");
             setAny((open) => !open || !known);
           }}
-        />
+        >
+          {marks && <PlusMark />}
+        </button>
       </div>
       {any && (
         <div className="colour-picker" data-sheet-no-drag>

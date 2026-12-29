@@ -179,7 +179,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,webmanifest}"],
           // The Japanese font slices load on demand; precaching hundreds of them would bloat the install.
           // Letter garden's word list (shared/duo/_words/lexicon.js, ~480 kB) loads only when that game opens.
-          globIgnores: ["**/m-plus-rounded-1c-[0-9]*", "**/*.woff", "install/**", "stickers/**", "app-icons/**", "og-image.png", "wordmark*.png", "app-version.json", "yt.html", "**/lexicon-*.js"],
+          globIgnores: ["**/m-plus-rounded-1c-[0-9]*", "**/*.woff", "install/**", "stickers/**", "app-icons/**", "og-image.png", "front-us.webp", "wordmark*.png", "app-version.json", "yt.html", "**/lexicon-*.js"],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           buildPlugins: { vite: [swCodeSplittingOff()] },
         },

@@ -40,7 +40,6 @@ import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
 import PageLoader from "../../shared/PageLoader.jsx";
 import { useNamesById, usePartnerCard } from "../../lib/account.js";
-import { useStats } from "../../lib/days.js";
 import Composer from "./Composer.jsx";
 import ChatLook from "./ChatLook.jsx";
 import { HoldMenu } from "./HoldMenu.jsx";
@@ -63,6 +62,7 @@ import { savePhotos } from "./savePhotos.js";
 import { withIt } from "../../shared/ask/index.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
+import { useStreak } from "../streak/useStreak.js";
 import "./Chat.css";
 import { EmojiStage, OurEmojiProvider } from "./emoji/EmojiText.jsx";
 
@@ -140,7 +140,7 @@ const Rows = memo(function Rows({ visible, me, names, readThrough, arriving, des
   });
 });
 
-function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef, launches, host }) {
+function Thread({ list, me, other, names, reads, typing, typingStyle, designs, hasOlder, loadingOlder, onOlder, actions, flashId, respondId, saved, viewport, jumpRef, launches, host, onWrite }) {
   const { scrollToMessage, scrollToEnd } = useMessageScroller();
   jumpRef.current = scrollToMessage;
   const content = useRef(null);
@@ -342,7 +342,10 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
           {visible.length === 0 && (
             <div className="chat__empty-wrap">
               <PromiseCard name={names[other] || "your person"} />
-              <p className="chat__empty">say hi ♡ everything you two send stays right here.</p>
+              <p className="chat__empty">everything you two send stays right here.</p>
+              <button type="button" className="fr-sayhi" onClick={onWrite}>
+                say hi
+              </button>
             </div>
           )}
           <Rows
@@ -386,7 +389,7 @@ function Thread({ list, me, other, names, reads, typing, typingStyle, designs, h
 function ChatHeader({ name, app, onOpenDesign }) {
   const navigate = useNavigate();
   const card = usePartnerCard();
-  const stats = useStats();
+  const streak = useStreak();
   const [e2e, setE2E] = useState(false);
   const state = usePartnerPresence();
   // Their name in their own lettering (round 4), unless this person picked a font for it in the chat's looks: that wins.
@@ -398,7 +401,9 @@ function ChatHeader({ name, app, onOpenDesign }) {
         picture={card.data?.picture ?? null}
         ring={card.data?.ring ?? null}
         nameLook={picked ? null : (card.data?.nameLook ?? null)}
-        streak={stats.data?.streak ?? 0}
+        streak={streak.days ?? 0}
+        broken={streak.broken}
+        dot={streak.dot}
         state={state}
         app={app}
         onOpenUs={() => navigate("/world/me")}
@@ -515,6 +520,14 @@ function ChatRoom() {
     respondShown.current = false;
     setRespondId(id);
   }, [location.search]);
+  // An answer from the daily question comes along in the way here (us/question/QuestionCard.jsx): it goes into the field, once.
+  const [carry, setCarry] = useState(null);
+  useEffect(() => {
+    if (!location.state?.carry) return;
+    setEditing(null);
+    setCarry({ text: location.state.carry });
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const shell = useRef(null);
   useChatTone(shell, room.look, Boolean(first));
   // Where each message being sent was typed, until its row is on the screen (Thread, glide.js).
@@ -631,7 +644,7 @@ function ChatRoom() {
         setEditing(null);
         setReplyTo(message);
       },
-      jump: async (id) => {
+      jump: async (id, behavior = reducedMotion() ? "auto" : "smooth") => {
         let found = latest.current.list.some((m) => m.id === id);
         // The original may be further back than what's loaded: fetch older pages until it's there.
         for (let tries = 0; !found && tries < 8 && latest.current.messages.hasNextPage; tries++) {
@@ -640,7 +653,7 @@ function ChatRoom() {
         }
         if (!found) return say("that one is too far back to find ♡");
         requestAnimationFrame(() => {
-          jumpRef.current?.(id, { align: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+          jumpRef.current?.(id, { align: "center", behavior });
           setFlashId(id);
           setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1600);
         });
@@ -703,6 +716,32 @@ function ChatRoom() {
     }),
     [discard, say],
   );
+
+  // The Home Screen widget "latest from them" opens the chat at its photo (?message=<id>), whether the chat was already open or not.
+  const wanted = new URLSearchParams(location.search).get("message");
+  useEffect(() => {
+    if (!wanted || messages.isPending) return undefined;
+    const go = () => {
+      const params = new URLSearchParams(location.search);
+      params.delete("message");
+      navigate({ pathname: location.pathname, search: params.size ? `?${params}` : "", hash: location.hash }, { replace: true });
+      actions.jump(wanted, "auto");
+      // The tab may only just be coming back (world/KeptTabs.jsx) and put its old place back: look again until the message is on screen.
+      const look = (tries) =>
+        setTimeout(() => {
+          const row = viewport.current?.querySelector(`.msg[data-id="${CSS.escape(wanted)}"]`)?.getBoundingClientRect();
+          const box = viewport.current?.getBoundingClientRect();
+          if (row && box && row.bottom > box.top && row.top < box.bottom) return;
+          if (row?.height) jumpRef.current?.(wanted, { align: "center", behavior: "auto" });
+          if (tries > 1) look(tries - 1);
+        }, 250);
+      look(4);
+    };
+    if (list.some((m) => m.id === wanted)) return void go();
+    // It's just coming in, or further back than what's loaded.
+    const timer = setTimeout(go, 1200);
+    return () => clearTimeout(timer);
+  }, [wanted, list, messages.isPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * "+" in the hold menu: Apple's own emoji keyboard, for reacting with any emoji. App build 6 opens
@@ -782,6 +821,7 @@ function ChatRoom() {
           jumpRef={jumpRef}
           launches={launches}
           host={shell}
+          onWrite={() => (haptic("light"), field.current?.focus({ preventScroll: true }))}
         />
       </MessageScroller.Provider>
       {WALLPAPERS[background] && <p className="chat__credit">{WALLPAPERS[background].credit}</p>}
@@ -792,6 +832,7 @@ function ChatRoom() {
         fieldRef={field}
         replyTo={replyTo}
         editing={editing}
+        carry={carry}
         onCancelReply={() => setReplyTo(null)}
         designs={room.designs}
         onCancelEdit={() => setEditing(null)}

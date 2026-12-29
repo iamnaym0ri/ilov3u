@@ -21,7 +21,7 @@ const site = (process.env.SITE_URL || BRAND.siteUrl).replace(/\/+$/, "");
 
 // The link preview and the PNG wordmarks are for other sites and crawlers (setup 2i): the app never shows them.
 // yt.html only works from the site's own address (YouTube asks for one), so the app shows it from there.
-export const EXCLUDE = [/^app-bundle\//, /^\.well-known\//, /^sw\.js$/, /^workbox-[\w-]+\.js$/, /^manifest\.webmanifest$/, /^app-version\.json$/, /\.woff$/, /\.map$/, /^og-image\.png$/, /^wordmark(-ink)?\.png$/, /^yt\.html$/];
+export const EXCLUDE = [/^app-bundle\//, /^\.well-known\//, /^sw\.js$/, /^workbox-[\w-]+\.js$/, /^manifest\.webmanifest$/, /^app-version\.json$/, /\.woff$/, /\.map$/, /^og-image\.png$/, /^front-us\.webp$/, /^wordmark(-ink)?\.png$/, /^yt\.html$/];
 
 async function walk(dir, base = "") {
   const files = [];

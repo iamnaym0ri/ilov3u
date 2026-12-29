@@ -1,63 +1,53 @@
-// The slideshow's five pages, as the owner approved them (design/intro, 12 Dec): the words, how each
-// big line writes itself (journey/words.js) and which mark its key words get. `says` is what VoiceOver
-// hears instead of the picture. `at`: when each part starts, in ms from the moment the page turns, and
-// `done`, when its picture is finished (Scenes.jsx, scenes.css). bun and mochi are made up.
+// The slideshow's five pages: one living picture each (Scenes.jsx) and one short line, how that line writes itself
+// (journey/words.js) and which mark its key words get. `says` is what VoiceOver hears instead of the picture. `at`: when
+// the line starts, in ms from the moment the page turns, and `done`, when its picture is finished (build.css). bun and
+// mochi are made up.
 
 export const PAGES = [
   {
     id: "signals",
-    eyebrow: ["think", "signals"],
     title: "one tap, and they [feel it]",
     how: "pop",
     mark: "band",
-    chips: [["widget", "home & lock screen widgets"], ["bell", "answer from the notification"], ["spark", "no app to open"]],
-    says: "You tap the heart in your home screen widget, and it lands on mochi’s lock screen: bun is thinking of you. Mochi answers right there.",
-    at: { eyebrow: 150, words: 210, mark: 960, chips: 1050 },
-    done: 1960,
+    says: "You tap the heart in the widget on your home screen, and it lands on mochi’s lock screen: bun is thinking of you. Then a little drawing comes: a cat, a bunny and a heart.",
+    at: { words: 210, mark: 960 },
+    done: 2900,
   },
   {
     id: "notes",
-    eyebrow: ["envelope", "notes & letters"],
-    title: "letters that [unfold] on their lock screen",
+    title: "letters, sealed [just for you]",
     how: "ink",
     mark: "line",
-    chips: [["jar", "a jar full of little notes"], ["lock", "time-locked letters"], ["reply", "open it right there"]],
-    says: "A letter from mochi arrives on your lock screen, sealed with red wax. It opens right there: you hum when you cook. Please never stop.",
-    at: { eyebrow: 120, words: 180, mark: 960, chips: 1080 },
-    done: 1760,
+    says: "A letter from mochi comes out of its envelope, sealed with red wax: you hum when you cook. Please never stop. Beside it stands a jar full of little notes.",
+    at: { words: 180, mark: 960 },
+    done: 1800,
   },
   {
     id: "chat",
-    eyebrow: ["chat", "private chat"],
     title: "a chat [only you two] can read",
     how: "type",
     mark: "band",
-    chips: [["lock", "end-to-end encrypted"], ["palette", "your colours, bubbles, fonts"], ["once", "voice, photos, view-once"]],
-    says: "Your private chat with mochi: messages, a voice note and a photo, in the theme you picked.",
-    at: { eyebrow: 120, words: 200, mark: 1080, chips: 1140 },
-    done: 1800,
+    says: "Your private chat with mochi: messages, a voice note and a photo, in a world you pick together, with sleepy cats, under the sea or among the stars.",
+    at: { words: 200, mark: 1080 },
+    done: 1900,
   },
   {
     id: "shrine",
-    eyebrow: ["candle", "the shrine"],
     title: "a shrine to [your person]",
     how: "sticker",
     mark: "band",
-    chips: [["frame", "their portrait, framed by you"], ["candle", "light a candle for them"], ["spark", "they make one for you"]],
-    says: "Your shrine to mochi: their portrait in a frame you chose, their name above it, and a candle you lit for them.",
-    at: { eyebrow: 120, words: 180, mark: 1010, chips: 1120 },
-    done: 1800,
+    says: "Your shrine to mochi: their picture in a frame of flowers, their name above it, and on the shelf tulips, a note and the candle you lit for them.",
+    at: { words: 180, mark: 1010 },
+    done: 1900,
   },
   {
     id: "us",
-    eyebrow: ["heart", "us & play"],
-    title: "all about [you two], at a glance",
+    title: "every day, [side by side]",
     how: "rise",
     mark: "line",
-    chips: [["flame", "days together & streaks"], ["plane", "moods, social battery, distance"], ["game", "games for two, all free"]],
-    says: "The two of you on one page: how you each feel today, 412 days together, 1,300 kilometres apart, and your little numbers.",
-    at: { eyebrow: 120, words: 180, mark: 1000, chips: 1100 },
-    done: 1740,
+    says: "Your two little creatures, a cat and a bunny, walk along the road of your days, past a signpost that says day 413. Under it hang three of the games you can play together.",
+    at: { words: 180, mark: 1000 },
+    done: 1700,
   },
 ];
 

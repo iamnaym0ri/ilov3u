@@ -399,8 +399,8 @@ pub fn check_shrine(kind: &str, body: &Value) -> Result<()> {
 /// The pins of request 522, by `about`; a phone's app sends them once [`KNOWS`] has "pin-kinds".
 pub const PIN_KINDS: [&str; 7] = ["openwhen", "countdown", "coupons", "places", "scratch", "strip", "drawing"];
 /// What an app may ask this core for, by name (the page: `core.knows`). "pin-kinds": the seven pins, a
-/// used coupon, and notices for gifts and candles with a note.
-pub const KNOWS: [&str; 1] = ["pin-kinds"];
+/// used coupon, and notices for gifts and candles with a note. "day-answer": the daily question. "pet": the couple's pet.
+pub const KNOWS: [&str; 3] = ["pin-kinds", "day-answer", "pet"];
 /// A pin's drawing: about 8 KB of strokes as the app writes them, with a little room.
 const PIN_INK_MAX: usize = 10 * 1024;
 const PIN_LINE_MAX: usize = 400;

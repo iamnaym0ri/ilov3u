@@ -19,13 +19,14 @@ import WidgetKit
 /// - allows(), ask({ what }), openSettings({ what }): what the phone lets ilov3u do (AskingPhone.swift);
 /// - widgetSignals(), setWidgetSignals({ four, six }): which signals the little signals widget shows, small and
 ///   medium (Shared/WidgetSignals.swift). Both answer { four, six }, ids only; an empty list: nothing chosen;
+/// - widgetKinds(): { kinds }: the Home Screen widgets this build has, so the page about them shows no other;
 /// - petReminders({ list: [{ at, title, body }] }) -> { planned }: the pet's local reminders, `at` in ms
 ///   (PetReminders.swift). The list replaces the one before; an empty one takes them back.
 @objc(ToolsPlugin)
 public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ToolsPlugin"
     public let jsName = "AppTools"
-    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment", "allows", "ask", "openSettings", "widgetSignals", "setWidgetSignals", "petReminders"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment", "allows", "ask", "openSettings", "widgetSignals", "setWidgetSignals", "widgetKinds", "petReminders"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // MARK: push
 
@@ -53,6 +54,11 @@ public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
         let kept = WidgetSignals.save(four: call.getArray("four"), six: call.getArray("six"))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetSignals.kind)
         call.resolve(["four": kept.four, "six": kept.six])
+    }
+
+    /// Every widget one can add (Widgets/WidgetsMain.swift).
+    @objc func widgetKinds(_ call: CAPPluginCall) {
+        call.resolve(["kinds": [WidgetSignals.kind, "NoteJarWidget", LatestFromThem.kind]])
     }
 
     // MARK: QR codes

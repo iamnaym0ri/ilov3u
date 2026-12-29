@@ -8,7 +8,7 @@ import { haptic } from "../../lib/native.js";
 import { usePeople } from "../../lib/session.js";
 import { still as prefersLessMotion } from "../../shared/edit/motion.js";
 import { useResting } from "../../shared/resting.js";
-import { openPaywall } from "../plus/open.js";
+import { PlusMark, plusSaid, usePlusGate } from "../plus/gate.jsx";
 import { usePaid } from "../plus/usePlus.js";
 import { HEART, SIGNAL_LOOK, SignalPicture, colourOf, pictureOf } from "./signalArt.jsx";
 import { Flight, liftOff, takeFlight } from "./signalFlight.jsx";
@@ -82,6 +82,7 @@ export default function SignalCard({ message, mine, names, arrive, onTapBack, on
   useResting(root);
   const arrival = useArrival(root, message, mine, arrive);
   const paid = usePaid();
+  const gate = usePlusGate();
   // Answering is once per signal, and an answer isn't answered again.
   const canAnswer = !mine && !answered && !message.answers;
 
@@ -120,10 +121,11 @@ export default function SignalCard({ message, mine, names, arrive, onTapBack, on
     onCloseRespond?.();
   };
   /** It gives under the finger, and a bit of it flies to the answer. */
-  const send = (key, node) => {
+  const send = (key, node, asked = false) => {
     if (sent) return;
     // The same one back is always free; another one is what it is in the picker.
-    if (!signalAllowed(key, { answering: key === tap.key, paid })) return void openPaywall(`signal:${key}`);
+    const free = (other) => signalAllowed(other, { answering: other === tap.key, paid });
+    if (!asked && !gate.may({ ok: free(key), reason: `signal:${key}`, name: `“${SIGNALS.find((s) => s.key === key)?.label}”`, art: <span className="pl-signal"><SignalPicture signal={key} life="still" /></span>, free: { words: "send the same one back", act: () => send(tap.key, picture.current, true) }, kept: () => send(key, picture.current, true) })) return;
     setSent(key);
     setTimeout(
       () => {
@@ -173,8 +175,9 @@ export default function SignalCard({ message, mine, names, arrive, onTapBack, on
         <div ref={wrap} className="signal__picker-wrap">
           <div className="signal__picker" role="group" aria-label="Reply with another signal">
             {SIGNALS.filter((other) => other.key !== tap.key).map((other, i) => (
-              <button key={other.key} type="button" className="signal__pick" data-sent={sent === other.key || undefined} style={{ "--i": i, "--sig": colourOf(other) }} aria-label={other.label} onClick={(event) => (event.stopPropagation(), send(other.key, event.currentTarget))}>
+              <button key={other.key} type="button" className="signal__pick" data-sent={sent === other.key || undefined} style={{ "--i": i, "--sig": colourOf(other) }} aria-label={`${other.label}${plusSaid(gate.marks(signalAllowed(other.key, { paid })))}`} onClick={(event) => (event.stopPropagation(), send(other.key, event.currentTarget))}>
                 <SignalPicture signal={other.key} life={prefersLessMotion() ? "still" : "full"} i={i} />
+                {gate.marks(signalAllowed(other.key, { paid })) && <PlusMark />}
                 <span className="signal__pick-word" aria-hidden="true">
                   {SIGNAL_LOOK[other.key]?.word ?? other.label}
                 </span>

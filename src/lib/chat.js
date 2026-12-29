@@ -17,6 +17,7 @@ import { replaceEqualDeep, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from "./api.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fileBytes, itemFileUrl, uploadFile } from "./media.js";
+import { roomChanged, wasFull } from "./room.js";
 import { gifFile } from "./gifs.js";
 import { fromStore } from "./fromStore.js";
 import { joinLive, wakeLive } from "./live.js";
@@ -504,6 +505,7 @@ export function sendMessageOptions(queryClient, me) {
       });
       cancelAnimationFrame(frame);
       outbox.delete(message.clientId);
+      if (full.attachments?.length) roomChanged(queryClient);
       return id;
     },
     onMutate: (message) => {
@@ -523,7 +525,11 @@ export function sendMessageOptions(queryClient, me) {
     },
     // In this phone's store: the store's news puts the real one in this one's place (lib/appLive.js),
     // and the core sends it.
-    onError: (error, message) => updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, failed: true, failure: error?.code === "too_big" || error?.status === 413 ? "too_big" : "failed" })),
+    onError: (error, message) => {
+      const fail = (failure) => updateMessage(queryClient, `pending-${message.clientId}`, (m) => ({ ...m, failed: true, failure }));
+      fail(error?.code === "too_big" || error?.status === 413 ? "too_big" : error?.code === "no_room" ? "no_room" : "failed");
+      if (message.attachments?.length || outbox.get(message.clientId)?.attachments?.length) wasFull(queryClient).then((full) => full && fail("no_room"));
+    },
   };
 }
 
@@ -634,6 +640,23 @@ export function useDeleteMessage() {
     },
     onError: (_error, _message, context) => context?.previous && updateMessage(queryClient, context.previous.id, () => ({ ...context.previous, leaving: false })),
   });
+}
+
+/** Takes back several of this person's messages at once (making room): how many went. One that can't go stays as it is. */
+export async function deleteMessages(queryClient, ids) {
+  let went = 0;
+  for (const id of ids) {
+    try {
+      await core().delete(id);
+    } catch {
+      continue;
+    }
+    went += 1;
+    updateMessage(queryClient, id, gone);
+  }
+  refreshLatest(queryClient).catch(() => {});
+  queryClient.invalidateQueries({ queryKey: chatSummaryKey });
+  return went;
 }
 
 /** Hides the partner's message on this person's phones only ("hide for me"); it folds away. */

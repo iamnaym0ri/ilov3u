@@ -8,10 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		000C6DFF1246E29ED01B1C74 /* cd-letter-music-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 60B0A29A9106D138CBA0CB4B /* cd-letter-music-light.png */; };
+		0110D3F4307149DB704610F6 /* papers.json in Resources */ = {isa = PBXBuildFile; fileRef = 3B415555182DA6C076FF8099 /* papers.json */; };
 		017966292CBA0D09A0DAB41B /* cd-note-toast-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 72E9CB6A1F67994B8D022984 /* cd-note-toast-light.png */; };
 		0187833D04DFF1A8F6935DA0 /* cd-letter-sea-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 064AF750E463D6BABB64DFCB /* cd-letter-sea-dark.png */; };
 		01992B4A07BEEA760BD836EB /* cd-letter-pocket-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 3BC00D6B484420F56A47E2AF /* cd-letter-pocket-light.png */; };
 		0248D05A7838D89108986124 /* cd-letter-lined-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 50AAB09A2B52D77CB214F137 /* cd-letter-lined-light.png */; };
+		02FB6BA1EA1E1FE1B05E0AA0 /* cd-note-ticket-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = E0BC4DE3515C1966B8275909 /* cd-note-ticket-dark.png */; };
 		032BAD8D60C7921EB964FBCC /* cd-note-receipt-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 460CFF205132859B835EF95A /* cd-note-receipt-light.png */; };
 		045AB32F557C6E08F8BE245C /* cd-note-napkin-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BCB5B2AC35B5FBAEA3B89B8 /* cd-note-napkin-dark.png */; };
 		049ABEDB05E5CE0B4C96DF4E /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C7A7C67906C6A195E1C65CC6 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -19,14 +21,20 @@
 		04B6C810CDDF853D5169EAF4 /* cd-jar-full-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 812CD6EF0E096205973272FE /* cd-jar-full-dark.png */; };
 		04DB8E16397400E903D23841 /* cd-note-pocket-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D3DEB4C0F5C649E93597D82 /* cd-note-pocket-light.png */; };
 		05F3E76DA48B749712CB7D4C /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6C391FED152AC709DC701C /* NotificationService.swift */; };
+		0623D1625666C3665E5894FF /* cd-note-heart-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 35DA0A15BB1C24FAE6D62C1D /* cd-note-heart-dark.png */; };
 		065F34C7C55D8BC5FB909C0B /* cd-note-spiral-light.png in Resources */ = {isa = PBXBuildFile; fileRef = D1B3CC36171D58DF7C4A9832 /* cd-note-spiral-light.png */; };
+		08321E66C57F9F6EAF160A18 /* cd-note-spiral-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1475A163668A4B584D139A92 /* cd-note-spiral-dark.png */; };
 		0934B312887F3957C3AF4AB3 /* cd-letter-deco-light.png in Resources */ = {isa = PBXBuildFile; fileRef = D1F3F52EEC28DFBF4515E82D /* cd-letter-deco-light.png */; };
 		09AE877B1F7BDB5EC3B10016 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D8299FB2560E211B5C28F /* Core.swift */; };
+		0A17994C08C23CEB91646E59 /* cd-note-flap-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 76507179472CB7AE5FC8C8A7 /* cd-note-flap-dark.png */; };
 		0AA795AE3611BAFFCAA53B1C /* cd-letter-fern-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = CFC422AE353AD0F5923E1E83 /* cd-letter-fern-dark.png */; };
+		0B1163D49B42A34B72083AB4 /* cd-note-receipt-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 850729F9C0D0F7CD3F9D09D2 /* cd-note-receipt-dark.png */; };
 		0B58CAFA96B908365CCBD3B8 /* wg-signal-thinking.png in Resources */ = {isa = PBXBuildFile; fileRef = 8BF12999EC54F0BD6C3EAC9B /* wg-signal-thinking.png */; };
 		0CC28D40849A9748839A023A /* cd-lid-asleep-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 726D2CD258571C796D8FA236 /* cd-lid-asleep-light.png */; };
 		0CEE445E1D2A92DA957F3BC1 /* ScreenPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A18BC024B52239A9C647453 /* ScreenPhoto.swift */; };
 		0CFFB6AC5B05128CE09DCB8E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93A1766AFCDFE21658981C31 /* Foundation.framework */; };
+		0D65275DAED9E946A8DCCEC2 /* cd-note-napkin-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BCB5B2AC35B5FBAEA3B89B8 /* cd-note-napkin-dark.png */; };
+		0DA0D918EBF43852E67EA27A /* LatestWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA85433D7ED716550E4FE200 /* LatestWidget.swift */; };
 		0DD5A27FA83A4FC7813C1AB0 /* cd-letter-deco-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 871F9FD0DAB9E6BF326740D9 /* cd-letter-deco-dark.png */; };
 		0E64956210693F99E184BDA2 /* SignalsWidget-miss.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0B2A924F8798E226CBF7D415 /* SignalsWidget-miss.caf */; };
 		0F9EEFC1C6BED7F8D7B290F6 /* cd-signal-night-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 5083229573990FD34088CBE8 /* cd-signal-night-light.png */; };
@@ -34,6 +42,7 @@
 		10659E175881681537272AB2 /* cd-letter-lining-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = C3D521253ED56B9568233873 /* cd-letter-lining-dark.png */; };
 		11581650254C7E4698F623C0 /* DrawnActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08382FEF7ED90A910C075075 /* DrawnActivity.swift */; };
 		12D8A6BECB0BB3E91B265CD4 /* LoveNoteActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C7E8E3BE86137ECB3A6D0C /* LoveNoteActivity.swift */; };
+		12E2C3AEE439DBC9AD817124 /* LatestTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2302CFFB0C2F7282F629FD1 /* LatestTime.swift */; };
 		1307BBA29B8B0569652D2CA4 /* cd-letter-gingham-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 34CC762992DC22654704F478 /* cd-letter-gingham-dark.png */; };
 		13D726F345332FE96BF1A4B1 /* SignalsWidgetNamed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A7C6FDD51FDC61BAFE47ADC /* SignalsWidgetNamed.swift */; };
 		1470AFBF69FC138E6F84E295 /* cd-lid-awake-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 0EEC39AE3515E7E4222E44FD /* cd-lid-awake-dark.png */; };
@@ -41,12 +50,15 @@
 		178CCA40B590C6F76571ED70 /* cd-letter-dotted-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 77FA7851A0241CB96A981F95 /* cd-letter-dotted-light.png */; };
 		17FC5FAEE8411AFDC4741672 /* cd-note-picnic-light.png in Resources */ = {isa = PBXBuildFile; fileRef = BD98E58EC2006539908F5029 /* cd-note-picnic-light.png */; };
 		180C52E99FEBB2D1D855628D /* NotesWidget-Hand-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E382BC3881A9F34E58D5D091 /* NotesWidget-Hand-Regular.ttf */; };
+		183929A1A349CCBADB4F824B /* cd-note-toast-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 983ECEFF46578A1179D86203 /* cd-note-toast-dark.png */; };
 		185440B1419017FB62A120CF /* NotesWidgetType.swift in Sources */ = {isa = PBXBuildFile; fileRef = D227BC8E7295FEAD522E7AA9 /* NotesWidgetType.swift */; };
 		1951DFE25F308FE7A04D917A /* NotesWidget-Hand-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = DC146575D0DA0599C3B38D0F /* NotesWidget-Hand-OFL.txt */; };
 		19B93BF1601615F7C233780E /* NotesWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3A6F9BFC2FC7E444479168 /* NotesWidget.swift */; };
 		1A19B3B48D12EF1A2F7C89D1 /* cd-note-butter-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 4F9A7D012B02E979FEBDAB0C /* cd-note-butter-light.png */; };
 		1AE22D3E7AFACCC861DED285 /* CheckInIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7453EB5A12F74FAB4DAE25F /* CheckInIntent.swift */; };
+		1AFA3B743FFE5A92F13A0B58 /* cd-note-kraft-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 83AD32817C2F7FDA97F60E74 /* cd-note-kraft-light.png */; };
 		1B94131B58B56115702691DD /* cd-letter-petals-light.png in Resources */ = {isa = PBXBuildFile; fileRef = B6D380E8141BA94E0ABC293C /* cd-letter-petals-light.png */; };
+		1BCDC39C6D840CF808AB1322 /* LatestPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36EC44B22BE791226ECC059 /* LatestPhoto.swift */; };
 		1C344E8865CAE896225285D9 /* wg-jar-some-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 3B9FF4D06851ABA007DA0A6C /* wg-jar-some-dark.png */; };
 		1D169D4F9C705F73DD6713F5 /* SceneCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E72ABAEDDF315BFCD7F9C4 /* SceneCard.swift */; };
 		1D7FD32568A699131353B7EB /* cd-letter-dotted-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = C0C72C888B4453BC399F32A8 /* cd-letter-dotted-dark.png */; };
@@ -55,6 +67,8 @@
 		217EC2920F7AE97DCC5B8DFE /* cd-letter-starry-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 0C1B0F904EAA43AFC4C0CE98 /* cd-letter-starry-dark.png */; };
 		21A2995EA0564851C8BDBA06 /* SignalsWidget-kiss.caf in Resources */ = {isa = PBXBuildFile; fileRef = 7D66FE8991402294E9993E9A /* SignalsWidget-kiss.caf */; };
 		2213F9B6D6F66E78A8B440C8 /* wg-shelf-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 23C48AB5FB2FCDEB158419AF /* wg-shelf-dark.png */; };
+		223C83CAF75802EAE81FD206 /* cd-note-chalkboard-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1BDE86824A455FBB1699AA1E /* cd-note-chalkboard-dark.png */; };
+		239F9D7989AE4EA11F0192CA /* cd-note-frog-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 29B08DD0C8275D86DA3118F7 /* cd-note-frog-dark.png */; };
 		23D40648D8F04803B1D92ED5 /* DrawnOnScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0AD00D4C087BE0D4EEDC40F /* DrawnOnScreen.swift */; };
 		23D6ACE316C2F331FA723319 /* cd-letter-snow-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 47EB942DE3B24144056F73B4 /* cd-letter-snow-dark.png */; };
 		248C80874C41E62DE5DA86CC /* wg-lid-awake-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 01D3500CFB5CF6DB5F98540F /* wg-lid-awake-light.png */; };
@@ -77,14 +91,18 @@
 		31452623E93479EDF3B58644 /* UserNotificationsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EB5ACF73BB51733D62251A1 /* UserNotificationsUI.framework */; };
 		3155A2D35C0CA57528E0E3C4 /* cd-bird-them-light.png in Resources */ = {isa = PBXBuildFile; fileRef = EB35C1F3B959F97C2CE6AD77 /* cd-bird-them-light.png */; };
 		31C26F161EC60C1C7E5EAC01 /* MusicPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6FF7683CC219729D0A11EB /* MusicPlugin.swift */; };
+		31F37FC7E8BCBDCFF582E95A /* cd-note-kraft-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 23B9CD77282BCC0C3F74CEC7 /* cd-note-kraft-dark.png */; };
 		32DA8727E8016225BAB0EFE5 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D8299FB2560E211B5C28F /* Core.swift */; };
 		32E79865452D3435CD4D098E /* SignalsWidget-Gaegu-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 13C978B2581E4655AE581259 /* SignalsWidget-Gaegu-OFL.txt */; };
 		330F176D631360D3DEAFB430 /* SignalsWidgetCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100D31F6B0520163C507492C /* SignalsWidgetCatalog.swift */; };
+		33C47EFBB93C58CEBF228053 /* cd-note-cat-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = D3FBFDAA5F575308258AAFD7 /* cd-note-cat-dark.png */; };
 		3417498B04C2D1473EB784A5 /* cd-note-pixel-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 6D201F807E8C950D576C7D72 /* cd-note-pixel-light.png */; };
 		3438810F3E032772D94DDD87 /* cd-letter-snow-light.png in Resources */ = {isa = PBXBuildFile; fileRef = F0F30FFFDBC8BC64F6966292 /* cd-letter-snow-light.png */; };
+		34A44F26442FEEE11130F818 /* cd-note-cream-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 54242845DBBBB078BAAF5088 /* cd-note-cream-dark.png */; };
 		34DBD3302195B8B7ABC6925E /* scenes.json in Resources */ = {isa = PBXBuildFile; fileRef = B5BCE8631ECFBAEFB6F03214 /* scenes.json */; };
 		35BDA4F7294E2638E222E110 /* cd-note-kraft-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 83AD32817C2F7FDA97F60E74 /* cd-note-kraft-light.png */; };
 		3691164720E596DD62F7C907 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2EB6D37EE3948FBEC193187C /* PrivacyInfo.xcprivacy */; };
+		371F0CCA90072303F61CCC9F /* cd-note-pocket-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = E7489E2824D82D135F22B751 /* cd-note-pocket-dark.png */; };
 		380962A0285DF7C69832A111 /* RegionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA1CE2AA856C4597BDFB1FC /* RegionPlugin.swift */; };
 		380F678666C343A52B7AFA21 /* wg-jar-full-new-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 43A675AFEC1AB80648CCE551 /* wg-jar-full-new-dark.png */; };
 		385213F0F30DF7E83AB57A6E /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C7D79F1E52474C4AD924A4 /* Intents.swift */; };
@@ -100,10 +118,12 @@
 		40336D1A5AAA5459020A6318 /* Ilov3uKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0959194E4D41264EE95EFB6B /* Ilov3uKit */; };
 		4109C5EFC0A6354BC0271B02 /* cd-letter-deckle-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 12905CC69B55C1F28EE7A722 /* cd-letter-deckle-dark.png */; };
 		42F1645A2292782497BE5E54 /* NotesWidgetPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A176DF0D40B97F4DE542E4B /* NotesWidgetPage.swift */; };
+		443E80DDC5644C6AFCB22062 /* cd-note-pixel-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 8F106D9B8383C28DA47CAD82 /* cd-note-pixel-dark.png */; };
 		446B632B8CFEC047D283E93C /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB56109C9C45BA751772416 /* Notifications.swift */; };
 		452A6BDE5A509A2A2CAFD3BC /* cd-seal-sun.png in Resources */ = {isa = PBXBuildFile; fileRef = 76F88B04D0D81D21F7CC8E1E /* cd-seal-sun.png */; };
 		45796739E6D2918AD3B8BFF2 /* ConWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2C6845AEF65CAF85D92C2C7 /* ConWidgetViews.swift */; };
 		46F6AA9AD04C6952031805A5 /* StatsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BBCE1A102ABE680C9772629 /* StatsWidget.swift */; };
+		4705E6466F1E8F190ACD1FE0 /* cd-note-scallop-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 72245E5A4A932933E6F79B35 /* cd-note-scallop-dark.png */; };
 		474DF282650539357C9470C1 /* cd-letter-monogram-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 2ECB3B40E1BF4FECBB6E0C7C /* cd-letter-monogram-light.png */; };
 		493B965B9AF96BEF8CA64477 /* SignalsWidgetSending.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE4E14607F6CEF920F6502A /* SignalsWidgetSending.swift */; };
 		4A6378D551EFEBFFC5253C9B /* cd-jar-some-light.png in Resources */ = {isa = PBXBuildFile; fileRef = D22ACED2482DE8EBDF72DF52 /* cd-jar-some-light.png */; };
@@ -127,6 +147,7 @@
 		560FE6BDB3AF52F721C52953 /* cd-signal-thinking.png in Resources */ = {isa = PBXBuildFile; fileRef = A48BC3AC9B74CF7AD7768CFC /* cd-signal-thinking.png */; };
 		564E021458580D3DA49E3F7C /* cd-bird-you-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1EB6BD3E4EC22B27E03D11F5 /* cd-bird-you-dark.png */; };
 		56D32D5061F32BC7F5420559 /* wg-bird-you-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 45B7BDE095124F3741647BF1 /* wg-bird-you-light.png */; };
+		5734E77512F19C8083965ADC /* cd-note-cream-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 36FC8D84100497D8018F217D /* cd-note-cream-light.png */; };
 		5770F8C902FBF23BBD1E7B95 /* wg-jar-some-light.png in Resources */ = {isa = PBXBuildFile; fileRef = B23FC4CB138EF25EEA0F4357 /* wg-jar-some-light.png */; };
 		57F70BC920C49DC0292206BA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BCBF7C7A99D469515822316 /* PrivacyInfo.xcprivacy */; };
 		581E9CD01BE1AB5BAE518950 /* cd-note-lining-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 87B9A52674D78E0A99393C79 /* cd-note-lining-light.png */; };
@@ -134,6 +155,7 @@
 		5AF51F603FC3927CB333179D /* SignalsWidget-hug.caf in Resources */ = {isa = PBXBuildFile; fileRef = 97D0B0CA4873F78B569A88BE /* SignalsWidget-hug.caf */; };
 		5B1D0C46A1E24F0B9C7A1601 /* KeyboardSlide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1D0C46A1E24F0B9C7A1602 /* KeyboardSlide.swift */; };
 		5B9C4AA2D34EEBA3D60EE614 /* cd-string.png in Resources */ = {isa = PBXBuildFile; fileRef = B7F2018B5484DC853CC0D994 /* cd-string.png */; };
+		5C4B13F8AC7480F0540A111C /* cd-note-cat-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 1A85BBAFA9EF9C43C125D020 /* cd-note-cat-light.png */; };
 		5C5299B224F289CDB958F0E1 /* NotesWidget-Rounded-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E7626848EDEC0EB071CABD40 /* NotesWidget-Rounded-OFL.txt */; };
 		5D4E328C7D56C23DA7320753 /* cd-letter-grid-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 806671DECABF8E34E438FDCA /* cd-letter-grid-dark.png */; };
 		5E0C7F1E1119C3F95C3F1633 /* cd-letter-pocket-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = F35AAE8931971896C13B2AF1 /* cd-letter-pocket-dark.png */; };
@@ -165,6 +187,7 @@
 		72ECEE15066921F0B32159C3 /* cd-letter-fern-light.png in Resources */ = {isa = PBXBuildFile; fileRef = DCE6B0E944BCD4D8E9A21DF9 /* cd-letter-fern-light.png */; };
 		733EB560D6BDCE82C0F2EB09 /* cd-note-chalkboard-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1BDE86824A455FBB1699AA1E /* cd-note-chalkboard-dark.png */; };
 		74717C359E9F256462CFCF94 /* ChatPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E462E6138BF7924D1921E462 /* ChatPlugin.swift */; };
+		747B3A2ADC7B7D150F8BF197 /* cd-note-torn-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 88F7912483DD7425832318E8 /* cd-note-torn-light.png */; };
 		7487DB9ADCFD59E392A5C6B7 /* cd-note-napkin-light.png in Resources */ = {isa = PBXBuildFile; fileRef = F43E2A10CCD5402E5D0B202B /* cd-note-napkin-light.png */; };
 		74D939A2E89C19E8F3506F2F /* PartnerAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0160912DB9AC4067C7391CE4 /* PartnerAvatar.swift */; };
 		76416C70D7723AF0EF4F887D /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C7D79F1E52474C4AD924A4 /* Intents.swift */; };
@@ -183,19 +206,26 @@
 		7AFD310BBD2C0B9E741623C3 /* cd-note-cat-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = D3FBFDAA5F575308258AAFD7 /* cd-note-cat-dark.png */; };
 		7C181BEE6537EFA607F88B6F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93A1766AFCDFE21658981C31 /* Foundation.framework */; };
 		7C32AC9D2774CE7E617E493A /* ConWidgetArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B239C1561167D7C8429DDFCD /* ConWidgetArt.swift */; };
+		7C5CC9EC8836F7E156D157CB /* cd-note-ticket-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 023FA4E1CBD60AC508770975 /* cd-note-ticket-light.png */; };
 		7CFC7EBC9D620CAA31A77ADB /* NotesWidgetMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 142BCF5C3F9F6219EE9D93D1 /* NotesWidgetMotion.swift */; };
 		7D6953602B78DBF60F6AECDE /* wg-signal-night-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = A5C476D2B595B8659A34FF61 /* wg-signal-night-dark.png */; };
 		7D9667BC1AF2F38BA8169BC6 /* cd-note-toast-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 983ECEFF46578A1179D86203 /* cd-note-toast-dark.png */; };
+		7E4793F7199DD152C88649E8 /* cd-note-butter-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 4F9A7D012B02E979FEBDAB0C /* cd-note-butter-light.png */; };
+		7F07E6F1D508CB882126F132 /* cd-note-butter-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = C427E82AC284FFCF119241D3 /* cd-note-butter-dark.png */; };
+		800EDB8787F9D972001D8EF5 /* LatestViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA50B4A57D4055E89B08E54 /* LatestViews.swift */; };
 		80CD7D914D386368B634B5C9 /* AppSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A028E5E508C9472DDB94A0 /* AppSignals.swift */; };
+		8192397332CD7AA03E20ECF0 /* cd-note-paper-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = DCAA225B248BC8CC02197C83 /* cd-note-paper-dark.png */; };
 		82BDB93F6034F4FAC5979040 /* cd-note-torn-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 3A35E8CB6053CCBE68EB7463 /* cd-note-torn-dark.png */; };
 		83C57C66EC00E339BCF324EB /* NotesWidget-Allura-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F1F7E8E5A40976A4EACAE5E2 /* NotesWidget-Allura-Regular.ttf */; };
 		855F73E0F0A48D66ADD3CAAB /* cd-letter-lined-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1B03FC898E05897BAA70559B /* cd-letter-lined-dark.png */; };
 		8658E44D1AA95CA9721C3020 /* cd-note-lining-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 1401B9031165FAD2EC5FBBEF /* cd-note-lining-dark.png */; };
+		86F907132FF9A49E7019ACAC /* cd-note-toast-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 72E9CB6A1F67994B8D022984 /* cd-note-toast-light.png */; };
 		885B908D3695DE0462326649 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93A1766AFCDFE21658981C31 /* Foundation.framework */; };
 		885E1C26C1B580B9482ED2AF /* Mornings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48FE2616924D52FE4CDBE27D /* Mornings.swift */; };
 		88EDFC37E6DACEDE66549507 /* SignalsWidget-heartbeat.ahap in Resources */ = {isa = PBXBuildFile; fileRef = A3B33D47E2238C37E6C4C3DD /* SignalsWidget-heartbeat.ahap */; };
 		89462E9B9DEEFC33CC0BCE7E /* cd-note-scallop-light.png in Resources */ = {isa = PBXBuildFile; fileRef = A6E7BE50A4A0DEBDA65CE994 /* cd-note-scallop-light.png */; };
 		8A1E6059BFA30A7C2BD6B6FE /* cd-seal-star.png in Resources */ = {isa = PBXBuildFile; fileRef = B499939F2258D8199FCDBD05 /* cd-seal-star.png */; };
+		8B7DB55C152AA731B5F7632C /* LatestFromThem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B1B7A49F752A2C2C6D08B6 /* LatestFromThem.swift */; };
 		8D23239EA57551814F06A1A8 /* WidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC1E42421EEE578F655920 /* WidgetTheme.swift */; };
 		8E26A4681397D292DFBF152A /* cd-letter-meadow-light.png in Resources */ = {isa = PBXBuildFile; fileRef = BDBAAA879459BF57351D2FE0 /* cd-letter-meadow-light.png */; };
 		8E56FD2B7D422ACB96448823 /* cd-note-kraft-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 23B9CD77282BCC0C3F74CEC7 /* cd-note-kraft-dark.png */; };
@@ -228,7 +258,9 @@
 		9C03E51F40157AF88D361E97 /* cd-jar-full-new-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 0C091EA140B0887155A1D2B8 /* cd-jar-full-new-light.png */; };
 		9E99B4DC132370C8FE18EEAE /* cd-seal-knot.png in Resources */ = {isa = PBXBuildFile; fileRef = 40A679AF996B04536D662206 /* cd-seal-knot.png */; };
 		9F38A8DDCA050CDA2C7C1E18 /* cd-note-pixel-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 8F106D9B8383C28DA47CAD82 /* cd-note-pixel-dark.png */; };
+		9F60A50AB065C40B2C52E0FB /* cd-note-scallop-light.png in Resources */ = {isa = PBXBuildFile; fileRef = A6E7BE50A4A0DEBDA65CE994 /* cd-note-scallop-light.png */; };
 		9F8957249B000291D9719C0A /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E1F861662948E9D56CD2A13 /* AppShortcuts.swift */; };
+		A044846275561BFEA8C2E45C /* cd-note-pocket-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D3DEB4C0F5C649E93597D82 /* cd-note-pocket-light.png */; };
 		A0D74B0A617456A9FEA8AFB0 /* DoorRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4AAA07D2F2E4D45E2D0586 /* DoorRules.swift */; };
 		A10BB96367CED7C4F20B5EBC /* SignalsWidgetTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505104ABE9BD0746A9D20AAE /* SignalsWidgetTile.swift */; };
 		A13481C03157B0C6810029BF /* wg-shelf-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 32EAC6C2D07A8DEE75F139EE /* wg-shelf-light.png */; };
@@ -238,14 +270,19 @@
 		A37D8FC45EE07A0F96232BD7 /* PartnerAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0160912DB9AC4067C7391CE4 /* PartnerAvatar.swift */; };
 		A3E438CDADDF83C5E81DC2C2 /* AppSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A028E5E508C9472DDB94A0 /* AppSignals.swift */; };
 		A5DF6527ECB0C30442F296D5 /* cd-bird-them-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 7BFF86045AA460C1EBE1FB2B /* cd-bird-them-dark.png */; };
+		A64280237DE7EF1C2AA6FF5A /* LatestFromThem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B1B7A49F752A2C2C6D08B6 /* LatestFromThem.swift */; };
 		A66E837168C04F5F66467398 /* Gaegu-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A754FBC57DB575CFF854318C /* Gaegu-Regular.ttf */; };
 		A6F43BDD2F31EE620A0FD767 /* cd-note-back-light.png in Resources */ = {isa = PBXBuildFile; fileRef = ED3E0D985308287A9450B8EB /* cd-note-back-light.png */; };
+		A905C368103FAF166EDB94B0 /* cd-note-paper-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 7DA1EA260E597E5A82955DDF /* cd-note-paper-light.png */; };
 		A94BF8F9AFEF285CBAE97DBE /* NoteJarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D07679E76BB4144B04888C /* NoteJarViews.swift */; };
 		AA0D3B1DFD4A2F821B64C096 /* cd-seal-heart.png in Resources */ = {isa = PBXBuildFile; fileRef = 76AB5600AEF7BF67C84567AC /* cd-seal-heart.png */; };
+		AA651A3C157655AED250FE16 /* cd-note-receipt-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 460CFF205132859B835EF95A /* cd-note-receipt-light.png */; };
 		AA896A647B99D748038D3000 /* cd-note-receipt-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 850729F9C0D0F7CD3F9D09D2 /* cd-note-receipt-dark.png */; };
 		AA961C75910D7D8A57E14F34 /* ConWidget-Gaegu-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D83D4A1766797A8771DA0A4 /* ConWidget-Gaegu-Bold.ttf */; };
+		ABB01C6461BB11C28219CFC2 /* cd-note-cloud-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 9A982D7DAFD10DC4343D1DFE /* cd-note-cloud-dark.png */; };
 		AC4DA650A4AF01EA55A23ACA /* cd-letter-back-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 9D3F079FAF4EE110FEB56DD3 /* cd-letter-back-dark.png */; };
 		ACA9B6CF81A97F7969384D65 /* Gaegu-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 24CA22C031BCC787C6DE3AAD /* Gaegu-Bold.ttf */; };
+		ADC6080ED9EFEBE56D3CBC20 /* cd-note-pixel-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 6D201F807E8C950D576C7D72 /* cd-note-pixel-light.png */; };
 		AE09B064E54411D345B2FCC4 /* wg-jar-more-new-light.png in Resources */ = {isa = PBXBuildFile; fileRef = FDAC4DAA5480AC1E784DB73E /* wg-jar-more-new-light.png */; };
 		AF10B6DA3F608EDE5F9CCD7C /* cd-note-ticket-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = E0BC4DE3515C1966B8275909 /* cd-note-ticket-dark.png */; };
 		B0CE52D758F6B8D4905C6999 /* cd-jar-some-new-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 7EFAB9EC9A8D61050EE13914 /* cd-jar-some-new-dark.png */; };
@@ -255,27 +292,34 @@
 		B38BE534883875D2E4F753A1 /* cd-note-picnic-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 920757FABC54702D7A9BF0C3 /* cd-note-picnic-dark.png */; };
 		B3A993E937BA1FDE42FEDC76 /* cd-note-paper-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 7DA1EA260E597E5A82955DDF /* cd-note-paper-light.png */; };
 		B3C743E59E1D3C2757AD082E /* cd-note-cloud-light.png in Resources */ = {isa = PBXBuildFile; fileRef = FD3F67928DB35E4CE6647F70 /* cd-note-cloud-light.png */; };
+		B43A5F00ECA73B0959931A0A /* cd-sticker.png in Resources */ = {isa = PBXBuildFile; fileRef = 2793669EDAA1FD896126A10B /* cd-sticker.png */; };
 		B45469C5EE7E195873FC86CB /* cd-letter-grid-light.png in Resources */ = {isa = PBXBuildFile; fileRef = DBF41A4DC72184B1A67D6EF1 /* cd-letter-grid-light.png */; };
 		B583FC7F76BDD820CB68FF83 /* cd-note-ghost-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 9F13A0CE2AFFDE6AD6969B66 /* cd-note-ghost-light.png */; };
 		B6767C958A88FA077A1BF260 /* cd-letter-map-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = E59B259824D3805F18EE8C80 /* cd-letter-map-dark.png */; };
 		B6DE3E55D51D21011DFD3F8A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E265F4A3A84B07CAD60E0A34 /* PrivacyInfo.xcprivacy */; };
+		B77A954CB747DE37272CA98A /* cd-note-ghost-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 9F13A0CE2AFFDE6AD6969B66 /* cd-note-ghost-light.png */; };
+		B843AA4BF49BC8802DBFD320 /* LatestPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C2519EC85179D63867F7BD /* LatestPlaces.swift */; };
 		B8AE6FF38BAB3A8C3E512D08 /* SignalsWidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D561C6E1E6329492C27F6CD /* SignalsWidgetTheme.swift */; };
 		B9124242E01F22A085133C8E /* jar.png in Resources */ = {isa = PBXBuildFile; fileRef = BC8C2C4CE150A6BDFFB78C8F /* jar.png */; };
 		B92638BF23EB460C62982C06 /* SignalsWidget-Allura-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B02BCE8D30EF88BED043998 /* SignalsWidget-Allura-Regular.ttf */; };
 		B9474C8977D050B3FB50FD7D /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		BA7714A87369F79A86C477D5 /* cd-letter-deckle-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 0B58D6C796B2BE62AF9FD2EE /* cd-letter-deckle-light.png */; };
 		BAA1ED8925C6406A81E191B7 /* SignalsWidget-night.caf in Resources */ = {isa = PBXBuildFile; fileRef = 947387EFA564AB23DB1472BE /* SignalsWidget-night.caf */; };
+		BAB4E8D414783A2F25210A58 /* cd-note-picnic-light.png in Resources */ = {isa = PBXBuildFile; fileRef = BD98E58EC2006539908F5029 /* cd-note-picnic-light.png */; };
+		BB724FFF30D999E7A66E0A35 /* cd-note-frog-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B39F0F56F9D7B238DD77FF3 /* cd-note-frog-light.png */; };
 		BBFD985FAAE5D9AD686CBE50 /* wg-signal-night-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 3304B7B7F027C5348B7B4655 /* wg-signal-night-light.png */; };
 		BC338558BF71D9C0BE67171F /* wg-jar-more-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 940B2D3F60D79CF6E662FB21 /* wg-jar-more-light.png */; };
 		BCD5176E978CF54CC7FDB623 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D8299FB2560E211B5C28F /* Core.swift */; };
 		BD2F7214779145C6716C825F /* jar.caf in Resources */ = {isa = PBXBuildFile; fileRef = B28C74F8E7B3167FD9079187 /* jar.caf */; };
 		BE346E2D9F39C1EA9F2881E3 /* NotesWidget-Allura-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6D6EC1A7732178F387DA2E31 /* NotesWidget-Allura-OFL.txt */; };
 		BEBA459B562441060A1854EA /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1D7435FD2D5740124755AB /* Shared.swift */; };
+		BFFAC584906ED0C835175EE8 /* cd-note-picnic-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 920757FABC54702D7A9BF0C3 /* cd-note-picnic-dark.png */; };
 		C024BD653E4402699AB1D196 /* ConWidget-Gaegu-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 81B1090E6BFCF888A903C909 /* ConWidget-Gaegu-OFL.txt */; };
 		C050A2F904D2D08526A2716C /* wg-badge-sent.png in Resources */ = {isa = PBXBuildFile; fileRef = 1025233AE58F85C99BCB1554 /* wg-badge-sent.png */; };
 		C0AEFE53B5CDB94ACDEDEC7D /* wg-jar-more-new-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 896D0FFABA79E443EC7CD534 /* wg-jar-more-new-dark.png */; };
 		C1E56B638B5D1952C1CD149C /* cd-thread-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 160EF638793F340ECDED62F8 /* cd-thread-light.png */; };
 		C205EEF670E870A21ADF82E5 /* SignalsWidget-Allura-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4F8658596D16963485B0D1F8 /* SignalsWidget-Allura-OFL.txt */; };
+		C26C71DA8B5412DFA4228A7E /* cd-note-spiral-light.png in Resources */ = {isa = PBXBuildFile; fileRef = D1B3CC36171D58DF7C4A9832 /* cd-note-spiral-light.png */; };
 		C2BAA3B184C343BC7D4498F5 /* cd-letter-laid-light.png in Resources */ = {isa = PBXBuildFile; fileRef = A53FC18F5474974551CE703B /* cd-letter-laid-light.png */; };
 		C4D516DF1B91BA0FD2A01BB0 /* cd-signal-night-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 2C6721E750043B3DC419473E /* cd-signal-night-dark.png */; };
 		C540EAA3EBA7ECB7029669E4 /* DrawnActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08382FEF7ED90A910C075075 /* DrawnActivity.swift */; };
@@ -291,21 +335,25 @@
 		CC855540163B535D93703310 /* NotesWidgetArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F6AC03730C0083B8AFD3FE /* NotesWidgetArt.swift */; };
 		CD42E1DC6CA37AA0FB7D8F22 /* cd-note-cream-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 36FC8D84100497D8018F217D /* cd-note-cream-light.png */; };
 		CD486B86501775F33F156906 /* FormalLetter-Allura-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1766785C703876AD1E2E74D /* FormalLetter-Allura-Regular.ttf */; };
+		CE09158B52AD944AB061C56D /* cd-note-napkin-light.png in Resources */ = {isa = PBXBuildFile; fileRef = F43E2A10CCD5402E5D0B202B /* cd-note-napkin-light.png */; };
 		CE163D4F1FB4045945F40C79 /* wg-heart.png in Resources */ = {isa = PBXBuildFile; fileRef = 63A6CB3C2584276BE1A6EF5F /* wg-heart.png */; };
 		CE8DE7E0A5ADE3509012D6EA /* cd-seal-moon.png in Resources */ = {isa = PBXBuildFile; fileRef = CF1547AEF6B458C569311A52 /* cd-seal-moon.png */; };
 		CED556D89F91FBF2470F704E /* Ilov3uKit in Frameworks */ = {isa = PBXBuildFile; productRef = 926FB2C74BF527DC295E8D5F /* Ilov3uKit */; };
 		CFFFC574F461D960824F7E7B /* cd-note-bubble-light.png in Resources */ = {isa = PBXBuildFile; fileRef = F57D51B02C4381A2D69B705D /* cd-note-bubble-light.png */; };
 		D12F45020AAD46B9A79126D1 /* DrawnCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CC9EA46110A9FE824BC90 /* DrawnCard.swift */; };
 		D17673E988BD443492E7E2CC /* WidgetSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = E452020A774EB930F07EC3C9 /* WidgetSignals.swift */; };
+		D3B969B767D1E9E38CAB5666 /* cd-note-heart-light.png in Resources */ = {isa = PBXBuildFile; fileRef = A024BDC169A4BAFA11D4D6CE /* cd-note-heart-light.png */; };
 		D3E95D65654F02D4ECC4433F /* CorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5C7E6E7247EEBEA7C2DB51 /* CorePlugin.swift */; };
 		D4716C42E1A87DB99B47D88A /* cd-seal-birds.png in Resources */ = {isa = PBXBuildFile; fileRef = 312635084DC97829D2E1EABE /* cd-seal-birds.png */; };
 		D522A58E532ADD6A809C7175 /* LiveStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */; };
 		D5CC4A3FA88291ECD9034D4E /* envelope.png in Resources */ = {isa = PBXBuildFile; fileRef = 1FC1F38D453CB3DD0A6910FE /* envelope.png */; };
+		D63A6A20FA484442269A2EAD /* cd-note-bubble-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 6507B80CA463A8B5D3E8456F /* cd-note-bubble-dark.png */; };
 		D6D38C0BC178BBB9841EC43D /* cd-tag-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 3B6DCFDB838D1B627F27439A /* cd-tag-dark.png */; };
 		D784CE758BD43A0F81B49C48 /* wg-jar-full-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 91006B97155927AC6D861D66 /* wg-jar-full-dark.png */; };
 		D979910488E80AB25648CD7B /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1D7435FD2D5740124755AB /* Shared.swift */; };
 		D97F9458F94605A7A34911D2 /* cd-letter-library-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 6D6E0DA49E01044B0774F919 /* cd-letter-library-light.png */; };
 		DAB1DB81037E62204244DF76 /* cd-letter-gingham-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 2FBBD964B8588A64A9DDBE3A /* cd-letter-gingham-light.png */; };
+		DACE46CDAD0091E3DD97DB15 /* cd-note-cloud-light.png in Resources */ = {isa = PBXBuildFile; fileRef = FD3F67928DB35E4CE6647F70 /* cd-note-cloud-light.png */; };
 		DC449C32EF0CFA5D73501977 /* cd-sticker.png in Resources */ = {isa = PBXBuildFile; fileRef = 2793669EDAA1FD896126A10B /* cd-sticker.png */; };
 		DC6B5F483F0DC5EFC567F748 /* cd-letter-thread-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 2C6CA4C87A305DE126573EEB /* cd-letter-thread-dark.png */; };
 		DD795807D0D7AAA5946F3BF0 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DE7328570C4BA6B7724EED8F /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -318,10 +366,14 @@
 		E296008D9964E9F9F582F971 /* cd-letter-cream-light.png in Resources */ = {isa = PBXBuildFile; fileRef = B496D307ECB2EE7D7644F8EA /* cd-letter-cream-light.png */; };
 		E29A0047E8CB552D874EE787 /* GAEGU-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C5F2A7C0CA326EB143AAB8D2 /* GAEGU-OFL.txt */; };
 		E459F4761FED8D222F285CF3 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1D7435FD2D5740124755AB /* Shared.swift */; };
+		E4F12A54DE1516B8C98A09A6 /* cd-note-ghost-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 4B4739C8F50428A8463C0B41 /* cd-note-ghost-dark.png */; };
+		E5480F4735485F7192104FC6 /* cd-note-bubble-light.png in Resources */ = {isa = PBXBuildFile; fileRef = F57D51B02C4381A2D69B705D /* cd-note-bubble-light.png */; };
 		E5F3C21B088CF32401F01652 /* NoteJarWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DFD9B56407E1691F5B8DA26 /* NoteJarWidget.swift */; };
 		E7BD1970BDB5A735E3583E9E /* cd-seal-bee.png in Resources */ = {isa = PBXBuildFile; fileRef = BD5F0A5A7A3164003F324EC2 /* cd-seal-bee.png */; };
+		EBF36A9A76AE02F696302D48 /* LatestFromThem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B1B7A49F752A2C2C6D08B6 /* LatestFromThem.swift */; };
 		ED1FDA28362911B5C0116BDC /* cd-note-flap-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 76507179472CB7AE5FC8C8A7 /* cd-note-flap-dark.png */; };
 		ED44CC6D0CC5792286C632A1 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 856D24DED2BC3BF23DB0AF06 /* WidgetStore.swift */; };
+		EE15BE9EA92FDEA94663BCAF /* cd-note-flap-light.png in Resources */ = {isa = PBXBuildFile; fileRef = C4F40C18203444A65DAF7A6D /* cd-note-flap-light.png */; };
 		EE3EFF908B17B22F644FED7A /* ConWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E3C233B913384B05612A09 /* ConWidget.swift */; };
 		EEAFE7754D42D0C37379CF77 /* cd-seal-flower.png in Resources */ = {isa = PBXBuildFile; fileRef = B8A13BCA4D7F93F3B1A62CB8 /* cd-seal-flower.png */; };
 		EF755445BA908D15C4F9CE1E /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EE5DFF157EF82E86888B7D /* MainViewController.swift */; };
@@ -339,8 +391,10 @@
 		F6F595642BB4ADD075DDF7AE /* wg-badge-again.png in Resources */ = {isa = PBXBuildFile; fileRef = DD78881102FED51831894C6E /* wg-badge-again.png */; };
 		F96E512C759B61B91552909F /* WidgetSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = E452020A774EB930F07EC3C9 /* WidgetSignals.swift */; };
 		F96F3A11E826635A378B6E16 /* wg-bird-you-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = F688DCA5E0D10647605D17CD /* wg-bird-you-dark.png */; };
+		F99DA191E8AD29B012460579 /* cd-note-chalkboard-light.png in Resources */ = {isa = PBXBuildFile; fileRef = 32BD04FC6CB93D080EFD6356 /* cd-note-chalkboard-light.png */; };
 		FA2A23345E77AA2B661D58CE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 81E741C3C16416165A940463 /* PrivacyInfo.xcprivacy */; };
 		FA588D9DC4FBC7B3A8EB6E0D /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C524E52E8BF7270C071BEBBF /* WidgetViews.swift */; };
+		FACBC9F57904D3B7AB7C642C /* cd-note-torn-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = 3A35E8CB6053CCBE68EB7463 /* cd-note-torn-dark.png */; };
 		FBF9FFFFF020C300193DB465 /* cd-letter-flap-dark.png in Resources */ = {isa = PBXBuildFile; fileRef = FCF4C78266D6CFAF8C85A679 /* cd-letter-flap-dark.png */; };
 		FD012291BA9FACB98C3AB732 /* cd-seal-shell.png in Resources */ = {isa = PBXBuildFile; fileRef = AED97F9D90EF41BA3B5770FF /* cd-seal-shell.png */; };
 		FE236C42087332277871DF0B /* cd-bead.png in Resources */ = {isa = PBXBuildFile; fileRef = 002FE97524EE0145BA02F8AE /* cd-bead.png */; };
@@ -441,6 +495,7 @@
 		282CD7FF50F78E1D81671E6A /* MediaScheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MediaScheme.swift; sourceTree = "<group>"; };
 		29AB3F2EEC672727FC3EAF3A /* NotesWidget-Rounded-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "NotesWidget-Rounded-Bold.ttf"; sourceTree = "<group>"; };
 		29B08DD0C8275D86DA3118F7 /* cd-note-frog-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-note-frog-dark.png"; sourceTree = "<group>"; };
+		29C2519EC85179D63867F7BD /* LatestPlaces.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestPlaces.swift; sourceTree = "<group>"; };
 		2A176DF0D40B97F4DE542E4B /* NotesWidgetPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotesWidgetPage.swift; sourceTree = "<group>"; };
 		2AA4289DA089F7A8A60C7786 /* wg-jar-some-new-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "wg-jar-some-new-light.png"; sourceTree = "<group>"; };
 		2C1D7435FD2D5740124755AB /* Shared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
@@ -607,15 +662,18 @@
 		A90CD4C565BF1CCA87F5F083 /* FormalLetter-Allura-OFL.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "FormalLetter-Allura-OFL.txt"; sourceTree = "<group>"; };
 		AA6FF7683CC219729D0A11EB /* MusicPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MusicPlugin.swift; sourceTree = "<group>"; };
 		ADD99AD37CEE9C5607AA45F9 /* cd-letter-map-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-letter-map-light.png"; sourceTree = "<group>"; };
+		AEA50B4A57D4055E89B08E54 /* LatestViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestViews.swift; sourceTree = "<group>"; };
 		AED97F9D90EF41BA3B5770FF /* cd-seal-shell.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-seal-shell.png"; sourceTree = "<group>"; };
 		AF93DAF2C7D80FF4588A6D59 /* wg-slip.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "wg-slip.png"; sourceTree = "<group>"; };
 		B04AEE43CE84D6DC2D5F58B7 /* cd-seal-whole.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-seal-whole.png"; sourceTree = "<group>"; };
 		B0AD00D4C087BE0D4EEDC40F /* DrawnOnScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DrawnOnScreen.swift; sourceTree = "<group>"; };
+		B2302CFFB0C2F7282F629FD1 /* LatestTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestTime.swift; sourceTree = "<group>"; };
 		B239C1561167D7C8429DDFCD /* ConWidgetArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConWidgetArt.swift; sourceTree = "<group>"; };
 		B23FC4CB138EF25EEA0F4357 /* wg-jar-some-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "wg-jar-some-light.png"; sourceTree = "<group>"; };
 		B28C74F8E7B3167FD9079187 /* jar.caf */ = {isa = PBXFileReference; includeInIndex = 1; path = jar.caf; sourceTree = "<group>"; };
 		B2E3C233B913384B05612A09 /* ConWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConWidget.swift; sourceTree = "<group>"; };
 		B36E7FE79D909280DB6EE273 /* wg-lid-asleep-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "wg-lid-asleep-dark.png"; sourceTree = "<group>"; };
+		B36EC44B22BE791226ECC059 /* LatestPhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestPhoto.swift; sourceTree = "<group>"; };
 		B3B46BA22567CC6C74B32ECA /* ConWidgetStyle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConWidgetStyle.swift; sourceTree = "<group>"; };
 		B3C9DAA3E91B9DDEF6C3A850 /* Widgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
 		B496D307ECB2EE7D7644F8EA /* cd-letter-cream-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-letter-cream-light.png"; sourceTree = "<group>"; };
@@ -629,6 +687,7 @@
 		B91651585C48A88ACA864150 /* cd-badge-sent.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-badge-sent.png"; sourceTree = "<group>"; };
 		B923D4EC387D509A657C2C94 /* LoveNoteControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoveNoteControl.swift; sourceTree = "<group>"; };
 		B9EE5DFF157EF82E86888B7D /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		BA85433D7ED716550E4FE200 /* LatestWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestWidget.swift; sourceTree = "<group>"; };
 		BAA1CE2AA856C4597BDFB1FC /* RegionPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RegionPlugin.swift; sourceTree = "<group>"; };
 		BC8C2C4CE150A6BDFFB78C8F /* jar.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = jar.png; sourceTree = "<group>"; };
 		BD5F0A5A7A3164003F324EC2 /* cd-seal-bee.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-seal-bee.png"; sourceTree = "<group>"; };
@@ -661,6 +720,7 @@
 		D3CE21267A313B95B6E53841 /* wg-bird-them-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "wg-bird-them-dark.png"; sourceTree = "<group>"; };
 		D3FBFDAA5F575308258AAFD7 /* cd-note-cat-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-note-cat-dark.png"; sourceTree = "<group>"; };
 		D63FC64F5CB1DF1DCD4D049E /* LoveNoteWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoveNoteWidget.swift; sourceTree = "<group>"; };
+		D6B1B7A49F752A2C2C6D08B6 /* LatestFromThem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LatestFromThem.swift; sourceTree = "<group>"; };
 		D7D0FE003F656DD79888BEF1 /* WidgetsMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetsMain.swift; sourceTree = "<group>"; };
 		D8A9B0AC9592624DD8F9FBB2 /* cd-tag-light.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-tag-light.png"; sourceTree = "<group>"; };
 		D9D2EAE69A06E26412D9697A /* cd-letter-library-dark.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "cd-letter-library-dark.png"; sourceTree = "<group>"; };
@@ -901,6 +961,7 @@
 				EF2E83EE6E8F1EB273AA10D7 /* WeatherPlugin.swift */,
 				15BBC2D2BE21002217D57D18 /* App-Weather.entitlements */,
 				D065D8A782AFAB02A2A691DA /* PetReminders.swift */,
+				B36EC44B22BE791226ECC059 /* LatestPhoto.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -911,6 +972,18 @@
 				568D2B97561DFE7F131A8FD6 /* iOS */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		51940FAD8A7D5F19F2B4039E /* Latest */ = {
+			isa = PBXGroup;
+			children = (
+				29C2519EC85179D63867F7BD /* LatestPlaces.swift */,
+				B2302CFFB0C2F7282F629FD1 /* LatestTime.swift */,
+				AEA50B4A57D4055E89B08E54 /* LatestViews.swift */,
+				BA85433D7ED716550E4FE200 /* LatestWidget.swift */,
+			);
+			name = Latest;
+			path = Latest;
 			sourceTree = "<group>";
 		};
 		568D2B97561DFE7F131A8FD6 /* iOS */ = {
@@ -939,6 +1012,7 @@
 				A8A464347CE556F5AB941B05 /* Jar */,
 				856D24DED2BC3BF23DB0AF06 /* WidgetStore.swift */,
 				847AD3ECBFD3269FC607EC0D /* Pictures */,
+				51940FAD8A7D5F19F2B4039E /* Latest */,
 			);
 			name = Widgets;
 			path = Widgets;
@@ -1038,6 +1112,7 @@
 				4A18BC024B52239A9C647453 /* ScreenPhoto.swift */,
 				EA0FE0AF820F0CC6767EC6C2 /* LiveStart.swift */,
 				E452020A774EB930F07EC3C9 /* WidgetSignals.swift */,
+				D6B1B7A49F752A2C2C6D08B6 /* LatestFromThem.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -1484,6 +1559,52 @@
 				CAF84CF2BAE05E88D6E20D77 /* wg-slip.png in Resources */,
 				98CF26F2A8799E9E538209C2 /* wg-tag-dark.png in Resources */,
 				6C1093DE217C61DC26A8B21F /* wg-tag-light.png in Resources */,
+				0110D3F4307149DB704610F6 /* papers.json in Resources */,
+				D63A6A20FA484442269A2EAD /* cd-note-bubble-dark.png in Resources */,
+				E5480F4735485F7192104FC6 /* cd-note-bubble-light.png in Resources */,
+				7F07E6F1D508CB882126F132 /* cd-note-butter-dark.png in Resources */,
+				7E4793F7199DD152C88649E8 /* cd-note-butter-light.png in Resources */,
+				33C47EFBB93C58CEBF228053 /* cd-note-cat-dark.png in Resources */,
+				5C4B13F8AC7480F0540A111C /* cd-note-cat-light.png in Resources */,
+				223C83CAF75802EAE81FD206 /* cd-note-chalkboard-dark.png in Resources */,
+				F99DA191E8AD29B012460579 /* cd-note-chalkboard-light.png in Resources */,
+				ABB01C6461BB11C28219CFC2 /* cd-note-cloud-dark.png in Resources */,
+				DACE46CDAD0091E3DD97DB15 /* cd-note-cloud-light.png in Resources */,
+				34A44F26442FEEE11130F818 /* cd-note-cream-dark.png in Resources */,
+				5734E77512F19C8083965ADC /* cd-note-cream-light.png in Resources */,
+				0A17994C08C23CEB91646E59 /* cd-note-flap-dark.png in Resources */,
+				EE15BE9EA92FDEA94663BCAF /* cd-note-flap-light.png in Resources */,
+				239F9D7989AE4EA11F0192CA /* cd-note-frog-dark.png in Resources */,
+				BB724FFF30D999E7A66E0A35 /* cd-note-frog-light.png in Resources */,
+				E4F12A54DE1516B8C98A09A6 /* cd-note-ghost-dark.png in Resources */,
+				B77A954CB747DE37272CA98A /* cd-note-ghost-light.png in Resources */,
+				0623D1625666C3665E5894FF /* cd-note-heart-dark.png in Resources */,
+				D3B969B767D1E9E38CAB5666 /* cd-note-heart-light.png in Resources */,
+				31F37FC7E8BCBDCFF582E95A /* cd-note-kraft-dark.png in Resources */,
+				1AFA3B743FFE5A92F13A0B58 /* cd-note-kraft-light.png in Resources */,
+				0D65275DAED9E946A8DCCEC2 /* cd-note-napkin-dark.png in Resources */,
+				CE09158B52AD944AB061C56D /* cd-note-napkin-light.png in Resources */,
+				8192397332CD7AA03E20ECF0 /* cd-note-paper-dark.png in Resources */,
+				A905C368103FAF166EDB94B0 /* cd-note-paper-light.png in Resources */,
+				BFFAC584906ED0C835175EE8 /* cd-note-picnic-dark.png in Resources */,
+				BAB4E8D414783A2F25210A58 /* cd-note-picnic-light.png in Resources */,
+				443E80DDC5644C6AFCB22062 /* cd-note-pixel-dark.png in Resources */,
+				ADC6080ED9EFEBE56D3CBC20 /* cd-note-pixel-light.png in Resources */,
+				371F0CCA90072303F61CCC9F /* cd-note-pocket-dark.png in Resources */,
+				A044846275561BFEA8C2E45C /* cd-note-pocket-light.png in Resources */,
+				0B1163D49B42A34B72083AB4 /* cd-note-receipt-dark.png in Resources */,
+				AA651A3C157655AED250FE16 /* cd-note-receipt-light.png in Resources */,
+				4705E6466F1E8F190ACD1FE0 /* cd-note-scallop-dark.png in Resources */,
+				9F60A50AB065C40B2C52E0FB /* cd-note-scallop-light.png in Resources */,
+				08321E66C57F9F6EAF160A18 /* cd-note-spiral-dark.png in Resources */,
+				C26C71DA8B5412DFA4228A7E /* cd-note-spiral-light.png in Resources */,
+				02FB6BA1EA1E1FE1B05E0AA0 /* cd-note-ticket-dark.png in Resources */,
+				7C5CC9EC8836F7E156D157CB /* cd-note-ticket-light.png in Resources */,
+				183929A1A349CCBADB4F824B /* cd-note-toast-dark.png in Resources */,
+				86F907132FF9A49E7019ACAC /* cd-note-toast-light.png in Resources */,
+				FACBC9F57904D3B7AB7C642C /* cd-note-torn-dark.png in Resources */,
+				747B3A2ADC7B7D150F8BF197 /* cd-note-torn-light.png in Resources */,
+				B43A5F00ECA73B0959931A0A /* cd-sticker.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1739,6 +1860,11 @@
 				1DA7FB1B49E27D55E7848AD1 /* NoteJarPull.swift in Sources */,
 				A94BF8F9AFEF285CBAE97DBE /* NoteJarViews.swift in Sources */,
 				E5F3C21B088CF32401F01652 /* NoteJarWidget.swift in Sources */,
+				B843AA4BF49BC8802DBFD320 /* LatestPlaces.swift in Sources */,
+				12E2C3AEE439DBC9AD817124 /* LatestTime.swift in Sources */,
+				800EDB8787F9D972001D8EF5 /* LatestViews.swift in Sources */,
+				0DA0D918EBF43852E67EA27A /* LatestWidget.swift in Sources */,
+				EBF36A9A76AE02F696302D48 /* LatestFromThem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1780,6 +1906,8 @@
 				D522A58E532ADD6A809C7175 /* LiveStart.swift in Sources */,
 				65D7282D02C64B7378A54AF6 /* PetReminders.swift in Sources */,
 				D17673E988BD443492E7E2CC /* WidgetSignals.swift in Sources */,
+				1BCDC39C6D840CF808AB1322 /* LatestPhoto.swift in Sources */,
+				8B7DB55C152AA731B5F7632C /* LatestFromThem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1810,6 +1938,7 @@
 				F6DBA6CC6A499B934B1FC5D5 /* LoveNote.swift in Sources */,
 				B9474C8977D050B3FB50FD7D /* DrawnCard.swift in Sources */,
 				3DD49313F24E38D275A807F0 /* LiveStart.swift in Sources */,
+				A64280237DE7EF1C2AA6FF5A /* LatestFromThem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1864,7 +1993,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1893,7 +2022,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationContent/NotificationContent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationContent/NotificationContent-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1921,7 +2050,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -2059,7 +2188,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2084,7 +2213,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "App/App$(ILOV3U_WEATHERKIT).entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2107,7 +2236,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -2136,7 +2265,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NotificationService/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "NotificationService/NotificationService-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -2164,7 +2293,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Widgets/Widgets-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

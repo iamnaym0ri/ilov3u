@@ -104,7 +104,7 @@ export default function Letters({ letters, count, onOpen, onWrite }) {
 export function SectionHead({ id, kind, title, count }) {
   return (
     <header className="mail-pile">
-      <Bundle kind={kind} count={count} />
+      {count !== 0 && <Bundle kind={kind} count={count} />}
       <h2 className="mail-title" id={id}>
         {title}
       </h2>

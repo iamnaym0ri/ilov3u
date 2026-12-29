@@ -123,7 +123,7 @@ test("a candle: lit for 24 hours, received on the other phone, thanked with a he
   assert.deepEqual([countShrine(two).over.candles, countShrine(two).blocked], [true, []]);
 });
 
-test("an offering: left on the ledge (round 3: each may carry a note), accepted with a heart; a flower and a note are free", () => {
+test("an offering: left on the ledge (round 3: each may carry a note), accepted with a heart; a flower, a note, tea and cake are free", () => {
   const flower = item("pin", { type: "note", ledge: "offering", offering: "flower", board: false, setAt: NOON });
   const note = item("pin", { type: "note", ledge: "offering", offering: "note", text: "for you", board: false, setAt: NOON + 1 });
   const tea = item("pin", { type: "note", ledge: "offering", offering: "tea", text: "drink up", board: false, setAt: NOON + 2 });
@@ -133,8 +133,9 @@ test("an offering: left on the ledge (round 3: each may carry a note), accepted 
   assert.equal(foldShrine([flower, accepted], { whose: "theirs" }).ledge.offerings[0].accepted, true);
   // Seen on the partner's phone: in their own shrine, theirs to accept.
   assert.deepEqual(foldShrine(otherPhone([flower]), { whose: "mine" }).ledge.offerings.map((o) => [o.offering, o.mine]), [["flower", false]]);
-  assert.deepEqual([shrineFree("offering", "flower"), shrineFree("offering", "note"), shrineFree("offering", "tea")], [true, true, false]);
-  assert.equal(countShrine(theirs).over.offerings, true, "a plus offering is counted");
+  assert.deepEqual([shrineFree("offering", "flower"), shrineFree("offering", "note"), shrineFree("offering", "tea"), shrineFree("offering", "tulips")], [true, true, true, false]);
+  assert.equal(countShrine(theirs).over.offerings, false);
+  assert.equal(countShrine(foldShrine([item("pin", { type: "note", ledge: "offering", offering: "tulips", board: false, setAt: NOON })], { whose: "theirs", now: NOON + HOUR })).over.offerings, true, "a plus offering is counted");
 });
 
 test("the gestures notify at once, wordless: a candle or an offering is a sealed pin and a notice of its type, nothing more", async () => {
@@ -199,8 +200,7 @@ test("pins about the person: sealed pins with their type in the notice; a few ty
   assert.deepEqual(core.sent.at(-1).body.type, "amazing", "NOTIFICATIONS.md 1.2: the pin's own line");
   // The free types and slots (lists/72).
   const empty = foldShrine([], { whose: "theirs" });
-  for (const type of ["reasons", "favourites", "cheer", "photo"]) assert.equal(shrineAllows(empty, "pin", type, { on: true }), true, type);
-  for (const type of ["amazing", "says", "wishlist"]) assert.equal(shrineAllows(empty, "pin", type, { on: true }), false, type);
+  for (const type of ["reasons", "favourites", "cheer", "photo", "amazing", "says", "wishlist"]) assert.equal(shrineAllows(empty, "pin", type, { on: true }), true, type);
   const full = foldShrine(Array.from({ length: 8 }, () => item("pin", { type: "note", about: "reasons", items: ["x"] })), { whose: "theirs" });
   assert.equal(shrineAllows(full, "pin", "reasons", { on: true }), false, "the 9th slot");
   assert.equal(shrineAllows(full, "pin", "amazing", { on: true, paid: true }), true, "plus");
@@ -291,12 +291,12 @@ test("plain letters in the design fields (lists/71): fancy letters out; accents,
   assert.doesNotMatch(read("../src/world/chat/Composer.jsx"), /plainLetters/);
 });
 
-test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the font gate stops a plus font only when limits are on", () => {
+test("the free lists: 3 static frames and 8 animated, 3 backdrops, 3 fonts; a plus font is stopped only when limits are on, and only at saving", () => {
   assert.deepEqual(FRAMES.filter((f) => f.free).map((f) => f.key), ["plain", "ribbon", "crochet"]);
   assert.ok(FRAMES.filter((f) => f.animated).length >= 8);
   assert.ok(FRAMES.every((f) => f.free !== f.animated), "a free frame is still, a plus one moves");
-  assert.deepEqual([SHRINE_LIMITS.frames, SHRINE_LIMITS.backgrounds, SHRINE_LIMITS.fonts], [3, 2, 3]);
-  assert.deepEqual(BACKGROUNDS.filter((b) => b.free).map((b) => b.key), ["lilac", "cream"]);
+  assert.deepEqual([SHRINE_LIMITS.frames, SHRINE_LIMITS.backgrounds, SHRINE_LIMITS.fonts], [3, 3, 3]);
+  assert.deepEqual(BACKGROUNDS.filter((b) => b.free).map((b) => b.key), ["lilac", "cream", "city"]);
   // Request 417: Allura ("flourish") is the free default script; Parisienne ("script") stays, with plus.
   assert.deepEqual(FONTS.filter((f) => f.free).map((f) => f.key), ["flourish", "handwritten", "rounded"]);
   const shrine = foldShrine([], { whose: "theirs" });
@@ -307,7 +307,9 @@ test("the free lists: 3 static frames and 8 animated, 2 backdrops, 3 fonts; the 
     assert.equal(shrineAllows(shrine, "font", font, { on: true, paid: true }), true, `${font}, plus`);
     assert.equal(shrineAllows(shrine, "font", font), true, `${font}, while off`);
   }
-  assert.match(read("../src/shrine/editor/gate.jsx"), /const ok = shrineAllows\(shrine, what, item\?\.key \?\? "custom", \{ paid \}\);\s*setGated\(!ok\);\s*if \(ok\) onPick\(\);\s*else openPaywall\(`shrine:\$\{what\}`\);/);
+  // Everything can be put on the live shrine; the editor asks once, before it saves.
+  assert.match(read("../src/shrine/editor/Studio.jsx"), /if \(latest\.current\.before && \(!\(await latest\.current\.before\(\)\) \|\| !latest\.current\.dirty\)\) return/);
+  assert.match(read("../src/shrine/editor/gate.jsx"), /if \(!gate\.on\) return null;/, "with the limits off there is nothing to ask");
 });
 
 test("a frame switch edits the hero forward, keeps the photo, and tells the partner the frame changed", async () => {

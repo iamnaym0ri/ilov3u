@@ -119,7 +119,8 @@ export function InviteCorner({ busy = false }) {
 /**
  * One step. `act` and `detail`: what happens on the stage (acts.js). `title` with its `[key word]` and
  * `how` it's written; `line` under it; `children` is what's asked; `foot` holds the main button and
- * whatever goes under it. `onSkip` sits in the top bar, across from "i have an invite"; `at` is how far
+ * whatever goes under it. `onSkip` sits in the top bar, across from "i have an invite" (a step of the way
+ * has "not now" under its main button instead, AccountGate.jsx `Screen`); `at` is how far
  * along (0 to 5), just above the main button, with `onBack` at the left of it. (Away from the first run,
  * in settings, there are no dots and no invite: back has its usual place at the top.)
  * `corner={false}`: no "i have an invite" at the top, where the same button is one of the step's own.
@@ -147,7 +148,7 @@ export function Step({ title, how = "pop", line, act = "still", detail, tall, at
     tellStage("busy", busy);
   }, [busy]);
   return (
-    <div ref={root} className={`app-signin jy ${wait ? "jy--wait " : ""}${className}`.trim()} data-ready="true" data-act={act} data-opening-wait={wait ? "true" : undefined} aria-busy={busy || Boolean(wait) || undefined} aria-label={label} role={role}>
+    <div ref={root} className={`app-signin jy ${wait ? "jy--wait " : ""}${low ? "fr-low " : ""}${className}`.trim()} data-ready="true" data-act={act} data-opening-wait={wait ? "true" : undefined} aria-busy={busy || Boolean(wait) || undefined} aria-label={label} role={role}>
       <div className="jy__page">
         <div className="jy-top">
           {!low && back}

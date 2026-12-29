@@ -97,10 +97,10 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
   return (
     <Screen
       act="line"
-      at={first ? 6 : undefined}
+      at={first ? 5 : undefined}
       title={title}
       how="pop"
-      line={line ?? "make sure it’s really them. hold your phones together and one of you scans. if it matches, nobody is in between you."}
+      line={line ?? "make sure it’s really them: scan side by side, or read the numbers to each other on a call. if they match, nobody is in between you."}
       busy={busy}
       foot={
         <>
@@ -122,7 +122,7 @@ export default function SafetyCode({ first = false, onDone, title = "your [safet
               {first ? "compare later" : "done"}
             </button>
           )}
-          {first && !match && <p className="app-signin__fine">it’s always in settings → space.</p>}
+          {first && !match && result !== "mismatch" && <p className="app-signin__fine">it’s always in settings → space.</p>}
           {note && (
             <p className="app-signin__fine" role="status">
               {note}

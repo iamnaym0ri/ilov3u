@@ -6,10 +6,10 @@ export const RING_GROUPS = Object.freeze([
     key: "simple",
     label: "simple",
     items: [
-      { key: "plain", label: "plain" },
-      { key: "knot", label: "a little knot" },
+      { key: "plain", label: "plain", free: true },
+      { key: "knot", label: "a little knot", free: true },
       { key: "steel", label: "brushed steel" },
-      { key: "gold", label: "gold foil" },
+      { key: "gold", label: "gold foil", free: true },
       { key: "satin", label: "satin" },
       { key: "crochet", label: "crochet" },
     ],
@@ -36,7 +36,7 @@ export const RING_GROUPS = Object.freeze([
     key: "dress",
     label: "dress up",
     items: [
-      { key: "bow", label: "ribbon bow" },
+      { key: "bow", label: "ribbon bow", free: true },
       { key: "wings", label: "fairy wings" },
       { key: "lights", label: "little lights" },
       { key: "strawberry", label: "strawberry cap" },

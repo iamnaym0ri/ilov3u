@@ -1,18 +1,16 @@
 # ilov3u Privacy Policy (DRAFT)
 
-> **Draft status.** Renewed 28 Dec 2026 against the app's code of round 5 (see `DATA-MAP.md`; what's still open is in
+> **Draft status.** Renewed 29 Dec 2026 against the app's code of round 7 (build 30) (see `DATA-MAP.md`; what's still open is in
 > `FOUND.md`). A careful draft, not legal advice. Lines starting with "Draft note" are for the owner and builder and
 > never reach readers. Placeholders: `<Owner legal name>`, `<postal address>`, `<app contact email>`,
 > `<effective date>`, `<backup retention period>`.
 >
-> Draft note: this text describes the app **after** the way through Apple's Shortcuts is taken out. Until that code is
-> gone, the app can also look through the photo library for the wallpaper photo, and this policy doesn't say so.
 >
 > Draft note, where ilov3u is offered: at launch, **not** in the EU/EEA or the UK, nor in the other
 > countries in `countries.md`. The parts that name the EEA, the UK or Switzerland are kept on
 > purpose. They're true for someone travelling, and ready for when those places are added.
 
-**Last updated:** 28 December 2026. **In effect from:** `<effective date>`
+**Last updated:** 29 December 2026. **In effect from:** `<effective date>`
 
 ---
 
@@ -61,18 +59,23 @@ service only pass along and store the locked version.
 
 **Locked on your phone, and unreadable to us:**
 
-- chat messages, signals (the ones you make yourselves too), reactions, replies and read receipts;
+- chat messages, signals (also the ones you make yourselves: their words, emoji and colour), reactions,
+  replies and read receipts;
 - photos, videos, voice notes, stickers and which GIF you chose;
 - notes, letters and jar notes;
 - drawings, the ones for your partner's lock screen too, and a wallpaper photo you give your partner
   to draw on;
 - today's feeling, your social battery, the words you add to them, and the comfort you send back;
 - your shrine: its photo, name, words, pins, songs, candles and offerings;
-- your name, picture, pronouns, birthday, music service and the rest of your profile;
-- how your chat looks, including a background photo of your own;
+- your name, picture, pronouns, birthday, music service, the little creature and photo ring you picked, and
+  the rest of your profile;
+- your answers to the daily question;
+- your pet: its name, what it looks like, and who looked after it when;
+- how your chat and the page about the two of you look, including a background photo of your own;
 - what you write, draw or photograph for a game: your clues, secret words, quiz questions, drawings
   and pictures;
-- your memories, the dates you count down to, and your streak and other counts;
+- your memories and what you keep from the chat, the dates you count down to, the days of your own on your
+  road, and your streak and other counts;
 - your approximate location and the weather over you, if you turn on distance.
 
 **What this means for you:**
@@ -84,9 +87,10 @@ service only pass along and store the locked version.
 - The one exception is a **report** (section 7).
 
 **The limits.** Encryption protects your things on the way and on our server. It can't stop your
-partner from taking a screenshot, and anyone holding your unlocked phone can see what's on it. Widgets,
-notifications and drawings can be seen on your lock screen without unlocking. **Locked notifications**
-hides what they say, and you can add a Face ID lock to the app. Face ID stays on your phone, and we
+partner from taking a screenshot, and anyone holding your unlocked phone can see what's on it. Notifications and drawings can be seen on your lock screen without unlocking. Widgets can be read by anyone who sees
+your Home Screen: your partner's name, the signal that came last, the note you pulled last, and the last
+drawing, note or photo your partner sent, if you put those widgets there. **Locked notifications** hides what
+they say, and you can add a Face ID lock to the app. Face ID stays on your phone, and we
 never receive it.
 
 ---
@@ -161,7 +165,8 @@ address it came from. Section 11 says how long those last.
 
 **Live updates.** While the app is open, a live connection tells your phone that something new has
 arrived. It also shows your partner when you're in the app, when you're typing, and which game you have
-open. While you play, it carries quick signals, such as where your finger is pointing or how far you've
+open. It shows your partner when you hold out a thumb for a thumb kiss, too; our server remembers that for a
+few seconds. While you play, it carries quick signals, such as where your finger is pointing or how far you've
 turned a dial. Our server remembers only whether you last had the app open, left it or closed it, for an
 hour at most. None of the rest is stored, and we can't read what you write in it.
 
@@ -201,7 +206,7 @@ you have no partner in the space to do that, the history is gone, because we nev
   your partner's phone.
 - You decide whether changes are announced, with the "tell your partner when it changes" switch. Your
   partner can turn off feeling notes too, in their notification settings.
-- You can also check in or send a heart with Siri or the Shortcuts app. What you say to Siri is handled
+- You can also check in or send a signal with Siri or the Shortcuts app. What you say to Siri is handled
   by Apple, under Apple's privacy policy. What ilov3u makes of it is locked on your phone as always.
 
 ### Notifications
@@ -217,13 +222,34 @@ you have no partner in the space to do that, the history is gone, because we nev
   unpair, block, sign out or delete your account.
 - To show that picture, your phone tells iOS that a message came from your partner. It gives iOS their
   name and picture, and none of the words.
-- **Some notifications have buttons.** With one tap you can send a heart, a comfort, a candle or a
-  thank-you back, even while your phone is locked. So can anyone else holding it. Writing a reply needs
+- **Press and hold a notification** to read a little note, open a letter, pull a note from your jar, or send a
+  signal back, without opening the app. What you open there counts as opened, and your partner sees that.
+  With one tap you can also send a heart, a comfort, a candle or a thank-you. None of this asks for Face ID,
+  so if your iPhone shows previews while it's locked, anyone holding it can do it too. Writing a reply needs
   Face ID or your passcode. Whatever you send is locked on your phone first, as always.
 - Turn on **locked notifications** to see only "something new ♡" until you open the app. Those have no
-  quick answers, and iOS isn't given the name or picture for them. Your widgets then don't show what
-  came either.
+  quick answers; hold one, and Face ID or your passcode opens it there. iOS isn't given the name or picture
+  for them. Your widgets then don't show what came either.
 - Apple can see that a notification was sent to your phone, when, and how big it was.
+
+### Widgets
+- Three widgets can stand on your Home Screen: little signals, the note jar and "latest from them". What they
+  show, they read from what's already on your phone.
+- A tap sends a signal or pulls a note, locked and noted by our server just as when you do it in the app
+  (section 3).
+- The wide note jar keeps the last note you pulled on your Home Screen until you pull another. The small one
+  puts it back after ten minutes.
+- "Latest from them" shows the last drawing, note or photo your partner sent, never a view-once one and never a
+  letter. For a photo, your phone keeps one copy that the widget can read, and only while that widget
+  is on your Home Screen. The next photo replaces it, and it's deleted when you unpair, sign out or turn on
+  locked notifications.
+- Which signals stand on them is kept on that phone only. We don't know which widgets you use.
+
+### Daily question and your pet
+- Your answer to the daily question is locked like a message. Your partner's phone keeps it covered until
+  you've both answered. We never see either of them.
+- Your pet lives on your phones. Its name and when you looked after it are locked. Reminders about it are
+  planned by your own phone, not sent by us.
 
 ### Drawings
 - A drawing you send to your partner's lock screen is locked like a message. Their phone paints it on a
@@ -460,7 +486,7 @@ These companies handle information for us, or receive it from your phone when yo
   items and files. Your phone sends and fetches locked photos, videos and voice notes straight from its
   storage, so it sees your phone's IP address then.
 - **Ably** runs the live connection while the app is open. It sees your phone's IP address, the
-  numbers for your space, account and device, when you're in the app or typing, which game you're
+  numbers for your space, account and device, when you're in the app or typing, when you hold out a thumb, which game you're
   playing and whose turn it is, and the quick signals in section 3. It also carries locked copies of
   what you send each other on their way to the other phone. It can't open them.
 - **Apple** delivers notifications, signs you in, tells us whether you're an adult if you let it, keeps

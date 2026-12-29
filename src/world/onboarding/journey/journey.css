@@ -62,9 +62,48 @@
 .jy-nav + .jy-foot {
   margin-top: 0;
 }
+/* One foot for the whole way, slides included (theirs is in intro.css, the same height): the main button always on the same spot, the other way on
+   under it (another answer, "not now"), the quiet links at the very bottom. A step without one of them
+   leaves its place empty, so nothing a thumb is looking for ever moves. */
+.fr-low {
+  --fr-foot: 172px;
+}
+.fr-low .jy-foot {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--fr-foot);
+}
+.fr-low .jy-foot > .app-signin__link {
+  align-self: center;
+}
+.fr-low .jy-foot > .onboard__under,
+.fr-low .jy-foot > .onboard__links {
+  margin-top: auto;
+}
+.fr-way {
+  align-self: center;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 700 16px/1.2 var(--jy-type);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fr-way:active:not(:disabled) {
+  opacity: 0.6;
+}
+.fr-way:disabled {
+  opacity: 0.55;
+}
 /* Nothing to press yet: the dots stay where they are above a button. */
 .jy-nav:last-child {
   margin-bottom: 60px;
+}
+.fr-low .jy-nav:last-child {
+  margin-bottom: calc(var(--fr-foot) + 6px);
 }
 /* As wide as its words, always. (A name of its own: `.jy-invite` is the invite's card, below.) */
 .jy-corner {
@@ -304,7 +343,8 @@
 .jy-go__wait svg {
   width: 15px;
   height: 15px;
-  fill: var(--mat-ruby, #be2e4d);
+  /* (The button's own ink: ruby on the ruby button was an empty button.) */
+  fill: currentColor;
   animation: jy-bob 960ms ease-in-out infinite;
 }
 .jy-go__wait svg:nth-child(2) {
@@ -678,7 +718,7 @@ a.app-signin__passkey {
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 22px 18px 16px;
+  padding: 16px 18px 14px;
   border-radius: 28px;
   background: #fff;
   box-shadow: 0 0 0 1.6px var(--border);
@@ -687,7 +727,7 @@ a.app-signin__passkey {
   text-align: center;
 }
 .jy-code .onboard__qr {
-  width: min(62vw, 240px);
+  width: min(55vw, 212px);
   height: auto;
   aspect-ratio: 1;
   margin: 0;
@@ -762,6 +802,29 @@ a.app-signin__passkey {
   }
   .jy-nav {
     margin: 0 0 4px;
+  }
+  .jy-slot {
+    flex-basis: 112px;
+  }
+  .fr-low {
+    --fr-foot: 164px;
+  }
+  .fr-low .jy-foot {
+    gap: 6px;
+  }
+  .fr-low .jy-nav:last-child {
+    margin-bottom: calc(var(--fr-foot) + 4px);
+  }
+  /* The code and all that goes with it on one glass: the button a little lower than on the other steps. */
+  .jy-code {
+    padding: 10px 18px;
+    gap: 4px;
+  }
+  .jy-code .onboard__qr {
+    width: 168px;
+  }
+  .fr-low.jy--code .jy-foot {
+    min-height: 100px;
   }
   .jy-facts li {
     font-size: 14.5px;

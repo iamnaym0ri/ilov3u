@@ -6,9 +6,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CANDLES, OFFERINGS } from "../../../shared/shrine.js";
-import { PLUS_ON, shrineFree } from "../../../shared/limits.js";
+import { shrineFree } from "../../../shared/limits.js";
 import { haptic } from "../../lib/native.js";
-import { PlusSparkle } from "./art.jsx";
+import { PlusMark, plusSaid, usePlusGate } from "../../world/plus/gate.jsx";
 import { Item } from "./items/gifts.jsx";
 import { play, still } from "./items/motion.js";
 import { season } from "./items/places.js";
@@ -73,7 +73,6 @@ const ABOUT = {
   pumpkin: "only while it’s autumn",
 };
 
-const plusMark = (key, candle) => PLUS_ON && !shrineFree(candle ? "candle" : "offering", candle ?? key);
 const candleOf = (key) => (key === "rose:candle" ? "rose" : CANDLES.some((c) => c.key === key) && key !== "rose" ? key : null);
 const labelOf = (key) => LONG[key] ?? OFFERINGS.find((o) => o.key === key)?.label ?? key;
 
@@ -86,16 +85,16 @@ function groups() {
   return { list: GROUPS.map(([title, keys]) => [title, [...keys.filter(here), ...(title === "to keep" ? late : [])]]), own: OFFERINGS.find((o) => o.season && o.season === now)?.key ?? null, now };
 }
 
-function Cell({ id, chosen, gone, onChoose }) {
+function Cell({ id, chosen, gone, gate, onChoose }) {
   const candle = candleOf(id);
-  const plus = plusMark(id, candle);
+  const marked = gate.marks(shrineFree(candle ? "candle" : "offering", candle ?? id));
   return (
-    <button type="button" className="leave-cell" data-id={id} data-gone={gone || undefined} aria-pressed={chosen} aria-label={`${labelOf(id)}${plus ? ", with plus" : ""}`} onClick={(event) => onChoose(id, event.currentTarget)}>
+    <button type="button" className="leave-cell" data-id={id} data-gone={gone || undefined} aria-pressed={chosen} aria-label={`${labelOf(id)}${plusSaid(marked)}`} onClick={(event) => onChoose(id, event.currentTarget)}>
       <span className="leave-cell__art">
         <Item candle={candle ?? undefined} gift={candle ? undefined : id} lit={Boolean(candle)} />
       </span>
       <span className="leave-cell__name">{SHORT[id] ?? labelOf(id)}</span>
-      {plus && <PlusSparkle className="shrine-plus" />}
+      {marked && <PlusMark />}
     </button>
   );
 }
@@ -155,6 +154,7 @@ function useSwipeDown(card, list, onClose) {
  * the hand (`from`: where it is on the screen). `onClose()`: the card is gone.
  */
 export function GiftPicker({ name, from, onChoose, onClose }) {
+  const gate = usePlusGate();
   const root = useRef(null);
   const card = useRef(null);
   const plate = useRef(null);
@@ -361,12 +361,12 @@ export function GiftPicker({ name, from, onChoose, onClose }) {
                 <h3>{title}</h3>
                 <div className="leave__row">
                   {ids.map((id) => (
-                    <Cell key={id} id={id} chosen={id === chosen} gone={id === taken} onChoose={choose} />
+                    <Cell key={id} gate={gate} id={id} chosen={id === chosen} gone={id === taken} onChoose={choose} />
                   ))}
                 </div>
                 {i === 0 && today.own && (
                   <div className="leave__season">
-                    <Cell id={today.own} chosen={today.own === chosen} gone={today.own === taken} onChoose={choose} />
+                    <Cell gate={gate} id={today.own} chosen={today.own === chosen} gone={today.own === taken} onChoose={choose} />
                     <p>{`just for ${today.now}`}</p>
                   </div>
                 )}

@@ -114,7 +114,7 @@ test("the favicons, the touch icon and the manifest icons exist at their sizes",
   // (build-app-bundle.mjs builds when imported, so its list is read from the source.)
   const EXCLUDE = new Function(`return ${text("scripts/build-app-bundle.mjs").match(/^export const EXCLUDE = (\[.*\]);$/m)[1]}`)();
   const bundled = (file) => !EXCLUDE.some((pattern) => pattern.test(file));
-  assert.deepEqual(["og-image.png", "wordmark.png", "wordmark-ink.png"].filter(bundled), []);
+  assert.deepEqual(["og-image.png", "front-us.webp", "wordmark.png", "wordmark-ink.png"].filter(bundled), []);
   assert.deepEqual(["wordmark.svg", "favicon.svg", "icon-192.png", "apple-touch-icon.png"].filter(bundled).length, 4);
   assert.match(config, /theme_color: "#fbeaf5"/);
   assert.match(config, /background_color: "#fef8fd"/);

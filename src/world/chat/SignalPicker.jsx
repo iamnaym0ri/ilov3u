@@ -4,12 +4,12 @@
 // anew or taken out (round 7); what was sent with it stays in the chat, its words travel inside. Under them all: which ones
 // stand on the Home Screen widgets (WidgetSignals.jsx).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PLUS_ON, mayMakeSignal, signalAllowed } from "../../../shared/limits.js";
+import { signalAllowed } from "../../../shared/limits.js";
 import { SIGNALS } from "../../../shared/taps.js";
 import { useNameSignal } from "../../lib/chat.js";
 import { haptic } from "../../lib/native.js";
 import { EASE, still } from "../../shared/edit/motion.js";
-import { openPaywall } from "../plus/open.js";
+import { PlusMark, plusSaid, usePlusGate } from "../plus/gate.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { SIGNAL_LOOK, SignalPicture, colourOf } from "./signalArt.jsx";
 import { liftOff } from "./signalFlight.jsx";
@@ -22,6 +22,7 @@ const HOLD = 420;
 
 /** The seven, then theirs. `onPick(tap)` sends; the sheet closes itself. */
 export default function SignalPicker({ named = [], paid, onPick, onClose }) {
+  const gate = usePlusGate();
   const root = useRef(null);
   const [hint, setHint] = useState("");
   const [fired, setFired] = useState(null);
@@ -48,7 +49,8 @@ export default function SignalPicker({ named = [], paid, onPick, onClose }) {
     node.style.pointerEvents = "none";
     node.animate([{ height: `${height}px`, opacity: 1, marginBottom: "8px" }, { height: "0px", opacity: 0, marginBottom: "0px" }], { duration: 230, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).onfinish = after;
   };
-  const pick = (tap, node) => {
+  const tileOf = (key) => root.current.querySelector(`[data-key="${key}"]`);
+  const pick = (tap, node, asked = false) => {
     if (fired) return;
     if (editing) {
       if (!tap.named) return;
@@ -58,7 +60,9 @@ export default function SignalPicker({ named = [], paid, onPick, onClose }) {
       else setAsked(tap.named);
       return;
     }
-    if (!tap.named && !signalAllowed(tap.key, { paid })) return void openPaywall(`signal:${tap.key}`);
+    // (Once plus is on it goes by itself; without it there's a hug, free as ever.)
+    const hug = SIGNALS.find((s) => s.key === "hug");
+    if (!asked && !gate.may({ ok: tap.named || signalAllowed(tap.key, { paid }), reason: `signal:${tap.key}`, name: `“${tap.label}”`, art: <span className="pl-signal"><SignalPicture signal={tap.key} life={life()} /></span>, free: { words: "send a hug", act: () => pick(hug, tileOf("hug"), true) }, kept: () => pick(tap, tileOf(tap.key), true) })) return;
     setFired(tap.key);
     setHint(tap.label);
     haptic("success");
@@ -73,21 +77,21 @@ export default function SignalPicker({ named = [], paid, onPick, onClose }) {
   };
   const create = () => {
     haptic("light");
-    if (mayMakeSignal({ mine: 0, paid }) === "plus") return void openPaywall("signal:own");
     setMaking("new");
   };
   const tile = (tap, i) => {
-    const locked = PLUS_ON && !tap.named && !signalAllowed(tap.key, { paid });
+    const locked = gate.marks(tap.named || signalAllowed(tap.key, { paid }));
     return (
       <button
         key={tap.key}
         type="button"
         className="sigtile"
+        data-key={tap.key}
         data-fired={fired === tap.key || undefined}
         data-quiet={(fired && fired !== tap.key) || (editing && !tap.named) || undefined}
         data-edit={(editing && tap.named) ? "" : undefined}
         style={{ "--i": i, "--sig": colourOf(tap.named ?? tap) }}
-        aria-label={locked ? `${tap.label}, with plus` : editing && tap.named?.mine ? `change ${tap.label}` : tap.label}
+        aria-label={locked ? `${tap.label}${plusSaid(locked)}` : editing && tap.named?.mine ? `change ${tap.label}` : tap.label}
         disabled={editing && !tap.named}
         onPointerDown={() => {
           if (fired || editing) return;
@@ -130,7 +134,7 @@ export default function SignalPicker({ named = [], paid, onPick, onClose }) {
               <path d="M12 20.4C6.700 16.8 2.8 13.5 2.8 9.2 2.8 6 5.1 3.8 7.9 3.8c1.700 0 3.2.8 4.1 2.2.9-1.4 2.4-2.2 4.1-2.2 2.8 0 5.1 2.2 5.1 5.4 0 4.3-3.9 7.6-9.2 11.2Z" fill="currentColor" />
               <path d="M12 8.2v6.400M8.800 11.4h6.400" stroke="var(--sig-create)" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
-            create signal
+            create signal{gate.marks(false) && <><PlusMark className="sigcreate__plus" /><span className="sr-only">{plusSaid(true)}</span></>}
           </button>
         )}
         <button type="button" className="sheet__close" aria-label="close signals" onClick={() => leave()}>
@@ -177,12 +181,6 @@ export default function SignalPicker({ named = [], paid, onPick, onClose }) {
     </div>
   );
 }
-
-const PlusMark = () => (
-  <span className="sigtile__plus" aria-hidden="true">
-    <svg width="9" height="9" viewBox="0 0 12 12"><path d="M6 .5 7.3 4.7 11.5 6 7.3 7.3 6 11.5 4.7 7.3.5 6 4.7 4.7Z" fill="currentColor" /></svg>
-  </span>
-);
 
 /** When what's in the sheet changes, it glides to its new height. */
 function useGrow(root, what) {

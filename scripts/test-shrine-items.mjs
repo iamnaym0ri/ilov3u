@@ -108,17 +108,17 @@ test("Songs: the newest plays first; notices carry their reactions and say who d
   assert.deepEqual([...SHRINE_KINDS].sort(), ["comment", "pin", "reaction", "shrine_bio", "shrine_hero", "shrine_look", "shrine_notice", "song"]);
 });
 
-test("Free counts at their limits (lists/72): 8 pins of the free types and one song; the 9th pin, a plus type and a playlist are counted, never stopped", () => {
+test("Free counts at their limits (lists/72): 8 pins of any type and one song; the 9th pin and a playlist are counted, never stopped", () => {
   assert.equal(LIMITS_ON, false);
   const pins = Array.from({ length: 8 }, (_, n) => item("pin", { type: "note", about: "reasons", items: [`reason ${n}`] }));
   let counted = countShrine(foldShrine(pins));
   assert.deepEqual([counted.counts.pins, counted.over.pins, counted.over.pinTypes, counted.blocked], [8, false, false, []]);
   const nine = [...pins, item("pin", { type: "note", about: "amazing", items: ["one more"] }, { mine: false }), item("song", { url: "https://a/1" }), item("song", { url: "https://a/2" })];
   counted = countShrine(foldShrine(nine));
-  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.over.pinTypes, counted.counts.songs, counted.over.songs], [9, true, true, 2, true]);
+  assert.deepEqual([counted.counts.pins, counted.over.pins, counted.over.pinTypes, counted.counts.songs, counted.over.songs], [9, true, false, 2, true]);
   assert.deepEqual(counted.blocked, [], "counted, not gated");
-  assert.deepEqual(countShrine(foldShrine(nine), { on: true }).blocked.sort(), ["pinTypes", "pins", "songs"], "what the switch would stop");
-  assert.deepEqual([SHRINE_LIMITS.pins, SHRINE_LIMITS.paidPins, [...SHRINE_LIMITS.pinTypes]], [8, 40, ["reasons", "favourites", "cheer", "photo"]]);
+  assert.deepEqual(countShrine(foldShrine(nine), { on: true }).blocked.sort(), ["pins", "songs"], "what the switch would stop");
+  assert.deepEqual([SHRINE_LIMITS.pins, SHRINE_LIMITS.paidPins, ["reasons", "amazing", "countdown", "photo"].every((type) => SHRINE_LIMITS.pinTypes.includes(type))], [8, 40, true], "what counts is how many, not which");
   // Paid choices in use: an animated frame, a third backdrop, a plus font, a colour, an animation.
   const paid = foldShrine([item("shrine_hero", { photo: "media:x", frame: "heart" }), item("shrine_look", { background: "sunset", font: "pixel", colour: "sage", animation: "sparkles" })]);
   const over = countShrine(paid).over;

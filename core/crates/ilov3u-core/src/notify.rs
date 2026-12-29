@@ -304,8 +304,8 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
         },
         // Round 7: an answer to the day's question. Never a word of it: it opens once both have answered.
         Some("day_answer") => Presentation {
-            title: Some("today's question ♡".into()),
-            body: format!("{from} answered. your answer opens both"),
+            title: Some("the daily question ♡".into()),
+            body: format!("{from} answered"),
             sound: Some("letter.caf".into()),
             category: None,
             thread: Some("question".into()),
@@ -986,7 +986,7 @@ mod tests {
         assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", false).body, "Sam would love to draw on your wallpaper ♡");
         assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", true), Presentation::fallback());
         let answer = present(Some("day_answer"), &json!({ "day": "2026-12-30", "question": "q-012", "text": "the lake" }), "Sam", false);
-        assert!(answer.body == "Sam answered. your answer opens both" && !format!("{answer:?}").contains("lake"));
+        assert!(answer.body == "Sam answered" && !format!("{answer:?}").contains("lake"));
         assert_eq!(present(Some("day_answer"), &json!({ "text": "the lake" }), "Sam", true), Presentation::fallback());
         assert_eq!(present(Some("mystery"), &json!({}), "Sam", false), Presentation::fallback());
         let note = present(Some("note"), &json!({ "text": "x".repeat(1000) }), "Sam", false);

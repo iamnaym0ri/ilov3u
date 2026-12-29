@@ -50,6 +50,7 @@ export const ALLOW = [
   { path: "src/shared/opening/AppSignIn.jsx", only: /devSignIn|devSeat/, why: "development only: the development sign-in opens seat a or b of the development space" },
   { path: "src/lib/session.js", only: /devSignIn/, why: "development only: the same development sign-in" },
   { path: "src/world/play/games/dexterity/rhythm-tap/songs.js", only: /match\[2\] === "b"/, why: "not a seat: \"b\" is a flat in a note name" },
+  { path: "src/world/pet/body/", why: "not a seat: the pet's bones, where a pose's `seat` is how it sits and legs are named by a letter (f, b)" },
 ];
 
 const walk = (dir) =>

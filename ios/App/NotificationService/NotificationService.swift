@@ -48,6 +48,8 @@ final class NotificationService: UNNotificationServiceExtension {
                 Self.present(opened, in: content)
                 let shown = Self.communicate(opened, content)
                 DispatchQueue.main.async { self.deliver(shown) }
+                // after it: the main queue takes them in this order
+                DispatchQueue.main.async { Self.sharpen(opened) }
             }
             return
         }
@@ -79,6 +81,8 @@ final class NotificationService: UNNotificationServiceExtension {
         var screen = false
         /// A signal the two of them made: the core gives it no category, so without one of its own it had no card.
         var ownSignal = false
+        /// A photo for the widget "latest from them": a sharper copy is made once the notification is out.
+        var latest: (thing: LatestFromThem.Thing, host: CoreHost)?
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil. `quiet`: it's
@@ -132,8 +136,31 @@ final class NotificationService: UNNotificationServiceExtension {
         // A chat photo's thumbnail, in what's left of the budget (the full picture never comes here).
         if outcome.picture == "thumb", !outcome.locked, !ChatPreviews.hidden, let itemId = outcome.itemId {
             opened.thumbnail = host.pushThumbnail(itemId: itemId, timeout: max(1, 20 - handled.seconds))
+            keepForWidget(itemId, &opened, host)
         }
         return opened
+    }
+
+    /// The same small picture for the widget "latest from them", where one is on a Home Screen (Shared/LatestFromThem.swift).
+    private static func keepForWidget(_ itemId: String, _ opened: inout Opened, _ host: CoreHost) {
+        guard LatestFromThem.isPlaced, !LatestFromThem.isChecked, let item = try? host.core.openItem(id: itemId),
+              let thing = LatestFromThem.thing(item), let photo = thing.photo else { return }
+        // the notification has the first picture of a message, which may be a video's
+        let first = CoreHost.mediaFiles(item.media).filter { $0.role == "thumb" }.map(\.part).min()
+        if first == photo.part, let picture = opened.thumbnail, LatestFromThem.keep(picture, of: thing, isSharp: false) {
+            WidgetCenter.shared.reloadTimelines(ofKind: LatestFromThem.kind)
+        }
+        if LatestFromThem.isLarge { opened.latest = (thing, host) }
+    }
+
+    /// The larger widgets want more pixels. Nobody waits for it: the notification is out, and if iOS ends this process first, the small
+    /// picture stays until the app is opened.
+    static func sharpen(_ opened: Opened?) {
+        guard let latest = opened?.latest else { return }
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "latest from them") { isOver in
+            guard !isOver, LatestFromThem.fetchSharp(latest.thing, host: latest.host, timeout: 15) else { return }
+            WidgetCenter.shared.reloadTimelines(ofKind: LatestFromThem.kind)
+        }
     }
 
     /// One the two of them made carries its own name. An answer (`answers`) and a comfort have no card, as before.

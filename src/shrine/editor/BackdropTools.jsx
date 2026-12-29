@@ -9,7 +9,6 @@ import { BackdropThumb } from "../stage/Scene.jsx";
 import { Chips, Icon } from "./parts.jsx";
 import { Picker } from "./Picker.jsx";
 import { grouped } from "./groups.js";
-import { useGate } from "./gate.jsx";
 
 /** A video's length, read on the phone (null when it can't be read). */
 const videoSeconds = (url) =>
@@ -61,7 +60,7 @@ const AIR = {
   ),
 };
 /** In the air: the backdrop there is now, with that drifting in it. */
-function AirTools({ draft, set, groups, onKind }) {
+function AirTools({ draft, set, marks, groups, onKind }) {
   const { key, src, kind } = draft;
   const render = useCallback(
     (item) => (
@@ -79,7 +78,7 @@ function AirTools({ draft, set, groups, onKind }) {
       <div className="picker__bar">
         <Chips items={groups} value="air" onPick={onKind} label="kinds of backdrop" />
       </div>
-      <Picker groups={AIRS} value={draft.air} onPick={(air) => set({ air })} render={render} width={WIDE} height={TALL} label="what drifts in it" className="backdrop-choices" />
+      <Picker groups={AIRS} value={draft.air} onPick={(air) => set({ air })} render={render} width={WIDE} height={TALL} label="what drifts in it" className="backdrop-choices" marks={marks} />
     </>
   );
 }
@@ -87,15 +86,13 @@ const AIRS = [{ key: "air", label: "in the air", items: ANIMATIONS }];
 
 const OURS = grouped("backdrop", BACKGROUNDS.filter((b) => b.key !== "custom"));
 
-export function BackdropTools({ shrine, draft, set }) {
+export function BackdropTools({ draft, set, marks }) {
   const picker = useRef(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   const [air, setAir] = useState(false); // what drifts in it, instead of the backdrops
   const [begin, setBegin] = useState(null); // back from there: at the kind that was asked for
-  const gate = useGate(shrine, "background");
-  const own = BACKGROUNDS.find((b) => b.key === "custom");
   const { src, kind } = draft;
   // Theirs: with nothing in it yet it asks for something; with something in it it's a backdrop like any other.
   const groups = useMemo(() => [{ ...OURS[0], items: [{ key: "custom", label: src ? "your own" : "add yours", say: src ? "your own" : `your own photo, or a video of ${BACKDROP_VIDEO_SECONDS} seconds at most`, empty: !src }, ...OURS[0].items] }, ...OURS.slice(1)], [src]);
@@ -122,6 +119,7 @@ export function BackdropTools({ shrine, draft, set }) {
       <AirTools
         draft={draft}
         set={set}
+        marks={marks?.("animation")}
         groups={[...groups, more]}
         onKind={(kind) => {
           if (kind === "air") return;
@@ -139,8 +137,8 @@ export function BackdropTools({ shrine, draft, set }) {
         groups={groups}
         value={draft.key}
         onPick={(key) => {
-          if (key === "custom" && !src) return gate.pick(own, choose), false;
-          return gate.pick(BACKGROUNDS.find((b) => b.key === key), () => set({ key }));
+          if (key === "custom" && !src) return choose(), false;
+          return set({ key });
         }}
         render={render}
         width={WIDE}
@@ -149,6 +147,7 @@ export function BackdropTools({ shrine, draft, set }) {
         open={all}
         setOpen={setAll}
         className="backdrop-choices"
+        marks={marks?.("background")}
       />
       {draft.key === "custom" && src && (
         <div className="tool-row">
@@ -164,7 +163,6 @@ export function BackdropTools({ shrine, draft, set }) {
           {error}
         </p>
       )}
-      {gate.note}
       <input
         ref={picker}
         type="file"

@@ -2,7 +2,7 @@
 // then a signal: it goes in there, and the next place waits. Kept at once, on this phone only (lib/widgetSignals.js).
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PLUS_ON, signalAllowed } from "../../../shared/limits.js";
+import { signalAllowed } from "../../../shared/limits.js";
 import { SIGNALS } from "../../../shared/taps.js";
 import { useNames } from "../../lib/account.js";
 import { haptic } from "../../lib/native.js";
@@ -10,7 +10,7 @@ import { WIDGET_SIZES, placesOf, putIn, setWidgetSignals, widgetSignals, widgetS
 import { usePageScheme } from "../../shrine/stage/useScene.js";
 import { SignalsFace } from "../me/widgets/WidgetFaces.jsx";
 import { signalPlaces } from "../me/widgets/widgetSizes.js";
-import { openPaywall } from "../plus/open.js";
+import { PlusMark, plusSaid, usePlusGate } from "../plus/gate.jsx";
 import { SIGNAL_LOOK, SignalPicture, colourOf } from "./signalArt.jsx";
 import "./widgetSignals.css";
 
@@ -69,8 +69,10 @@ export default function WidgetSignals({ size, onSize, ours, paid }) {
     setNote("");
     onSize(to);
   };
-  const put = async (tap) => {
-    if (!tap.named && !signalAllowed(tap.key, { paid })) return void openPaywall(`signal:${tap.key}`);
+  const gate = usePlusGate();
+  const put = async (tap, asked = false) => {
+    // (One that stands there already may move about.)
+    if (!asked && !gate.may({ ok: tap.named || places.includes(tap.key) || signalAllowed(tap.key, { paid }), reason: `signal:${tap.key}`, name: `“${tap.label}”`, art: <span className="pl-signal"><SignalPicture signal={tap.key} life="still" /></span>, kept: () => put(tap, true) })) return;
     const next = putIn(places, at, tap.key);
     haptic("light");
     setNote("");
@@ -87,10 +89,11 @@ export default function WidgetSignals({ size, onSize, ours, paid }) {
   };
   const tile = (tap, i) => {
     const place = places.indexOf(tap.key);
-    const locked = PLUS_ON && !tap.named && !signalAllowed(tap.key, { paid });
+    const locked = gate.marks(tap.named || place >= 0 || signalAllowed(tap.key, { paid }));
     return (
-      <button key={tap.key} type="button" className="sigtile" style={{ "--i": i, "--sig": colourOf(tap.named ?? tap) }} data-on={place >= 0 || undefined} aria-pressed={place >= 0} aria-label={`${tap.label}${locked ? ", with plus" : ""}${place >= 0 ? `, place ${place + 1}` : ""}`} onClick={() => put(tap)}>
+      <button key={tap.key} type="button" className="sigtile" style={{ "--i": i, "--sig": colourOf(tap.named ?? tap) }} data-on={place >= 0 || undefined} aria-pressed={place >= 0} aria-label={`${tap.label}${plusSaid(locked)}${place >= 0 ? `, place ${place + 1}` : ""}`} onClick={() => put(tap)}>
         <SignalPicture {...(tap.named ? { signal: "own", emoji: tap.emoji, sound: tap.named.sound, colour: tap.named.colour } : { signal: tap.key })} life="still" i={i} />
+        {locked && <PlusMark />}
         {place >= 0 && <span key={place} className="sigw-n" aria-hidden="true">{place + 1}</span>}
         <span className="sigtile__word" aria-hidden="true">{tap.named ? tap.label : (SIGNAL_LOOK[tap.key]?.word ?? tap.label)}</span>
       </button>

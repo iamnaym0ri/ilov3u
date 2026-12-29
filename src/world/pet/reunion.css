@@ -1,0 +1,31 @@
+/* The day it came home (Reunion.jsx). Only transforms and opacity move: the zoom of the still land, the pet, its bag. */
+.pt-film { position: fixed; z-index: 2147482000; inset: 0; overflow: hidden; background: #46152a; color: #2d0e1b; -webkit-user-select: none; user-select: none; touch-action: none; animation: pt-film-in .5s ease-out both; }
+.pt-film[data-ink="light"] { color: #fffaf6; }
+.pt-film[data-away] { opacity: 0; transition: opacity .36s linear; animation: none; }
+@keyframes pt-film-in { from { opacity: 0; } }
+.pt-film__world, .pt-film__zoom { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.pt-film__zoom { width: 100%; height: 100%; will-change: transform; }
+.pt-film__sky { position: absolute; inset: 0; bottom: auto; height: 392px; padding-top: 78px; }
+.pt-film__sky > .walk { width: 464px; margin-left: -25px; }
+/* Drawn twice as large as it's first seen, so it stays clear when one looks closer. */
+.pt-film__land { position: absolute; top: 0; left: 0; width: 200%; max-width: none; height: 200%; transform: scale(.5); transform-origin: 0 0; }
+.pt-film__pet, .pt-film__shade { position: absolute; top: 0; left: 0; will-change: transform; }
+.pt-film__shade { width: 86px; height: 12px; margin: -6px 0 0 -43px; border-radius: 50%; background: #2a1530; opacity: .16; }
+.pt-film__things > span { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform; }
+.pt-film__things svg { display: block; overflow: visible; }
+.pt-film__photo { width: 92px; height: 84px; margin: -82px 0 0 -46px; transform-origin: 46px 82px; }
+.pt-film__photo > span { position: absolute; top: 27px; }
+.pt-film__heart { position: absolute; color: #e0475b; opacity: 0; animation: pt-heart 1.500s cubic-bezier(.2, .7, .3, 1) both; }
+.pt-film__heart svg { display: block; fill: currentColor; stroke: #46152a; stroke-width: 1.600; stroke-linejoin: round; }
+.pt-film__words { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + max(44px, 17vh - 64px)); display: grid; gap: 6px; text-align: center; }
+.pt-film__words b { font: 700 42px/1.050 var(--font-hand); text-wrap: balance; animation: pt-rise .7s cubic-bezier(.2, .8, .3, 1) both; }
+.pt-film__words span { font: 650 15px/1.300 var(--font-ui); animation: pt-rise .7s .16s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes pt-rise { from { transform: translate3d(0, 14px, 0); opacity: 0; } }
+.pt-film__done { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: auto; animation: pt-rise .6s .3s cubic-bezier(.2, .8, .3, 1) both; }
+.pt-film__skip { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: 10px; min-width: 64px; height: 44px; border: 0; background: none; color: inherit; font: 650 15px/1 var(--font-ui); -webkit-tap-highlight-color: transparent; }
+/* Reduce Motion: four still pictures, one fading into the next. */
+.pt-film__pet, .pt-film__things, .pt-film__shade { transition: opacity .4s linear; }
+.pt-film[data-between] :is(.pt-film__pet, .pt-film__things) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-film, .pt-film__words *, .pt-film__done { animation: none; }
+}

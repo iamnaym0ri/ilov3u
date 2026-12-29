@@ -23,6 +23,7 @@ const SCREEN_NAMES = {
   "/world/me/recovery": "recovery code",
   "/world/me/report": "report",
   "/world/me/data": "your data",
+  "/world/me/room": "photos & videos",
   "/world/me/delete": "delete account",
 };
 const PARENTS = { [SETTINGS]: US, "/world/me/meet": US, "/world/me/safety": SPACE, "/world/me/recovery": SPACE };

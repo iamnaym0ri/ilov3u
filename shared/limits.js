@@ -9,10 +9,10 @@
 //   namedSignals   signals this person made (phase 5a, M5: a name, an emoji, a bundled sound); the
 //                  seven defaults don't count. With plus only, seven each (the owner, 28 Dec).
 
-import { ANIMATIONS, BACKGROUNDS, CANDLES, COLOURS, FONTS, FRAMES, OFFERINGS } from "./shrine.js";
-import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS, fontOf } from "./letters.js";
+import { ANIMATIONS, BACKGROUNDS, CANDLES, COLOURS, EFFECTS, FONTS, FRAMES, OFFERINGS, PIN_ABOUT, PIN_TYPES } from "./shrine.js";
+import { LETTER_FONTS, LETTER_STICKERS, NOTE_FONTS, NOTE_PAPERS, NOTE_STICKERS, OPEN_WHEN_FREE, PAPERS, SEALS, fontOf, noteFontOf, notePaperOf } from "./letters.js";
 
-export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 0, openWhen: OPEN_WHEN_FREE });
+export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 3, namedSignals: 0, openWhen: OPEN_WHEN_FREE });
 /** Signals of one's own, per person: none free, seven with plus. Everybody has seven while `LIMITS_ON` is off. */
 export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, paid: 7 });
 
@@ -32,6 +32,14 @@ export const LIMITS_ON = PLUS_TEST;
  */
 export const PLUS_ON = PLUS_TEST;
 
+/** Mending a streak (round 7, the owner): two free ones for the two of them, ever. */
+export const FREE_MENDS = 2;
+/**
+ * Whether a third one can be bought. Off: after the two free ones the sheet says so, with no price and no button. It must
+ * never be on before selling is set up (the consumable in shared/plus.js, in the App Store and in RevenueCat).
+ */
+export const MENDS_FOR_SALE = PLUS_TEST;
+
 // Storage, per space (MIGRATION-MAP decision M4; phase 4c): the sealed bytes the server stores for
 // the two of them. The server counts it (server/lib/mediaObjects.js storageUse, GET /media/usage),
 // since it knows each object's size; like the rest, it's counted and never gated while
@@ -44,6 +52,36 @@ export function countStorage(bytes, { paid = false, on = LIMITS_ON } = {}) {
   const limit = paid ? STORAGE_LIMITS.paid : STORAGE_LIMITS.free;
   const over = bytes > limit;
   return { bytes, limit, over, blocked: on && over };
+}
+
+/**
+ * A file up to this size always goes up, however full it is: thumbnails, voice notes (two minutes are under 3 MB),
+ * stickers, drawings, faces, a photo on the shrine. The server only sees a size, never what a file is, so this is its
+ * whole rule for "small": it holds films and very big pictures, and the app asks before every other photo (src/world/plus/room.jsx).
+ */
+export const SMALL_FILE = 3 * 1024 * 1024;
+/** What went up this lately doesn't count against the next file: the rest of an album, a letter's second film. */
+export const UNDER_WAY_MS = 10 * 60 * 1000;
+/** …but no further past the limit than this. */
+export const UNDER_WAY_ROOM = 1 * GB;
+
+/**
+ * May a file of `size` sealed bytes start going up? `settled`: what is stored for the two of them from before the last
+ * ten minutes; `all`: everything. Reading, showing and deleting never ask this.
+ */
+export function mayStore(size, { settled, all = settled, paid = false, on = LIMITS_ON }) {
+  if (!on || size <= SMALL_FILE) return true;
+  const { limit } = countStorage(all, { paid, on });
+  return settled <= limit && all <= limit + UNDER_WAY_ROOM;
+}
+
+/** From this share on, settings say how full it is. */
+export const NEARLY_FULL = 0.8;
+/** "8.2 MB", "860 MB", "1.4 GB": always rounded down, so it never says full too early. */
+export function sizeWords(bytes) {
+  const mb = Math.max(0, Number(bytes) || 0) / 1024 ** 2;
+  if (mb < 1024) return `${mb >= 10 ? Math.floor(mb) : Math.floor(mb * 10) / 10} MB`;
+  return `${Math.floor((mb / 1024) * 10) / 10} GB`;
 }
 
 const alive = (item) => item && item.state !== "deleted" && item.state !== "viewed";
@@ -75,23 +113,23 @@ export function countLimits(items = [], { now = Date.now(), limits = FREE_LIMITS
 // Counted from what the page folds out of the core's items (shared/shrine.js `foldShrine`, the chat's
 // `look` item); like everything here, counted and never gated while `LIMITS_ON` is off.
 //
-//   Shrine, free: names, one hero photo in 3 frames, 12 pins, one song, 3 backgrounds, the bio,
-//                 reactions and notices. Paid: every frame and background, animations, fonts and
-//                 colours, unlimited pins, a playlist, decoration packs.
-//   Chat looks, free (lists/68, "a few good ones"): 4 themes, 3 bubble designs, 2 typing styles,
-//                 2 backgrounds and the default font and sound. Paid: every other theme, bubble,
+//   Shrine, free: names, one hero photo in 3 frames, 8 pins of any kind, one song, 3 backgrounds, the
+//                 bio, reactions and notices. Paid: every frame and background, animations, fonts and
+//                 colours, 40 pins, every gift.
+//   Chat looks, free (owner/FREE-AND-PLUS.md): 4 themes, 3 bubble designs, 2 typing styles, 3
+//                 backgrounds, 3 fonts and the default sound. Paid: every other theme, bubble,
 //                 typing style and background (the ported ones and the new handmade ones), the full theme
 //                 editor, photo wallpapers, fonts and sounds. LOOK_LIMITS below is the one config:
 //                 the chat's lists (src/world/chat/theme/list.js) take their `free` marks from it.
 
 export const SHRINE_LIMITS = Object.freeze({
-  // lists/72: a few pin types and slots free; plus has every type and more slots.
+  // Every kind of pin is free (29 Dec); plus has more room for them.
   pins: 8,
   paidPins: 40,
-  pinTypes: Object.freeze(["reasons", "favourites", "cheer", "photo"]),
+  pinTypes: Object.freeze([...new Set(["reasons", "favourites", "cheer", "photo", ...PIN_ABOUT, ...PIN_TYPES])]),
   songs: 1,
   frames: 3,
-  backgrounds: 2,
+  backgrounds: 3,
   // lists/71: the default font and 2 more.
   fonts: 3,
   // lists/72: one candle a day (plus: colours and scents), a flower and a note (plus: the rest).
@@ -149,13 +187,14 @@ export function shrineAllows(shrine, what, key = null, { on = LIMITS_ON, paid = 
   if (what === "frame") return isFree(FRAMES, key);
   if (what === "font") return isFree(FONTS, key);
   if (what === "background") return isFree(BACKGROUNDS, key);
+  if (what === "colour" || what === "effect" || what === "animation") return shrineFree(what, key);
   return true;
 }
 
 /** The plus badge's question without the switch: is `key` in `what`'s free list? */
 export function shrineFree(what, key) {
   if (what === "pin") return SHRINE_LIMITS.pinTypes.includes(key);
-  const list = { candle: CANDLES, offering: OFFERINGS, frame: FRAMES, font: FONTS, background: BACKGROUNDS }[what];
+  const list = { candle: CANDLES, offering: OFFERINGS, frame: FRAMES, font: FONTS, background: BACKGROUNDS, colour: COLOURS, effect: EFFECTS, animation: ANIMATIONS }[what];
   return list ? isFree(list, key) : true;
 }
 
@@ -168,8 +207,8 @@ export const LOOK_LIMITS = Object.freeze({
   themes: Object.freeze(["lilac", "white", "cream", "dark"]),
   bubbles: Object.freeze(["lilac", "paper", "cloud"]),
   typing: Object.freeze(["hearts", "dots"]),
-  backgrounds: Object.freeze(["theme", "hearts"]),
-  font: "default",
+  backgrounds: Object.freeze(["theme", "hearts", "clouds"]),
+  font: Object.freeze(["default", "rounded", "handwritten"]),
   sound: "default",
 });
 /** Whether a chat look's choice is in the free plan: `kind` is "themes", "bubbles", "typing", "backgrounds", "font" or "sound". */
@@ -258,9 +297,9 @@ export function countGame(game, { options = {}, skin = null, history = [] } = {}
 
 
 // ---------- a letter's paper, seal and handwriting (2l) ----------
-// Free: the two free papers, the ruby heart seal and the first three handwritings. Plus: every paper,
-// seal and handwriting. Everything is offered to everyone and marked "plus"; like the rest, nothing
-// stops a letter while `LIMITS_ON` is off.
+// Free: three papers, three seals and the first three handwritings (their `free` flags, shared/letters.js).
+// Plus: every paper, seal, handwriting and sticker. Everything can be tried on; like the rest, nothing stops
+// a letter while `LIMITS_ON` is off.
 
 const isFreeKey = (list, key) => Boolean(list.find((entry) => entry.key === key)?.free);
 
@@ -287,6 +326,25 @@ export function gateLetter(draft = {}, items = [], { on = LIMITS_ON, paid = fals
       };
   const blocked = on ? Object.keys(over).filter((key) => over[key]) : [];
   return { plus: paid ? [] : plus, over, blocked };
+}
+
+const freeSticker = (groups, sticker) => groups.some((group) => group.free && group.items.includes(sticker?.key ?? sticker?.k ?? sticker));
+/**
+ * The plus choices in a letter's or a little note's look (`what`: "letter" | "note") that weren't in it `before`: what
+ * somebody already sent or saved stays theirs, also after plus. ["paper", "seal", "font", "stickers"], or [].
+ */
+export function newPlus(what, draft = {}, before = null) {
+  const note = what === "note";
+  const [papers, fonts, groups] = note ? [NOTE_PAPERS, NOTE_FONTS, NOTE_STICKERS] : [PAPERS, LETTER_FONTS, LETTER_STICKERS];
+  const paper = (d) => (note ? notePaperOf(d?.paper, d?.colour) : (d?.paper ?? "cream"));
+  const font = (d) => (note ? noteFontOf(d?.font) : fontOf(d?.font));
+  const had = new Set((before?.stickers ?? []).map((s) => s.key ?? s.k ?? s));
+  return [
+    !isFreeKey(papers, paper(draft)) && !(before && paper(before) === paper(draft)) && "paper",
+    !note && !isFreeKey(SEALS, draft.seal ?? "heart") && !(before && before.seal === draft.seal) && "seal",
+    !isFreeKey(fonts, font(draft)) && !(before && font(before) === font(draft)) && "font",
+    (draft.stickers ?? []).some((s) => !freeSticker(groups, s) && !had.has(s.key ?? s.k ?? s)) && "stickers",
+  ].filter(Boolean);
 }
 
 // ---------- signals and candles (lists/83, PROPOSAL section 2) ----------

@@ -8,7 +8,6 @@ import { FrameThumb } from "../stage/frames.jsx";
 import { Icon, still } from "./parts.jsx";
 import { Picker } from "./Picker.jsx";
 import { grouped } from "./groups.js";
-import { useGate } from "./gate.jsx";
 
 const ZOOM_MOST = 3;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -147,8 +146,7 @@ export function usePhotoHands({ glass, img, crop, scale, onCrop, onStart, enable
 
 const FRAME_GROUPS = grouped("frame", FRAMES);
 
-export function PhotoTools({ shrine, name, draft, set, pickerRef }) {
-  const gate = useGate(shrine, "frame");
+export function PhotoTools({ shrine, name, draft, set, marks, pickerRef }) {
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   const src = draft.down ? null : draft.src;
@@ -186,7 +184,7 @@ export function PhotoTools({ shrine, name, draft, set, pickerRef }) {
       <Picker
         groups={FRAME_GROUPS}
         value={draft.frame}
-        onPick={(key) => gate.pick(FRAMES.find((f) => f.key === key), () => set({ frame: key }))}
+        onPick={(key) => set({ frame: key })}
         render={render}
         width={76}
         height={88}
@@ -194,8 +192,8 @@ export function PhotoTools({ shrine, name, draft, set, pickerRef }) {
         open={all}
         setOpen={setAll}
         className="frame-choices"
+        marks={marks?.("frame")}
       />
-      {gate.note}
       <input
         ref={pickerRef}
         type="file"

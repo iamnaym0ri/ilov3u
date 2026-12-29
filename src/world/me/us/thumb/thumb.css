@@ -1,0 +1,179 @@
+/* The thumb kiss: the place (ThumbPlace.jsx), the little card on the Us page (ThumbTag.jsx) and the notice (ThumbNotice.jsx).
+   Only transform and opacity move. Love red is this person's ink, lavender the other one's, as in the logo. */
+:root {
+  --tk-mine: #c32344; --tk-mine-skin: #fbe3e4; --tk-theirs: #8f69c4; --tk-theirs-skin: #ebe2f6;
+  --tk-paper: #fffdfb; --tk-paper-edge: #ecdad4;
+  --tk-tin: #dccbf3; --tk-tin-side: #b496dc; --tk-tin-in: #c8b2ea; --tk-tin-line: #8c66bf; --tk-cushion: #c02a4a; --tk-weave: #a91f3d; --tk-shine: #f0919f;
+}
+:root[data-scheme="dark"] {
+  --tk-mine: #ff8fa3; --tk-mine-skin: #5e2c39; --tk-theirs: #cbaef1; --tk-theirs-skin: #4d3b60;
+  --tk-paper: #38232a; --tk-paper-edge: #583b42;
+  --tk-tin: #8a70b2; --tk-tin-side: #5b4681; --tk-tin-in: #6d5593; --tk-tin-line: #3a2950; --tk-cushion: #b12a47; --tk-weave: #941f39; --tk-shine: #ee8b9b;
+}
+
+/* ---------- the prints ---------- */
+.tk-ink, .tk-spot, .tk-tiny { display: block; overflow: visible; }
+.tk-ink { width: 100%; height: 100%; --ink: var(--tk-mine); --skin: var(--tk-mine-skin); }
+.tk-print--theirs .tk-ink { --ink: var(--tk-theirs); --skin: var(--tk-theirs-skin); }
+.tk-ink__skin { fill: var(--skin); }
+.tk-ink__lines { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.tk-spot { width: 100%; height: 100%; }
+.tk-spot path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: .1 5.6; }
+.tk-tiny__mine { fill: var(--tk-mine); }
+.tk-tiny__theirs { fill: var(--tk-theirs); }
+.tk-tiny__line { stroke: var(--tk-paper); stroke-width: 1.3; }
+
+/* ---------- the place ---------- */
+.tk {
+  --p: clamp(78px, min(28vw, 12.6vh), 124px); /* a print's width: everything on the card goes by it */
+  position: fixed; inset: 0; z-index: 1150; overflow: hidden; display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 10px);
+  color: var(--text); font-family: var(--font-ui); text-align: center; outline: none; cursor: default;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.tk::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--header-bg), var(--bg) 60%); animation: tk-in 220ms ease-out both; }
+.tk > * { position: relative; }
+/* The longer both stay, the warmer it gets around the card. */
+.tk-warm { position: absolute !important; left: 50%; top: 30%; width: 150vmin; height: 150vmin; margin: -75vmin 0 0 -75vmin; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rose) 62%, transparent), color-mix(in srgb, var(--rose) 22%, transparent) 55%, transparent); opacity: 0; transform: scale(.7); transition: opacity 900ms ease-out, transform 900ms ease-out; pointer-events: none; }
+.tk[data-phase="kiss"] .tk-warm { opacity: 1; transform: none; transition: opacity 14s cubic-bezier(.1, .6, .5, 1), transform 14s cubic-bezier(.1, .6, .5, 1); }
+.tk-wash { position: absolute !important; inset: 0; background: radial-gradient(120% 90% at 50% 32%, var(--rose), var(--primary-soft) 70%); opacity: 0; pointer-events: none; }
+.tk-close { align-self: flex-end; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; z-index: 2; }
+.tk-close::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface-sunken); transition: transform var(--t-tap) var(--go); }
+.tk-close:active::before { transform: scale(.88); }
+.tk-close svg { position: relative; }
+
+.tk-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--p) * .24); }
+
+/* the card */
+.tk-card { position: relative; flex: none; width: calc(var(--p) * 3.16); height: calc(var(--p) * 2.3); border-radius: 22px; background: var(--tk-paper); box-shadow: 0 0 0 1px var(--tk-paper-edge), 0 1px 2px var(--shadow), 0 14px 26px -20px var(--shadow); }
+.tk-home, .tk-print { position: absolute; left: 50%; top: 45%; width: var(--p); height: calc(var(--p) * 1.32); margin: calc(var(--p) * -.66) 0 0 calc(var(--p) * -.5); }
+.tk-home { color: var(--border-strong); opacity: .75; transition: opacity 260ms ease; }
+.tk-home[data-taken] { opacity: 0; }
+.tk[data-phase="after"] .tk-home, .tk[data-phase="kiss"] .tk-home, .tk[data-phase="coming"] .tk-home { opacity: 0; }
+.tk-home--mine { transform: translateX(-76%) rotate(-5deg); }
+.tk-home--theirs { transform: translateX(76%) rotate(5deg); }
+.tk-name { position: absolute; bottom: calc(var(--p) * .11); left: 50%; width: calc(var(--p) * 1.44); margin-left: calc(var(--p) * -.72); overflow: hidden; color: var(--text-muted); font: 650 13px/1.35 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.tk-name--mine { transform: translateX(calc(var(--p) * -.76)); }
+.tk-name--theirs { transform: translateX(calc(var(--p) * .76)); }
+
+/* A print comes up from its middle, and once the thumb is lifted it fades for just as long as it still counts. On their way
+   to each other they lean in, softly to the end: a touch, not a bump. */
+.tk-print { --x: -76%; --lean: -5deg; transform: translate3d(var(--x), 0, 0) rotate(var(--lean)); opacity: 0; transition: transform var(--tk-way) cubic-bezier(.55, .02, .25, 1), opacity 1500ms cubic-bezier(.5, 0, .8, .6); pointer-events: none; }
+.tk-print--theirs { --x: 76%; --lean: 5deg; }
+.tk-print[data-shown] { opacity: 1; transition: transform var(--tk-way) cubic-bezier(.55, .02, .25, 1), opacity 160ms ease-out; }
+.tk-print[data-joined] { --x: -39%; --lean: -41deg; transform: translate3d(var(--x), 0, 0) rotate(var(--lean)) scale(1.13); }
+.tk-print--theirs[data-joined] { --x: 39%; --lean: 41deg; }
+.tk-print__beat { position: absolute; inset: 0; display: block; }
+.tk-ink__lines { opacity: 0; transition: opacity 500ms ease 900ms; }
+.tk-print[data-shown] .tk-ink__lines { opacity: 1; transition: opacity 260ms ease-out; }
+.tk-print[data-shown] [data-band="1"] { transition-delay: 70ms; }
+.tk-print[data-shown] [data-band="2"] { transition-delay: 140ms; }
+.tk-print[data-shown] [data-band="3"] { transition-delay: 210ms; }
+.tk-print__glow { position: absolute; inset: -32% -46%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-mine) 34%, transparent) 46%, color-mix(in srgb, var(--tk-mine) 11%, transparent) 72%, transparent); opacity: 0; transition: opacity 500ms ease; }
+.tk-print--theirs .tk-print__glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-theirs) 38%, transparent) 46%, color-mix(in srgb, var(--tk-theirs) 13%, transparent) 72%, transparent); }
+.tk-print[data-shown] .tk-print__glow { opacity: 1; animation: tk-glow 2.6s ease-in-out infinite; }
+.tk[data-phase="after"] .tk-print:not([data-down]) .tk-print__glow { opacity: 0; animation: none; }
+.tk[data-phase="after"] .tk-print[data-joined] { transform: translate3d(var(--x), 0, 0) rotate(var(--lean)) scale(1.06); }
+
+/* what goes out from the heart on every beat: its own shape */
+.tk-heart { position: absolute; left: 50%; top: 45%; width: 0; height: 0; }
+.tk-wave { position: absolute; left: 0; top: 0; opacity: 0; }
+.tk-wave i { position: absolute; width: var(--p); height: calc(var(--p) * 1.32); left: calc(var(--p) * -.5); top: calc(var(--p) * -.66); border-radius: 48% / 46%; background: var(--tk-mine-skin); transform: translateX(-39%) rotate(-41deg) scale(1.13); }
+.tk-wave i + i { background: var(--tk-theirs-skin); transform: translateX(39%) rotate(41deg) scale(1.13); }
+
+/* the words */
+.tk-words { display: flex; flex-direction: column; gap: 4px; min-height: 50px; margin: 0; }
+.tk-words b { font-size: 21px; font-weight: 750; line-height: 1.25; letter-spacing: -.01em; animation: tk-word var(--t-small) var(--go) both; }
+.tk-words span { color: var(--text-muted); font-size: 15px; font-weight: 550; line-height: 1.4; animation: tk-word var(--t-small) var(--go) both; }
+
+/* the ink pad */
+.tk-pad { position: relative; flex: none; width: calc(var(--p) * 1.72); height: calc(var(--p) * 2.1); transition: transform var(--t-small) var(--go); }
+.tk-pad, .tk-words, .tk-foot { animation: tk-rise 420ms var(--go) 60ms both; }
+.tk[data-holding] .tk-pad { transform: scale(.985); }
+.tk-pad__art { display: block; width: 100%; height: 100%; overflow: visible; }
+.tk-tin { fill: var(--tk-tin); stroke: var(--tk-tin-line); stroke-width: 1.8; }
+.tk-tin-side { fill: var(--tk-tin-side); stroke: var(--tk-tin-line); stroke-width: 1.8; stroke-linejoin: round; }
+.tk-tin-in { fill: var(--tk-tin-in); }
+.tk-tin-heart { fill: var(--tk-tin); }
+.tk-cushion { fill: var(--tk-cushion); stroke: var(--tk-tin-line); stroke-width: 1.8; }
+.tk-weave { fill: none; stroke: var(--tk-weave); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .1 9; }
+.tk-shine { fill: none; stroke: var(--tk-shine); stroke-width: 5; stroke-linecap: round; }
+.tk-pad__spot { position: absolute; left: 50%; top: 59.8%; width: 37%; height: 40%; transform: translate(-50%, -50%); color: #ffd3d8; transition: opacity 200ms ease; }
+.tk-pad__spot .tk-spot path { stroke-width: 2.6; stroke-dasharray: .1 7.4; }
+.tk[data-holding] .tk-pad__spot { opacity: 0; }
+
+.tk-switch { position: absolute; left: 4%; top: 22%; width: 92%; height: 75.5%; padding: 0; border: 0; border-radius: 50%; background: none; color: transparent; font: 600 13px/1 var(--font-ui); pointer-events: none; }
+.tk-switch:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 5px; }
+
+/* the light around the thumb itself, wherever it lies */
+.tk-ring { position: absolute !important; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.tk-ring__beat { position: absolute; }
+.tk-ring i { position: absolute; left: -72px; top: -72px; width: 144px; height: 144px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 220 / .9) 40%, rgb(255 190 200 / .55) 72%, rgb(255 190 200 / 0)); box-shadow: inset 0 0 0 2px rgb(255 240 242 / .85); opacity: 0; transform: scale(.5); transition: opacity 420ms ease, transform 420ms var(--go); }
+.tk[data-holding] .tk-ring i { opacity: 1; transform: none; transition: opacity 140ms ease-out, transform 420ms var(--pop); }
+
+/* the foot */
+.tk-foot { flex: none; position: relative; min-height: 48px; display: grid; justify-items: center; }
+.tk-call { max-width: 100%; height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 24px; border: 0; border-radius: 24px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 16px/1 var(--font-ui); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 260ms ease, transform var(--t-tap) var(--go); }
+.tk-call[data-shown] { opacity: 1; pointer-events: auto; }
+.tk-call:active { transform: scale(.97); }
+.tk-call:disabled { background: none; color: var(--text-muted); }
+
+/* going */
+.tk[data-leaving] { pointer-events: none; }
+.tk[data-leaving]::before { animation: tk-out 240ms ease-in both; }
+.tk[data-leaving] :is(.tk-words, .tk-foot, .tk-close, .tk-warm, .tk-ring) { animation: tk-out 130ms ease-in both; }
+.tk[data-leaving] .tk-pad { animation: tk-sink 220ms var(--leave) both; }
+.tk[data-leaving][data-plain] .tk-card { animation: tk-sink 220ms var(--leave) both; }
+
+/* ---------- the little card that hangs from the heart on the Us page ---------- */
+.tk-tag { position: absolute; z-index: 4; left: 155px; top: 118px; width: 44px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tk-tag__hang { position: absolute; left: 0; top: 0; display: block; width: 44px; height: 52px; transform-origin: 22px 0; transition: transform var(--t-small) var(--go); }
+.tk-tag__thread { position: absolute; left: 21px; top: 2px; }
+.tk-tag__card { position: absolute; left: 4px; top: 15px; display: grid; place-items: center; width: 36px; height: 28px; border-radius: 7px; background: var(--tk-paper); box-shadow: 0 0 0 1px var(--mat-yarn-line), 0 2px 4px -1px var(--shadow); }
+.tk-tag__card[data-out] { visibility: hidden; }
+.tk-tag:active .tk-tag__hang { transform: scale(.93); }
+.tk-tag:focus-visible { outline: none; }
+.tk-tag:focus-visible .tk-tag__card { box-shadow: 0 0 0 2px var(--focus-ring); }
+.tk-tag__glow { position: absolute; left: -10px; top: 1px; width: 64px; height: 56px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tk-theirs) 55%, transparent), transparent); opacity: 0; transition: opacity 300ms ease; }
+.tk-tag[data-theirs] .tk-tag__glow { opacity: 1; }
+
+/* ---------- "<name> is holding out a thumb" ---------- */
+.tk-note { position: fixed; z-index: 1190; top: calc(max(env(safe-area-inset-top), 8px) + 4px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; transition: transform var(--t-panel) var(--go); }
+.tk-note[data-below] { transform: translateY(74px); }
+.tk-note__pill { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: calc(100% - 28px); padding: 6px 20px 6px 8px; border: 0; border-radius: 24px; background: var(--surface-raised); box-shadow: 0 0 0 .5px var(--border), 0 1px 2px rgb(70 21 42 / 8%), 0 16px 36px -14px rgb(70 21 42 / 38%); color: var(--text); font: 700 15px/1.25 var(--font-ui); text-align: left; cursor: pointer; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; animation: tk-note-in 460ms var(--go) both; }
+.tk-note__pill:active { scale: .98; }
+.tk-note__print { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--tk-theirs-skin); }
+.tk-note__print .tk-ink { position: absolute; left: 7px; top: 3.5px; width: 22px; height: 29px; --ink: var(--tk-theirs); --skin: transparent; }
+.tk-note__print .tk-ink__lines { opacity: 1; stroke-width: 5.4; }
+.tk-note__print .tk-ink__lines[data-band="3"] { opacity: 0; }
+.tk-note__print::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--tk-theirs); opacity: 0; animation: tk-note-ring 2s ease-out 500ms infinite; }
+.tk-note__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tk-note[data-leaving] .tk-note__pill { pointer-events: none; animation: tk-note-out 220ms var(--leave) both; }
+
+@keyframes tk-in { from { opacity: 0; } }
+@keyframes tk-out { to { opacity: 0; } }
+@keyframes tk-rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
+@keyframes tk-sink { to { opacity: 0; transform: translate3d(0, 22px, 0); } }
+@keyframes tk-word { from { opacity: 0; transform: translate3d(0, 5px, 0); } }
+@keyframes tk-glow { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.05); } }
+@keyframes tk-note-in { from { opacity: 0; transform: translate3d(0, -84px, 0) scale(.9); } 40% { opacity: 1; } }
+@keyframes tk-note-out { to { opacity: 0; transform: translate3d(0, -84px, 0) scale(.94); } }
+@keyframes tk-note-ring { 0% { opacity: .42; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.55); } }
+
+.tk-tag:not([data-calm]) .tk-tag__hang { animation: tk-sway 9s ease-in-out 2.4s infinite; }
+.tk-tag[data-theirs]:not([data-calm]) .tk-tag__hang { animation: tk-tug 1.9s ease-in-out infinite; }
+@keyframes tk-sway { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(4deg); } 83% { transform: rotate(-3deg); } 90% { transform: rotate(1.5deg); } }
+@keyframes tk-tug { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+/* Less motion (data-calm: the phone's Reduce Motion, or the app's own switch): nothing travels. The two fade, and the heart
+   is there as they touch. */
+.tk[data-calm] .tk-print, .tk[data-calm] .tk-print[data-shown] { transition: opacity 200ms ease; }
+.tk[data-calm] .tk-print[data-joined] { animation: tk-in var(--tk-way) ease-in both; }
+.tk[data-calm] .tk-print[data-shown] .tk-print__glow, .tk-note[data-calm] .tk-note__print::before { animation: none; }
+.tk[data-calm] :is(.tk-pad, .tk-foot, .tk-words, .tk-words b, .tk-words span) { animation-name: tk-in; }
+.tk[data-calm] .tk-pad { transform: none; }
+.tk[data-calm] .tk-ring i { transform: none; transition: opacity 200ms ease; }
+.tk[data-calm] .tk-warm { transform: none; transition-property: opacity; }
+.tk[data-calm][data-leaving] :is(.tk-pad, .tk-card, .tk-words, .tk-foot) { animation-name: tk-out; }
+.tk-note[data-calm] .tk-note__pill { animation-name: tk-in; }
+.tk-note[data-calm][data-leaving] .tk-note__pill { animation-name: tk-out; }

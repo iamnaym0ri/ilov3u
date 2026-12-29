@@ -203,6 +203,15 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             case .noStore: return ("store", "The app's store isn't set up yet")
             case let .answered(status): return ("server", "The server answered \(status)")
             }
+        // A photo or a film that didn't go up: too big for anybody, or no room left for the two of them (shared/limits.js).
+        case let e as MediaError:
+            switch e {
+            case .tooBig: return ("too_big", "That file is too big")
+            case .server(402): return ("no_room", "No room left for it")
+            case let .server(status): return ("server", "The server answered \(status)")
+            case .noFile: return ("no_file", "The file is gone")
+            case .noLink: return ("server", "The server gave no link")
+            }
         default: return ("core", error.localizedDescription)
         }
     }
@@ -316,6 +325,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             Mornings.forget()
             PetReminders.forget()
             WidgetSignals.forget()
+            LatestFromThem.forget()
             call.resolve()
         }
     }
@@ -825,6 +835,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             Mornings.forget()
             PetReminders.forget()
             WidgetSignals.forget()
+            LatestFromThem.forget()
             call.resolve()
         }
     }
@@ -834,6 +845,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         run(call) { host in
             try host.core.setLockedNotifications(locked: call.getBool("locked") ?? false)
             DrawnOnScreen.tidy(host)
+            LatestFromThem.lockChanged(isHidden: LatestFromThem.isHidden(host))
             return ["locked": try host.core.lockedNotifications()]
         }
     }
@@ -867,6 +879,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             Mornings.forget()
             PetReminders.forget()
             WidgetSignals.forget()
+            LatestFromThem.forget()
             return [:]
         }
     }
@@ -883,6 +896,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             Mornings.forget()
             PetReminders.forget()
             WidgetSignals.forget()
+            LatestFromThem.forget()
             return CorePlugin.status(try host.core.status())
         }
     }
@@ -1012,9 +1026,15 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             let folder = root.appendingPathComponent("ilov3u-on-this-phone", isDirectory: true)
             do {
                 // The item list on the core's queue; the files after it (MediaScheme takes that queue itself).
-                let items: [CoreItem] = try queue.sync {
+                let every: [CoreItem] = try queue.sync {
                     try opened().core.items().filter { $0.state == "open" || $0.state == "viewed" }
                 }
+                // The daily question: the partner's answer stays covered here too, until this person has answered that day.
+                func day(_ item: CoreItem) -> String? {
+                    (item.body.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any])?["day"] as? String
+                }
+                let answered = Set(every.filter { $0.kind == "day_answer" && $0.mine }.compactMap(day))
+                let items = every.filter { $0.kind != "day_answer" || $0.mine || answered.contains(day($0) ?? "") }
                 let protected: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
                 try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: protected)
                 for sub in ["items", "media"] { try fm.createDirectory(at: folder.appendingPathComponent(sub), withIntermediateDirectories: true, attributes: protected) }
@@ -1234,6 +1254,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         if let on = call.getBool("on") {
             DrawnPrefs.on = on
             if !on { DrawnOnScreen.wipe() }
+            WidgetCenter.shared.reloadTimelines(ofKind: LatestFromThem.kind)
         }
         call.resolve(["on": DrawnPrefs.on.map { $0 as Any } ?? NSNull(), "live": DrawnOnScreen.allowed,
                       "lock": DrawnPrefs.lockScreen,
@@ -1313,6 +1334,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             guard let host = try? hostForUploads() else { return call.resolve(["changed": false]) }
             let changed = LoveNotes.refresh(host)
             if changed { WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind) }
+            LatestPhoto.refresh(host)
             DrawnOnScreen.tidy(host)
             DrawnOnScreen.startNewest(host)
             #if DEBUG

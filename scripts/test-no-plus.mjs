@@ -23,8 +23,8 @@ after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 
 // The server renderer has no portals: a sheet draws in place here.
 const inPlace = { name: "sheets-in-place", transform: (code, id) => (id.includes("/src/") ? code.replace('import { createPortal } from "react-dom";', "const createPortal = (children) => children;") : null) };
-// The same screens with plus switched on.
-const plusOn = { name: "plus-on", transform: (code, id) => (id.endsWith("/shared/limits.js") ? code.replace("export const PLUS_ON = PLUS_TEST;", "export const PLUS_ON = true;") : null) };
+// The same screens with plus switched on (both switches: a choice wears its mark only when something is limited).
+const plusOn = { name: "plus-on", transform: (code, id) => (id.endsWith("/shared/limits.js") ? code.replace("export const PLUS_ON = PLUS_TEST;", "export const PLUS_ON = true;").replace("export const LIMITS_ON = PLUS_TEST;", "export const LIMITS_ON = true;") : null) };
 
 async function screensWith(plugins) {
   const out = mkdtempSync(join(root, "node_modules/.cache/ilov3u-no-plus-"));
@@ -43,8 +43,11 @@ function render(screens) {
     globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
     globalThis.window = { innerWidth: 414, innerHeight: 896 };
     globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    // Somebody the server said has no plus: while nobody could say yet, nothing wears a mark (usePaid).
+    const client = new QueryClient();
+    client.setQueryData(["plus"], { on: false });
     try {
-      return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(MemoryRouter, null, createElement(component, props))));
+      return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, null, createElement(component, props))));
     } finally {
       delete globalThis.document;
       delete globalThis.getComputedStyle;
@@ -83,8 +86,7 @@ test("with plus off, no screen says plus: Us's settings row and photo rings, the
 
 test("the test reaches every place: with plus on, each of those screens names it", () => {
   const screens = render(on);
-  const named = ["settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles"];
-  // (The shrine's editor since lists/152, and the rings' page since round 4, say it only once a plus choice is tapped.)
+  const named = ["settings", "the shrine's gifts", "chat look, theme", "chat look, bubbles", "shrine editor, photo"];
   for (const name of named) assert.ok(plusIn(screens[name]).length > 0, `${name} names plus when it's on`);
   assert.match(seen(screens.settings), /ilov3u plus/);
 });

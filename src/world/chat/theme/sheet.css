@@ -780,8 +780,6 @@
 
 /* Phase 5b: paid choices are tagged (counted, never stopped), the theme editor, fonts and sounds. */
 /* the small gold sparkle and "plus", at the end of the caption line */
-.look-paid { display: inline-flex; align-items: center; gap: 3px; justify-self: end; white-space: nowrap; color: var(--look-plus); font: 700 10px/1.4 var(--font-ui, system-ui); letter-spacing: 0.02em; }
-.look-paid svg { color: var(--look-plus-spark); }
 /* in dark, the gold itself reads on the sheet */
 :root[data-scheme="dark"] .chat-sheet { --look-plus: var(--mat-gold, #e9b860); --look-plus-spark: var(--mat-gold, #e9b860); }
 .look-editor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }

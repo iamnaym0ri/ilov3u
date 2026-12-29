@@ -30,10 +30,9 @@ test("fix 3: the tabs are one row that never wraps and scrolls sideways with a s
   assert.equal(tabs.length, 5, "theme, background, bubbles, font & sound, privacy");
 });
 
-test("fix 4: plus sits on the caption line, right-aligned; new is a small dot beside the name", () => {
-  const paid = sheet.match(/\.look-paid \{[^}]*\}/)[0];
-  assert.doesNotMatch(paid, /position: absolute/, "plus is no longer laid over the preview");
-  assert.match(paid, /justify-self: end;/);
+test("fix 4: one plus mark for the whole app (round 7, src/world/plus/gate.jsx); new is a small dot beside the name", () => {
+  assert.doesNotMatch(sheet, /\.look-paid \{/, "no mark of its own in the chat's sheet");
+  assert.match(look, /<PlusMark \/><span className="sr-only">\{plusSaid\(mark\)\}<\/span>/);
   const fresh = block(sheet, ".look-new");
   assert.doesNotMatch(fresh, /position: absolute/);
   assert.match(fresh, /width: 6px;/);
@@ -85,11 +84,12 @@ test("fix 6: the kitty paws show at rest (Reduce Motion, still mode), not only m
   assert.match(paws, /animation: typing-paw 2s ease-in-out infinite backwards;/);
 });
 
-test("fix 7: the companion is behind one switch, off: no stage, no Us row, no screen", async () => {
+test("fix 7: the old companion stays off: no Us row, no screen; in its place the pet, only where the core knows it", async () => {
   const { COMPANIONS_ON, COMPANIONS } = await import("../shared/companions.js");
   assert.equal(COMPANIONS_ON, false);
   assert.ok(COMPANIONS.length >= 1, "the engine's placeholder is still there for its lab and tests");
-  assert.match(read("src/world/companions/CompanionHost.jsx"), /if \(!COMPANIONS_ON \|\| !isAppShell\(\)\) return null;/);
+  assert.match(read("src/world/pet/usePet.js"), /knows\?\.\("pet"\)\) === true/);
+  assert.match(read("src/world/pet/usePet.js"), /at: one\.at \* 1000/, "the iPhone's reminders are in milliseconds");
   assert.match(read("src/world/me/MeHome.jsx"), /\{COMPANIONS_ON && <Row to="\/world\/me\/companion"/);
   assert.match(read("src/world/me/MeSection.jsx"), /COMPANIONS_ON \? <CharacterScreen \/> : <Navigate to="\/world\/me" replace \/>/);
 });

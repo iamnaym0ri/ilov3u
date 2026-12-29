@@ -2,7 +2,7 @@
 // person asking (GET /plus, any signed-in account, paired or not: the app's settings and paywall read it).
 import { Hono } from "hono";
 import { getDb } from "../db/client.js";
-import { handleWebhook, keepEntitlement, plusOf, publicKey } from "../lib/plus.js";
+import { handleWebhook, keepEntitlement, plusConfigured, plusOf, publicKey, readAgain } from "../lib/plus.js";
 import { currentSpaceOf } from "../db/members.js";
 import { publish } from "../lib/realtime.js";
 import { env } from "../env.js";
@@ -10,13 +10,23 @@ import { PRODUCTS } from "../../shared/plus.js";
 import { eq } from "drizzle-orm";
 import { entitlements } from "../db/schema.js";
 import { errorLabel } from "../lib/logSafe.js";
+import { limited } from "../auth/rateLimit.js";
 
 export const plusRoutes = new Hono();
-plusRoutes.get("/", async (c) => {
-  const me = c.get("account");
-  const status = await plusOf(await getDb(), me.userId);
-  // The app's public RevenueCat key comes with it, so a key typed in later needs no new build.
+// The app's public RevenueCat key comes with it, so a key typed in later needs no new build.
+const answer = async (c, db, me) => {
+  const status = await plusOf(db, me.userId);
   return c.json({ ...status, paired: Boolean(status.spaceId), spaceId: undefined, storeKey: publicKey() });
+};
+plusRoutes.get("/", async (c) => answer(c, await getDb(), c.get("account")));
+
+// After buying or restoring, while RevenueCat's webhook hasn't come: the server asks RevenueCat itself
+// (every ten seconds at most, per person), then answers as GET does.
+plusRoutes.post("/sync", async (c) => {
+  const me = c.get("account");
+  const db = await getDb();
+  if (plusConfigured() && !limited(`plus-sync:${me.userId}`, 1, 10_000)) await readAgain(db, me.userId).catch((error) => console.warn("[plus] sync", errorLabel(error)));
+  return answer(c, db, me);
 });
 
 // Development and the simulator's plus run only (404 in production): what RevenueCat's webhook would

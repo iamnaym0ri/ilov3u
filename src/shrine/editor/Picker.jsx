@@ -5,10 +5,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
 import { EASE, TIME } from "../../shared/edit/motion.js";
+import { PlusMark, plusSaid } from "../../world/plus/gate.jsx";
 import { Chips, Icon, still, useToolGlide } from "./parts.jsx";
 
 /** One choice. What it looks like is only drawn once it's near the screen (there are up to thirty, some of them busy). */
-function Choice({ item, on, near, render, onPick, eye }) {
+function Choice({ item, on, mark, near, render, onPick, eye }) {
   const node = useRef(null);
   const [seen, setSeen] = useState(near);
   useEffect(() => {
@@ -16,7 +17,7 @@ function Choice({ item, on, near, render, onPick, eye }) {
     return eye.current(node.current, () => setSeen(true));
   }, [seen, eye]);
   return (
-    <button ref={node} type="button" role="radio" aria-checked={on} aria-label={item.say ?? item.label} className="choice" data-key={item.key} data-new={item.fresh || undefined} onClick={() => onPick(item)}>
+    <button ref={node} type="button" role="radio" aria-checked={on} aria-label={`${item.say ?? item.label}${plusSaid(mark)}`} className="choice" data-key={item.key} data-new={item.fresh || undefined} onClick={() => onPick(item)}>
       <span className="choice__plate">
         {(seen || near) && <span className="choice__look">{render(item)}</span>}
         {item.fresh && (
@@ -28,6 +29,7 @@ function Choice({ item, on, near, render, onPick, eye }) {
       <span className="choice__name" aria-hidden="true">
         {item.label}
       </span>
+      {mark && <PlusMark />}
     </button>
   );
 }
@@ -81,9 +83,9 @@ const startOf = (root, part) => placeIn(root, part.querySelector("h4") ?? part.q
  * draws what a choice looks like, `width` by `height` px of plate. `open`, `setOpen`: all of them at once.
  * `more`: `{ key, label, onPick }`, one more word at the end of the row that leads somewhere else; `begin`: the kind
  * it opens at, instead of at the chosen one. `shutOnPick`: a choice in the grid leads somewhere (a pin to write on),
- * so the grid goes back to its strip with it.
+ * so the grid goes back to its strip with it. `marks(item)`: it comes with plus, and wears the small star.
  */
-export function Picker({ groups, value, onPick, render, width, height, label, open = false, setOpen = null, className = "", more = null, begin = null, shutOnPick = false }) {
+export function Picker({ groups, value, onPick, render, width, height, label, open = false, setOpen = null, className = "", more = null, begin = null, shutOnPick = false, marks = null }) {
   const root = useRef(null);
   const list = useRef(null); // what scrolls
   const inner = useRef(null); // what's in it
@@ -243,7 +245,7 @@ export function Picker({ groups, value, onPick, render, width, height, label, op
               {open && many && !runsOn && <h4>{group.label}</h4>}
               <div className="picker__cells">
                 {group.items.map((item) => (
-                  <Choice key={item.key} item={item} on={item.key === value} near={Math.abs(items.indexOf(item) - Math.max(0, index)) < 5} render={render} onPick={pick} eye={eye} />
+                  <Choice key={item.key} item={item} on={item.key === value} mark={marks?.(item) || undefined} near={Math.abs(items.indexOf(item) - Math.max(0, index)) < 5} render={render} onPick={pick} eye={eye} />
                 ))}
               </div>
             </div>

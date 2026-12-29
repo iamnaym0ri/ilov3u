@@ -78,6 +78,7 @@ const Line = () => (
       </g>
     </g>
     <g className="none-art__heart">
+      <path d="M100 38V84" {...line("var(--mat-ruby)", 1.6)} />
       <path d={HEART} transform="translate(100 88) scale(1.05)" fill="var(--mat-ruby)" />
     </g>
   </svg>

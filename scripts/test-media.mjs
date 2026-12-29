@@ -36,7 +36,7 @@ const { default: app } = await import("../server/app.js");
 const { schema } = await import("../server/db/client.js");
 const storageLib = await import("../server/lib/storage.js");
 const media = await import("../server/lib/mediaObjects.js");
-const { STORAGE_LIMITS } = await import("../shared/limits.js");
+const { SMALL_FILE, STORAGE_LIMITS } = await import("../shared/limits.js");
 const { dropMediaRefs, isMediaRef, refsIn } = await import("../server/lib/mediaRefs.js");
 const { deleteClosedSpaces } = await import("../server/lib/spaceLife.js");
 const { deleteAccount, finishDueDeletions } = await import("../server/lib/account.js");
@@ -335,6 +335,16 @@ try {
     const over = await answer(await a.call("media/usage"));
     assert.deepEqual([over.over, over.blocked], [true, false]);
     await answer(await b.call("media", { method: "POST", body: { size: 100 } }), 200, "uploads still go");
+    await answer(await b.call("media", { method: "POST", body: { size: 50 * 1024 ** 2 } }), 200, "big ones too");
+    // The same with the switch on (round 7): a big file waits, once what fills the room is ten minutes old.
+    const start = (size, more = {}) => media.createUpload(forSpace(SEEDED_SPACE_ID), { userId: SEEDED_USERS.a }, { size }, { origin: "http://local", on: true, ...more });
+    const film = 50 * 1024 ** 2;
+    assert.ok((await start(film)).id, "just now: what's under way may finish");
+    await forSpace(SEEDED_SPACE_ID).update(schema.mediaObjects).set({ createdAt: new Date(Date.now() - 11 * 60_000) }).where(eq(schema.mediaObjects.id, more.id));
+    await assert.rejects(start(film), (error) => error.status === 402 && error.code === "no_room");
+    assert.ok((await start(SMALL_FILE)).id, "a small one always goes");
+    assert.ok((await start(film, { paid: async () => true })).id, "with plus there's room");
+    await answer(await b.call(`media/${more.id}`), 200, "and everything there still opens");
     await answer(await b.call(`media/${more.id}`, { method: "DELETE" }));
   });
 

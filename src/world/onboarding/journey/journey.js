@@ -22,7 +22,7 @@ import "./journey.css";
 const OUT = "cubic-bezier(.22, 1, .36, 1)";
 const SPRING = "cubic-bezier(.34, 1.3, .64, 1)";
 /** A wait shorter than this isn't a screen... */
-export const SHORT_WAIT = 900;
+export const SHORT_WAIT = 1500;
 /** ...and one that was shown stays long enough to be read (a tap moves it on). */
 const LEAST = 1100;
 const CARRY_CAP = 4000; // signed in, and the next screen is still loading: never longer than this
@@ -109,6 +109,9 @@ function play(act, detail, how) {
   };
 }
 
+/** "not now" under the button on both of two steps: it stays where it is. */
+const sameWay = (way, node) => part(node, "foot")?.querySelector(".fr-way")?.textContent === way.textContent;
+
 const measure = (node) => {
   const button = mainButton(node);
   const label = button?.textContent ?? "";
@@ -141,7 +144,7 @@ function goAway(node) {
   // The next screen's big button and quiet links are already in these ones' place.
   const button = mainButton(node);
   for (const child of part(node, "foot")?.children ?? []) {
-    const same = (child === button && child.matches(".app-signin__go") && mainButton(shown)) || (child.matches(".onboard__under") && part(shown, "foot")?.querySelector(".onboard__under"));
+    const same = (child === button && child.matches(".app-signin__go") && mainButton(shown)) || (child.matches(".onboard__under") && part(shown, "foot")?.querySelector(".onboard__under")) || (child.matches(".fr-way") && sameWay(child, shown));
     if (same) child.style.visibility = "hidden";
     else off(child, 0, GOING - 30);
   }
@@ -200,6 +203,7 @@ function come(node, before, seated = true) {
         const label = child.querySelector(".jy-go__label");
         if (label && was.label !== now.label) label.animate([{ transform: "translateY(9px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 40, easing: SPRING, fill: "backwards" });
       } else if (child.matches(".onboard__under") && before?.under !== undefined) slide(child, before.under - node.under);
+      else if (child.matches(".fr-way") && before?.el && sameWay(child, before)) return;
       else rise(child, (back ? 60 : first + 220) + i * 50, { y: 16, ms: 400 });
     });
     // The row they're in goes along with the button under it.

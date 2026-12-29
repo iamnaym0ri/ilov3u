@@ -16,7 +16,8 @@ import UsHome from "./us/UsHome.jsx";
 import { AccountGroup, PageRows } from "./AccountScreens.jsx";
 import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
-import { PLUS_ON } from "../../../shared/limits.js";
+import { LIMITS_ON, PLUS_ON } from "../../../shared/limits.js";
+import { RoomRow } from "../plus/room.jsx";
 import { askHow } from "../../shared/music/how.js";
 import { useListens } from "../../shared/music/listen.js";
 import { SERVICE_NAMES } from "../../shared/music/ways.js";
@@ -67,6 +68,7 @@ function MySettings() {
     <>
       <Group title="your app">
         {PLUS_ON && <Row to="/world/me/plus" icon="sparkle" tone="butter" label="ilov3u plus" />}
+        {LIMITS_ON && PLUS_ON && <RoomRow />}
         <Row to="/world/me/icon" icon="icon" tone="lilac" label="app icon" detail={icon ?? ""} />
         {COMPANIONS_ON && <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />}
         <Row to="/world/me/notifications" icon="bell" tone="pink" label="notifications" detail={NOTIFY_DETAIL[surprises.state] ?? ""} />

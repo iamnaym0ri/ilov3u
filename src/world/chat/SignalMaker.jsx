@@ -5,6 +5,7 @@ import { SIGNAL_LIMITS } from "../../../shared/limits.js";
 import { useNameSignal } from "../../lib/chat.js";
 import { haptic } from "../../lib/native.js";
 import { still } from "../../shared/edit/motion.js";
+import { usePlusGate } from "../plus/gate.jsx";
 import { oneEmoji } from "./oneEmoji.js";
 import { SignalPicture, colourOf } from "./signalArt.jsx";
 import "./signalMaker.css";
@@ -91,9 +92,12 @@ export default function SignalMaker({ one = null, mine = 0, onDone }) {
   const known = COLOURS.some(([hex]) => hex === colour);
   const words = name.trim() || idea?.[1] || "";
   const sound = one && emoji === one.emoji ? one.sound : (idea?.[2] ?? "thinking");
-  const save = (event) => {
+  const gate = usePlusGate();
+  const save = async (event) => {
     event.preventDefault();
     if (!words || work.isPending) return;
+    // Anybody can make one and look at it; keeping it is plus. (Closed again: it's still here, as they made it.)
+    if (gate.on && !one && !(await gate.ask({ reason: "signal:own", name: "a signal of your own", art: <span className="pl-signal"><SignalPicture signal="own" emoji={emoji} sound={sound} colour={colour} life="still" /></span> }))) return;
     if (!one && mine >= SIGNAL_LIMITS.paid) return setError(`that’s all ${SIGNAL_LIMITS.paid} ♡ take one out first`);
     setError("");
     return work.mutate({ ...(one ? { id: one.id } : {}), name: words, emoji, sound, colour }, { onSuccess: () => (haptic("success"), onDone()), onError: (e) => setError(e?.message ?? "that couldn’t be saved just now") });

@@ -12,13 +12,14 @@
 // in the same transaction that lets go of it, and is deleted only once the adapter has removed the
 // bytes; a removal that fails leaves the row marked, and the daily job tries it again
 // (retryRemovals). An account's last objects also go with its space's folder (deleteClosedSpaces).
-// The bytes each space stores are counted (storageUse; shared/limits.js), never gated yet.
+// The bytes each space stores are counted (storageUse; shared/limits.js). With LIMITS_ON, a space over its plan's room
+// starts no new big file (createUpload: 402 "no_room"). Nothing stored ever goes for it, and everything stays readable.
 import { and, eq, inArray, isNotNull, isNull, lt, sum } from "drizzle-orm";
 import { schema } from "../db/client.js";
 import { forSpace } from "../db/space.js";
 import { errorLabel } from "./logSafe.js";
 import { LINK_SECONDS, OBJECT_MAX_BYTES, isObjectId, newObjectId, objectPath, storage } from "./storage.js";
-import { countStorage } from "../../shared/limits.js";
+import { LIMITS_ON, SMALL_FILE, UNDER_WAY_MS, countStorage, mayStore } from "../../shared/limits.js";
 
 const { mediaObjects } = schema;
 
@@ -39,9 +40,23 @@ export const UNCLAIMED_HOURS = 24;
 /** The most files one item may name. */
 export const ITEM_FILES_MAX = 20;
 
-/** Starts an upload of `size` sealed bytes in this space: its id and a signed upload link. */
-export async function createUpload(db, me, { size }, { origin }) {
+/** The bytes stored for this space (not those being removed); `before`: only what went up before then. */
+async function bytesOf(db, before = null) {
+  const [{ bytes }] = await db.select({ bytes: sum(mediaObjects.size) }).from(mediaObjects).where(and(isNull(mediaObjects.removingAt), before ? lt(mediaObjects.createdAt, before) : undefined));
+  return Number(bytes ?? 0);
+}
+
+/**
+ * Starts an upload of `size` sealed bytes in this space: its id and a signed upload link. With the limits on, a big file
+ * is refused (402 "no_room") once the two of them are over; small ones always go, and what is under way may finish
+ * (shared/limits.js mayStore). `paid()`: whether this space has plus, asked only when the free room is used up.
+ */
+export async function createUpload(db, me, { size }, { origin, paid = async () => false, on = LIMITS_ON, now = new Date() }) {
   if (!Number.isInteger(size) || size < 17 || size > OBJECT_MAX_BYTES) fail(413, "too_big");
+  if (on && size > SMALL_FILE) {
+    const use = { settled: await bytesOf(db, new Date(now.getTime() - UNDER_WAY_MS)), all: await bytesOf(db), on };
+    if (!mayStore(size, use) && !mayStore(size, { ...use, paid: await paid() })) fail(402, "no_room");
+  }
   const id = newObjectId();
   await db.insert(mediaObjects).values({ id, uploaderId: me.userId, size });
   const upload = await storage().signUpload(objectPath(db.spaceId, id), { bytes: size, origin, seconds: LINK_SECONDS });
@@ -106,10 +121,9 @@ export async function deleteUpload(db, me, id) {
   return { ok: true };
 }
 
-/** The bytes this space stores (every object not being removed), against its plan: counted, not gated. */
+/** The bytes this space stores (every object not being removed), against its plan. */
 export async function storageUse(db, { paid = false } = {}) {
-  const [{ bytes }] = await db.select({ bytes: sum(mediaObjects.size) }).from(mediaObjects).where(isNull(mediaObjects.removingAt));
-  return countStorage(Number(bytes ?? 0), { paid });
+  return countStorage(await bytesOf(db), { paid });
 }
 
 /**

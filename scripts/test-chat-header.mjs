@@ -98,7 +98,7 @@ test("a long name gives way with an ellipsis; the photo, the streak and both but
 
 test("ChatPage draws this header with real data: their card's picture, the stats' streak", () => {
   const page = readFileSync(new URL("../src/world/chat/ChatPage.jsx", import.meta.url), "utf8");
-  assert.match(page, /<ChatHeaderView[\s\S]*picture=\{card\.data\?\.picture \?\? null\}[\s\S]*streak=\{stats\.data\?\.streak \?\? 0\}/);
+  assert.match(page, /<ChatHeaderView[\s\S]*picture=\{card\.data\?\.picture \?\? null\}[\s\S]*streak=\{streak\.days \?\? 0\}/);
   assert.match(page, /onOpenUs=\{\(\) => navigate\("\/world\/me"\)\}/);
   assert.match(page, /<E2ESheet name=\{name\}/);
   assert.doesNotMatch(page, /chat__memories/);

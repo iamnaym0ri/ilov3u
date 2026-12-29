@@ -10,6 +10,7 @@ import { Screen } from "./AccountGate.jsx";
 import { goingBack, tellStage } from "./journey/journey.js";
 import { Go, InviteCornerContext, putKeyboardAway, Soft, Wrong } from "./journey/ui.jsx";
 import { setJoining } from "../../lib/joining.js";
+import { useMeanwhile } from "./Meanwhile.jsx";
 
 // The invite this phone made, kept in memory only: its link holds the secret, so it's never stored
 // and can't be shown again after the app closes (a new invite is one tap). `sent`: it has been shared.
@@ -22,7 +23,7 @@ const REFUSED = {
   too_many_open: "you have three invites open. cancel one first.",
   too_many_today: "that’s enough invites for today. try again tomorrow.",
   rate_limited: "that’s a lot of tries. wait a little and try again.",
-  own_invite: "that’s your own invite. send it to your partner.",
+  own_invite: "that’s your own invite. send it to your person.",
 };
 // "crypto": it didn't open; "format": it isn't the right shape (cut short when it was copied).
 const notALink = (error) => error?.code === "crypto" || error?.code === "format";
@@ -52,8 +53,9 @@ function SettingsLink({ children }) {
  *
  * Once an invite is out, this is the waiting screen, whichever way the person comes back to it: the
  * bench, their person's place kept, and the letter on its way. It moves on by itself when they join.
+ * `onCard`: something more is on their card (they did it while they waited). `onBack`: to their name and picture.
  */
-export default function PairHome({ card, onPaired, joining = false }) {
+export default function PairHome({ card, onPaired, onCard, onBack, joining = false }) {
   const [held, setHeld] = useState(() => heldInviteLink());
   // "home" | "send" | "code" | "ask" | "wait" | "join"; null until we know whether an invite is out.
   // request 445 A2: "i have an invite" was tapped on the way here: the invite is the first thing.
@@ -176,15 +178,15 @@ export default function PairHome({ card, onPaired, joining = false }) {
 
   if (!coreAvailable())
     return (
-      <Screen act="bench" at={5} title="pairing happens [on your iPhone]" line="open the ilov3u app there. your keys are made on it and never leave your phones." foot={<SettingsLink />} />
+      <Screen act="bench" at={4} title="pairing happens [on your iPhone]" line="open the ilov3u app there. your keys are made on it and never leave your phones." foot={<SettingsLink />} />
     );
   if (held || mode === "join")
     return (
       <InviteCornerContext.Provider value={null}>
-        <Join link={held} onBack={() => (dropInviteLink(), setJoining(false), show(out ? "wait" : "home", { back: true }))} onJoined={() => setMode("join")} onPaired={onPaired} />
+        <Join link={held} onBack={() => (dropInviteLink(), setJoining(false), show(out ? "wait" : "home", { back: true }))} onJoined={() => (setJoining(true), setMode("join"))} onPaired={onPaired} />
       </InviteCornerContext.Provider>
     );
-  if (!mode) return <Screen act="bench" at={5} title="one moment" how="rise" wait />;
+  if (!mode) return <Screen act="bench" at={4} title="one moment" how="rise" wait />;
 
   const left = made?.expiresAt ? timeLeft(made.expiresAt, now) : null;
   const expired = left === "expired";
@@ -194,19 +196,16 @@ export default function PairHome({ card, onPaired, joining = false }) {
         key="send"
         act="letter"
         detail={{ made: true }}
-        at={5}
+        at={4}
         title="your [invite] is ready"
         how="sticker"
         line="send it to your person. it works once, for 24 hours, and whoever opens it sees your name and picture."
         onSkip={onward}
-        skip="done"
+        skip="later"
         foot={
           <>
             {toolsAvailable() && <Go onClick={send}>send it</Go>}
             <Soft onClick={() => show("code")}>show the code</Soft>
-            <button type="button" className="app-signin__link" onClick={() => cancel(made.inviteId)} disabled={Boolean(busy)}>
-              {busy === `cancel-${made.inviteId}` ? "cancelling…" : "cancel this invite"}
-            </button>
           </>
         }
       >
@@ -216,7 +215,7 @@ export default function PairHome({ card, onPaired, joining = false }) {
         <Wrong>{error}</Wrong>
       </Screen>
     );
-  if (mode === "code" && made && !expired) return <Code made={made} left={left} onBack={() => show(madeHere?.sent ? "wait" : "send", { back: true })} onDone={madeHere?.sent ? undefined : onward} />;
+  if (mode === "code" && made && !expired) return <Code made={made} left={left} onBack={() => show(madeHere?.sent ? "wait" : "send", { back: true })} onDone={madeHere?.sent ? () => show("wait") : onward} />;
   if (mode === "ask") return <AskPush onDone={() => show("wait")} />;
   if (mode !== "home" && out)
     return (
@@ -232,6 +231,7 @@ export default function PairHome({ card, onPaired, joining = false }) {
         onCode={() => show("code")}
         onMake={make}
         onCancel={cancel}
+        onCard={onCard}
         onJoin={() => show("join")}
       />
     );
@@ -239,8 +239,9 @@ export default function PairHome({ card, onPaired, joining = false }) {
     <Screen
       key="home"
       act="bench"
-      at={5}
+      at={4}
       corner={false}
+      onBack={onBack}
       title="now for [your person]"
       line="one of you makes an invite and sends it, the other opens it and joins. it takes a minute."
       busy={Boolean(busy)}
@@ -289,7 +290,7 @@ function AskPush({ onDone }) {
     <Screen
       key="ask"
       act="sent"
-      at={5}
+      at={4}
       title="off it [goes]!"
       line="they might take a while. with notifications on, you’ll know the moment they join."
       busy={busy}
@@ -331,14 +332,13 @@ function Code({ made, left, onBack, onDone }) {
     <Screen
       key="code"
       act="peek"
-      at={5}
+      at={4}
       className="jy--code"
       title="right [next to you]?"
       how="sticker"
       line="point their iPhone’s camera at this, or scan it from “i have an invite” in ilov3u."
       onBack={onBack}
-      onSkip={onDone}
-      skip="done"
+      foot={<Go onClick={onDone}>done</Go>}
     >
       <div className="jy-code">
         {qr ? <img className="onboard__qr" src={qr} alt="The invite as a QR code" width="240" height="240" /> : <span className="onboard__qr" aria-hidden="true" />}
@@ -364,7 +364,8 @@ const journeyOf = (expiresAt, now) => {
  * the hour it is here, the letter's place on its route is the time it has left, and the bud by the
  * bench opens when they arrive.
  */
-function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCode, onMake, onCancel, onJoin }) {
+function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCode, onMake, onCancel, onCard, onJoin }) {
+  const { step: doing, tiles } = useMeanwhile({ onCard });
   const first = earlier[0];
   const expiresAt = made?.expiresAt ?? first?.expiresAt;
   const over = expired && !first;
@@ -386,15 +387,17 @@ function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCo
     return () => document.removeEventListener("visibilitychange", turn);
   }, []);
 
+  if (doing) return doing;
+  const live = made && !expired;
   return (
     <Screen
       key={over ? "over" : "waiting"}
       act="waiting"
       detail={{ hour: new Date().getHours(), way, grown, over }}
-      at={5}
+      at={4}
       title={over ? "that one [ran out]" : "saving [their spot]"}
       how={over ? "rise" : "ink"}
-      line={over ? "invites last 24 hours. make a new one and send it again: their spot is still here." : "the moment they join, your space opens by itself."}
+      line={over ? "invites last 24 hours. make a new one and send it again: their spot is still here." : "your space opens the moment they join."}
       busy={Boolean(busy)}
       foot={
         <>
@@ -403,6 +406,22 @@ function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCo
               make a new invite
             </Go>
           )}
+          {live && toolsAvailable() && (
+            <Soft onClick={onShare} disabled={Boolean(busy)}>
+              send it again
+            </Soft>
+          )}
+          {live && (
+            <button type="button" className="fr-way" onClick={onCode} disabled={Boolean(busy)}>
+              show the code
+            </button>
+          )}
+          {!live && !over && (
+            <Soft onClick={onMake} busy={busy === "make"} said="making it…" disabled={Boolean(busy)}>
+              make a new one
+            </Soft>
+          )}
+          {!live && !over && <p className="app-signin__fine">only if they haven’t got the link: it isn’t kept here.</p>}
           <SettingsLink>
             <button type="button" className="onboard__quiet" onClick={onJoin} disabled={Boolean(busy)}>
               i have an invite
@@ -414,8 +433,8 @@ function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCo
         </>
       }
     >
-      {made && !expired && (
-        <div className="jy-card">
+      {live && (
+        <div className="jy-card fr-out">
           <div className="jy-invite">
             <Envelope />
             <p className="jy-invite__words">
@@ -428,20 +447,10 @@ function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCo
               {busy === `cancel-${made.inviteId}` ? "…" : "cancel"}
             </button>
           </div>
-          <div className="jy-pair">
-            {toolsAvailable() && (
-              <button type="button" className="jy-pill" onClick={onShare} disabled={Boolean(busy)}>
-                send it again
-              </button>
-            )}
-            <button type="button" className="jy-pill jy-pill--soft" onClick={onCode} disabled={Boolean(busy)}>
-              show the code
-            </button>
-          </div>
         </div>
       )}
       {earlier.length > 0 && (
-        <div className="jy-card" role="group" aria-label="invites from before">
+        <div className="jy-card fr-out" role="group" aria-label="invites from before">
           {earlier.map((invite) => (
             <div className="jy-invite" key={invite.id}>
               <Envelope />
@@ -454,16 +463,9 @@ function Waiting({ made, left, expired, earlier, now, busy, error, onShare, onCo
               </button>
             </div>
           ))}
-          <p className="app-signin__fine">{earlier.length === 1 ? "its link isn’t kept on this phone." : "their links aren’t kept on this phone."} {made ? "cancel it if you don’t need it." : "if they haven’t got it, make a new one."}</p>
-          {!made && (
-            <div className="jy-pair">
-              <button type="button" className="jy-pill jy-pill--soft" onClick={onMake} disabled={Boolean(busy)}>
-                {busy === "make" ? "making it…" : "make a new one"}
-              </button>
-            </div>
-          )}
         </div>
       )}
+      {tiles}
       <Wrong>{error}</Wrong>
     </Screen>
   );
@@ -524,7 +526,7 @@ function Join({ link, onBack, onJoined, onPaired }) {
   async function scan() {
     setError(null);
     try {
-      const seen = await scanQr("Scan your partner’s invite");
+      const seen = await scanQr("Scan your person’s invite");
       if (!seen) return;
       const clean = inviteLinkOf(seen.text);
       if (clean) look(clean);
@@ -560,36 +562,28 @@ function Join({ link, onBack, onJoined, onPaired }) {
         key="found"
         act="found"
         detail={{ words: { theirs: name, initial: name.slice(0, 1).toUpperCase(), theirPicture: picture } }}
-        at={5}
+        at={4}
         title={`[${name}] invited you`}
         how="sticker"
         line="join to make your space together. only the two of you can ever read what’s in it."
         busy={Boolean(busy)}
-        foot={
-          <>
-            <Go onClick={join} busy={busy === "join"} said="joining…" disabled={Boolean(busy)}>{`join ${name}`}</Go>
-            {(!joined || busy) && (
-              <button type="button" className="app-signin__link" onClick={onBack} disabled={Boolean(busy)}>
-                not now
-              </button>
-            )}
-          </>
-        }
+        onSkip={!joined || busy ? onBack : undefined}
+        foot={<Go onClick={join} busy={busy === "join"} said="joining…" disabled={Boolean(busy)}>{`join ${name}`}</Go>}
       >
         <Wrong>{error}</Wrong>
       </Screen>
     );
   }
-  if (link && !asked) return <Screen key="opening" act="open" at={5} title="opening [your invite]" how="rise" wait />;
+  if (link && !asked) return <Screen key="opening" act="open" at={4} title="opening [your invite]" how="rise" wait />;
 
   const same = link && retry && !pasted.trim();
   return (
     <Screen
       key="open"
       act="open"
-      at={5}
+      at={4}
       title="you’ve got [an invite]?"
-      line="tap the link your partner sent, scan their code, or paste the link here."
+      line="tap the link your person sent, scan their code, or paste the link here."
       busy={Boolean(busy)}
       onBack={onBack}
       foot={

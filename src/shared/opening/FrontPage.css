@@ -1,0 +1,96 @@
+/* ilov3u.love in a browser (FrontPage.jsx): what ilov3u is, beside a picture of it; under it on a phone.
+   Only `fpg` names here. The footer's own look is in AppSignIn.css. */
+.fpg {
+  --fpg-type: ui-rounded, "SF Pro Rounded", var(--font-ui, system-ui), sans-serif;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, var(--header-bg) 0, var(--bg) 260px);
+  color: var(--text);
+  font-family: var(--fpg-type);
+}
+.fpg__name {
+  flex: none;
+  align-self: flex-start;
+  display: block;
+  width: auto;
+  height: 40px;
+}
+.fpg__page {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  width: min(100%, 430px);
+  margin: auto;
+  padding: 26px 0;
+}
+.fpg__title {
+  margin: 0;
+  font: 800 40px/1.1 var(--fpg-type);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.fpg__line {
+  margin: 14px 0 0;
+  font: 500 18px/1.5 var(--fpg-type);
+  text-wrap: pretty;
+}
+.fpg__fine {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font: 500 15px/1.5 var(--fpg-type);
+}
+.fpg__get {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  margin-top: 22px;
+  padding: 0 30px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 750 17px/1.2 var(--fpg-type);
+  text-decoration: none;
+}
+.fpg__get:active {
+  background: var(--primary-pressed);
+}
+.fpg__soon {
+  margin: 20px 0 0;
+  color: var(--primary-ink);
+  font: 700 17px/1.4 var(--fpg-type);
+}
+.fpg__pic {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+}
+.fpg .app-signin__site {
+  flex: none;
+}
+@media (min-width: 860px) {
+  .fpg__name {
+    height: 46px;
+    margin: 12px 0 0 18px;
+  }
+  .fpg__page {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 72px;
+    width: min(100%, 960px);
+  }
+  .fpg__title {
+    font-size: 60px;
+  }
+  .fpg__line {
+    font-size: 20px;
+  }
+  .fpg__pic {
+    width: min(400px, 48vh);
+  }
+}

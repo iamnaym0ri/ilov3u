@@ -113,4 +113,21 @@ you**, or hide previews in iOS Settings. With locked notifications on, your widg
 either, and no drawing shows outside the app.
 
 **Can someone answer from my locked phone?** Writing a reply needs Face ID or your passcode. The small
-buttons, such as a heart or a candle, work without it. Locked notifications don't have them.
+buttons work without it, and so does holding a notification to read a note, open a letter, pull from the jar or
+send a signal back, if your iPhone shows previews while it's locked. Don't want that? Turn on **locked
+notifications**, or set previews to "When Unlocked" in iOS Settings.
+
+**How do I add the widgets?** Hold your Home Screen, tap **Edit**, then **Add Widget**, and look for ilov3u.
+There are three: little signals, the note jar and "latest from them". You choose which signals stand on them in
+the chat, under signals.
+
+**My old ilov3u widget is empty.** The older widgets were replaced. Take it off your Home Screen and add a new
+one.
+
+**Why can't I change a day on our road?** Days of your own can only be changed or taken off by the one who put
+them there.
+
+**I can't see my partner's answer to the daily question.** It opens once you've both answered.
+
+**Our pet is gone!** It never dies. After about a week without either of you it goes to look for you. Open
+the app, both of you, and call its name: then it comes home.

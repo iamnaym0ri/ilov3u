@@ -1,0 +1,40 @@
+/* Mending a streak (round 7). The broken flame, small and smoky, on Us, in the chat's header and in the sheet. */
+.flame[data-state="broken"] { overflow: visible; }
+.pl-ember { fill: #a98390; }
+.pl-ember--in { fill: #f0a860; }
+.pl-smoke { fill: none; stroke: #a99aa4; stroke-width: 1.5; stroke-linecap: round; opacity: 0; animation: pl-smoke 4.2s ease-in-out infinite; }
+.pl-smoke--b { animation-delay: 2.1s; }
+.flame .pl-ember--in { animation: flame-c 2.4s ease-in-out infinite; }
+@keyframes pl-smoke { 0% { opacity: 0; transform: translateY(3px) scaleX(.8); } 35% { opacity: .75; } 100% { opacity: 0; transform: translateY(-5px) scaleX(1.25); } }
+/* One quiet dot, until it was looked at. */
+.pl-dot { position: absolute; top: 9px; left: 25px; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.pl-dot--chat { top: -4px; left: 10px; width: 6px; height: 6px; box-shadow: none; }
+
+.pl-mend { display: grid; justify-items: center; padding: 6px 8px 14px; text-align: center; color: var(--text); font-family: var(--font-ui); }
+.pl-mend__flame { display: block; height: 104px; transform-origin: 50% 92%; }
+.pl-mend[data-whole] .pl-mend__flame { animation: pl-catch 620ms var(--pop) both; }
+@keyframes pl-catch { from { transform: scale(.55); } }
+.pl-mend__days { margin-top: 4px; font: 750 46px/1.1 var(--font-ui); color: var(--text-muted); }
+.pl-mend[data-whole] .pl-mend__days { color: var(--text); }
+.pl-mend__words { margin: 2px 0 18px; font: 650 17px/1.35 var(--font-ui); text-wrap: balance; }
+.pl-mend[data-whole] .pl-mend__words { margin-bottom: 4px; }
+.pl-mend__go { width: 100%; max-width: 340px; min-height: 50px; border-radius: 999px; font-size: 17px; }
+.pl-mend__line { max-width: 300px; margin: 12px 0 0; font: 500 14px/1.4 var(--font-ui); color: var(--text-muted); text-wrap: balance; }
+.pl-mend[data-whole] .pl-mend__line { margin: 0 0 22px; }
+.pl-mend__note { max-width: 300px; margin: 10px 0 0; font: 600 13.5px/1.4 var(--font-ui); color: var(--primary-ink); text-wrap: balance; }
+.pl-mend__dots { display: inline-flex; gap: 6px; }
+.pl-mend__dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pl-mend-dot 1s ease-in-out infinite; }
+.pl-mend__dots i:nth-child(2) { animation-delay: 140ms; }
+.pl-mend__dots i:nth-child(3) { animation-delay: 280ms; }
+@keyframes pl-mend-dot { 0%, 100% { opacity: .35; } 40% { opacity: 1; } }
+
+/* The chat's header: the same small smoky flame, in the header's own ink. */
+.pl-smoky { overflow: visible; }
+.pl-smoky .pl-ember, .pl-smoky .pl-smoke { fill: color-mix(in srgb, var(--chat-bar-ink) 42%, transparent); }
+.pl-smoky .pl-smoke { fill: none; stroke: color-mix(in srgb, var(--chat-bar-ink) 60%, transparent); stroke-width: 1.2; }
+.pl-smoky .pl-ember--in { fill: #ffb259; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-smoke { animation: none; opacity: .6; }
+  .pl-smoke--b { display: none; }
+  .flame .pl-ember--in, .pl-mend[data-whole] .pl-mend__flame, .pl-mend__dots i { animation: none; }
+}

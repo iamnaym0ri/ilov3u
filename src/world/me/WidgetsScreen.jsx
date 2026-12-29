@@ -5,6 +5,7 @@ import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { fromStore } from "../../lib/fromStore.js";
 import { haptic, isNativeApp, refreshWidgets } from "../../lib/native.js";
 import { placesOf, widgetSignals, widgetSignalsKey } from "../../lib/widgetSignals.js";
+import { LATEST, widgetKinds, widgetKindsKey } from "../../lib/widgetKinds.js";
 import { SIGNALS as TAPS } from "../../../shared/taps.js";
 import { BRAND } from "../../../shared/brand.js";
 import { localDay } from "../mail/mailItems.js";
@@ -14,9 +15,10 @@ import { SignalIcon } from "../chat/signals.jsx";
 import { usePageScheme } from "../../shrine/stage/useScene.js";
 import { StepArt } from "./widgets/StepArt.jsx";
 import { JarFace, SignalsFace } from "./widgets/WidgetFaces.jsx";
+import { LatestFace, SampleSheet } from "./widgets/LatestFace.jsx";
 import "./widgets/widgetsPage.css";
 
-// The three Home Screen widgets, the same for both of us (round 7): how they look (drawn as the iPhone draws them, with
+// The Home Screen widgets, the same for both of us (round 7): how they look (drawn as the iPhone draws them, with
 // what this phone's store says: the core's widget snapshot, the same one the widgets read), and how to add them in
 // three steps. "Together since" and "next meeting" are set on the Us page. In development, I can also send
 // a signal to my own phone to try it (POST /api/app/test/try, which turns this install's test mode on,
@@ -87,6 +89,8 @@ export function WidgetsScreen() {
   const [refreshed, setRefreshed] = useState(false);
   // which signals were chosen for them (in chat, under signals); null in an app from before that
   const chosen = useQuery({ queryKey: widgetSignalsKey, queryFn: widgetSignals, staleTime: 60_000, retry: false, meta: { persist: false } }).data;
+  // "latest from them" came later: only where this phone's app has it
+  const kinds = useQuery({ queryKey: widgetKindsKey, queryFn: widgetKinds, staleTime: Infinity, retry: false, meta: { persist: false } }).data ?? [];
   const data = snapshot.data;
   const locked = Boolean(data?.locked);
   const ours = Object.fromEntries((locked ? [] : (data?.signals ?? [])).filter((s) => s.name).map((s) => [s.id, { id: s.id, word: s.name, emoji: s.emoji || "♡", colour: colourOf(s) }]));
@@ -110,9 +114,16 @@ export function WidgetsScreen() {
         <Widget name="note jar" what="the wide one keeps the last note">
           <JarFace w={338} {...jar} blank={locked ? "notifications are locked, so its words stay in the app" : "the next one you pull stays here for you"} />
         </Widget>
+        {kinds.includes(LATEST) && (
+          <Widget name="latest from them" what="a drawing, note or photo">
+            <LatestFace w={338} line={data?.partnerName || "your partner"} more="just now" picture={(data?.partnerName || "♡").slice(0, 1).toLowerCase()} dark={dark}>
+              {() => <SampleSheet />}
+            </LatestFace>
+          </Widget>
+        )}
       </div>
       {!native && <Note>the widgets live on your phone: open the {BRAND.name} app there to add them.</Note>}
-      {locked && <Note>notifications are locked, so the widgets show no words of a note.</Note>}
+      {locked && <Note>notifications are locked, so the widgets show no words and no pictures.</Note>}
       {snapshot.error && <Note tone="error">{snapshot.error.message}</Note>}
 
       <section className="me-group wg-how" aria-label="how to add them">

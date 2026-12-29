@@ -4,6 +4,7 @@ import { meOf } from "../auth/session.js";
 import { ablyConfigured, publish, rateLimiter } from "../lib/realtime.js";
 import { liveToken } from "../lib/comingBack.js";
 import { presenceOf, sayPresence } from "../lib/presence.js";
+import { thumbSaid } from "../lib/thumbs.js";
 import { later } from "../push/content.js";
 import { getDb } from "../db/client.js";
 
@@ -55,6 +56,19 @@ export async function presenceRoute(c) {
   return c.json({ ok: true, partner: me.partnerId ? presenceOf(me.partnerId) : null });
 }
 spaceRoutes.post("/presence", presenceRoute);
+
+// The thumb kiss: a thumb was put down, is still held (said again every 2.5 s) or was lifted. Kept in memory for seconds
+// (lib/thumbs.js), said on this space's channel alone, and the answer has the partner's and, when both are there, the
+// moment both phones buzz, by this server's clock (`now` says what that is). Nothing is written down.
+const thumbAllowed = rateLimiter({ per: 16, ms: 6000 });
+const thumbBody = z.object({ down: z.boolean() }).strict();
+spaceRoutes.post("/thumb", async (c) => {
+  const body = thumbBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "bad_request", message: "That didn’t look right." }, 400);
+  const me = meOf(c);
+  if (!thumbAllowed(me.userId)) return slowDown(c);
+  return c.json({ ok: true, ...thumbSaid(me, body.data.down) });
+});
 
 // Play together's quick, unsaved signals (a finger hovering, the dial moving, "typing…"): the latest
 // per kind at most every 100 ms from one phone (src/world/play/together/useDuo.js). Phase 7a: only

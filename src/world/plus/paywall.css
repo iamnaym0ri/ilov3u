@@ -1,0 +1,125 @@
+/* The paywall, and what the welcome shares with it (Over.jsx). Warm paper, one white page, one red job: the button.
+   Only transform and opacity move. */
+.pl-over {
+  --pl-line: color-mix(in srgb, var(--text) 78%, transparent);
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
+  display: flex; flex-direction: column; overflow: hidden; outline: none;
+  background: var(--bg); color: var(--text); font-family: var(--font-ui);
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  animation: pl-in var(--t-panel) var(--go) both;
+}
+.pl-over:not([open]) { display: none; }
+.pl-over::backdrop { background: transparent; }
+.pl-over[data-leaving] { pointer-events: none; animation: pl-out var(--t-out) var(--leave) both; }
+.pl-over button { font-family: inherit; color: inherit; background: none; border: 0; padding: 0; }
+@keyframes pl-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes pl-out { to { opacity: 0; transform: translateY(14px); } }
+
+.pl-over .pl-x {
+  position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 4px); left: 8px; width: 44px; height: 44px;
+  display: grid; place-items: center; color: var(--text-muted);
+}
+.pl-x:active { transform: scale(.9); }
+
+/* ---------- the page: it scrolls when a phone is small, the foot never does ---------- */
+.pl-top { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; padding-top: calc(env(safe-area-inset-top) + 10px); scrollbar-width: none; }
+.pl-top::-webkit-scrollbar { display: none; }
+.pl-logo { flex: none; align-self: center; display: flex; align-items: center; gap: 7px; height: 32px; margin: 0; font-size: 30px; line-height: 32px; }
+.pl-logo b { font: 700 25px/32px var(--font-hand); color: var(--primary-ink); transform: translateY(-1px); }
+.pl-stage { flex: none; display: flex; justify-content: center; align-items: flex-end; gap: 12px; height: 78px; }
+.pl-one { display: block; width: 78px; height: 72px; margin-bottom: -5px; }
+.pl-one > svg { display: block; }
+.pl-thing > .it { width: 76px; height: 95px; margin-bottom: -7px; }
+.pl-thing { display: grid; place-items: end center; max-width: 132px; height: 78px; animation: pl-thing 520ms var(--pop) 140ms both; transform-origin: 50% 100%; }
+@keyframes pl-thing { from { opacity: 0; transform: scale(.7); } 50% { opacity: 1; } }
+.pl-page { flex: 1 0 auto; padding: 13px 20px 2px; background: var(--surface); border-radius: 28px 28px 0 0; }
+.pl-head { margin: 0; text-align: center; text-wrap: balance; font: 700 24px/1.15 var(--font-hand); color: var(--text); }
+.pl-pay .pl-head[data-long] { font-size: 21px; line-height: 27px; }
+.pl-head i { font: 800 .86em/1 var(--font-ui); color: var(--accent-red); letter-spacing: -.04em; }
+.pl-both { margin: 2px 0 8px; text-align: center; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+.pl-rows { display: grid; width: fit-content; max-width: 100%; margin: 0 auto; padding: 0; list-style: none; }
+.pl-row { display: flex; align-items: center; gap: 9px; min-height: 29px; font-size: 14px; line-height: 17px; }
+.pl-row__art { flex: none; display: grid; place-items: center; width: 28px; height: 26px; }
+.pl-row__art > svg { max-width: 28px; }
+.pl-row__art .it { width: 24px; height: 30px; margin-top: -5px; }
+
+/* ---------- the plans ---------- */
+.pl-foot { flex: none; display: grid; justify-items: center; padding: 8px 16px calc(env(safe-area-inset-bottom) + 4px); background: var(--surface); }
+.pl-plans { display: grid; grid-template-columns: 1.22fr 1fr; gap: 10px; width: 100%; max-width: 400px; }
+.pl-plans[data-n="1"] { grid-template-columns: 1fr; }
+.pl-over .pl-plan {
+  position: relative; display: grid; align-content: center; justify-items: start; min-height: 70px; padding: 8px 14px; text-align: left;
+  border-radius: 20px; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+.pl-over .pl-plan[aria-checked="true"] { background: var(--rose-soft); box-shadow: inset 0 0 0 2.5px var(--accent-red); }
+.pl-plan:active { transform: scale(.98); }
+.pl-plan__price { font-size: 24px; font-weight: 800; line-height: 27px; letter-spacing: -.01em; }
+.pl-plan__per { font-size: 13px; font-weight: 600; line-height: 16px; }
+.pl-plan__small { font-size: 12px; line-height: 15px; color: var(--text-muted); }
+.pl-plan__save { position: absolute; right: 12px; bottom: 9px; font-size: 11.5px; font-weight: 700; line-height: 15px; color: var(--primary-ink); }
+.pl-plan__tick { position: absolute; top: 9px; right: 10px; width: 20px; height: 20px; fill: transparent; stroke: var(--border-strong); stroke-width: 2; }
+[aria-checked="true"] > .pl-plan__tick { fill: var(--accent-red); stroke: var(--accent-red); animation: pl-tick 320ms var(--pop); }
+@keyframes pl-tick { from { transform: scale(.5); } }
+.pl-over .pl-plan--soon { box-shadow: none; background: var(--surface-sunken); animation: pl-soon 1.4s ease-in-out infinite alternate; }
+@keyframes pl-soon { from { opacity: .45; } }
+
+/* ---------- the trial, on the thread ---------- */
+.pl-thread { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 400px; margin: 8px 0 0; padding: 0; list-style: none; text-align: center; }
+.pl-thread__line { position: absolute; top: 2px; left: 0; width: 100%; height: 12px; overflow: visible; }
+.pl-thread__line path { fill: none; stroke: var(--accent-red); stroke-width: 1.6; stroke-linecap: round; }
+.pl-thread li { position: relative; display: grid; justify-items: center; font-size: 11.5px; line-height: 14px; }
+.pl-thread i { width: 18px; height: 16px; background: var(--surface); }
+.pl-thread i svg { display: block; width: 16px; height: 16px; margin: 0 auto; }
+.pl-thread b { font-size: 12px; font-weight: 700; }
+.pl-thread span { color: var(--text-muted); }
+
+/* ---------- the button and what's under it ---------- */
+.pl-note { margin: 8px 0 0; max-width: 340px; text-align: center; text-wrap: balance; font-size: 13px; line-height: 17px; color: var(--primary-ink); }
+.pl-over .pl-join { width: 100%; max-width: 400px; min-height: 50px; margin-top: 9px; border-radius: 26px; font-size: 17px; font-weight: 700; color: var(--text-on-primary); background: var(--primary); }
+.pl-over .pl-free { min-height: 34px; padding: 0 18px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+.pl-fine { margin: 0; max-width: 400px; text-align: center; text-wrap: pretty; font-size: 11px; line-height: 14px; color: var(--text-muted); }
+.pl-links { display: flex; justify-content: center; gap: 4px; margin: 0; }
+.pl-over .pl-links button { min-height: 32px; padding: 0 10px; font-size: 12px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.pl-dots { display: inline-flex; gap: 6px; }
+.pl-dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pl-dot .9s ease-in-out infinite alternate; }
+.pl-dots i:nth-child(2) { animation-delay: .2s; }
+.pl-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes pl-dot { to { opacity: .35; transform: translateY(-3px); } }
+
+.pl-legal { position: absolute; z-index: 5; inset: 0; background: var(--surface); animation: pl-in var(--t-panel) var(--go) both; }
+.pl-legal__text { height: 100%; overflow: hidden auto; padding: calc(env(safe-area-inset-top) + 52px) 20px 24px; }
+
+/* A line that has no room (a word from the store, larger text) goes whole, from the bottom: it wraps to a column nobody sees. */
+.pl-pay .pl-top { overflow: hidden; }
+.pl-pay .pl-page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.pl-pay .pl-page > * { flex: none; }
+.pl-pay .pl-page > .pl-rows { flex: 0 1 auto; min-height: 0; display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 100vw; overflow: hidden; }
+/* A small phone shows the first five (the one they came for is always the first): the list gives way, never a price. */
+@media (max-height: 739px) { .pl-pay .pl-row:nth-child(n + 6) { display: none; } }
+
+/* ---------- more room ---------- */
+@media (min-height: 740px) {
+  .pl-top { padding-top: calc(env(safe-area-inset-top) + 14px); }
+  .pl-logo { font-size: 36px; height: 40px; }
+  .pl-logo b { font-size: 30px; }
+  .pl-stage, .pl-thing { height: 92px; }
+  .pl-page { padding: 18px 20px 4px; }
+  .pl-head { font-size: 28px; }
+  .pl-both { margin: 4px 0 12px; font-size: 15px; }
+  .pl-row { min-height: 34px; font-size: 15px; }
+  .pl-over .pl-plan { min-height: 80px; }
+  .pl-plan__price { font-size: 27px; line-height: 31px; }
+  .pl-thread { margin-top: 12px; }
+  .pl-over .pl-join { min-height: 54px; margin-top: 12px; border-radius: 28px; }
+  .pl-over .pl-free { min-height: 40px; font-size: 15px; }
+  .pl-links { margin-top: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-over, .pl-over[data-leaving], .pl-thing, .pl-legal { animation-name: pl-fade; }
+  .pl-over[data-leaving] { animation-direction: reverse; }
+  .pl-plan--soon, .pl-dots i, [aria-checked="true"] > .pl-plan__tick { animation: none; }
+}
+@keyframes pl-fade { from { opacity: 0; } }
+/* A mini and the like: tall enough for the bigger page, not for all of its air. */
+@media (min-height: 740px) and (max-height: 830px) { .pl-row { min-height: 30px; } .pl-over .pl-plan { min-height: 72px; } .pl-stage, .pl-thing { height: 82px; } }
+@media (min-height: 880px) { .pl-stage, .pl-thing { height: 112px; } .pl-top { padding-top: calc(env(safe-area-inset-top) + 18px); } .pl-row { min-height: 37px; } }

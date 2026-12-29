@@ -19,11 +19,11 @@ import { clockText } from "./phoneUnits.js";
 
 // ---------- papers, seals, flowers, fonts ----------
 
-/** Letter papers. The first two are free (shared/limits.js: papers 2); plus: every paper. */
+/** Letter papers. Free ones say so (owner/FREE-AND-PLUS.md: 3); plus: every paper. */
 export const PAPERS = Object.freeze([
   Object.freeze({ key: "cream", label: "cream", free: true }),
   Object.freeze({ key: "lined", label: "lined", free: true }),
-  Object.freeze({ key: "grid", label: "little squares" }),
+  Object.freeze({ key: "grid", label: "little squares", free: true }),
   Object.freeze({ key: "deckle", label: "deckled edge" }),
   Object.freeze({ key: "gingham", label: "gingham" }),
   Object.freeze({ key: "airmail", label: "airmail" }),
@@ -44,13 +44,13 @@ export const PAPERS = Object.freeze([
   Object.freeze({ key: "music", label: "manuscript" }),
 ]);
 /**
- * Wax seals: the ruby heart is free; plus: every seal. The first seven are one round drop of ruby wax (or gold);
+ * Wax seals: the first three are free; plus: every seal. The first seven are one round drop of ruby wax (or gold);
  * the ones since round 3 have a shape and a wax of their own (stationery.jsx SEAL_LOOK).
  */
 export const SEALS = Object.freeze([
   Object.freeze({ key: "heart", label: "heart", free: true }),
-  Object.freeze({ key: "initial", label: "your initial" }),
-  Object.freeze({ key: "flower", label: "flower" }),
+  Object.freeze({ key: "initial", label: "your initial", free: true }),
+  Object.freeze({ key: "flower", label: "flower", free: true }),
   Object.freeze({ key: "star", label: "star" }),
   Object.freeze({ key: "moon", label: "moon" }),
   Object.freeze({ key: "bow", label: "bow" }),
@@ -105,19 +105,19 @@ const OLD_FONTS = Object.freeze({ script: "flourish" });
 export const NOTE_COLOURS = Object.freeze(["butter", "cream", "paper", "kraft"]);
 /**
  * A little note's papers (round 3; papers/notePapers.jsx cuts and draws them). The first four are the sticky notes
- * there always were. `colour`: the nearest of those four, for a phone that doesn't know the paper.
+ * there always were. `colour`: the nearest of those four, for a phone that doesn't know the paper. Five are free.
  */
 export const NOTE_PAPERS = Object.freeze([
-  Object.freeze({ key: "butter", label: "butter sticky", colour: "butter" }),
-  Object.freeze({ key: "heart", label: "heart", colour: "cream" }),
+  Object.freeze({ key: "butter", label: "butter sticky", colour: "butter", free: true }),
+  Object.freeze({ key: "heart", label: "heart", colour: "cream", free: true }),
   Object.freeze({ key: "cat", label: "cat", colour: "cream" }),
   Object.freeze({ key: "bubble", label: "speech bubble", colour: "paper" }),
-  Object.freeze({ key: "cloud", label: "cloud", colour: "paper" }),
+  Object.freeze({ key: "cloud", label: "cloud", colour: "paper", free: true }),
   Object.freeze({ key: "torn", label: "torn & taped", colour: "kraft" }),
   Object.freeze({ key: "spiral", label: "notebook", colour: "paper" }),
   Object.freeze({ key: "frog", label: "frog", colour: "butter" }),
-  Object.freeze({ key: "ticket", label: "ticket for two", colour: "butter" }),
-  Object.freeze({ key: "toast", label: "toast", colour: "kraft" }),
+  Object.freeze({ key: "ticket", label: "ticket for two", colour: "butter", free: true }),
+  Object.freeze({ key: "toast", label: "toast", colour: "kraft", free: true }),
   Object.freeze({ key: "scallop", label: "scalloped", colour: "paper" }),
   Object.freeze({ key: "picnic", label: "picnic", colour: "cream" }),
   Object.freeze({ key: "ghost", label: "ghost", colour: "paper" }),
@@ -129,11 +129,11 @@ export const NOTE_PAPERS = Object.freeze([
   Object.freeze({ key: "paper", label: "white sticky", colour: "paper" }),
   Object.freeze({ key: "kraft", label: "brown sticky", colour: "kraft" }),
 ]);
-/** A little note's hands: loud, round and drawn. None of them is a letter's. */
+/** A little note's hands: loud, round and drawn. None of them is a letter's. The first three are free. */
 export const NOTE_FONTS = Object.freeze([
-  Object.freeze({ key: "tidy", label: "tidy", family: "M PLUS Rounded 1c" }),
-  Object.freeze({ key: "doodle", label: "doodle", family: "Gaegu" }),
-  Object.freeze({ key: "marker", label: "marker", family: "Marker Felt", near: "Segoe Print" }),
+  Object.freeze({ key: "tidy", label: "tidy", family: "M PLUS Rounded 1c", free: true }),
+  Object.freeze({ key: "doodle", label: "doodle", family: "Gaegu", free: true }),
+  Object.freeze({ key: "marker", label: "marker", family: "Marker Felt", near: "Segoe Print", free: true }),
   Object.freeze({ key: "crayon", label: "crayon", family: "Chalkduster", near: "MV Boli" }),
   Object.freeze({ key: "bubbly", label: "bubble", family: "ui-rounded", near: "M PLUS Rounded 1c" }),
   Object.freeze({ key: "chalk", label: "school", family: "Chalkboard SE", near: "Comic Sans MS" }),
@@ -159,16 +159,16 @@ export const noteFontOf = (key) => keyIn(NOTE_FONTS, key);
 
 /**
  * What can be stuck on a letter and on a note, in small groups (world/mail/stickers/ draws them): two worlds, a
- * letter's quiet and real, a note's loud. Never rename a key: it's saved in letters.
+ * letter's quiet and real, a note's loud. Never rename a key: it's saved in letters. The first group of each is free.
  */
 export const LETTER_STICKERS = Object.freeze([
-  Object.freeze({ key: "post", label: "stamps", items: Object.freeze(["stamp-boat", "stamp-bird", "stamp-hills", "stamp-tulip", "stamp-moon", "postmark", "airmail", "express"]) }),
+  Object.freeze({ key: "post", label: "stamps", free: true, items: Object.freeze(["stamp-boat", "stamp-bird", "stamp-hills", "stamp-tulip", "stamp-moon", "postmark", "airmail", "express"]) }),
   Object.freeze({ key: "pressed", label: "pressed", items: Object.freeze(["clover", "lavender", "daisy", "ginkgo", "violet", "fern-tip", "poppy", "olive"]) }),
   Object.freeze({ key: "ribbon", label: "ribbon & lace", items: Object.freeze(["bow", "doily", "corner", "photo-tape", "tag", "clip"]) }),
   Object.freeze({ key: "keepsake", label: "keepsakes", items: Object.freeze(["swans", "teacup", "locket", "candle", "moth", "gold-stars", "pocket-watch"]) }),
 ]);
 export const NOTE_STICKERS = Object.freeze([
-  Object.freeze({ key: "pals", label: "pals", items: Object.freeze(["cat-loaf", "duck", "frog-hi", "bunny", "ghostie", "bear-hug", "snail"]) }),
+  Object.freeze({ key: "pals", label: "pals", free: true, items: Object.freeze(["cat-loaf", "duck", "frog-hi", "bunny", "ghostie", "bear-hug", "snail"]) }),
   Object.freeze({ key: "snacks", label: "snacks", items: Object.freeze(["boba", "strawberry", "egg", "onigiri", "pizza", "ice-pop", "cherries"]) }),
   Object.freeze({ key: "shouts", label: "shouts", items: Object.freeze(["hehe", "wow", "xoxo", "miss-u", "ok-cutie", "first-prize"]) }),
   Object.freeze({ key: "bits", label: "bits & tape", items: Object.freeze(["tape-check", "tape-dots", "smiley", "rainbow", "sparkles", "heart-eyes", "disco", "bolt"]) }),

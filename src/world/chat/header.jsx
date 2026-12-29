@@ -16,6 +16,9 @@ import NameTag from "../me/us/rings/NameTag.jsx";
 import { DRAWN } from "../me/us/rings/list.js";
 import { RingAround } from "../me/us/rings/Ring.jsx";
 import { ChatIcon } from "./parts.jsx";
+import { MEND } from "../streak/mends.js";
+import { openMend } from "../streak/open.js";
+import "../streak/streak.css";
 import { closesTip, createStreakTip, tipShift } from "./streakTip.js";
 
 const STATE_WORDS = { typing: "typing", active: "active", idle: "away for a moment", inactive: "not here right now" };
@@ -26,6 +29,9 @@ export const initialOf = (name) => Array.from(String(name ?? "").trim())[0]?.toL
 
 /** What the streak shows: nothing at 0 (or unknown), else the whole number of days. */
 export const streakShown = (streak) => (Number.isFinite(streak) && streak >= 1 ? Math.floor(streak) : null);
+
+/** What the room beside the name depends on: the number, or a broken flame that can stand alone. */
+const flameWidth = (streak, broken) => streakShown(streak) ?? (broken ? 0 : null);
 
 /** The streak's words for VoiceOver. */
 export const streakLabel = (days) => `${days} ${days === 1 ? "day" : "days"} in a row`;
@@ -179,6 +185,17 @@ function Flame() {
   );
 }
 
+/** The same flame when the streak broke: a small ember and its smoke. */
+function SmokyFlame() {
+  return (
+    <svg className="chat__flame pl-smoky" viewBox="0 0 16 18" aria-hidden="true">
+      <path className="pl-smoke" d="M7.600 7.400c-1.400-1.200 1.300-2.200.1-3.700s1-2 .1-3.300" />
+      <path className="pl-ember" d="M8 7.800c.3 1.900 3.700 3 3.700 5.700A3.700 3.700 0 0 1 8 17.200a3.700 3.700 0 0 1-3.700-3.700c0-1.300.6-2.200 1.300-2.900.2.8.6 1.300 1.200 1.500C6.700 10.600 7 9.100 8 7.800Z" />
+      <path className="pl-ember--in" d="M8.100 12.700c.5.700 1.300 1.200 1.300 2.200a1.400 1.400 0 0 1-2.800 0c0-.9 1-1.200 1.500-2.200Z" />
+    </svg>
+  );
+}
+
 /**
  * The bubble's state while it's shown (#277): its life (createStreakTip), and the page events that
  * close it (closesTip). `initial` lets the header lab draw it open for the shots.
@@ -230,9 +247,21 @@ function StreakTip({ days, leaving }) {
  * VoiceOver reads the button as "128 days in a row"; while the bubble shows it's plain text after
  * the button (not a live region, so nothing is announced twice), which the flow's test reads too.
  */
-export function Streak({ streak, tipOpen = false }) {
+export function Streak({ streak, broken = null, dot = false, tipOpen = false }) {
   const days = streakShown(streak);
   const { state, tap, wrap } = useStreakTip(tipOpen);
+  // Broken lately (round 7): small and smoky, and a tap opens the mending instead of the bubble.
+  if (broken) {
+    return (
+      <span className="chat__streak-wrap">
+        <button type="button" className="chat__streak" aria-label={MEND.broken(broken)} aria-haspopup="dialog" onClick={() => (haptic("light"), openMend(broken))}>
+          <SmokyFlame />
+          {days !== null && <b aria-hidden="true">{days}</b>}
+          {dot && <i className="pl-dot pl-dot--chat" aria-hidden="true" />}
+        </button>
+      </span>
+    );
+  }
   if (days === null) return null;
   return (
     <span ref={wrap} className={`chat__streak-wrap${state === "open" ? " is-open" : ""}`}>
@@ -263,10 +292,10 @@ function E2ETag({ onOpen }) {
 }
 
 /** Their name in their own lettering: as wide as the row has room for beside the flame, a long one a little smaller. */
-function OwnName({ name, look, streak, streakTipOpen }) {
+function OwnName({ name, look, streak, broken, dot, streakTipOpen }) {
   const line = useRef(null);
   const [room, setRoom] = useState(0);
-  const shown = streakShown(streak);
+  const shown = flameWidth(streak, broken);
   useLayoutEffect(() => {
     const row = line.current;
     if (!row) return undefined;
@@ -283,17 +312,17 @@ function OwnName({ name, look, streak, streakTipOpen }) {
   return (
     <h1 ref={line} className="chat__line">
       <span className="chat__name--own">{room > 0 && <NameTag name={name} look={look} size={29} width={room} quiet />}</span>
-      <Streak streak={streak} tipOpen={streakTipOpen} />
+      <Streak streak={streak} broken={broken} dot={dot} tipOpen={streakTipOpen} />
     </h1>
   );
 }
 
 /** Their name, cut to fit with "…" just before the flame (VoiceOver reads it whole), then the streak. */
-function NameLine({ name, streak, streakTipOpen }) {
+function NameLine({ name, streak, broken, dot, streakTipOpen }) {
   const line = useRef(null);
   const box = useRef(null);
   const probe = useRef(null);
-  const shown = useFittedName(name, line, box, probe, streakShown(streak));
+  const shown = useFittedName(name, line, box, probe, flameWidth(streak, broken));
   const cut = shown !== name;
   return (
     <h1 ref={line} className="chat__line">
@@ -302,13 +331,13 @@ function NameLine({ name, streak, streakTipOpen }) {
       </span>
       <span ref={probe} className="chat__name chat__name-probe" aria-hidden="true" />
       {cut && <span className="sr-only">{name}</span>}
-      <Streak streak={streak} tipOpen={streakTipOpen} />
+      <Streak streak={streak} broken={broken} dot={dot} tipOpen={streakTipOpen} />
     </h1>
   );
 }
 
 /** `ring` and `nameLook`: what they wear and how they write their name (their card). */
-export function ChatHeaderView({ name, picture = null, ring = null, nameLook = null, streak = 0, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, streakTipOpen = false }) {
+export function ChatHeaderView({ name, picture = null, ring = null, nameLook = null, streak = 0, broken = null, dot = false, state = "inactive", app = true, onOpenUs, onOpenDesign, onOpenE2E, streakTipOpen = false }) {
   return (
     <header className="chat__head">
       {!app && (
@@ -318,7 +347,7 @@ export function ChatHeaderView({ name, picture = null, ring = null, nameLook = n
       )}
       <Face name={name} picture={picture} ring={ring} state={state} onOpen={onOpenUs} />
       <div className="chat__who">
-        {nameLook?.font ? <OwnName name={name} look={nameLook} streak={streak} streakTipOpen={streakTipOpen} /> : <NameLine name={name} streak={streak} streakTipOpen={streakTipOpen} />}
+        {nameLook?.font ? <OwnName name={name} look={nameLook} streak={streak} broken={broken} dot={dot} streakTipOpen={streakTipOpen} /> : <NameLine name={name} streak={streak} broken={broken} dot={dot} streakTipOpen={streakTipOpen} />}
       </div>
       <div className="chat__actions">
         <E2ETag onOpen={onOpenE2E} />

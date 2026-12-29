@@ -1,6 +1,6 @@
 # ilov3u Terms of Use (DRAFT)
 
-> **Draft status.** Renewed 28 Dec 2026 against the app's code of round 5 (see `DATA-MAP.md`; what's still
+> **Draft status.** Renewed 29 Dec 2026 against the app's code of round 7 (build 30) (see `DATA-MAP.md`; what's still
 > open is in `FOUND.md`). A careful draft, not legal advice. Lines starting with "Draft note" are for the owner
 > and builder and never reach readers. Placeholders: `<Owner legal name>`, `<postal address>`,
 > `<app contact email>`, `<app contact phone>`, `<effective date>`, `<US state>`.
@@ -64,8 +64,8 @@ don't agree, please don't use ilov3u.
   you're comfortable with them having.
 - **They can also see** your feeling when you set one, when you're in the app, which game you have
   open, when you're typing, what you've read, and whether it's night where you are.
-- **Drawings, notifications and widgets** can show what your partner sends on your lock screen, where
-  others may see it. You can switch drawings off, or turn on locked notifications, in Settings.
+- **Drawings, notifications and widgets** can show what your partner sends on your lock screen and
+  your Home Screen, where others may see it. You can switch drawings off, take a widget away, or turn on locked notifications, in Settings.
 - **Screenshots and saved copies are outside our control.** When you delete something you sent, it
   goes from our server straight away and from both phones the next time each one connects, but not from
   a screenshot or a copy your partner saved.
@@ -104,8 +104,8 @@ or closed for good (section 7). We may report serious cases to the police or oth
   partner, for as long as they're in ilov3u. If you send us content in a report, you let us use it to
   review the report, act on it, keep records and meet our legal duties.
 - **You're responsible for what you share.** Only share what you have the right to share, and only
-  share pictures of other people if they'd be okay with it. That goes for signals, stickers and pictures you
-  make yourself too.
+  share pictures of other people if they'd be okay with it. That goes for what you make yourself too:
+  signals, stickers, emoji, days on your road and pictures.
 - **Songs and GIFs.** Apple Music, Spotify, YouTube, SoundCloud and Klipy have their own terms, which
   apply to what you play or load from them. You need your own account with a service where it asks for one.
 - **YouTube.** ilov3u plays YouTube songs in YouTube's own player. By using it in ilov3u you agree to be

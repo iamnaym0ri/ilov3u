@@ -1,0 +1,135 @@
+// The pet inside a card or a sheet: the same life as on the page (live/life.js) on a small ground of its own. Only ever one of
+// them is alive: a sheet covers the page, and the one on the page rests while it does.
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { haptic } from "../../lib/native.js";
+import { still } from "../../shared/edit/motion.js";
+import { collarOf, tagText } from "../../lib/pet.js";
+import { breedOf } from "./body/breeds.js";
+import { drawStill } from "./body/still.js";
+import { leaving, setOut } from "./live/leaving.js";
+import { Life } from "./live/life.js";
+import { View } from "./live/View.js";
+
+/**
+ * `enter`: "in" it walks in from the side, "leaves" it packs its bag and goes (`onLeft`), "basket" it lies in its basket, else it's simply there. `label`: what VoiceOver says of
+ * it; without `onTap` it's only looked at. `foot`: the ground, px over the lower edge.
+ */
+const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null, tall = 150, scale = 1, foot = 16, enter = null, label, onTap, onStroke, onAte, onLeft, className = "" }, ref) {
+  const box = useRef(null);
+  const [back, front, canvas, hit] = [useRef(null), useRef(null), useRef(null), useRef(null)];
+  const kept = useRef(null);
+  const says = useRef({});
+  says.current = { onTap, onStroke, onAte, onLeft };
+  useImperativeHandle(ref, () => ({ life: () => kept.current?.life, paint: () => kept.current?.view.paint() }), []);
+
+  useEffect(() => {
+    const width = box.current.clientWidth || 340;
+    const room = { width, height: tall, floor: tall - foot, top: 0, edge: tall, within: [56 * scale, width - 56 * scale], shut: false, ledge: null };
+    const left = Math.random() < 0.5;
+    const life = new Life(breedOf(breed), {
+      scale, calmly: still(), x: width / 2,
+      say: (what, more) => {
+        if (what === "landed" || what === "sat") haptic("light");
+        if (what === "purr" || what === "tick") haptic("selection");
+        if (what === "stroked" && more.long > 0.8) says.current.onStroke?.();
+        if (what === "packed" || what === "tied") haptic(what === "tied" ? "medium" : "light");
+        if (what === "print") print(more.x);
+        if (what === "left") says.current.onLeft?.();
+        if (what === "ate") says.current.onAte?.(more.kind);
+      },
+    });
+    const print = (x) => {
+      const one = document.createElement("i");
+      one.className = "pt-print";
+      one.style.cssText = `left:${x}px;top:${room.floor}px`;
+      back.current?.append(one);
+    };
+    life.room = room;
+    life.y = room.floor;
+    life.nook = enter === "basket";
+    if (enter === "in" && !still()) {
+      life.x = left ? -70 : width + 70;
+      life.run("come", Life.back(life, left, width / 2));
+    } else if (enter === "leaves") {
+      setOut(life);
+      life.run("leaving", leaving(life));
+    } else if (enter === "basket") life.toys.basket = { x: width / 2, size: 1, want: 1 };
+    const view = new View({ life, back: back.current, front: front.current, canvas: canvas.current, hit: hit.current, look: { collar: collarOf(collar), tag: tagText(name), font: getComputedStyle(document.body).fontFamily } });
+    if (how) life.setHow({ ...how, settled: true });
+    kept.current = { life, view };
+    if (import.meta.env.DEV) window.petStageLab = { life, view };
+    // Off the screen, or the app in the background: it rests.
+    const seen = new IntersectionObserver(([one]) => view.ticker.block("away", !one.isIntersecting));
+    seen.observe(box.current);
+    const hidden = () => view.ticker.block("hidden", document.hidden);
+    document.addEventListener("visibilitychange", hidden);
+    view.paint();
+    return () => {
+      seen.disconnect();
+      document.removeEventListener("visibilitychange", hidden);
+      view.stop();
+      kept.current = null;
+    };
+  }, [breed, tall, scale, foot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const first = useRef(true);
+  useEffect(() => {
+    if (how && !first.current) kept.current?.life.setHow({ ...how, settled: false });
+    first.current = false;
+  }, [how]);
+  useEffect(() => {
+    const view = kept.current?.view;
+    if (!view) return;
+    view.look = { ...view.look, collar: collarOf(collar), tag: tagText(name) };
+    view.paint();
+  }, [collar, name]);
+
+  const from = useRef(null);
+  const at = (event) => {
+    const r = box.current.getBoundingClientRect();
+    return [event.clientX - r.left, event.clientY - r.top];
+  };
+  return (
+    <div ref={box} className={`pt-stage ${className}`.trim()} style={{ height: tall }} data-sheet-no-drag="">
+      <div ref={back} className="pt-toys" aria-hidden="true" />
+      <canvas ref={canvas} className="pt-body" aria-hidden="true" />
+      <div ref={front} className="pt-toys" aria-hidden="true" />
+      <button
+        ref={hit}
+        type="button"
+        className="pt-hit"
+        style={{ width: 88 * scale, height: 84 * scale, marginLeft: 32 - 44 * scale, marginTop: 62 - 84 * scale }}
+        aria-label={label}
+        tabIndex={label ? 0 : -1}
+        aria-hidden={label ? undefined : true}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          from.current = { at: [event.clientX, event.clientY], moved: false };
+        }}
+        onPointerMove={(event) => {
+          const f = from.current;
+          if (!f || (!f.moved && Math.hypot(event.clientX - f.at[0], event.clientY - f.at[1]) < 4)) return;
+          f.moved = true;
+          kept.current?.life.stroke(...at(event));
+        }}
+        onPointerUp={() => (from.current = from.current?.moved ? { done: performance.now() } : null)}
+        onPointerCancel={() => (from.current = null)}
+        onClick={() => {
+          if (from.current?.done && performance.now() - from.current.done < 400) return;
+          haptic("light");
+          kept.current?.life.tapped();
+          says.current.onTap?.();
+        }}
+      />
+    </div>
+  );
+});
+export default PetStage;
+
+/** A picture of it, drawn once: for a tile, a row, a card that rests. */
+export function PetPicture({ breed, pose = "sit", width = 96, tall = 84, scale = 0.8, turn = 1, collar = "ruby", tag = "", className = "" }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    drawStill(canvas.current, { breed, pose, width, tall, scale, turn, collar: collarOf(collar), tag });
+  }, [breed, pose, width, tall, scale, turn, collar, tag]);
+  return <canvas ref={canvas} className={`pt-pic ${className}`.trim()} style={{ width, height: tall }} aria-hidden="true" />;
+}

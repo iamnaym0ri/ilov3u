@@ -1,0 +1,188 @@
+/* The pet (round 7). Its layer lets every tap through but those on its own body; only transforms and opacity move. */
+.pt-layer {
+  position: fixed;
+  z-index: 96;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* On a card it belongs to the page and scrolls with it. */
+.pt-layer[data-page] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  overflow: visible;
+  contain: none;
+}
+.pt-layer[data-covered] {
+  visibility: hidden;
+}
+.pt-body,
+.pt-toys,
+.pt-hit,
+.pt-thing,
+.pt-thread {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pt-body {
+  will-change: transform;
+}
+.pt-thing svg {
+  display: block;
+  overflow: visible;
+}
+.pt-fill {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.pt-thread {
+  width: 100vw;
+  height: 1px;
+  overflow: visible;
+}
+.pt-hit {
+  width: 64px;
+  height: 62px;
+  padding: 0;
+  border: 0;
+  border-radius: 30px;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.pt-hit:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+.pt-heart {
+  position: absolute;
+  color: var(--accent-red);
+  animation: pt-heart 1.300s cubic-bezier(.2, .7, .3, 1) both;
+}
+.pt-heart svg {
+  display: block;
+  fill: currentColor;
+}
+@keyframes pt-heart {
+  0% { transform: translate3d(0, 14px, 0) scale(.2); opacity: 0; }
+  22% { transform: translate3d(-1px, 0, 0) scale(1.120) rotate(-6deg); opacity: 1; }
+  60% { transform: translate3d(2px, -12px, 0) scale(1) rotate(5deg); opacity: 1; }
+  100% { transform: translate3d(0, -26px, 0) scale(.8); opacity: 0; }
+}
+
+/* ---------- the red dot, the string ---------- */
+.pt-thing--dot {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #ff2f45;
+  box-shadow: 0 0 0 3px #ff2f4540, 0 0 9px 4px #ff2f4538;
+}
+.pt-string {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 1.600px;
+  border-radius: 1px;
+  background: #46152a;
+  transform-origin: 0 50%;
+}
+
+/* ---------- playing ---------- */
+.pt-catch {
+  position: absolute;
+  inset: 0 0 var(--app-tabs-h, 84px);
+  pointer-events: auto;
+  touch-action: none;
+}
+.pt-pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 58px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 18px -8px var(--shadow);
+  font: 650 14px var(--font-ui);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.pt-pill > span {
+  padding: 0 6px 0 16px;
+  white-space: nowrap;
+}
+.pt-pill button {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+}
+.pt-pill button[aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+.pt-pill .pt-pill__done {
+  color: var(--primary-ink);
+  font-weight: 750;
+}
+
+/* ---------- the round choice ---------- */
+.pt-menu {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 286px;
+  margin-left: -143px;
+  pointer-events: none;
+}
+.pt-menu__one {
+  flex: 0 0 54px;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary-ink);
+  box-shadow: 0 1px 2px var(--shadow), 0 8px 18px -8px var(--shadow);
+  font: 650 10.500px/1.150 var(--font-ui);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.pt-menu__one span {
+  color: var(--text-muted);
+}
+.pt-menu__one:active {
+  background: var(--primary-soft);
+}
+.pt-pop svg { animation: pt-pop .42s cubic-bezier(.3, 1.500, .5, 1) both; transform-origin: 50% 95%; }
+@keyframes pt-pop {
+  0% { transform: scale(1.500, .4); }
+  45% { transform: scale(.86, 1.200); }
+  100% { transform: none; }
+}
+/* Where it went: one after the other, left and right. */
+.pt-print { position: absolute; width: 11px; height: 6px; margin: -2px 0 0 -5px; border-radius: 50%; background: var(--on-primary-soft); opacity: .34; }
+.pt-print:nth-of-type(even) { margin-top: 5px; }

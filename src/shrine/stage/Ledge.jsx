@@ -9,7 +9,7 @@ import { CANDLES } from "../../../shared/shrine.js";
 import { candleAllowed, LIMITS_ON, shrineFree } from "../../../shared/limits.js";
 import { addToday, CANDLES as CANDLES_TODAY, countToday, dayOf } from "../../lib/dayCounts.js";
 import { haptic } from "../../lib/native.js";
-import { openPaywall } from "../../world/plus/open.js";
+import { usePlusGate } from "../../world/plus/gate.jsx";
 import { usePaid } from "../../world/plus/usePlus.js";
 import { RubyHeart } from "./art.jsx";
 import { GiftPicker } from "./GiftPicker.jsx";
@@ -142,6 +142,7 @@ const onlyShows = (actions) => typeof actions.lightCandle !== "function" || type
 export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = true, ready = true }) {
   const demo = onlyShows(actions);
   const paid = usePaid();
+  const gate = usePlusGate();
   const root = useRef(null);
   const opener = useRef(null);
   const kept = useRef(new Map());
@@ -287,9 +288,10 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     const candleDay = countToday(CANDLES_TODAY) > 0 || (!own && (ledge?.litToday ?? 0) > 0) ? today : null;
     return candleAllowed({ candleDay, today, paid });
   };
-  const lightCandle = async (candle, slot, text) => {
+  const second = (candle) => ({ reason: "candle", name: "a second candle today", art: <Item candle={candle} lit /> });
+  const lightCandle = async (candle, slot, text, asked = false) => {
     if (busy) return;
-    if (!candleOk()) return void openPaywall("candle");
+    if (!asked && !gate.may({ ...second(candle), ok: candleOk(), kept: () => lightCandle(candle, slot, text, true) })) return;
     setBusy(true);
     try {
       const place = own ? undefined : (slot ?? bestLedgePlace(row.taken) ?? oldest("candle") ?? undefined);
@@ -313,8 +315,6 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
 
   /** Takes a thing in the hand: a new one from the picker, or one that already stands somewhere. */
   const pickUp = (what) => {
-    if (what.kind === "candle" && !what.moving && !candleOk()) return void openPaywall("candle");
-    if (what.gift && !what.moving && LIMITS_ON && !paid && !shrineFree("offering", what.gift)) return void openPaywall("offering");
     const rowFree = without(row.taken, what.moving);
     const aroundFree = without(around.taken, what.moving);
     const here = what.moving && (what.moving.hung ? { where: "frame", n: around.at.get(thingKey(what.moving)) } : { where: "ledge", n: row.at.get(thingKey(what.moving)) });
@@ -326,9 +326,19 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     setScene({ card: null, placing: { ...what, spot, start: spot } });
     after(260, () => root.current?.querySelector(".ledge__acts")?.focus({ preventScroll: true }));
   };
+  /** Something new is put down: a candle too many today, or a gift that comes with plus, asks here (it stands on the shelf already). What to leave, or null: it stays in the hand. (Behind PLUS_ON and LIMITS_ON: plus/gate.jsx.) */
+  const mayLeave = async (held) => {
+    const candle = held.kind === "candle";
+    if (candle && !candleOk()) return (await gate.ask(second(held.candle))) ? held : null;
+    if (candle ? shrineFree("candle", held.candle) : shrineFree("offering", held.gift)) return held;
+    const how = await gate.ask({ reason: candle ? "candle" : "offering", name: `“${candle ? candleLabel(held.candle) : giftLabel(held.gift)}”`, art: <Item candle={held.candle} gift={held.gift} lit={candle} />, instead: candle ? "light a cream one" : "leave a flower" });
+    return how === "plus" ? held : how === "free" ? { ...held, ...(candle ? { candle: "cream" } : { gift: "flower" }) } : null;
+  };
   const putDown = async () => {
-    const { placing: held } = sceneNow();
+    let { placing: held } = sceneNow();
     if (!held || held.leaving) return;
+    if (gate.on && !held.moving) held = await mayLeave(held);
+    if (!held) return;
     const { spot, moving } = held;
     const arrive = spot.where === "frame" ? "hang" : "land";
     if (moving) {
@@ -342,7 +352,7 @@ export function Ledge({ ledge, own, name, partner, actions = NOTHING, front = tr
     }
     setScene({ placing: { ...held, leaving: true } });
     after(900, () => setScene((s) => (s.placing?.leaving ? { placing: null } : {})));
-    if (held.kind === "candle") return void lightCandle(held.candle, spot.n, held.text);
+    if (held.kind === "candle") return void lightCandle(held.candle, spot.n, held.text, true);
     const id = await actions.leaveOffering({ offering: held.gift, text: held.text ?? "", spot: spot.where, slot: spot.n });
     if (id) remember(id, { slot: spot.n, arrive });
   };

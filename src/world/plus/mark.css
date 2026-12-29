@@ -1,0 +1,61 @@
+/* The plus mark on a choice, and the line that says something is only tried on (gate.jsx). */
+.pl-mark { position: absolute; z-index: 2; top: 4px; right: 4px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); pointer-events: none; }
+.pl-mark svg { display: block; width: 12px; height: 12px; fill: var(--mat-gold); stroke: var(--mat-gold-line); stroke-width: .9; stroke-linejoin: round; }
+.pl-try { display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 8px 0 0; padding: 6px 6px 6px 14px; border-radius: 28px; background: var(--rose-soft); color: var(--text); font-family: var(--font-ui); animation: pl-try var(--t-small) var(--go) both; }
+.pl-try__mark { position: static; flex: none; }
+.pl-try__words { flex: 1 1 auto; min-width: 0; display: grid; font-size: 12.5px; line-height: 16px; color: var(--text-muted); }
+.pl-try__words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 700; line-height: 18px; color: var(--text); }
+.pl-try button { flex: none; min-height: 44px; border: 0; border-radius: 22px; font: 600 14px/1 var(--font-ui); cursor: pointer; }
+.pl-try .pl-try__back { padding: 0 6px; background: none; color: var(--text-muted); }
+.pl-try .pl-try__keep { padding: 0 18px; background: var(--primary); color: var(--text-on-primary); font-weight: 700; }
+.pl-try button:active { transform: scale(.96); }
+@keyframes pl-try { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .pl-try { animation: none; } }
+/* one slip of paper at the foot of Us (PlusNote.jsx) */
+.pl-note-slip { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(var(--app-tabs-h) + 10px); max-width: 420px; margin: 0 auto; display: flex; align-items: center; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), 0 10px 26px -14px var(--shadow); font-family: var(--font-ui); animation: pl-try var(--t-panel) var(--go) both; }
+.pl-note-slip button { border: 0; background: none; cursor: pointer; }
+.pl-note-slip__go { flex: 1 1 auto; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 9px 0 9px 14px; text-align: left; }
+.pl-note-slip .pl-try__words { white-space: normal; line-height: 17px; font-size: 13px; }
+.pl-note-slip .pl-try__words b { white-space: normal; }
+.pl-note-slip__x { flex: none; width: 44px; height: 60px; display: grid; place-items: center; color: var(--text-muted); }
+.pl-note-slip__x svg { width: 13px; height: 13px; }
+/* on a group's tab in a row of tabs: beside the word */
+.mail-stickers__groups .pl-mark { position: static; display: inline-grid; width: 14px; height: 14px; margin-left: 5px; vertical-align: -2px; background: none; box-shadow: none; }
+/* what stands between their two little ones when it's something they write (mailGate.jsx) */
+.pl-cut { display: block; width: 92px; height: 78px; }
+.pl-sheet { display: block; width: 58px; height: 78px; margin-bottom: -6px; overflow: hidden; border-radius: 3px 3px 0 0; }
+.pl-hand { display: block; padding-bottom: 8px; white-space: nowrap; }
+.pl-stick { display: block; width: 74px; height: 74px; }
+/* where a choice has no plate of its own to sit on */
+.crit-shelf .pl-mark { top: 30px; right: 10px; }
+.mcs-one > .pl-mark { top: 7px; right: 7px; }
+.pl-count { display: block; width: 126px; height: 62px; }
+.pl-count > * { width: 300px; transform: scale(.42); transform-origin: 0 0; }
+.ut-choice:has(> .pl-mark) { position: relative; }
+.ut-choice > .pl-mark { top: 6px; right: 6px; }
+.pl-scene { display: grid; width: 104px; height: 76px; overflow: hidden; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.pl-scene > * { grid-area: 1 / 1; }
+.choice > .pl-mark { top: 3px; right: 3px; }
+.leave-cell > .pl-mark { top: 8px; right: 10px; }
+.inks__row button > .pl-mark { top: 4px; right: 1px; width: 14px; height: 14px; }
+.inks__row button > .pl-mark svg { width: 10px; height: 10px; }
+.pl-backdrop { display: block; width: 92px; height: 78px; overflow: hidden; border-radius: 16px; background: var(--surface); }
+.pl-backdrop img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pl-pin { display: block; width: 84px; height: 78px; }
+.pl-pin svg { width: 100%; height: 100%; }
+.look-card > .look-cap > .pl-mark { top: 6px; right: 6px; }
+.sigtile > .pl-mark { top: -3px; right: auto; left: calc(50% + var(--px) / 2 - 12px); }
+.signal__pick > .pl-mark { top: -2px; right: 2px; }
+.sigcreate > .pl-mark, .olist__make > .pl-mark { position: static; margin-left: -2px; }
+.pl-signal { display: block; --px: 68px; }
+.pl-look { display: block; width: 104px; height: 78px; overflow: hidden; border-radius: 16px; }
+.pl-look > .chat-preview { width: 100%; height: 100%; font-size: 11px; }
+.pl-look > .chat-preview .bubble { font-size: 11px; }
+.pl-look__font { display: grid; place-items: center; width: 100%; height: 100%; }
+/* over the foot of the chat's look sheet, where a world's own line comes up too */
+.pl-look-bar { position: absolute; z-index: 4; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 12px; }
+.pl-look-bar .pl-try { margin: 0; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent), 0 12px 30px -14px var(--shadow); }
+.look-panel:has(+ .pl-look-bar) { padding-bottom: 84px; }
+/* the line at the foot of a sheet that scrolls above it */
+.mcs .pl-try { flex: none; margin: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.crit-top .pl-try { min-height: 44px; }

@@ -9,6 +9,7 @@
 // open in the keyboard's place (emoji/Dock.jsx).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALBUM_MAX, newClientId } from "../../lib/chat.js";
+import { firstWords, keepFirstWords } from "../../lib/firstWords.js";
 import { useBigField, usePull } from "./bigField.js";
 import { partsOf } from "./longText.js";
 import { lonelySongLink } from "../../../shared/songLinks.js";
@@ -33,6 +34,7 @@ import { grow } from "./glide.js";
 import SignalPicker from "./SignalPicker.jsx";
 import { RedHeart } from "./signals.jsx";
 import { usePaid } from "../plus/usePlus.js";
+import { useRoom } from "../plus/room.jsx";
 import { EyeShut } from "./spoiler.jsx";
 import { usePeople } from "../../lib/session.js";
 import { localStore } from "../../lib/deviceUser.js";
@@ -276,8 +278,10 @@ const lastTab = () => {
   }
 };
 
-export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [] }) {
-  const [text, setText] = useState("");
+export default function Composer({ names, me, replyTo, editing, onCancelReply, onCancelEdit, onSend, onEdit, notifyTyping, fieldRef, designs, named = [], onDraw, keys, messages = [], carry }) {
+  // What they wrote while they waited for their person (lib/firstWords.js) stands here once, until the first message goes.
+  const [first] = useState(firstWords);
+  const [text, setText] = useState(first);
   const [attachments, setAttachments] = useState([]);
   const [panel, setPanel] = useState(null); // signals | gif
   // The picker's tab: the one that was open last; the couple's own emoji when there are no GIFs.
@@ -288,6 +292,8 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [before, setBefore] = useState(""); // the words up to the caret
   const ours = useOurs();
   const paid = usePaid();
+  // Their room for photos and films is full: a new one waits (plus/room.jsx). Off, there's always room.
+  const photoRoom = useRoom();
   const [busy, setBusy] = useState("");
   const [hint, setHint] = useState("");
   const [recording, setRecording] = useState(null); // { recorder, started, mic }
@@ -306,7 +312,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const root = useRef(null);
   const picker = useRef(null);
   const chunks = useRef([]);
-  const draft = useRef("");
+  const draft = useRef(first);
   // The other person's user id (null until they join).
   const other = usePeople().partner?.id ?? null;
 
@@ -318,6 +324,20 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   useEffect(() => {
     if (replyTo) field.current?.focus({ preventScroll: true });
   }, [replyTo, field]);
+  // An answer from the daily question carried here (ChatPage `carry`): quoted in the field, before what already stood there.
+  useEffect(() => {
+    if (!carry) return;
+    const words = carry.text + (draft.current ?? text);
+    if (draft.current !== null) draft.current = words;
+    setText(words);
+    setPanel(null);
+    requestAnimationFrame(() => {
+      const node = field.current;
+      node?.focus({ preventScroll: true });
+      if (rich) setFieldText(node, words, { emoji: ours.byName });
+      else node?.setSelectionRange?.(carry.text.length, carry.text.length);
+    });
+  }, [carry]); // eslint-disable-line react-hooks/exhaustive-deps
   // Editing puts the message's words in the field (and puts partner A's draft back afterwards).
   useEffect(() => {
     setBefore("");
@@ -338,6 +358,12 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       draft.current = null;
     }
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const early = useRef(Boolean(first));
+  useEffect(() => {
+    if (!early.current || editing) return;
+    keepFirstWords(text);
+    early.current = Boolean(text);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   // Local development only: ?focus=1 raises the keyboard, so the Simulator can test the composer.
   useEffect(() => {
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("focus")) setTimeout(() => field.current?.focus(), 600);
@@ -476,7 +502,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     setOnce(false);
   }
 
-  function send() {
+  function send({ sure = false } = {}) {
     // The tray's switches only count while there are photos in it; the eye counts for any words.
     const hasPhotos = attachments.some((a) => a.type !== "sticker" && !a.loading);
     const asOnce = once && hasPhotos;
@@ -494,6 +520,8 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       return;
     }
     if (attachments.some((a) => a.loading)) return setHint("one moment, still getting them ready…");
+    // (They stay in the tray, and go by themselves once there's room.)
+    if (hasPhotos && !sure && !photoRoom.may({ kept: () => send({ sure: true }), say: setHint })) return;
     // Stickers go first, each as its own little message; then the photos (with the words as their
     // caption) or the words. A reply quotes only the first thing sent.
     const stickers = ready.filter((a) => a.type === "sticker");
@@ -691,7 +719,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   // What the plus holds, in the order it's used.
   const closePlus = useCallback(() => setPanel((now) => (now === "plus" ? null : now)), []);
   const extras = [
-    { key: "photos", label: "photos & videos", disabled: attachments.length >= ALBUM_MAX, onPick: () => picker.current?.click() },
+    { key: "photos", label: "photos & videos", disabled: attachments.length >= ALBUM_MAX, onPick: () => photoRoom.may({ kept: () => picker.current?.click(), say: setHint }) && picker.current?.click() },
     ...(onDraw ? [{ key: "draw", label: "draw a love note", onPick: onDraw }] : []),
   ];
 

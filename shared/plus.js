@@ -7,6 +7,8 @@ import { dateFormat } from "./dateFormat.js";
 export const ENTITLEMENT = "plus";
 export const OFFERING = "default";
 export const PRODUCTS = /* @__PURE__ */ Object.freeze({ yearly: "ilov3u_plus_yearly", monthly: "ilov3u_plus_monthly" });
+/** One mended streak (round 7): a consumable, bought once each. It belongs to no entitlement: it never turns plus on. */
+export const MEND = "love.ilov3u.streak.mend";
 /** The trial reminder goes this long before a trial ends (day 5 of 7). */
 export const REMIND_BEFORE_MS = 2 * 24 * 60 * 60 * 1000;
 /** "plus ends on 12 jan" shows to both of them this long before plus ends without renewing. */
@@ -21,6 +23,16 @@ const money = (amount, currency, locale) => {
     return `${amount.toFixed(2)} ${currency}`;
   }
 };
+
+/** `amount` written the way the store wrote `like` ("29,99 €" → "2,50 €"), or null when that isn't clear. */
+function written(like, amount) {
+  const number = /\d[\d.,\u00a0\u202f ]*\d|\d/.exec(like ?? "")?.[0];
+  if (!number) return null;
+  const cents = /([.,])(\d{2})$/.exec(number);
+  const [whole, part] = amount.toFixed(cents ? 2 : 0).split(".");
+  if (whole.length > 3) return null; // (thousands have a sign of their own: left to the phone)
+  return like.replace(number, cents ? `${whole}${cents[1]}${part}` : whole);
+}
 
 /** A package's period: "year" or "month" (from the package type, else the product's ISO period). */
 export function periodOf(pack) {
@@ -78,7 +90,8 @@ export function planCards(packages = [], eligibility = {}, locale = undefined) {
       save: null,
     };
     if (period === "year" && Number.isFinite(price)) {
-      card.perMonth = `${money(Math.round((price / 12) * 100) / 100, currency, locale)} a month`;
+      const month = Math.round((price / 12) * 100) / 100;
+      card.perMonth = `${written(product.priceString, month) ?? money(month, currency, locale)} a month`;
       const full = Number(monthly?.price) * 12;
       if (Number.isFinite(full) && full > price && monthly?.currencyCode === product.currencyCode) card.save = `save ${Math.floor((1 - price / full) * 100)}%`;
     }
@@ -180,8 +193,12 @@ export function plusFor({ mine = null, theirs = null, now = new Date(), sandboxO
 export const trialReminderDue = (row, now = new Date()) =>
   Boolean(row?.periodType === "trial" && row.expiresAt && !row.trialRemindedAt && row.willRenew && new Date(row.expiresAt).getTime() - now.getTime() <= REMIND_BEFORE_MS && new Date(row.expiresAt).getTime() > now.getTime());
 
-/** The reminder's words (the payer only), on their own phone's day names. */
-export function trialReminderWords(row, tz = "UTC") {
+/**
+ * The reminder's words (the payer only), on their own phone's day names. `quiet`: for a phone whose notifications are
+ * locked, where somebody else may be looking: what it's about and what happens, and nothing of the app or the two of them.
+ */
+export function trialReminderWords(row, tz = "UTC", { quiet = false } = {}) {
   const day = dateFormat("en-GB", { weekday: "long", timeZone: tz }).format(new Date(row.expiresAt)).toLowerCase();
+  if (quiet) return { title: "ilov3u", body: `your free week ends ${day}, then it renews. tap to change that.` };
   return { title: "your free week of plus", body: `your free week of plus ends ${day}. after that it renews as you chose. manage it any time in settings ♡` };
 }

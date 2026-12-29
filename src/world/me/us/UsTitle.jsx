@@ -9,14 +9,12 @@ import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../shared/pl
 import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { PLAIN_TITLE, TITLE_MOST, sameTitle, titleOf, titleWords, usePageTitle, useSavePageTitle } from "../../../lib/pageTitle.js";
-import { LIMITS_ON } from "../../../../shared/limits.js";
 import { useModal } from "../../../shared/edit/modal.js";
 import { still, useTravel } from "../../../shared/edit/motion.js";
 import { grouped } from "../../../shrine/editor/groups.js";
 import { NameArt } from "../../../shrine/stage/NameArt.jsx";
 import { clockwork } from "../../../shrine/stage/notes/clockwork.js";
-import { openPaywall } from "../../plus/open.js";
-import { usePaid } from "../../plus/usePlus.js";
+import { PlusMark, plusSaid, usePlusGate } from "../../plus/gate.jsx";
 import { Scene, SceneSample } from "./scenes/Scene.jsx";
 import { SCENE_GROUPS, isFreeScene, sceneOf } from "./scenes/list.js";
 import "./usTitle.css";
@@ -33,19 +31,20 @@ export const sampleOf = (text) => {
   return some.length > 9 ? some.slice(0, 8).join("") : some.join("");
 };
 
-const Choice = memo(function Choice({ item, on, onPick, children }) {
+const Choice = memo(function Choice({ item, on, mark, onPick, children }) {
   return (
-    <button type="button" role="radio" className="ut-choice" aria-checked={on} aria-label={item.label} data-on={on || undefined} onClick={() => onPick(item.key)}>
+    <button type="button" role="radio" className="ut-choice" aria-checked={on} aria-label={`${item.label}${plusSaid(mark)}`} data-on={on || undefined} onClick={() => onPick(item.key)}>
       <span className="ut-choice__plate">{children}</span>
       <span className="ut-choice__name" aria-hidden="true">
         {item.label}
       </span>
+      {mark && <PlusMark />}
     </button>
   );
 });
 
-/** All there is of one sort, in a list that scrolls, and one ring that travels to the chosen one. */
-export function Choices({ label, value, groups, onPick, look, className = "" }) {
+/** All there is of one sort, in a list that scrolls, and one ring that travels to the chosen one. `marks(item)`: it wears the small star. */
+export function Choices({ label, value, groups, onPick, look, marks = null, className = "" }) {
   const box = useRef(null);
   const ring = useTravel(box, "[data-on] .ut-choice__plate", [value], { stretch: false });
   // The chosen one is in sight as the list opens.
@@ -62,7 +61,7 @@ export function Choices({ label, value, groups, onPick, look, className = "" }) 
           {group.label && <p aria-hidden="true">{group.label}</p>}
           <div>
             {group.items.map((item) => (
-              <Choice key={item.key} item={item} on={item.key === value} onPick={onPick}>
+              <Choice key={item.key} item={item} on={item.key === value} mark={marks?.(item) || undefined} onPick={onPick}>
                 {look(item)}
               </Choice>
             ))}
@@ -76,6 +75,17 @@ export function Choices({ label, value, groups, onPick, look, className = "" }) 
 const SIDES = [["scene", "scene"], ["font", "title"], ["ink", "ink"]];
 const sceneLook = (item) => <SceneSample scene={item.key} />;
 
+const entryOf = (list, key) => list.find((one) => one.key === key);
+/** How letters look, for the gate: the font and what they're made of (an ink is always free). `was`: how they were. */
+export const letterParts = (look, was, text) => [
+  { part: "font", ok: entryOf(FONTS, look.font)?.free || look.font === was.font, back: was.font, name: `the ${entryOf(FONTS, look.font)?.label} font`, instead: "keep the one you have" },
+  { part: "effect", ok: entryOf(EFFECTS, look.effect)?.free || look.effect === was.effect, back: was.effect, name: `${entryOf(EFFECTS, look.effect)?.label} letters`, instead: "keep plain ink" },
+].map((one) => ({ ...one, art: <NameArt text={sampleOf(text)} font={look.font} colour={look.colour} effect={look.effect} size={44} width={128} /> }));
+const titleParts = (draft, kept, words) => [
+  { part: "scene", ok: isFreeScene(draft.scene) || sceneOf(draft.scene) === sceneOf(kept.scene), back: kept.scene, name: `“${SCENE_GROUPS.flatMap((group) => group.items).find((one) => one.key === draft.scene)?.label ?? "this scene"}”`, art: <span className="pl-scene"><SceneSample scene={draft.scene} /></span>, instead: "keep the one you have" },
+  ...letterParts(draft, kept, words),
+];
+
 /** `page`: the title on the page, which these letters come from and go back to. `at`: what it opens at. */
 function Editor({ page, kept, at = "font", onDone, onGone }) {
   const root = useRef(null);
@@ -85,7 +95,7 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
   const leaving = useRef(false);
   const [draft, setDraft] = useState(kept);
   const [side, setSide] = useState(at);
-  const paid = usePaid();
+  const gate = usePlusGate();
   const [typing, setTyping] = useState(false);
   const [fancy, setFancy] = useState(false);
   const wide = Math.min(window.innerWidth, 560) - 48;
@@ -156,8 +166,12 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
       }),
     );
   };
-  const done = () => {
-    const next = { ...titleOf(draft), scene: sceneOf(draft.scene) };
+  const done = async () => {
+    // What isn't theirs yet asks here, once (everything can be tried on).
+    const more = gate.on ? await gate.parts("name:title", titleParts(draft, kept, words), { whole: "the way this page looks", instead: "keep it as it was" }) : {};
+    if (!more) return;
+    const now = { ...draft, ...more };
+    const next = { ...titleOf(now), scene: sceneOf(now.scene) };
     if (!sameTitle(next, kept) || next.scene !== sceneOf(kept.scene)) onDone(next);
     leave({ ...kept, ...next });
   };
@@ -170,10 +184,9 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
     if (!still()) fly.current?.firstElementChild?.animate([{ opacity: 0.15, transform: "translateY(5px) scale(.975)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22, 1, .36, 1)" });
   }, []);
   const wear = useCallback((scene) => {
-    if (LIMITS_ON && !paid && !isFreeScene(scene)) return void openPaywall("scene");
     haptic("selection");
     setDraft((was) => ({ ...was, scene: sceneOf(scene) }));
-  }, [paid]);
+  }, []);
   const picks = useMemo(() => ({ font: pick("font"), colour: pick("colour"), effect: pick("effect") }), [pick]);
   const sample = sampleOf(words);
   const small = [...sample].length < 4 ? 36 : 27;
@@ -255,13 +268,13 @@ function Editor({ page, kept, at = "font", onDone, onGone }) {
           </div>
           <div key={side} className="ut__list">
             {side === "scene" ? (
-              <Choices label="behind you two" className="ut-choices--scenes" value={draft.scene ?? "plain"} groups={SCENE_GROUPS} onPick={wear} look={sceneLook} />
+              <Choices label="behind you two" className="ut-choices--scenes" value={draft.scene ?? "plain"} groups={SCENE_GROUPS} onPick={wear} look={sceneLook} marks={(item) => gate.marks(isFreeScene(item.key) || item.key === kept.scene)} />
             ) : side === "font" ? (
-              <Choices label="font" value={draft.font} groups={FONT_GROUPS} onPick={picks.font} look={fontLook} />
+              <Choices label="font" value={draft.font} groups={FONT_GROUPS} onPick={picks.font} look={fontLook} marks={(item) => gate.marks(item.free || item.key === kept.font)} />
             ) : (
               <>
                 <Choices label="ink" className="ut-choices--inks" value={draft.colour} groups={[{ key: "ink", label: "colour", items: INKS }]} onPick={picks.colour} look={(item) => <i style={{ background: item.hex }} />} />
-                <Choices label="what the letters are made of" value={draft.effect} groups={[{ key: "effect", label: "made of", items: EFFECTS }]} onPick={picks.effect} look={effectLook} />
+                <Choices label="what the letters are made of" value={draft.effect} groups={[{ key: "effect", label: "made of", items: EFFECTS }]} onPick={picks.effect} look={effectLook} marks={(item) => gate.marks(item.free || item.key === kept.effect)} />
               </>
             )}
           </div>

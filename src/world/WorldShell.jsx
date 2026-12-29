@@ -10,6 +10,8 @@ import CompanionHost from "./companions/CompanionHost.jsx";
 import AccountNotice from "./legal/AccountNotice.jsx";
 import TermsSheet from "./legal/TermsSheet.jsx";
 import PlusHost from "./plus/PlusHost.jsx";
+import MendHost from "./streak/MendHost.jsx";
+import ThumbHost from "./me/us/thumb/ThumbHost.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
 import KeptTabs from "./KeptTabs.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
@@ -219,6 +221,10 @@ function AppShell({ pages }) {
         <TermsSheet />
         {/* lists/83: the plus paywall and its welcome, when a plus thing is tapped (PLUS_ON only). */}
         <PlusHost />
+        {/* Round 7: mending a broken streak, opened from its flame. */}
+        <MendHost />
+        {/* Round 7: the thumb kiss: the partner's thumb is heard anywhere in the app. */}
+        <ThumbHost />
         <AppTopBar />
         <UndoNote />
         {/* Round 2: what arrives from the partner while the chat isn't on screen; a tap goes there. */}

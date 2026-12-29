@@ -32,9 +32,10 @@ const PAGES = ["privacy", "terms", "support"];
 test("The owner's three documents are kept byte for byte", () => {
   // #344 A: the final texts (ilov3u-legal-v4.zip: privacy-policy.md as privacy.md, terms.md, and
   // support.md, now the one true help text). Privacy, section 9: what Ably carries (request 474); Distance: the weather (request 548).
-  assert.equal(sha256("server/content/pages/privacy.md"), "3bee55a41777c565763303ac168c5d8e7626bfbbf16923f011fbb552b9aa1032");
-  assert.equal(sha256("server/content/pages/terms.md"), "cc4e8162623c2a87c015ff85c1918b2929f65abeaab7dfb340c4274255c100c7");
-  assert.equal(sha256("server/content/pages/support.md"), "656939dec17db2bd691a153eb575c2ed02517dd84282b4faba1ea1ee4587ec86");
+  // Round 7 (29 Dec 2026, build 30): the widgets, holding a notification, the thumb kiss, the daily question, the pet.
+  assert.equal(sha256("server/content/pages/privacy.md"), "47691927c305d87738aede870725cb2c8a093e17cb0ba71b668bb7e6f229ce34");
+  assert.equal(sha256("server/content/pages/terms.md"), "ff4e47d0572af4c65b3e5530520aa7b27b83bee09854954256ac70a25b0fe9e7");
+  assert.equal(sha256("server/content/pages/support.md"), "57792866ac53a6f78c1bebc3862b90a7f722bb6a47554c31ada913071a3f8ab1");
 });
 
 test("YouTube's terms, Google's policy and Klipy's open with a tap, and only those", () => {

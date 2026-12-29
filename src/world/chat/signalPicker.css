@@ -68,7 +68,6 @@
 .sigtile[data-quiet] { opacity: .45; }
 .sigtile__word { color: color-mix(in srgb, var(--sig, var(--chat-accent)) 55%, var(--chat-menu-ink)); font-size: clamp(10.5px, 3vw, 11.5px); font-weight: 650; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; }
 .sigrow--ours .sigtile__word { display: -webkit-box; max-width: 100%; overflow: hidden; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; text-align: center; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.sigtile__plus { position: absolute; top: -4px; left: calc(50% + var(--px) / 2 - 13px); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--sig-create); color: #fff6ee; box-shadow: 0 0 0 2px var(--chat-menu); }
 @keyframes sigtile-in { from { opacity: 0; transform: translateY(14px) scale(.6); } }
 @keyframes sigtile-go { 40% { transform: scale(.84); } 100% { transform: scale(1.1); } }
 

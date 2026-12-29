@@ -14,6 +14,7 @@ import Desk, { StickerTray, TrayGrid, useStickers, withIds, withoutIds } from ".
 import StickerLayer from "./StickerLayer.jsx";
 import { Hand, HandIcon, PaperIcon, SealIcon, SheetThumb, StickersIcon, WhenIcon } from "./tools.jsx";
 import { useKept } from "./useKept.js";
+import { useMailGate } from "../../plus/mailGate.jsx";
 
 // Writing a letter, or changing one: on the real page (Page.jsx), so what they see is what their partner opens, word for
 // word and sticker for sticker. A letter is a sealed item through the core (useMail.js).
@@ -35,6 +36,7 @@ export default function LetterEditor({ open, letterId: asked = null, onClose, on
   const letters = useMyLetters(open && Boolean(letterId));
   const save = useSaveLetter();
   const people = useMailPeople();
+  const gate = useMailGate();
   // A dated letter opens at 00:00 on its day where the partner is (phase 4c, the QC's F5).
   const clock = usePartnerClock();
   const existing = letterId ? letters.data?.find((letter) => letter.id === letterId) : null;
@@ -85,10 +87,10 @@ export default function LetterEditor({ open, letterId: asked = null, onClose, on
   const shown = { ...draft, look: 2, from: "me", whenKey: own ? null : draft.whenKey || null, createdAt: existing?.createdAt ?? null, unlockAt: null };
 
   const trays = {
-    paper: <TrayGrid key="paper" kind="paper" label="paper" value={draft.paper} onChange={(paper) => put({ paper })} options={PAPERS.map(({ key, label }) => ({ key, label, art: <SheetThumb paper={key} pair={pair} /> }))} />,
-    seal: <TrayGrid key="seal" kind="seal" rows={3} label="wax seal" value={draft.seal} onChange={(seal) => put({ seal })} options={SEALS.map(({ key, label }) => ({ key, label, art: <WaxSeal seal={key} initial={people.me.initial} pair={pair} size={50} /> }))} />,
-    font: <TrayGrid key="font" kind="font" rows={3} label="handwriting" value={draft.font} onChange={(font) => put({ font })} options={LETTER_FONTS.map(({ key, label }) => ({ key, label, art: <Hand font={key}>dear you</Hand> }))} />,
-    stickers: <StickerTray key="stickers" groups={LETTER_STICKERS} full={sticking.full} count={STICKERS_MAX} onAdd={sticking.add} />,
+    paper: <TrayGrid key="paper" kind="paper" label="paper" value={draft.paper} onChange={(paper) => put({ paper })} options={PAPERS.map(({ key, label, free }) => ({ key, label, mark: gate.marks(free), art: <SheetThumb paper={key} pair={pair} /> }))} />,
+    seal: <TrayGrid key="seal" kind="seal" rows={3} label="wax seal" value={draft.seal} onChange={(seal) => put({ seal })} options={SEALS.map(({ key, label, free }) => ({ key, label, mark: gate.marks(free), art: <WaxSeal seal={key} initial={people.me.initial} pair={pair} size={50} /> }))} />,
+    font: <TrayGrid key="font" kind="font" rows={3} label="handwriting" value={draft.font} onChange={(font) => put({ font })} options={LETTER_FONTS.map(({ key, label, free }) => ({ key, label, mark: gate.marks(free), art: <Hand font={key}>dear you</Hand> }))} />,
+    stickers: <StickerTray key="stickers" groups={LETTER_STICKERS.map((group) => ({ ...group, mark: gate.marks(group.free) }))} full={sticking.full} count={STICKERS_MAX} onAdd={sticking.add} />,
     when: (
       <div className="mail-when" key="when">
         <Seg className="mail-tabs--tall" label="Kind of letter" value={draft.kind} onChange={(kind) => { haptic("selection"); put({ kind }); }} options={KINDS} />
@@ -136,24 +138,29 @@ export default function LetterEditor({ open, letterId: asked = null, onClose, on
       dirty={dirty}
       fill
       onSave={async () => {
-        const stickers = withoutIds(draft.stickers);
+        // What isn't theirs yet asks here, once: how it looks, then how many may wait.
+        const was = letterId ? start : null;
+        const dressed = await gate.look("letter", draft, was, { initial: people.me.initial, pair });
+        const goes = dressed && (await gate.room("letter", dressed, was));
+        if (!goes) return false;
+        const stickers = withoutIds(goes.stickers);
         const words = { title: draft.title.trim(), body: draft.body.trimEnd() };
         const saved = await save.mutateAsync({
           id: letterId ?? undefined,
           ...words,
-          kind: draft.kind,
-          whenKey: draft.kind === "open_when" && !own ? draft.whenKey : null,
-          openWhen: own ? draft.openWhen.trim() || null : null,
-          paper: draft.paper,
-          seal: draft.seal,
-          font: draft.font,
+          kind: goes.kind,
+          whenKey: goes.kind === "open_when" && !own ? goes.whenKey : null,
+          openWhen: own ? goes.openWhen.trim() || null : null,
+          paper: goes.paper,
+          seal: goes.seal,
+          font: goes.font,
           stickers,
           look: 2,
           // What an earlier letter carried besides its words stays with it.
           addins: existing?.addins,
-          unlockAt: draft.unlockAt ? opensAtMidnight(draft.unlockAt, clock.tz).toISOString() : null,
+          unlockAt: goes.unlockAt ? opensAtMidnight(goes.unlockAt, clock.tz).toISOString() : null,
         });
-        onSaved?.(saved, { created: !letterId, unlockAt: draft.unlockAt, draft: { ...draft, ...words, stickers, look: 2 } });
+        onSaved?.(saved, { created: !letterId, unlockAt: goes.unlockAt, draft: { ...goes, ...words, stickers, look: 2 } });
       }}
     >
       {!ready ? (

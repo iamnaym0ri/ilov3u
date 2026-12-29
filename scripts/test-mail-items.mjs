@@ -98,12 +98,12 @@ test("a jar note on its paper: the label from its feeling, signed by who filled 
 });
 
 test("the free limits are counted in one place behind one switch, which is off (nothing gated)", () => {
-  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 0, openWhen: 2 });
+  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 3, namedSignals: 0, openWhen: 2 });
   assert.deepEqual(SIGNAL_LIMITS, { free: 0, paid: 7 });
   assert.equal(LIMITS_ON, false);
   const future = s("2026-12-31T00:00:00Z");
   const items = [
-    ...[1, 2, 3, 4].map((k) => item("letter", { title: `l${k}`, text: "x", paper: k % 2 ? "rose" : undefined }, { mine: true, visibleAt: future })),
+    ...[1, 2, 3, 4].map((k) => item("letter", { title: `l${k}`, text: "x", paper: ["rose", undefined, "rose", "kraft"][k - 1] }, { mine: true, visibleAt: future })),
     item("letter", { title: "open now", text: "x", paper: "night" }, { mine: true }),
     item("letter", { title: "theirs", text: "x" }, { visibleAt: future, state: "held" }),
     ...Array.from({ length: 31 }, () => item("jar", { jar: "p", text: "x", feelings: [] }, { mine: true })),
@@ -114,7 +114,7 @@ test("the free limits are counted in one place behind one switch, which is off (
     item("signal_kind", { name: "gone", emoji: "🌙", sound: "night" }, { mine: true, state: "deleted" }),
   ];
   const { counts, over } = countLimits(items, { now: NOW });
-  assert.deepEqual(counts, { lockedLetters: 4, jarNotes: 31, papers: 3, namedSignals: 4, openWhen: 0 });
+  assert.deepEqual(counts, { lockedLetters: 4, jarNotes: 31, papers: 4, namedSignals: 4, openWhen: 0 });
   assert.deepEqual(over, { lockedLetters: true, jarNotes: true, papers: true, namedSignals: true, openWhen: false });
   assert.deepEqual(countLimits(items, { now: NOW }).blocked, [], "the switch is off: nothing stops a send");
   assert.deepEqual(countLimits(items, { now: NOW, on: true }).blocked, ["lockedLetters", "jarNotes", "papers", "namedSignals"], "on, the same counts would");

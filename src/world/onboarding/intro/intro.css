@@ -141,18 +141,6 @@
   bottom: var(--under, 0);
   height: var(--words, 190px);
 }
-.intro-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--primary-ink);
-  font: 700 14px/20px var(--jy-type);
-}
-.intro-eyebrow .intro-glyph {
-  width: 18px;
-  height: 18px;
-}
 .intro .jy-title {
   max-width: 300px;
   margin: 6px 0 0;
@@ -161,11 +149,6 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
   outline: none;
-}
-/* (Balanced, WebKit breaks this one in three, and the tallest words are what the pictures make room for.) */
-.intro-page[data-page="us"] .jy-title {
-  max-width: 250px;
-  text-wrap: wrap;
 }
 /* What follows the marked words without a space, a comma, stays on their line. */
 .intro .jy-keep {
@@ -197,31 +180,6 @@
 .intro-page[data-state="ready"] .intro-page__words > * {
   visibility: hidden;
 }
-.intro-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.intro-chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px 0 10px;
-  border-radius: 999px;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-  color: var(--text-muted);
-  font: 650 13.5px/1 var(--jy-type);
-  white-space: nowrap;
-}
-.intro-chips .intro-glyph {
-  width: 15px;
-  height: 15px;
-}
 .intro-go {
   display: inline-block;
 }
@@ -236,7 +194,11 @@
 }
 .intro-foot {
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   width: min(100%, 430px);
+  min-height: var(--fr-foot);
   will-change: transform, opacity;
 }
 
@@ -307,64 +269,10 @@
   stroke-linecap: round;
   opacity: 0.5;
 }
-.intro-seal {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: var(--mat-ruby);
-}
-.intro-seal circle {
-  fill: none;
-  stroke: var(--mat-ruby-line);
-  stroke-width: 1.2;
-}
-.intro-seal .intro-seal__heart {
-  fill: var(--mat-ruby-ink);
-}
 .intro-scene i,
 .intro-scene b,
 .intro-scene em {
   font-style: normal;
-}
-.intro-phone {
-  position: absolute;
-  overflow: hidden;
-  box-sizing: border-box;
-  border: 4px solid var(--surface-raised);
-  border-radius: 28px;
-  background: var(--header-bg);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.intro-lock__lock {
-  position: absolute;
-  left: 50%;
-  top: 9px;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  color: var(--text-muted);
-}
-.intro-lock__date,
-.intro-lock__time {
-  position: absolute;
-  left: 0;
-  right: 0;
-  color: var(--text-muted);
-  text-align: center;
-}
-.intro-lock__date {
-  top: 23px;
-  font-size: 9px;
-  font-weight: 650;
-}
-.intro-lock__time {
-  top: 33px;
-  font-size: 40px;
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 .intro-app {
   position: relative;
@@ -422,31 +330,6 @@
   background: var(--surface-raised);
   box-shadow: 0 0 0 1px var(--border), var(--rest);
 }
-.intro-answers {
-  position: absolute;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-}
-.intro-answers > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 29px;
-  padding: 0 10px;
-  color: var(--text);
-  font-size: 10.5px;
-  font-weight: 700;
-}
-.intro-answers > span + span {
-  border-top: 1px solid var(--divider);
-}
-.intro-answers .intro-glyph {
-  width: 14px;
-  height: 14px;
-  color: var(--primary-ink);
-}
 .intro-touch {
   position: absolute;
   width: 34px;
@@ -464,184 +347,145 @@
   line-height: 1.3;
   text-align: center;
 }
-.intro-sticker {
-  --r: -6deg;
-  position: absolute;
-  display: grid;
-  place-items: center;
-  transform: rotate(var(--r));
-  color: var(--mat-paper-ink);
-  text-align: center;
-}
-.intro-sticker > svg {
-  position: absolute;
-  inset: 0;
+
+.in-photo {
+  display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 1px 1px var(--shadow)) drop-shadow(0 5px 6px var(--shadow));
+  overflow: hidden;
 }
-.intro-sticker > svg path {
-  fill: var(--mat-paper);
-  stroke: var(--mat-paper-edge);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+.in-photo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.intro-sticker > svg circle {
-  fill: none;
-  stroke: var(--mat-paper-line);
-  stroke-width: 1.2;
-  stroke-dasharray: 2.4 3;
-  opacity: 0.45;
-  vector-effect: non-scaling-stroke;
-}
-.intro-sticker > span {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 1px;
+.fr-one,
+.fr-two,
+.fr-three,
+.fr-four,
+.fr-five {
+  position: absolute;
+  inset: 0;
 }
 
 /* =====================================================================
-   1 · signals (0 to 1960 ms): a tap on the widget 560, the heart flies 620 to 1060 and lands on their
-   lock screen, the notification 1080, the heart drops into it 1270 to 1500, held 1440, the answers 1640
+   1 · signals (0 to 2900 ms): a tap on the widget 560, the heart flies 620 to 1060 and lands on their
+   lock screen, the notification 1080, the heart drops into it 1270 to 1500; the drawing's card 1640,
+   and it draws itself from 1780
    ===================================================================== */
-.in1-home,
-.in1-theirs {
-  --w-paper: linear-gradient(180deg, #fdf6fb, #f7e1ec);
-  --w-ink: #612848;
-  --w-heart: #e2445c;
+.fr-phone {
+  position: absolute;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 4px solid var(--surface-raised);
+  border-radius: 30px;
+  box-shadow: 0 0 0 1px var(--border), var(--rest);
+}
+.fr-mine {
+  left: 0;
   top: 46px;
-  width: 160px;
-  height: 300px;
+  width: 206px;
+  height: 322px;
+  background: linear-gradient(170deg, #ffe9e2, #f7ccd0 62%, #edbccb);
 }
-.in1-home {
-  left: 6px;
+:root[data-scheme="dark"] .fr-mine {
+  background: linear-gradient(170deg, #5b3947, #452a3b 62%, #38233a);
 }
-.in1-theirs {
-  left: 188px;
+.fr-theirs {
+  left: 186px;
+  top: 92px;
+  width: 168px;
+  height: 276px;
 }
-.in1-status {
+.fr-theirs .fr-island {
+  margin-left: -14px;
+}
+.fr-theirs .phone-screen__clock {
+  inset: 26px 0 auto 18px;
+}
+.fr-theirs .phone-screen__clock small {
+  font-size: 9px;
+}
+.fr-theirs .phone-screen__clock strong {
+  font-size: 40px;
+}
+.fr-theirs .phone-screen[data-paper] .phone-screen__clock {
+  opacity: 0.82;
+}
+.fr-island {
   position: absolute;
+  z-index: 1;
+  left: 50%;
   top: 7px;
-  left: 14px;
-  font-size: 9.5px;
-  font-weight: 750;
+  width: 46px;
+  height: 12px;
+  margin-left: -23px;
+  border-radius: 8px;
+  background: #2b1119;
 }
-.in1-apps {
+.fr-widget {
   position: absolute;
-  left: 12px;
-  right: 12px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px #46152a1f, 0 2px 5px -2px #46152a40;
+}
+.fr-widget--wide {
+  left: 8px;
+  top: 24px;
+}
+.fr-widget--jar {
+  left: 8px;
+  top: 120px;
+}
+.fr-widget--note {
+  left: 104px;
+  top: 120px;
+}
+/* (So small, a tile is only its picture, a little bigger.) */
+.fr-widget--wide .wg-word {
+  display: none;
+}
+.fr-widget--wide .wg-thing {
+  transform: scale(1.36);
+}
+.fr-apps {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 218px;
   display: flex;
   justify-content: space-between;
 }
-.in1-apps i,
-.in1-dock i {
+.fr-apps i {
   display: block;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--border);
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+  background: #ffffff8c;
 }
-.in1-apps[data-row="1"] {
-  top: 27px;
-}
-.in1-apps[data-row="2"] {
-  top: 172px;
-}
-.in1-apps[data-row="3"] {
-  top: 206px;
-}
-.in1-dock {
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  height: 38px;
-  border-radius: 17px;
-  background: color-mix(in oklab, var(--surface-raised) 55%, transparent);
-}
-.in1-widget {
-  position: absolute;
+.fr-apps--dock {
   left: 6px;
   right: 6px;
-  top: 62px;
-  height: 99px;
-  box-sizing: border-box;
-  padding: 8px 7px 7px;
-  border-radius: 18px;
-  background: var(--w-paper);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-  color: var(--w-ink);
+  top: auto;
+  bottom: 6px;
+  padding: 7px 8px;
+  border-radius: 20px;
+  background: #ffffff4d;
 }
-.in1-widget__head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 12px;
-  padding: 0 3px;
-  font-size: 9.5px;
-  font-weight: 750;
-  line-height: 12px;
-  white-space: nowrap;
+:root[data-scheme="dark"] .fr-apps i {
+  background: #ffffff26;
 }
-.in1-widget__head b {
-  color: var(--w-heart);
+:root[data-scheme="dark"] .fr-apps--dock {
+  background: #ffffff1a;
 }
-.in1-widget__head small {
-  margin-left: auto;
-  font-size: 8px;
-  font-weight: 700;
-  opacity: 0.62;
-}
-.in1-widget__to {
-  position: absolute;
-  opacity: 0;
-}
-.in1-widget__tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin-top: 5px;
-}
-.in1-widget__tiles i {
-  display: grid;
-  place-items: center;
-  height: 31.5px;
-  border-radius: 10px;
-  background: var(--tile);
-  box-shadow: inset 0 0 0 1px var(--tile-edge);
-  color: var(--tile-ink);
-}
-.in1-widget__tiles svg {
-  width: 17px;
-  height: 17px;
-  fill: currentColor;
-}
-.in1-widget__tiles .intro-heart {
-  width: 19px;
-  height: 19px;
-  fill: var(--mat-ruby);
-}
-[data-signal="thinking"] { --tile: #ffd1db; --tile-edge: #f2a0b8; --tile-ink: #e02450; }
-[data-signal="love"] { --tile: #ffc9cc; --tile-edge: #f59097; --tile-ink: #e0162a; }
-[data-signal="hug"] { --tile: #ffdcc9; --tile-edge: #f2bb9c; --tile-ink: #c4643f; }
-[data-signal="kiss"] { --tile: #ffc6e5; --tile-edge: #f590c6; --tile-ink: #e0198a; }
-[data-signal="miss"] { --tile: #ffd3d2; --tile-edge: #f6a39f; --tile-ink: #e9566b; }
-[data-signal="eat"] { --tile: #e6dbfb; --tile-edge: #c9b3f2; --tile-ink: #8a5fd6; }
-.in1-tap {
-  left: 10px;
-  top: 86px;
+.fr-tap {
+  left: 7px;
+  top: 41px;
 }
 .in1-fly {
   position: absolute;
-  left: 27px;
-  top: 143px;
+  left: 20px;
+  top: 100px;
   width: 20px;
   height: 20px;
   opacity: 0;
@@ -651,23 +495,12 @@
   width: 100%;
   height: 100%;
 }
-.in1-dim {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, var(--surface-raised) 50%, transparent);
-}
-.in1-note {
-  left: 6px;
+.fr-note {
+  left: 22px;
   right: 6px;
-  top: 104px;
-  gap: 8px;
-  padding: 15px 9px 9px;
-  transform: scale(1.03);
-  transform-origin: 50% 0;
-}
-/* ("now" has the line above the words to itself.) */
-.in1-note .intro-note__words small {
-  top: -11px;
+  top: 92px;
+  gap: 7px;
+  padding: 10px 8px;
 }
 .intro-note__words {
   position: relative;
@@ -688,8 +521,8 @@
 }
 .intro-note__words small {
   position: absolute;
-  right: 0;
-  top: -7px;
+  right: 1px;
+  top: 13px;
   font-size: 7.5px;
   font-weight: 600;
   color: var(--text-faint);
@@ -700,16 +533,28 @@
   height: 13px;
   vertical-align: -2.5px;
 }
-.in1-answers {
-  left: 6px;
+/* The drawing, on glass: the card it really comes on (draw/doors.css). */
+.fr-card {
+  position: absolute;
+  left: 22px;
   right: 6px;
-  top: 180px;
-  transform-origin: 50% 0;
+  top: 150px;
+  height: 66px;
+  display: grid;
+  align-content: center;
+  border-radius: 17px;
+  background: linear-gradient(#ffffff52, #ffffff38);
+  box-shadow: inset 0 0 0 1px #ffffff5c;
+}
+.fr-card .ink-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .in1-burst {
   position: absolute;
-  left: 76px;
-  top: 92px;
+  left: 87px;
+  top: 78px;
 }
 .in1-burst > * {
   position: absolute;
@@ -735,816 +580,452 @@
   width: 10px;
   height: 10px;
 }
-.in1-press {
-  left: 59px;
-  top: 118px;
+.fr-caption--a,
+.fr-caption--b {
+  top: 374px;
 }
-.in1-caption--a,
-.in1-caption--b {
-  top: 356px;
-  width: 160px;
+.fr-caption--a {
+  left: 0;
+  width: 186px;
 }
-.in1-caption--a {
-  left: 6px;
-}
-.in1-caption--b {
-  left: 188px;
+.fr-caption--b {
+  left: 206px;
+  width: 148px;
 }
 
 /* =====================================================================
-   2 · notes & letters (0 to 1760 ms). First frame: the sealed envelope (the heart of page 1 lands as
-   its seal). The seal lifts 340 and glides to the corner · the flap 460 · the letter comes out 600 and
-   unfolds 900 to 1140 · signed 1080 · "open in app" 1150 · the jar 1240
+   2 · a letter (0 to 1800 ms). First frame: the sealed envelope (the heart of page 1 lands as its seal).
+   The seal lifts 340 · the flap 460 · the letter comes out 620 to 1240 · the seal lands on it, signed
    ===================================================================== */
-.in2-phone {
-  --post: #f4dde8;
-  --post-low: #ebcadb;
-  --post-edge: #d5aec4;
-  --post-seam: #b98aa6;
-  --post-liner: #602747;
-  --post-gilt: #d9b36c;
-  --sheet: #fffbf6;
-  --sheet-ink: #582241;
-  left: 57px;
-  top: 4px;
-  width: 240px;
-  height: 384px;
-  border-radius: 36px;
-}
-.in2-phone .intro-lock__lock {
-  top: 12px;
-}
-.in2-phone .intro-lock__date {
-  top: 28px;
-  font-size: 10.5px;
-}
-.in2-phone .intro-lock__time {
-  top: 41px;
-  font-size: 46px;
-}
-.in2-card {
+.fr-post {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 97px;
-  height: 220px;
-  box-sizing: border-box;
-  padding: 11px;
-  border-radius: 24px;
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
+  left: 18px;
+  top: 208px;
+  width: 246px;
+  height: 184.5px;
 }
-.in2-card__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.3;
+.fr-post__part {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fr-post__in {
+  transform-origin: 50% 21.4%;
+}
+.fr-post__flap {
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: 50% 21.4%;
+}
+.fr-post__slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -260px;
+  bottom: 9px;
+  overflow: hidden;
+}
+.fr-letter {
+  position: absolute;
+  left: 10px;
+  top: 58px;
+  width: 226px;
+  height: 338px;
+  color: var(--pk, #6a2337);
+}
+.fr-letter > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fr-letter__words {
+  position: absolute;
+  inset: 26px 12px auto 20px;
+  display: grid;
+  justify-items: start;
+}
+.fr-letter__words i {
+  font: normal 400 17px/1.2 var(--font-hand);
+  opacity: 0.75;
+}
+.fr-letter__words b {
+  margin-top: 6px;
+  font: 400 24px/1.3 var(--font-hand);
   white-space: nowrap;
 }
-.in2-card__head b,
-.in2-card__head i {
-  display: block;
+.fr-letter__words em {
+  margin-top: 12px;
+  font: normal 400 23px/1.2 var(--font-hand);
 }
-.in2-card__head b {
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 750;
-}
-.in2-card__head > span {
-  min-width: 0;
-}
-.in2-card__head small {
-  flex: none;
-  align-self: flex-start;
-  margin: 1px 0 0 auto;
-  color: var(--text-faint);
-  font-size: 9px;
-}
-.in2-post {
+.fr-seal {
   position: absolute;
-  left: 24px;
-  top: 81px;
-  width: 168px;
-  height: 104px;
+  left: 162px;
+  top: -22px;
+  width: 46px;
+  height: 46px;
 }
-.in2-post > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.in2-back rect {
-  fill: var(--post-liner);
-}
-/* Finished, the letter hides its envelope, which has gone by then. */
-.in2-back,
-.in2-pocket,
-.in2-flap {
-  opacity: 0;
-}
-.in2-pocket {
-  z-index: 1;
-}
-.in2-pocket path {
-  fill: var(--post);
-  stroke: var(--post-edge);
-  stroke-width: 1.2;
-}
-.in2-pocket .in2-seams {
-  fill: none;
-  stroke: var(--post-seam);
-  stroke-width: 1;
-  opacity: 0.5;
-}
-.in2-flap {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 168px;
-  height: 62px;
-  transform: scaleY(-0.6);
-  transform-origin: 50% 1px;
-}
-.in2-flap svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.in2-flap path {
-  fill: var(--post-low);
-  stroke: var(--post-gilt);
-  stroke-width: 1.3;
-  stroke-linejoin: round;
-}
-.in2-flap .in2-liner {
-  fill: var(--post-liner);
-  stroke: none;
-}
-/* (In front of the envelope once it's out of it, build.css.) */
-.in2-paper {
-  position: absolute;
-  z-index: 2;
-  left: -7px;
-  top: -24px;
-  width: 182px;
-  height: 144px;
-  color: var(--sheet-ink);
-  font-size: 13.5px;
-  font-weight: 650;
-  line-height: 1.32;
-}
-.in2-paper > span {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 48.5px;
-  box-sizing: border-box;
-  padding: 0 15px;
-  background: var(--sheet);
-  box-shadow: inset 1px 0 0 var(--mat-paper-edge), inset -1px 0 0 var(--mat-paper-edge);
-}
-.in2-paper__top {
-  top: 0;
-  display: flex;
-  align-items: flex-end;
-  padding-bottom: 4px !important;
-  border-radius: 4px 4px 0 0;
-  box-shadow: inset 1px 0 0 var(--mat-paper-edge), inset -1px 0 0 var(--mat-paper-edge), inset 0 1px 0 var(--mat-paper-edge) !important;
-  transform-origin: 50% 100%;
-}
-.in2-paper__middle {
-  top: 48px;
-  z-index: 1;
-  padding-top: 9px !important;
-}
-.in2-paper__end {
-  top: 96px;
-  border-radius: 0 0 4px 4px;
-  box-shadow: inset 1px 0 0 var(--mat-paper-edge), inset -1px 0 0 var(--mat-paper-edge), inset 0 -1px 0 var(--mat-paper-edge), 0 10px 14px -12px var(--shadow) !important;
-  transform-origin: 50% 0;
-}
-.in2-paper__end::before {
-  margin-top: 1px;
-}
-/* The two folds. */
-.in2-paper__middle::before,
-.in2-paper__end::before {
-  content: "";
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  top: 0;
-  border-top: 1px solid var(--mat-paper-edge);
-}
-.in2-paper__end em {
-  position: absolute;
-  left: 15px;
-  top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.in2-paper__end .intro-heart {
-  width: 10px;
-  height: 10px;
-}
-.in2-seal {
-  position: absolute;
-  z-index: 3;
-  left: 134px;
-  top: 80px;
-  width: 34px;
-  height: 34px;
-}
-.in2-answers {
-  left: 8px;
-  right: 8px;
-  top: 324px;
-}
-.in2-answers > span {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 12px;
-}
-.in2-jar {
-  left: 0;
-  top: 276px;
-  width: 88px;
-  height: 88px;
-}
-.in2-jar .us-obj {
-  width: 33px;
-  height: 33px;
-}
-.in2-jar b {
-  font-size: 11px;
-  font-weight: 750;
-  line-height: 1.1;
-}
-
-/* (A copy in the air is outside its picture.) */
-.intro-flights :is(i, b, em) {
-  font-style: normal;
-}
-.in-photo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 10px;
-}
-.in-photo > svg {
+.fr-seal > * {
   display: block;
   width: 100%;
   height: 100%;
 }
-.us-photo__img > .in-photo {
-  border-radius: 50%;
+.intro .fr-jar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 98px;
+  height: auto;
 }
 
 /* =====================================================================
-   3 · the chat (0 to 1800 ms), in its "pink" theme, then in "cloudy sky": the theme's own colours, the
-   same in light and dark. First frame: the chat and mochi's message (the letter that flew here). Mine
-   280 · the voice note 440 · the photo 620 · typing 900 · the ring goes to the theme 1150, it's on 1300
+   3 · the chat (0 to 1900 ms): mine 280, the voice note 440, the photo 620; from then on it changes its
+   world now and then
    ===================================================================== */
-.in3 {
-  position: absolute;
-  left: 6px;
+.fr-three {
   top: 46px;
-  width: 342px;
-  height: 340px;
   overflow: hidden;
-  border-radius: 26px;
-  background: #fdf3f8;
-  color: #481531;
+  border-radius: 28px;
   box-shadow: 0 0 0 1px var(--border), var(--rest);
 }
-.in3-sky {
+.intro .fr-chat {
+  --ca-low: 0px;
+  --ca-high: 44px;
   position: absolute;
   inset: 0;
-  background: #eef4fd;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--chat-ink);
+  font-family: var(--font-ui, system-ui), sans-serif;
+  text-align: left;
 }
-.in3-head {
+.fr-chat .chat__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.fr-chat:not(.fr-chat--cats) {
+  opacity: 0;
+}
+.fr-chat__bar {
   position: absolute;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 50px;
-  box-sizing: border-box;
+  height: 46px;
   padding: 0 14px;
-  border-bottom: 1px solid #f0dfe8;
-  background: #fff;
+  background: var(--chat-bar);
+  border-bottom: 1px solid var(--chat-line);
+  color: var(--chat-bar-ink);
 }
-.in3-face {
-  width: 31px;
-  height: 31px;
+.fr-chat__face {
+  width: 30px;
+  height: 30px;
   overflow: hidden;
   border-radius: 50%;
 }
-.in3-face svg {
+.fr-chat__face svg {
   display: block;
+  width: 100%;
+  height: 100%;
 }
-.in3-head b {
-  display: block;
-  font-size: 14.5px;
-  font-weight: 750;
-  line-height: 1.15;
+.fr-chat__bar b {
+  font-size: 15px;
+  font-weight: 700;
 }
-.in3-head small {
-  display: flex;
+.fr-chat__bar small {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #7b4d66;
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.in3-head small::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #3f9d63;
-}
-.in3-e2e {
-  display: flex;
-  align-items: center;
-  gap: 3px;
   margin-left: auto;
-  padding: 4px 9px 4px 7px;
-  border-radius: 99px;
-  background: #fce3ee;
-  color: #7a2450;
   font-size: 10.5px;
-  font-weight: 750;
+  font-weight: 700;
+  opacity: 0.8;
 }
-.in3-e2e .intro-glyph {
-  width: 11px;
-  height: 11px;
+.fr-chat__bar .intro-glyph {
+  width: 12px;
+  height: 12px;
 }
-.in3-bub {
+.fr-chat__list {
   position: absolute;
-  left: 13px;
-  top: 60px;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 33px;
+  inset: 46px 0 0;
+  display: block;
+}
+.intro :is(.fr-chat, .fr-chat__fly) .msg {
+  position: absolute;
+  display: block;
   margin: 0;
-  padding: 0 13px;
-  border-radius: 17px 17px 17px 6px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #f0dfe8;
-  color: #481531;
-  font-size: 12.5px;
-  font-weight: 600;
+}
+.intro :is(.fr-chat, .fr-chat__fly) .bubble {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: var(--chat-theirs);
+  color: var(--chat-theirs-ink);
+  max-width: none;
+  font-size: 14.5px;
   line-height: 1.3;
   white-space: nowrap;
 }
-.in3-mine {
-  left: auto;
-  right: 13px;
-  top: 100px;
-  border-radius: 17px 17px 6px;
-  background: #f4bedf;
-  box-shadow: none;
+.intro .fr-chat .msg[data-mine] .bubble {
+  background: var(--chat-mine);
+  color: var(--chat-mine-ink);
 }
-.in3-mine i {
+/* (The first message with its own colours about it: it's the one that travels.) */
+.fr-chat__fly {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #376aae;
+  left: 14px;
+  top: 18px;
+  display: block;
+  overflow: visible;
 }
-.in3-mine__picked {
-  position: absolute;
-  color: #fff;
+.intro .fr-chat__fly .msg {
+  position: relative;
 }
-.in3-voice {
-  top: 140px;
+.fr-chat__two {
+  right: 14px;
+  top: 74px;
+}
+.fr-chat__three {
+  left: 14px;
+  top: 130px;
+}
+.intro .fr-chat .bubble.fr-chat__voice {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 13px 0 7px;
 }
-.in3-play {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fce3ee;
-  color: #7a2450;
-}
-.in3-play svg {
-  width: 13px;
-  height: 13px;
+.fr-chat__voice svg {
+  width: 16px;
+  height: 16px;
   fill: currentColor;
 }
-.in3-wave {
+.fr-chat__voice > span {
   display: flex;
   align-items: center;
   gap: 2.5px;
   height: 20px;
 }
-.in3-wave i {
+.fr-chat__voice i {
   width: 2.5px;
   border-radius: 2px;
-  background: #b0527f;
+  background: currentColor;
+  opacity: 0.75;
 }
-.in3-voice small {
-  color: #7b4d66;
-  font-size: 10.5px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+.fr-chat__voice small {
+  font-size: 11px;
+  opacity: 0.8;
 }
-.in3-sent {
+.fr-chat__photo {
   position: absolute;
-  right: 13px;
-  top: 187px;
+  right: 14px;
+  top: 174px;
+  width: 108px;
+  height: 118px;
+}
+.fr-chat__photo .in-photo {
   box-sizing: border-box;
-  width: 84px;
-  height: 88px;
-  padding: 3.5px;
-  border-radius: 14px 14px 6px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #f0dfe8;
-}
-.in3-typing {
-  position: absolute;
-  left: 13px;
-  top: 249px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 13px 13px 13px 5px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #f0dfe8;
-}
-.in3-typing i {
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 50%;
-  background: #b0527f;
-}
-.in3-look {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 56px;
-  box-sizing: border-box;
-  padding: 0 14px;
-  border-top: 1px solid #f0dfe8;
-  background: #fff;
-}
-.in3-look > span {
-  position: relative;
-  width: 38px;
-  height: 36px;
-  border-radius: 11px;
-  box-shadow: inset 0 0 0 1px rgb(72 21 49 / 0.14);
-}
-.in3-look > span i {
-  position: absolute;
-  left: 6px;
-  top: 9px;
-  width: 17px;
-  height: 7px;
-  border-radius: 4px;
-  box-shadow: 0 0 0 0.5px rgb(72 21 49 / 0.12);
-}
-.in3-look > span i + i {
-  left: 15px;
-  top: 20px;
-}
-.in3-ring {
-  position: absolute;
-  left: 10.5px;
-  top: 6.5px;
-  width: 45px;
-  height: 43px;
-  box-sizing: border-box;
-  border: 2px solid #93325f;
-  border-radius: 14.5px;
-  transform: translateX(138px);
+  border: 3px solid #fffaf4;
+  border-radius: 18px;
 }
 
 /* =====================================================================
-   4 · the shrine (0 to 1800 ms). First frame: the page, its frame and the portrait that flew into it.
-   The frame settles 0 · the name is written 420 · the notes are pinned 560 and 640 · the shelf 600, the
-   pill 660, pressed 1000 · the candle lights 1100 · mochi's phone 1280
+   4 · the shrine (0 to 1900 ms): the portrait settles, their name writes itself 420, the shelf 600, the
+   candle catches 1120
    ===================================================================== */
-.in4-page {
+.fr-name {
   position: absolute;
   inset: 0 0 auto;
-  height: 346px;
-  overflow: hidden;
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border), var(--rest);
-  color: var(--text);
-}
-.in4 .art {
-  display: block;
-  overflow: visible;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.in4 .art-ink-thin { stroke: var(--mat-cream-line); stroke-width: 1.2; }
-.in4 .art-ruby { fill: var(--mat-ruby); stroke: var(--mat-ruby-line); stroke-width: 0.6; }
-.in4 .art-satin { fill: var(--mat-satin); stroke: var(--mat-satin-line); stroke-width: 1.1; }
-.in4 .art-satin-knot { fill: var(--mat-satin-line); }
-.in4 .art-shine { fill: var(--mat-ruby-ink); opacity: 0.7; }
-.in4 .art-wax { fill: var(--mat-cream); stroke: var(--mat-cream-line); stroke-width: 0.9; }
-.in4 .art-wax-drip { fill: var(--mat-paper); opacity: 0.8; }
-.in4 .art-swash__line { stroke: currentColor; stroke-width: 1.6; }
-.in4 .art-candle__flame { fill: var(--mat-gold); stroke: var(--mat-gold-line); stroke-width: 0.6; }
-.in4 .art-candle__core { fill: var(--mat-paper); }
-.in4 .art-candle__glow { fill: var(--mat-gold); opacity: 0.28; }
-.in4-name {
-  position: absolute;
-  inset: 5px 0 auto;
   display: grid;
   justify-items: center;
+  color: var(--text);
 }
-.in4-name > span {
-  overflow: hidden;
+.fr-name .name-art {
+  height: 46px;
 }
-/* (The shrine's own face for a name, shrine/stage/stage.css.) */
-.in4-name b {
-  display: block;
-  padding: 0 12px;
-  font: 400 46px / 1.18 "Allura", var(--font-ui), sans-serif;
-  letter-spacing: 0;
-  -webkit-text-stroke: 0.6px currentColor;
-}
-.in4-name .art-swash {
-  width: 118px;
-  height: 13px;
-  margin-top: -5px;
-}
-.in4-halo {
-  position: absolute;
-  left: 50%;
-  top: 62px;
-  width: 232px;
-  height: 196px;
-  margin-left: -116px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--mat-gold) 34%, transparent), color-mix(in oklab, var(--mat-gold) 14%, transparent) 62%, transparent);
-}
-.in4-frame {
-  --r: -2deg;
-  position: absolute;
-  left: 50%;
-  top: 73px;
-  box-sizing: border-box;
-  width: 139px;
-  height: 167px;
-  margin-left: -69.5px;
-  padding: 9px;
-  border: 4px double var(--mat-paper-edge);
-  border-radius: 21px 24px 8px 8px;
-  background: var(--mat-paper);
-  box-shadow: 4px 5px 0 color-mix(in oklch, var(--primary) 16%, transparent), var(--rest);
-  transform: rotate(var(--r));
-}
-.in4-mat {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at 1px 1px, var(--mat-paper-edge) 0.8px, transparent 1.3px) 0 0 / 7px 7px;
-}
-.in4-window {
+.fr-name__line {
   position: relative;
+  display: block;
+  width: 180px;
+  height: 20px;
+  margin-top: -4px;
+  color: var(--mat-ruby);
+}
+.fr-name__line svg {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  border-radius: 14px 17px 4px 4px;
-  background: var(--surface-sunken);
 }
-.in4-window .in-photo {
-  border-radius: 14px 17px 4px 4px;
+.fr-name__line .art-ruby {
+  opacity: 0;
 }
-.in4-stitch {
+.fr-name__heart {
   position: absolute;
-  inset: 3px;
-  border: 1.2px dashed color-mix(in oklch, var(--mat-paper-line) 60%, transparent);
-  border-radius: 18px 21px 6px 6px;
+  left: 162px;
+  top: 2px;
+  width: 12px;
+  height: 12px;
 }
-.in4 .in4-bow {
+.intro .fr-four .shrine-portrait {
   position: absolute;
-  left: -15px;
-  top: -13px;
-  width: 42px;
-  height: auto;
-  transform: rotate(-22deg);
+  left: 0;
+  right: 0;
+  top: 72px;
+  margin: 0;
 }
-.in4-pin {
+.intro .fr-four .shrine-portrait__frame {
+  width: 186px;
+}
+.fr-ledge {
+  --it-w: 72px;
+  z-index: 2;
   position: absolute;
-  top: 92px;
-  box-sizing: border-box;
-  width: 90px;
-  padding: 15px 9px 10px;
-  border-radius: 3px;
-  transform: rotate(var(--r));
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.34;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 34px;
 }
-.in4-pin > span,
-.in4-pin b {
-  display: block;
-}
-.in4-pin b {
-  margin-bottom: 4px;
-  font-weight: 800;
-  line-height: 1.16;
-}
-.in4-pin > .art {
-  position: absolute;
-  left: 50%;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-}
-.in4-pin--reason {
-  --r: -3deg;
-  left: 9px;
-  background: var(--mat-paper);
-  box-shadow: 0 0 0 1px var(--mat-paper-edge), var(--rest);
-  color: var(--mat-paper-ink);
-}
-.in4-pin--favourites {
-  --r: 2.5deg;
-  right: 9px;
-  background: var(--mat-butter);
-  box-shadow: 0 0 0 1px var(--mat-butter-edge), var(--rest);
-  color: var(--mat-butter-ink);
-}
-.in4-shelf {
-  position: absolute;
-  left: 72px;
-  top: 252px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 13px;
-  width: 210px;
-  height: 45px;
-}
-.in4-shelf::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -6px;
-  height: 7px;
-  border: 1px solid var(--mat-kraft-line);
-  border-radius: 3px 3px 6px 6px;
-  background: var(--mat-kraft);
-}
-.in4-shelf .art-candle {
-  width: 22px;
-  height: 44px;
-}
-.in4-lit {
-  position: relative;
-}
-.in4-lit .art-candle + .art-candle {
-  position: absolute;
-  inset: 0;
-}
-.in4-lit :is(.art-candle__flame, .art-candle__core) {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-.in4-pill {
-  position: absolute;
-  left: 50%;
-  top: 309px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  box-sizing: border-box;
-  width: 128px;
-  height: 30px;
-  margin-left: -64px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  background: var(--surface);
-  color: var(--primary-ink);
-  font-size: 12px;
-  font-weight: 650;
-}
-.in4-pill .art-flame {
-  width: 10px;
-  height: 13px;
-}
-.in4-press {
-  left: 160px;
-  top: 307px;
-}
-.in4-note {
-  left: 10px;
-  right: 10px;
-  top: 354px;
-  gap: 9px;
-  height: 38px;
-  padding: 0 12px 0 9px;
-}
-.in4-note .intro-note__words small {
-  top: 1px;
-}
-
-/* =====================================================================
-   5 · us & play (0 to 1740 ms). First frame: their pictures. The yarn between them 60, its bow 300,
-   the names 160, the tags 240 and 300 · days together 300, its heart 360, it beats 820 · apart 440,
-   the plane 720 · the little numbers 560
-   ===================================================================== */
-/* (Their size here, over the Us page's own: its styles may be loaded after these.) */
-.in5 {
-  position: absolute;
-  inset: 0;
-  font-family: var(--jy-type);
-}
-.intro .in5-hero {
+.fr-ledge .ledge__shelf {
   position: absolute;
   left: 0;
   top: 0;
-  margin: 0;
-  transform: scale(0.8);
-  transform-origin: 50% 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
-.intro .in5-half {
-  cursor: default;
-}
-.intro .in5 .us-stat {
+.fr-ledge__thing {
   position: absolute;
-  top: 212px;
-  width: 171px;
-  height: 85px;
-  min-height: 0;
-  padding: 11px 14px 10px;
+  bottom: 20px;
+  width: var(--it-w);
 }
-.in5-days {
-  left: 0;
+.fr-ledge__tulips {
+  left: 206px;
 }
-.in5-apart {
-  right: 0;
+.fr-ledge__note {
+  left: 132px;
 }
-.intro .in5 :is(.us-stat__label, .us-stat__caption, .us-nums__title, .us-nums__label) {
-  display: block;
+.fr-ledge__candle {
+  left: 58px;
 }
-.intro .in5 .us-stat__value {
-  padding-top: 0;
-}
-.in5-heart,
-.in5-plane {
-  display: block;
-  flex: none;
-}
-.in5-heart {
-  width: 31px;
-  height: 27.7px;
-}
-.intro .in5 .us-nums {
+.fr-ledge__glow {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 307px;
-  height: 85px;
-  box-sizing: border-box;
-  padding: 9px 15px;
+  left: -5px;
+  bottom: 0;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffcf8a66, #ffcf8a00);
+  opacity: 0;
+  transition: opacity 700ms ease;
 }
-.intro .in5 .us-nums__title {
-  margin-bottom: 5px;
-}
-.intro .in5 .us-nums__cell {
-  gap: 3px;
+.fr-four[data-lit] .fr-ledge__glow {
+  opacity: 1;
 }
 
-/* A drawn glyph inside a line of words: our envelope, candle or heart, never an emoji. */
-.intro-glyph.in-inline,
-.intro-heart.in-inline {
-  display: inline-block;
-  width: 1.05em;
-  height: 1.05em;
-  margin-left: 0.1em;
-  vertical-align: -0.17em;
-  transform: none;
+/* =====================================================================
+   5 · the road (0 to 1700 ms): it's there and they walk; the line with the games comes down 300, one
+   after the other
+   ===================================================================== */
+.fr-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  display: block;
+  overflow: hidden;
+  border-radius: 28px;
+  box-shadow: 0 0 0 1px var(--border), var(--rest);
+}
+.fr-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 276px;
+  height: 116px;
+}
+.fr-line > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 354px;
+  height: 40px;
+  overflow: visible;
+}
+.fr-line > svg path {
+  fill: none;
+  stroke: var(--mat-ruby);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.fr-line__game {
+  --r: -3deg;
+  position: absolute;
+  top: 13px;
+  left: 22px;
+  width: 92px;
+  height: 84px;
+  transform: rotate(var(--r));
+  transform-origin: 50% 0;
+}
+.fr-line__game[data-n="1"] {
+  --r: 0deg;
+  left: 131px;
+  top: 22px;
+}
+.fr-line__game[data-n="2"] {
+  --r: 3deg;
+  left: 240px;
+}
+.fr-line__game img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 3px solid var(--surface-raised);
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--border), var(--rest);
+}
+.fr-line__game i {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -6px;
+  width: 7px;
+  height: 17px;
+  margin-left: -3.5px;
+  border-radius: 2.5px;
+  background: linear-gradient(90deg, #e7bd85, #d9a76a);
+  box-shadow: inset 0 0 0 0.75px #a8743c;
+}
+.fr-line__heart {
+  position: absolute;
+  left: 112px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+}
+.fr-line__in {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- the foot, as tall as on every other step (journey.css) ---------- */
+.intro {
+  --fr-foot: 172px;
+}
+@media (max-height: 700px) {
+  .intro {
+    --fr-foot: 164px;
+  }
+  .intro-foot {
+    gap: 6px;
+  }
 }

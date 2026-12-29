@@ -261,14 +261,12 @@ final class FlowUITests: XCTestCase {
         nameSteps(name)
     }
 
-    /// lists/125: the name, the picture and the birthday are three steps; "not now" passes the last two.
+    /// Round 7: the name and the picture are two steps (the birthday is asked while they wait); "not now" passes the picture.
     /// Each new step takes no taps for its first 0.3 s, so each waits for its screen before the tap.
     private func nameSteps(_ name: String) {
         type("your name", name)
         tap("continue")
         ready(showing: "and a picture of you?", timeout: 30)
-        tap("not now")
-        ready(showing: "and when’s your birthday?", timeout: 30)
         tap("not now")
         waitFor("now for your person", timeout: 30)
     }
@@ -325,8 +323,13 @@ final class FlowUITests: XCTestCase {
         let inviter = try XCTUnwrap(settings["FLOW_PARTNER"], "FLOW_PARTNER")
         ready(showing: "\(inviter) invited you")
         tap("join \(inviter)")
-        let next = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "almost there", "your safety code")).firstMatch
+        // Round 7: where iOS hasn't asked about notifications yet, a sentence comes first ("you’re both here!", "continue").
+        let next = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", "almost there", "your safety code", "with notifications on")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 60), "joined")
+        if next.label.hasPrefix("with notifications on") {
+            tap("continue")
+            allowSystemAlerts()
+        }
     }
 
     func testSafetyCode() {
@@ -386,8 +389,8 @@ final class FlowUITests: XCTestCase {
             snap("\(page)")
             let corner = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "i have an invite")).firstMatch
             let skip = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "skip")).firstMatch
-            XCTAssertTrue(corner.isHittable && skip.isHittable, "both at the top of page \(page)")
-            XCTAssertEqual(corner.frame.midY, skip.frame.midY, accuracy: 1, "on one line")
+            XCTAssertTrue(corner.isHittable && skip.isHittable, "both on page \(page)")
+            XCTAssertLessThan(corner.frame.midY, skip.frame.midY, "skip is under the button (round 7)")
             if page == 2 {
                 app.webViews.buttons["back"].firstMatch.tap()
                 waitFor("page 1 of 5")
@@ -498,7 +501,7 @@ final class FlowUITests: XCTestCase {
     /// sign-in button ("new person (development)"); FLOW_YEAR the year typed ("none": the account's age
     /// is known, no age step); FLOW_EXPECT words that end it there (the age refused, five devices);
     /// FLOW_NAME; FLOW_STOP "picture": it stops once the picture step is up (quitting halfway);
-    /// FLOW_THEN what comes after the birthday ("now for your person"). The recovery code the native
+    /// FLOW_THEN what comes after the picture ("now for your person"). The recovery code the native
     /// alert shows is reported (FLOW-RECOVERY), for typing it on a new phone later (a throwaway server).
     func testFirstRun() throws {
         let signIn = settings["FLOW_SIGNIN"] ?? "new person (development)"
@@ -544,9 +547,6 @@ final class FlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             return
         }
-        tap("not now")
-        ready(showing: "and when’s your birthday?", timeout: 30)
-        atStep("birthday")
         tap("not now")
         ready(showing: settings["FLOW_THEN"] ?? "now for your person", timeout: 60)
         atStep("pair")

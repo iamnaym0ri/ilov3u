@@ -6,17 +6,15 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { createPortal } from "react-dom";
 import { EFFECTS } from "../../../../../shared/shrine.js";
 import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../../shared/plainLetters.js";
-import { LIMITS_ON } from "../../../../../shared/limits.js";
 import { PLAIN_NAME, cleanNameLook } from "../../../../../shared/nameLook.js";
 import { NAME_MAX, smallPicture } from "../../../../lib/account.js";
 import { haptic } from "../../../../lib/native.js";
 import { still } from "../../../../shared/edit/motion.js";
 import { NameArt } from "../../../../shrine/stage/NameArt.jsx";
 import { clockwork } from "../../../../shrine/stage/notes/clockwork.js";
-import { openPaywall } from "../../../plus/open.js";
-import { usePaid } from "../../../plus/usePlus.js";
+import { usePlusGate } from "../../../plus/gate.jsx";
 import { Photo } from "../Photo.jsx";
-import { Choices, FONT_GROUPS, INKS, sampleOf } from "../UsTitle.jsx";
+import { Choices, FONT_GROUPS, INKS, letterParts, sampleOf } from "../UsTitle.jsx";
 import NameTag from "./NameTag.jsx";
 import { sameTime } from "./Ring.jsx";
 import { RING_GROUPS, ringOf } from "./list.js";
@@ -70,10 +68,10 @@ const Worn = memo(function Worn({ ring, picture, name, wait }) {
 });
 
 /** `theirs`: what the partner wears; the other half of it is marked, for whoever wants to match. */
-const Rings = memo(function Rings({ value, onPick, picture, name, wait, theirs, them }) {
+const Rings = memo(function Rings({ value, marks, onPick, picture, name, wait, theirs, them }) {
   const look = useCallback((item) => <Worn ring={item.key === "plain" ? null : item.key} picture={picture} name={name} wait={wait} />, [picture, name, wait]);
   const groups = useMemo(() => RING_GROUPS.map((group) => (group.key === "two" ? { ...group, label: ringOf(theirs)?.pair ? `for two · ${them === "you" ? "you wear" : `${them} wears`} ${ringOf(theirs).label}` : "for two, one each" } : group)), [theirs, them]);
-  return <Choices label="photo ring" className="rd-rings" value={value} groups={groups} onPick={onPick} look={look} />;
+  return <Choices label="photo ring" className="rd-rings" value={value} groups={groups} onPick={onPick} look={look} marks={marks} />;
 });
 
 /**
@@ -82,7 +80,7 @@ const Rings = memo(function Rings({ value, onPick, picture, name, wait, theirs, 
  * partner's picture and name being dressed: their photo and their name are theirs, only how the two look is chosen.
  */
 export default function DressUp({ from, start, partner, them, forThem = false, onKeep, onGone }) {
-  const paid = usePaid();
+  const gate = usePlusGate();
   const root = useRef(null);
   const fly = useRef(null);
   const field = useRef(null);
@@ -192,12 +190,18 @@ export default function DressUp({ from, start, partner, them, forThem = false, o
     leaving.current = false;
     clock.current.go(1).then(arrived);
   };
-  const done = () => {
+  const was = useMemo(() => ({ ring: start.ring ?? "plain", ...PLAIN_NAME, ...start.nameLook }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ringMarks = useCallback((item) => gate.marks(ringOf(item.key)?.free || item.key === was.ring), [gate.on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = async () => {
     if (!words) {
       setPart("name");
       return void requestAnimationFrame(() => field.current?.focus());
     }
-    const kept = { picture: draft.picture, ring: draft.ring === "plain" ? null : draft.ring, name: words, nameLook: cleanNameLook(draft) };
+    // What isn't theirs yet asks here, once (every ring and font can be tried on).
+    const more = gate.on ? await gate.parts("ring", [{ part: "ring", ok: ringOf(draft.ring)?.free || draft.ring === was.ring, back: was.ring, name: `the ${ringOf(draft.ring)?.label} ring`, art: <Photo picture={draft.picture} name={words} ring={draft.ring} size={64} />, instead: "keep the one you have" }, ...letterParts(draft, was, words)], { whole: "the way this looks", instead: "keep it as it was" }) : {};
+    if (!more) return;
+    const next = { ...draft, ...more };
+    const kept = { picture: next.picture, ring: next.ring === "plain" ? null : next.ring, name: words, nameLook: cleanNameLook(next) };
     onKeep(kept);
     leave(kept);
   };
@@ -223,10 +227,9 @@ export default function DressUp({ from, start, partner, them, forThem = false, o
   }, []);
   const picks = useMemo(() => ({ font: pick("font"), colour: pick("colour"), effect: pick("effect") }), [pick]);
   const wear = useCallback((ring) => {
-    if (LIMITS_ON && !paid && ring !== "plain") return void openPaywall("ring");
     haptic("selection");
     setDraft((was) => ({ ...was, ring }));
-  }, [paid]);
+  }, []);
   const choosePicture = async (event) => {
     const chosen = event.target.files?.[0];
     event.target.value = "";
@@ -320,12 +323,12 @@ export default function DressUp({ from, start, partner, them, forThem = false, o
             </p>
           )}
           <div key={part} className="ut__list rd__list" inert={typing || undefined}>
-            {part === "ring" && <Rings value={draft.ring} onPick={wear} picture={draft.picture} name={words || "you"} wait={!settled} theirs={partner?.ring} them={them} />}
-            {part === "name" && <Choices label="font" value={draft.font} groups={NAME_FONTS} onPick={picks.font} look={fontLook} />}
+            {part === "ring" && <Rings value={draft.ring} marks={ringMarks} onPick={wear} picture={draft.picture} name={words || "you"} wait={!settled} theirs={partner?.ring} them={them} />}
+            {part === "name" && <Choices label="font" value={draft.font} groups={NAME_FONTS} onPick={picks.font} look={fontLook} marks={(item) => gate.marks(item.free || item.key === was.font)} />}
             {part === "ink" && (
               <div>
                 <Choices label="ink" className="ut-choices--inks" value={draft.colour} groups={[{ key: "ink", label: "colour", items: INKS }]} onPick={picks.colour} look={(item) => <i style={{ background: item.hex }} />} />
-                <Choices label="what the letters are made of" value={draft.effect} groups={[{ key: "effect", label: "made of", items: EFFECTS }]} onPick={picks.effect} look={effectLook} />
+                <Choices label="what the letters are made of" value={draft.effect} groups={[{ key: "effect", label: "made of", items: EFFECTS }]} onPick={picks.effect} look={effectLook} marks={(item) => gate.marks(item.free || item.key === was.effect)} />
               </div>
             )}
           </div>

@@ -7,7 +7,7 @@
 .mcs-all::-webkit-scrollbar { display: none; }
 .mcs-shelf > p { margin: 14px 4px 8px; color: var(--text-muted); font: 650 13.500px/1.2 var(--font-ui); }
 .mcs-shelf > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.mcs-one { min-width: 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go); }
+.mcs-one { position: relative; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go); }
 .mcs-one:active { transform: scale(.96); }
 .mcs-one__plate { position: relative; display: grid; place-items: center; height: 92px; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .mcs-one__plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.500px var(--primary); opacity: 0; transition: opacity var(--t-small) linear; }
