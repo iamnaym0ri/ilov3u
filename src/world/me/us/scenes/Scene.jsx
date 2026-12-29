@@ -45,8 +45,8 @@ const Wing = ({ side }) => svg("0 0 14 22", (
 ));
 const Butterfly = () => (
   <>
-    <i className="sc-wing" data-side="left"><Wing side="left" /></i>
-    <i className="sc-wing" data-side="right"><Wing side="right" /></i>
+    <i className="us-sc-wing" data-side="left"><Wing side="left" /></i>
+    <i className="us-sc-wing" data-side="right"><Wing side="right" /></i>
     <b />
   </>
 );
@@ -63,16 +63,16 @@ const flow = (many, how, size, seconds, Art, tones = 1) =>
     return { x: 3 + across * 91, w: size * scale, how: `${how}-${i % 3}`, lasts, late: late * lasts, seen, tone: i % tones, Art };
   });
 const BITS = {
-  snow: [...flow(11, "sc-snow", 9, 13, null), ...flow(3, "sc-snow", 17, 15, Flake).map((bit, i) => ({ ...bit, x: [16, 55, 84][i], late: [2, 9, 14][i], w: [15, 17, 13][i] }))],
-  hearts: flow(10, "sc-rise", 17, 13, Heart, 3),
-  petals: flow(10, "sc-flutter", 15, 14, Petal, 2),
-  leaves: flow(8, "sc-flutter", 19, 14, Leaf, 3),
-  bubbles: flow(9, "sc-rise", 26, 15, null),
-  fireflies: spread(9, (i, across, down) => ({ x: 5 + across * 88, y: 40 + down * 330, w: 7 + (i % 3) * 2, how: `sc-wander-${i % 3}`, lasts: 17 + (i % 4) * 3, late: i * 2.3, blink: 3.4 + (i % 3) * 0.9, seen: 1 })),
+  snow: [...flow(11, "us-sc-snow", 9, 13, null), ...flow(3, "us-sc-snow", 17, 15, Flake).map((bit, i) => ({ ...bit, x: [16, 55, 84][i], late: [2, 9, 14][i], w: [15, 17, 13][i] }))],
+  hearts: flow(10, "us-sc-rise", 17, 13, Heart, 3),
+  petals: flow(10, "us-sc-flutter", 15, 14, Petal, 2),
+  leaves: flow(8, "us-sc-flutter", 19, 14, Leaf, 3),
+  bubbles: flow(9, "us-sc-rise", 26, 15, null),
+  fireflies: spread(9, (i, across, down) => ({ x: 5 + across * 88, y: 40 + down * 330, w: 7 + (i % 3) * 2, how: `us-sc-wander-${i % 3}`, lasts: 17 + (i % 4) * 3, late: i * 2.3, blink: 3.4 + (i % 3) * 0.9, seen: 1 })),
   butterflies: [
-    { x: 24, y: 58, w: 25, how: "sc-flit-0", lasts: 19, late: 3, tone: 0, seen: 1, Art: Butterfly },
-    { x: 71, y: 168, w: 20, how: "sc-flit-1", lasts: 23, late: 9, tone: 1, seen: 1, Art: Butterfly },
-    { x: 46, y: 276, w: 17, how: "sc-flit-0", lasts: 27, late: 16, tone: 2, seen: 0.9, Art: Butterfly },
+    { x: 24, y: 58, w: 25, how: "us-sc-flit-0", lasts: 19, late: 3, tone: 0, seen: 1, Art: Butterfly },
+    { x: 71, y: 168, w: 20, how: "us-sc-flit-1", lasts: 23, late: 9, tone: 1, seen: 1, Art: Butterfly },
+    { x: 46, y: 276, w: 17, how: "us-sc-flit-0", lasts: 27, late: 16, tone: 2, seen: 0.9, Art: Butterfly },
   ],
   stars: [
     ...spread(17, (i, across, down) => ({ x: 3 + across * 93, y: 14 + down * 300, w: [6, 9, 13][i % 3], blink: i % 2 ? 0 : 3.8 + (i % 5) * 0.8, late: i * 0.9, seen: [0.6, 0.8, 1][i % 3], Art: Star })),
@@ -82,7 +82,7 @@ const BITS = {
 
 const Bit = ({ bit, still }) => (
   <i
-    className="sc-bit"
+    className="us-sc-bit"
     data-how={bit.how}
     data-tone={bit.tone}
     data-art={bit.Art ? undefined : ""}
@@ -91,7 +91,7 @@ const Bit = ({ bit, still }) => (
       ...(bit.y != null ? { top: `${Math.round(bit.y)}px` } : {}),
       width: `${bit.w.toFixed(1)}px`,
       "--seen": bit.seen,
-      ...(still ? {} : { animation: [bit.how && `${bit.how === "shoot" ? "sc-shoot" : bit.how} ${bit.lasts.toFixed(1)}s linear -${bit.late.toFixed(1)}s infinite`, bit.blink && `sc-blink ${bit.blink.toFixed(1)}s ease-in-out -${bit.late.toFixed(1)}s infinite`].filter(Boolean).join(", ") || undefined }),
+      ...(still ? {} : { animation: [bit.how && `${bit.how === "shoot" ? "us-sc-shoot" : bit.how} ${bit.lasts.toFixed(1)}s linear -${bit.late.toFixed(1)}s infinite`, bit.blink && `us-sc-blink ${bit.blink.toFixed(1)}s ease-in-out -${bit.late.toFixed(1)}s infinite`].filter(Boolean).join(", ") || undefined }),
     }}
   >
     {bit.Art ? <bit.Art /> : null}
@@ -104,9 +104,9 @@ export const Scene = memo(function Scene({ scene }) {
   useResting(box);
   const key = sceneOf(scene);
   return (
-    <div ref={box} className="sc" aria-hidden="true">
+    <div ref={box} className="us-sc" aria-hidden="true">
       {key && (
-        <div key={key} className="sc-in" data-sc={key}>
+        <div key={key} className="us-sc-in" data-sc={key}>
           {BITS[key].map((bit, i) => (
             <Bit key={i} bit={bit} />
           ))}
@@ -119,11 +119,11 @@ export const Scene = memo(function Scene({ scene }) {
 /** A still, small picture of a scene, to choose it by. */
 export const SceneSample = memo(function SceneSample({ scene }) {
   const key = sceneOf(scene);
-  if (!key) return <span className="sc-sample" />;
+  if (!key) return <span className="us-sc-sample" />;
   const few = { butterflies: 2, stars: 9 }[key] ?? 6;
   const at = [[14, 20], [70, 16], [42, 52], [86, 56], [22, 68], [56, 14], [6, 48], [34, 22], [62, 74]];
   return (
-    <span className="sc-sample sc-in" data-sc={key}>
+    <span className="us-sc-sample us-sc-in" data-sc={key}>
       {BITS[key].slice(0, few).map((bit, i) => (
         <Bit key={i} still bit={{ ...bit, x: at[i][0], y: (at[i][1] / 100) * 60 - 4, w: bit.w * (key === "butterflies" ? 0.8 : key === "bubbles" ? 0.62 : 0.85) }} />
       ))}
@@ -164,8 +164,8 @@ const SETTLED = {
       <i data-tone="2" style={{ right: 40, bottom: -5, width: 18, rotate: "30deg" }}><Leaf /></i>
     </>
   ),
-  butterflies: <i className="sc-sits" data-tone="1" style={{ left: 40, bottom: 0, width: 17 }}><Butterfly /></i>,
-  fireflies: <i className="sc-sits" data-lit="" style={{ right: 56, bottom: 0, width: 8 }} />,
+  butterflies: <i className="us-sc-sits" data-tone="1" style={{ left: 40, bottom: 0, width: 17 }}><Butterfly /></i>,
+  fireflies: <i className="us-sc-sits" data-lit="" style={{ right: 56, bottom: 0, width: 8 }} />,
   stars: <i data-tone="0" style={{ left: 36, bottom: -2, width: 14, rotate: "14deg" }}><Star /></i>,
   bubbles: (
     <>
@@ -176,5 +176,5 @@ const SETTLED = {
 };
 export const Settled = memo(function Settled({ scene }) {
   const key = sceneOf(scene);
-  return key && SETTLED[key] ? <span key={key} className="sc-settled" data-sc={key} aria-hidden="true">{SETTLED[key]}</span> : null;
+  return key && SETTLED[key] ? <span key={key} className="us-sc-settled" data-sc={key} aria-hidden="true">{SETTLED[key]}</span> : null;
 });

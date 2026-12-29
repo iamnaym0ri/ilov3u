@@ -26,7 +26,7 @@
 
 /* ---------- what falls, drifts and blows ---------- */
 .air__lean { position: absolute; inset: -8% -6%; }
-.air__fall { left: 0; top: 0; width: 100%; height: auto; will-change: transform; animation: air-fall linear infinite; }
+.air__fall { left: 0; top: 0; width: 100%; height: auto; will-change: transform; animation: us-air-fall linear infinite; }
 .air__leaf { opacity: 0; animation: air-leaf 14s linear calc(var(--i) * 5.3s) infinite; }
 .air__blown { opacity: 0; animation: air-blown 7s ease-in calc(var(--i) * 1.7s) infinite; }
 .air__gust { opacity: 0; animation: air-gust 8s ease-in-out calc(var(--i) * 1.6s) infinite; }
@@ -34,7 +34,7 @@
 .air__heat { opacity: 0; animation: air-heat 7s ease-in-out calc(var(--i) * 1.9s) infinite; }
 .air__butterfly { animation: air-flutter 18s ease-in-out infinite; }
 .air__wings { transform-box: fill-box; transform-origin: center; animation: air-wings 260ms ease-in-out infinite alternate; }
-@keyframes air-fall { from { transform: translate3d(0, -50%, 0); } to { transform: none; } }
+@keyframes us-air-fall { from { transform: translate3d(0, -50%, 0); } to { transform: none; } }
 /* (It comes out of the trees, under the words.) */
 @keyframes air-leaf { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 26% { transform: translate(18px, 40px) rotate(120deg); } 50% { transform: translate(-6px, 82px) rotate(210deg); } 76% { opacity: 1; transform: translate(20px, 122px) rotate(330deg); } 90%, 100% { opacity: 0; transform: translate(8px, 146px) rotate(400deg); } }
 @keyframes air-blown { 0% { opacity: 0; transform: translateX(-60px); } 14% { opacity: 1; } 40% { transform: translate(70px, -16px) rotate(200deg); } 62% { opacity: 1; } 74%, 100% { opacity: 0; transform: translate(170px, 8px) rotate(420deg); } }
