@@ -198,28 +198,35 @@ const grey = (c, cover) => {
   const l = luma(c) * 0.97;
   return mixRgb(c, [l * 0.94, l, Math.min(255, l * 1.08 + 6)], cover * (l > 60 ? 0.72 : 0.42));
 };
-/** What the hour lays over the land: rose at dawn, gold before sunset, blue after it. */
+const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+/** What the hour lays over the land: rose at dawn, gold before sunset, blue after it, each going over into the next. */
 function castOf(h, evening, cover) {
   const near = (at, wide) => Math.max(0, 1 - Math.abs(h - at) / wide);
   const parts = [["#f39aa0", near(0, 7) * 0.2 * (1 - evening)], ["#ff8a45", near(3, 9) * 0.27 * evening], ["#4b4aa0", near(-7, 5) * 0.2]];
-  const [hex, much] = parts.sort((a, b) => b[1] - a[1])[0];
-  return [hex, Math.round(much * (1 - cover * 0.6) * 50) / 50];
+  const all = parts.reduce((sum, [, much]) => sum + much, 0);
+  if (all < 0.005) return ["#4b4aa0", 0];
+  const mixed = [0, 1, 2].map((k) => parts.reduce((sum, [c, much]) => sum + rgb(c)[k] * much, 0) / all);
+  return [hex(mixed), Math.round(Math.max(...parts.map(([, much]) => much)) * (1 - cover * 0.6) * 50) / 50];
 }
 const bright = (c) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 
+/** The light at a place, as numbers: the three colours of its sky before any cloud, how much day there is, and the hour in it. */
+function lightAt(place, now) {
+  const sun = sunAt(place, now);
+  const h = clamp(sun.height, -18, 90);
+  const evening = eveningOf(sun.turn);
+  const [m, e] = [colours(MORNING, h), colours(EVENING, h)];
+  const deep = smooth((-sun.height - 18) / 34);
+  return { sun, h, evening, light: clamp((h + 10) / 18), rows: m.map((c, k) => mixRgb(mixRgb(c, e[k], evening), rgb(MIDNIGHT[k]), deep)) };
+}
 /**
  * Everything the drawing needs of one side: colours by the sun's height, the time of day and the clouds, and the season.
  * `weather`: { sky, temp } or null.
  */
 export function skyOf(place, now, weather = null) {
-  const sun = sunAt(place, now);
-  const h = clamp(sun.height, -18, 90);
-  const evening = eveningOf(sun.turn);
+  const { sun, h, evening, light, rows } = lightAt(place, now);
   const cover = COVER[weather?.sky] ?? 0;
-  const [m, e] = [colours(MORNING, h), colours(EVENING, h)];
-  const deep = smooth((-sun.height - 18) / 34);
-  const [top, middle, foot] = m.map((c, k) => grey(mixRgb(mixRgb(c, e[k], evening), rgb(MIDNIGHT[k]), deep), cover));
-  const light = clamp((h + 10) / 18);
+  const [top, middle, foot] = rows.map((c) => grey(c, cover));
   const season = seasonOf(place, now);
   // Where the words stand: a little under the top. The ink that reads better on it.
   const behind = bright(mixRgb(top, middle, 0.3));
@@ -229,6 +236,88 @@ export function skyOf(place, now, weather = null) {
     stars: clamp((-h - 4) / 9), south: place.lat < 0,
   };
 }
+
+// ---------- one picture of two skies (round 5) ----------
+
+const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const softer = (v) => ((t) => t * t * t * (t * (t * 6 - 15) + 10))(clamp(v));
+/** Row `y` (0 the top, 1 where the land begins) of three colours, without a corner where they meet. */
+export function rowOf([top, middle, foot], y) {
+  const at = 0.605;
+  const low = y < at;
+  const [a, b, wide, t] = low ? [top, middle, at, y / at] : [middle, foot, 1 - at, (y - at) / (1 - at)];
+  const c = a.map((v, k) => {
+    const through = foot[k] - top[k];
+    const [m, n] = low ? [(b[k] - v) / at, through] : [through, (b[k] - v) / (1 - at)];
+    const [t2, t3] = [t * t, t * t * t];
+    return clamp((2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * m * wide + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * n * wide, 0, 255);
+  });
+  // Between a blue and an orange there would be a grey: a real evening goes over rose.
+  const lost = (strong(a) * (1 - t) + strong(b) * t - strong(c)) / 255;
+  return lost > 0.03 ? mixRgb(c, ROSE, Math.min(0.34, (lost - 0.03) * 1.5) * clamp((luma(c) - 40) / 80) * clamp((strong(foot) - 70) / 60)) : c;
+}
+const strong = (c) => Math.max(...c) - Math.min(...c);
+const ROSE = [244, 142, 178];
+const INKS = { dark: bright([45, 14, 27]), light: bright([255, 250, 246]) };
+const against = (c, ink) => ((a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))(bright(c), INKS[ink]);
+/** The words' ink on a sky, and how much deeper (or lighter) the sky is right behind them, so they always read. */
+function wordsOn(...skies) {
+  const behind = skies.flatMap((rows) => [0.06, 0.18, 0.34].map((y) => rowOf(rows, y)));
+  const least = (ink, k) => Math.min(...behind.map((c) => against(veiled(c, ink, k), ink)));
+  const ink = least("light", 0) * 1.5 >= least("dark", 0) ? "light" : "dark";
+  let k = 0;
+  while (k < 0.6 && least(ink, k) < 5) k += 0.02;
+  return { ink, k };
+}
+/** The sky's own colour, deeper or lighter. */
+export const veiled = (c, ink, k) => (k ? mixRgb(c, ink === "light" ? c.map((v, i) => v * [0.34, 0.36, 0.5][i]) : c.map((v) => 255 - (255 - v) * 0.3), k) : c);
+
+/**
+ * The skies of two places as one, from the first at the left edge to the second at the right: what lies between them is
+ * the sky of the places between them on the Earth, so between a day and a night there's a real dusk (or dawn). The colours
+ * change evenly from column to column, so there's no edge to see. `covers`: how cloudy it is over each.
+ * Gives `n` columns: { x: 0 to 1, w: how much of the second it is, rows, light, cast, h }, and each side's ink.
+ */
+export function skiesAcross([a, b], now, covers = [0, 0], n = 25) {
+  const apart = wrap(b.lon - a.lon);
+  const alike = Math.abs(apart) < 0.6 && Math.abs(a.lat - b.lat) < 0.6;
+  const STEPS = alike ? 1 : 120;
+  const way = Array.from({ length: STEPS + 1 }, (_, i) => lightAt({ lat: a.lat + ((b.lat - a.lat) * i) / STEPS, lon: a.lon + (apart * i) / STEPS }, now));
+  // How far each is from the first in colour.
+  const gone = [0];
+  for (let i = 1; i <= STEPS; i += 1) gone.push(gone[i - 1] + 0.02 + way[i].rows.reduce((sum, c, k) => sum + far(c, way[i - 1].rows[k]), 0));
+  // A whole day (or the middle of a night) between two dusks would stand there as a bright (or black) post: it's only hinted at.
+  const [first, last] = [way[0], way[STEPS]];
+  const heights = way.map((one) => one.h);
+  const over = Math.max(Math.max(...heights) - Math.max(first.h, last.h), Math.min(first.h, last.h) - Math.min(...heights));
+  const hint = clamp(over / 15) * 0.68;
+  const columns = Array.from({ length: n }, (_, i) => {
+    const x = i / (n - 1);
+    const w = softer((x - 0.17) / 0.66);
+    const want = w * gone[STEPS];
+    let j = 1;
+    while (j < STEPS && gone[j] < want) j += 1;
+    const t = clamp((want - gone[j - 1]) / (gone[j] - gone[j - 1]));
+    const [p, q] = [way[j - 1], way[j]];
+    const mix = (key) => (p[key] + (q[key] - p[key]) * t) * (1 - hint) + (first[key] + (last[key] - first[key]) * w) * hint;
+    const cover = covers[0] + (covers[1] - covers[0]) * w;
+    const h = mix("h");
+    return { x, w, h, light: mix("light"), cover, rows: p.rows.map((c, k) => grey(mixRgb(mixRgb(c, q.rows[k], t), mixRgb(first.rows[k], last.rows[k], w), hint), cover)), cast: castOf(h, mix("evening"), cover) };
+  });
+  // (From the edge to where the longest line ends.)
+  const words = [[0, 0.36], [1, 0.64]].map((ends) => wordsOn(...ends.map((x) => columnAt({ columns }, x).rows)));
+  return { columns, words, alike: alike && covers[0] === covers[1] };
+}
+/** The column at `x` (0 to 1) of skiesAcross. */
+export function columnAt({ columns }, x) {
+  const at = clamp(x) * (columns.length - 1);
+  const [i, t] = [Math.floor(at), at % 1];
+  const [p, q] = [columns[i], columns[Math.min(i + 1, columns.length - 1)]];
+  if (!t) return p;
+  const mix = (key) => p[key] + (q[key] - p[key]) * t;
+  return { x, w: mix("w"), h: mix("h"), light: mix("light"), cover: mix("cover"), rows: p.rows.map((c, k) => mixRgb(c, q.rows[k], t)), cast: (t < 0.5 ? p : q).cast };
+}
+export const cssOf = css;
 /** Where the sun is on its way over a side (0 rising, 1 setting), and the night on its. */
 export function wayOf(sun, now) {
   if (!sun.rise || !sun.set) return clamp(0.5 + sun.turn / 360);

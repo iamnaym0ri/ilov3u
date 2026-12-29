@@ -72,15 +72,16 @@ const Worn = memo(function Worn({ ring, picture, name, wait }) {
 /** `theirs`: what the partner wears; the other half of it is marked, for whoever wants to match. */
 const Rings = memo(function Rings({ value, onPick, picture, name, wait, theirs, them }) {
   const look = useCallback((item) => <Worn ring={item.key === "plain" ? null : item.key} picture={picture} name={name} wait={wait} />, [picture, name, wait]);
-  const groups = useMemo(() => RING_GROUPS.map((group) => (group.key === "two" ? { ...group, label: ringOf(theirs)?.pair ? `for two · ${them} wears ${ringOf(theirs).label}` : "for two, one each" } : group)), [theirs, them]);
+  const groups = useMemo(() => RING_GROUPS.map((group) => (group.key === "two" ? { ...group, label: ringOf(theirs)?.pair ? `for two · ${them === "you" ? "you wear" : `${them} wears`} ${ringOf(theirs).label}` : "for two, one each" } : group)), [theirs, them]);
   return <Choices label="photo ring" className="rd-rings" value={value} groups={groups} onPick={onPick} look={look} />;
 });
 
 /**
  * `from`: the picture on the sheet, where this page comes from and goes back to. `start`: { picture, ring, name,
- * nameLook } as they are kept. `onKeep(next)` keeps them; `onGone` once the sheet is itself again.
+ * nameLook } as they are kept. `onKeep(next)` keeps them; `onGone` once the sheet is itself again. `forThem`: it's the
+ * partner's picture and name being dressed: their photo and their name are theirs, only how the two look is chosen.
  */
-export default function DressUp({ from, start, partner, them, onKeep, onGone }) {
+export default function DressUp({ from, start, partner, them, forThem = false, onKeep, onGone }) {
   const paid = usePaid();
   const root = useRef(null);
   const fly = useRef(null);
@@ -89,7 +90,7 @@ export default function DressUp({ from, start, partner, them, onKeep, onGone }) 
   const nameBox = useRef(null);
   const clock = useRef(null);
   const leaving = useRef(false);
-  const [panel] = useState(() => from.current.closest(".edit-sheet__panel"));
+  const [panel] = useState(() => from.current.closest(".edit-sheet__panel, .us-psheet"));
   const [draft, setDraft] = useState(() => ({ picture: start.picture, ring: start.ring ?? "plain", name: start.name ?? "", ...PLAIN_NAME, ...start.nameLook }));
   const [part, setPart] = useState("ring");
   const [typing, setTyping] = useState(false);
@@ -120,14 +121,14 @@ export default function DressUp({ from, start, partner, them, onKeep, onGone }) 
       [
         [fly.current, [{ at: 0, ease: "cubic-bezier(.4, 0, .1, 1)", transform: way() }, { at: 430, transform: "translate3d(0, 0, 0) scale(1)" }]],
         [at("ground"), [{ at: 0, opacity: 0 }, { at: 180, opacity: 1 }]],
-        [at("camera"), [{ at: 300, ease: "cubic-bezier(.34, 1.45, .64, 1)", opacity: 0, transform: "scale(.4)" }, { at: OPEN_MS, opacity: 1, transform: "scale(1)" }]],
+        ...(forThem ? [] : [[at("camera"), [{ at: 300, ease: "cubic-bezier(.34, 1.45, .64, 1)", opacity: 0, transform: "scale(.4)" }, { at: OPEN_MS, opacity: 1, transform: "scale(1)" }]]]),
         rise("bar", 180, 420, -8),
         rise("name", 200, 460, 12),
         rise("tools", 240, OPEN_MS, 22),
       ],
       OPEN_MS,
     );
-  }, [way]);
+  }, [way, forThem]);
   const under = useCallback((on) => {
     for (const node of panel.children) if (node !== root.current && !node.classList.contains("rd")) node.inert = on;
   }, [panel]);
@@ -243,7 +244,7 @@ export default function DressUp({ from, start, partner, them, onKeep, onGone }) 
   const look = { font: draft.font, colour: draft.colour, effect: draft.effect };
 
   return createPortal(
-    <div ref={root} className="rd" role="dialog" aria-modal="true" aria-label="your picture and your name" tabIndex={-1} data-typing={typing || undefined} onPointerDownCapture={stay}>
+    <div ref={root} className="rd" role="dialog" aria-modal="true" aria-label={forThem ? `how ${start.name}’s picture and name look` : "your picture and your name"} tabIndex={-1} data-typing={typing || undefined} onPointerDownCapture={stay}>
       <span className="rd__ground" aria-hidden="true" />
       <form
         className="rd__page"
@@ -264,12 +265,12 @@ export default function DressUp({ from, start, partner, them, onKeep, onGone }) 
           <span ref={fly} className="rd__fly">
             <Photo picture={draft.picture} name={words || "you"} ring={draft.ring === "plain" ? null : draft.ring} size={size} showy />
           </span>
-          <button type="button" className="rd__camera" aria-label="change your photo" onClick={() => file.current?.click()}>
+          {!forThem && <button type="button" className="rd__camera" aria-label="change your photo" onClick={() => file.current?.click()}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z" />
               <circle cx="12" cy="13.2" r="3.3" />
             </svg>
-          </button>
+          </button>}
           <input ref={file} type="file" accept="image/*" hidden onChange={choosePicture} />
         </div>
         <button type="button" className="rd__name" tabIndex={-1} aria-hidden="true" data-empty={!words || undefined} onClick={() => (haptic("selection"), setPart("name"))}>
@@ -286,7 +287,7 @@ export default function DressUp({ from, start, partner, them, onKeep, onGone }) 
               </button>
             ))}
           </div>
-          {part === "name" && (
+          {part === "name" && !forThem && (
             <div className="ut__field rd__field">
               <input
                 ref={field}

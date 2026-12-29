@@ -143,22 +143,26 @@ const signals = await import(pathToFileURL(join(signalsOut, readdirSync(signalsO
 const { TAPS, namedTap } = await import("../shared/taps.js");
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-test("#281 A4 every built-in signal is drawn in the line set, never an emoji; a named one keeps its own", () => {
+test("#281 A4 a built-in signal is drawn in the line set, but for a hug, a kiss and miss you, which are their emoji (the owner, 28 Dec); a named one keeps its own", () => {
   for (const tap of TAPS) {
     if (tap.retired) continue;
-    assert.ok(signals.isDrawnSignal(tap.key), `${tap.key} has a picture`);
+    assert.ok(signals.isBuiltIn(tap.key), `${tap.key} has a picture`);
     const html = renderToStaticMarkup(createElement(signals.SignalGlyph, { tap, size: 22 }));
+    if (["hug", "kiss", "miss"].includes(tap.key)) {
+      assert.equal(html.replace(/<[^>]+>/g, ""), tap.emoji, `${tap.key} is the emoji its notification says`);
+      continue;
+    }
     assert.match(html, /^<svg /, `${tap.key} is drawn`);
     assert.match(html, /aria-hidden="true"/);
     assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), EMOJI, `${tap.key}: no emoji`);
   }
   const own = namedTap("x1", { name: "pancakes", emoji: "🥞" });
   assert.equal(renderToStaticMarkup(createElement(signals.SignalGlyph, { tap: own })), '<span class="signal-glyph__own">🥞</span>');
-  // The places that draw a signal use the drawn picture: the card's splash, the memories shelf.
-  assert.match(read("src/world/chat/Message.jsx"), /<SignalGlyph tap=\{tap\} size=\{13\} \/>/);
+  // The places that draw a signal use the drawn picture: its card and what flies over it, the memories shelf.
+  assert.match(read("src/world/chat/SignalCard.jsx"), /<SignalPicture key=\{arrival\.turn\} \{\.\.\.drawn\}/);
   assert.match(read("src/world/me/us/MemoryGrid.jsx"), /<SignalGlyph /);
-  // The picker's "name one" plus and looks → privacy's lock are drawn too.
-  assert.doesNotMatch(read("src/world/chat/Composer.jsx"), /＋/);
+  // The picker's "create signal" and looks → privacy's lock are drawn too.
+  assert.doesNotMatch(read("src/world/chat/Composer.jsx") + read("src/world/chat/SignalPicker.jsx"), /＋/);
   assert.doesNotMatch(read("src/world/chat/lock/LockSettings.jsx"), /🔒/);
   assert.match(read("src/world/chat/lock/LockSettings.jsx"), /<svg className="lock-settings__lock"/);
 });

@@ -1,5 +1,7 @@
-/* hush (Game.jsx): a quiet night table. Their cards face down at the top, the pile (or the round
-   "hold ready" stone) in the middle, your hand fanned at the bottom, lowest card raised. */
+/* hush (Game.jsx): a quiet night by candlelight. Their cards face down at the top, the pile (or the round
+   "hold ready" stone) in the light in the middle, your hand fanned at the bottom, lowest card raised.
+   The moon fills a little with every level. It's night in the light app too, so
+   its inks are its own. */
 
 .hush {
   container-type: size;
@@ -11,16 +13,32 @@
   margin: 0 10px 8px;
   border-radius: 28px;
   overflow: hidden;
+  --theme-ink: #fff3e6;
+  --theme-muted: #d9cbe4;
+  --theme-paper: #4b3a66;
+  --heart: #ff7f92;
+  color: var(--theme-ink);
   background:
-    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.5), transparent 60%),
-    linear-gradient(180deg, #f5dae8 0%, #f9e3ef 45%, #fbeaf1 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 6px 18px rgb(97 52 76 / 0.08);
+    radial-gradient(62% 34% at 50% 56%, rgb(255 205 130 / 0.34), transparent 100%),
+    linear-gradient(180deg, #2f2b52 0%, #4a3a68 46%, #74506f 82%, #8f6070 100%);
+  box-shadow: 0 16px 30px -14px color-mix(in srgb, var(--text) 55%, transparent);
 }
-.hush[data-phase="ready"] {
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.35), transparent 60%),
-    linear-gradient(180deg, #f3cce1 0%, #f6dbe9 50%, #f7e5ef 100%);
-  transition: background 600ms ease;
+/* The moon fills with every level: its shadow slides off, and it's full at the eighth. */
+.hush__moon {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 38px;
+  height: 38px;
+  fill: #ffe9bd;
+}
+.hush__moon .hush__crater {
+  fill: #f4d599;
+}
+.hush__moon .hush__shadow {
+  fill: #3b335c;
+  transform: translate(calc(var(--level) * 5.4px), calc(var(--level) * -1.7px));
+  transition: transform 1600ms var(--move);
 }
 .hush--waiting {
   grid-template-rows: minmax(0, 1fr);
@@ -35,8 +53,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.9);
+  background: #fff6dd;
   animation: hush-twinkle 3.2s ease-in-out infinite;
 }
 
@@ -70,9 +87,9 @@
   margin: 0 -9px;
   border-radius: 8px;
   background:
-    radial-gradient(circle, rgb(255 255 255 / 0.55) 1px, transparent 1.4px) 0 0 / 7px 7px,
-    linear-gradient(160deg, color-mix(in srgb, var(--owner) 55%, #fff), var(--owner));
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.75), 0 2px 5px rgb(97 52 76 / 0.18);
+    radial-gradient(circle, rgb(255 255 255 / 0.4) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--owner);
+  box-shadow: inset 0 0 0 2.5px #fffaf2, 0 3px 7px rgb(24 14 40 / 0.4);
   transform: translateY(calc(var(--spread) * var(--spread) * 1.2px)) rotate(calc(var(--spread) * 5deg));
   transition: transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1);
   animation: hush-deal 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) backwards;
@@ -85,7 +102,6 @@
 }
 .hush-fan--them[data-reach] .hush-back:first-child {
   transform: translateY(10px) rotate(calc(var(--spread) * 5deg)) scale(1.06);
-  box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--owner) 40%, transparent), 0 6px 12px rgb(97 52 76 / 0.2);
 }
 
 /* ---------- the middle ---------- */
@@ -106,20 +122,18 @@
   gap: 3px;
 }
 .hush-hearts svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: color-mix(in srgb, #ec5f95 45%, #e7c4d6);
+  width: 25px;
+  height: 25px;
+  fill: rgb(255 255 255 / 0.08);
+  stroke: rgb(255 255 255 / 0.4);
   stroke-width: 1.8;
-  transition: fill 300ms ease, transform 300ms ease;
 }
 .hush-hearts svg[data-fresh] {
   animation: hush-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 .hush-hearts svg[data-full] {
-  fill: #ef6b9c;
-  stroke: #ef6b9c;
-  filter: drop-shadow(0 1px 2px rgb(236 95 149 / 0.35));
+  fill: var(--heart);
+  stroke: var(--heart);
 }
 .hush__level {
   color: var(--theme-muted);
@@ -148,13 +162,17 @@
   place-items: center;
   box-sizing: border-box;
   border-radius: 12px;
-  background:
-    radial-gradient(90% 60% at 20% 0%, color-mix(in srgb, var(--owner-soft) 80%, transparent), transparent 70%),
-    #fffdfb;
+  background: #fffaf2;
   box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 30%, #fff),
-    0 3px 8px rgb(97 52 76 / 0.16);
-  color: var(--owner-ink);
+    inset 0 0 0 2px color-mix(in srgb, var(--owner) 38%, #fffaf2),
+    0 4px 10px rgb(24 14 40 / 0.34);
+  color: var(--ink-on-card);
+}
+.hush [data-owner="a"] {
+  --ink-on-card: #ab2440;
+}
+.hush [data-owner="b"] {
+  --ink-on-card: #5f4690;
 }
 .hush-card__value {
   font: 700 34px/1 var(--font-hand);
@@ -223,9 +241,9 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border: 2px dashed color-mix(in srgb, var(--theme-muted) 35%, transparent);
+  border: 2px dashed rgb(255 233 200 / 0.6);
   border-radius: 16px;
-  color: var(--theme-muted);
+  color: var(--theme-ink);
   font: 700 17px/1.1 var(--font-hand);
   text-align: center;
 }
@@ -240,7 +258,7 @@
 .hush-pile__card[data-top] {
   box-shadow:
     inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 45%, #fff),
-    0 8px 18px rgb(97 52 76 / 0.2);
+    0 8px 18px rgb(24 14 40 / 0.4);
 }
 .hush-pile__card[data-top][data-from="them"] {
   animation: hush-land-them 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
@@ -263,9 +281,9 @@
 }
 .hush-pile__aside span {
   padding: 4px 8px;
-  border: 1.5px dashed color-mix(in srgb, var(--owner) 50%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--owner) 60%, #fff);
   border-radius: 99px;
-  color: var(--owner-ink);
+  color: var(--theme-ink);
   font: 700 13px/1 var(--font-ui);
 }
 
@@ -300,16 +318,21 @@
   height: 106px;
   border-radius: 14px;
   transform: translateY(-10px);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms ease;
 }
 .hush-play .hush-card__value {
   font-size: 42px;
 }
 .hush-play[data-can] .hush-card {
-  box-shadow:
-    inset 0 0 0 2px var(--owner),
-    0 0 0 4px color-mix(in srgb, var(--owner) 22%, transparent),
-    0 10px 20px rgb(97 52 76 / 0.22);
+  box-shadow: inset 0 0 0 3px var(--owner), 0 10px 20px rgb(24 14 40 / 0.45);
+}
+/* A slow breath of light round the card that may go. */
+.hush-play[data-can]::before {
+  content: "";
+  position: absolute;
+  inset: -17px -7px 3px;
+  border-radius: 20px;
+  background: rgb(255 214 140 / 0.55);
   animation: hush-glow 3.6s ease-in-out infinite;
 }
 .hush-play[data-can]:active .hush-card {
@@ -320,7 +343,6 @@
 }
 .hush-play:disabled .hush-card {
   transform: translateY(-4px);
-  filter: saturate(0.8);
 }
 .hush-play:focus-visible {
   outline: 3px solid var(--theme-accent);
@@ -332,7 +354,6 @@
   margin-left: clamp(-36px, calc((92cqw - 146px) / (var(--n) - 2) - 62px), 6px);
   transform: rotate(calc(var(--i) * 1.4deg)) translateY(calc(var(--i) * 1.2px));
   transform-origin: 50% 120%;
-  filter: saturate(0.85);
   animation: hush-deal 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) backwards;
   animation-delay: calc(var(--i) * 60ms);
 }
@@ -383,6 +404,7 @@
   place-items: center;
   width: min(156px, 40cqw);
   aspect-ratio: 1;
+  isolation: isolate;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -399,79 +421,64 @@
   position: absolute;
   inset: 13%;
   border-radius: 50%;
-  background:
-    radial-gradient(70% 60% at 38% 30%, #fff, color-mix(in srgb, var(--owner-soft) 70%, #fff) 70%),
-    #fff;
-  box-shadow:
-    0 0 0 10px rgb(255 255 255 / 0.25),
-    0 10px 26px rgb(97 52 76 / 0.18);
+  background: #fff3df;
+  box-shadow: 0 0 0 9px rgb(255 226 170 / 0.18), 0 12px 26px rgb(24 14 40 / 0.4);
   animation: hush-breathe 4.8s ease-in-out infinite;
   transition: transform 300ms ease;
 }
 .hush-ready[data-holding] .hush-stone::before {
   animation: none;
   transform: scale(0.95);
-  box-shadow:
-    0 0 0 14px color-mix(in srgb, var(--owner) 14%, transparent),
-    0 6px 16px rgb(97 52 76 / 0.18);
 }
 .hush-ready[data-done] .hush-stone::before {
   animation: none;
-  background:
-    radial-gradient(70% 60% at 38% 30%, color-mix(in srgb, var(--owner) 45%, #fff), var(--owner) 80%),
-    var(--owner);
 }
-.hush-stone svg {
+/* Two lights that grow while you hold: mine fills the stone, theirs glows round it. */
+.hush-stone__mine,
+.hush-stone__theirs {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.hush-stone circle {
-  fill: none;
-  stroke-linecap: round;
-}
-.hush-stone__track {
-  stroke: rgb(255 255 255 / 0.55);
-  stroke-width: 4;
-}
-.hush-stone__mine {
-  stroke: var(--owner);
-  stroke-width: 6;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  transition: stroke-dashoffset 320ms ease-out;
+  inset: 13%;
+  border-radius: 50%;
+  background: var(--owner);
+  transform: scale(0.12);
+  opacity: 0;
+  transition: transform 360ms ease-out, opacity 260ms ease;
 }
 .hush-ready[data-holding] .hush-stone__mine {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--hold) linear;
+  transform: scale(0.95);
+  opacity: 1;
+  transition: transform var(--hold) linear, opacity 160ms ease;
 }
 .hush-stone__mine[data-on] {
-  stroke-dashoffset: 0;
+  transform: none;
+  opacity: 1;
 }
 .hush-stone__theirs {
-  stroke: var(--owner);
-  stroke-width: 4;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  opacity: 0.85;
-  transition: stroke-dashoffset 400ms ease-out;
+  z-index: -1;
+  inset: 0;
+  transform: scale(0.7);
 }
 .hush-stone__theirs[data-live] {
-  stroke-dashoffset: 8;
-  transition: stroke-dashoffset 1500ms linear;
+  transform: scale(1.02);
+  opacity: 0.75;
+  transition: transform 1500ms linear, opacity 200ms ease;
 }
 .hush-stone__theirs[data-on] {
-  stroke-dashoffset: 0;
+  transform: scale(1.04);
+  opacity: 0.95;
 }
 .hush-stone__face {
   position: relative;
-  color: var(--owner-ink);
-  font: 700 25px/1 var(--font-hand);
+  color: #5a2c3e;
+  font: 700 27px/1 var(--font-hand);
+  transition: color 200ms ease;
 }
-.hush-ready[data-done] .hush-stone__face {
+.hush-ready:is([data-holding], [data-done]) .hush-stone__face {
   color: #fff;
+}
+/* The words turn light once the light has grown under them. */
+.hush-ready[data-holding]:not([data-done]) .hush-stone__face {
+  transition: color 180ms ease calc(var(--hold) * 0.4);
 }
 .hush-stone:disabled {
   opacity: 0.6;
@@ -532,8 +539,8 @@
   animation-delay: calc(var(--i) * 120ms);
   box-shadow:
     inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 45%, #fff),
-    0 0 0 6px color-mix(in srgb, var(--owner) 16%, transparent),
-    0 10px 24px color-mix(in srgb, var(--owner) 30%, transparent);
+    0 0 0 5px rgb(255 214 140 / 0.35),
+    0 10px 24px rgb(24 14 40 / 0.45);
 }
 .hush-moment__cards[data-from="them"] .hush-moment__card {
   animation-name: hush-rise-them;
@@ -547,7 +554,7 @@
   left: 22px;
   width: 26px;
   height: 26px;
-  fill: #ef6b9c;
+  fill: var(--heart);
   animation: hush-drift 2400ms ease-out forwards;
 }
 .hush-moment__trail {
@@ -557,15 +564,16 @@
 .hush-moment__gift {
   width: 40px;
   height: 40px;
-  fill: #ef6b9c;
+  fill: var(--heart);
   animation: hush-pop 700ms cubic-bezier(0.3, 1.6, 0.5, 1) 400ms backwards;
 }
 .hush-moment--shh {
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), transparent);
   animation: hush-shh 1500ms ease forwards;
 }
 .hush-moment__shh {
-  font: 400 64px/1 "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  width: 92px;
+  height: 92px;
+  animation: hush-pop 420ms var(--pop) backwards;
 }
 
 /* ---------- the end ---------- */
@@ -600,7 +608,7 @@
   display: flex;
   gap: 6px;
   margin: 0;
-  color: #ef6b9c;
+  color: var(--heart);
   font: 400 24px/1 var(--font-ui);
 }
 .hush-end__hearts > span {
@@ -608,7 +616,7 @@
   animation-delay: calc(200ms + var(--i) * 90ms);
 }
 .hush-end__hearts > span:nth-child(even) {
-  color: #db98be;
+  color: #ffd98f;
 }
 .hush-end__sub {
   margin: 0;
@@ -624,19 +632,23 @@
   margin-top: 4px;
 }
 .hush-end__trail span {
-  min-width: 30px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  background: #fffdfb;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--owner) 40%, #fff);
-  color: var(--owner-ink);
-  font: 700 15px/1 var(--font-ui);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 52px;
+  border-radius: 9px;
+  background: #fffaf2;
+  box-shadow: inset 0 0 0 2px var(--owner), 0 3px 7px rgb(24 14 40 / 0.35);
+  color: var(--ink-on-card);
+  font: 700 21px/1 var(--font-hand);
+  animation: hush-pop 420ms var(--pop) calc(300ms + var(--i, 0) * 70ms) backwards;
 }
 .hush-end__trail span[data-kind="aside"] {
   background: none;
   box-shadow: none;
-  outline: 1.5px dashed color-mix(in srgb, var(--owner) 55%, transparent);
-  outline-offset: -1.5px;
+  outline: 2px dashed color-mix(in srgb, var(--owner) 60%, #fff);
+  outline-offset: -2px;
+  color: var(--theme-ink);
 }
 .hush-end__trail span[data-kind="left"] {
   opacity: 0.45;
@@ -655,20 +667,14 @@
   position: absolute;
   bottom: -20px;
   left: var(--x);
-  color: #ef6b9c;
+  color: var(--heart);
   font: 400 20px/1 var(--font-ui);
   opacity: 0;
   animation: hush-up 4.2s ease-in var(--d) infinite;
 }
 .hush-float span:nth-child(3n + 1) {
-  color: #db98be;
+  color: #ffd98f;
   font-size: 16px;
-}
-
-/* Waiting on the other one (they hold ready, or your hand is empty): the table rests a little. */
-.duo[data-waiting] .hush__me {
-  filter: saturate(0.85);
-  opacity: 0.9;
 }
 
 /* ---------- short phones (375×667): smaller hands, stone and cards so the table still fits ---------- */
@@ -757,11 +763,14 @@
   }
 }
 @keyframes hush-glow {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.97);
+  }
   50% {
-    box-shadow:
-      inset 0 0 0 2px var(--owner),
-      0 0 0 7px color-mix(in srgb, var(--owner) 14%, transparent),
-      0 10px 20px rgb(97 52 76 / 0.22);
+    opacity: 0.8;
+    transform: scale(1.03);
   }
 }
 @keyframes hush-breathe {
@@ -846,7 +855,9 @@
   .hush-card--rest,
   .hush-pile__card[data-top][data-from="them"],
   .hush-pile__card[data-top][data-from="me"],
-  .hush-play[data-can] .hush-card,
+  .hush-play[data-can]::before,
+  .hush-moment__shh,
+  .hush-end__trail span,
   .hush-stone::before,
   .hush-moment,
   .hush-moment__words,
@@ -870,4 +881,24 @@
   .hush-float {
     display: none;
   }
+}
+/* On the start page (Demo.jsx). */
+.hush-show {
+  border-radius: calc(22 * var(--u));
+  background: radial-gradient(60% 46% at 50% 50%, rgb(255 205 130 / 0.36), transparent 100%), linear-gradient(180deg, #2f2b52, #4a3a68 50%, #8f6070);
+}
+.hush-show__card {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(7 * var(--u));
+  background: #fffaf2;
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--owner), 0 calc(3 * var(--u)) calc(7 * var(--u)) rgb(24 14 40 / 0.4);
+  color: #46152a;
+  font: 700 calc(23 * var(--u)) / calc(58 * var(--u)) var(--font-hand);
+  text-align: center;
+}
+.hush-show__card[data-back] {
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) #fffaf2, 0 calc(3 * var(--u)) calc(7 * var(--u)) rgb(24 14 40 / 0.4);
+  background: var(--owner);
+  color: transparent;
 }

@@ -1,61 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import BrainGame from "../common/BrainGame.jsx";
-import MascotSays from "../common/MascotSays.jsx";
+import { useEffect, useRef, useState } from "react";
+import Solo, { Choice, EndCard, Hand, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { THING_NAMES, Thing } from "../../_solo/things.jsx";
 import { feel } from "../common/feel.js";
-import { readStore, shuffle, usePageVisible, useReducedMotion, useShowWhen, writeStore } from "../common/hooks.js";
-import { GameSymbol, SYMBOL_NAMES } from "../../../GamePieces.jsx";
+import { readStore, shuffle, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
 import "./memory-drawer.css";
 
-// Mascot's memory drawer: a cabinet of little drawers, every drawer holding one of a pair. Three sizes
-// (4, 6 and 8 pairs), the fewest tries kept for each, and a mismatched pair closes by itself after a
-// moment (or the instant partner A opens another drawer). A cabinet in progress survives leaving the game.
+// Memory drawer: a wooden cabinet, and in every drawer one of a pair. Three sizes (4, 6 and 8 pairs),
+// the fewest tries kept for each. A pair stays open; two that don't match close by themselves after a
+// moment, or the instant another drawer is opened. A cabinet you leave is still there when you're back.
 
 const GAME = "memory-drawer";
 const SAVE = "ilov3u:brain:memory-drawer";
-const SIZES = {
-  cosy: { pairs: 4, label: "cosy", hint: "4 pairs" },
-  gentle: { pairs: 6, label: "gentle", hint: "6 pairs" },
-  tricky: { pairs: 8, label: "tricky", hint: "8 pairs" },
-};
+const HOWTO = "ilov3u:brain:memory-drawer:howto";
+const SIZES = { cosy: { pairs: 4, across: 2 }, gentle: { pairs: 6, across: 3 }, tricky: { pairs: 8, across: 4 } };
+const OPTIONS = Object.entries(SIZES).map(([id, { pairs }]) => [id, `${pairs} pairs`]);
 const KINDS = ["leaf", "flower", "bottle", "mushroom", "scroll", "cup", "mortar", "lantern"];
-const NAMES = { ...SYMBOL_NAMES, mortar: "mortar and pestle", lantern: "paper lantern" };
-const PEEK_MS = 900;
-
-const LINES = {
-  welcome: ["More drawers today. Let's put everything back where it belongs.", "Keep an eye on the labels. A drawer without one is a little mystery."],
-  first: ["One drawer open. Where's its twin?", "Hm, keep that one in mind.", "Remember where that one was."],
-  match: ["A pair! Those two go together.", "Matched. Nicely remembered.", "Two of a kind. Into the done pile."],
-  miss: ["Not a pair, but now you know where both of them are.", "Close! Those two aren't twins.", "Different ones. Remember where they sat."],
-  done: ["Every pair found. The cabinet is all tidy now.", "All sorted! Fancy another round?"],
-  herbFirst: ["Ooh, a little bundle of leaves. Now, where's the other one?"],
-  herbMatch: ["Two leaf bundles! Pretty. Into the done pile."],
-  bottleFirst: ["A little glass bottle. There's another with the same label somewhere."],
-  bottleMatch: ["Matching bottles! They can sit side by side on the shelf."],
-};
-
-function Extra({ kind }) {
-  // Two more drawers' worth of things for the big cabinet, in GameSymbol's style.
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true" className="game-symbol">
-      {kind === "mortar" ? (
-        <>
-          <path d="M28 8l9-4" stroke="#a29076" strokeWidth="4" strokeLinecap="round" />
-          <path d="M26 10l3 14" stroke="#c9b48f" strokeWidth="5" strokeLinecap="round" />
-          <path d="M7 24h34q-2 15-17 15T7 24Z" fill="#e7e0cf" stroke="#8e9b8b" strokeWidth="2" />
-          <ellipse cx="24" cy="24" rx="17" ry="4" fill="#bec9ab" stroke="#8e9b8b" strokeWidth="1.6" />
-          <path d="M18 40h12" stroke="#8e9b8b" strokeWidth="3" strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <path d="M24 4v5M19 9h10M19 39h10M24 39v6" stroke="#9b6f8f" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M18 11q-11 5-9 17 2 8 9 10h12q7-2 9-10 2-12-9-17Z" fill="#f6b3c6" stroke="#b9677f" strokeWidth="2" />
-          <path d="M20 12q-6 13 0 26m8-26q6 13 0 26M10 22h28M10 30h28" stroke="#d98aa0" strokeWidth="1.2" fill="none" />
-        </>
-      )}
-    </svg>
-  );
-}
-const Picture = ({ kind }) => (kind === "mortar" || kind === "lantern" ? <Extra kind={kind} /> : <GameSymbol kind={kind} />);
+const PEEK_MS = 850;
 
 function newCabinet(size) {
   const kinds = shuffle(KINDS).slice(0, SIZES[size].pairs);
@@ -71,20 +31,27 @@ function restore() {
 
 export default function MemoryDrawer({ onFinish }) {
   const [state, setState] = useState(restore);
+  const [taught, setTaught] = useState(() => readStore(HOWTO, false));
   const visible = usePageVisible();
   const reduced = useReducedMotion();
   const closing = useRef(null);
   const { cabinet, best } = state;
   const { size, cards, open, found, tries } = cabinet;
-  const pairs = SIZES[size].pairs;
+  const { pairs, across } = SIZES[size];
   const done = found.length === cards.length;
   const missed = open.length === 2 && cards[open[0]] !== cards[open[1]];
-  const doneCard = useRef(null);
-  useShowWhen(doneCard, done);
+  const before = useRef(best[size] ?? null);
+  // The card waits for the last pair to be seen (a finished cabinet found on coming back shows it at once).
+  const [showDone, setShowDone] = useState(done);
+  useEffect(() => {
+    if (!done) return setShowDone(false);
+    const timer = setTimeout(() => setShowDone(true), reduced ? 300 : 900);
+    return () => clearTimeout(timer);
+  }, [done, reduced]);
 
   useEffect(() => writeStore(SAVE, { ...state, cabinet: { ...state.cabinet, open: [] } }), [state]);
 
-  // A mismatched pair closes by itself after a moment (not while the app is in the background).
+  // Two that don't match close by themselves after a moment (not while the app is in the background).
   useEffect(() => {
     if (!missed || !visible) return undefined;
     closing.current = setTimeout(() => setState((s) => ({ ...s, cabinet: { ...s.cabinet, open: [] } })), reduced ? PEEK_MS + 300 : PEEK_MS);
@@ -93,7 +60,11 @@ export default function MemoryDrawer({ onFinish }) {
 
   const flip = (index) => {
     if (done || found.includes(index) || open.includes(index)) return;
-    // Opening a third drawer closes a mismatched pair at once: no waiting for partner A's quick fingers.
+    if (!taught) {
+      writeStore(HOWTO, true);
+      setTaught(true);
+    }
+    // Opening a third drawer closes the two that don't match at once: quick fingers never wait.
     const already = missed ? [] : open;
     const next = already.length === 2 ? [index] : [...already, index];
     let { found: nextFound, tries: nextTries } = cabinet;
@@ -105,14 +76,14 @@ export default function MemoryDrawer({ onFinish }) {
         event = nextFound.length === cards.length ? "done" : "match";
       } else event = "miss";
     }
-    feel(event === "done" ? "win" : event === "match" ? "good" : event === "miss" ? "oops" : "tap");
+    // Two that don't match are no mistake: a soft tap, no scolding.
+    feel(event === "done" ? "win" : event === "match" ? "good" : event === "miss" ? "place" : "tap");
     const nextOpen = event === "match" || event === "done" ? [] : next;
     setState((s) => {
-      const finished = event === "done";
       const previous = s.best[size];
       return {
         ...s,
-        best: finished ? { ...s.best, [size]: previous ? Math.min(previous, nextTries) : nextTries } : s.best,
+        best: event === "done" ? { ...s.best, [size]: previous ? Math.min(previous, nextTries) : nextTries } : s.best,
         cabinet: { ...s.cabinet, open: nextOpen, found: nextFound, tries: nextTries, event, last: cards[index], talk: s.cabinet.talk + 1 },
       };
     });
@@ -122,114 +93,88 @@ export default function MemoryDrawer({ onFinish }) {
   const restart = (nextSize = size) => {
     feel("tap");
     clearTimeout(closing.current);
+    before.current = best[nextSize] ?? null;
     setState((s) => ({ ...s, cabinet: { ...newCabinet(nextSize), talk: s.cabinet.talk + 1 } }));
   };
 
-  const line = useMemo(() => {
-    const { event, last, talk } = cabinet;
-    const special = (event === "first" || event === "match") && (last === "leaf" ? "herb" : last === "bottle" ? "bottle" : null);
-    const list = special ? LINES[`${special}${event === "first" ? "First" : "Match"}`] : LINES[event] ?? LINES.welcome;
-    return list[talk % list.length];
-  }, [cabinet]);
-  const studying = cabinet.event === "first" || cabinet.event === "match";
-  const expression =
-    studying && cabinet.last === "leaf" ? "happy" : studying && cabinet.last === "bottle" ? "surprised" : done || cabinet.event === "match" ? "pleased" : "thinking";
-  const rows = (pairs * 2) / 4;
-
+  const fresh = tries === 0 && open.length === 0;
+  const { event, talk } = cabinet;
+  const words = event === "match" ? ["a pair", "those two belong together", "well remembered"][talk % 3] : event === "miss" ? ["remember where they were", "not those two", "now you know both"][talk % 3] : event === "first" ? "where’s its twin?" : "";
   return (
-    <BrainGame
-      id={GAME}
-      className="md-game"
+    <Solo
+      game={GAME}
+      ground="kraft"
+      bests={false}
       status={
         <>
-          {found.length / 2} of {pairs} pairs
+          <b>
+            {found.length / 2} of {pairs}
+          </b>
           <small>
             {tries} {tries === 1 ? "try" : "tries"}
-            {best[size] ? ` · best ${best[size]}` : ""}
+            {best[size] ? `, best ${best[size]}` : ""}
           </small>
         </>
       }
-      howToTitle="memory drawer"
-      howTo={
+      rules={
         <ul>
           <li>
-            every drawer in Mascot’s cabinet has <b>a twin</b>. open two at a time to find the pairs.
+            every drawer has <b>a twin</b>. open two at a time to find the pairs.
           </li>
           <li>a pair stays open. two that don’t match close again, so remember what was where.</li>
-          <li>
-            find them all in as few <b>tries</b> as you can. bigger cabinets above ✿
-          </li>
         </ul>
       }
     >
-      <div className="md" data-done={done || undefined} style={{ "--rows": rows }}>
-        <div className="brain-choice md-sizes" role="group" aria-label="cabinet size">
-          {Object.entries(SIZES).map(([id, each]) => (
-            <button key={id} type="button" aria-pressed={id === size} onClick={() => id !== size && restart(id)}>
-              {each.label}
-              <small>{each.hint}</small>
-            </button>
-          ))}
+      <div className="solo-col md">
+        <span className="solo-light" aria-hidden="true" />
+        <div className="md-top" aria-hidden="true">
+          <Thing kind="cup" />
+          <Little size={78} mood={event === "match" || done ? "happy" : "awake"} sit={event !== "match" && !done} flip />
         </div>
-        <MascotSays expression={expression} talk={cabinet.talk}>
-          {line}
-        </MascotSays>
-        <div className="md-board" role="grid" aria-label={`${cards.length} drawers`}>
-          {cards.map((kind, index) => {
-            const isFound = found.includes(index);
-            const shown = isFound || open.includes(index);
-            return (
-              <button
-                key={index}
-                type="button"
-                role="gridcell"
-                className="md-card"
-                data-open={shown || undefined}
-                data-found={isFound || undefined}
-                data-miss={missed && open.includes(index) ? true : undefined}
-                aria-label={`drawer ${index + 1}: ${shown ? NAMES[kind] : "closed"}${isFound ? ", paired" : ""}`}
-                disabled={isFound || done}
-                onClick={() => flip(index)}
-              >
-                <span className="md-card__inner">
-                  <span className="md-card__front" aria-hidden="true">
-                    <span className="md-card__handle" />
-                    <small>{String(index + 1).padStart(2, "0")}</small>
+        <div className="md-cabinet">
+          <div key={`${size}-${cards.join()}`} className="md-drawers" style={{ "--across": across }} role="group" aria-label={`a cabinet of ${cards.length} drawers`}>
+            {cards.map((kind, i) => {
+              const paired = found.includes(i);
+              const isOpen = paired || open.includes(i);
+              return (
+                <button key={i} type="button" className="md-drawer" data-open={isOpen || undefined} data-found={paired || undefined} data-missed={(missed && open.includes(i)) || undefined} style={{ "--i": i }} onPointerDown={(event) => event.isPrimary && flip(i)} onClick={(event) => event.detail === 0 && flip(i)} aria-label={isOpen ? `drawer ${i + 1}: ${THING_NAMES[kind]}${paired ? ", paired" : ""}` : `drawer ${i + 1}, closed`}>
+                  <span className="md-in">{isOpen || !fresh ? <Thing kind={kind} /> : null}</span>
+                  <span className="md-front">
+                    <svg viewBox="0 0 40 18" aria-hidden="true">
+                      <path d="M4 4.500C4 13 11 16.500 20 16.500S36 13 36 4.500Z" fill="var(--k-gold)" stroke="var(--k-wood-line)" strokeWidth="2" strokeLinejoin="round" />
+                      <path d="M2 4.500h36" stroke="var(--k-wood-line)" strokeWidth="2.600" strokeLinecap="round" />
+                      <path d="M9 7.500c1 3 3 4.600 6 5.400" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.800" strokeLinecap="round" />
+                    </svg>
                   </span>
-                  <span className="md-card__back" aria-hidden="true">
-                    <Picture kind={kind} />
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {done ? (
-          <div className="brain-done md-done" ref={doneCard}>
-            <h3>every drawer sorted ♡</h3>
-            <p>
-              {pairs} pairs in {tries} {tries === 1 ? "try" : "tries"}
-              {best[size] === tries ? " · your best yet" : best[size] ? ` · best ${best[size]}` : ""}
-            </p>
-            <div className="brain-done__actions">
-              <button type="button" className="brain-btn" onClick={() => restart()}>
-                mix them again ✿
-              </button>
-              {size !== "tricky" && (
-                <button type="button" className="brain-btn brain-btn--soft" onClick={() => restart(size === "cosy" ? "gentle" : "tricky")}>
-                  a bigger cabinet
+                  {!taught && fresh && i === across && <Hand x="50%" y="58%" />}
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
-        ) : (
-          <div className="brain-actions md-foot">
-            <button type="button" className="brain-action" onClick={() => restart()} disabled={!tries && !open.length}>
-              ↺ mix the drawers
-            </button>
-          </div>
-        )}
+        </div>
+        <div className="md-foot">
+          {fresh || done ? (
+            <Choice label="how many pairs" value={size} options={OPTIONS} onChange={restart} />
+          ) : (
+            <>
+              <Say at={talk}>{words}</Say>
+              <Quiet icon="again" onClick={() => restart()} aria-label="start over, with the drawers mixed">
+                mix
+              </Quiet>
+            </>
+          )}
+        </div>
+        <EndCard
+          open={showDone}
+          title="every pair found"
+          line={`${tries} ${tries === 1 ? "try" : "tries"}${before.current && before.current < tries ? `. your best is ${before.current}` : ""}`}
+          best={done && (before.current === null ? false : tries < before.current)}
+          onAgain={() => restart()}
+          again="mix the drawers"
+        >
+          <Choice label="how many pairs" value={size} options={OPTIONS} onChange={restart} />
+        </EndCard>
       </div>
-    </BrainGame>
+    </Solo>
   );
 }

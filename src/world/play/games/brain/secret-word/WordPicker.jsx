@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../../../lib/api.js";
 import { newKey, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
 import { EditField, EditSheet } from "../../../../../shared/edit/EditPencil.jsx";
 import { readStore, writeStore } from "../common/hooks.js";
+import { useUs } from "../../_solo/us.jsx";
 import { MAX_LENGTH, MIN_LENGTH, NOTE_MAX, addDays, isWordShape, normalizeWord, triesFor } from "./words.js";
 import { answerMessages } from "../../../../../../shared/games/secretWord.js";
 import { DEFAULT_TZ } from "../../../../../../shared/timeZone.js";
@@ -19,7 +20,7 @@ const PICKS_KEY = ["write", "games", GAME];
 const MINE = "ilov3u:brain:secret-word:set";
 const label = (day) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: DEFAULT_TZ }).toLowerCase();
-const theirResult = (play) => (!play ? "not played" : play.solved ? `found in ${play.tries} ♡` : play.done ? "didn’t find it" : `on try ${play.tries + 1}`);
+const theirResult = (play) => (!play ? "not played" : play.solved ? `found in ${play.tries}` : play.done ? "it got away" : `on try ${play.tries + 1}`);
 
 /** A word's key (sealed with the note) and its tags: what the server is given for it. */
 async function sealWord(word, note) {
@@ -50,8 +51,10 @@ function nextFreeDay(queue = [], today) {
   return day;
 }
 
-export default function WordPicker({ open, onClose, loadDictionary }) {
+/** `fresh`: open on an empty word right away (the list comes after it). */
+export default function WordPicker({ open, fresh = false, onClose, loadDictionary }) {
   const client = useQueryClient();
+  const them = useUs().them.name ?? "your partner";
   const view = useQuery({ queryKey: PICKS_KEY, queryFn: () => api(`/write/games/${GAME}`), enabled: open });
   const [form, setForm] = useState(null); // null = the list; { id?, word, day, note, known } = adding or changing one
   const [known, setKnown] = useState(null);
@@ -98,12 +101,20 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
   const valid = form && form.day && (changed ? isWordShape(word) && (!known || known.has(word)) : true);
   const startNew = (day) => setForm({ word: "", day: day ?? nextFreeDay(data?.queue, data?.today), note: "", known: null });
 
+  const begun = useRef(!fresh);
+  useEffect(() => {
+    if (begun.current || !data) return;
+    begun.current = true;
+    startNew();
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const played = data?.recent?.filter((item) => item.set && item.theirs) ?? [];
+
   if (form) {
     const editingToday = form.day === data?.today;
     return (
       <EditSheet
         open={open}
-        title={form.id ? "change this word" : "a new secret word"}
+        title={form.id ? "change this word" : `a word for ${them}`}
         subtitle={form.day ? label(form.day) : undefined}
         onClose={() => setForm(null)}
         saveDisabled={!valid}
@@ -130,10 +141,10 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
             form.id && !form.known && !form.word
               ? "set on your other phone. type a word to replace it, or just move its day."
               : isWordShape(word) && known && !known.has(word)
-                ? "not in the guess dictionary, so your partner couldn’t guess it. pick another?"
+                ? `that one isn’t in the dictionary, so ${them} couldn’t guess it`
                 : isWordShape(word)
-                  ? `${word.length} letters: your partner gets ${triesFor(word.length)} tries. only your phones ever see it.`
-                  : `${MIN_LENGTH} to ${MAX_LENGTH} letters, a to z. your partner gets four more tries than it has letters.`
+                  ? `${word.length} letters, so ${them} gets ${triesFor(word.length)} tries. only your two phones ever see it`
+                  : `${MIN_LENGTH} to ${MAX_LENGTH} letters, a to z`
           }
         >
           <input
@@ -148,10 +159,10 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
             onChange={(event) => setForm({ ...form, word: event.target.value.replace(/[^a-zA-Z]/g, "").toLowerCase() })}
           />
         </EditField>
-        <EditField label="the day" hint={editingToday ? "today: once your partner has started, today’s word stays as it is." : "their day, in local."}>
+        <EditField label="the day" hint={editingToday ? `once ${them} has started, today’s word stays as it is` : undefined}>
           <input type="date" value={form.day} min={data?.today} onChange={(event) => setForm({ ...form, day: event.target.value })} />
         </EditField>
-        <EditField label="a little note (optional)" hint={`your partner sees it after they find the word. ${form.note.length}/${NOTE_MAX}`}>
+        <EditField label="a little note, if you like" hint={`${them} sees it once the word is found. ${form.note.length}/${NOTE_MAX}`}>
           <textarea rows={3} maxLength={NOTE_MAX} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />
         </EditField>
       </EditSheet>
@@ -159,20 +170,20 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
   }
 
   return (
-    <EditSheet open={open} title="secret words" subtitle={data ? `their streak: ${theirStreak(data.recent)} ♡` : undefined} onClose={onClose}>
+    <EditSheet open={open} title={`${them}’s words`} subtitle={theirStreak(data?.recent) > 1 ? `${theirStreak(data.recent)} days in a row` : undefined} onClose={onClose}>
       {view.isPending ? (
         <p className="sw-picker-note">opening the word box…</p>
       ) : view.isError ? (
         <p className="sw-picker-note">the words couldn’t load. try again in a moment.</p>
       ) : (
         <div className="sw-picker">
-          <button type="button" className="brain-btn sw-picker-add" onClick={() => startNew()}>
-            + set a word
+          <button type="button" className="sw-picker-add" onClick={() => startNew()}>
+            pick a word
           </button>
           <section>
             <h3>coming up</h3>
             {data.queue.length === 0 ? (
-              <p className="sw-picker-note">nothing set yet. a day without a word has no puzzle.</p>
+              <p className="sw-picker-note">nothing planted yet</p>
             ) : (
               <ul className="sw-picker-list">
                 {data.queue.map((item) => {
@@ -191,20 +202,22 @@ export default function WordPicker({ open, onClose, loadDictionary }) {
               </ul>
             )}
           </section>
+          {played.length > 0 && (
           <section>
-            <h3>how they did</h3>
+            <h3>how it went</h3>
             <ul className="sw-picker-list sw-picker-list--past">
-              {data.recent.map((item) => (
+              {played.map((item) => (
                 <li key={item.day}>
                   <div>
                     <span className="sw-picker-day">{item.day === data.today ? "today" : label(item.day)}</span>
-                    <b>{item.set ? (mine[item.id]?.word ?? "•••") : "—"}</b>
-                    <small>{item.set ? theirResult(item.theirs) : "no word set"}</small>
+                    <b>{mine[item.id]?.word ?? "•••"}</b>
+                    <small>{theirResult(item.theirs)}</small>
                   </div>
                 </li>
               ))}
             </ul>
           </section>
+          )}
         </div>
       )}
     </EditSheet>

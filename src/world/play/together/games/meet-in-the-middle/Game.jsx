@@ -4,15 +4,16 @@ import { openKey, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useDuoSignal } from "../../useDuo.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, Mark, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
 import "./middle.css";
 
-// meet in the middle: both type a word in secret; both show; now each
-// types a word that sits between those two, and again, until you say the same word. Each round
-// shows with a 3-2-1 (timed by the server, so two phones count together), the words fly in from
-// both sides, and the chain grows down the screen as a little path that narrows toward the middle.
-// When you meet, the word blooms. While you're both here: "your partner is typing…" (a live signal).
+// meet in the middle: both type a word in secret; both show; now each types a word that sits between
+// those two, and again, until you say the same word. The two last words lie on the table as cards, and
+// a dotted path runs from each down to the empty spot between them: that's where the next two go, face
+// down. A 3-2-1 (timed by the server, so two phones count together), and they fly up, turn over and
+// are the new two sides; the ones before climb into the path above, which narrows as you get nearer.
+// When you meet, the two cards become one flower. While you're both here: their dots while they type.
 
 /**
  * Buttons beside a text field don't take the focus when pressed: the field keeps it until the move
@@ -26,64 +27,114 @@ const nameOf = (name) => name ?? "";
 /** The word you both said, the same on both phones (the shorter spelling: "watermelon", not "watermelons"). */
 const metWord = (pair) => (pair.a.length <= pair.b.length ? pair.a : pair.b);
 
-/** The chain so far: one row per round, my word on my side, theirs on theirs, narrowing to the middle. */
-function Chain({ chain, me, them, names, hide, max, endRef }) {
+/** The way here: a row per earlier step, my word on my side, theirs on theirs, narrowing to the middle. */
+function Chain({ rows, me, them, names, max, endRef }) {
   return (
     <ol className="mim-chain" aria-label="the words so far">
-      {chain.map((pair, i) => {
-        if (hide && i === chain.length - 1) return null;
-        const squeeze = Math.min(1, i / Math.max(4, max - 2));
-        if (pair.match) {
-          return (
-            <li key={i} className="mim-row mim-row--match" style={{ "--squeeze": squeeze }}>
-              <Bloom word={metWord(pair)} />
-            </li>
-          );
-        }
-        return (
-          <li key={i} className="mim-row" style={{ "--squeeze": squeeze }} data-tight={squeeze > 0.55 || undefined} aria-label={`step ${i + 1}: you said ${pair[me]}, ${names[them]} said ${pair[them]}`}>
-            <span className="mim-word" data-owner={me}>
-              {pair[me]}
-            </span>
-            <span className="mim-row__path" aria-hidden="true">
-              ♡
-            </span>
-            <span className="mim-word" data-owner={them}>
-              {pair[them]}
-            </span>
-          </li>
-        );
-      })}
+      {rows.map((pair, i) => (
+        <li key={i} className="mim-row" style={{ "--squeeze": Math.min(1, i / Math.max(4, max - 3)) }} aria-label={`step ${i + 1}: you said ${pair[me]}, ${names[them]} said ${pair[them]}`}>
+          <span className="mim-word" data-owner={me}>
+            {pair[me]}
+          </span>
+          <span className="mim-row__path" aria-hidden="true" />
+          <span className="mim-word" data-owner={them}>
+            {pair[them]}
+          </span>
+        </li>
+      ))}
       <li ref={endRef} className="mim-chain__end" aria-hidden="true" />
     </ol>
   );
 }
 
-function Bloom({ word, big }) {
+const PETAL = "M50 50C35 38 33 16 50 3C67 16 65 38 50 50z";
+/** The word you both said, on the flower the two of you grew: a petal of mine, a petal of yours. */
+export function Bloom({ word }) {
   return (
-    <span className="mim-bloom" data-big={big || undefined}>
-      <span className="mim-bloom__petals" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, i) => (
-          <i key={i} style={{ "--i": i }} />
+    <span className="mim-bloom">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <g key={i} transform={`rotate(${i * 36} 50 50)`}>
+            <path className="mim-bloom__petal" data-owner={i % 2 ? "b" : "a"} style={{ "--i": i }} d={PETAL} />
+          </g>
         ))}
+      </svg>
+      <span className="mim-bloom__word" style={{ "--n": word.length }}>
+        {word}
       </span>
-      <span className="mim-bloom__word">{word}</span>
     </span>
   );
 }
 
-/** A round showing: 3-2-1 (in step with the other phone), then both words fly in. */
-function Reveal({ pair, me, them, names, revealAt, onDone, round, onLanded }) {
+/** One of the two sides: the word that person said last, on a card in their colour. */
+const Side = ({ owner, word, from, leaving, back, children }) => (
+  <span className="mim-side" data-owner={owner} data-from={from} data-leaving={leaving || undefined}>
+    {back && (
+      <i className="mim-side__back" aria-hidden="true">
+        <Mark owner={owner} />
+      </i>
+    )}
+    {word != null ? (
+      <b className="mim-side__word" style={{ "--n": Math.max(6, word.length) }}>
+        {word}
+      </b>
+    ) : (
+      children
+    )}
+  </span>
+);
+/** A word put down in secret. */
+const Sealed = ({ owner, side }) => (
+  <span className="mim-seal" data-owner={owner} data-side={side}>
+    <Mark owner={owner} />
+  </span>
+);
+const Path = () => (
+  <svg className="mim-path" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M25 2Q27 30 43 38M75 2Q73 30 57 38" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
+
+/** The table between two rounds: the last two words (or, before any, the two of you) and the spot between. */
+function Between({ last, me, them, faces, mine, theyPicked, typing }) {
+  return (
+    <div className="mim-now">
+      <Side key={`me-${last?.[me]}`} owner={me} word={last?.[me]}>
+        <Face owner={me} picture={faces.mine} />
+      </Side>
+      <Side key={`them-${last?.[them]}`} owner={them} word={last?.[them]}>
+        <Face owner={them} picture={faces.theirs} />
+      </Side>
+      <Path />
+      <div className="mim-spot" data-owner={me} data-mine={mine ? true : undefined} data-full={(mine && theyPicked) || undefined} aria-hidden="true">
+        {!mine && <span className="mim-spot__ask">?</span>}
+        {mine && <Sealed owner={me} side="me" />}
+        {theyPicked && <Sealed owner={them} side="them" />}
+        {typing && !theyPicked && (
+          <span className="mim-dots" data-owner={them}>
+            <i /><i /><i />
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A round showing: 3-2-1 over the two sealed cards (in step with the other phone), then they turn. */
+function Reveal({ pair, before, me, them, faces, revealAt, onDone, onShown, onLanded }) {
   const [count, setCount] = useState(() => {
     // Never longer than the server's own pause: a phone clock running behind would stretch it.
     const left = Math.min(REVEAL_MS, (revealAt ?? 0) - Date.now());
     return left > 400 ? Math.min(3, Math.ceil(left / (left > 2100 ? 1000 : COUNT_MS))) : 3;
   });
   const [shown, setShown] = useState(false);
+  const [met, setMet] = useState(false);
+  const box = useRef(null);
   useEffect(() => {
     let live = true;
     (async () => {
-      if (!reducedMotion()) {
+      const calm = reducedMotion();
+      if (!calm) {
         // Count down to the server's moment when it's still ahead; otherwise a quick 3-2-1 of our own.
         const left = Math.min(REVEAL_MS, (revealAt ?? 0) - Date.now());
         const step = left > 400 ? left / count : COUNT_MS;
@@ -96,16 +147,22 @@ function Reveal({ pair, me, them, names, revealAt, onDone, round, onLanded }) {
       }
       if (!live) return;
       setShown(true);
+      onShown();
+      haptic("medium");
+      if (pair.match) {
+        // Both cards say it; a breath to read it twice; then they run into each other.
+        await wait(calm ? 0 : 1050);
+        if (!live) return;
+        setMet(true);
+        await wait(calm ? 0 : 380);
+      } else await wait(1100);
+      if (!live) return;
       // The finish is the frame's moment: it taps the phone and bursts from the bloom.
       if (onLanded) {
-        await wait(pair.match ? 700 : 900);
-        const bloom = document.querySelector(".mim-met .mim-bloom")?.getBoundingClientRect();
-        if (live) onLanded(bloom ? { x: bloom.left + bloom.width / 2, y: bloom.top + bloom.height / 2 } : null);
-        await wait(pair.match ? 1900 : 1000);
-      } else {
-        haptic("medium");
-        await wait(1900);
+        const at = box.current?.getBoundingClientRect();
+        onLanded(at && pair.match ? { x: at.left + at.width / 2, y: at.top + at.height / 2 } : null);
       }
+      await wait(pair.match ? 1700 : 900);
       if (live) onDone();
     })();
     return () => {
@@ -113,33 +170,28 @@ function Reveal({ pair, me, them, names, revealAt, onDone, round, onLanded }) {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mim-reveal" data-shown={shown || undefined} data-match={pair.match || undefined} role="status">
-      {!shown ? (
-        <span key={count} className="mim-count" aria-label={`${count}`}>
-          {count}
-        </span>
-      ) : pair.match ? (
-        <div className="mim-met">
-          <Bloom word={metWord(pair)} big />
-          <strong>you met in the middle ♡</strong>
-        </div>
-      ) : (
-        <div className="mim-pair">
-          <span className="mim-fly" data-owner={me} data-side="me">
-            <small>
-              <Mark owner={me} /> you
-            </small>
-            {pair[me]}
-          </span>
-          <span className="mim-fly" data-owner={them} data-side="them">
-            <small>
-              <Mark owner={them} /> {nameOf(names[them])}
-            </small>
-            {pair[them]}
-          </span>
-          <em className="mim-line">{round === 0 ? "two words… now find the middle ♡" : LINES[(round * 7 + pair[me].length) % LINES.length]}</em>
-        </div>
-      )}
+    <div className="mim-now" ref={box} data-shown={shown || undefined} data-met={met || undefined} role="status">
+      <Side owner={me} word={before?.[me]} leaving={shown}>
+        <Face owner={me} picture={faces.mine} />
+      </Side>
+      <Side owner={them} word={before?.[them]} leaving={shown}>
+        <Face owner={them} picture={faces.theirs} />
+      </Side>
+      {shown && <Side owner={me} word={pair[me]} from="me" back />}
+      {shown && <Side owner={them} word={pair[them]} from="them" back />}
+      <Path />
+      <div className="mim-spot" data-full data-counting={!shown || undefined}>
+        {!shown && (
+          <>
+            <Sealed owner={me} side="me" />
+            <Sealed owner={them} side="them" />
+            <span key={count} className="mim-count" aria-label={`${count}`}>
+              {count}
+            </span>
+          </>
+        )}
+      </div>
+      {met && <Bloom word={metWord(pair)} />}
     </div>
   );
 }
@@ -180,11 +232,14 @@ export default function Game({ duo: sealed }) {
   const { view, me, them, names } = duo;
   const matchId = duo.match.id;
   const chain = view.chain;
+  const faces = useFaces();
   const seen = useSeen("meet-in-the-middle", matchId, "rounds", Math.max(0, chain.length - 1));
   const [revealing, setRevealing] = useState(() => (chain.length > seen.value ? chain.length - 1 : null));
+  const [shown, setShown] = useState(false);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const [said, setSaid] = useState("");
+  const showing = useRef(revealing);
   const input = useRef(null);
   const end = useRef(null);
   const themName = nameOf(names[them]);
@@ -197,14 +252,18 @@ export default function Game({ duo: sealed }) {
   useEffect(() => {
     if (chain.length > seen.value) {
       seen.mark(chain.length);
+      showing.current = chain.length - 1;
       setRevealing(chain.length - 1);
+      setShown(false);
+      duo.say?.("and the words are…");
       document.activeElement?.blur?.();
     }
   }, [chain.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Over, and this phone already showed the last 3-2-1: nothing to wait for, the result shows now.
+  // (Not while the effect above has only just started that last round: its own end tells the frame.)
   useEffect(() => {
-    if (over && revealing == null && duo.revealed === false) duo.reveal?.(null);
+    if (over && showing.current == null && duo.revealed === false) duo.reveal?.(null);
   }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "they've picked": a little pop and a tap, once per round.
@@ -229,7 +288,7 @@ export default function Game({ duo: sealed }) {
   // Keep the newest row in sight.
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end", behavior: reducedMotion() ? "auto" : "smooth" });
-  }, [chain.length, revealing, mine]);
+  }, [chain.length, revealing, shown]);
 
   const problem = useMemo(() => {
     const word = tidyWord(text);
@@ -269,21 +328,6 @@ export default function Game({ duo: sealed }) {
     if (duo.here && event.target.value.trim()) duo.signal("typing", view.round);
   };
 
-  const prompt =
-    chain.length === 0 ? (
-      <>
-        <strong>any word at all ♡</strong>
-        <span>you both pick one in secret, then find your way to each other</span>
-      </>
-    ) : (
-      <>
-        <strong>
-          between <b data-owner={me}>{last[me]}</b> and <b data-owner={them}>{last[them]}</b>
-        </strong>
-        <span>a word that sits in the middle of those two</span>
-      </>
-    );
-
   let corner;
   if (over) {
     const won = duo.result?.won;
@@ -297,23 +341,17 @@ export default function Game({ duo: sealed }) {
   } else if (mine) {
     corner = (
       <div className="mim-sealed">
-        <span className="mim-sealed__card" data-owner={me}>
-          <small>your word</small>
-          {mine}
-        </span>
-        {typing && !theyPicked && <span className="mim-sealed__wait">{themName} is typing…</span>}
+        <p className="mim-sealed__word">
+          your word: <b>{mine}</b>
+        </p>
         <button type="button" className="mim-link" onClick={takeBack} disabled={duo.pending}>
-          change my word
+          change it
         </button>
       </div>
     );
   } else {
     corner = (
       <form className="mim-form" onSubmit={send}>
-        {/* Live only: their keystrokes (the headline already says when they've picked). */}
-        <span className="mim-them" data-on={(typing && !theyPicked) || undefined} data-owner={them}>
-          {typing && !theyPicked ? `${themName} is typing…` : ""}
-        </span>
         <div className="mim-form__row">
           <input
             ref={input}
@@ -321,7 +359,7 @@ export default function Game({ duo: sealed }) {
             value={text}
             maxLength={WORD_MAX}
             onChange={onType}
-            placeholder={chain.length ? "your middle word…" : "your word…"}
+            placeholder={chain.length ? "a word in between…" : "any word at all…"}
             aria-label="your word"
             aria-invalid={Boolean(problem) || undefined}
             autoCapitalize="none"
@@ -341,62 +379,53 @@ export default function Game({ duo: sealed }) {
   }
 
   const pair = revealing != null ? chain[revealing] : null;
+  // The two on the cards aren't in the path above yet; a round showing pushes them up there.
+  const rows = pair ? chain.slice(0, Math.max(0, revealing - (shown ? 0 : 1))) : chain.slice(0, -1);
   return (
     <div className="mim" data-over={over || undefined} data-revealing={pair ? true : undefined}>
-      {!over && (
-        <header className="mim-head">
-          <span className="mim-round">
-            step {pair ? revealing + 1 : view.round} <i>of {view.max ?? MAX_ROUNDS}</i>
-          </span>
-          {/* While a round shows, its words stay a surprise until the 3-2-1 is done. */}
-          <p className="mim-prompt">
-            {pair ? (
-              <>
-                <strong>and the words are…</strong>
-                <span>&nbsp;</span>
-              </>
-            ) : (
-              prompt
-            )}
-          </p>
-        </header>
-      )}
-      <div className="mim-scroll">
-        {chain.length === 0 && !pair ? (
-          <div className="mim-empty" aria-hidden="true">
-            <span className="mim-seed" data-owner={me} data-in={mine ? true : undefined}>
-              {mine ? <Mark owner={me} /> : "?"}
-            </span>
-            <span className="mim-empty__path">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="mim-seed" data-owner={them} data-in={theyPicked || undefined}>
-              {theyPicked ? <Mark owner={them} /> : "?"}
-            </span>
-          </div>
-        ) : (
-          <Chain chain={chain} me={me} them={them} names={names} hide={pair != null} max={view.max ?? MAX_ROUNDS} endRef={end} />
-        )}
-        {pair && (
+      <div className="mim-table" style={{ "--rows": Math.min(3, rows.length) }}>
+        <span className="mim-round">
+          step {pair ? revealing + 1 : over ? chain.length : view.round} <i>of {view.max ?? MAX_ROUNDS}</i>
+        </span>
+        <div className="mim-scroll">
+          <Chain rows={rows} me={me} them={them} names={names} max={view.max ?? MAX_ROUNDS} endRef={end} />
+        </div>
+        {pair ? (
           <Reveal
             key={revealing}
             pair={pair}
+            before={chain[revealing - 1]}
             me={me}
             them={them}
-            names={names}
+            faces={faces}
             revealAt={view.revealAt}
-            round={revealing}
-            onLanded={over && revealing === chain.length - 1 ? (origin) => duo.reveal?.(origin) : null}
+            onShown={() => {
+              setShown(true);
+              duo.say?.(pair.match ? "the same word!! ♡" : revealing === 0 ? "now find the middle ♡" : LINES[(revealing * 7 + pair[me].length) % LINES.length]);
+            }}
+            onLanded={
+              over && revealing === chain.length - 1
+                ? (origin) => {
+                    duo.say?.(null);
+                    duo.reveal?.(origin);
+                  }
+                : null
+            }
             onDone={() => {
               // VoiceOver hears the words once they're shown, not before the 3-2-1.
               setSaid(`you said ${pair[me]}, ${names[them]} said ${pair[them]}${pair.match ? ". you met in the middle" : ""}`);
+              duo.say?.(null);
+              showing.current = null;
               setRevealing(null);
+              setShown(false);
             }}
           />
+        ) : last?.match ? (
+          <div className="mim-now" data-met data-rest>
+            <Bloom word={metWord(last)} />
+          </div>
+        ) : (
+          <Between last={last} me={me} them={them} faces={faces} mine={mine} theyPicked={theyPicked} typing={typing} />
         )}
       </div>
       <div className="mim-corner" aria-hidden={pair ? true : undefined}>

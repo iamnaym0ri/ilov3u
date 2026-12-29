@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useId, useRef, useState } from "react";
 import { restoreAudioSession, unlockAudio, useSound } from "./sound.js";
 import "./kit.css";
 import { phoneZone } from "../../../../../../shared/timeZone.js";
-import { localStore } from "../../../../../lib/deviceUser.js";
 
 // Shared pieces for the luck shelf's games. Each game fills the hub's sheet: the sheet draws the top bar and back button; a game draws everything below it.
 
@@ -59,33 +58,14 @@ function Mark({ mark }) {
   );
 }
 
-const HOWTO_KEY = "ilov3u:luck-howto";
-const seenHowTo = () => {
-  try {
-    return JSON.parse(localStore.getItem(HOWTO_KEY) ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
-};
-
 /**
  * The strip under the sheet's top bar: the game's own chips on the left, "how to play" and sound on
- * the right. `help` ({ game, steps: [[mark, text], …] }) is shown by itself the first time partner A
- * opens the game, and again whenever partner A taps "?".
+ * the right. `help` ({ game, steps: [[mark, text], …] }) waits behind the "?": every game says what
+ * to do on its own first screen, so nothing stands in front of it.
  */
 export function StatusBar({ children, help }) {
-  const [firstTime, setFirstTime] = useState(() => Boolean(help) && !seenHowTo()[help.game]);
-  const [open, setOpen] = useState(firstTime);
-  const close = () => {
-    setOpen(false);
-    if (!firstTime) return;
-    setFirstTime(false);
-    try {
-      localStore.setItem(HOWTO_KEY, JSON.stringify({ ...seenHowTo(), [help.game]: Date.now() }));
-    } catch {
-      // Private mode: partner A will simply see the how-to again next time.
-    }
-  };
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
     <>
       <div className="luck-status">
@@ -110,7 +90,7 @@ export function StatusBar({ children, help }) {
             ))}
           </ol>
           <button type="button" className="luck-btn luck-howto__go" onClick={close}>
-            {firstTime ? "let's play ♡" : "okay ♡"}
+            okay ♡
           </button>
         </Panel>
       )}

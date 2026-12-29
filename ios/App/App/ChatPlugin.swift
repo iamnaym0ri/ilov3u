@@ -163,7 +163,7 @@ public class ChatPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setPrivacy(_ call: CAPPluginCall) {
         let hidePreviews = call.getBool("hidePreviews") ?? false
         ChatPreviews.set(hidden: hidePreviews)
-        if hidePreviews { DrawnOnScreen.hide() }
+        if hidePreviews { DrawnOnScreen.wipe() }
         let on = call.getBool("cover") ?? false
         DispatchQueue.main.async { self.setReason("chat", on) }
         call.resolve()

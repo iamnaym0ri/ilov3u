@@ -37,8 +37,7 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         "shareLocation", "refreshLocations", "forgetLocations", "distance", "stats", "updateKeys",
         "mediaSensitivity", "exportOpened", "setLimits",
         "live", "sending", "sendAgain", "loveNote", "words", "knows", "drawnPrefs", "drawnWiped", "wallpaperPhoto",
-        "screenDoors", "screenHello", "putOnMyScreen",
-        "wallFind", "wallStop", "wallPlace", "wallAsked", "wallFailed", "wallStyle", "wallPutBack",
+        "screenDoors", "putOnMyScreen",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// The page's plugin, for the media scheme (MediaScheme.swift), which WebKit calls on its own.
@@ -1219,29 +1218,23 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    #if ILOV3U_WALLPAPER
-    static let wallpapers = true
-    #else
-    static let wallpapers = false
-    #endif
-
     /// The switch for drawings on this person's screen (request 503): with `on` (true, false) it's set;
-    /// answers `{ on: true | false | null, live, lock, wallpapers, wallpaper, photos: { lock, home } }`: null
+    /// answers `{ on: true | false | null, live, lock, wallpaper, photos: { lock, home } }`: null
     /// while it was never touched, which counts as a yes, whether iOS allows Live Activities, whether this build puts drawings on the lock
-    /// screen and has the wallpaper action, and which wallpaper photos were chosen (`wallpaper`: any).
+    /// screen, and which wallpaper photos were chosen (`wallpaper`: any).
     @objc func drawnPrefs(_ call: CAPPluginCall) {
         if let on = call.getBool("on") {
             DrawnPrefs.on = on
             if !on { DrawnOnScreen.wipe() }
         }
         call.resolve(["on": DrawnPrefs.on.map { $0 as Any } ?? NSNull(), "live": DrawnOnScreen.allowed,
-                      "lock": DrawnPrefs.lockScreen, "wallpapers": Self.wallpapers,
+                      "lock": DrawnPrefs.lockScreen,
                       "wallpaper": ScreenPhoto.screens.contains(where: ScreenPhoto.has),
                       "photos": ["lock": ScreenPhoto.has("lock"), "home": ScreenPhoto.has("home")]])
     }
 
-    /// The drawing was wiped off (`id`: which one; without it, everything so far): it leaves the lock screen
-    /// and the wallpaper's photo too. It stays in the chat and the sketchbook.
+    /// The drawing was wiped off (`id`: which one; without it, everything so far): it leaves the lock screen.
+    /// It stays in the sketchbook.
     @objc func drawnWiped(_ call: CAPPluginCall) {
         let id = call.getString("id")
         uploadQueue.async { [self] in
@@ -1255,29 +1248,23 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// request 579: whether the wallpaper Shortcut runs by our notifications: `{ ran }`, within 20 seconds.
-    @objc func screenHello(_ call: CAPPluginCall) {
-        Task { @MainActor in call.resolve(["ran": await DrawnOnScreen.hello()]) }
-    }
-
-    /// requests 539, 542, 579: `{ ios, card, shortcut, ranAt, widget, hello, debug }` (DrawnOnScreen.doors, DoorRules).
+    /// requests 539, 542: `{ ios, card, widget }` (DrawnOnScreen.doors, DoorRules).
     @objc func screenDoors(_ call: CAPPluginCall) {
         Task { call.resolve(await DrawnOnScreen.doors()) }
     }
 
-    /// request 542: one of their drawings (`id`) on this person's screen again: `{ lock, wall, widget }`, what took it.
+    /// request 542: one of their drawings (`id`) on this person's screen again: `{ lock, widget }`, what took it.
     @objc func putOnMyScreen(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { return call.reject("id is missing", "bad_input") }
         uploadQueue.async { [self] in
             guard let host = try? hostForUploads(), let item = try? host.core.openItem(id: id), let note = LoveNotes.note(item) else { return call.reject("No such drawing", "not_found") }
-            guard !LoveNotes.locked(host), !ChatPreviews.hidden else { return call.resolve(["lock": false, "wall": false, "widget": false]) }
+            guard !LoveNotes.locked(host), !ChatPreviews.hidden else { return call.resolve(["lock": false, "widget": false]) }
             Task { @MainActor in call.resolve(await DrawnOnScreen.put(note)) }
         }
     }
 
-    /// The photo for "our newest drawing on my wallpaper" (App/WallpaperIntent.swift) and, for the home
-    /// screen, the widget on it: a staged JPEG kept on this phone only; without `stage` it goes. `which`:
-    /// "lock" or "home"; without it, both. `yes`: they said it's the one on their lock screen (WallTurn.swift).
+    /// This person's wallpaper photo, for the widget that lies on it ("home"): a staged JPEG kept on this phone only;
+    /// without `stage` it goes. `which`: "lock" or "home"; without it, both.
     @objc func wallpaperPhoto(_ call: CAPPluginCall) {
         let screens = call.getString("which").map { [$0] } ?? ScreenPhoto.screens
         let places = screens.compactMap { ScreenPhoto.file($0) }
@@ -1285,12 +1272,6 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
         let home = screens.contains("home")
         guard call.getString("stage") != nil else {
             for to in places { try? FileManager.default.removeItem(at: to) }
-            if screens.contains("lock") {
-                WallTurn.forget()
-                DrawnPrefs.lookAsks = false
-            }
-            // The Shortcut has nothing to draw on: drawings have their card again.
-            if screens.contains("lock") { DrawnPrefs.wallpaperMissed = Date() }
             if home {
                 ScreenPhoto.forgetPieces()
                 WidgetCenter.shared.reloadTimelines(ofKind: LoveNotes.kind)
@@ -1303,13 +1284,6 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
                 try? FileManager.default.removeItem(at: to)
                 try FileManager.default.copyItem(at: file, to: to)
                 try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: to.path)
-            }
-            if screens.contains("lock") {
-                // "yes ♡" (request 590): this photo is what's on their lock screen now, and may be set there. Given for the
-                // partner's canvas only, it may be another one: then nothing is set until they say so.
-                if call.getBool("yes") == true, WallTurn.yes() {
-                    (DrawnPrefs.wallOff, DrawnPrefs.wallBack, DrawnPrefs.lookAsks) = (false, false, false)
-                } else if WallTurn.ready(), !WallTurn.stillFits() { DrawnPrefs.wallpaperMissed = Date() }
             }
             try? FileManager.default.removeItem(at: file)
             guard home else { return call.resolve() }

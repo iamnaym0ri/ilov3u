@@ -1,0 +1,11 @@
+/* Written by the rings' atelier (build.mjs): how "kitten" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-kitten-earl-r{0%{rotate:-31deg}21.43%{rotate:-31deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}22.14%{rotate:-44deg}23.14%{rotate:-27deg}24.14%{rotate:-40deg}25.86%{rotate:-31deg}78.57%{rotate:-31deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}79.29%{rotate:-44deg}80.29%{rotate:-27deg}81.29%{rotate:-40deg}83%{rotate:-31deg}100%{rotate:-31deg}}
+.rg[data-rg="kitten"] [data-p="earl"]{rotate:-31deg;--a:rg-kitten-earl-r 14s ease-in-out -.4s infinite}
+@keyframes rg-kitten-earr-r{0%{rotate:31deg}23.57%{rotate:31deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}24.29%{rotate:44deg}25.29%{rotate:27deg}26.29%{rotate:40deg}28%{rotate:31deg}37.14%{rotate:31deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}37.86%{rotate:44deg}38.86%{rotate:27deg}39.86%{rotate:40deg}41.57%{rotate:31deg}100%{rotate:31deg}}
+.rg[data-rg="kitten"] [data-p="earr"]{rotate:31deg;--a:rg-kitten-earr-r 14s ease-in-out -.4s infinite}
+@keyframes rg-kitten-bell-r{0%{rotate:0deg}12.86%{rotate:5deg}25.71%{rotate:-5deg}38.57%{rotate:3deg}47.14%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}50%{rotate:24deg}52.86%{rotate:-22deg}55.71%{rotate:18deg}58.57%{rotate:-13deg}61.79%{rotate:8deg}65%{rotate:-4deg}68.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="kitten"] [data-p="bell"]{rotate:.51deg;--a:rg-kitten-bell-r 14s ease-in-out -.4s infinite}
+@keyframes rg-kitten-ding0-o{0%{opacity:0}50%{opacity:0;animation-timing-function:linear}50.86%{opacity:1}53.21%{opacity:0}55.71%{opacity:0;animation-timing-function:linear}56.57%{opacity:1}59.29%{opacity:0}100%{opacity:0}}
+.rg[data-rg="kitten"] [data-p="ding0"]{opacity:0;--a:rg-kitten-ding0-o 14s ease-in-out -.4s infinite}
+@keyframes rg-kitten-ding1-o{0%{opacity:0}50%{opacity:0;animation-timing-function:linear}50.86%{opacity:1}53.21%{opacity:0}55.71%{opacity:0;animation-timing-function:linear}56.57%{opacity:1}59.29%{opacity:0}100%{opacity:0}}
+.rg[data-rg="kitten"] [data-p="ding1"]{opacity:0;--a:rg-kitten-ding1-o 14s ease-in-out -.4s infinite}

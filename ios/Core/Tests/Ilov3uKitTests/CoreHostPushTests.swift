@@ -129,7 +129,7 @@ extension CoreHostTests {
         XCTAssertLessThanOrEqual(r.rounds, 2)
         XCTAssertEqual(r.outcome?.opened, true)
         XCTAssertEqual(r.outcome?.itemId, hug)
-        XCTAssertEqual(r.outcome?.title, "Sam sent you a big hug 🫂")
+        XCTAssertEqual(r.outcome?.title, "Sam sent you a big hug 🤗")
         XCTAssertEqual(r.outcome?.sound, "SignalsWidget-hug.caf")
         let snapshot = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(try x.core.widgetSnapshot().utf8)) as? [String: Any])
         XCTAssertEqual((snapshot["fromPartner"] as? [String: Any])?["signal"] as? String, "hug")

@@ -251,8 +251,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         // the chat shows what arrives as it arrives. The app's own listeners still
         // hear it (the router below); only the banner, sound and list entry are left out.
         let present: (UNNotificationPresentationOptions) -> Void = { _ in
-            // request 539: "your screen is yours again ♡" still reaches the list, for the wallpaper Shortcut.
-            completionHandler([DrawnOnScreen.yoursAgain, DrawnOnScreen.helloKind, "screen-put"].contains(info["kind"] as? String) ? [.list] : [])
+            completionHandler([])
         }
         if let router {
             router.userNotificationCenter(center, willPresent: notification, withCompletionHandler: present)

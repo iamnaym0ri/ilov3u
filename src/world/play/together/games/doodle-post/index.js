@@ -32,6 +32,8 @@ export default {
   order: 10,
   title: "doodle post",
   blurb: "you draw, they guess\u00a0✎",
+  short: ["pick a word and draw it", "they watch it being drawn, and guess", "every right guess adds hearts ♡"],
+  demo: () => import("./Demo.jsx"),
   how: [
     "pick a word and draw it with a tiny kit",
     "they watch it replay, stroke by stroke, then spell it from the letters",

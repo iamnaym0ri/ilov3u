@@ -8,7 +8,6 @@ import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
 import { useScreens, useTheirDoors } from "../../lib/drawnScreens.js";
 import { inQuietHours } from "../../../shared/quietHours.js";
-import { SCREENS } from "../draw/ink.js";
 import { landing } from "../draw/doors.js";
 import { useAskWallpaper, useSendDrawing } from "../draw/useSendDrawing.js";
 import { useKeepDoodle } from "../play/gallery/useArtworks.js";
@@ -22,16 +21,16 @@ const paintsOf = (text) => (text ?? "").split(",").filter((colour) => /^#[0-9a-f
 export function wordsFor(done, { name, quiet, doors }) {
   if (done.kind === "book") return { title: "it’s in our book ♡", words: `${name} can find it there too.` };
   if (done.kind === "note") return { title: "sent ♡", words: `it’s in your chat, and in our book. it draws itself when ${name} opens it.` };
-  const { door, words } = landing({ on: done.on, doors, name, quiet });
+  const { door, words } = landing({ doors, name, quiet });
   return door ? { title: words, words: "it’s in our book too." } : { title: "on its way ♡", words: `${words}. it’s in our book too.` };
 }
 
 /**
  * `base`: this page's own address ({ gallery: "1" }, or {}); `param`: the name its open drawing goes by. `list`: what
  * the viewer steps through. `placeOf(id)`: where a drawing lies on the page. `spots`: where the canvas goes back into
- * (Easel.jsx). `bookInside`: Easel.jsx. Answers { draw, look, up, away, landed, inFront }: `up`: the id that's up.
+ * (Easel.jsx). Answers { draw, look, up, away, landed, inFront }: `up`: the id that's up.
  */
-export function useDesk({ base = {}, param = "look", list, ready = true, placeOf, spots = {}, bookInside = null }) {
+export function useDesk({ base = {}, param = "look", list, ready = true, placeOf, spots = {} }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const names = useNames();
@@ -99,18 +98,18 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   // ---------- the canvas ----------
   useEffect(() => {
     if (asked && !open) {
-      const on = SCREENS.includes(params.get("on")) ? params.get("on") : undefined;
-      const start = how.current ?? { place: on ? "phone" : (halfDrawn()?.place ?? "page"), on: on ?? halfDrawn()?.on };
+      // `on`: their screen, so the card. Without it, what's half drawn; and a colour somebody mixed is for the sketchbook.
+      const start = how.current ?? { place: params.get("on") ? "phone" : paint ? "page" : (halfDrawn()?.place ?? "phone") };
       how.current = null;
       setAway(start.place);
       setOpen({ key: Date.now(), ...start, from: start.from ?? (start.place === "phone" ? spots.phone?.() : spots.page?.(null, Boolean(halfDrawn()))) ?? null });
     } else if (!asked && open) easel.current?.close();
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** { place, on, answer | strokes, from } */
+  /** { place: "phone" (the card) or "page", answer | strokes, from } */
   const draw = (next) => {
     if (asked || how.current) return; // a second tap on the way in
     how.current = next;
-    navigate(address({ ...(wanted ? { [param]: wanted } : {}), sketchbook: "1", ...(next.place === "phone" ? { on: next.on ?? "lock" } : {}) }));
+    navigate(address({ ...(wanted ? { [param]: wanted } : {}), sketchbook: "1", ...(next.place === "phone" ? { on: "lock" } : {}) }));
   };
   const leaving = (target, done) => {
     setAway(target);
@@ -123,7 +122,12 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
   const closed = (done) => {
     if (done) {
       setLanded({ ...done, at: Date.now(), ...wordsFor(done, { name, quiet: quietNow, doors }) });
-      done.sent?.then((went) => !went && setLanded((now) => (now?.id === done.id ? { ...now, title: "it hasn’t gone yet", words: "it waits in your chat. tap it there to try again." } : now)));
+      done.sent?.then((went) => {
+        if (went) return;
+        // A note waits in the chat, where it can be tried again; a card is half drawn again.
+        if (done.kind === "phone") done.back();
+        setLanded((now) => (now?.id === done.id ? { ...now, title: "it hasn’t gone yet", words: done.kind === "phone" ? "your card is still here. send it again in a moment?" : "it waits in your chat. tap it there to try again." } : now));
+      });
     }
     setOpen(null);
     setAway(null);
@@ -137,17 +141,16 @@ export function useDesk({ base = {}, param = "look", list, ready = true, placeOf
         <Easel
           key={open.key}
           ref={easel}
-          slot={open.answer ? "back" : open.strokes ? "again" : "book"}
-          start={{ place: open.place, on: open.on }}
+          slot={open.answer ? "back" : open.strokes ? "again" : "pair"}
+          start={{ place: open.place }}
           answer={open.answer ?? null}
           again={open.strokes ?? null}
           from={open.from}
-          spots={seen ? { page: (done) => (done ? spots.page?.(done) : viewer.current?.sheet()), phone: (done) => (done ? spots.phone?.() : (open.from ?? null)), book: () => spots.book?.() } : { ...spots, page: (done) => (open.answer && !done ? open.from : spots.page?.(done, true)) }}
+          spots={seen ? { page: (done) => (done ? spots.page?.(done) : viewer.current?.sheet()), phone: (done) => (done ? spots.phone?.() : (open.from ?? null)) } : { ...spots, page: (done) => (open.answer && !done ? open.from : spots.page?.(done, true)) }}
           phone={{ name, tz: clock.tz, screens: screens.data, doors, quiet: quietNow }}
           askWallpaper={askWallpaper}
           paints={paints}
           onPaints={() => setParams((next) => (next.delete("paint"), next), { replace: true })}
-          bookInside={bookInside}
           send={send}
           keep={keep}
           onAway={leaving}

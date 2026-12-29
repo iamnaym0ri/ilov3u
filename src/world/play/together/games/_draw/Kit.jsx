@@ -85,7 +85,7 @@ export function InkLevel({ level, alert = null, alertKey = 0 }) {
           {note}
         </span>
       )}
-      {level >= 0.6 && <span className="ink-level__bar" role="meter" aria-label="ink left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(left * 100)} style={{ "--left": `${left * 100}%` }} />}
+      {level >= 0.6 && <span className="ink-level__bar" role="meter" aria-label="ink left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(left * 100)} style={{ "--left": left }} />}
     </span>
   );
 }

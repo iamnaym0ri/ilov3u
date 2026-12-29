@@ -112,3 +112,11 @@ await test("A failed query on a route with someone's words logs the error's kind
   for (const secret of [words, "Failed query", "params:", "refused for the test", SEEDED_SPACE_ID, SEEDED_USERS.a, SEEDED_USERS.b, match.id, "insert into", "select "])
     assert(!text.includes(secret), `the logs hold ${JSON.stringify(secret.slice(0, 20))}`);
 });
+
+await test("An address in the log never holds a number, an id or a code", async () => {
+  const { pathLabel } = await import("../server/lib/logSafe.js");
+  assert.equal(pathLabel("/api/items/0b9f2c1e-7a55-4c0e-9d2c-111122223333/opened"), "/api/items/:id/opened");
+  assert.equal(pathLabel("/api/invites/aB3dEf"), "/api/invites/:id");
+  assert.equal(pathLabel("/api/account/age"), "/api/account/age");
+  assert.equal(pathLabel(undefined), "");
+});

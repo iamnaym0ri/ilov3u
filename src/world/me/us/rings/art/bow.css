@@ -1,0 +1,10 @@
+/* Written by the rings' atelier (build.mjs): how "bow" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-bow-endl-r{0%{rotate:2deg}17.14%{rotate:-.4deg}35.71%{rotate:3.6deg}54.29%{rotate:2deg}57.14%{rotate:4deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}60.71%{rotate:-7deg}66.43%{rotate:7deg}72.14%{rotate:-1deg}77.86%{rotate:3deg}82.86%{rotate:2deg}100%{rotate:2deg}}
+.rg[data-rg="bow"] [data-p="endl"]{rotate:1.87deg;--a:rg-bow-endl-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bow-endr-r{0%{rotate:0deg}18.57%{rotate:4deg}37.14%{rotate:-2.6deg}55.71%{rotate:0deg}57.86%{rotate:3deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}62.14%{rotate:-15deg}67.86%{rotate:9deg}73.57%{rotate:-5deg}79.29%{rotate:2deg}84.29%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="bow"] [data-p="endr"]{rotate:.19deg;--a:rg-bow-endr-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bow-loopl-r{0%{rotate:22deg}57.86%{rotate:22deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}61.43%{rotate:27deg}67.14%{rotate:19deg}72.86%{rotate:23deg}78.57%{rotate:22deg}100%{rotate:22deg}}
+.rg[data-rg="bow"] [data-p="loopl"]{rotate:22deg;--a:rg-bow-loopl-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bow-loopr-r{0%{rotate:22deg}58.57%{rotate:22deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}62.14%{rotate:16deg}67.86%{rotate:25deg}73.57%{rotate:21deg}79.29%{rotate:22deg}100%{rotate:22deg}}
+.rg[data-rg="bow"] [data-p="loopr"]{rotate:22deg;--a:rg-bow-loopr-r 14s ease-in-out -.4s infinite}
+.rg[data-rg="bow"] [data-p="knot"]{rotate:22deg}

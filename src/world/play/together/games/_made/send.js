@@ -7,10 +7,16 @@ import { sealPart } from "../../../../../lib/gameSeal.js";
 import { rememberPart } from "../../sealedParts.js";
 import { duoSummaryKey, duoKey } from "../../useDuo.js";
 
+// What was given a moment ago, so its page can show it being wrapped and carried to their door, once.
+const given = new Map();
+export const markGiven = (game) => given.set(game, Date.now());
+export const givenJustNow = (game) => Date.now() - (given.get(game) ?? 0) < 8000;
+
 /** Seals `body` as the game's `part`; resolves with its id (remembered, so it shows at once). */
 export async function sealMade(game, part, body) {
   const id = await sealPart(game, part, body);
   rememberPart(id, { game, part, ...body });
+  markGiven(game);
   return id;
 }
 

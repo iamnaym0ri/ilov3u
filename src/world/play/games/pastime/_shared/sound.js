@@ -1,24 +1,15 @@
-// Soft, original little sounds made on the spot with Web Audio (no audio files). Off with one tap;
-// the choice is shared by every pastime game.
-import { load, save } from "./storage.js";
+// Soft, original little sounds made on the spot with Web Audio (no audio files). Off with one tap, for
+// every solo game at once (../../_solo/sound.js).
+import { onSound, setSound, soundOn } from "../../_solo/sound.js";
 
 let ctx = null;
-let muted = load("muted", false);
-const listeners = new Set();
 
-export const isMuted = () => muted;
-export function setMuted(value) {
-  muted = Boolean(value);
-  save("muted", muted);
-  listeners.forEach((fn) => fn(muted));
-}
-export function onMutedChange(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+export const isMuted = () => !soundOn();
+export const setMuted = (value) => setSound(!value);
+export const onMutedChange = (hear) => onSound((on) => hear(!on));
 
 function audio() {
-  if (muted || typeof window === "undefined") return null;
+  if (isMuted() || typeof window === "undefined") return null;
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) return null;
   try {

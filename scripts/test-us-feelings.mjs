@@ -146,7 +146,10 @@ test("days together, not set yet: the card asks for it and opens our story, wher
   const page = readFileSync(new URL("../src/world/me/us/UsHome.jsx", import.meta.url), "utf8");
   assert.match(page, /<DaysCard since=\{together\?\.since \?\? null\}.*onSet=\{\(\) => setSheet\("story"\)\} \/>/);
   const days = readFileSync(new URL("../src/world/me/us/DaysCard.jsx", import.meta.url), "utf8");
-  assert.match(days, /<button type="button" className="profile-card days days--empty" onClick=\{onSet\}>[\s\S]*when did you two begin\?/);
+  // Round 5: one card for both, so choosing the day is a film in it: the question goes, the number comes.
+  assert.match(days, /className="profile-card days"[^>]*onClick=\{begun \? onOpen : onSet\} aria-label=\{says\}/);
+  assert.match(days, /\{\(!begun \|\| film\) && <Question leaving=\{begun\} \/>\}/);
+  assert.match(days, /when did you two begin\?/);
 });
 
 test("the mock's small things: their half's buttons and chips carry drawn icons, the words stay the names", () => {

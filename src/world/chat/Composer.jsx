@@ -9,13 +9,10 @@
 // open in the keyboard's place (emoji/Dock.jsx).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ALBUM_MAX, newClientId } from "../../lib/chat.js";
-import { useNameSignal } from "../../lib/chat.js";
 import { useBigField, usePull } from "./bigField.js";
 import { partsOf } from "./longText.js";
-import { SIGNAL_SOUNDS } from "../../lib/chatItems.js";
 import { lonelySongLink } from "../../../shared/songLinks.js";
 import { haptic, isAppShell, tapFeedback } from "../../lib/native.js";
-import { SIGNALS } from "../../../shared/taps.js";
 import { prepare, release } from "./attachments.js";
 import { createDust } from "./dust.js";
 import { clock } from "./media.jsx";
@@ -33,10 +30,8 @@ import PlusMenu from "./PlusMenu.jsx";
 import Recorder from "./Recorder.jsx";
 import { ChatIcon } from "./parts.jsx";
 import { grow } from "./glide.js";
-import { RedHeart, SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
-import { LIMITS_ON, signalAllowed } from "../../../shared/limits.js";
-import { addToday, countToday, LOVES } from "../../lib/dayCounts.js";
-import { openPaywall } from "../plus/open.js";
+import SignalPicker from "./SignalPicker.jsx";
+import { RedHeart } from "./signals.jsx";
 import { usePaid } from "../plus/usePlus.js";
 import { EyeShut } from "./spoiler.jsx";
 import { usePeople } from "../../lib/session.js";
@@ -80,148 +75,6 @@ async function peaksOf(blob) {
   } catch {
     return undefined;
   }
-}
-
-const SOUND_WORDS = { thinking: "a heartbeat", morning: "morning birds", hug: "a soft hum", kiss: "a little kiss", miss: "a sigh", night: "a lullaby", water: "water" };
-
-/**
- * Naming a signal of their own (M5): a name, an emoji and one of the signal sounds. Its words
- * travel inside the item; both phones' pickers and the Signals widget follow (the catalogue is the
- * space's). Three named are free (counted in shared/limits.js; nothing is stopped yet).
- */
-function NameSignal({ count, onDone }) {
-  const { add } = useNameSignal();
-  const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("");
-  const [sound, setSound] = useState("thinking");
-  const [error, setError] = useState("");
-  const submit = (event) => {
-    event.preventDefault();
-    setError("");
-    add.mutate({ name, emoji, sound }, { onSuccess: () => (haptic("success"), onDone()), onError: (e) => setError(e?.message ?? "that couldn’t be saved just now") });
-  };
-  return (
-    <form className="signal-name" onSubmit={submit} aria-label="Name a signal">
-      <label>
-        <span>its name</span>
-        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="boba run" autoFocus />
-      </label>
-      <label>
-        <span>its emoji</span>
-        <input value={emoji} maxLength={16} onChange={(e) => setEmoji(e.target.value)} placeholder="🧋" inputMode="text" />
-      </label>
-      <div className="signal-name__sounds" role="radiogroup" aria-label="Its sound">
-        {SIGNAL_SOUNDS.map((key) => (
-          <button key={key} type="button" role="radio" aria-checked={sound === key} onClick={() => setSound(key)}>
-            {SOUND_WORDS[key] ?? key}
-          </button>
-        ))}
-      </div>
-      <p className="signal-name__count">{count >= 3 ? `${count} named ♡` : `${count} of 3 named ♡`}</p>
-      {error && <p className="signal-name__error" role="alert">{error}</p>}
-      <div className="signal-name__actions">
-        <button type="button" className="look-pill" data-quiet onClick={onDone}>
-          not now
-        </button>
-        <button type="submit" className="look-pill look-pill--strong" disabled={!name.trim() || add.isPending}>
-          {add.isPending ? "saving…" : "save it ♡"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/**
- * The quick signals: seven little moments in one row ("thinking of you", a hug, a kiss…), each in
- * its own colour, then the ones the two of them named. Touching one names it in full above the row;
- * letting go sends it with its motion. "+" names a new one.
- */
-function Signals({ onPick, onClose, named = [] }) {
-  const [hint, setHint] = useState("");
-  const [fired, setFired] = useState(null);
-  const [naming, setNaming] = useState(false);
-  const pick = (tap) => {
-    if (fired) return;
-    setFired(tap.key);
-    setHint(tap.label);
-    onPick(tap);
-    setTimeout(onClose, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 520);
-  };
-  const own = named.map((s) => ({ key: s.id, emoji: s.emoji || "♡", label: s.name, named: s }));
-  return (
-    <div className="sheet sheet--signals" role="dialog" aria-label="Send a signal">
-      <div className="sheet__bar">
-        <p className="sheet__title" aria-live="polite">
-          {naming ? "name a signal of your own ♡" : hint ? `${hint} ♡` : "send a little signal ♡"}
-        </p>
-        <button type="button" className="sheet__close" aria-label="Close signals" onClick={onClose}>
-          <ChatIcon name="close" size={18} />
-        </button>
-      </div>
-      {naming ? (
-        <NameSignal count={named.filter((s) => s.mine).length} onDone={() => setNaming(false)} />
-      ) : (
-        <div className="signals" role="group">
-          {SIGNALS.map((tap, i) => (
-            <button
-              key={tap.key}
-              type="button"
-              className="signal-tile"
-              data-signal={tap.key}
-              data-fired={fired === tap.key || undefined}
-              style={{ "--i": i, "--sig": SIGNAL_LOOK[tap.key]?.color, ...(SIGNAL_LOOK[tap.key]?.color2 ? { "--sig-2": SIGNAL_LOOK[tap.key].color2 } : {}) }}
-              aria-label={tap.label}
-              onPointerDown={() => !fired && setHint(tap.label)}
-              onPointerLeave={() => !fired && setHint("")}
-              onClick={() => pick(tap)}
-            >
-              <span className="signal-tile__face" aria-hidden="true">
-                <span className="signal-tile__emoji">
-                  <SignalGlyph tap={tap} size={22} />
-                </span>
-              </span>
-              <span className="signal-tile__word" aria-hidden="true">
-                {SIGNAL_LOOK[tap.key]?.word ?? tap.label}
-              </span>
-            </button>
-          ))}
-          {own.map((tap, i) => (
-            <button
-              key={tap.key}
-              type="button"
-              className="signal-tile"
-              data-signal="named"
-              data-fired={fired === tap.key || undefined}
-              style={{ "--i": SIGNALS.length + i, "--sig": "#b48cf2" }}
-              aria-label={tap.label}
-              onPointerDown={() => !fired && setHint(tap.label)}
-              onPointerLeave={() => !fired && setHint("")}
-              onClick={() => pick(tap)}
-            >
-              <span className="signal-tile__face" aria-hidden="true">
-                <span className="signal-tile__emoji">{tap.emoji}</span>
-              </span>
-              <span className="signal-tile__word" aria-hidden="true">
-                {tap.label}
-              </span>
-            </button>
-          ))}
-          <button type="button" className="signal-tile" data-signal="add" style={{ "--i": SIGNALS.length + own.length, "--sig": "#c9b6e8" }} aria-label="Name a signal of your own" onClick={() => setNaming(true)}>
-            <span className="signal-tile__face" aria-hidden="true">
-              <span className="signal-tile__emoji">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-            </span>
-            <span className="signal-tile__word" aria-hidden="true">
-              name one
-            </span>
-          </button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 /** A dashed ring with a 1 in it: view once. */
@@ -836,20 +689,11 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       }}
     >
       {panel === "signals" && (
-        <Signals
+        <SignalPicker
           named={named}
-          onClose={() => setPanel(null)}
-          onPick={(tap) => {
-            // lists/83: kiss, miss you and a second "i love you" today are plus (with limits on only).
-            if (!tap.named && !signalAllowed(tap.key, { sentToday: countToday(LOVES), paid })) {
-              setPanel(null);
-              return void openPaywall(`signal:${tap.key}`);
-            }
-            if (LIMITS_ON && tap.key === "love") addToday(LOVES);
-            onSend({ clientId: newClientId(), kind: "tap", body: tap.key, ...(tap.named ? { signal: { name: tap.named.name, emoji: tap.named.emoji, sound: tap.named.sound } } : {}) });
-            haptic("success");
-            setPanel(null);
-          }}
+          paid={paid}
+          onClose={() => setPanel((now) => (now === "signals" ? null : now))}
+          onPick={(tap) => onSend({ clientId: newClientId(), kind: "tap", body: tap.key, ...(tap.named ? { signal: { name: tap.named.name, emoji: tap.named.emoji, sound: tap.named.sound } } : {}) })}
         />
       )}
       {keys && (

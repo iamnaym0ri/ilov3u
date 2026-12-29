@@ -1,0 +1,150 @@
+/* One heart in two halves, and the pots (Paint.jsx). */
+.hh {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hh > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hh-empty { fill: var(--surface); }
+.hh-edge {
+  fill: none;
+  stroke: #5b4569;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+:root[data-scheme="dark"] .hh-edge { stroke: #c4b1bf; }
+.hh-seam {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 7;
+  opacity: 0.7;
+}
+.hh-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.hh-name {
+  fill: var(--text-muted);
+  font: 700 23px/1 var(--font-hand);
+  text-anchor: middle;
+}
+.hh-spread { transform-origin: 212px 116px; animation: hh-spread 520ms 200ms var(--go) both; }
+.hh-spread[data-side="l"] { transform-origin: 88px 116px; }
+@keyframes hh-spread {
+  from { transform: scale(0); }
+}
+.hh-drop {
+  position: absolute;
+  left: 70.67%;
+  top: 0;
+  width: 18px;
+  height: 24px;
+  margin: -6px 0 0 -9px;
+  border: 1.6px solid #5b4569;
+  border-radius: 50% 50% 50% 50% / 66% 66% 38% 38%;
+  box-sizing: border-box;
+  background: var(--paint);
+  animation: hh-drop 260ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  pointer-events: none;
+}
+.hh-drop[data-side="l"] { left: 29.33%; }
+@keyframes hh-drop {
+  0% { transform: translateY(-46px) scale(0.7); opacity: 0; }
+  25% { opacity: 1; }
+  85% { transform: translateY(74px) scale(0.95, 1.1); opacity: 1; }
+  100% { transform: translateY(86px) scale(1.7, 0.3); opacity: 0; }
+}
+.hh-score {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  display: inline-flex;
+  align-items: baseline;
+  padding: 7px 16px 8px;
+  border: 1.5px solid #5b4569;
+  border-radius: 99px;
+  background: #fffcf5;
+  color: #46152a;
+  font: 700 30px/1 var(--font-hand);
+  transform: translate(-50%, -50%);
+  animation: hh-score 460ms 120ms var(--pop) both;
+}
+.hh-score small { font-size: 19px; }
+@keyframes hh-score {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+}
+.hh[data-joined] { animation: hh-joined 760ms 160ms ease-out; }
+@keyframes hh-joined {
+  0%, 100% { transform: none; }
+  22% { transform: scale(0.94); }
+  48% { transform: scale(1.07); }
+  70% { transform: scale(0.985); }
+  86% { transform: scale(1.012); }
+}
+
+.paint-pot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  min-height: 80px;
+  padding: 8px 0 6px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.paint-pot:disabled { opacity: 0.45; }
+.paint-pot__jar { display: block; width: 46px; height: 50px; }
+.paint-pot__jar svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.paint-pot:active:not(:disabled) .paint-pot__jar { transform: translateY(2px) scale(0.95); }
+.paint-pot__jar[data-tip] { transform-origin: 50% 80%; animation: paint-tip 380ms ease-out; }
+@keyframes paint-tip {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-9px) rotate(-22deg); }
+  70% { transform: translateY(1px) rotate(5deg); }
+}
+.paint-pot__count {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--bg);
+  font: 700 12.5px/21px var(--font-ui);
+  text-align: center;
+  animation: artsy-pop 260ms var(--pop);
+}
+.paint-pot__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 12px/1.25 var(--font-ui);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hh, .hh *, .paint-pot * { animation: none !important; }
+  .hh-drop { display: none; }
+}
+html[data-little-motion="off"] :is(.hh, .hh *, .paint-pot *) { animation: none !important; }
+html[data-little-motion="off"] .hh-drop { display: none; }

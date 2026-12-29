@@ -2,6 +2,21 @@
    back to front: the holes' colour, the aimed column's tint and the pieces (.four__grid); the board's
    front, rim included, with real holes (.four__front, one SVG path); a gloss; the column buttons.
    Pieces fall from the aim row behind the front, so they show through the holes on the way down. */
+.four,
+.duo-lobby__show {
+  --four-wood: #edc79b;
+  --four-wood-lit: #f8dcb8;
+  --four-edge: #c08a58;
+  --four-hole: #fff5e8;
+  --four-cut: rgb(122 72 34 / 0.34);
+}
+:root[data-scheme="dark"] :is(.four, .duo-lobby__show) {
+  --four-wood: #7a5240;
+  --four-wood-lit: #946650;
+  --four-edge: #4e3025;
+  --four-hole: #2a171b;
+  --four-cut: rgb(20 8 6 / 0.5);
+}
 .four {
   container-type: size;
   display: grid;
@@ -13,13 +28,13 @@
   box-sizing: border-box;
 }
 .four__frame {
-  --size: min(92cqw, calc((100cqh - 16px) * 7 / 7.25));
+  --size: min(92cqw, calc((100cqh - 40px) * 7 / 7.25));
   --pad: calc(var(--size) * 0.024);
   --cw: calc((var(--size) - 2 * var(--pad)) / 7);
   --ch: calc((var(--size) * 6 / 7 - 2 * var(--pad)) / 6);
   width: var(--size);
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 .four__aim {
   position: relative;
@@ -32,12 +47,13 @@
 .four__ghost {
   position: absolute;
   top: 0;
-  left: calc(var(--col) * 100% / 7);
+  left: 0;
   width: calc(100% / 7);
   height: 100%;
   display: grid;
+  transform: translateX(calc(var(--col) * 100%));
   transition:
-    left 80ms ease-out,
+    transform 110ms ease-out,
     opacity 160ms ease;
 }
 .four__ghost .four__piece {
@@ -54,9 +70,19 @@
 .four__ghost[data-off] {
   opacity: 0.3;
 }
-/* Their ghost while both are here: where they're thinking of dropping. */
+/* Their piece, while it's their move: over the board, where they aim, or waiting for them. */
 .four__ghost[data-theirs] {
+  opacity: 0.85;
+  transition: transform 260ms var(--go), opacity 300ms ease;
+}
+.four__ghost[data-theirs="here"] {
   opacity: 0.5;
+}
+.four__ghost[data-theirs="away"] {
+  opacity: 0.32;
+}
+.four__ghost[data-theirs="away"] .four__piece {
+  animation-duration: 3s;
 }
 @keyframes four-hover {
   to {
@@ -66,18 +92,24 @@
 .four__board {
   position: relative;
   aspect-ratio: 7 / 6;
-  border-radius: 22px;
-  box-shadow: 0 6px 16px rgb(97 52 76 / 0.18);
+  border-radius: 24px;
+  box-shadow: 0 7px 0 var(--four-edge), 0 20px 30px -14px rgb(92 48 24 / 0.5);
   touch-action: none;
   isolation: isolate;
-  transition:
-    filter 300ms ease,
-    opacity 300ms ease;
 }
-/* Waiting on the other one: the board rests a little. */
-.duo[data-waiting] .four__board {
-  filter: saturate(0.82);
-  opacity: 0.9;
+/* It stands on two little feet. */
+.four__feet {
+  display: flex;
+  justify-content: space-between;
+  height: 14px;
+  margin-top: 1px;
+  padding: 0 11%;
+}
+.four__feet i {
+  width: 17%;
+  border-radius: 0 0 12px 12px;
+  background: var(--four-edge);
+  box-shadow: 0 7px 9px -5px rgb(92 48 24 / 0.45);
 }
 .four[data-can-play] .four__board {
   cursor: pointer;
@@ -92,7 +124,8 @@
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(6, 1fr);
   /* The holes' colour shows through the front; the front covers the rest. */
-  background: #fbeff5;
+  background: var(--four-hole);
+  border-radius: 20px;
 }
 .four__cell {
   position: relative;
@@ -113,10 +146,11 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--col) * 100% / 7);
+  left: 0;
   width: calc(100% / 7);
-  background: linear-gradient(color-mix(in srgb, var(--owner) 30%, #fff), color-mix(in srgb, var(--owner) 18%, #fff));
-  transition: left 80ms ease-out;
+  background: linear-gradient(color-mix(in srgb, var(--owner) 34%, var(--four-hole)), color-mix(in srgb, var(--owner) 20%, var(--four-hole)));
+  transform: translateX(calc(var(--col) * 100%));
+  transition: transform 110ms ease-out;
 }
 .four__front {
   position: absolute;
@@ -124,26 +158,32 @@
   z-index: 2;
   width: 100%;
   height: 100%;
-  fill: #db98be;
-  clip-path: inset(0 round 22px);
+  fill: var(--four-wood);
+  clip-path: inset(0 round 24px);
   pointer-events: none;
 }
 /* Each hole's cut edge. */
 .four__rims {
   fill: none;
-  stroke: rgb(125 37 89 / 0.24);
-  stroke-width: 2.5;
+  stroke: var(--four-cut);
+  stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-/* A soft gloss and the bottom lip over the whole front, so the board reads as one piece of plastic. */
+.four__front .four__grain {
+  fill: none;
+  stroke: var(--four-edge);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+/* Light from the top left over the whole front, so the board reads as one piece of wood. */
 .four__board::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
   border-radius: inherit;
-  background: radial-gradient(130% 100% at 28% 0%, rgb(255 255 255 / 0.26), transparent 58%);
-  box-shadow: inset 0 -4px 0 rgb(125 37 89 / 0.25);
+  box-shadow: inset 0 3px 0 var(--four-wood-lit);
   pointer-events: none;
 }
 .four__fall {
@@ -186,20 +226,17 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background:
-    radial-gradient(70% 60% at 35% 28%, rgb(255 255 255 / 0.45), transparent 60%),
-    var(--owner);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14);
+  background: var(--owner);
+  box-shadow: inset 0 -0.14em 0 rgb(40 8 30 / 0.2), inset 0 0.1em 0 rgb(255 255 255 / 0.3);
+  font-size: 22px;
 }
-.four__piece svg {
-  width: 62%;
-  height: 62%;
-  fill: rgb(255 255 255 / 0.92);
+.four__piece .duo-mark {
+  width: 66%;
+  height: 66%;
+  fill: #fffaf5;
 }
 .four__fall[data-last] .four__piece {
-  box-shadow:
-    inset 0 -3px 0 rgb(0 0 0 / 0.14),
-    inset 0 0 0 2.5px rgb(255 255 255 / 0.85);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--owner) 30%, #fff);
 }
 /* Their replayed move pulses twice once it lands. */
 .four__fall[data-replay] .four__piece {
@@ -207,34 +244,50 @@
 }
 @keyframes four-pulse {
   50% {
-    transform: scale(1.1);
-    filter: brightness(1.12);
+    transform: scale(1.14);
   }
 }
-/* The winning four (only once the last one has landed): up in front of the board, lit one by one. */
+/* The winning four (only once the last one has landed): up in front of the board, one by one, then
+   a thread runs through them. */
 .four__fall[data-win] {
   z-index: 4;
 }
 .four__fall[data-win] .four__piece {
-  box-shadow:
-    inset 0 -3px 0 rgb(0 0 0 / 0.14),
-    inset 0 0 0 3px #fff;
+  box-shadow: inset 0 0 0 3px #fffaf5, 0 5px 10px -3px rgb(70 21 42 / 0.45);
+  transform: scale(1.1);
   animation:
-    four-light 420ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 90ms) backwards,
-    four-win 1.1s ease-in-out calc(420ms + var(--i) * 90ms) infinite alternate;
+    four-light 460ms var(--pop) calc(var(--i) * 90ms) backwards,
+    four-win 900ms ease-in-out calc(1100ms + var(--i) * 110ms) 6 alternate;
 }
 @keyframes four-light {
-  50% {
-    transform: scale(1.18);
-    filter: brightness(1.25);
+  from {
+    transform: scale(0.8);
   }
 }
 @keyframes four-win {
-  from {
-    filter: brightness(1);
-  }
   to {
-    filter: brightness(1.15) drop-shadow(0 0 6px color-mix(in srgb, var(--owner) 70%, #fff));
+    transform: scale(1.1) translateY(-7%);
+  }
+}
+.four__thread {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--pad) + var(--x) * var(--cw));
+  top: calc(var(--pad) + var(--y) * var(--ch) - 4px);
+  width: calc(var(--long) * var(--cw));
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mat-gold);
+  box-shadow: 0 0 0 1.5px #fffaf5;
+  transform: rotate(var(--turn));
+  transform-origin: 0 50%;
+  opacity: 0.92;
+  animation: four-thread 420ms var(--move) 380ms backwards;
+  pointer-events: none;
+}
+@keyframes four-thread {
+  from {
+    transform: rotate(var(--turn)) scaleX(0);
   }
 }
 .four__columns {
@@ -260,12 +313,27 @@
   .four__fall[data-win] .four__piece,
   .four__fall[data-replay] .four__piece,
   .four__ghost .four__piece,
-  .four__cell[data-shake] {
+  .four__cell[data-shake],
+  .four__thread {
     animation: none;
   }
   .four__ghost,
-  .four__glow,
-  .four__board {
+  .four__glow {
     transition: none;
   }
+}
+/* On the start page (Demo.jsx). */
+.four-show__back {
+  border-radius: calc(12 * var(--u));
+  background: var(--four-hole);
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--four-edge), 0 calc(14 * var(--u)) calc(16 * var(--u)) calc(-9 * var(--u)) rgb(92 48 24 / 0.5);
+}
+.four-show__front .four__front {
+  clip-path: inset(0 round calc(12 * var(--u)));
+}
+.duo-lobby__show .four__piece {
+  font-size: calc(12 * var(--u));
+}
+.four-show__win .four__piece {
+  box-shadow: inset 0 0 0 calc(1.8 * var(--u)) #fffaf5, 0 calc(3 * var(--u)) calc(6 * var(--u)) rgb(70 21 42 / 0.35);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FREEZE_MS, GRACE_MS, SYMBOLS } from "../../../../../../shared/duo/one-in-common.js";
 import { haptic } from "../../../../../lib/native.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, Mark, useFaces } from "../../Players.jsx";
 import Waiting from "../_live/Waiting.jsx";
 import { reducedMotion, useMoveQueue, useNow, useReached, useToLocal } from "../_live/live.js";
 import { Countdown } from "./Bits.jsx";
@@ -190,12 +190,13 @@ export default function Race({ duo }) {
   }, [view.round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Where their card flies to: their avatar in the players bar.
+  const faces = useFaces();
   const middleSlot = useRef(null);
   const [flight, setFlight] = useState(undefined);
   useLayoutEffect(() => {
     if (moment?.stage !== "glow" || moment.by === me) return;
     const from = middleSlot.current?.getBoundingClientRect();
-    const to = middleSlot.current?.closest(".duo")?.querySelector('.duo-seat[data-side="them"] .duo-seat__dot')?.getBoundingClientRect();
+    const to = middleSlot.current?.closest(".duo")?.querySelector('.duo-seat[data-side="them"] .duo-seat__face')?.getBoundingClientRect();
     if (!from || !to) return setFlight(undefined);
     setFlight({ "--fx": `${Math.round(to.left + to.width / 2 - (from.left + from.width / 2))}px`, "--fy": `${Math.round(to.top + to.height / 2 - (from.top + from.height / 2))}px` });
   }, [moment?.stage, moment?.round]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -271,7 +272,7 @@ export default function Race({ duo }) {
     tone = "cold";
     banner = "brr ❄ not that one";
   } else if (view.phase === "final") banner = "that was the last card ✨";
-  else if (!open) banner = resumedNow ? "back together ♡" : firstCard ? "get ready… ♡" : view.round === view.cards ? "last card! ✨" : "next card…";
+  else if (!open) banner = resumedNow ? "back together ♡" : firstCard ? "first tap wins it ♡" : view.round === view.cards ? "last card! ✨" : "next card…";
   else if (firstCard) banner = "go! find it ♡";
   else banner = view.round === view.cards ? "last card! ✨" : `card ${view.round} of ${view.cards}`;
 
@@ -344,6 +345,7 @@ export default function Race({ duo }) {
         <div className="oic__slot" data-slot="middle" ref={middleSlot}>
           {centre}
         </div>
+        <Pile owner={me} count={(view.taken?.[me] ?? 0) - (inMoment && moment.by === me ? 1 : 0)} side="me" />
         <p className="oic__banner" data-tone={tone} aria-hidden="true" key={banner}>
           {mark && (
             <span className="oic__who" data-owner={mark}>
@@ -352,8 +354,12 @@ export default function Race({ duo }) {
           )}
           {banner}
         </p>
+        <Pile owner={them} count={(view.taken?.[them] ?? 0) - (inMoment && moment.by === them ? 1 : 0)} side="them" />
         <div className="oic__slot" data-slot="mine" ref={mineSlot}>
           {mine}
+          <span className="oic__mine" aria-hidden="true">
+            <Face owner={me} picture={faces.mine} />
+          </span>
         </div>
       </div>
       <p className="sr-only" aria-live="polite">
@@ -363,5 +369,14 @@ export default function Race({ duo }) {
         <Waiting duo={duo} overlay title="paused ♡" line={offline ? "finding the connection…" : here ? "picking up again…" : `the race waits until ${themName} is back`} />
       )}
     </div>
+  );
+}
+
+/** The cards each of you has won, either side of the line: it hops when one lands. */
+function Pile({ owner, count, side }) {
+  return (
+    <span className="oic__pile" data-owner={owner} data-side={side} aria-hidden="true">
+      <b key={count}>{count}</b>
+    </span>
   );
 }

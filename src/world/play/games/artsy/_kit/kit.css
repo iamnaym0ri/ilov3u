@@ -1,15 +1,17 @@
-/* The artsy shelf's shared look: lilac paper, soft plum ink, round 44 pt chips, a hand-written voice.
-   Each game fills the hub's sheet. */
+/* The artsy shelf's shared look: the app's own cream and white, wine ink, one red thing to do, round
+   44 pt chips, a hand-written voice. Each game fills the hub's sheet, light and dark. */
 .artsy {
-  --a-ink: #582f45;
-  --a-ink-soft: #8f5f77;
-  --a-plum: #743658;
-  --a-line: #e9c8d9;
-  --a-line-soft: #f4dde9;
-  --a-paper: #fffafd;
-  --a-wash: #fceef5;
-  --a-accent: #b96592;
-  --a-pink: #e58bb7;
+  --a-ink: var(--text);
+  --a-ink-soft: var(--text-muted);
+  --a-plum: var(--primary-ink);
+  --a-line: var(--border);
+  --a-line-soft: var(--divider);
+  --a-paper: var(--surface);
+  --a-wash: var(--surface-sunken);
+  --a-accent: var(--focus-ring);
+  --a-pink: var(--primary);
+  --a-on: var(--look-lilac);       /* chosen: lavender, so red stays for the one thing to do */
+  --a-on-ink: var(--look-lilac-ink);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -18,9 +20,7 @@
   overflow: hidden;
   color: var(--a-ink);
   font-family: var(--font-ui);
-  background:
-    radial-gradient(circle at 1px 1px, rgb(185 101 146 / 0.12) 1px, transparent 1.4px) 0 0 / 18px 18px,
-    linear-gradient(180deg, #fdf1f7 0%, #fae8f1 100%);
+  background: var(--bg);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -69,20 +69,19 @@
   border: 1px solid var(--a-line);
   border-radius: 999px;
   background: var(--a-paper);
-  color: var(--a-plum);
+  color: var(--a-ink);
   font: 600 14px/1 var(--font-ui);
-  box-shadow: 0 2px 0 #f0d6e3;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.12s, background-color 0.15s;
+  transition: transform var(--t-tap) ease-out;
 }
 .artsy-chip:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #f0d6e3;
+  transform: scale(0.95);
 }
 .artsy-chip[aria-pressed="true"] {
-  background: #f9e0ed;
-  border-color: #d698b7;
+  background: var(--a-on);
+  border-color: transparent;
+  color: var(--a-on-ink);
 }
 .artsy-chip:disabled {
   opacity: 0.4;
@@ -92,16 +91,34 @@
   width: 44px;
   padding: 0;
 }
+/* With one button more in the row (making one back) or on a small phone the picture says it alone. */
+.artsy-bar:has(> :nth-child(7)) .artsy-chip--word,
+.bq-bar:has(> :nth-child(6)) .artsy-chip--word {
+  width: 44px;
+  padding: 0;
+}
+.artsy-bar:has(> :nth-child(7)) .artsy-chip--word span,
+.bq-bar:has(> :nth-child(6)) .artsy-chip--word span {
+  display: none;
+}
+@media (max-width: 389px) {
+  .artsy-chip--word {
+    width: 44px;
+    padding: 0;
+  }
+  .artsy-chip--word span {
+    display: none;
+  }
+}
 .artsy-chip svg {
   width: 22px;
   height: 22px;
   flex: none;
 }
 .artsy-chip--primary {
-  background: var(--a-plum);
-  border-color: var(--a-plum);
-  color: var(--surface);
-  box-shadow: 0 2px 0 #4d1f39;
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--text-on-primary);
 }
 .artsy-chip--primary[aria-pressed="true"] {
   /* #259 U3: a pressed primary chip, not a deep fill */
@@ -114,6 +131,10 @@
 }
 
 /* ---------- the drawer of choices at the bottom ---------- */
+/* Its white goes on under the home bar, so no seam of the page's colour shows there. */
+.game-sheet:has(.artsy-tray) {
+  background: linear-gradient(var(--theme-page) 50%, var(--surface) 50%);
+}
 .artsy-tray {
   flex: none;
   position: relative;
@@ -121,8 +142,7 @@
   padding: 10px 0 8px;
   background: var(--a-paper);
   border-top: 1px solid var(--a-line-soft);
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -8px 24px -14px rgb(111 16 76 / 0.28);
+  border-radius: var(--r-card) var(--r-card) 0 0;
 }
 /* Rows inside a tray never grow past the screen (a grid item's automatic minimum width would let a
    long row of tabs or tiles widen the tray, and the last ones could not be scrolled to). */
@@ -161,13 +181,13 @@
 }
 .artsy-tab {
   flex: none;
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 13px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--a-ink-soft);
-  font: 600 13px/1 var(--font-ui);
+  font: 600 14px/1 var(--font-ui);
   cursor: pointer;
   position: relative;
 }
@@ -178,8 +198,8 @@
   inset: -4px 0;
 }
 .artsy-tab[aria-selected="true"] {
-  background: #f9e0ed;
-  color: var(--a-plum);
+  background: var(--a-on);
+  color: var(--a-on-ink);
 }
 
 .artsy-swatch {
@@ -187,15 +207,15 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 3px solid #fff;
+  border: 3px solid var(--a-paper);
   background: var(--swatch);
-  box-shadow: 0 0 0 1px rgb(88 47 69 / 0.18), 0 2px 0 rgb(88 47 69 / 0.12);
+  box-shadow: 0 0 0 1px var(--a-line);
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform 180ms var(--pop);
 }
 .artsy-swatch[aria-pressed="true"] {
   transform: scale(1.08);
-  box-shadow: 0 0 0 2px var(--a-plum), 0 3px 0 rgb(88 47 69 / 0.2);
+  box-shadow: 0 0 0 2.5px var(--a-ink);
 }
 
 .artsy-primary {
@@ -205,13 +225,18 @@
   gap: 8px;
   min-height: 48px;
   padding: 0 20px;
-  border: 1px solid var(--a-plum);
+  border: 0;
   border-radius: 999px;
-  background: var(--a-plum);
-  color: var(--surface);
-  font: 600 15px/1 var(--font-ui);
-  box-shadow: 0 3px 0 #4d1f39;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 600 16px/1 var(--font-ui);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--t-tap) ease-out;
+}
+.artsy-primary:active:not(:disabled),
+.artsy-secondary:active:not(:disabled) {
+  transform: scale(0.965);
 }
 .artsy-primary:disabled {
   opacity: 0.5;
@@ -226,10 +251,11 @@
   border: 1px solid var(--a-line);
   border-radius: 999px;
   background: var(--a-paper);
-  color: var(--a-plum);
+  color: var(--a-ink);
   font: 600 15px/1 var(--font-ui);
-  box-shadow: 0 2px 0 #f0d6e3;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--t-tap) ease-out;
 }
 .artsy-secondary:disabled {
   opacity: 0.5;
@@ -238,7 +264,7 @@
   font-family: var(--font-hand);
 }
 .artsy-error {
-  color: #a03a6c;
+  color: var(--danger);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -256,18 +282,17 @@
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgb(79 2 52 / 0.22);
-  animation: artsy-fade 0.2s ease-out;
+  background: var(--overlay);
+  animation: artsy-fade var(--t-small) linear;
 }
 .artsy-sheet__panel {
   position: relative;
   display: flex;
   flex-direction: column;
-  max-height: 86%;
+  max-height: 92%;
   background: var(--a-paper);
-  border-radius: 24px 24px 0 0;
-  box-shadow: 0 -12px 40px -12px rgb(111 16 76 / 0.4);
-  animation: artsy-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  animation: artsy-rise var(--t-panel) var(--go);
   outline: none;
 }
 .artsy-sheet__head {
@@ -341,12 +366,12 @@
   border: 1px solid var(--a-line);
   border-radius: 18px;
   background: var(--a-paper);
-  box-shadow: 0 3px 0 #f4dde9;
   text-align: left;
   cursor: pointer;
+  transition: transform var(--t-tap) ease-out;
 }
 .artsy-card:active {
-  transform: translateY(1px);
+  transform: scale(0.975);
 }
 .artsy-card__art {
   display: block;
@@ -374,9 +399,9 @@
   right: 12px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: var(--a-plum);
-  color: var(--surface);
-  font: 600 11px/1 var(--font-ui);
+  background: var(--a-on);
+  color: var(--a-on-ink);
+  font: 600 12px/1 var(--font-ui);
 }
 
 @keyframes artsy-fade {
@@ -386,7 +411,7 @@
 }
 @keyframes artsy-rise {
   from {
-    transform: translateY(40%);
+    transform: translateY(60%);
     opacity: 0;
   }
 }

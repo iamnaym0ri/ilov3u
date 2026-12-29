@@ -1,10 +1,11 @@
 // What the weather puts on them (round 4, the distance card): a scarf and small clouds of breath when it's cold, a straw hat
 // or a paper fan when it's hot, an umbrella in the rain. It fits whoever they are: where the neck and the top of the head
 // are is measured on the drawing itself, and what's worn is hung into the part it belongs to, so it goes with every move.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CAST } from "./cast.jsx";
 import { Critter, isCritter } from "./critters.jsx";
+import Fade from "./Fade.jsx";
 import { r } from "./road.jsx";
 
 const INK = "#46152a";
@@ -106,11 +107,11 @@ const Over = ({ className, children }) => (
 );
 
 /** An umbrella that stands behind them and covers their head. */
-export const Umbrella = ({ i, wide = 1 }) => (
+export const Umbrella = ({ i, wide = 1, shaft = "M24 0C22-34 16-66 8-104" }) => (
   <Over className="worn--umbrella">
     <g transform={`translate(50 88) scale(${wide})`}>
-      <path d="M24 0C22-34 16-66 8-104" fill="none" {...line} strokeWidth="4.600" />
-      <path d="M24 0C22-34 16-66 8-104" fill="none" stroke="#e9c9a0" strokeWidth="1.800" strokeLinecap="round" />
+      <path d={shaft} fill="none" {...line} strokeWidth="4.600" />
+      <path d={shaft} fill="none" stroke="#e9c9a0" strokeWidth="1.800" strokeLinecap="round" />
       <path d="M-46-72C-46-96-24-112 4-111 32-110 50-94 50-72 45-78 38-78 33-73 28-79 20-80 14-74 8-80-1-80-7-74-13-79-22-79-27-73-32-78-41-78-46-72Z" fill={SCARF[i][0]} {...line} />
       <path d="M4-111C-6-102-8-88-7-74M4-111C12-102 15-88 14-74M4-111C-16-104-26-90-27-73M4-111C24-104 32-90 33-73" fill="none" stroke={SCARF[i][1]} strokeWidth="1.700" strokeLinecap="round" />
       <path d="M-38-88C-32-98-22-104-10-106" fill="none" stroke={SCARF[i][2]} strokeWidth="2.600" strokeLinecap="round" opacity=".8" />
@@ -119,11 +120,26 @@ export const Umbrella = ({ i, wide = 1 }) => (
   </Over>
 );
 
+/** What was there is kept until it has faded away: [it, whether it's leaving]. */
+function useLeaving(now, ms = 520) {
+  const kept = useRef(now);
+  const [, gone] = useState(0);
+  if (now) kept.current = now;
+  const there = Boolean(now);
+  useEffect(() => {
+    if (there || !kept.current) return undefined;
+    const timer = setTimeout(() => ((kept.current = null), gone((n) => n + 1)), ms);
+    return () => clearTimeout(timer);
+  }, [there, ms]);
+  return [now ?? kept.current, !now];
+}
+
 /**
  * One of the little ones, dressed for the weather over them. `i`: 0 this person, 1 the partner (their own colours);
  * `air`: { cold, hot, wet, wind, night } or null. Everything else goes to Critter as it is.
  */
-export function Dressed({ name, i, air, flip, sit, umbrella = true, ...rest }) {
+export function Dressed({ name, i, air: over, flip, sit, umbrella = true, ...rest }) {
+  const [air, leaving] = useLeaving(over);
   const box = useRef(null);
   const [at, setAt] = useState(null);
   const worn = Boolean(air?.cold || air?.hot);
@@ -137,8 +153,10 @@ export function Dressed({ name, i, air, flip, sit, umbrella = true, ...rest }) {
   const asleep = rest.mood === "asleep";
   const back = sit && CAST[name]?.gait === "four" ? 11 : 0; // (the head goes back a little as they sit down)
   return (
-    <span ref={box} className="worn__box" data-flip={flip || undefined}>
-      {air?.wet && umbrella && <Umbrella i={i} />}
+    <span ref={box} className="worn__box" data-flip={flip || undefined} data-leaving={leaving || undefined}>
+      <Fade by={over?.wet && umbrella ? "open" : null} cross ms={520}>
+        <Umbrella i={i} />
+      </Fade>
       <Critter key={name} name={name} flip={flip} sit={sit} {...rest} />
       {air?.cold && here?.neck && createPortal(<Scarf neck={here.neck} i={i} wind={air.wind} blow={flip ? 1 : -1} />, here.chest)}
       {hat && createPortal(<Hat top={here.top} i={i} />, here.head)}

@@ -79,7 +79,7 @@ accountRoutes.post("/age", async (c) => {
   const result = await confirmAge(await getDb(), accountOf(c).userId, body.data);
   if (result.error) return c.json({ error: result.error, message: "That year doesn’t look right." }, 400);
   if (result.ask) return c.json({ ask: "birthday", message: "Has your birthday this year already passed?" }, 409);
-  if (result.underAge) return c.json({ error: "under_age", message: "ilov3u is for people 18 and over, so we can’t make an account for you. Nothing you entered was kept." }, 403);
+  if (result.underAge) return c.json({ error: "under_age", message: "ilov3u is for people 18 and over, so we can’t make an account for you. We keep only a note that an account was deleted." }, 403);
   return c.json({ ok: true });
 });
 

@@ -6,8 +6,26 @@
   min-height: 0;
   display: grid;
   place-items: center;
-  background: radial-gradient(70% 55% at 50% 45%, #fffafd 0%, rgb(255 250 253 / 0) 70%);
 }
+/* The table: a sage cutting mat with its grid, the scissors and a few trimmed ends. */
+.bq-mat {
+  position: absolute;
+  inset: 0 12px 12px;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(color-mix(in srgb, var(--look-mint-ink) 9%, transparent) 1px, transparent 1px) 0 13px / 100% 28px,
+    linear-gradient(90deg, color-mix(in srgb, var(--look-mint-ink) 9%, transparent) 1px, transparent 1px) 13px 0 / 28px 100%,
+    var(--look-mint);
+}
+.bq-mat svg {
+  position: absolute;
+  bottom: 10px;
+  overflow: visible;
+}
+.bq-mat__scissors { left: 12px; width: 62px; height: 74px; }
+.bq-mat__bits { right: 10px; width: 66px; height: 50px; }
 .bq-canvas {
   position: relative;
   touch-action: none;
@@ -24,8 +42,7 @@
   bottom: -2px;
   height: 10px;
   border-radius: 50%;
-  background: rgb(116 54 88 / 0.16);
-  filter: blur(3px);
+  background: rgb(39 60 45 / 0.2);
   z-index: -1;
 }
 .bq-svg,
@@ -48,7 +65,7 @@
   cursor: grab;
 }
 .bq-canvas[data-tying] .bq-svg {
-  animation: bq-tie 0.7s cubic-bezier(0.25, 0.9, 0.3, 1.2);
+  animation: bq-tie 0.7s var(--pop);
   transform-origin: 50% 75%;
 }
 @keyframes bq-tie {
@@ -69,47 +86,55 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 22%;
+  top: 31%;
   display: grid;
   place-items: center;
   pointer-events: none;
 }
 .bq-hello p {
   margin: 0;
-  padding: 10px 18px;
-  border-radius: 18px;
-  background: rgb(255 250 253 / 0.9);
-  box-shadow: 0 8px 24px -14px rgb(111 16 76 / 0.45);
-  color: var(--a-ink-soft);
-  font-size: 21px;
-  line-height: 1.2;
+  max-width: 190px;
+  color: #6a4150;
+  font-size: 23px;
+  line-height: 1.12;
   text-align: center;
 }
-.bq-hello b {
-  color: var(--a-plum);
+.bq-hello svg {
+  width: 26px;
+  height: 34px;
+  margin-top: 4px;
+  fill: none;
+  stroke: #6a4150;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: bq-down 3s ease-in-out infinite;
+}
+@keyframes bq-down {
+  0%, 60%, 100% { transform: none; }
+  75% { transform: translateY(6px); }
 }
 .bq-tidy {
   position: absolute;
-  top: 6px;
-  right: 12px;
+  top: 10px;
+  right: 22px;
   z-index: 3;
 }
 
 /* ---------- the flower partner A has picked ---------- */
 .bq-sel {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 8px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
   z-index: 4;
   display: grid;
   gap: 6px;
   padding: 8px 8px 6px;
   border: 1px solid var(--a-line);
   border-radius: 20px;
-  background: rgb(255 250 253 / 0.96);
-  box-shadow: 0 12px 30px -14px rgb(111 16 76 / 0.5);
-  animation: artsy-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--surface-raised);
+  animation: artsy-rise var(--t-small) var(--go);
 }
 .bq-sel__top {
   display: flex;
@@ -159,8 +184,8 @@
   border: 0;
   border-radius: 12px;
   background: var(--a-wash);
-  color: var(--a-plum);
-  font: 600 11px/1.1 var(--font-ui);
+  color: var(--a-ink);
+  font: 600 12px/1.1 var(--font-ui);
   cursor: pointer;
 }
 .bq-sel__actions button:disabled {
@@ -172,14 +197,14 @@
 }
 .bq-sel__actions .bq-sel__done {
   align-content: center;
-  background: var(--a-plum);
-  color: var(--surface);
-  font-size: 13px;
+  background: var(--a-on);
+  color: var(--a-on-ink);
+  font-size: 14px;
 }
 .bq-sel__hint {
   margin: 0;
   text-align: center;
-  font: 500 11px/1.2 var(--font-ui);
+  font: 500 12px/1.25 var(--font-ui);
   color: var(--a-ink-soft);
 }
 
@@ -214,14 +239,14 @@
   pointer-events: none;
 }
 .bq-tile span {
-  font: 600 11px/1.15 var(--font-ui);
+  font: 600 12px/1.15 var(--font-ui);
   color: var(--a-ink-soft);
   text-align: center;
 }
 .bq-tile[aria-checked="true"] {
-  background: #fffafd;
-  border-color: #d698b7;
-  box-shadow: 0 0 0 2px #fbcde6;
+  background: var(--a-paper);
+  border-color: var(--a-on-ink);
+  box-shadow: inset 0 0 0 1px var(--a-on-ink);
 }
 .bq-choices {
   display: grid;
@@ -278,7 +303,7 @@
   padding: 6px 6px 8px;
   border: 1px solid var(--a-line);
   border-radius: 16px;
-  background: radial-gradient(80% 60% at 50% 40%, #fffafd, #fae7f1);
+  background: var(--a-wash);
   cursor: pointer;
 }
 .bq-vase__open svg {
@@ -288,7 +313,7 @@
   aspect-ratio: 340 / 400;
 }
 .bq-vase__open span {
-  font: 600 11px/1.2 var(--font-ui);
+  font: 600 12px/1.2 var(--font-ui);
   color: var(--a-ink-soft);
 }
 .bq-vase__remove {
@@ -314,11 +339,11 @@
   justify-self: center;
   width: min(100%, 240px);
   padding: 10px 10px 8px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fffdfb;
-  box-shadow: 0 1px 0 #f4dde9, 0 14px 30px -16px rgb(111 16 76 / 0.45);
+  box-shadow: 0 0 0 1px var(--a-line);
   transform: rotate(1.5deg);
-  animation: bq-card-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+  animation: bq-card-in 0.5s var(--pop);
   text-align: center;
 }
 @keyframes bq-card-in {
@@ -333,7 +358,7 @@
   aspect-ratio: 3 / 4;
   border-radius: 4px;
   overflow: hidden;
-  background: #fcedf4;
+  background: #f4eefc;
   color: var(--a-ink-soft);
   font-size: 19px;
 }
@@ -346,7 +371,7 @@
   margin: 6px 0 0;
   font-size: 21px;
   line-height: 1.1;
-  color: var(--a-ink);
+  color: #46152a;
 }
 .bq-finish__line {
   margin: 2px 0 0;
@@ -355,28 +380,46 @@
 }
 .bq-finish__buttons {
   display: grid;
+  gap: 10px;
+}
+.bq-finish__buttons > .artsy-primary {
+  min-height: 54px;
+  font-size: 17px;
+}
+.bq-finish__pair {
+  display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.bq-finish__buttons > * {
+.bq-finish__pair > * {
   padding-inline: 10px;
   font-size: 14px;
-}
-.bq-finish__also {
-  justify-self: center;
+  line-height: 1.15;
 }
 /* request 429: on a short screen (an iPhone SE, or an iPhone app on an iPad: 375 x 667) the card is
-   smaller, so "give it to …" shows under the buttons without a scroll. */
+   smaller, so every button shows without a scroll. */
 @media (max-height: 740px) {
   .bq-finish__card {
     width: min(100%, 170px);
+  }
+  /* Between the two names and the strip of the game for two there is less room still. */
+  .duo__game .bq-finish__card {
+    width: min(100%, 140px);
   }
 }
 .bq-finish__more {
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+}
+.bq-finish__more button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--a-ink-soft);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
 }
 .bq-confetti {
   position: absolute;
@@ -402,8 +445,8 @@
   box-sizing: border-box;
   border-radius: 9px;
   background: var(--a-pink);
-  color: #fff;
-  font: 700 11px/18px var(--font-ui);
+  color: var(--text-on-primary);
+  font: 700 12px/18px var(--font-ui);
   text-align: center;
   box-shadow: 0 0 0 2px var(--a-paper);
 }

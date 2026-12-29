@@ -98,8 +98,8 @@ test("a jar note on its paper: the label from its feeling, signed by who filled 
 });
 
 test("the free limits are counted in one place behind one switch, which is off (nothing gated)", () => {
-  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: 2 });
-  assert.deepEqual(SIGNAL_LIMITS, { free: 3, paid: Infinity });
+  assert.deepEqual(FREE_LIMITS, { lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 0, openWhen: 2 });
+  assert.deepEqual(SIGNAL_LIMITS, { free: 0, paid: 7 });
   assert.equal(LIMITS_ON, false);
   const future = s("2026-12-31T00:00:00Z");
   const items = [

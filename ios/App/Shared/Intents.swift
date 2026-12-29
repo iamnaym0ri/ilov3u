@@ -21,9 +21,9 @@ enum TapKind: String, AppEnum {
     static var caseDisplayRepresentations: [TapKind: DisplayRepresentation] = [
         .thinking: "♡ thinking of you",
         .love: "🩷 I love you",
-        .hug: "🫂 a hug",
+        .hug: "🤗 a hug",
         .kiss: "😘 a kiss",
-        .miss: "😖 miss you",
+        .miss: "🥺 miss you",
         .night: "🌙 goodnight",
         .eat: "🍙 eat something",
     ]

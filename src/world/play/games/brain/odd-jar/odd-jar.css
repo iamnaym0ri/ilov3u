@@ -1,72 +1,46 @@
-/* Odd jar: Mascot's wooden shelf of glass jars. */
-.oj {
-  --shelf-w: min(calc(100cqw - 32px), 440px, calc((100cqh - 270px) / var(--rows, 3) * 0.86 * var(--cols, 3)));
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.oj-shelf {
-  flex: none;
-  width: var(--shelf-w);
+/* Odd jar: a cupboard with its doors off. Every row of jars stands on its own board. */
+.oj { padding: 4px 14px 0; align-items: center; }
+.oj-cupboard {
+  --gap: calc((100cqh - 30px) / var(--rows));
+  --jar: min(calc((100cqw - 30px) / var(--across) - 8px), calc((var(--gap) - 30px) * 0.77), 138px);
+  flex: 1 1 0;
+  min-height: 0;
+  width: min(100%, 440px);
+  max-height: 610px;
   display: grid;
-  grid-template-columns: repeat(var(--cols), 1fr);
-  gap: 8px 6px;
-  padding: 12px 10px 6px;
-  box-sizing: border-box;
-  border-radius: 20px 18px 22px 18px;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 calc(100% / var(--rows) - 10px), #c99f78 calc(100% / var(--rows) - 10px) calc(100% / var(--rows) - 4px), transparent calc(100% / var(--rows) - 4px) calc(100% / var(--rows))),
-    linear-gradient(180deg, #f6ece2, #efe0d2);
-  border: 2px solid #b48a6a;
-  box-shadow: 0 6px 0 #e3d2c4;
-  touch-action: manipulation;
-  animation: brain-fade 0.3s ease-out;
+  grid-template-rows: repeat(var(--rows), 1fr);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--k-wood) 34%, var(--k-card));
+  box-shadow: inset 0 0 0 7px var(--k-wood), inset 0 0 0 9.500px var(--k-wood-line), 0 0 0 2.500px var(--k-wood-line), 0 12px 0 -6px color-mix(in srgb, var(--k-wood-line) 24%, transparent);
+  padding: 9px 9px 7px;
+  container-type: size;
 }
-.oj-cell {
+.oj-shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 4px 13px; min-height: 0; background: linear-gradient(180deg, rgb(90 50 30 / 0.16), transparent 16px); }
+.oj-shelf::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: 0; height: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 72%, #fff) 0 4px, var(--k-wood) 4px); box-shadow: 0 0 0 2.200px var(--k-wood-line); }
+.oj-shelf:last-child::after { border-radius: 0 0 5px 5px; }
+.oj-spot {
+  --jar: min(calc((100cqw - 30px) / var(--across) - 8px), calc(((100cqh - 30px) / var(--rows) - 26px) * 0.77), 138px);
   position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 72 / 94;
-  min-width: 0;
-  padding: 4% 6% 10%;
+  z-index: 1;
+  width: var(--jar);
+  aspect-ratio: 80 / 104;
+  padding: 0;
   border: 0;
-  border-radius: 14px;
   background: none;
   cursor: pointer;
 }
-.oj-cell:active:not(:disabled) { background: rgb(255 255 255 / 0.5); }
-.oj-cell:disabled { cursor: default; }
-.oj-cell:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: -2px; }
-.oj-jar { width: 100%; height: 100%; transform: rotate(var(--wobble, 0deg)); transform-origin: 50% 92%; overflow: visible; }
-.oj-shelf .oj-jar { animation: oj-arrive 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 25ms); }
-@keyframes oj-arrive { from { transform: translateY(10px) rotate(var(--wobble, 0deg)); opacity: 0; } }
-.oj-cell[data-missed] .oj-jar { opacity: 0.35; }
-.oj-cell[data-missed] { animation: brain-shake 0.35s ease; }
-.oj-cell__mark {
-  position: absolute;
-  top: 4%;
-  right: 6%;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #fffafd;
-  border: 1.5px solid #e4bbd1;
-  color: #b37a97;
-  font: 700 13px/1 var(--font-ui);
-}
-.oj-cell[data-found] { box-shadow: 0 0 0 3px #e48bb3, 0 0 0 7px rgb(228 139 179 / 0.25); background: rgb(255 255 255 / 0.65); }
-.oj-cell[data-found] .oj-jar { animation: oj-found 0.6s ease-in-out; }
-@keyframes oj-found { 40% { transform: translateY(-8%) rotate(-6deg) scale(1.06); } 70% { transform: rotate(4deg); } }
-.oj-cell__mark--found { background: #e48bb3; border-color: #b9487c; color: #fff; font-size: 14px; }
-/* The foot and the result card share one fixed-height slot, so the shelf doesn't jump. */
-.oj-foot { flex: none; align-items: flex-start; min-height: 148px; }
-.oj-best { font: 500 12.5px/1 var(--font-ui); color: var(--b-ink-soft); padding-inline: 8px; }
-.oj-done { flex: none; width: 100%; max-width: 440px; min-height: 148px; box-sizing: border-box; align-content: center; animation: brain-rise 0.35s 0.25s ease-out both; }
+/* kinder than it looks: the whole width of the board belongs to some jar */
+.oj-spot::before { content: ""; position: absolute; inset: -14px -10px -12px; }
+.oj-stand { position: absolute; inset: 0; transform-origin: 50% 97%; transform: rotate(var(--lean)); animation: oj-in 420ms calc(min(var(--i), 11) * 28ms) var(--pop) backwards; }
+.oj-jar { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 97%; transition: transform var(--t-tap) var(--go), opacity var(--t-small); }
+.oj-spot:active:not(:disabled) .oj-jar { transform: scale(0.95, 0.93); }
+.oj-spot:focus-visible { outline: 2.500px solid var(--focus-ring); outline-offset: 2px; border-radius: 16px; }
+.oj-spot[data-missed] .oj-jar { opacity: 0.36; animation: solo-nudge 340ms ease; }
+.oj-glow { position: absolute; left: 50%; top: 52%; width: 170%; aspect-ratio: 1; margin: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--mat-gold) 92%, transparent) 0 34%, transparent 68%); transform: translate(-50%, -50%) scale(0.4); opacity: 0; transition: opacity 200ms, transform 420ms var(--go); pointer-events: none; }
+.oj-spot[data-found] .oj-glow, .oj-spot[data-shown] .oj-glow { opacity: 0.9; transform: translate(-50%, -50%); }
+.oj-spot[data-found], .oj-spot[data-shown] { z-index: 2; }
+.oj-spot[data-found] .oj-jar { animation: oj-hop 640ms var(--go); }
+.oj[data-phase="found"] .oj-spot:not([data-found]) .oj-jar, .oj[data-phase="over"] .oj-spot:not([data-shown]) .oj-jar { opacity: 0.55; }
+.oj .solo-foot { padding: 0; }
+@keyframes oj-in { from { opacity: 0; transform: translateY(-16px) rotate(var(--lean)); } }
+@keyframes oj-hop { 0% { transform: scale(1.04, 0.94); } 36% { transform: translateY(-20%) scale(0.97, 1.04) rotate(-5deg); } 70% { transform: scale(1.06, 0.93); } 100% { transform: none; } }

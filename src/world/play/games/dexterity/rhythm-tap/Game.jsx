@@ -1,43 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Card, Choice, Go, Quiet } from "../../_solo/Solo.jsx";
 import GameShell from "../_kit/GameShell.jsx";
 import { audioSessionSupported, setAudioSession } from "../_kit/sound.js";
 import { bestScore, readText, writeText } from "../_kit/storage.js";
-import Buddy from "./Buddy.jsx";
-import { bridge, createEngine } from "./engine.js";
+import { Cover } from "./covers.jsx";
+import { createEngine } from "./engine.js";
+import Scene from "./Scene.jsx";
 import { SONGS, songById } from "./songs.js";
-import STICKERS from "./stickers.js";
 import { renderSong } from "./synth.js";
 import Tuner from "./Tuner.jsx";
 import "./rhythm.css";
 
 const HUD = [
-  { name: "score", label: "score", initial: "0" },
-  { name: "combo" },
+  { name: "score", initial: "0", label: "points" },
+  { name: "combo", className: "dex-combo" },
+];
+const LEVELS = [
+  ["gentle", "gentle", "on the beat"],
+  ["lively", "lively", "every note"],
 ];
 
 // The run's report for the server: it counts the songs cleared at 70% or better itself (the
 // all-three sticker), and gives the stickers a run earns (phase 7a).
 const report = (result) => ({ score: Math.round(result.score), accuracy: Math.round(result.accuracy), fullCombo: Boolean(result.fullCombo), ...(result.song ? { song: result.song } : {}) });
+const over = (result) => ({
+  count: result.score,
+  unit: "points",
+  line: result.fullCombo ? "every single note" : `${result.accuracy}% in time, ${result.maxCombo} in a row`,
+});
+const songBest = (id) => Math.max(bestScore("rhythm-tap", `${id}:gentle`), bestScore("rhythm-tap", `${id}:lively`));
 
-export default function Game({ onExit, onFinish }) {
+export default function Game({ onFinish }) {
   const [songId, setSongId] = useState(() => songById(readText("rhythm-tap:song", SONGS[0].id)).id);
   const [difficulty, setDifficulty] = useState(() => (readText("rhythm-tap:difficulty", "gentle") === "lively" ? "lively" : "gentle"));
   const [buffer, setBuffer] = useState(null);
-  const [status, setStatus] = useState("tuning up…");
+  const [broken, setBroken] = useState(false);
   const [tuning, setTuning] = useState(false);
   const song = songById(songId);
 
   useEffect(() => {
     let alive = true;
     setBuffer(null);
-    setStatus("tuning up…");
+    setBroken(false);
     renderSong(song)
-      .then((rendered) => {
-        if (!alive) return;
-        setBuffer(rendered);
-        setStatus("");
-      })
-      .catch(() => alive && setStatus("the music couldn't start on this device"));
+      .then((rendered) => alive && setBuffer(rendered))
+      .catch(() => alive && setBroken(true));
     return () => {
       alive = false;
     };
@@ -45,13 +52,6 @@ export default function Game({ onExit, onFinish }) {
 
   // the music may ignore the silent switch only while this game is open
   useEffect(() => () => setAudioSession("auto"), []);
-
-  const buddyRef = useCallback((node) => {
-    bridge.buddy = node;
-  }, []);
-  const bubbleRef = useCallback((node) => {
-    bridge.bubble = node;
-  }, []);
 
   const settings = useMemo(() => ({ song, difficulty, buffer }), [song, difficulty, buffer]);
 
@@ -64,74 +64,59 @@ export default function Game({ onExit, onFinish }) {
     writeText("rhythm-tap:difficulty", value);
   }
 
-  const options = tuning ? (
-    <Tuner onDone={() => setTuning(false)} />
-  ) : (
-    <>
-      <div className="dex__choices rhythm__songs" role="group" aria-label="songs">
+  const menu = (play) => (
+    <div className="rhythm-menu">
+      <div className="rhythm-songs" role="group" aria-label="songs">
         {SONGS.map((each) => {
-          const best = Math.max(bestScore("rhythm-tap", `${each.id}:gentle`), bestScore("rhythm-tap", `${each.id}:lively`));
+          const best = songBest(each.id);
           return (
-            <button key={each.id} type="button" className="dex__choice" aria-pressed={each.id === songId} onClick={() => chooseSong(each.id)}>
-              ♪ {each.title}
-              <small>
-                {each.mood} · {each.bpm} bpm
-              </small>
-              {best > 0 && <span className="rhythm__best">{best}</span>}
+            <button key={each.id} type="button" className="rhythm-song" aria-pressed={each.id === songId} onClick={() => chooseSong(each.id)}>
+              <Cover id={each.id} />
+              <span>
+                <b>{each.title}</b>
+                <small>{each.mood}</small>
+              </span>
+              {best > 0 && <em aria-label={`your best ${best}`}>{best}</em>}
             </button>
           );
         })}
       </div>
-      <div className="dex__choices dex__choices--row" role="group" aria-label="how busy">
-        {[
-          ["gentle", "on the beat"],
-          ["lively", "every note"],
-        ].map(([value, note]) => (
-          <button key={value} type="button" className="dex__choice" aria-pressed={difficulty === value} onClick={() => chooseDifficulty(value)}>
-            {value}
-            <small>{note}</small>
-          </button>
-        ))}
+      <div className="rhythm-menu__foot">
+        <Choice label="how busy" value={difficulty} options={LEVELS} onChange={chooseDifficulty} />
+        <Go onClick={play} disabled={!buffer}>
+          {broken ? "the music won’t start here" : buffer ? "play" : "tuning up…"}
+        </Go>
+        <Quiet onClick={() => setTuning(true)}>music feels late?</Quiet>
       </div>
-      <p className="rhythm__status" role="status">
-        {status || (
-          <button type="button" className="dex__link" onClick={() => setTuning(true)}>
-            music feel late? tune the timing
-          </button>
-        )}
-      </p>
-    </>
+      <Card open={tuning} title="find the beat" onClose={() => setTuning(false)}>
+        <Tuner onDone={() => setTuning(false)} />
+      </Card>
+    </div>
   );
 
+  const others = (toMenu) => <Quiet onClick={toMenu}>another song</Quiet>;
   return (
     <GameShell
       id="rhythm-tap"
-      title="rhythm tap"
-      kicker="quick fingers"
-      howTo={<p>tap the lane as each note reaches its circle. pip will cheer you on ♪</p>}
-      options={options}
       settings={settings}
       board={`${song.id}:${difficulty}`}
-      canStart={!!buffer && !tuning}
+      localBest={Math.max(...SONGS.map((each) => songBest(each.id)))}
+      canStart={!!buffer}
       beforeStart={() => setAudioSession("playback")}
+      calmChoice={false}
+      menu={menu}
       hud={HUD}
       createEngine={createEngine}
+      scene={Scene}
       report={report}
-      stickers={STICKERS}
-      overTitle={(result) => `${result.accuracy}% · ${result.word}`}
-      overLine={(result) =>
-        `${result.counts.perfect} perfect, ${result.counts.great} great, ${result.counts.good} good, ${result.counts.miss} missed. ${
-          result.fullCombo ? "a full combo ♡" : `best combo ${result.maxCombo}.`
-        }`
+      over={over}
+      rules={
+        <>
+          <p>tap a pad as its shape drops into it. anywhere along its string counts.</p>
+          <p>{audioSessionSupported() ? "the music plays even when your phone is on silent." : "no music? look at the silent switch on the side of your phone."}</p>
+        </>
       }
-      bestLabel={(best) => `best on this song ${best}`}
-      soundNote={
-        audioSessionSupported()
-          ? "the music plays even with your iPhone on silent, and your other music pauses while you play"
-          : "no music? check the silent switch on the side of your iPhone, and the volume"
-      }
-      overlay={<Buddy ref={buddyRef} bubbleRef={bubbleRef} />}
-      onExit={onExit}
+      more={others}
       onFinish={onFinish}
     />
   );

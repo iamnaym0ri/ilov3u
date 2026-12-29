@@ -428,7 +428,7 @@ const B498 = process.env.ILOV3U_FLOW_B498 === "1";
 // once, the ink over their page, wiped off; the partner gives a picture of their Home Screen, the next one
 // is drawn on it; their Lock Screen (the notification, the Live Activity as the Debug app starts it) and
 // the drawing opened on their own screen; an answer; the widgets in three sizes, light and dark, and
-// without paper; the settings; the wallpaper action in Apple's Shortcuts. To ~/ilov3u-agent/reports/p3c-503.
+// without paper. To ~/ilov3u-agent/reports/p3c-503.
 // ILOV3U_FLOW_B509=1 (request 509: round 2, the love theme): the pairing, then the two phones stay up while the
 // file ILOV3U_FLOW_HOLD exists; the walk through the screens is FlowUITests testWalk (FLOW_OPS), one call per
 // screen. To ~/ilov3u-agent/reports/p3d-509.
@@ -1629,7 +1629,7 @@ try {
           // Not running.
         }
         pause(4000);
-        quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+        quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?to=chat&t=${Date.now()}`]);
         pause(9000);
         cold.push(step(`10-ink-release-${i}-a`, A, "testInkReady", {}, soft).match(/FLOW-INK (.+)/)?.[1] ?? "none");
       }
@@ -1670,7 +1670,7 @@ try {
     // The first phone is asked too, and sees the answer on its own screen.
     step("20-answered-a", A, "testDrawnArrives", { FLOW_ASK: "1", ...snaps("20-answered-a") });
     // 5. A note on paper, then the widgets.
-    step("21-note-a", A, "testDrawNote", snaps("21-note-a"), { open: "ilov3u://open/world/draw" });
+    step("21-note-a", A, "testDrawNote", snaps("21-note-a"), { open: "ilov3u://open/world/draw?to=chat" });
     pause(6000);
     quiet("xcrun", ["simctl", "terminate", B, BUNDLE]);
     for (const [size, pages] of [["small", "0"], ["medium", "1"], ["large", "2"]]) {
@@ -1678,15 +1678,12 @@ try {
     }
     darkShot("23-widgets-dark-b", B);
     step("24-no-paper-b", B, "testLoveNoteNoPaper", snaps("24-no-paper-b"), soft);
-    // 6. Settings and the canvas, dark; then the wallpaper: the photo, the guide, the action.
+    // 6. The canvas, dark.
     relaunch(B, "b");
-    step("25-wallpaper-b", B, "testWallpaperPhoto", snaps("25-wallpaper-b"), { open: "ilov3u://open/world/me/drawings", soft: true });
     quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/draw?on=lock&scheme=dark"]);
     pause(4000);
     now("26-canvas-dark-a", A);
     quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=light"]);
-    step("27-shortcut-b", B, "testWallpaperShortcut", snaps("27-shortcut-b"), soft);
-    step("28-tried-b", B, "testWallpaperTried", snaps("28-tried-b"), soft);
     throw new SignInOnly();
   }
   if (B491) {
@@ -1706,12 +1703,12 @@ try {
     // 1. Tap to ink: the app not running, then running (the chat in front). The link is what a widget's tap opens.
     quiet("xcrun", ["simctl", "terminate", A, BUNDLE]);
     pause(3000);
-    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?to=chat&t=${Date.now()}`]);
     const cold = found(step("10-ink-cold-a", A, "testInkReady"), "FLOW-INK");
     results.push({ name: "10-tap-to-ink-cold", ok: Number.parseInt(cold, 10) > 0, note: `${cold} ms from the link to a canvas that takes ink (the app not running)` });
     relaunch(A, "a");
     step("11-chat-a", A, "testSees", { FLOW_SHOWING: "Message" }, chat);
-    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?t=${Date.now()}`]);
+    quiet("xcrun", ["simctl", "openurl", A, `ilov3u://open/world/draw?to=chat&t=${Date.now()}`]);
     const warm = found(step("11-ink-warm-a", A, "testInkReady"), "FLOW-INK");
     results.push({ name: "11-tap-to-ink-warm", ok: Number.parseInt(warm, 10) > 0, note: `${warm} ms (the app running, the chat in front)` });
     // 2. A love note, drawn and sent; the partner in their chat.
@@ -1764,7 +1761,7 @@ try {
     quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=dark"]);
     pause(3500);
     now("22-chat-dark-a", A);
-    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/draw?scheme=dark"]);
+    quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/draw?to=chat&scheme=dark"]);
     pause(3500);
     step("23-canvas-dark-a", A, "testDrawNote", { ...snaps("23-canvas-dark-a"), FLOW_PAPER: "night", FLOW_SHOT_ONLY: "1" });
     quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/chat?scheme=light"]);
@@ -1811,7 +1808,7 @@ try {
     await arrives("10-message", "testChatSend", { FLOW_TEXT: "are you awake?" });
     await arrives("11-photo", "testSendPhoto", {});
     await arrives("12-signal", "testSendSignal", { FLOW_SIGNAL: "a big hug" });
-    await arrives("13-love-note", "testDrawNote", {}, { open: "ilov3u://open/world/draw" });
+    await arrives("13-love-note", "testDrawNote", {}, { open: "ilov3u://open/world/draw?to=chat" });
     // The island's data: the first phone on the shrine, a message from the second.
     step("20-shrine-a", A, "testSees", { FLOW_SHOWING: "light a candle" }, { open: "ilov3u://open/world" });
     step("20-message-b", B, "testChatSend", { FLOW_TEXT: "awake and hungry" }, chat);

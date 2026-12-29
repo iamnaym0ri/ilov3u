@@ -1,6 +1,6 @@
 import { drawSprite } from "./sprites.js";
 
-// A fixed pool of little sparkles, hearts and floating "+1"s. Nothing is allocated while playing.
+// A fixed pool of little sparkles, hearts and floating words. Nothing is allocated while playing.
 export function createParticles(size = 64) {
   const items = Array.from({ length: size }, () => ({
     life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, gravity: 0, rot: 0, spin: 0, scale: 1, grow: 0, sprite: null, text: "",
@@ -38,7 +38,7 @@ export function createParticles(size = 64) {
       p.x = x;
       p.y = y;
       p.vx = 0;
-      p.vy = -46;
+      p.vy = -26;
       p.gravity = 0;
       p.rot = 0;
       p.spin = 0;
@@ -46,6 +46,10 @@ export function createParticles(size = 64) {
       p.grow = 0;
       p.sprite = null;
       p.text = text;
+    },
+    /** Everything in the air moves along when the view does. */
+    shift(dy) {
+      for (let i = 0; i < size; i++) items[i].y += dy;
     },
     clear() {
       for (let i = 0; i < size; i++) items[i].life = 0;
@@ -61,8 +65,8 @@ export function createParticles(size = 64) {
         p.rot += p.spin * dt;
       }
     },
-    /** `font`/`colour` style the labels. */
-    draw(ctx, font = "700 22px Gaegu, cursive", colour = "#7e39df") {
+    /** `font` and `colour` style the labels, `halo` keeps them readable on anything. */
+    draw(ctx, font, colour = "#46152a", halo = "#fffaf7") {
       let styled = false;
       for (let i = 0; i < size; i++) {
         const p = items[i];
@@ -75,15 +79,22 @@ export function createParticles(size = 64) {
             ctx.font = font;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = "#fff9fd";
+            ctx.lineWidth = 5;
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = halo;
             ctx.fillStyle = colour;
             styled = true;
           }
-          ctx.globalAlpha = Math.min(1, t * 1.8);
-          ctx.strokeText(p.text, p.x, p.y);
-          ctx.fillText(p.text, p.x, p.y);
-          ctx.globalAlpha = 1;
+          // Words come out of the thing they're about: small, a touch too big, then right.
+          const age = p.max - p.life;
+          const size = age < 0.09 ? 0.5 + (age / 0.09) * 0.62 : age < 0.18 ? 1.12 - ((age - 0.09) / 0.09) * 0.12 : 1;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(size, size);
+          ctx.globalAlpha = Math.min(1, t * 2.4);
+          ctx.strokeText(p.text, 0, 0);
+          ctx.fillText(p.text, 0, 0);
+          ctx.restore();
         }
       }
     },

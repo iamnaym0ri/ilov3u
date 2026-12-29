@@ -17,7 +17,7 @@ import {
   readsOf,
   signalChoices,
   signalKindBody,
-  theirNewestOf,
+  theirNewestOf, waitingIn,
   unreadIn,
   withQuotes,
 } from "../src/lib/chatItems.js";
@@ -236,5 +236,26 @@ test("the open chat marks through the page's newest from them, and the summary l
   const chat = await readFile(new URL("../src/lib/chat.js", import.meta.url), "utf8");
   assert.match(chat, /theirNewest: theirNewestOf\(page\)/);
   assert.match(chat, /const newestFromThem = data\?\.pages\?\.find\(\(page\) => page\.theirNewest\)\?\.theirNewest \?\? null;/);
-  assert.match(chat, /kinds: \[\.\.\.CHAT_KINDS\], limit: 10 \}/);
+  assert.match(chat, /kinds: \[\.\.\.CHAT_KINDS\], limit: waiting \+ 24 \}/);
+});
+
+test("a drawing for their lock screen never shows in the chat, and counts for nothing there (the owner, 28 Dec)", () => {
+  let n = 0;
+  const at = (body, extra = {}) => item("chat", { type: "text", ...body }, { mine: false, createdAt: 1_800_000_000 + ++n, place: n, state: "open", ...extra });
+  const card = () => at({ text: "", drawing: { v: 1, w: 1000, h: 2174, on: "lock", strokes: [] } });
+  const note = at({ text: "", drawing: { v: 1, w: 1000, h: 1250, strokes: [] } });
+  const hi = at({ text: "hi" });
+  const one = card();
+  const answer = at({ text: "so cute", replyTo: one.id });
+  const last = card();
+  const page = [note, hi, one, answer, last];
+  assert.deepEqual(chatPage(page, [], people).map((m) => m.id), [note.id, hi.id, answer.id], "a love note stays, both cards are gone");
+  assert.equal(chatPage(page, [], people).at(-1).replyTo ?? null, null, "an answer to one stands by itself");
+  assert.equal(theirNewestOf(page), last.id, "but the read receipt goes through it");
+  // Waiting: what one sees in the chat, not the cards.
+  assert.equal(waitingIn(page, []), 3);
+  const mark = (through) => item("read", { through }, { mine: true, state: "open" });
+  assert.equal(waitingIn(page, [mark(hi.id)]), 1);
+  assert.equal(waitingIn(page, [mark(answer.id)]), 0, "only a card is left");
+  assert.equal(waitingIn([...page, at({ text: "mine" }, { mine: true })], []), 0);
 });

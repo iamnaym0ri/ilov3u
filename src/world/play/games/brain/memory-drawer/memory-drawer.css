@@ -1,98 +1,39 @@
-/* Mascot's memory drawer: a lilac herb cabinet. Drawers turn over in 3D (transform only);
-   with Reduce Motion they simply swap. */
-.md {
-  --gap: 8px;
-  /* the cabinet's width: the screen's, or what the height allows for its rows of 5:6 drawers */
-  --cab: min(calc(100cqw - 32px), 440px, calc((100cqh - 320px - (var(--rows) - 1) * var(--gap)) / var(--rows) * 0.833 * 4 + 3 * var(--gap) + 24px));
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 10px;
-  padding: 10px 16px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.md-sizes { flex: none; width: 100%; max-width: 440px; }
-.md-board {
-  flex: none;
-  width: var(--cab);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--gap);
-  padding: 12px;
-  box-sizing: border-box;
-  border-radius: 22px 20px 24px 20px;
-  background: linear-gradient(180deg, #dba9c4, #cc90ae);
-  border: 2px solid #a46385;
-  box-shadow: 0 6px 0 #e7c8d8, inset 0 2px 0 rgb(255 255 255 / 0.35);
-  touch-action: manipulation;
-}
-.md-card {
+/* Memory drawer: a wooden cabinet. A drawer's front folds down towards you, and the thing in it stands there. */
+.md { padding: 0 14px 10px; align-items: center; }
+.md-top { flex: none; display: flex; align-items: flex-end; justify-content: space-between; width: min(100%, 420px); padding: 0 34px; margin-bottom: -5px; height: clamp(56px, 11vh, 104px); }
+.md-top .thing { width: 46px; height: 46px; margin-bottom: 1px; }
+.md-cabinet {
   position: relative;
-  aspect-ratio: 5 / 6;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+  flex: 1 1 0;
+  min-height: 0;
+  width: min(100%, 440px);
+  max-height: 600px;
+  margin-bottom: 14px;
+  padding: 22px 12px 14px;
+  border-radius: 8px 8px 14px 14px;
+  background: var(--k-wood-deep);
+  box-shadow: inset 0 0 0 2.5px var(--k-wood-line), 0 12px 0 -6px color-mix(in srgb, var(--k-wood-line) 26%, transparent);
 }
-.md-card:disabled { cursor: default; }
-.md-card:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: 2px; border-radius: 12px; }
-.md-card__inner { position: absolute; inset: 0; }
-/* The turn-over: the closed face narrows to nothing, then the open face widens (scaleX only, so it
-   stays a compositor-only animation; no 3D, no backface tricks). Closing runs the other way. */
-.md-card__front,
-.md-card__back {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 12px 11px 13px 11px;
-  transition: transform 0.15s ease-out 0.15s;
-}
-.md-card__back { transform: scaleX(0); transition: transform 0.15s ease-in; }
-.md-card[data-open] .md-card__front { transform: scaleX(0); transition: transform 0.15s ease-in; }
-.md-card[data-open] .md-card__back { transform: scaleX(1); transition: transform 0.15s ease-out 0.15s; }
-.md-card__front {
-  align-content: center;
-  gap: 10%;
-  background:
-    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.18) 0 7px, transparent 7px 14px),
-    #f2d7e6;
-  border: 1.5px solid #b16f91;
-  box-shadow: inset 0 -4px 0 #e3b9cf;
-}
-.md-card__front small { font: 600 11px/1 var(--font-ui); color: #9c6581; letter-spacing: 0.04em; }
-.md-card__handle {
-  width: 38%;
-  height: 12%;
-  min-height: 7px;
-  border-radius: 99px;
-  background: #b48a5c;
-  border: 1.5px solid #86603d;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
-}
-.md-card__back {
-  background: #fffaf3;
-  border: 1.5px solid #d9aac3;
-  box-shadow: inset 0 -3px 0 #efe2d4;
-}
-.md-card__back .game-symbol { width: 70%; height: 70%; }
-.md-card[data-found] .md-card__back { background: #f4fbef; border-color: #9cbf8f; box-shadow: inset 0 -3px 0 #dbeccf; }
-.md-card[data-found] .md-card__back .game-symbol { animation: brain-pop 0.35s ease-out; }
-.md-card[data-miss] .md-card__back { background: #fff0f5; border-color: #e0a3bd; }
-.md[data-done] .md-card .md-card__inner { animation: md-hop 0.5s ease-in-out both; }
-.md[data-done] .md-card:nth-child(4n + 2) .md-card__inner { animation-delay: 0.06s; }
-.md[data-done] .md-card:nth-child(4n + 3) .md-card__inner { animation-delay: 0.12s; }
-.md[data-done] .md-card:nth-child(4n + 4) .md-card__inner { animation-delay: 0.18s; }
-@keyframes md-hop { 45% { transform: translateY(-8%); } }
-/* The foot and the result card share one fixed-height slot, so the cabinet doesn't jump. */
-.md-foot { flex: none; min-height: 148px; align-items: flex-start; }
-.md-done { flex: none; width: 100%; max-width: 440px; min-height: 148px; box-sizing: border-box; align-content: center; animation: brain-rise 0.35s 0.3s ease-out both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .md-card__front,
-  .md-card__back { transition: none !important; }
-}
+/* the board on top, a little wider than the rest */
+.md-cabinet::before { content: ""; position: absolute; left: -6px; right: -6px; top: -4px; height: 18px; border-radius: 7px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 70%, #fff) 0 5px, var(--k-wood) 5px); box-shadow: inset 0 0 0 2.5px var(--k-wood-line); }
+.md-cabinet::after { content: ""; position: absolute; z-index: -1; left: 22px; right: 22px; bottom: -11px; height: 14px; background: linear-gradient(90deg, var(--k-wood-line) 0 22px, transparent 22px calc(100% - 22px), var(--k-wood-line) calc(100% - 22px)); }
+.md-drawers { height: 100%; display: grid; grid-template-columns: repeat(var(--across), 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; }
+.md-drawer { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: #5b3a28; box-shadow: 0 0 0 2.2px var(--k-wood-line); cursor: pointer; perspective: 1000px; }
+:root[data-scheme="dark"] .md-drawer { background: #1c100b; }
+.md-drawer:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: 3px; }
+.md-in { position: absolute; inset: 0; border-radius: inherit; display: grid; justify-items: center; align-items: end; padding-bottom: 13%; overflow: hidden; background: linear-gradient(180deg, rgb(0 0 0 / 0.34), transparent 40%); }
+.md-in .thing { width: auto; height: 90%; max-width: 86%; opacity: 0; transform: translateY(34%) scale(0.8); transition: transform var(--t-out) var(--leave), opacity var(--t-out) linear; }
+.md-drawer[data-open] .md-in .thing { opacity: 1; transform: none; transition: transform 340ms 40ms var(--pop), opacity 80ms linear; }
+.md-front { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 78%, #fff) 0 4px, var(--k-wood) 4px); box-shadow: inset 0 0 0 7px var(--k-wood), inset 0 0 0 8.600px color-mix(in srgb, var(--k-wood-deep) 80%, transparent); transform-origin: 50% 100%; transition: transform 200ms var(--leave); backface-visibility: visible; }
+.md-front svg { width: min(40px, 46%); height: auto; margin-top: 4px; }
+.md-drawer:active:not([data-open]) .md-front { transform: scaleY(0.97); }
+.md-drawer[data-open] .md-front { transform: rotateX(-73deg); transition: transform 300ms var(--go); }
+.md-drawer[data-missed] .thing { animation: solo-nudge 340ms 260ms ease; }
+.md-drawer[data-found] { background: color-mix(in srgb, var(--mat-gold) 74%, #fff); }
+:root[data-scheme="dark"] .md-drawer[data-found] { background: #7a5a26; }
+.md-drawer[data-found] .md-in { background: none; }
+.md-drawer[data-found] .thing { animation: md-glad 520ms 120ms var(--pop); }
+@keyframes md-glad { 40% { transform: translateY(-9%) scale(1.1); } }
+.md-foot { flex: none; position: relative; width: min(100%, 420px); min-height: 52px; display: grid; align-items: center; }
+.md-foot > .solo-quiet { position: absolute; right: 0; }
+.md-foot > .solo-say { padding: 0 72px; }

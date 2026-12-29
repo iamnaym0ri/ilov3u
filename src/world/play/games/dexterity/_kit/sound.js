@@ -2,12 +2,12 @@
 // so `unlockAudio()` runs from the "play" button. Little sounds are rendered once with ZzFX and
 // replayed from buffers. Web Audio follows the iPhone's silent switch unless a game asks for
 // "playback" (the rhythm game does, while a song plays, through the Audio Session API).
-import { readFlag, writeFlag } from "./storage.js";
+import { onSound, setSound, soundOn } from "../../_solo/sound.js";
 import { zzfxSamples, ZZFX_RATE } from "./zzfx.js";
 
 let context = null;
 let master = null;
-let muted = !readFlag("sound", true);
+let muted = !soundOn();
 
 export function audioContext() {
   if (context) return context;
@@ -50,11 +50,12 @@ export function resumeAudio() {
 }
 
 export const soundIsOn = () => !muted;
-export function setSoundOn(on) {
+export const setSoundOn = setSound;
+// The one switch for every solo game (../../_solo/sound.js), heard here.
+onSound((on) => {
   muted = !on;
-  writeFlag("sound", on);
   if (master && context) master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.02);
-}
+});
 
 /** "playback" makes the music ignore the silent switch (and pauses partner A's other music); "auto" undoes it. */
 export const audioSessionSupported = () => typeof navigator !== "undefined" && "audioSession" in navigator;

@@ -30,14 +30,24 @@
 .road-page__today .days__top { left: calc(16px * var(--grow)); right: auto; top: calc(12px * var(--grow)); width: calc((100% - 28px * var(--grow)) / var(--grow)); transform: scale(var(--grow)); transform-origin: 0 0; }
 
 /* ---------- what lies ahead ---------- */
-.road-page__ahead { position: relative; padding: calc(env(safe-area-inset-top) + 48px + 22px) 0 calc(6 * var(--k)); }
-.road-page__rest { margin: 0 24px 14px; color: #46152a; font: 700 23px/1.2 var(--font-hand); text-align: center; }
+.road-page__ahead { position: relative; margin-bottom: -2px; padding: calc(env(safe-area-inset-top) + 48px + 22px) 0 calc(6 * var(--k) + 2px); overflow: clip; }
+.road-page__ahead > .blend { bottom: 0; }
+.road-page__paint { position: absolute; inset: 0; }
+.road-page__ahead > .road-page__melt { top: auto; height: 130px; }
+/* (As tall as the page and no room of its own: it stays while the clouds in front of it go by.) */
+.road-page__far { position: sticky; top: 0; height: 100vh; margin: calc(-1 * (env(safe-area-inset-top) + 70px)) 0 calc(env(safe-area-inset-top) + 70px - 100vh); pointer-events: none; }
+.road-page__far svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.road-page__ahead > :is(ol, p) { position: relative; }
+/* (The hour changes: the words and the line go over with everything else.) */
+.road-page__rest { transition: color 1.4s linear; margin: 0 24px 14px; color: #46152a; font: 700 23px/1.2 var(--font-hand); text-align: center; }
 .soon { position: relative; }
-.soon > .stop__land { height: 100%; }
+.soon__way { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.soon__way svg { display: block; width: 100%; }
+.road-page :is(.soon__way, .road-page__on) path { transition: stroke 1.4s linear, opacity 1.4s linear; }
 .soon__cloud { position: absolute; display: block; animation: soon-drift 13s ease-in-out calc(var(--i) * -4.3s) infinite alternate; }
-.soon__cloud > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.soon__shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .soon__place { position: absolute; }
-.soon__words { position: absolute; left: calc(116 * var(--k)); right: calc(50 * var(--k)); top: 50%; display: grid; gap: 1px; color: #46152a; transform: translateY(-42%); }
+.soon__words { position: absolute; left: calc(116 * var(--k)); right: calc(60 * var(--k)); top: 50%; display: grid; gap: 1px; color: #46152a; transform: translateY(-42%); }
 .soon__words b { font: 750 16px/1.18 var(--font-ui); text-wrap: balance; overflow-wrap: anywhere; }
 .soon__words span { font: 600 13px/1.3 var(--font-ui); }
 .soon__words em { color: #a81b39; font: 750 13.5px/1.3 var(--font-ui); }
@@ -46,7 +56,7 @@
 /* ---------- the hills behind them ---------- */
 .road-page__under { position: absolute; left: 0; right: 0; top: 100%; height: calc(60 * var(--k)); }
 .road-page__behind { position: relative; z-index: 2; margin-top: calc(-9 * var(--k)) !important; }
-.stop { position: relative; }
+.stop { position: relative; transition: color 1.4s linear; }
 .stop__land { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .stop__words { position: absolute; display: grid; gap: 2px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; transform: translateY(-50%); -webkit-tap-highlight-color: transparent; }
 .stop__words[data-side="right"] { right: 14px; justify-items: start; text-align: left; }
@@ -58,7 +68,8 @@ button.stop__words::before { content: ""; position: absolute; inset: -16px -6px;
 .stop__words span { font: 600 13px/1.3 var(--font-ui); }
 button.stop__words b { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .stop__season { position: absolute; z-index: 1; top: calc(-3 * var(--k)); padding: 5px 11px; border-radius: 9px; background: #fff3dc; color: #46152a; font: 700 12.5px/1.2 var(--font-ui); box-shadow: 0 0 0 1.6px #46152a; transform: rotate(-2deg); }
-.stop__place { position: absolute; display: block; }
+.stop__place { position: absolute; display: block; aspect-ratio: 100 / 92; }
+.stop__first { position: relative; display: block; }
 .place { position: relative; display: block; width: 100%; aspect-ratio: 100 / 92; }
 .place > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .place:not([data-big]) { aspect-ratio: 64 / 58.88; }
@@ -81,7 +92,6 @@ button.stop__words b { text-decoration: underline dotted 1.5px; text-underline-o
 
 /* Day one. */
 .stop--first { background: linear-gradient(transparent 60px, var(--ground) 60px); }
-.stop--first .stop__land { position: relative; }
 .stop__begin { position: relative; z-index: 1; display: grid; justify-items: center; gap: 3px; width: 100%; margin-top: calc(-14 * var(--k)); padding: 0 34px 46px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .stop__begin b { font: 800 22px/1.15 var(--font-ui); letter-spacing: -.01em; }
 .stop__begin span { font: 600 13.5px/1.3 var(--font-ui); }
@@ -89,7 +99,7 @@ button.stop__words b { text-decoration: underline dotted 1.5px; text-underline-o
 .stop__begin em { margin-top: 8px; padding: 11px 16px; border-radius: 20px; background: #fff3dc; color: #7d2038; font: 700 14.5px/1.1 var(--font-ui); }
 
 /* ---------- at the end ---------- */
-.road-end { position: relative; z-index: 400; margin-top: -24px; padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--surface); color: var(--text); }
+.road-end { position: relative; z-index: 400; margin-top: -24px; padding: 20px 16px calc(84px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--surface); color: var(--text); }
 .road-end h3 { margin: 22px 0 6px; font: 700 26px/1.1 var(--font-hand); }
 .road-end__add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 28px; background: var(--primary-soft); color: var(--on-primary-soft); font: 700 16px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
 .road-end__add:active { transform: scale(.98); }

@@ -99,7 +99,7 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin {
                 when.minute = Mornings.minute
                 return calendar.date(from: when).map { $0 > Date() } ?? false
             }.prefix(3)
-            call.resolve(["planned": await Mornings.set(Array(next), cold: cold, hot: hot, fahrenheit: Self.fahrenheit)])
+            call.resolve(["planned": await Mornings.set(Array(next), cold: cold, hot: hot)])
         }
     }
 

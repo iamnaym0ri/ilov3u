@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
-import PastimeShell, { PastimeSheet, PausedCard, prefersLessMotion, usePause, useSize } from "../_shared/PastimeShell.jsx";
+import PastimeShell, { PastimeSheet, PausedCard, prefersLessMotion, usePause } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
 import { load, save } from "../_shared/storage.js";
 import { scenePicture, svgUrl } from "../spot-difference/scenes.js";
-import { SIZES, canSlide, gapOf, isPuzzle, isSolved, newPuzzle, slide } from "./engine.js";
+import { SIZES, canSlide, isPuzzle, isSolved, newPuzzle, slide } from "./engine.js";
+import { PeekButton, PieceBoard } from "./Pieces.jsx";
 import "./Game.css";
 
 const GAME = "slide-us";
@@ -17,6 +18,10 @@ const DRAWN = [0, 1, 2, 3].map((i) => {
   const picture = scenePicture(i, 11 + i * 7);
   return { id: picture.id, url: svgUrl(picture.svg), caption: picture.title, drawn: true };
 });
+
+// The puzzle explains itself: how to play waits behind the "?" and never opens on its own.
+const seen = load("seen-help", {});
+if (!seen[GAME]) save("seen-help", { ...seen, [GAME]: 1 });
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -34,11 +39,11 @@ function restore() {
 
 const HELP = (
   <>
-    <p>The picture is cut into squares and mixed up. Slide them back home.</p>
+    <p>the picture is cut into squares and mixed up. slide them back home.</p>
     <ul>
-      <li>Tap a square in line with the gap to slide it along (and any squares in between).</li>
-      <li>Hold <b>peek</b> to see the whole picture; <b>numbers</b> shows where each square goes.</li>
-      <li>3×3 is a gentle start; 5×5 takes a while. Your puzzle waits for you.</li>
+      <li>slide or tap a square in line with the gap; the ones between go along.</li>
+      <li>hold <b>peek</b> to see the whole picture. <b>123</b> puts a number on every square.</li>
+      <li>3×3 is a gentle start, 5×5 takes a while. your puzzle waits for you.</li>
     </ul>
   </>
 );
@@ -53,9 +58,7 @@ export default function SlideUs({ onFinish }) {
   const [finished, setFinished] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const { paused, resume } = usePause();
-  const stage = useRef(null);
   const board = useRef(null);
-  const { width, height } = useSize(stage);
   const calm = prefersLessMotion();
 
   const picture = pictures.find((each) => each.id === state.pictureId) ?? pictures[0];
@@ -119,79 +122,61 @@ export default function SlideUs({ onFinish }) {
     }
   }
 
-  const boardPx = Math.max(240, Math.floor(Math.min(width, height)) || 320);
-  const gap = solvedNow ? 0 : Math.max(2, Math.round(boardPx / 120));
-  const cell = (boardPx - gap * (n - 1)) / n;
-  const gapIndex = puzzle ? gapOf(puzzle) : -1;
   const best = state.best[`${picture?.id}:${n}`];
 
   return (
-    <PastimeShell game={GAME} kicker="us, in pieces · slide them home" help={HELP} onHelp={setHelpOpen}>
+    <PastimeShell game={GAME} kicker={picture?.caption ?? "slide them home"} help={HELP} onHelp={setHelpOpen}>
       <div className="slide">
-        <div className="slide-pictures" role="listbox" aria-label="Pictures">
-          {pictures.map((each) => (
-            <button key={each.id} type="button" role="option" aria-selected={each.id === picture?.id} className="slide-thumb"
-              onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
-              <img src={each.url} alt="" draggable="false" />
-            </button>
-          ))}
-          <button type="button" className="pastime-button pastime-button--small slide-send" onClick={() => navigate("/world/play?duo=us-in-pieces")}>
-            send a photo puzzle ♡
+        <div className="slide-room">
+          <div ref={board} className="slide-frame" data-solved={solvedNow || undefined}>
+            {puzzle && <PieceBoard src={picture.url} puzzle={puzzle} solved={solvedNow} onSlide={solvedNow || paused ? undefined : tap} numbers={numbers} peek={peek} label={`a sliding puzzle, ${n} by ${n}`} />}
+          </div>
+        </div>
+        <p className="slide-count">
+          {puzzle?.moves ?? 0} {puzzle?.moves === 1 ? "move" : "moves"}, {clock(state.seconds)}
+          {best && <span>best {best.moves}</span>}
+        </p>
+        <div className="slide-tools">
+          <PeekButton src={picture.url} onPeek={setPeek} />
+          <button type="button" className="slide-round" aria-pressed={numbers} aria-label="numbers on the squares" onClick={() => (setNumbers((on) => !on), haptic("light"))}>
+            123
+          </button>
+          <button type="button" className="slide-round" onClick={remix} aria-label="mix them again">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h3.5c5 0 5 10 10 10H20M4 17h3.5c1.7 0 2.8-1.1 3.7-2.6M13.4 9.3C14.3 7.9 15.5 7 17.5 7H20M17.5 4.3 20.2 7l-2.7 2.7M17.5 14.3l2.7 2.7-2.7 2.7" />
+            </svg>
           </button>
         </div>
-        <div className="slide-bar">
-          <div className="slide-sizes" role="radiogroup" aria-label="How many pieces">
+        <div className="slide-choose">
+          <div className="slide-pictures" role="radiogroup" aria-label="the pictures">
+            {pictures.map((each) => (
+              <button key={each.id} type="button" role="radio" aria-checked={each.id === picture?.id} className="slide-thumb" onClick={() => choose(each.id)} aria-label={each.caption || "a drawn picture"}>
+                <img src={each.url} alt="" draggable="false" />
+              </button>
+            ))}
+          </div>
+          <div className="slide-sizes" role="radiogroup" aria-label="how many pieces">
             {SIZES.map((size) => (
-              <button key={size} type="button" role="radio" aria-checked={size === n} onClick={() => choose(picture.id, size)}>
+              <button key={size} type="button" role="radio" aria-checked={size === n} aria-label={`${size} by ${size}`} onClick={() => choose(picture.id, size)}>
                 {size}×{size}
               </button>
             ))}
           </div>
-          <span className="slide-count">{puzzle?.moves ?? 0} move{puzzle?.moves === 1 ? "" : "s"} · {clock(state.seconds)}</span>
         </div>
-        <div className="slide-stage" ref={stage}>
-          <div ref={board} className="slide-board" data-solved={solvedNow || undefined} style={{ width: boardPx, height: boardPx }}
-            role="grid" aria-label={`Sliding puzzle, ${n} by ${n}`}>
-            {puzzle && puzzle.tiles.map((tile, at) => {
-              const home = { r: Math.floor(tile / n), c: tile % n };
-              const isGap = at === gapIndex;
-              if (isGap && !solvedNow) return null;
-              const r = Math.floor(at / n), c = at % n;
-              return (
-                <button key={tile} type="button" className="slide-tile" data-gap={isGap || undefined}
-                  style={{ width: cell, height: cell, transform: `translate3d(${c * (cell + gap)}px, ${r * (cell + gap)}px, 0)` }}
-                  onClick={() => tap(at)} aria-label={`piece ${tile + 1}${canSlide(puzzle, at) ? ", can slide" : ""}`} tabIndex={canSlide(puzzle, at) ? 0 : -1}>
-                  <img src={picture.url} alt="" draggable="false"
-                    style={{ width: boardPx, height: boardPx, transform: `translate3d(${-home.c * (cell + gap)}px, ${-home.r * (cell + gap)}px, 0)` }} />
-                  {numbers && !solvedNow && <span className="slide-tile__n">{tile + 1}</span>}
-                </button>
-              );
-            })}
-            {peek && <img className="slide-peek" src={picture.url} alt="" draggable="false" />}
-          </div>
-        </div>
-        <div className="slide-foot">
-          <button type="button" className="pastime-button pastime-button--small slide-peek-button"
-            onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)} onPointerCancel={() => setPeek(false)}
-            onKeyDown={(event) => (event.key === " " || event.key === "Enter") && setPeek(true)} onKeyUp={() => setPeek(false)}>
-            peek 👀
-          </button>
-          <button type="button" className="pastime-button pastime-button--small" aria-pressed={numbers} onClick={() => setNumbers((on) => !on)}>
-            numbers {numbers ? "on" : "off"}
-          </button>
-          <button type="button" className="pastime-button pastime-button--small" onClick={remix}>mix ↺</button>
-        </div>
+        <button type="button" className="slide-send" onClick={() => navigate("/world/play?duo=us-in-pieces")}>
+          cut up a photo of us for them ♡
+        </button>
       </div>
       {paused && puzzle && !solvedNow && <PausedCard onResume={resume} line="the pieces stayed right where you left them." />}
       <PastimeSheet open={finished} title="all in one piece ♡" closeLabel={null}>
         {picture?.caption && <p className="slide-caption">{picture.caption}</p>}
-        <p>{n}×{n} in {puzzle?.moves} moves and {clock(state.seconds)}{best && best.moves < (puzzle?.moves ?? 0) ? ` (best: ${best.moves} moves)` : best ? ", your best yet." : "."}</p>
+        <p>{n}×{n} in {puzzle?.moves} moves and {clock(state.seconds)}{best && best.moves < (puzzle?.moves ?? 0) ? `. your best is ${best.moves}.` : best ? ", your best yet." : "."}</p>
         <div className="slide-done-actions">
           <button type="button" className="pastime-button" onClick={() => setFinished(false)}>look at it</button>
           <button type="button" className="pastime-button pastime-button--primary" onClick={() => {
             const i = pictures.findIndex((each) => each.id === picture.id);
             choose(pictures[(i + 1) % pictures.length].id);
-          }}>next picture →</button>
+          }}>next picture</button>
         </div>
       </PastimeSheet>
     </PastimeShell>

@@ -87,6 +87,9 @@ try {
     // A finished game: progress, a best and a sticker, all the first space's (phase 7a).
     written.finished = await json(await request("me/games/cards/finish", { method: "POST", auth: one.a, body: { result: { streak: 10 } } }));
     written.key = await extensionKey(phones.one.a);
+    // Two or three stickers: on some days the drawer's own is one of the game's.
+    written.stickers = (await json(await request("me/glance", { auth: one.a }))).counts.stickers;
+    assert.ok([2, 3].includes(written.stickers));
     // The first couple sees it all.
     assert.equal((await spaceOne.select().from(schema.jarPulls).where(eq(schema.jarPulls.itemId, written.jar))).length, 1);
   });
@@ -114,7 +117,7 @@ try {
     assert.equal(pull.spaceId, SEEDED_SPACE_ID);
     assert.equal(pull.pulledAt, null, "not drawn");
     // The drawer's sticker and the finished game's two.
-    assert.equal((await json(await request("me/glance", { auth: one.a }))).counts.stickers, 3);
+    assert.equal((await json(await request("me/glance", { auth: one.a }))).counts.stickers, written.stickers);
   });
 
   await test("Widgets: a key reads its own person's space only", async () => {

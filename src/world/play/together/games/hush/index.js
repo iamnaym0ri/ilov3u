@@ -9,6 +9,8 @@ export default {
   order: 20,
   title: "hush",
   blurb: "lowest first, without a word",
+  short: ["you each hold secret numbers", "lay them all down, lowest first", "without a word ♡ feel when it’s yours"],
+  demo: () => import("./Demo.jsx"),
   how: ["you each get a few secret numbers, 1 to 100", "lay them all down together, lowest first", "no talking ♡ low card? go soon. high card? wait", "3 hearts to share · a card too early costs one"],
   endText: (duo) => {
     const view = duo.view;

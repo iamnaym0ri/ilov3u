@@ -14,6 +14,8 @@ import { CARD_MAX, CARD_PRESETS, H, MAX_FLOWERS, PAD, VIEW, VIEW_W, addFlower, a
 import "../_kit/kit.css";
 import "./bouquet.css";
 
+// `gift` (the open "a bouquet for you" game): the same table, opened to make one for them.
+//
 // The bouquet maker: tap flowers into a fan (they land where they look nice), drag to move, pinch or
 // the little handle to size and turn, pick a wrap, a ribbon and a card, then tie it up: it goes on
 // partner A's vase shelf (on the phone), and partner A can keep it in partner A's gallery or send it to partner B.
@@ -31,7 +33,7 @@ const TABS = [
 const CATALOGUE = { flowers: FLOWERS, wraps: WRAPS, ribbons: RIBBONS };
 const pick = (draft) => ({ items: draft.items, wrap: draft.wrap, ribbon: draft.ribbon, card: draft.card });
 
-export default function BouquetMaker({ onFinish }) {
+export default function BouquetMaker({ onFinish, gift = null }) {
   const [saved, setSaved] = useSavedState("bouquet", START);
   const draft = { ...START, ...saved };
   const bouquet = pick(draft);
@@ -214,6 +216,11 @@ export default function BouquetMaker({ onFinish }) {
   return (
     <div className="artsy bq">
       <div className="artsy-bar bq-bar">
+        {gift?.match && gift.done && (
+          <button type="button" className="artsy-chip artsy-chip--icon" aria-label="back to the last one" onClick={() => gift.make?.(false)}>
+            <BackIcon />
+          </button>
+        )}
         <button type="button" className="artsy-chip artsy-chip--icon" aria-label="undo" disabled={!history.length} onClick={undo}>
           <UndoIcon />
         </button>
@@ -224,7 +231,8 @@ export default function BouquetMaker({ onFinish }) {
         <div className="artsy-bar__grow" />
         <button
           type="button"
-          className="artsy-chip"
+          className="artsy-chip artsy-chip--word"
+          aria-label="surprise"
           onClick={() => {
             const next = surprise(CATALOGUE);
             change({ ...next, editing: null });
@@ -233,7 +241,7 @@ export default function BouquetMaker({ onFinish }) {
           }}
         >
           <SparkIcon />
-          surprise
+          <span>surprise</span>
         </button>
         <button type="button" className="artsy-chip artsy-chip--primary" disabled={!used || tying} onClick={tieUp}>
           <BowIcon />
@@ -242,6 +250,7 @@ export default function BouquetMaker({ onFinish }) {
       </div>
 
       <div className="bq-stage" ref={stageRef}>
+        <TableMat />
         <div className="bq-canvas" ref={canvasRef} data-tying={tying || undefined} style={{ width, height }}>
           <Bouquet bouquet={bouquet} svgRef={svgRef} register={register} className="bq-svg" label={used ? `your bouquet: ${bouquetName(draft.items, nameOf)}` : "an empty wrap, waiting for flowers"} />
           <svg className="bq-overlay" viewBox={VIEW} aria-hidden="true">
@@ -260,9 +269,11 @@ export default function BouquetMaker({ onFinish }) {
         {!used && (
           <div className="bq-hello" aria-hidden="true">
             <p className="artsy-hand">
-              tap a flower below
+              tap a flower, it lands just right
               <br />
-              <b>and it lands just right ♡</b>
+              <svg viewBox="0 0 26 34">
+                <path d="M13 3v26M4 20l9 10 9-10" />
+              </svg>
             </p>
           </div>
         )}
@@ -334,6 +345,7 @@ export default function BouquetMaker({ onFinish }) {
         onRemove={(id) => setSaved((old) => ({ ...START, ...old, shelf: unshelve(old.shelf ?? [], id), editing: old.editing === id ? null : old.editing }))}
       />
       <FinishedSheet
+        gift={gift}
         entry={finished}
         svgRef={svgRef}
         onClose={() => setFinished(null)}
@@ -497,12 +509,12 @@ function ShelfSheet({ open, shelf, onClose, onOpen, onRemove }) {
   );
 }
 
-function FinishedSheet({ entry, svgRef, onClose, onAnother }) {
+function FinishedSheet({ entry, svgRef, gift: duo, onClose, onAnother }) {
   // On partner B's phone a keep is only a try: partner A's gallery holds partner A's pieces alone.
   const { partner, toChat, toDoodles } = useArtShare();
   const openGallery = useOpenGallery();
   // Phase 7b: give it as a gift (a bouquet for you, in play together): sealed, opened on their phone.
-  const gift = useGive("bouquet-gift", "bouquet", { partner });
+  const gift = useGive("bouquet-gift", "bouquet", { partner, duo });
   const [preview, setPreview] = useState(null);
   const canvas = useRef(null);
   useEffect(() => {
@@ -530,43 +542,34 @@ function FinishedSheet({ entry, svgRef, onClose, onAnother }) {
   const file = () => canvasFile(canvas.current, "bouquet");
   const kept = toDoodles.data ?? null;
   const error = toChat.error || toDoodles.error;
-  const sendLabel = toChat.isPending ? "sending…" : toChat.isSuccess ? `sent to ${partner} ♡` : `send to ${partner}`;
   return (
-    <Sheet open={Boolean(entry)} title={kept ? "in your gallery ♡" : "tied with a bow ♡"} onClose={onClose} className="bq-done">
+    <Sheet open={Boolean(entry)} title="tied with a bow ♡" onClose={onClose} className="bq-done">
       {entry && (
         <div className="bq-finish">
           <div className="bq-finish__card">
             <div className="bq-finish__picture">{preview ? <img src={preview} alt={entry.name} /> : <span className="artsy-hand">wrapping it up…</span>}</div>
             <p className="bq-finish__name artsy-hand">{entry.name}</p>
-            <p className="bq-finish__line">on your vase shelf ♡</p>
+            <p className="bq-finish__line">{kept ? "in your gallery, and on your vase shelf" : "it’s on your vase shelf"}</p>
           </div>
-          {kept ? (
-            <div className="bq-finish__buttons">
-              <button type="button" className="artsy-primary" onClick={() => openGallery(kept.id)}>
-                see it in my gallery
-              </button>
-              <button type="button" className="artsy-secondary" onClick={onAnother}>
-                make another
-              </button>
-            </div>
-          ) : (
-            <div className="bq-finish__buttons">
-              <button type="button" className="artsy-primary" disabled={!preview || toDoodles.isPending} onClick={() => toDoodles.mutate({ make: file, title: `bouquet · ${entry.name}` })}>
-                {toDoodles.isPending ? "keeping…" : "keep in my gallery ♡"}
-              </button>
-              <button type="button" className="artsy-secondary" disabled={!preview || toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a bouquet of ${entry.name}`, caption: entry.card || "" })}>
-                {sendLabel}
-              </button>
-            </div>
-          )}
-          {kept && (
-            <button type="button" className="artsy-chip bq-finish__also" disabled={toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a bouquet of ${entry.name}`, caption: entry.card || "" })}>
-              {toChat.isSuccess ? sendLabel : `also ${sendLabel} ♡`}
+          <div className="bq-finish__buttons">
+            <button type="button" className="artsy-primary" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give(pickBouquet(entry))}>
+              {gift.state === "giving" ? "wrapping it…" : gift.state === "given" ? `given to ${partner} ♡` : `give it to ${partner} ♡`}
             </button>
-          )}
-          <button type="button" className="artsy-primary bq-finish__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give(pickBouquet(entry))}>
-            {gift.state === "giving" ? "wrapping…" : gift.state === "given" ? `given to ${partner} ♡` : `give it to ${partner} ♡`}
-          </button>
+            <div className="bq-finish__pair">
+              {kept ? (
+                <button type="button" className="artsy-secondary" onClick={() => openGallery(kept.id)}>
+                  see it in my gallery
+                </button>
+              ) : (
+                <button type="button" className="artsy-secondary" disabled={!preview || toDoodles.isPending} onClick={() => toDoodles.mutate({ make: file, title: `bouquet · ${entry.name}` })}>
+                  {toDoodles.isPending ? "keeping…" : "keep a picture"}
+                </button>
+              )}
+              <button type="button" className="artsy-secondary" disabled={!preview || toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a bouquet of ${entry.name}`, caption: entry.card || "" })}>
+                {toChat.isPending ? "sending…" : toChat.isSuccess ? "in the chat ♡" : "picture to the chat"}
+              </button>
+            </div>
+          </div>
           {gift.error && (
             <p className="artsy-error" role="alert">
               {gift.error}
@@ -577,16 +580,14 @@ function FinishedSheet({ entry, svgRef, onClose, onAnother }) {
               {error.message || "That didn’t go through. Try again?"}
             </p>
           )}
-          {!kept && (
-            <div className="bq-finish__more">
-              <button type="button" className="artsy-chip" onClick={onClose}>
-                keep fussing with it
-              </button>
-              <button type="button" className="artsy-chip" onClick={onAnother}>
-                make another
-              </button>
-            </div>
-          )}
+          <div className="bq-finish__more">
+            <button type="button" onClick={onClose}>
+              keep fussing with it
+            </button>
+            <button type="button" onClick={onAnother}>
+              a fresh one
+            </button>
+          </div>
         </div>
       )}
     </Sheet>
@@ -637,7 +638,34 @@ async function paintBouquet(svg, card) {
   return canvas;
 }
 
+/** The table it's made on: the scissors and a few trimmed ends on a cutting mat. */
+const TableMat = memo(function TableMat() {
+  return (
+    <div className="bq-mat" aria-hidden="true">
+      <svg className="bq-mat__scissors" viewBox="0 0 62 74">
+        <path d="M40 40C44 26 50 14 57 4C59 14 54 30 45 44Z" fill="#dfe6ea" stroke="#5b4569" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M44 38C34 28 24 20 12 14C16 25 28 38 41 46Z" fill="#f4f7f8" stroke="#5b4569" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M43 43C50 45 58 50 58 59C58 67 48 71 42 65C37 60 39 51 39 45Z" fill="none" stroke="#5b4569" strokeWidth="7.5" strokeLinejoin="round" />
+        <path d="M43 43C50 45 58 50 58 59C58 67 48 71 42 65C37 60 39 51 39 45Z" fill="none" stroke="#e9b860" strokeWidth="4.6" strokeLinejoin="round" />
+        <path d="M40 43C36 50 29 58 20 58C12 58 9 48 15 43C21 38 32 41 40 42Z" fill="none" stroke="#5b4569" strokeWidth="7.5" strokeLinejoin="round" />
+        <path d="M40 43C36 50 29 58 20 58C12 58 9 48 15 43C21 38 32 41 40 42Z" fill="none" stroke="#e9b860" strokeWidth="4.6" strokeLinejoin="round" />
+        <circle cx="43" cy="42" r="2.4" fill="#5b4569" />
+      </svg>
+      <svg className="bq-mat__bits" viewBox="0 0 66 50">
+        <path d="M8 40L26 33M34 44L50 46M44 26L58 20" stroke="#4d5a3f" strokeWidth="4.6" strokeLinecap="round" />
+        <path d="M8 40L26 33M34 44L50 46M44 26L58 20" stroke="#6f9f62" strokeWidth="2.7" strokeLinecap="round" />
+        <path d="M24 18C30 8 42 8 46 12C42 22 32 24 24 18ZM24 18L38 14" fill="#8db77f" stroke="#4d5a3f" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+});
+
 // ---------------------------------------------------------------- icons
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </svg>
+);
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
 const UndoIcon = () => (
   <svg viewBox="0 0 24 24" {...line} strokeWidth="2.2" aria-hidden="true">

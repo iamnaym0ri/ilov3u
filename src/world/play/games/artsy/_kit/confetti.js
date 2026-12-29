@@ -1,6 +1,6 @@
 import { prefersLessMotion } from "../../../../../shared/effects.js";
 
-// A little burst of lilac confetti inside the game's own canvas (the hub's sheet sits above the
+// A little burst of confetti inside the game's own canvas (the hub's sheet sits above the
 // page, so the site-wide confetti layer would land behind it). canvas-confetti, ISC licence.
 const fires = new WeakMap();
 export async function burst(canvas, { x = 0.5, y = 0.6, power = 1 } = {}) {
@@ -16,7 +16,7 @@ export async function burst(canvas, { x = 0.5, y = 0.6, power = 1 } = {}) {
     gravity: 0.9,
     scalar: 0.9,
     ticks: 220,
-    colors: ["#9a6cc8", "#c9b1ee", "#f6a9c7", "#e58bb7", "#fff4e3", "#a9dcc8"],
+    colors: ["#db2f51", "#b9a5e6", "#f3cd7f", "#7d97cf", "#fff4e3", "#8fc0a4"],
     disableForReducedMotion: true,
   });
 }

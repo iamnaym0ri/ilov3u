@@ -2,9 +2,12 @@
 // server sends the finished text (GET /api/pages/:name/text, server/pages.js), never HTML, and the
 // app draws it itself from this small reading of it. Only what the two files use is understood:
 // headings (## and ###), paragraphs, bold, bulleted and numbered lists and horizontal rules.
-// Anything else stays plain text, so nothing the server sends can become markup or a link.
+// Anything else stays plain text, so nothing the server sends can become markup, or a link other than
+// the few addresses in shared/legalLinks.js.
 //
 // The last copy of each page is kept on the phone (localStorage), so the pages open offline.
+
+import { LEGAL_LINKS } from "../../shared/legalLinks.js";
 
 /** The pages the app shows, and what each is called. */
 export const LEGAL_PAGES = Object.freeze({
@@ -123,6 +126,7 @@ export function blocks(markdown) {
  */
 export function withContacts(line, contact = {}) {
   const marks = [
+    ...Object.entries(LEGAL_LINKS).map(([value, href]) => ({ value, kind: "page", href })),
     ...(contact?.email ? [{ value: contact.email, kind: "email", href: `mailto:${contact.email}` }] : []),
     ...(contact?.phone ? [{ value: contact.phone, kind: "phone", href: `tel:${contact.phone.replace(/[^\d+]/g, "")}` }] : []),
   ];

@@ -1,93 +1,92 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import BrainGame from "../common/BrainGame.jsx";
-import Hearts from "../common/Hearts.jsx";
-import MascotSays from "../common/MascotSays.jsx";
+import { useEffect, useRef, useState } from "react";
+import Solo, { EndCard, Hand, Hearts, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { THING_NAMES, Thing } from "../../_solo/things.jsx";
 import { feel } from "../common/feel.js";
-import { readStore, usePageVisible, useReducedMotion, useShowWhen, writeStore } from "../common/hooks.js";
-import { GameSymbol, SYMBOL_NAMES } from "../../../GamePieces.jsx";
+import { readStore, usePageVisible, useReducedMotion, writeStore } from "../common/hooks.js";
 import "./herb-sequence.css";
 
-// Herb sequence: Mascot writes a note of herbs, partner A studies it as long as partner A likes, folds it, and
-// taps the herbs back in the same order. Each copied note is one herb longer (three to start; six
-// kinds of herb from six on). Three hearts for the run, one peek per note, partner A's longest note kept.
+// Herb sequence: a few herbs hang on a line to dry. Learn them for as long as you like, then hang them
+// up again in the same order: the first one you pick lets the others fall. Each line you get right is
+// one herb longer (three to start; six kinds from six on). Three hearts for a run, one more look a line.
 
 const GAME = "herb-sequence";
 const SAVE = "ilov3u:brain:herb-sequence";
-const BEST = "ilov3u:brain:herb-sequence:best";
+const BEST = "ilov3u:brain:herb-sequence:best"; // the longest line, in herbs
+const HOWTO = "ilov3u:brain:herb-sequence:howto";
 const HEARTS = 3;
+const FALL_MS = 460;
 const FOUR = ["leaf", "flower", "mushroom", "bottle"];
 const SIX = [...FOUR, "scroll", "cup"];
-
-const LINES = {
-  study: ["My labels have an order. Study it before you fold the note.", "Group the pictures in your head. Pairs are easier than singles.", "A longer note. Say them to yourself, in order."],
-  recall: ["The note is folded. Start with the first one.", "Now, from memory. Take your time.", "No peeking at my sleeve. That's where I keep the notes."],
-  pick: ["One entry down. What followed it?", "Keep the order in mind. A collection isn't a sequence.", "Continue. I'll compare the whole note at the end."],
-  undo: ["A correction before submission. Sensible.", "Cross that one out, then."],
-  peek: ["Here. Compare it carefully. I'll fold it again when you're ready.", "Another look costs nothing. Once."],
-  wrong: ["Not quite. Look at the note again; don't throw away what you remembered.", "Right ingredients, perhaps. Wrong arrangement. Study it in smaller groups."],
-  copied: ["Exactly the order I wrote. The next note is a little longer.", "A faithful record. Good."],
-  over: ["That's enough copying for today. You did well; my notes are long.", "We'll stop there. My handwriting is to blame, naturally."],
-};
 
 function newNote(level, random = Math.random) {
   const length = 2 + level;
   const kinds = length >= 6 ? SIX : FOUR;
   const pattern = [];
   for (let i = 0; i < length; i++) {
-    // No herb twice in a row on the short notes; the long ones may repeat (that's the trick).
+    // No herb twice in a row on the short lines; the long ones may repeat (that's the trick).
     const choices = length >= 5 ? kinds : kinds.filter((k) => k !== pattern.at(-1));
     pattern.push(choices[Math.floor(random() * choices.length)]);
   }
   return { level, pattern, kinds, entered: [], phase: "study", peeked: false, wrongAt: null };
 }
-
-function newRun() {
-  return { level: 1, hearts: HEARTS, note: newNote(1), event: "study", talk: 0 };
-}
+const newRun = () => ({ level: 1, hearts: HEARTS, note: newNote(1), event: "study", talk: 0 });
 
 function restore() {
   const saved = readStore(SAVE, null);
   if (saved?.note?.pattern?.length && saved.note.phase !== "over" && Number.isInteger(saved.level)) {
-    // Coming back mid-recall shows the note again: it's only fair after time away.
+    // Coming back in the middle shows the herbs again: it's only fair after time away.
     const phase = saved.note.phase === "copied" ? "copied" : "study";
     return { ...saved, note: { ...saved.note, phase, entered: phase === "study" ? [] : saved.note.entered, wrongAt: null }, event: "study" };
   }
   return newRun();
 }
 
+/** How the herbs share the lines: never more than five on one, the longer lines first. */
+function lines(length) {
+  const across = length <= 4 ? length : length <= 6 ? 3 : length <= 12 ? 4 : 5;
+  const rows = [];
+  for (let at = 0; at < length; at += across) rows.push([at, Math.min(across, length - at)]);
+  return { across, rows };
+}
+
 export default function HerbSequence({ onFinish }) {
   const [run, setRun] = useState(restore);
   const [best, setBest] = useState(() => readStore(BEST, 0));
+  const [falling, setFalling] = useState(false);
+  const [taught, setTaught] = useState(() => readStore(HOWTO, false));
   const visible = usePageVisible();
   const reduced = useReducedMotion();
-  const doneCard = useRef(null);
+  const before = useRef(best); // the best this run set out to beat
   const { level, hearts, note } = run;
   const { pattern, entered, phase } = note;
   const over = phase === "over";
-  useShowWhen(doneCard, over);
+  const cleared = level - 1;
 
   useEffect(() => writeStore(SAVE, run), [run]);
 
-  // A copied note makes way for the next one on its own (not while the app is in the background).
+  // A line hung right makes way for the next one on its own (not while the app is in the background).
   useEffect(() => {
     if (phase !== "copied" || !visible) return undefined;
-    const timer = setTimeout(() => setRun((r) => ({ ...r, level: r.level + 1, note: newNote(r.level + 1), event: "study", talk: r.talk + 1 })), reduced ? 900 : 1300);
+    const timer = setTimeout(() => setRun((r) => ({ ...r, level: r.level + 1, note: newNote(r.level + 1), event: "study", talk: r.talk + 1 })), reduced ? 900 : 1250);
     return () => clearTimeout(timer);
   }, [phase, visible, reduced]);
+  useEffect(() => {
+    if (!falling) return undefined;
+    const timer = setTimeout(() => setFalling(false), FALL_MS);
+    return () => clearTimeout(timer);
+  }, [falling]);
 
   const set = (change, event) => setRun((r) => ({ ...r, ...change(r), event, talk: r.talk + 1 }));
 
-  const fold = () => {
-    feel("tap");
-    set((r) => ({ note: { ...r.note, phase: "recall", entered: [], wrongAt: null } }), "recall");
+  const again = () => {
+    before.current = best;
+    setRun((r) => ({ ...newRun(), talk: r.talk + 1 }));
   };
-
-  const peek = () => {
+  const look = () => {
     if (note.peeked || phase !== "recall") return;
     feel("tap");
     set((r) => ({ note: { ...r.note, phase: "study", entered: [], peeked: true } }), "peek");
   };
-
   const undo = () => {
     if (phase !== "recall" || !entered.length) return;
     feel("tap");
@@ -95,156 +94,144 @@ export default function HerbSequence({ onFinish }) {
   };
 
   const choose = (kind) => {
-    if (phase !== "recall") return;
-    const at = entered.length;
-    const next = [...entered, kind];
+    if (phase === "copied" || over) return;
+    // The first pick lets the line go (also after a slip, when the herbs hang there to learn again).
+    const starting = phase !== "recall";
+    if (starting) setFalling(true);
+    if (!taught) {
+      writeStore(HOWTO, true);
+      setTaught(true);
+    }
+    const held = starting ? [] : entered;
+    const at = held.length;
+    const next = [...held, kind];
     if (pattern[at] !== kind) {
       const left = hearts - 1;
       feel("oops");
+      setFalling(false);
       set((r) => ({ hearts: left, note: { ...r.note, entered: next, phase: left <= 0 ? "over" : "wrong", wrongAt: at } }), left <= 0 ? "over" : "wrong");
       return;
     }
     if (next.length === pattern.length) {
       feel("win");
-      const length = pattern.length;
-      if (length > best) {
-        setBest(length);
-        writeStore(BEST, length);
+      if (next.length > best) {
+        setBest(next.length);
+        writeStore(BEST, next.length);
       }
       onFinish?.({ level });
-      set((r) => ({ note: { ...r.note, entered: next, phase: "copied" } }), "copied");
+      set((r) => ({ note: { ...r.note, entered: next, phase: "copied", wrongAt: null } }), "copied");
       return;
     }
     feel("place");
-    set((r) => ({ note: { ...r.note, entered: next } }), "pick");
+    set((r) => ({ note: { ...r.note, entered: next, phase: "recall", wrongAt: null } }), "pick");
   };
 
-  // After a slip, the same note opens again so partner A can study it (the heart is already spent).
-  const tryAgain = () => {
-    feel("tap");
-    set((r) => ({ note: { ...r.note, phase: "study", entered: [], wrongAt: null } }), "study");
+  const hanging = phase !== "recall" && phase !== "copied";
+  const { across, rows } = lines(pattern.length);
+  const words = {
+    study: note.peeked ? "one more look" : level === 1 ? "learn them, then hang them up in the same order" : "one more this time",
+    recall: `${pattern.length - entered.length} to go`,
+    wrong: "that one goes elsewhere. have another look",
+    copied: ["just so", "every one in its place", "lovely"][level % 3],
+    over: "",
   };
-
-  const again = () => {
-    feel("tap");
-    setRun((r) => ({ ...newRun(), talk: r.talk + 1 }));
-  };
-
-  const line = useMemo(() => {
-    const list = LINES[run.event] ?? LINES.study;
-    return run.event === "study" ? list[Math.min(level - 1, list.length - 1) % list.length] : list[run.talk % list.length];
-  }, [run.event, run.talk, level]);
-  const expression = phase === "copied" ? "pleased" : over ? "deadpan" : phase === "study" ? "writing" : phase === "wrong" ? "thinking" : "curious";
-  const showNote = phase === "study" || phase === "wrong" || over;
-
   return (
-    <BrainGame
-      id={GAME}
-      className="hs-game"
+    <Solo
+      game={GAME}
+      ground="mint"
       status={
         <>
-          note {level}
+          line {level}
           <Hearts left={hearts} of={HEARTS} />
         </>
       }
-      howToTitle="herb sequence"
-      howTo={
+      best={Math.max(0, best - 2)}
+      rules={
         <ul>
           <li>
-            Mascot writes a little note of herbs. <b>study it</b> as long as you like.
+            learn the herbs on the line, then tap them <b>in the same order</b>. the first tap lets them fall.
           </li>
-          <li>
-            fold it, then tap the herbs <b>in the same order</b>.
-          </li>
-          <li>
-            every copied note is one herb longer. a slip costs a <b>heart</b>; you have three.
-          </li>
-          <li>one peek per note, if you need it ♡</li>
+          <li>every line you get right is one herb longer.</li>
+          <li>a slip costs a heart. you can look once more on every line.</li>
         </ul>
       }
     >
-      <div className="hs" data-phase={phase} style={{ "--len": pattern.length }}>
-        <MascotSays expression={expression} talk={run.talk}>
-          {line}
-        </MascotSays>
-        <section className="hs-note" aria-label={showNote ? "Mascot’s note" : "your copy"}>
-          <p className="hs-note__label">
-            {phase === "study" ? `mascot’s note · ${pattern.length} herbs` : phase === "copied" ? "a perfect copy ✧" : showNote ? "the note, and your copy" : "your copy · from the left"}
-          </p>
-          <ol className="hs-slots">
-            {pattern.map((kind, i) => {
-              const mine = entered[i];
-              const showing = showNote ? kind : mine;
-              return (
-                <li
-                  key={`${level}-${i}`}
-                  className="hs-slot"
-                  style={{ "--n": i }}
-                  data-filled={showing ? true : undefined}
-                  data-wrong={note.wrongAt === i || undefined}
-                  data-right={phase === "copied" || (showNote && phase !== "study" && i < (note.wrongAt ?? 0)) || undefined}
-                  aria-label={`${i + 1}: ${showing ? SYMBOL_NAMES[showing] : "empty"}`}
-                >
-                  {showing ? <GameSymbol kind={showing} /> : <span className="hs-slot__q" aria-hidden="true">?</span>}
-                  {note.wrongAt === i && mine && (
-                    <span className="hs-slot__mine" aria-label={`you picked ${SYMBOL_NAMES[mine]}`}>
-                      <GameSymbol kind={mine} />
-                    </span>
-                  )}
-                  <small aria-hidden="true">{i + 1}</small>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        {over ? (
-          <div className="brain-done hs-done" ref={doneCard}>
-            <h3>{level > 1 ? `${level - 1} ${level === 2 ? "note" : "notes"} copied` : "a tricky first note"}</h3>
-            <p>
-              {best >= 3 ? `your longest note: ${best} herbs. ` : ""}
-              the note is above, with the slip marked.
-            </p>
-            <div className="brain-done__actions">
-              <button type="button" className="brain-btn" onClick={again}>
-                start a new note ↺
+      <div className="solo-col hs" data-phase={phase}>
+        <span className="solo-light" aria-hidden="true" />
+        <ol className="hs-lines" style={{ "--across": across, "--rows": rows.length }}>
+          {rows.map(([from, count]) => (
+            <li key={from} className="hs-line">
+              <svg className="hs-line__string" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M-2 .6C24 9.400 76 9.400 102 .6" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <ol style={{ "--count": count }}>
+                {pattern.slice(from, from + count).map((kind, n) => {
+                  const i = from + n;
+                  const x = (n + 0.5) / count;
+                  const mine = hanging && i !== note.wrongAt ? null : entered[i];
+                  return (
+                    <li key={`${level}-${i}`} className="hs-peg" style={{ "--n": i, "--sag": (4 * x * (1 - x)).toFixed(3) }} data-next={phase === "recall" && i === entered.length ? "" : undefined} aria-label={`${i + 1}: ${hanging ? THING_NAMES[kind] : mine ? THING_NAMES[mine] : "empty"}`}>
+                      {(hanging || falling) && (
+                        <span className="hs-herb" data-fall={!hanging || undefined} data-slip={note.wrongAt === i || undefined}>
+                          <Thing kind={kind} />
+                        </span>
+                      )}
+                      {!hanging && mine && (
+                        <span key="mine" className="hs-herb hs-herb--mine">
+                          <Thing kind={mine} />
+                        </span>
+                      )}
+                      {hanging && note.wrongAt === i && mine && (
+                        <span className="hs-slip" aria-label={`you picked: ${THING_NAMES[mine]}`}>
+                          <Thing kind={mine} />
+                        </span>
+                      )}
+                      <i className="hs-peg__clip" aria-hidden="true" />
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
+        </ol>
+        <div className="hs-say">
+          <Say at={`${level}-${phase}-${note.peeked}`} tone={phase === "recall" ? "soft" : undefined}>
+            {words[phase]}
+          </Say>
+          <span className="hs-friend" aria-hidden="true">
+            <Little size={72} mood={phase === "copied" ? "happy" : "awake"} sit={phase !== "copied"} flip />
+          </span>
+        </div>
+        <div className="solo-table hs-table">
+          <div className="hs-keys" data-six={note.kinds.length === 6 || undefined} role="group" aria-label="pick the next herb">
+            {note.kinds.map((kind) => (
+              <button key={kind} type="button" className="solo-key" disabled={phase === "copied" || over} onClick={() => choose(kind)} aria-label={THING_NAMES[kind]}>
+                <Thing kind={kind} />
+                {!taught && phase === "study" && kind === pattern[0] && <Hand x="58%" y="52%" />}
               </button>
-            </div>
+            ))}
           </div>
-        ) : phase === "study" ? (
-          <div className="hs-foot">
-            <button type="button" className="brain-btn" onClick={fold}>
-              fold the note · i’m ready
-            </button>
+          <div className="solo-row hs-tools">
+            <Quiet icon="undo" onClick={undo} disabled={phase !== "recall" || !entered.length}>
+              undo
+            </Quiet>
+            <Quiet icon="hint" onClick={look} disabled={phase !== "recall" || note.peeked}>
+              look again
+            </Quiet>
           </div>
-        ) : phase === "wrong" ? (
-          <div className="hs-foot">
-            <p className="hs-tip">the pink one slipped. you still have {hearts} {hearts === 1 ? "heart" : "hearts"} ♡</p>
-            <button type="button" className="brain-btn" onClick={tryAgain}>
-              study it again
-            </button>
-          </div>
-        ) : (
-          <div className="hs-foot">
-            <div className="hs-choices" data-six={note.kinds.length === 6 || undefined} role="group" aria-label="pick the next herb">
-              {note.kinds.map((kind) => (
-                <button key={kind} type="button" className="hs-choice" disabled={phase !== "recall"} onClick={() => choose(kind)} aria-label={SYMBOL_NAMES[kind]}>
-                  <GameSymbol kind={kind} />
-                  <small aria-hidden="true">{SYMBOL_NAMES[kind]}</small>
-                </button>
-              ))}
-            </div>
-            <div className="brain-actions">
-              <button type="button" className="brain-action" onClick={undo} disabled={phase !== "recall" || !entered.length}>
-                ↺ undo
-              </button>
-              <button type="button" className="brain-action" onClick={peek} disabled={phase !== "recall" || note.peeked}>
-                {note.peeked ? "peeked ✓" : "✧ one peek"}
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
+        <EndCard
+          open={over}
+          game={GAME}
+          local={Math.max(0, best - 2)}
+          count={cleared}
+          unit={cleared === 1 ? "line" : "lines"}
+          best={cleared > 1 && best > before.current}
+          line={cleared ? "the slip is marked on the line" : "a tricky first one"}
+          again="hang a new line"
+          onAgain={again}
+        />
       </div>
-    </BrainGame>
+    </Solo>
   );
 }

@@ -6,6 +6,7 @@ import { defaultCore } from "../../../lib/core.js";
 import { itemsKey } from "../../../lib/coreItems.js";
 import { haptic } from "../../../lib/native.js";
 import { tellTrouble } from "../../../lib/optimistic.js";
+import { useSavePageTitle } from "../../../lib/pageTitle.js";
 import { usePartnerClock } from "../../../lib/session.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
 import { comfortFor, comfortSignal } from "../../../../shared/feelings.js";
@@ -13,6 +14,7 @@ import { SOON_DAYS, birthdayInfo } from "../../../../shared/birthday.js";
 import { phoneDay } from "../../../lib/days.js";
 import { TodayTag, todaySays } from "./Feeling.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
+import DressUp from "./rings/DressUp.jsx";
 import NameTag from "./rings/NameTag.jsx";
 import { ringOf } from "./rings/list.js";
 import { clockText } from "../../../../shared/phoneUnits.js";
@@ -184,7 +186,7 @@ function useSwipeAway({ panel, shade, drag, on, onClose }) {
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export default function PartnerSheet({ open, onClose, partner, name, today, onSent }) {
+export default function PartnerSheet({ open, onClose, partner, name, today, onSent, me = null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { tz } = usePartnerClock();
@@ -193,6 +195,9 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
   const { mounted, leaving, panel, photo, shade, drag } = useWay(open);
   useSwipeAway({ panel, shade, drag, on: mounted && !leaving, onClose });
   const flying = useRef(null);
+  const worn = useRef(null);
+  const [dressing, setDressing] = useState(false);
+  const savePage = useSavePageTitle();
   const button = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -272,7 +277,14 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
           </svg>
         </button>
         <span ref={photo} className="us-psheet__photo">
-          <Photo picture={partner?.picture} name={name} ring={partner?.ring} size={104} flip={Boolean(ringOf(partner?.ring)?.faces)} together />
+          <span ref={worn}>
+            <Photo picture={partner?.picture} name={name} ring={partner?.ring} size={104} flip={Boolean(ringOf(partner?.ring)?.faces)} together />
+          </span>
+          <button type="button" className="us-psheet__dress" aria-label={`change how ${name}’s picture and name look`} onClick={() => (haptic("light"), setDressing(true))}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M10 3.4c.8 5.1 2.6 6.9 7.7 7.7-5.1.8-6.9 2.6-7.7 7.7-.8-5.1-2.6-6.9-7.7-7.7 5.1-.8 6.9-2.6 7.7-7.7ZM18.6 14.6c.4 2.3 1.2 3.1 3.4 3.5-2.2.4-3 1.2-3.4 3.5-.4-2.3-1.2-3.1-3.4-3.5 2.2-.4 3-1.2 3.4-3.5Z" />
+            </svg>
+          </button>
         </span>
         <h2 className="us-psheet__name" data-own={partner?.nameLook && partner?.name ? "" : undefined} data-rise="">
           {partner?.nameLook && partner?.name ? <NameTag name={name} look={partner.nameLook} size={42} width={Math.min(window.innerWidth, 680) - 56} /> : name}
@@ -324,13 +336,24 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
         <p className="us-psheet__foot" data-rise="">
           <LockIcon />
           <span>
-            {name}’s half. only {name} can change it.
+            {name}’s photo and words are theirs alone. the look, either of you can change.
           </span>
         </p>
         <span ref={flying} className="us-psheet__heart" aria-hidden="true">
           <HeartIcon size={30} />
         </span>
       </div>
+      {dressing && (
+        <DressUp
+          forThem
+          from={worn}
+          start={{ picture: partner?.picture ?? null, ring: partner?.ring ?? null, name, nameLook: partner?.nameLook ?? null }}
+          partner={me}
+          them="you"
+          onKeep={({ ring, nameLook }) => savePage.mutate({ wear: { theirs: { ring, nameLook } } })}
+          onGone={() => setDressing(false)}
+        />
+      )}
     </div>,
     document.body,
   );

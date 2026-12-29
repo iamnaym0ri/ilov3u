@@ -17,16 +17,17 @@ const SCENES = [
     id: "room",
     title: "a cosy room",
     background: () => `
-      <rect width="360" height="190" fill="#f1e6f8"/>
-      <path d="M0 18h360M0 60h360M0 102h360M0 144h360" stroke="#e8dbf0" stroke-width="2"/>
-      <rect y="186" width="360" height="74" fill="#e4d2ea"/>
-      <path d="M0 186h360M0 214h360M0 240h360M60 186v28M180 186v28M300 186v28M120 214v26M240 214v26" stroke="#d3bcdc" stroke-width="2"/>
-      <ellipse cx="160" cy="232" rx="120" ry="22" fill="#f7c9dc" stroke="#d99ab8" stroke-width="2"/>
-      <ellipse cx="160" cy="232" rx="96" ry="14" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6"/>
-      <rect x="150" y="94" width="160" height="7" rx="3" fill="#c9a98f" stroke="#4a2f57" stroke-width="2"/>
-      <path d="M170 101l6 10M290 101l-6 10" stroke="#4a2f57" stroke-width="2" stroke-linecap="round"/>
-      <rect x="236" y="196" width="44" height="6" rx="3" fill="#c9a98f" stroke="#4a2f57" stroke-width="2"/>
-      <path d="M242 202v28M274 202v28" stroke="#4a2f57" stroke-width="2.4" stroke-linecap="round"/>`,
+      <rect width="360" height="192" fill="#fdeacb"/>
+      <path d="${Array.from({ length: 13 }, (_, i) => `M${i * 30 + 1} 0V192`).join("")}" stroke="#f8dcb2" stroke-width="11"/>
+      <rect y="178" width="360" height="12" fill="#fff8ea"/><path d="M0 178H360M0 190H360" stroke="#46152a" stroke-width="2"/>
+      <rect y="191" width="360" height="70" fill="#d9a674"/>
+      <path d="M0 212H360M0 236H360M58 191V212M176 191V212M300 191V212M118 212V236M246 212V236M40 236V260M190 236V260M318 236V260" stroke="#b5804f" stroke-width="2"/>
+      <path d="M160 208C232 208 286 217 286 232S232 256 160 256 34 247 34 232 88 208 160 208Z" fill="#e8708a" stroke="#46152a" stroke-width="2"/>
+      <path d="M160 215C220 215 264 222 264 232S220 249 160 249 56 242 56 232 100 215 160 215Z" fill="none" stroke="#fde3cf" stroke-width="3"/>
+      <path d="M172 102 178 112M288 102 282 112" stroke="#46152a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M148 94H312V101.500H148Z" fill="#c58c58" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M242 202 238 230M274 202 278 230" stroke="#46152a" stroke-width="5" stroke-linecap="round"/><path d="M242 202 238 230M274 202 278 230" stroke="#c58c58" stroke-width="1.800" stroke-linecap="round"/>
+      <path d="M232 196H284V203H232Z" fill="#c58c58" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`,
     items: [
       ["window", 68, 72, 1, "cream", { gone: false, size: false, variants: [0, 1] }],
       ["frame", 196, 44, 0.9, ["pink", "lilac", "sky", "butter"]],
@@ -50,13 +51,13 @@ const SCENES = [
     id: "garden",
     title: "the herb garden",
     background: () => `
-      <defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3efff"/><stop offset="1" stop-color="#f8ecfb"/></linearGradient></defs>
+      <defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0fb"/><stop offset="1" stop-color="#f3f3e4"/></linearGradient></defs>
       <rect width="360" height="176" fill="url(#g-sky)"/>
-      <rect y="170" width="360" height="90" fill="#d3ebc7"/>
-      <path d="M0 170h360" stroke="#9cc48a" stroke-width="2"/>
-      ${Array.from({ length: 15 }, (_, i) => `<path d="M${i * 25 + 4} 182v-48l8-8 8 8v48z" fill="#fff8f0" stroke="#4a2f57" stroke-width="2" stroke-linejoin="round"/>`).join("")}
-      <path d="M0 148h360M0 172h360" stroke="#4a2f57" stroke-width="2"/>
-      ${Array.from({ length: 24 }, (_, i) => `<path d="M${(i * 37) % 360 + 6} ${196 + ((i * 53) % 60)}l3-6 3 6" fill="none" stroke="#8fbf7d" stroke-width="1.6" stroke-linecap="round"/>`).join("")}`,
+      <path d="M0 122C40 96 96 98 138 118S246 92 296 100 344 112 360 108V180H0Z" fill="#bfe0a4"/><path d="M0 146C60 124 120 134 176 146S300 130 360 140V180H0Z" fill="#a3d18c"/>
+      ${Array.from({ length: 15 }, (_, i) => `<path d="M${i * 25 + 4} 184V136C${i * 25 + 4} 134 ${i * 25 + 10} 127 ${i * 25 + 12} 127S${i * 25 + 20} 134 ${i * 25 + 20} 136V184Z" fill="#fffaf0" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`).join("")}
+      <path d="M0 145H360V151.500H0ZM0 167H360V173.500H0Z" fill="#fffaf0" stroke="#46152a" stroke-width="2"/>
+      <path d="M0 184C60 176 130 182 190 179S310 183 360 178V260H0Z" fill="#86c274"/><path d="M0 184C60 176 130 182 190 179S310 183 360 178" fill="none" stroke="#3f7a45" stroke-width="2"/>
+      ${Array.from({ length: 24 }, (_, i) => `<path d="M${(i * 37) % 360 + 6} ${200 + ((i * 53) % 56)}l2.500-6 2 5 3-4" fill="none" stroke="#5b9a55" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}`,
     items: [
       ["sun", 312, 40, 1, ["butter", "peach"]],
       ["cloud", 78, 38, 1, ["cream", "sky", "pink"]],
@@ -80,19 +81,21 @@ const SCENES = [
     id: "market",
     title: "the night market",
     background: () => `
-      <defs><linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2d5f"/><stop offset="1" stop-color="#6a5899"/></linearGradient></defs>
+      <defs><linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a63b8"/><stop offset=".55" stop-color="#b38ac4"/><stop offset="1" stop-color="#f3a9a0"/></linearGradient></defs>
       <rect width="360" height="200" fill="url(#m-sky)"/>
-      <rect y="196" width="360" height="64" fill="#8a77b5"/>
-      <path d="M0 196h360" stroke="#4a2f57" stroke-width="2"/>
-      <path d="M10 40q170 40 340 0" fill="none" stroke="#e8dcff" stroke-width="1.6"/>
+      <path d="M0 108 26 84 52 108V96H78V122L104 100 130 122V88H168V112L196 86 224 112V98H262V120L290 94 318 120V104H360V200H0Z" fill="#7a64ab" opacity=".75"/>
+      <rect y="196" width="360" height="64" fill="#a688bd"/>
+      <path d="M0 212C90 208 270 208 360 212M0 234C90 229 270 229 360 234M50 197 40 211M120 197 116 210M190 197 190 209M260 197 266 210M322 197 332 211M20 212 6 234M92 211 84 231M164 210 162 230M238 210 244 231M306 211 320 233" fill="none" stroke="#8d6fa8" stroke-width="2"/>
+      <path d="M0 196H360" stroke="#46152a" stroke-width="2"/>
+      <path d="M10 40Q180 80 350 40" fill="none" stroke="#46152a" stroke-width="1.800"/>
       ${[0, 1].map((k) => {
         const x = 14 + k * 178;
-        return `<rect x="${x}" y="150" width="154" height="50" rx="3" fill="#f6e7d6" stroke="#4a2f57" stroke-width="2"/>
-        <rect x="${x - 4}" y="146" width="162" height="8" rx="3" fill="#c9a98f" stroke="#4a2f57" stroke-width="2"/>
-        ${Array.from({ length: 7 }, (_, i) => `<path d="M${x + i * 22} 98h22v14c0 6-11 6-11 0 0 6-11 6-11 0z" fill="${i % 2 ? "#fff" : k ? "#f7a6c8" : "#a9cdf5"}" stroke="#4a2f57" stroke-width="2" stroke-linejoin="round"/>`).join("")}
-        <path d="M${x + 4} 114v34M${x + 150} 114v34" stroke="#4a2f57" stroke-width="2.4"/>`;
+        return `<path d="M${x + 6} 112V150M${x + 148} 112V150" stroke="#46152a" stroke-width="6"/><path d="M${x + 6} 112V150M${x + 148} 112V150" stroke="#c58c58" stroke-width="2.400"/>
+        <rect x="${x}" y="150" width="154" height="50" rx="3" fill="#dcaa74" stroke="#46152a" stroke-width="2"/><path d="M${x + 1} 167H${x + 153}M${x + 1} 184H${x + 153}" stroke="#b5804f" stroke-width="2"/>
+        <rect x="${x - 4}" y="145" width="162" height="9" rx="3" fill="#f0c998" stroke="#46152a" stroke-width="2"/>
+        ${Array.from({ length: 7 }, (_, i) => `<path d="M${x + i * 22} 96H${x + i * 22 + 22}V113C${x + i * 22 + 22} 121 ${x + i * 22} 121 ${x + i * 22} 113Z" fill="${i % 2 ? "#fffaf0" : k ? "#e2456a" : "#3fa796"}" stroke="#46152a" stroke-width="2" stroke-linejoin="round"/>`).join("")}`;
       }).join("")}
-      ${Array.from({ length: 14 }, (_, i) => `<circle cx="${(i * 71) % 350 + 6}" cy="${(i * 29) % 50 + 8}" r="1.3" fill="#fff" opacity="0.8"/>`).join("")}`,
+      ${Array.from({ length: 12 }, (_, i) => `<path d="M${(i * 71) % 350 + 6} ${(i * 29) % 34 + 6}h.1" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".85"/>`).join("")}`,
     items: [
       ["moon", 316, 38, 1.1, ["butter", "cream", "peach"]],
       ["star", 42, 30, 1, ["butter", "cream", "pink"]],
@@ -117,13 +120,13 @@ const SCENES = [
     id: "tea",
     title: "a tea party",
     background: () => `
-      <rect width="360" height="260" fill="#fde9f1"/>
-      ${Array.from({ length: 9 }, (_, i) => `<circle cx="${i * 44 + 14}" cy="${(i % 2) * 24 + 90}" r="3" fill="#f7c9dc"/>`).join("")}
-      <path d="M0 18q90 22 180 6t180 8" fill="none" stroke="#4a2f57" stroke-width="1.6"/>
-      <rect x="-4" y="160" width="368" height="104" fill="#fffaf2" stroke="#4a2f57" stroke-width="2"/>
-      <path d="M-4 168${Array.from({ length: 13 }, (_, i) => `q14 14 28 0`).join("")}" fill="#fff" stroke="#d99ab8" stroke-width="2"/>
-      <path d="M0 200h360M0 232h360M40 160v100M120 160v100M200 160v100M280 160v100" stroke="#f7d3e2" stroke-width="2"/>
-      <ellipse cx="180" cy="168" rx="56" ry="9" fill="#fff" stroke="#4a2f57" stroke-width="2"/>`,
+      <rect width="360" height="260" fill="#ffd9bd"/>
+      ${Array.from({ length: 21 }, (_, i) => { const x = (i % 7) * 56 + (Math.floor(i / 7) % 2) * 28 - 4, y = Math.floor(i / 7) * 36 + 62; return `<path d="M${x} ${y + 6}V${y - 4}M${x} ${y + 2}C${x - 5} ${y + 2} ${x - 7} ${y - 1} ${x - 6} ${y - 4}M${x} ${y}C${x + 5} ${y} ${x + 7} ${y - 3} ${x + 6} ${y - 6}" fill="none" stroke="#f2b890" stroke-width="2.200" stroke-linecap="round"/>`; }).join("")}
+      <path d="M0 18q90 22 180 6t180 8" fill="none" stroke="#d9304f" stroke-width="2"/>
+      <path d="M-4 160H364V264H-4Z" fill="#fffaf0"/>
+      <path d="M0 200H360M0 232H360M40 160V260M120 160V260M200 160V260M280 160V260" stroke="#fbd5cb" stroke-width="7"/>
+      <path d="M-4 160H364" stroke="#46152a" stroke-width="2"/><path d="M-4 167${Array.from({ length: 23 }, () => "q8 7 16 0").join("")}" fill="none" stroke="#d9304f" stroke-width="2"/>
+      <path d="M180 158C214 158 238 162.500 238 168S214 178 180 178 122 173.500 122 168 146 158 180 158Z" fill="#fff" stroke="#46152a" stroke-width="2"/><path d="M180 161.500C208 161.500 228 164.500 228 168S208 174.500 180 174.500 132 171.500 132 168 152 161.500 180 161.500Z" fill="none" stroke="#82b2f3" stroke-width="2"/>`,
     items: [
       ["flag", 30, 28, 1, ["pink", "lilac", "sky"]],
       ["flag", 78, 32, 1, ["butter", "mint", "peach"]],

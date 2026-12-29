@@ -1,0 +1,9 @@
+/* Written by the rings' atelier (build.mjs): how "bunny" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-bunny-earl-r{0%{rotate:-12deg}14.29%{rotate:-15deg}28.57%{rotate:-10.4deg}42.86%{rotate:-12deg}52.14%{rotate:-12deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}53.57%{rotate:-6deg}56.43%{rotate:-14deg}59.29%{rotate:-12deg}81.43%{rotate:-12deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}82.14%{rotate:-20deg}83.57%{rotate:-9deg}85.71%{rotate:-12deg}100%{rotate:-12deg}}
+.rg[data-rg="bunny"] [data-p="earl"]{rotate:-12.24deg;--a:rg-bunny-earl-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bunny-earr-r{0%{rotate:16deg}52.14%{rotate:16deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}53.93%{rotate:9deg}57.14%{rotate:16deg}100%{rotate:16deg}}
+.rg[data-rg="bunny"] [data-p="earr"]{rotate:16deg;--a:rg-bunny-earr-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bunny-tip-r{0%{rotate:104deg}15.71%{rotate:110deg}31.43%{rotate:100deg}47.14%{rotate:104deg}52.14%{rotate:104deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}54.57%{rotate:-6deg}56.43%{rotate:4deg}58.21%{rotate:0deg}71.43%{rotate:0deg}80.71%{rotate:111deg}85%{rotate:99deg}88.57%{rotate:104deg}100%{rotate:104deg}}
+.rg[data-rg="bunny"] [data-p="tip"]{rotate:104.4deg;--a:rg-bunny-tip-r 14s ease-in-out -.4s infinite}
+@keyframes rg-bunny-daisy-r{0%{rotate:-8deg}50%{rotate:10deg}100%{rotate:-8deg}}
+.rg[data-rg="bunny"] [data-p="daisy"]{rotate:-7.89deg;--a:rg-bunny-daisy-r 14s ease-in-out -.4s infinite}

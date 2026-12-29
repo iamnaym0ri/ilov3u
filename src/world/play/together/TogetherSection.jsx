@@ -1,12 +1,14 @@
-import { Mark, cardSays } from "./DuoStage.jsx";
+import { cardSays } from "./DuoStage.jsx";
+import { openFrom } from "./outOfCard.js";
+import { Face, Mark, useFaces } from "./Players.jsx";
 import { DUO_GAMES, KINDS } from "./registry.js";
 import { useDuoSummary } from "./useDuo.js";
 import "./together.css";
 
 // Play together: the games for the two of them, in
-// three rows (head to head, just for fun, team us). Each tile says where its match is: your turn,
-// their turn, or the score (each person's number in their own colour). The "your move" card lives
-// at the top of the play tab (TogetherWaiting), so it's the first thing partner A sees there.
+// rows (made for each other, head to head, just for fun, team us). Each tile says where its match is:
+// whose turn, and who played last and when, or the score (each person's number in their own colour).
+// The games that wait for a move also lie at the top of the play tab (TogetherWaiting).
 
 const other = (role) => (role === "a" ? "b" : "a");
 
@@ -17,6 +19,7 @@ export default function TogetherSection({ onOpen, seen, ready }) {
   const me = data?.me ?? null;
   const them = me ? other(me) : null;
   const themName = data?.names?.[them] ?? "";
+  const faces = useFaces();
   const rows = KINDS.map((kind) => ({ ...kind, games: DUO_GAMES.filter((game) => game.kind === kind.id) })).filter((row) => row.games.length);
 
   return (
@@ -42,22 +45,24 @@ export default function TogetherSection({ onOpen, seen, ready }) {
               const Icon = game.Icon;
               const entry = data?.games?.[game.id];
               const chip = chipFor(game, entry, { me, them, themName });
+              const last = entry?.live && me ? lastMove(entry.live, { me, themName }) : null;
               const isNew = ready && !entry?.live && !entry?.stats?.played && !seen?.has(game.id);
               return (
                 <li key={game.id}>
-                  <button type="button" className="play-tile duo-tile" onClick={() => onOpen(game.id)} aria-label={`${game.title}${isNew ? ", new" : ""}. ${chip?.label ? `${chip.label}. ` : ""}${game.blurb ?? ""}`}>
+                  <button type="button" className="play-tile duo-tile" data-turn={chip?.tone === "you" || undefined} onClick={(event) => (openFrom(event.currentTarget), onOpen(game.id))} aria-label={`${game.title}${isNew ? ", new" : ""}. ${chip?.label ? `${chip.label}. ` : ""}${last ?? game.blurb ?? ""}`}>
                     <span className="play-tile__art" aria-hidden="true">
                       {Icon ? <Icon /> : <span className="play-tile__glyph">{row.mark}</span>}
                       {isNew && <span className="play-tile__new">new</span>}
                       {chip && (
                         <span className="duo-tile__chip" data-tone={chip.tone}>
+                          {chip.tone === "them" && <Face owner={them} picture={faces.theirs} />}
                           {chip.text}
                         </span>
                       )}
                     </span>
                     <span className="play-tile__text" aria-hidden="true">
                       <strong>{game.title}</strong>
-                      {game.blurb && <span>{game.blurb}</span>}
+                      {(last ?? game.blurb) && <span>{last ?? game.blurb}</span>}
                     </span>
                   </button>
                 </li>
@@ -112,65 +117,65 @@ function ago(iso) {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
+/** Who did what last in a match that's going: "mochi played · 2 h ago". */
+function lastMove(live, { me, themName }) {
+  const by = live.version === 0 ? live.startedBy : (live.lastBy ?? live.startedBy);
+  return `${by === me ? "you" : themName} ${live.version === 0 ? "started" : "played"} · ${ago(live.updatedAt)}`;
+}
+
 /**
- * The top of the play tab: "your move ♡" when a game is waiting on partner A (with who played and when),
- * or "partner B is in … right now" when partner B is playing something. Nothing otherwise.
+ * The top of the play tab: every game that waits for this person's move, the newest first, with who
+ * played and when; or the one their partner is in right now. Nothing otherwise.
  */
 export function TogetherWaiting({ onOpen }) {
   const summary = useDuoSummary({ enabled: DUO_GAMES.length > 0 });
+  const faces = useFaces();
   const data = summary.data;
   if (!DUO_GAMES.length || !data?.me) return null;
   const me = data.me;
   const them = other(me);
   const themName = data.names?.[them] ?? "";
-  const waiting = DUO_GAMES.filter((game) => data.games?.[game.id]?.live?.yourTurn).sort((a, b) => Date.parse(data.games[b.id].live.updatedAt) - Date.parse(data.games[a.id].live.updatedAt));
+  const liveOf = (game) => data.games?.[game.id]?.live;
+  const waiting = DUO_GAMES.filter((game) => liveOf(game)?.yourTurn).sort((a, b) => Date.parse(liveOf(b).updatedAt) - Date.parse(liveOf(a).updatedAt));
   // "here" only from a fresh answer (the list is kept on the phone and may be a little old).
   const fresh = Date.now() - summary.dataUpdatedAt < 30_000;
   const playing = fresh && data.them?.game ? DUO_GAMES.find((game) => game.id === data.them.game) : null;
-  const game = waiting[0] ?? playing;
-  if (!game) return null;
-  const live = data.games?.[game.id]?.live;
-  const theyreHere = playing?.id === game.id;
-  const Icon = game.Icon;
-  const yours = Boolean(waiting.length);
-  let title;
-  let detail;
-  if (yours) {
-    title = "your move ♡";
-    // Who made the latest move: theirs ("partner B played"), or yours with it still your turn ("you're mid-game").
-    const by = live?.lastBy ?? live?.startedBy;
-    const what = live?.version === 0 ? (live.startedBy === me ? "you started it" : `${themName} started it`) : by === me ? "you’re mid-game ♡" : `${themName} played`;
-    detail = `${game.title} · ${what}${by === me && live?.version ? "" : ` ${ago(live?.updatedAt)}`}${waiting.length > 1 ? ` · +${waiting.length - 1} more` : ""}`;
-  } else if (live) {
-    // Their move, and they're in it: no "come play" for a game partner A can't move in yet.
-    title = `${themName} is playing ♡`;
-    detail = `${game.title} · ${themName}’s turn · come watch?`;
-  } else {
-    title = "come play? ♡";
-    detail = `${themName} is looking at ${game.title}`;
-  }
+  // The game they're in comes first, whoever's turn it is: that's the one to play together, now.
+  const games = playing ? [playing, ...waiting.filter((game) => game !== playing)] : waiting;
+  if (!games.length) return null;
   return (
-    <div className="duo-waiting-wrap">
-      <button type="button" className="duo-waiting" data-me={me} data-tone={yours ? "you" : "them"} onClick={() => onOpen(game.id)}>
-        <span className="duo-waiting__art" aria-hidden="true">
-          {Icon ? <Icon /> : null}
-        </span>
-        <span className="duo-waiting__words">
-          <span className="duo-waiting__title">
-            <strong>{title}</strong>
-            {theyreHere && (
-              <span className="duo-waiting__here">
-                <span className="duo-strip__dot" aria-hidden="true" />
-                {themName} is here
-              </span>
-            )}
-          </span>
-          <span className="duo-waiting__detail">{detail}</span>
-        </span>
-        <span className="duo-waiting__go" aria-hidden="true">
-          ›
-        </span>
-      </button>
-    </div>
+    <section className="duo-waiting" aria-label="games waiting for you">
+      <h2 className="duo-waiting__title">{waiting.length > 1 ? `${waiting.length} games wait for you ♡` : waiting.length ? "your move ♡" : `${themName} is playing ♡`}</h2>
+      <ul className="play-shelf__row app-bleed" data-one={games.length === 1 || undefined}>
+        {games.map((game) => {
+          const Icon = game.Icon;
+          const live = liveOf(game);
+          const here = game === playing;
+          const last = live ? lastMove(live, { me, themName }) : `${themName} is looking at it`;
+          const mine = live && (live.version === 0 ? live.startedBy : (live.lastBy ?? live.startedBy)) === me && !here;
+          return (
+            <li key={game.id}>
+              <button type="button" className="duo-waiting__card" onClick={(event) => (openFrom(event.currentTarget), onOpen(game.id))} aria-label={`${game.title}. ${here ? `${themName} is here. ` : ""}${last}`}>
+                <span className="duo-waiting__art" data-shelf={`duo-${game.kind}`} aria-hidden="true">
+                  {Icon ? <Icon /> : null}
+                </span>
+                <span className="duo-waiting__words" aria-hidden="true">
+                  <strong>{game.title}</strong>
+                  <span className="duo-waiting__last" data-here={here || undefined}>
+                    <Face owner={mine ? me : them} picture={mine ? faces.mine : faces.theirs} />
+                    <span>{here ? `${themName} is here now` : last}</span>
+                  </span>
+                </span>
+                <span className="duo-waiting__go" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

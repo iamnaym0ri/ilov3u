@@ -1,6 +1,6 @@
 // This person's own wallpaper photos, one for the lock screen and one for the home screen (request 539),
-// kept on this phone only: for the wallpaper Shortcut (App/WallpaperIntent.swift) and for the Love note
-// widget "on my wallpaper", which shows the piece of the home photo that lies behind it.
+// kept on this phone only: for the Love note widget "on my wallpaper", which shows the piece of the home
+// photo that lies behind it.
 import UIKit
 import WidgetKit
 
@@ -12,45 +12,16 @@ enum ScreenPhoto {
     }
     static func has(_ screen: String) -> Bool { file(screen).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
 
-    /// `photo` filling a screen of `size` pixels as iOS lays a wallpaper (its middle), with a drawing's ink
-    /// where it was drawn.
-    static func picture(_ photo: UIImage, size: CGSize, drawing: LoveNoteDrawing? = nil) -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: size, format: format).image { r in
-            let k = max(size.width / max(1, photo.size.width), size.height / max(1, photo.size.height))
-            let w = photo.size.width * k, h = photo.size.height * k
-            photo.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
-            drawing?.paint(in: r.cgContext, box: drawing!.sheet, rect: CGRect(origin: .zero, size: size))
-        }
-    }
-
-    /// One piece of a photo (parts of it), filling a screen of `size` pixels.
-    static func piece(of photo: CGImage, _ cut: CGRect, size: CGSize) -> UIImage {
+    /// `photo` filling a screen of `size` pixels as iOS lays a wallpaper (its middle).
+    static func picture(_ photo: UIImage, size: CGSize) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let w = size.width / max(0.001, cut.width), h = size.height / max(0.001, cut.height)
-            UIImage(cgImage: photo).draw(in: CGRect(x: -cut.minX * w, y: -cut.minY * h, width: w, height: h))
+            let k = max(size.width / max(1, photo.size.width), size.height / max(1, photo.size.height))
+            let w = photo.size.width * k, h = photo.size.height * k
+            photo.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
-    }
-
-    /// The photo the wallpaper Shortcut paints for `screen`: its own, or the lock screen's, which stands for both
-    /// until a second one is given (as src/world/draw/doors.js screensOf).
-    static func source(_ screen: String, in folder: URL? = LoveNotes.folder) -> URL? {
-        [screen, "lock"].compactMap { file($0, in: folder) }.first { FileManager.default.fileExists(atPath: $0.path) }
-    }
-
-    /// A small copy of the last picture with a drawing on it that we handed over: so our own ink is known again (App/WallTurn.swift).
-    static func inkedFile(_ screen: String, in folder: URL? = LoveNotes.folder) -> URL? {
-        screens.contains(screen) ? folder?.appendingPathComponent("wallpaper-inked-\(screen).png") : nil
-    }
-    static func handedOver(_ picture: UIImage, for screen: String, in folder: URL? = LoveNotes.folder) {
-        guard let to = inkedFile(screen, in: folder) else { return }
-        let small = Self.picture(picture, size: CGSize(width: 180, height: (180 * picture.size.height / max(1, picture.size.width)).rounded()))
-        try? small.pngData()?.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     // ---------- the pieces behind the widgets ----------

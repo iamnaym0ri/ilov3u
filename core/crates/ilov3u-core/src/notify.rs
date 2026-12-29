@@ -66,8 +66,8 @@ fn signal(key: &str) -> Option<&'static Signal> {
     SIGNALS.iter().find(|s| s.key == key)
 }
 
-/// A signal's notification: fresh ("… sent you a big hug 🫂"), sent back ("… hugged you back 🫂")
-/// or answering another ("… responded with a long hug 🫂"), the same words whoever sends it.
+/// A signal's notification: fresh ("… sent you a big hug 🤗"), sent back ("… hugged you back 🤗")
+/// or answering another ("… responded with a long hug 🤗"), the same words whoever sends it.
 fn signal_presentation(s: &Signal, answers: Option<&str>, from: &str) -> Presentation {
     let back = answers == Some(s.key);
     let responds = answers.is_some_and(|a| a != s.key && signal(a).is_some());
@@ -872,12 +872,12 @@ mod tests {
     #[test]
     fn signals_read_like_the_app_words_them() {
         let hug = present(Some("signal"), &json!({ "signal": "hug" }), "Sam", false);
-        assert_eq!(hug.title.as_deref(), Some("Sam sent you a big hug 🫂"));
+        assert_eq!(hug.title.as_deref(), Some("Sam sent you a big hug 🤗"));
         assert_eq!(hug.body, "(っ´▽`)っ  a warm hug");
         assert_eq!(hug.sound.as_deref(), Some("SignalsWidget-hug.caf"));
         assert_eq!(hug.category.as_deref(), Some("TAP_HUG"));
         let back = present(Some("signal"), &json!({ "signal": "hug", "answers": "hug" }), "Sam", false);
-        assert_eq!(back.title.as_deref(), Some("Sam hugged you back 🫂"));
+        assert_eq!(back.title.as_deref(), Some("Sam hugged you back 🤗"));
         assert_eq!(back.category.as_deref(), Some(""));
         let heart = present(Some("signal"), &json!({ "signal": "thinking" }), "", false);
         assert_eq!(heart.title.as_deref(), Some("your partner is thinking of you ♡"));

@@ -145,7 +145,7 @@ enum PartnerAvatar {
     }
 
     /// iOS heads a Communication Notification with the sender's name. The core's own title, when it
-    /// isn't the name ("Sam sent you a big hug 🫂", "a little note ♡"), moves to the line under it,
+    /// isn't the name ("Sam sent you a big hug 🤗", "a little note ♡"), moves to the line under it,
     /// so every word still shows; the body, sound, category, thread and attachments don't change.
     static func headWithName(_ name: String, _ content: UNMutableNotificationContent) {
         let title = content.title

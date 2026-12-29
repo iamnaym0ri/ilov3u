@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import BrainGame from "../common/BrainGame.jsx";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Solo, { Card, Choice, EndCard, Hand, Icon, Quiet, Say } from "../../_solo/Solo.jsx";
 import { feel } from "../common/feel.js";
 import { clock, readStore, usePageVisible, writeStore } from "../common/hooks.js";
-import { BOX, TIERS, clashes, generate, isSolved, nextSingle, peers } from "./logic.js";
+import { BOX, TIERS, clashes, generate, isSolved, nextSingle, peers, units } from "./logic.js";
 import { Charm, charmName } from "./Charms.jsx";
 import "./charm-grid.css";
 
+// Charm grid: every charm once in each row, column and box. Tap a square and then a charm, or pick a
+// charm up first and set it down wherever it belongs. A row, column or box that comes out right hops.
+
 const GAME = "charm-grid";
 const SAVE = "ilov3u:brain:charm-grid";
+const HOWTO = "ilov3u:brain:charm-grid:howto";
+const SIZES = { cosy: "4 × 4", gentle: "6 × 6", tricky: "6 × 6, fewer charms" };
 
 const fresh = (tier) => {
   const p = generate(tier);
@@ -26,12 +31,18 @@ function restore() {
   return { tier, games, best: saved?.best ?? {} };
 }
 
+const filledRight = (grid, solution, unit) => unit.every((i) => grid[i] === solution[i]);
+
 export default function CharmGrid({ onFinish }) {
   const [state, setState] = useState(restore);
   const [selected, setSelected] = useState(null);
+  const [held, setHeld] = useState(0); // the charm picked up first, to be set down in one square after another
   const [noting, setNoting] = useState(false);
   const [history, setHistory] = useState([]);
   const [flash, setFlash] = useState(null); // { cell, kind: "wrong" | "nudge" }
+  const [done, setDone] = useState({ cells: new Map(), key: 0 }); // the row, column or box that just came out right
+  const [choosing, setChoosing] = useState(false);
+  const [taught, setTaught] = useState(() => readStore(HOWTO, false));
   const visible = usePageVisible();
   const { tier, games, best } = state;
   const game = games[tier];
@@ -39,61 +50,94 @@ export default function CharmGrid({ onFinish }) {
   const grid = useMemo(() => puzzle.map((v, i) => v || entries[i]), [puzzle, entries]);
   const clash = useMemo(() => clashes(grid, n), [grid, n]);
   const [br, bc] = BOX[n];
+  const before = useRef(best[tier] ?? null);
+
+  // The last charm sends a wave through the board; the card comes after it.
+  const [showDone, setShowDone] = useState(solved);
+  useEffect(() => {
+    if (!solved) return setShowDone(false);
+    const timer = setTimeout(() => setShowDone(true), 1300);
+    return () => clearTimeout(timer);
+  }, [solved, tier]);
 
   useEffect(() => writeStore(SAVE, state), [state]);
 
-  // The clock starts with partner A's first charm (not while partner A reads how to play) and runs only while
-  // partner A is playing and the app is in front.
+  // The clock starts with the first charm and runs only while the game is in front.
   const started = entries.some(Boolean) || notes.some(Boolean);
   useEffect(() => {
-    if (solved || !visible || !started) return undefined;
+    if (solved || !visible || !started || choosing) return undefined;
     const id = setInterval(() => {
       setState((s) => ({ ...s, games: { ...s.games, [s.tier]: { ...s.games[s.tier], seconds: s.games[s.tier].seconds + 1 } } }));
     }, 1000);
     return () => clearInterval(id);
-  }, [solved, visible, started, tier]);
+  }, [solved, visible, started, tier, choosing]);
 
   useEffect(() => {
     if (!flash) return undefined;
-    const timer = setTimeout(() => setFlash(null), 1600);
+    const timer = setTimeout(() => setFlash(null), 1800);
     return () => clearTimeout(timer);
   }, [flash]);
 
   const update = (change) => {
+    if (!taught && change.entries) {
+      writeStore(HOWTO, true);
+      setTaught(true);
+    }
     setHistory((h) => [...h.slice(-40), { tier, entries, notes }]);
     const next = { ...game, ...change };
-    const won = !game.solved && isSolved(next.puzzle.map((v, i) => v || next.entries[i]), next.solution);
-    if (won) {
+    const now = next.puzzle.map((v, i) => v || next.entries[i]);
+    if (!game.solved && isSolved(now, next.solution)) {
       next.solved = true;
       feel("win");
       const previous = best[tier];
+      before.current = previous ?? null;
       setState((s) => ({ ...s, games: { ...s.games, [tier]: next }, best: { ...s.best, [tier]: previous ? Math.min(previous, next.seconds) : next.seconds } }));
       onFinish?.({ size: n, tier });
       setSelected(null);
-      return;
+      setHeld(0);
+      return "win";
     }
     setState((s) => ({ ...s, games: { ...s.games, [tier]: next } }));
+    // A row, column or box that has just come out right hops, one charm after another.
+    const cells = new Map();
+    for (const unit of units(n)) if (filledRight(now, solution, unit) && !filledRight(grid, solution, unit)) unit.forEach((i, k) => cells.has(i) || cells.set(i, k));
+    if (cells.size) {
+      setDone((d) => ({ cells, key: d.key + 1 }));
+      return "unit";
+    }
+    return null;
   };
 
-  const place = (value) => {
-    if (solved) return;
-    if (selected === null || puzzle[selected]) {
-      setFlash({ cell: null, kind: "pick" });
-      return;
-    }
+  const put = (cell, value) => {
+    if (solved || puzzle[cell]) return;
     if (noting) {
-      if (entries[selected]) return;
+      if (entries[cell]) return;
       feel("tap");
-      update({ notes: notes.map((bits, i) => (i === selected ? bits ^ (1 << value) : bits)) });
+      update({ notes: notes.map((bits, i) => (i === cell ? bits ^ (1 << value) : bits)) });
       return;
     }
-    const clearing = entries[selected] === value;
-    const nextEntries = entries.map((v, i) => (i === selected ? (clearing ? 0 : value) : v));
-    // Placing a charm tidies that charm out of the notes around it.
-    const around = new Set(peers(n)[selected]);
-    const nextNotes = notes.map((bits, i) => (i === selected ? 0 : !clearing && around.has(i) ? bits & ~(1 << value) : bits));
-    feel(clearing ? "tap" : "place");
-    update({ entries: nextEntries, notes: nextNotes });
+    const clearing = entries[cell] === value;
+    const nextEntries = entries.map((v, i) => (i === cell ? (clearing ? 0 : value) : v));
+    // Setting a charm down tidies it out of the notes around it.
+    const around = new Set(peers(n)[cell]);
+    const nextNotes = notes.map((bits, i) => (i === cell ? 0 : !clearing && around.has(i) ? bits & ~(1 << value) : bits));
+    const result = update({ entries: nextEntries, notes: nextNotes });
+    if (result !== "win") feel(result === "unit" ? "good" : clearing ? "tap" : "place");
+  };
+
+  const pickCharm = (value) => {
+    if (solved) return;
+    if (selected !== null && !puzzle[selected]) return put(selected, value);
+    feel("tap");
+    setSelected(null);
+    setHeld(held === value ? 0 : value);
+  };
+  const pickSquare = (i) => {
+    if (solved) return;
+    if (held && !puzzle[i]) return put(i, held);
+    feel("tap");
+    setHeld(0);
+    setSelected(selected === i && !flash ? null : i);
   };
 
   const erase = () => {
@@ -101,7 +145,6 @@ export default function CharmGrid({ onFinish }) {
     feel("tap");
     update({ entries: entries.map((v, i) => (i === selected ? 0 : v)), notes: notes.map((b, i) => (i === selected ? 0 : b)) });
   };
-
   const undo = () => {
     const last = history.at(-1);
     if (!last || last.tier !== tier || solved) return;
@@ -110,10 +153,11 @@ export default function CharmGrid({ onFinish }) {
     setState((s) => ({ ...s, games: { ...s.games, [tier]: { ...s.games[tier], entries: last.entries, notes: last.notes } } }));
   };
 
-  // A nudge points at a charm that doesn't belong first; otherwise it fills one square that can be
+  // A hint points at a charm that doesn't belong first; otherwise it fills one square that can be
   // worked out by looking.
-  const nudge = () => {
+  const hint = () => {
     if (solved) return;
+    setHeld(0);
     const wrong = entries.findIndex((v, i) => v && v !== solution[i]);
     if (wrong !== -1) {
       setSelected(wrong);
@@ -130,97 +174,101 @@ export default function CharmGrid({ onFinish }) {
   };
 
   const switchTier = (next) => {
-    if (next === tier) return;
     feel("tap");
     setSelected(null);
+    setHeld(0);
     setNoting(false);
-    setState((s) => ({ ...s, tier: next, games: { ...s.games, [next]: s.games[next] ?? fresh(next) } }));
+    setChoosing(false);
+    setState((s) => ({ ...s, tier: next, games: { ...s.games, [next]: s.games[next] && !s.games[next].solved ? s.games[next] : fresh(next) } }));
   };
-
   const another = () => {
     feel("tap");
     setSelected(null);
+    setHeld(0);
     setHistory([]);
     setState((s) => ({ ...s, games: { ...s.games, [tier]: fresh(tier) } }));
   };
 
   const sel = selected;
-  const selRow = sel === null ? -1 : Math.floor(sel / n);
-  const selCol = sel === null ? -1 : sel % n;
-  const selBox = sel === null ? -1 : Math.floor(selRow / br) * (n / bc) + Math.floor(selCol / bc);
-  const selValue = sel === null ? 0 : grid[sel];
+  const boxOf = (i) => Math.floor(Math.floor(i / n) / br) * (n / bc) + Math.floor((i % n) / bc);
+  const shown = sel === null ? held : grid[sel];
   const filled = grid.filter(Boolean).length;
-
+  const teach = useMemo(() => (taught ? null : nextSingle(puzzle, n)), [taught, puzzle, n]);
+  const words =
+    flash?.kind === "wrong"
+      ? "this one doesn’t fit yet"
+      : flash?.kind === "nudge"
+        ? "it could only go there"
+        : solved
+          ? "every charm in its place"
+          : noting
+            ? "small ones, for maybe"
+            : held
+              ? "now tap where it goes"
+              : filled === n * n
+                ? "full, but some are there twice"
+                : clash.size
+                  ? "twice in one line, or one box"
+                  : "one of each in every line and box";
+  const tiers = Object.keys(TIERS).map((id) => [id, TIERS[id].label, id === "cosy" ? "4 × 4" : id === "gentle" ? "6 × 6" : "fewer to start"]);
   return (
-    <BrainGame
-      id={GAME}
-      className="cg-game"
+    <Solo
+      game={GAME}
+      ground="sky"
+      bests={false}
       status={
         <>
-          <span className="cg-clock">{clock(game.seconds)}</span>
-          <small>
-            {filled}/{n * n} charms{game.nudges ? ` · ${game.nudges} ${game.nudges === 1 ? "nudge" : "nudges"}` : ""}
-          </small>
+          <button type="button" className="cg-size" onClick={() => setChoosing(true)}>
+            {TIERS[tier].label}
+            <svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true">
+              <path d="m1.500 1.500 4.500 4.500 4.500-4.500" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </>
       }
-      howToTitle="charm grid"
-      howTo={
+      rules={
         <ul>
           <li>
-            fill every square so each <b>row</b>, each <b>column</b> and each <b>box</b> (the thicker lines) has every charm once.
+            every <b>row</b>, <b>column</b> and <b>box</b> has each charm once.
           </li>
-          <li>tap a square, then a charm. tap the same charm again to take it back.</li>
-          <li>
-            <b>notes</b> lets you pencil in little maybes. a <b>nudge</b> points out a charm that doesn’t fit, or fills one square for you.
-          </li>
-          <li>every puzzle has exactly one answer, and you can always find it by looking. no guessing needed ♡</li>
+          <li>tap a square, then a charm. or pick up a charm and set it down in one square after another.</li>
+          <li>there is one answer, and looking is always enough.</li>
         </ul>
       }
     >
-      <div className="cg" style={{ "--n": n, "--br": br, "--bc": bc }} data-solved={solved || undefined}>
-        <div className="brain-choice cg-tiers" role="group" aria-label="puzzle size">
-          {Object.entries(TIERS).map(([id, t]) => (
-            <button key={id} type="button" aria-pressed={id === tier} onClick={() => switchTier(id)}>
-              {t.label}
-              <small>{t.hint}</small>
-            </button>
-          ))}
-        </div>
-        <div className="cg-board-wrap">
-          <div className="cg-board" role="grid" aria-label={`${n} by ${n} charm grid`}>
+      <div className="solo-col cg" style={{ "--n": n, "--br": br, "--bc": bc }} data-solved={solved || undefined}>
+        <p className="cg-clock" aria-label={`time ${clock(game.seconds)}`}>
+          {clock(game.seconds)}
+          {best[tier] ? <small>best {clock(best[tier])}</small> : null}
+        </p>
+        <div className="cg-wall">
+          <div className="cg-board" data-six={n === 6 || undefined} key={tier + puzzle.join("")} role="grid" aria-label={`${n} by ${n} charm grid`}>
             {grid.map((v, i) => {
               const r = Math.floor(i / n);
               const c = i % n;
-              const box = Math.floor(r / br) * (n / bc) + Math.floor(c / bc);
-              const related = sel !== null && (r === selRow || c === selCol || box === selBox);
+              const related = sel !== null && sel !== i && (r === Math.floor(sel / n) || c === sel % n || boxOf(i) === boxOf(sel));
               return (
                 <button
                   key={i}
                   type="button"
                   role="gridcell"
                   className="cg-cell"
-                  style={{ "--i": i }}
+                  style={{ gridColumn: c + 1 + Math.floor(c / bc), gridRow: r + 1 + Math.floor(r / br), "--i": r + c }}
                   data-given={puzzle[i] ? true : undefined}
                   data-selected={sel === i || undefined}
                   data-related={related || undefined}
-                  data-same={selValue && v === selValue ? true : undefined}
+                  data-same={shown && v === shown ? true : undefined}
                   data-clash={clash.has(i) || undefined}
                   data-flash={flash?.cell === i ? flash.kind : undefined}
-                  data-last-col={c === n - 1 || undefined}
-                  data-last-row={r === n - 1 || undefined}
-                  data-box-right={(c + 1) % bc === 0 && c < n - 1 ? true : undefined}
-                  data-box-bottom={(r + 1) % br === 0 && r < n - 1 ? true : undefined}
-                  aria-label={`row ${r + 1}, column ${c + 1}: ${v ? charmName(v) : "empty"}${puzzle[i] ? ", given" : ""}${clash.has(i) ? ", repeats" : ""}`}
+                  aria-label={`row ${r + 1}, column ${c + 1}: ${v ? charmName(v) : "empty"}${puzzle[i] ? ", given" : ""}${clash.has(i) ? ", there twice" : ""}`}
                   aria-selected={sel === i}
-                  onClick={() => {
-                    // Tapping the chosen square again keeps it chosen (a nudge selects a square,
-                    // and partner A's natural next move is to tap it).
-                    if (sel !== i) feel("tap");
-                    setSelected(i);
-                  }}
+                  onPointerDown={(event) => event.isPrimary && pickSquare(i)}
+                  onClick={(event) => event.detail === 0 && pickSquare(i)}
                 >
                   {v ? (
-                    <Charm value={v} />
+                    <span key={`${v}-${done.cells.has(i) ? done.key : ""}`} className="cg-in" data-hop={done.cells.has(i) || undefined} style={{ "--k": done.cells.get(i) ?? 0 }}>
+                      <Charm value={v} />
+                    </span>
                   ) : notes[i] ? (
                     <span className="cg-notes" aria-hidden="true">
                       {Array.from({ length: n }, (_, k) => (
@@ -228,74 +276,68 @@ export default function CharmGrid({ onFinish }) {
                       ))}
                     </span>
                   ) : null}
+                  {teach?.cell === i && sel !== i && !held && <Hand x="56%" y="54%" />}
                 </button>
               );
             })}
           </div>
         </div>
-        {solved ? (
-          <div className="brain-done cg-done">
-            <h3>all charmed ♡</h3>
-            <p>
-              solved in {clock(game.seconds)}
-              {game.nudges ? ` with ${game.nudges} ${game.nudges === 1 ? "nudge" : "nudges"}` : ""} · best {clock(best[tier] ?? game.seconds)}
-            </p>
-            <div className="brain-done__actions">
-              <button type="button" className="brain-btn" onClick={another}>
-                another {TIERS[tier].label} one ✿
+        <Say at={words}>{words}</Say>
+        <div className="cg-keys" role="group" aria-label={noting ? "a small one, for maybe" : "set a charm down"} data-noting={noting || undefined}>
+          {Array.from({ length: n }, (_, k) => {
+            const value = k + 1;
+            const all = grid.filter((v) => v === value).length === n;
+            return (
+              <button key={k} type="button" className="solo-key" data-all={all || undefined} data-held={held === value || undefined} aria-pressed={held === value} disabled={solved} onClick={() => pickCharm(value)} aria-label={`${noting ? "note" : "place"} ${charmName(value)}`}>
+                <Charm value={value} />
+                {teach?.value === value && sel === teach.cell && <Hand x="58%" y="56%" />}
               </button>
-            </div>
-          </div>
-        ) : (
-          <div className="cg-controls">
-            <div className="cg-palette" role="group" aria-label={noting ? "pencil a note" : "place a charm"} data-noting={noting || undefined}>
-              {Array.from({ length: n }, (_, k) => (
-                <button key={k} type="button" className="cg-charm-key" onClick={() => place(k + 1)} aria-label={`${noting ? "note" : "place"} ${charmName(k + 1)}`}>
-                  <Charm value={k + 1} />
+            );
+          })}
+        </div>
+        <div className="solo-row cg-tools">
+          <Quiet icon="undo" onClick={undo} disabled={solved || !history.length || history.at(-1).tier !== tier}>
+            undo
+          </Quiet>
+          <Quiet icon="rub" onClick={erase} disabled={solved || sel === null || Boolean(puzzle[sel]) || (!entries[sel] && !notes[sel])}>
+            clear
+          </Quiet>
+          <Quiet icon="pencil" aria-pressed={noting} disabled={solved} onClick={() => setNoting((v) => !v)}>
+            maybe
+          </Quiet>
+          <Quiet icon="hint" onClick={hint} disabled={solved}>
+            hint
+          </Quiet>
+        </div>
+        <Card open={choosing} title="which grid?" onClose={() => setChoosing(false)}>
+          <div className="cg-sizes">
+            {Object.keys(TIERS).map((id) => {
+              const other = games[id];
+              const open = other && !other.solved && (other.entries.some(Boolean) || other.notes.some(Boolean));
+              return (
+                <button key={id} type="button" aria-pressed={id === tier} onClick={() => (id === tier ? setChoosing(false) : switchTier(id))}>
+                  <Icon name="grid" />
+                  <b>{TIERS[id].label}</b>
+                  <small>
+                    {SIZES[id]}
+                    {open ? ". still open" : best[id] ? `. best ${clock(best[id])}` : ""}
+                  </small>
                 </button>
-              ))}
-            </div>
-            <div className="cg-actions">
-              <button type="button" className="cg-action" aria-pressed={noting} onClick={() => setNoting((v) => !v)}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M15.5 4.5l4 4L9 19H5v-4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                  <path d="M13 7l4 4" stroke="currentColor" strokeWidth="1.8" />
-                </svg>
-                notes
-              </button>
-              <button type="button" className="cg-action" onClick={erase}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M4 15l8.5-8.5 6 6L12 19H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                  <path d="M9 9.5l6 6M12 19h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-                clear
-              </button>
-              <button type="button" className="cg-action" onClick={undo} disabled={!history.length || history.at(-1).tier !== tier}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M8.5 7.5L4 12l4.5 4.5M4.5 12h9a5.5 5.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -3)" />
-                </svg>
-                undo
-              </button>
-              <button type="button" className="cg-action" onClick={nudge}>
-                <span aria-hidden="true">✧</span> nudge
-              </button>
-            </div>
-            <p className="cg-tip" role="status">
-              {flash?.kind === "pick"
-                ? "tap a square first ♡"
-                : flash?.kind === "wrong"
-                  ? "this one doesn’t quite fit"
-                  : flash?.kind === "nudge"
-                    ? "that one could only be there ✧"
-                    : noting
-                      ? "notes: tap charms to pencil them in"
-                      : filled === n * n
-                        ? "all filled! the dashed ones repeat ✧"
-                        : ""}
-            </p>
+              );
+            })}
           </div>
-        )}
+        </Card>
+        <EndCard
+          open={showDone}
+          title="every charm in its place"
+          line={`${clock(game.seconds)}${game.nudges ? `, with ${game.nudges} ${game.nudges === 1 ? "hint" : "hints"}` : ""}`}
+          best={solved && before.current !== null && game.seconds < before.current}
+          again="another grid"
+          onAgain={another}
+        >
+          <Choice label="how big" value={tier} options={tiers} onChange={switchTier} />
+        </EndCard>
       </div>
-    </BrainGame>
+    </Solo>
   );
 }

@@ -62,13 +62,16 @@ export function layoutTower(state, width, height) {
   state.width = width;
   state.w = Math.round(Math.min(118, width * 0.28));
   state.h = Math.round(state.w * 0.56);
-  state.rope = Math.round(Math.min(160, Math.max(110, height * 0.2)));
-  // the rope hangs from the top of the screen (PIVOT_Y) and the plate sits PLATE_GAP above the bottom
-  state.startHeight = Math.max(state.h * 1.5, height - PLATE_GAP - PIVOT_Y - state.rope - state.h);
+  state.rope = Math.round(Math.min(168, Math.max(110, height * 0.21)));
+  // The thread hangs from a cloud at PIVOT_Y or lower: on a tall screen the first mochi waits a few
+  // floors above the plate, never at the far end of an empty sky.
+  const room = height - plateGap(height) - PIVOT_Y - state.rope - state.h;
+  state.startHeight = Math.max(state.h * 1.5, Math.min(state.h * 4, room));
 }
 
-export const PIVOT_Y = 98;
-export const PLATE_GAP = 104;
+export const PIVOT_Y = 54;
+/** How far above the field's bottom the plate stands. */
+export const plateGap = (height) => Math.min(168, Math.max(96, height * 0.21));
 
 /** Height of the hanging piece's bottom when the rope is straight down. */
 export const hangBase = (state) => Math.max(top(state) + hangGap(state), state.startHeight);

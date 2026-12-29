@@ -9,11 +9,16 @@ import { FANCY_HINT, hadFancyLetters, plainLetters } from "../../../../shared/pl
 import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { PLAIN_TITLE, TITLE_MOST, sameTitle, titleOf, titleWords, usePageTitle, useSavePageTitle } from "../../../lib/pageTitle.js";
+import { LIMITS_ON } from "../../../../shared/limits.js";
 import { useModal } from "../../../shared/edit/modal.js";
 import { still, useTravel } from "../../../shared/edit/motion.js";
 import { grouped } from "../../../shrine/editor/groups.js";
 import { NameArt } from "../../../shrine/stage/NameArt.jsx";
 import { clockwork } from "../../../shrine/stage/notes/clockwork.js";
+import { openPaywall } from "../../plus/open.js";
+import { usePaid } from "../../plus/usePlus.js";
+import { Scene, SceneSample } from "./scenes/Scene.jsx";
+import { SCENES, isFreeScene, sceneOf } from "./scenes/list.js";
 import "./usTitle.css";
 
 const SIZE = 36; // on the page
@@ -68,15 +73,19 @@ export function Choices({ label, value, groups, onPick, look, className = "" }) 
   );
 }
 
-/** `page`: the title on the page, which these letters come from and go back to. */
-function Editor({ page, kept, onDone, onGone }) {
+const SIDES = [["scene", "scene"], ["font", "title"], ["ink", "ink"]];
+const sceneLook = (item) => <SceneSample scene={item.key} />;
+
+/** `page`: the title on the page, which these letters come from and go back to. `at`: what it opens at. */
+function Editor({ page, kept, at = "font", onDone, onGone }) {
   const root = useRef(null);
   const fly = useRef(null);
   const field = useRef(null);
   const clock = useRef(null);
   const leaving = useRef(false);
   const [draft, setDraft] = useState(kept);
-  const [side, setSide] = useState("font");
+  const [side, setSide] = useState(at);
+  const paid = usePaid();
   const [typing, setTyping] = useState(false);
   const [fancy, setFancy] = useState(false);
   const wide = Math.min(window.innerWidth, 560) - 48;
@@ -148,9 +157,9 @@ function Editor({ page, kept, onDone, onGone }) {
     );
   };
   const done = () => {
-    const title = titleOf(draft);
-    if (!sameTitle(title, kept)) onDone(title);
-    leave(title);
+    const next = { ...titleOf(draft), scene: sceneOf(draft.scene) };
+    if (!sameTitle(next, kept) || next.scene !== sceneOf(kept.scene)) onDone(next);
+    leave({ ...kept, ...next });
   };
   useModal(root, true, () => leave(kept));
 
@@ -160,6 +169,11 @@ function Editor({ page, kept, onDone, onGone }) {
     // Another hand writes it: the letters come up out of the paper again.
     if (!still()) fly.current?.firstElementChild?.animate([{ opacity: 0.15, transform: "translateY(5px) scale(.975)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22, 1, .36, 1)" });
   }, []);
+  const wear = useCallback((scene) => {
+    if (LIMITS_ON && !paid && !isFreeScene(scene)) return void openPaywall("scene");
+    haptic("selection");
+    setDraft((was) => ({ ...was, scene: sceneOf(scene) }));
+  }, [paid]);
   const picks = useMemo(() => ({ font: pick("font"), colour: pick("colour"), effect: pick("effect") }), [pick]);
   const sample = sampleOf(words);
   const small = [...sample].length < 4 ? 36 : 27;
@@ -167,8 +181,10 @@ function Editor({ page, kept, onDone, onGone }) {
   const effectLook = useCallback((item) => <NameArt sample text={sample} font={draft.font} effect={item.key} colour={draft.colour} size={small} width={94} />, [sample, small, draft.font, draft.colour]);
 
   return createPortal(
-    <div ref={root} className="ut" role="dialog" aria-modal="true" aria-label="what this page is called" tabIndex={-1} data-typing={typing || undefined}>
-      <span className="ut__ground" aria-hidden="true" />
+    <div ref={root} className="ut" role="dialog" aria-modal="true" aria-label="how this page looks, for both of you" tabIndex={-1} data-typing={typing || undefined}>
+      <span className="ut__ground" aria-hidden="true">
+        <Scene scene={draft.scene} />
+      </span>
       <form
         className="ut__sheet"
         onSubmit={(event) => {
@@ -217,12 +233,12 @@ function Editor({ page, kept, onDone, onGone }) {
             }}
           />
           <small aria-hidden="true">{TITLE_MOST - [...draft.text].length}</small>
-          <p className="ut__note">{fancy ? FANCY_HINT : "it says this on both your phones"}</p>
+          <p className="ut__note">{fancy ? FANCY_HINT : "for both of you: either one can change it"}</p>
         </div>
         <div className="ut__tools" inert={typing || undefined}>
-          <div className="ut__sides" role="tablist" aria-label="the title’s look" data-side={side}>
+          <div className="ut__sides" role="tablist" aria-label="what to change" style={{ "--at": SIDES.findIndex(([key]) => key === side) }}>
             <i aria-hidden="true" />
-            {[["font", "font"], ["ink", "ink"]].map(([key, label]) => (
+            {SIDES.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -238,7 +254,9 @@ function Editor({ page, kept, onDone, onGone }) {
             ))}
           </div>
           <div key={side} className="ut__list">
-            {side === "font" ? (
+            {side === "scene" ? (
+              <Choices label="behind you two" className="ut-choices--scenes" value={draft.scene ?? "plain"} groups={[{ key: "scene", label: "behind you two", items: SCENES }]} onPick={wear} look={sceneLook} />
+            ) : side === "font" ? (
               <Choices label="font" value={draft.font} groups={FONT_GROUPS} onPick={picks.font} look={fontLook} />
             ) : (
               <>
@@ -255,7 +273,8 @@ function Editor({ page, kept, onDone, onGone }) {
 }
 
 /** The title where it stands on the page. The first three times, while it still says "us", it shows that it can be tapped. */
-export default function UsTitle({ width = 230 }) {
+/** `looks`: the page's look is asked for from its button (at the scenes); `onLooks(false)` as it closes. */
+export default function UsTitle({ width = 200, looks = false, onLooks }) {
   const title = usePageTitle().data ?? PLAIN_TITLE;
   const save = useSavePageTitle();
   const art = useRef(null);
@@ -287,7 +306,7 @@ export default function UsTitle({ width = 230 }) {
           </svg>
         </span>
       </button>
-      {open && <Editor page={art} kept={title} onDone={(next) => save.mutate(next)} onGone={() => setOpen(false)} />}
+      {(open || looks) && <Editor page={art} kept={title} at={looks ? "scene" : "font"} onDone={(next) => save.mutate(next)} onGone={() => (setOpen(false), onLooks?.(false))} />}
     </h1>
   );
 }

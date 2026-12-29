@@ -1,6 +1,6 @@
-// Little celebrations: a burst of lilac confetti (canvas-confetti, ISC) drawn on the game's own
+// Little celebrations: a burst of confetti (canvas-confetti, ISC) drawn on the game's own
 // canvas, so it stays inside the sheet. Nothing at all with reduced motion.
-const COLOURS = ["#b589ff", "#f96cab", "#ffd166", "#cfb4ff", "#ffffff", "#9fd8c9"];
+const COLOURS = ["#db2f51", "#b9a5e6", "#f3cd7f", "#7d97cf", "#fff4e3", "#8fc0a4"];
 let shapes = null;
 
 export async function celebrate(canvas, { x = 0.5, y = 0.45, count = 70, spread = 80, big = false } = {}) {

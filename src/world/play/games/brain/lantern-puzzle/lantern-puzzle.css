@@ -1,91 +1,54 @@
-/* Lantern corridor: a dusk-lilac corridor of paper lanterns. A lit lantern glows honey; the glow
-   fades in on opacity only, so a tap that flips five lanterns costs no layout. */
-.lc {
-  --board: min(calc(100cqw - 32px), calc(100cqh - 290px), 430px);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 10px;
-  padding: 10px 16px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.lc-board-wrap { flex: none; }
-.lc-board {
-  width: var(--board);
-  height: var(--board);
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  grid-template-rows: repeat(var(--n), 1fr);
-  gap: calc(var(--board) * 0.018);
-  padding: calc(var(--board) * 0.03);
-  border-radius: 24px 22px 26px 22px;
-  background:
-    radial-gradient(120% 80% at 50% 0%, #834d69 0%, transparent 70%),
-    linear-gradient(180deg, #6f3d58, #572e44);
-  box-shadow: 0 6px 0 #e5c3d5, inset 0 2px 0 rgb(255 255 255 / 0.12);
-  touch-action: manipulation;
-}
-.lc-cell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 6%;
-  border: 0;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.06);
-  cursor: pointer;
-}
-.lc-cell::before {
-  /* the warm pool of light under a lit lantern */
-  content: "";
-  position: absolute;
-  inset: 4%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 214 120 / 0.55), transparent 68%);
-  opacity: 0;
-  transition: opacity 0.22s ease;
-}
-.lc-cell[data-lit]::before { opacity: 1; }
-.lc-cell:active:not(:disabled) { background: rgb(255 255 255 / 0.12); }
-.lc-cell:disabled { cursor: default; }
-.lc-cell:focus-visible { outline: 2.5px solid var(--focus-ring); outline-offset: -3px; }
-.lc-cell[data-nudge] { box-shadow: inset 0 0 0 3px #ffe28f; animation: lc-nudge 1.2s ease-in-out infinite; }
-@keyframes lc-nudge { 50% { box-shadow: inset 0 0 0 3px rgb(255 226 143 / 0.35); } }
-.lc-cell[data-pop="a"] .lc-lantern { animation: lc-pop-a 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.lc-cell[data-pop="b"] .lc-lantern { animation: lc-pop-b 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
-@keyframes lc-pop-a { 40% { transform: scale(0.88) rotate(-3deg); } }
-@keyframes lc-pop-b { 40% { transform: scale(0.88) rotate(3deg); } }
-
-.lc-lantern { position: relative; width: 100%; height: 100%; overflow: visible; }
-.lc-lantern__frame { stroke: #dbafc7; }
-.lc-lantern__paper { fill: #deb4cb; stroke: #bc84a0; }
-.lc-lantern__lit { fill: #ffd98a; opacity: 0; transition: opacity 0.22s ease; }
-.lc-lantern__ribs { stroke: #a76c8a; opacity: 0.55; }
-.lc-lantern__spark { fill: #fff8de; opacity: 0; transition: opacity 0.22s ease; }
-.lc-lantern__wick { fill: #a76c8a; }
-.lc-cell[data-lit] .lc-lantern__frame { stroke: #f0d59a; }
-.lc-cell[data-lit] .lc-lantern__lit,
-.lc-cell[data-lit] .lc-lantern__spark { opacity: 1; }
-.lc-cell[data-lit] .lc-lantern__ribs { stroke: #c8923e; }
-
-.lc[data-lit] .lc-cell .lc-lantern { animation: lc-sway 1.6s ease-in-out both; animation-delay: calc(var(--d, 0) * 1ms); }
-@keyframes lc-sway { 30% { transform: rotate(-4deg); } 65% { transform: rotate(3deg); } }
-
-/* The foot and the result card share one fixed-height slot, so the board doesn't jump when the
-   corridor lights up. */
-.lc-foot { flex: none; width: 100%; max-width: 430px; display: grid; align-content: start; gap: 2px; min-height: 178px; box-sizing: border-box; }
-.lc-count { text-align: center; font: 700 20px/1.2 var(--font-hand); color: var(--b-ink); }
-.lc-count b { font-variant-numeric: tabular-nums; }
-.lc-count span { color: var(--b-ink-soft); }
-
-.lc-done { flex: none; width: 100%; max-width: 430px; min-height: 178px; box-sizing: border-box; align-content: center; animation: brain-rise 0.35s 0.25s ease-out both; }
-.lc-stars { display: inline-flex; gap: 4px; }
-.lc-stars svg { fill: #f6e1ec; stroke: #d9aac3; }
-.lc-stars svg[data-on] { fill: #ffd77a; stroke: #c18a1f; animation: brain-pop 0.35s ease-out both; }
-.lc-stars svg:nth-child(2) { animation-delay: 0.12s; }
-.lc-stars svg:nth-child(3) { animation-delay: 0.24s; }
+/* Lantern corridor: the hour after sunset, in light and dark alike. Paper lanterns on their cords; a
+   lit one glows honey. Only opacity and transforms move, so a tap that turns five costs no layout. */
+.lc-room { --lc-cord: #2b2147; --tint: #e6dcf8; --ground: linear-gradient(180deg, var(--tint), color-mix(in srgb, var(--tint) 60%, var(--bg))); }
+:root[data-scheme="dark"] .lc-room { --tint: #35284f; }
+/* the evening hangs below the header like a cloth, so the phone's own clock always reads */
+.lc { --k-ink: #fdf1e6; --k-soft: #dccdea; --k-faint: #a797c4; --k-accent: #ffd58a; isolation: isolate; color: var(--k-ink); }
+.lc-night { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 84px) 0 0; background: linear-gradient(180deg, #453870 0%, #5a4682 34%, #8a5f8f 74%, #b97a8d 100%); }
+.lc-hem { position: absolute; left: 0; top: -13px; width: 100%; height: 15px; display: block; }
+.lc-hem path { fill: #453870; }
+.lc .solo-card { --k-ink: var(--text); --k-soft: var(--text-muted); --k-accent: var(--primary-ink); color: var(--text); }
+.lc .solo-veil[data-veil="soft"]::before { background: linear-gradient(180deg, transparent 30%, rgb(60 40 90 / 0.55) 74%); }
+.lc-total { display: inline-flex; align-items: center; gap: 3px; color: var(--mat-gold-ink); }
+.lc-total path { fill: var(--mat-gold); stroke: var(--mat-gold-ink); stroke-width: 1.6; stroke-linejoin: round; }
+:root[data-scheme="dark"] .lc-total { color: var(--mat-gold); }
+.lc-wall { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
+.lc-board { --cell: min(calc((100cqw - 20px) / var(--n)), calc((100cqh - 6px) / var(--n) / 1.16), 124px); position: relative; display: grid; grid-template-columns: repeat(var(--n), var(--cell)); }
+.lc-cord { position: absolute; left: -60px; right: -60px; top: calc(var(--row) * var(--cell) * 1.16 + 3px); height: 3px; border-radius: 2px; background: var(--lc-cord); opacity: 0.75; }
+.lc-cell { position: relative; width: var(--cell); height: calc(var(--cell) * 1.16); padding: 0; border: 0; background: none; cursor: pointer; animation: lc-in 460ms calc(var(--d) * 60ms) var(--go) backwards; }
+.lc-cell:focus-visible { outline: 2.500px solid #ffd58a; outline-offset: -4px; border-radius: 18px; }
+.lc-lantern { position: absolute; left: 6%; top: 3px; width: 88%; height: calc(100% - 8px); overflow: visible; transform-origin: 50% 0; transition: transform var(--t-tap) var(--go); }
+.lc-cell:active .lc-lantern { transform: scale(0.95); }
+.lc-paper { fill: #6c5a94; stroke: #2b2147; stroke-width: 2.6; stroke-linejoin: round; }
+.lc-ribs { stroke: #2b2147; opacity: 0.4; }
+.lc-caps { fill: #a3364f; stroke: #2b2147; }
+.lc-tassel { fill: #a3364f; stroke: #2b2147; }
+.lc-on { opacity: 0; transition: opacity 190ms linear; }
+.lc-cell[data-lit] .lc-on { opacity: 1; }
+.lc-glow { position: absolute; left: 50%; top: 46%; width: 190%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 196 98 / 0.5) 0, rgb(255 180 90 / 0.16) 42%, transparent 66%); transform: translate(-50%, -50%) scale(0.55); opacity: 0; transition: opacity 260ms linear, transform 420ms var(--go); pointer-events: none; }
+.lc-cell[data-lit] .lc-glow { opacity: 1; transform: translate(-50%, -50%); }
+.lc-cell[data-swing="a"] .lc-lantern { animation: lc-swing-a 720ms var(--move); }
+.lc-cell[data-swing="b"] .lc-lantern { animation: lc-swing-b 720ms var(--move); }
+.lc-cell[data-hit][data-swing="a"] .lc-lantern { animation-name: lc-hit-a; }
+.lc-cell[data-hit][data-swing="b"] .lc-lantern { animation-name: lc-hit-b; }
+.lc-cell[data-nudge] .lc-lantern { animation: lc-nudge 1.1s var(--move) infinite; }
+.lc[data-lit] .lc-lantern { animation: lc-hit-a 760ms calc(180ms + var(--d) * 90ms) var(--move) !important; }
+.lc-floor { flex: none; display: flex; align-items: flex-end; gap: 12px; width: min(100%, 440px); margin: 0 auto; padding: 0 20px; }
+.lc-floor > div { flex: 1; min-width: 0; padding-bottom: 6px; }
+.lc-taps { margin: 0; font: 700 23px/1.1 var(--font-hand); color: var(--k-ink); }
+.lc-taps small { font: 500 14px/1 var(--font-ui); color: var(--k-soft); margin-left: 4px; }
+.lc-taps b { font: inherit; font-size: 30px; font-variant-numeric: tabular-nums; }
+.lc-taps b[data-over] { color: #ffb9a6; }
+.lc .solo-say { place-items: center start; text-align: left; font-size: 19px; min-height: 26px; }
+.lc-tools { flex: none; padding: 4px 0 6px; }
+.lc-stars { display: inline-flex; gap: 6px; }
+.lc-stars path { fill: var(--k-sunk); stroke: var(--k-line); }
+.lc-stars [data-on] path { fill: var(--mat-gold); stroke: var(--mat-gold-ink); }
+.lc-stars [data-on] { animation: solo-pop 380ms calc(320ms + var(--i) * 130ms) var(--pop) backwards; }
+@keyframes lc-in { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes lc-swing-a { 25% { transform: rotate(5deg); } 55% { transform: rotate(-3.500deg); } 80% { transform: rotate(1.500deg); } }
+@keyframes lc-swing-b { 25% { transform: rotate(-5deg); } 55% { transform: rotate(3.500deg); } 80% { transform: rotate(-1.500deg); } }
+@keyframes lc-hit-a { 0% { transform: scale(0.93); } 28% { transform: scale(1.09); } 58% { transform: scale(0.985); } }
+@keyframes lc-hit-b { 0% { transform: scale(0.931); } 28% { transform: scale(1.091); } 58% { transform: scale(0.985); } }
+@keyframes lc-nudge { 50% { transform: scale(1.09); } }
+@media (max-height: 700px) { .lc-floor .cr { width: 62px !important; height: auto !important; } }

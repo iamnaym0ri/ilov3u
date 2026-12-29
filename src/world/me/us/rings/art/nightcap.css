@@ -1,0 +1,10 @@
+/* Written by the rings' atelier (build.mjs): how "nightcap" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-nightcap-tail-r{0%{rotate:0deg}27.14%{rotate:5deg}51.43%{rotate:-4deg}77.14%{rotate:2deg}100%{rotate:0deg}}
+.rg[data-rg="nightcap"] [data-p="tail"]{rotate:.25deg;--a:rg-nightcap-tail-r 7s ease-in-out -.3s infinite}
+@keyframes rg-nightcap-star-r{0%{rotate:0deg}7.14%{rotate:-4deg}34.29%{rotate:14deg}60%{rotate:-11deg}85.71%{rotate:5deg}100%{rotate:0deg}}
+.rg[data-rg="nightcap"] [data-p="star"]{rotate:-2.67deg;--a:rg-nightcap-star-r 7s ease-in-out -.3s infinite}
+@keyframes rg-nightcap-glint-s{0%{scale:0}60%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}62.5%{scale:1}65.71%{scale:.7;animation-timing-function:cubic-bezier(.5,0,.75,0)}69.29%{scale:0}100%{scale:0}}
+@keyframes rg-nightcap-glint-r{0%{rotate:0deg}60%{rotate:0deg;animation-timing-function:linear}69.29%{rotate:45deg}100%{rotate:45deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="nightcap"] [data-p="glint"]{scale:0;rotate:0deg;--a:rg-nightcap-glint-s 14s ease-in-out -.3s infinite,rg-nightcap-glint-r 14s ease-in-out -.3s infinite}
+@keyframes rg-nightcap-cap-s{0%{scale:1 1}42.86%{scale:1 1.02}51.43%{scale:1 1.02}100%{scale:1 1}}
+.rg[data-rg="nightcap"] [data-p="cap"]{scale:1 1;--a:rg-nightcap-cap-s 7s ease-in-out -.3s infinite}

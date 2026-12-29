@@ -1,6 +1,16 @@
-/* Two skies, the land under them and the two who wait (ApartCard.jsx, sides.jsx, air.jsx, wear.jsx). Everything that moves
-   is a small layer of its own; the skies and the land are still pictures. */
+/* The scene of how far apart they are, and what's under it (ApartCard.jsx). Its parts: heavens.css the sky, passing.css what
+   passes, sides.jsx and garden.jsx the land. Everything that moves is a small layer of its own; the rest are still pictures. */
+.apart__scene { overflow: hidden; }
+.apart__scene:empty { padding-bottom: 64.865%; }
+.apart__scene:empty, .apart__scene[data-arrives] { background: linear-gradient(var(--top), var(--middle) 45%, var(--foot) 74%); }
+.apart__scene[data-arrives] > * { animation: apart-arrive .6s ease; }
+@keyframes apart-arrive { from { opacity: 0; } }
 .apart__sky { position: relative; height: 0; padding-bottom: 64.865%; overflow: hidden; isolation: isolate; }
+.apart__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.apart__sky .apart__art { overflow: visible; }
+.apart__words { font: 750 11.5px/1 var(--font-ui); letter-spacing: -.01em; }
+.apart__crown { position: absolute; height: auto; max-width: none; overflow: visible; transform-origin: 50% 78%; animation: apart-crown 8.5s ease-in-out infinite; }
+@keyframes apart-crown { 0%, 100% { transform: rotate(calc(-.5deg + var(--wind, 0) * .5deg)); } 50% { transform: rotate(calc(.7deg + var(--wind, 0) * 1.3deg)); } }
 /* ---------- the thread ---------- */
 .apart__thread { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 420ms ease; }
 .apart__sky[data-moving] .apart__thread { opacity: 0; }
@@ -9,21 +19,35 @@
 .apart__spark { width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: radial-gradient(#fff 24%, rgb(255 255 255 / 42%) 28%, rgb(255 255 255 / 30%) 60%, transparent 66%); opacity: 0; }
 .apart__grow { width: 0; height: 0; }
 .apart__heart { position: absolute; left: -14px; top: -13px; width: 28px; height: 26px; max-width: none; overflow: visible; animation: apart-beat 6s ease-in-out infinite; }
+.apart__heart[data-hung] { top: -9px; transform-origin: 50% 0; animation-name: apart-hung; }
+@keyframes apart-hung { 0%, 40%, 100% { transform: none; } 45% { transform: scale(1.16); } 50% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 70% { transform: rotate(2.500deg); } 80% { transform: rotate(-1deg); } }
 
 /* ---------- the two of them ---------- */
 .apart__who { position: absolute; z-index: 2; aspect-ratio: 100 / 92; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.apart__who[data-side="mine"] { z-index: 2; }
 .apart__who::after { content: ""; position: absolute; inset: -6px -2px; }
-.apart__shade { position: absolute; left: 16%; right: 16%; bottom: 2.5%; height: 9%; border-radius: 50%; background: rgb(70 21 42 / 20%); transform: translateX(var(--lean)) scaleX(1.05); transition: opacity 300ms; }
+.apart__shade { position: absolute; left: 17%; right: 17%; bottom: -3.5%; height: 10%; border-radius: 50%; background: rgb(70 21 42 / 22%); opacity: var(--dark); transform-origin: 50% 20%; transform: skewX(var(--aside)) scaleY(var(--long)); transition: opacity 300ms, transform 1.7s ease; }
 .apart__shade[data-up] { opacity: 0; }
-.apart__seat { position: absolute; inset: 0; transform: translateY(var(--up)); transition: transform 520ms var(--pop); }
-.apart__shared { position: absolute; z-index: 1; left: 40.5%; width: 19%; bottom: 10%; aspect-ratio: 100 / 92; }
+.apart__seat { position: absolute; inset: 0; transform: translateY(var(--up)); transition: transform 520ms var(--pop) 130ms; }
+/* What they sit on is darker under them. */
+.apart__touch { position: absolute; left: 20%; right: 20%; bottom: 2.500%; height: 6.500%; border-radius: 50%; background: rgb(70 21 42 / 30%); opacity: 0; transition: opacity 300ms; }
+.apart__touch[data-on] { opacity: 1; }
+.apart__tilt { position: absolute; inset: 0; transform-origin: 50% 94%; transition: transform 900ms cubic-bezier(.45, 0, .2, 1); }
+.apart__who[data-lean][data-side="mine"] .apart__tilt { transform: translateX(2.500%) rotate(5.500deg); }
+.apart__who[data-lean][data-side="theirs"] .apart__tilt, .apart__who[data-sleeps] .apart__tilt { transform: translateX(-2.500%) rotate(-5.500deg); }
+.apart__corner { pointer-events: none; }
+.apart__under { z-index: 1; pointer-events: none; }
+.apart__shared { position: absolute; left: 40.5%; width: 19%; bottom: 10%; aspect-ratio: 100 / 92; transform: translateY(var(--up)); }
 
 /* ---------- what they wear for the weather ---------- */
 .worn__box { position: absolute; inset: 0; display: block; }
 .worn__box > .cr { position: absolute; inset: 0; }
 .worn { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
-.worn__box[data-flip] > .worn, .worn__box[data-flip] > .worn__breath { transform: scaleX(-1); transform-origin: 50% 50%; }
+.worn__box[data-flip] > .worn, .worn__box[data-flip] > .fade, .worn__box[data-flip] > .worn__breath { transform: scaleX(-1); transform-origin: 50% 50%; }
+/* It comes and goes softly, as the weather does. */
+.worn__box [data-worn] { animation: worn-on .6s ease; }
+.worn__box [data-worn], .worn--fan, .worn__breath { transition: opacity .5s ease; }
+.worn__box[data-leaving] [data-worn], .worn__box[data-leaving] .worn--fan, .worn__box[data-leaving] .worn__breath { opacity: 0; }
+@keyframes worn-on { from { opacity: 0; } }
 .worn__tail { transform-box: view-box; animation: worn-tail calc(5s - var(--wind, 0) * 1.3s) ease-in-out infinite; }
 .worn__fan > * { transform-box: view-box; transform-origin: 88px 84px; animation: worn-fan 7s ease-in-out infinite; }
 .worn__box[data-flip] > .worn__breath { left: 0 !important; width: 100%; }
@@ -33,15 +57,19 @@
 @keyframes worn-fan { 0%, 46%, 100% { transform: rotate(4deg); } 6%, 18%, 30% { transform: rotate(-15deg); } 12%, 24%, 36% { transform: rotate(9deg); } }
 @keyframes worn-breath { 0%, 12% { opacity: 0; transform: scale(.35); } 24% { opacity: .85; } 58%, 100% { opacity: 0; transform: translate(13px, -7px) scale(1.25); } }
 
-.apart__time { position: absolute; z-index: 4; top: 13px; display: grid; gap: 1px; margin: 0; color: #2d0e1b; pointer-events: none; }
+.apart__times { z-index: 4; pointer-events: none; }
+.apart__time { position: absolute; top: 13px; display: grid; gap: 1px; margin: 0; color: #2d0e1b; transition: color 1.6s ease; }
 .apart__time[data-side="mine"] { left: 16px; }
 .apart__time[data-side="theirs"] { right: 16px; text-align: right; }
+.apart__time[data-side="both"] { left: 16px; right: 16px; justify-items: center; text-align: center; }
 .apart__time b { font: 750 20px/1.12 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
 .apart__time em { margin-left: 7px; font: 700 15px/1 var(--font-ui); }
-.apart__time[data-side="theirs"] em { float: left; margin: 4px 7px 0 0; }
-.apart__time span { max-width: 128px; overflow: hidden; font: 650 12.5px/1.25 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.apart__time[data-side="theirs"] b { display: flex; align-items: baseline; justify-content: flex-end; }
+.apart__time[data-side="theirs"] em { order: -1; margin: 0 7px 0 0; }
+.apart__time span { max-width: min(128px, 42vw); overflow: hidden; font: 650 12.5px/1.25 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.apart__time[data-side="both"] span { max-width: 260px; }
 .apart__time[data-side="theirs"] span { justify-self: end; }
-.apart__sky[data-ink-mine="light"] .apart__time[data-side="mine"],
+.apart__sky[data-ink-mine="light"] .apart__time:not([data-side="theirs"]),
 .apart__sky[data-ink-theirs="light"] .apart__time[data-side="theirs"] { color: #fffaf6; }
 
 /* ---------- the kind word ---------- */
@@ -71,6 +99,8 @@
 .apart__share .roll { vertical-align: bottom; }
 .apart__far b, .apart__share b { font-weight: inherit; }
 .apart__far small, .apart__share small { display: block; margin-top: 4px; color: var(--text-faint); font: 550 13px/1.3 var(--font-ui); letter-spacing: 0; }
+.apart__number, .apart__after { display: inline-block; }
+.apart__number { vertical-align: bottom; }
 .apart__quiet { margin: 4px 0 0; color: var(--text-muted); font: 600 15px/1.35 var(--font-ui); }
 .apart__ask { flex: 1; min-width: 0; }
 .apart__fine { margin: 8px 0 0; color: var(--text-faint); font: 500 12.5px/1.4 var(--font-ui); }

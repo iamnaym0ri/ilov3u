@@ -1,9 +1,7 @@
-// What this person did today on this phone, for the free plan's daily limits (lists/83): "i love you"
-// signals and candles. Counted only while limits are on (shared/limits.js LIMITS_ON); the lock screen's
+// What this person did today on this phone, for the free plan's daily limits (lists/83): candles. Counted only while limits are on (shared/limits.js LIMITS_ON); the lock screen's
 // candle keeps its own day too (ios/App/Shared/Core.swift CandleLimit), told from here.
 import { tellNativeLimits } from "./core.js";
 
-export const LOVES = "ilov3u.loves-today";
 export const CANDLES = "ilov3u.candles-today";
 
 /** This person's day, YYYY-MM-DD, on the phone's own calendar. */

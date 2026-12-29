@@ -67,7 +67,38 @@ export function paintedCanvas(width, height, paint, scale = pixelRatio()) {
   return canvas;
 }
 
-/** Shared line style, matching the sticker art and the kitten. */
-export const INK = "#2b1b35";
+/**
+ * A scene for the whole screen, painted once: the field's own (0, 0) is where it starts, and the scene
+ * goes on `top` px above it (under the header) and `bottom` px below. `field.draw(ctx)` puts it there.
+ */
+export function paintedField(width, height, { top = 0, bottom = 0, dark = false }, paint) {
+  const field = paintedCanvas(width, top + height + bottom, (ctx) => {
+    ctx.translate(0, top);
+    paint(ctx, width, height, { top, bottom, dark });
+  });
+  field.draw = (ctx) => ctx.drawImage(field, 0, -top, width, top + height + bottom);
+  return field;
+}
+
+/** A path from an SVG "d", filled flat (and lined, when it has a line). */
+export function shape(ctx, d, fill, stroke = null, width = 2) {
+  const path = typeof d === "string" ? new Path2D(d) : d;
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.stroke(path);
+  }
+}
+
+/** The app's own handwriting, for words drawn on a canvas. */
+export const handFont = (px) => `700 ${px}px ${(typeof document !== "undefined" && getComputedStyle(document.documentElement).getPropertyValue("--font-hand").trim()) || "Gaegu, cursive"}`;
+
+/** Shared line style: the wine ink every drawn thing in the solo games has. */
+export const INK = "#46152a";
 export const line = (width = 2.6) =>
   `stroke="${INK}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"`;

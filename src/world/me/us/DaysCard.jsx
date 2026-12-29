@@ -2,16 +2,21 @@
 // going by with their steps under the real sky of this moment (walk.jsx), the number in the sky over them. Under it how it
 // began, in their own words, and the red thread from that day over today to what comes next. A tap opens the whole road
 // out of this very scene (ThreadSheet.jsx).
-import { useEffect, useMemo, useRef, useState } from "react";
+//
+// Before their day one is chosen it's the same card (round 5): their two ways have just come together before a gate of roses
+// with a dotted heart in it, and it asks. As soon as the day is there the heart fills, the number rolls into the sky, the
+// paper comes out from under the picture, and through the gate they go: one film, the same two, the same land.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Roll from "../../../shared/Roll.jsx";
 import { phoneDay } from "../../../lib/days.js";
 import { localStore } from "../../../lib/deviceUser.js";
 import { haptic } from "../../../lib/native.js";
 import { useResting } from "../../../shared/resting.js";
+import { EASE, still } from "../../../shared/edit/motion.js";
 import { Bead, Charm } from "./charms.jsx";
 import { dayOfDate, howLong, milestones, nextUp, withOwn } from "./milestones.js";
 import { useRoadShown } from "./roadShown.js";
-import WalkScene, { useHere } from "./walk.jsx";
+import WalkScene, { SkyOnly, useHere } from "./walk.jsx";
 import "./days.css";
 
 const number = (n) => n.toLocaleString("en-GB");
@@ -83,39 +88,104 @@ function Thread({ since, next, day, from }) {
   );
 }
 
-/** No day one yet: the two of them are on their way already, and the card asks when it began. */
-function NotYet({ kinds, onSet }) {
+/** The day the card shows: a new one a moment later, when the sheet it was chosen on has gone and they can be seen. */
+function useDayOne(since) {
+  const [shown, setShown] = useState(since);
+  useEffect(() => {
+    if (since === shown) return undefined;
+    if (shown || !since || still()) return void setShown(since);
+    const timer = setTimeout(() => setShown(since), 640);
+    return () => clearTimeout(timer);
+  }, [since, shown]);
+  return shown;
+}
+
+const FILM = 720;
+/** The paper comes out from under the picture, and what lies below the card makes room for it. */
+function useUnrolling(card, begun) {
+  const was = useRef({ begun, tall: 0 });
+  const [film, setFilm] = useState(false);
+  useLayoutEffect(() => {
+    const node = card.current;
+    const before = was.current;
+    was.current = { begun, tall: node.offsetHeight };
+    if (before.begun || !begun || !before.tall || still() || !node.animate) return undefined;
+    setFilm(true);
+    const more = was.current.tall - before.tall;
+    const go = { duration: FILM, delay: 420, easing: EASE.go, fill: "backwards" };
+    const moved = [node.querySelector(".days__paper")];
+    for (let next = node.nextElementSibling; next; next = next.nextElementSibling) moved.push(next);
+    const runs = moved.map((one) => one.animate([{ transform: `translateY(${-more}px)` }, { transform: "none" }], go));
+    haptic("success");
+    const timer = setTimeout(() => setFilm(false), 1500);
+    return () => (clearTimeout(timer), runs.forEach((run) => run.cancel()), setFilm(false));
+  }, [card, begun]);
+  // (Its height as it was, for when that happens.)
+  useLayoutEffect(() => {
+    was.current.tall = card.current.offsetHeight;
+  });
+  return film;
+}
+
+/** What the card asks, in the sky and on the paper. */
+const Question = ({ leaving = false }) => (
+  <span className="days__question" data-leaving={leaving || undefined} aria-hidden="true">
+    when did you two begin?
+  </span>
+);
+const Ask = ({ leaving = false }) => (
+  <span className="days__ask" data-leaving={leaving || undefined} aria-hidden="true">
+    <span>choose your day one, and every day from then on counts.</span>
+    <b className="days__choose">choose the day</b>
+  </span>
+);
+
+/**
+ * Until the phone has looked, nobody knows whether there is a day one. Somebody who had one the last time isn't asked for it
+ * again: a bit of sky, for as long as that takes. And a day that only comes now because the phone was still looking is
+ * no news: nothing is celebrated (`turn`: the card begins anew with it).
+ */
+const HAD = "days-begun";
+export default function DaysCard(props) {
   const here = useHere(useSlowNow());
-  return (
-    <button type="button" className="profile-card days days--empty" onClick={onSet}>
-      <WalkScene kinds={kinds} here={here} words="day one" />
-      <span className="days__paper">
-        <b className="days__title">when did you two begin?</b>
-        <span className="days__ask">set your day one, and every day from then on counts.</span>
+  const [soon, setSoon] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setSoon(false), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  const since = props.since ?? null;
+  const [was, setWas] = useState({ since, turn: 0 });
+  if (was.since !== since) setWas({ since, turn: was.turn + (soon && !was.since ? 1 : 0) });
+  useEffect(() => {
+    if (since) localStore.setItem(HAD, "1");
+    else if (!soon) localStore.removeItem(HAD);
+  }, [since, soon]);
+  if (soon && !since && localStore.getItem(HAD))
+    return (
+      <span className="profile-card days" aria-hidden="true">
+        <SkyOnly here={here} />
+        <span className="days__paper days__paper--blank" />
       </span>
-    </button>
-  );
+    );
+  return <Days key={was.turn} {...props} here={here} onSet={() => (setSoon(false), props.onSet())} />;
 }
 
-export default function DaysCard({ since, own, story, kinds, onOpen, onSet }) {
+function Days({ since, own, story = "", kinds, here, onOpen, onSet }) {
   const today = phoneDay();
-  if (!since || since > today) return <NotYet kinds={kinds} onSet={onSet} />;
-  return <Days since={since} today={today} own={own} story={story} kinds={kinds} onOpen={onOpen} />;
-}
-
-function Days({ since, today, own, story = "", kinds, onOpen }) {
-  const here = useHere(useSlowNow());
+  const first = useDayOne(since && since <= today ? since : null);
+  const begun = Boolean(first);
+  const card = useRef(null);
+  const film = useUnrolling(card, begun);
+  useResting(card);
   const shown = useRoadShown(); // the whole road is open: it's walking there now
-  const day = dayOfDate(since, today);
-  const list = useMemo(() => withOwn(milestones(since, day + 1100), since, own), [since, day, own]);
-  const { today: reached, small } = nextUp(list, day);
+  const day = begun ? dayOfDate(first, today) : null;
+  const list = useMemo(() => (begun ? withOwn(milestones(first, day + 1100), first, own) : []), [begun, first, day, own]);
+  const { today: reached, small } = nextUp(list, day ?? 0);
   // The day itself is celebrated once on each phone, as the card comes into view.
   const [party, setParty] = useState(false);
-  const card = useRef(null);
-  useResting(card);
   useEffect(() => {
-    if (!reached.length || !card.current) return undefined;
-    const mark = `days-party:${since}:${day}`;
+    if (!begun || !reached.length || !card.current) return undefined;
+    const mark = `days-party:${first}:${day}`;
     if (localStore.getItem(mark)) return undefined;
     const watch = new IntersectionObserver(
       (reports) => {
@@ -132,33 +202,40 @@ function Days({ since, today, own, story = "", kinds, onOpen }) {
     );
     watch.observe(card.current);
     return () => watch.disconnect();
-  }, [day, since, reached.length]);
-
+  }, [day, first, begun, reached.length]);
 
   const now = reached.find((m) => m.big) ?? reached[0];
-  const last = list.filter((m) => m.day <= day).at(-1)?.day ?? 1;
-  const says = [`${number(day)} days together, since ${nice(since)}.`, story && `how it began: ${story}.`, now && `today: ${now.label}.`, small && `next: ${small.label}, ${inDays(small.day - day)}.`, "open the whole road."].filter(Boolean).join(" ");
+  const last = begun ? (list.filter((m) => m.day <= day).at(-1)?.day ?? 1) : 1;
+  const says = begun
+    ? [`${number(day)} days together, since ${nice(first)}.`, story && `how it began: ${story}.`, now && `today: ${now.label}.`, small && `next: ${small.label}, ${inDays(small.day - day)}.`, "open the whole road."].filter(Boolean).join(" ")
+    : "when did you two begin? choose your day one, and every day from then on counts.";
   return (
-    <button ref={card} type="button" className="profile-card days" data-party={party || undefined} onClick={onOpen} aria-label={says}>
-      <WalkScene kinds={kinds} here={here} words={`day ${number(day)}`} glad={Boolean(now)} on={!shown.on} after={shown.scene}>
-        <Together day={day} since={since} today={today} rise="days" />
+    <button ref={card} type="button" className="profile-card days" data-party={party || undefined} data-film={film || undefined} onClick={begun ? onOpen : onSet} aria-label={says}>
+      <WalkScene kinds={kinds} here={here} day={day} words={begun ? `day ${number(day)}` : ""} glad={Boolean(now)} on={!shown.on} after={shown.scene}>
+        {begun && <Together day={day} since={first} today={today} rise={film ? `days:${first}` : "days"} />}
+        {(!begun || film) && <Question leaving={begun} />}
       </WalkScene>
       <span className="days__paper" aria-hidden="true">
-        {now && (
-          <span className="days__today">
-            <Charm name={now.big ? now.charm : "heart"} size={44} />
-            <b>{now.label}, today</b>
+        {begun && (
+          <span className="days__page">
+            {now && (
+              <span className="days__today">
+                <Charm name={now.big ? now.charm : "heart"} size={44} />
+                <b>{now.label}, today</b>
+              </span>
+            )}
+            <span className="days__story">
+              <small>how it began</small>
+              {story ? <q>{story}</q> : <q className="is-day">{nice(first, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</q>}
+            </span>
+            <Thread since={first} next={small} day={day} from={last} />
+            <span className="days__more">
+              see the whole road
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5.500 15.500 12 9 18.500" /></svg>
+            </span>
           </span>
         )}
-        <span className="days__story">
-          <small>how it began</small>
-          {story ? <q>{story}</q> : <q className="is-day">{nice(since, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</q>}
-        </span>
-        <Thread since={since} next={small} day={day} from={last} />
-        <span className="days__more">
-          see the whole road
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5.500 15.500 12 9 18.500" /></svg>
-        </span>
+        {(!begun || film) && <Ask leaving={begun} />}
       </span>
       {party && <Confetti />}
     </button>

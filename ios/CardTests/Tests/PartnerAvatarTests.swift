@@ -184,9 +184,9 @@ final class PartnerAvatarTests: XCTestCase {
         PartnerAvatar.headWithName("Sam", chat)
         XCTAssertEqual([chat.title, chat.subtitle, chat.body], ["Sam", "replying to \"see you\"", "on my way"])
 
-        let hug = content(title: "Sam sent you a big hug 🫂", body: "(っ˘ω˘ς ) big hug", category: "TAP_HUG", thread: "chat")
+        let hug = content(title: "Sam sent you a big hug 🤗", body: "(っ˘ω˘ς ) big hug", category: "TAP_HUG", thread: "chat")
         PartnerAvatar.headWithName("Sam", hug)
-        XCTAssertEqual([hug.title, hug.subtitle, hug.body], ["Sam", "Sam sent you a big hug 🫂", "(っ˘ω˘ς ) big hug"])
+        XCTAssertEqual([hug.title, hug.subtitle, hug.body], ["Sam", "Sam sent you a big hug 🤗", "(っ˘ω˘ς ) big hug"])
 
         let note = content(title: "a little note ♡", body: "you've got this", category: "NOTE", thread: "notes")
         PartnerAvatar.headWithName("Sam", note)

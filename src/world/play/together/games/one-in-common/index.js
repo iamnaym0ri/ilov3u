@@ -9,6 +9,8 @@ export default {
   order: 30,
   title: "one in common",
   blurb: "spot the match before they do",
+  short: ["two cards share exactly one picture", "race: tap it first and the card is yours", "or a time trial, each whenever you like ♡"],
+  demo: () => import("./Demo.jsx"),
   how: ["any two cards share exactly one picture", "race: tap it first to win the card", "time trial: 20 cards, whenever you like", "a wrong tap costs you a moment"],
   // Race while they're here, a time trial otherwise (until you pick one yourself).
   options: [
@@ -31,7 +33,7 @@ export default {
   // The strip's quiet line on your turn ("no rush" would be wrong in a time trial).
   note: (duo) => {
     const view = duo.view;
-    if (view?.mode === "race") return view.phase === "play" && !duo.here ? "the race waits for you both ♡" : null;
+    if (view?.mode === "race") return view.phase === "play" && !duo.here ? "you keep the cards you’ve won ♡" : null;
     if (view?.mode !== "trial") return null;
     if (view.me.startsAt == null) return "a 3 · 2 · 1, then the clock starts";
     if (view.me.doneAt == null) return "each slip adds 2 s";
@@ -98,7 +100,7 @@ export default {
       if (!duo.here) return `${them} stepped away`;
       const mine = view.taken?.[duo.me] ?? 0;
       const theirs = view.taken?.[duo.them] ?? 0;
-      return mine + theirs === 0 ? "tap the one in common!" : `you ${mine} · ${them} ${theirs}`;
+      return mine === theirs ? "tap the one in common!" : mine > theirs ? "you’re ahead ✨" : `${them} is ahead!`;
     }
     if (view.me.startsAt == null) return view.them.started ? (view.them.finished ? `${them} played · your go ♡` : `${them} is playing now`) : "your run is ready ♡";
     if (view.me.doneAt == null) return "go go go! ✨";

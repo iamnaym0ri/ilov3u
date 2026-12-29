@@ -6,11 +6,12 @@ import { burst } from "../_kit/confetti.js";
 import { useCalm, useSavedState } from "../_kit/hooks.js";
 import { Sheet } from "../_kit/Sheet.jsx";
 import { MAX_DROPS, PAINTS, PASS, ROUNDS, closeness, mixDrops, newPalette, nextStep, starsFor, targetOf } from "./club.js";
+import { HeartHalves, PaintPot } from "./Paint.jsx";
 import "../_kit/kit.css";
 import "./club.css";
 
 // Mascot's colour club in the app: Mascot shows a colour from the sample book; tap the paint pots to
-// drop paint into the bowl (it mixes like real pigment), then "compare" it with Mascot's sample. Three
+// drop paint into your half of the heart (it mixes like real pigment), then "compare" the two. Three
 // colours make a palette; the stars are for matching in few tries; partner A's palette can go straight
 // into the sketchbook. The website keeps the slider version (src/world/play/PaletteParty.jsx).
 
@@ -132,7 +133,7 @@ export default function ColourClub({ onFinish }) {
     : total
       ? `${total} ${total === 1 ? "drop" : "drops"} in the bowl. compare when it looks right.`
       : !state.results.length && !state.checks
-        ? "tap the pots to drop paint in your bowl, then compare it with my sample. fewer tries, more stars."
+        ? "tap the pots to fill your half, then compare it with mine. fewer tries, more stars."
         : pick(LINES.start, firstLine);
   const face = matched ? "pleased" : said ? (said.step ? "writing" : "thinking") : total ? "curious" : "deadpan";
 
@@ -150,7 +151,7 @@ export default function ColourClub({ onFinish }) {
           })}
         </ol>
         <div className="artsy-bar__grow" />
-        <span className="club-best artsy-hand">{state.best ? `best ${state.best}/9 ★` : "no best yet"}</span>
+        <span className="club-best artsy-hand">{state.best ? `best ${state.best} of 9 ★` : "no best yet"}</span>
       </div>
 
       <div className="club-stage">
@@ -160,25 +161,27 @@ export default function ColourClub({ onFinish }) {
             {line}
           </p>
         </div>
-        <div className="club-pair">
-          <figure className="club-blob">
-            <span className="club-blob__paint club-blob__paint--sample" style={{ "--paint": target ?? "#eee" }} />
-            <figcaption>
-              <b className="artsy-hand">{round.name}</b>
-              <small>{round.note}</small>
-            </figcaption>
-          </figure>
-          <figure className="club-blob">
-            <span className="club-blob__paint club-blob__paint--bowl" data-empty={!bowl || undefined} style={{ "--paint": bowl ?? "#fffdfb" }}>
-              {splash && !calm && <i key={splash.key} className="club-drop" style={{ "--paint": PAINTS[splash.paint].hex }} />}
-              {!bowl && <em className="artsy-hand">your bowl</em>}
-            </span>
-            <figcaption>
-              <b className="artsy-hand">your mix</b>
-              <small>{matched ? `${matchScore}% · a match ♡` : said ? (said.score >= 30 ? `${said.score}% so far` : "not that colour yet") : `${total}/${MAX_DROPS} drops`}</small>
-            </figcaption>
-          </figure>
+        <div className="club-heart">
+          <HeartHalves
+            left={target}
+            right={bowl}
+            rightName="your half"
+            drop={splash && !calm ? { key: splash.key, colour: PAINTS[splash.paint].hex } : null}
+            score={matched ? matchScore : said && said.score >= 30 ? said.score : null}
+            joined={matched}
+            label={`the sample, ${round.name}, beside your mix`}
+          />
         </div>
+        <p className="club-names">
+          <span>
+            <b className="artsy-hand">{round.name}</b>
+            <small>{round.note}</small>
+          </span>
+          <span>
+            <b className="artsy-hand">your mix</b>
+            <small>{matched ? "a match ♡" : `${total} of ${MAX_DROPS} drops`}</small>
+          </span>
+        </p>
       </div>
 
       <div className="artsy-tray club-tray">
@@ -189,18 +192,14 @@ export default function ColourClub({ onFinish }) {
               <small>{state.checks === 1 ? "first try!" : `in ${state.checks} tries`}</small>
             </p>
             <button type="button" className="artsy-primary" onClick={next}>
-              {state.round + 1 >= ROUNDS ? "see my palette ♡" : "next colour →"}
+              {state.round + 1 >= ROUNDS ? "see my palette ♡" : "the next colour"}
             </button>
           </div>
         ) : (
           <>
             <div className="club-pots" role="group" aria-label="paint pots: tap to add a drop">
               {round.pots.map((paint) => (
-                <button key={paint} type="button" className="club-pot" style={{ "--paint": PAINTS[paint].hex }} aria-label={`a drop of ${PAINTS[paint].name}${state.drops[paint] ? `, ${state.drops[paint]} in the bowl` : ""}`} disabled={total >= MAX_DROPS} onClick={() => drop(paint)}>
-                  <span className="club-pot__jar" aria-hidden="true" />
-                  {state.drops[paint] > 0 && <span className="club-pot__count" aria-hidden="true">{state.drops[paint]}</span>}
-                  <span className="club-pot__name">{PAINTS[paint].name}</span>
-                </button>
+                <PaintPot key={paint} name={PAINTS[paint].name} colour={PAINTS[paint].hex} count={state.drops[paint] ?? 0} disabled={total >= MAX_DROPS} onDrop={() => drop(paint)} />
               ))}
             </div>
             <div className="club-actions">
@@ -240,7 +239,7 @@ export default function ColourClub({ onFinish }) {
               paint with these ♡
             </button>
             <button type="button" className="artsy-secondary" onClick={again}>
-              a new palette ↺
+              a new palette
             </button>
           </div>
         </div>
@@ -251,7 +250,7 @@ export default function ColourClub({ onFinish }) {
             see my palette ♡
           </button>
           <button type="button" className="artsy-secondary" onClick={again}>
-            a new palette ↺
+            a new palette
           </button>
         </div>
       )}

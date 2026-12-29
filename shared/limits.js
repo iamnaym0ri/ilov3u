@@ -6,15 +6,15 @@
 //   jarNotes       notes this person has in their partner's jar
 //   papers         the letter papers this person's letters use
 //   openWhen       open-when letters in the space, both of theirs (2l: free 2 per couple; plus: more)
-//   namedSignals   signals this person named (phase 5a, M5: a name, an emoji, a bundled sound); the
-//                  seven defaults don't count. Paid: unlimited, with their own art and sounds (phase 8).
+//   namedSignals   signals this person made (phase 5a, M5: a name, an emoji, a bundled sound); the
+//                  seven defaults don't count. With plus only, seven each (the owner, 28 Dec).
 
 import { ANIMATIONS, BACKGROUNDS, CANDLES, COLOURS, FONTS, FRAMES, OFFERINGS } from "./shrine.js";
 import { LETTER_FONTS, OPEN_WHEN_FREE, PAPERS, SEALS, fontOf } from "./letters.js";
 
-export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 3, openWhen: OPEN_WHEN_FREE });
-/** Named signals per person (M5): free 3, paid unlimited. Counted, not gated, while `LIMITS_ON` is off. */
-export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, paid: Infinity });
+export const FREE_LIMITS = Object.freeze({ lockedLetters: 3, jarNotes: 30, papers: 2, namedSignals: 0, openWhen: OPEN_WHEN_FREE });
+/** Signals of one's own, per person: none free, seven with plus. Everybody has seven while `LIMITS_ON` is off. */
+export const SIGNAL_LIMITS = Object.freeze({ free: FREE_LIMITS.namedSignals, paid: 7 });
 
 /* global __ILOV3U_PLUS_TEST__ */
 // lists/83 (request 408): both switches are off everywhere (production, TestFlight, the website, the server),
@@ -291,20 +291,23 @@ export function gateLetter(draft = {}, items = [], { on = LIMITS_ON, paid = fals
 
 // ---------- signals and candles (lists/83, PROPOSAL section 2) ----------
 
-/** The everyday signals: free and as often as anyone likes. */
+/**
+ * The everyday signals, free and as often as anyone likes (the owner, 28 Dec: the neutral ones). "thinking of you" is one
+ * of them: it's what the widget, the icon's quick action and a notification's button send.
+ */
 export const FREE_SIGNALS = Object.freeze(["thinking", "hug", "night", "eat"]);
-/** Free has one "i love you" a day as a signal (chat, notes and letters say it as often as they like). */
-export const LOVE_PER_DAY = 1;
 
 /**
- * May this person send signal `key` now? `sentToday`: their "i love you"s today. Answering in kind is
- * always free (lists/78), so is a comfort signal (lists/77), and with plus everything is. Kiss and miss
- * you are plus. A signal they named counts under `namedSignals`, not here.
+ * May this person send signal `key`? Answering in kind is always free (lists/78), so is a comfort signal (lists/77), and
+ * with plus everything is. Whatever comes from the other one always shows. A signal of their own: `mayMakeSignal`.
  */
-export function signalAllowed(key, { sentToday = 0, answering = false, comfort = false, on = LIMITS_ON, paid = false } = {}) {
-  if (!on || paid || answering || comfort || FREE_SIGNALS.includes(key)) return true;
-  if (key === "love") return sentToday < LOVE_PER_DAY;
-  return key !== "kiss" && key !== "miss";
+export function signalAllowed(key, { answering = false, comfort = false, on = LIMITS_ON, paid = false } = {}) {
+  return !on || paid || answering || comfort || FREE_SIGNALS.includes(key);
+}
+/** May this person make another signal, with `mine` of their own already? "yes", "plus" (it takes plus) or "full". */
+export function mayMakeSignal({ mine = 0, on = LIMITS_ON, paid = false } = {}) {
+  if (on && !paid) return "plus";
+  return mine >= SIGNAL_LIMITS.paid ? "full" : "yes";
 }
 
 /**

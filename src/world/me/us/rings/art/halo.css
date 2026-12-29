@@ -1,0 +1,11 @@
+/* Written by the rings' atelier (build.mjs): how "halo" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-halo-cloud-t{0%{translate:0% 0%}50%{translate:7.55% 5.16%}100%{translate:0% 0%}}
+.rg[data-rg="halo"] [data-p="cloud"]{translate:.05% .03%;--a:rg-halo-cloud-t 14s ease-in-out -.4s infinite}
+@keyframes rg-halo-float-t{0%{translate:0% 0%}12.5%{translate:0% -11%}25%{translate:0% 0%}37.5%{translate:0% -11%}50%{translate:0% 0%}62.5%{translate:0% -11%}75%{translate:0% 0%}87.5%{translate:0% -11%}100%{translate:0% 0%}}
+.rg[data-rg="halo"] [data-p="float"]{rotate:-7deg;translate:0% -1.18%;--a:rg-halo-float-t 14s ease-in-out -.4s infinite}
+@keyframes rg-halo-halo-r{0%{rotate:0deg}53.57%{rotate:0deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}55%{rotate:-9deg}57.86%{rotate:17deg}61.43%{rotate:13deg}67.86%{rotate:14deg}70.36%{rotate:-6deg}72.86%{rotate:3deg}75.36%{rotate:-1deg}77.86%{rotate:0deg}100%{rotate:0deg}}
+@keyframes rg-halo-halo-t{0%{translate:0% 0%}53.57%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}55%{translate:-4.41% -5.93%}57.86%{translate:4.41% 8.89%}67.86%{translate:4.41% 8.89%}70.36%{translate:-1.47% -7.41%}73.57%{translate:0% 0%}100%{translate:0% 0%}}
+.rg[data-rg="halo"] [data-p="halo"]{rotate:0deg;translate:0% 0%;--a:rg-halo-halo-r 14s ease-in-out -.4s infinite,rg-halo-halo-t 14s ease-in-out -.4s infinite}
+@keyframes rg-halo-glint-s{0%{scale:0}71.43%{scale:0;animation-timing-function:cubic-bezier(.34,1.45,.64,1)}73.57%{scale:1;animation-timing-function:cubic-bezier(.5,0,.75,0)}78.57%{scale:0}100%{scale:0}}
+@keyframes rg-halo-glint-r{0%{rotate:0deg}71.43%{rotate:0deg;animation-timing-function:linear}78.57%{rotate:60deg}100%{rotate:60deg;animation-timing-function:step-end}100%{rotate:0deg}}
+.rg[data-rg="halo"] [data-p="glint"]{scale:0;rotate:0deg;--a:rg-halo-glint-s 14s ease-in-out -.4s infinite,rg-halo-glint-r 14s ease-in-out -.4s infinite}

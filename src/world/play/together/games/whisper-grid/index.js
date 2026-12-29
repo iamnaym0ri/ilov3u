@@ -24,6 +24,8 @@ export default {
   order: 20,
   title: "whisper grid",
   blurb: "one word for two cards: grow the pairs together",
+  short: ["you each know three secret pairs", "whisper one word for two cards", "they plant two… and it blooms ♡"],
+  demo: () => import("./Demo.jsx"),
   how: [
     "a garden of 24 cards; you each hold a secret key: three pairs (♥ ◆ ★) and two weeds",
     "whisper one word for one of your pairs; your partner plants two cards",

@@ -3,9 +3,9 @@
 // and deleting. The screens are src/world/onboarding/ and src/world/me/AccountScreens.jsx.
 //
 // What each one wipes on this device:
-// - signing out: the core's store and its key (the account keys stay in the Keychain for this
-//   person's next sign-in here), the user-named stores (lib/deviceUser.js), the extension key;
-// - a session ended elsewhere (signed out from another device, a token used twice): the same;
+// - signing out (signOutHere): nothing. The session is set aside and the core's store stays, locked,
+//   and opens again at this person's next sign-in here. (On the web, without the core, all of it goes.)
+// - removed from another device, or paused with --erase (lib/session.js): this person's own store goes;
 // - leaving: the user-named stores. The core keeps what was opened, read-only (ACCOUNTS.md section 7:
 //   "each of you keeps what's on your own phone"); a reopen within 7 days carries on from it, and
 //   "Delete what's on this phone" (Your data) erases it;
@@ -22,6 +22,7 @@ import { fromStore } from "./fromStore.js";
 import { CARD, CARD_SENT, cardIn, cardIsWhole, keepCard, knowsCard, takeSealedCard } from "./ownCard.js";
 import { cleanBirthday } from "../../shared/birthday.js";
 import { cleanNameLook } from "../../shared/nameLook.js";
+import { dressed, usePageTitle } from "./pageTitle.js";
 
 export const accountKey = ["account"];
 export const spaceLifeKey = ["space-life"];
@@ -254,7 +255,9 @@ const cardText = () => {
  */
 export function useCard() {
   const text = useSyncExternalStore(watchCard, cardText, cardText);
-  return useMemo(() => readCard(), [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  // As it shows: with the ring and the lettering the partner may have picked for it (lib/pageTitle.js).
+  const page = usePageTitle().data;
+  return useMemo(() => dressed(readCard(), page, "mine"), [text, page]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /**
@@ -278,6 +281,7 @@ export const RINGS = Object.freeze([
   ..."plain crochet satin gold".split(" "),
   ..."knot steel sun moon key lock koi carp cat fox octopus dragon ghost blossom".split(" "),
   ..."ivy meadow raincloud comet tide pearls doughnut noodles headphones snake crown snow".split(" "),
+  ..."bow wings lights strawberry frog nightcap halo horns kitten bunny toast jam".split(" "),
 ]);
 export const LISTENS = Object.freeze(["apple", "spotify", "youtube"]);
 export const ADDRESS_PRESETS = Object.freeze(["she/her", "he/him", "they/them"]);
@@ -422,7 +426,11 @@ export async function forgetPartnerPhoto() {
 export const partnerCardKey = ["core", "partner-card"];
 /** The partner's card (name, picture…) for the chat header's photo (#270); not persisted (a picture). */
 export function usePartnerCard() {
-  return useQuery({ queryKey: partnerCardKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: () => partnerCard() });
+  const card = useQuery({ queryKey: partnerCardKey, enabled: coreAvailable(), ...fromStore([PROFILE]), queryFn: () => partnerCard() });
+  // As it shows: with what this person picked for it (lib/pageTitle.js).
+  const page = usePageTitle().data;
+  const data = useMemo(() => dressed(card.data, page, "theirs"), [card.data, page]);
+  return useMemo(() => ({ ...card, data }), [card, data]);
 }
 
 export const namesKey = ["core", "names"];

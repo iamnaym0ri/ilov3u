@@ -77,13 +77,13 @@ export function PastimeSheet({ open, title, children, onClose, closeLabel = "oka
 /**
  * What every pastime game sits in, inside the hub's sheet (which owns the title and "‹ play"): a
  * slim line with the game's little kicker, sound and "how to play". It fills its container and
- * keeps the page from scrolling or zooming underneath the game. The how-to opens by itself the
- * first time partner A plays a game; `onHelp(open)` lets a game with a clock or falling pieces wait.
+ * keeps the page from scrolling or zooming underneath the game. The how-to opens
+ * from its "?"; `onHelp(open)` lets a game with a clock or falling pieces wait.
  */
 export default function PastimeShell({ game, kicker, help, actions, children, className = "", onHelp }) {
   const muted = useMuted();
   const [firstTime, setFirstTime] = useState(() => Boolean(help) && !load("seen-help", {})[game]);
-  const [helpOpen, setHelpOpen] = useState(firstTime);
+  const [helpOpen, setHelpOpen] = useState(false); // never by itself: one tap in and the game is there
   const root = useRef(null);
   const onHelpRef = useRef(onHelp);
   onHelpRef.current = onHelp;

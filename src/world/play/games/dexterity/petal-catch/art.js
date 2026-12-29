@@ -1,64 +1,61 @@
-// petal catch's pictures, drawn for this game in the site's sticker style.
-import { line } from "../_kit/sprites.js";
+// petal catch's pictures: what falls, the basket, and a spring garden that fills the whole screen.
+import { line, shape } from "../_kit/sprites.js";
 
-const lilacPetal = (angle) =>
-  `<path transform="rotate(${angle} 16 16)" d="M16 14.5C11 11 10.5 4.5 16 3.2c5.5 1.3 5 7.8 0 11.3Z" fill="#cfb4ff" ${line(1.7)}/>`;
+const HEART = "M15 27C4.5 19.5 2 13 4 8.4 6.2 3.7 12.2 3.3 15 7.9 17.8 3.3 23.8 3.7 26 8.4 28 13 25.5 19.5 15 27z";
 
 export const SPRITES = {
   lilac: [
-    `${[0, 90, 180, 270].map(lilacPetal).join("")}
-     <path d="M13.5 6.5q2.5-1.5 4.5 0M25.5 13.5q1.5 2.5 0 4.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
-     <circle cx="16" cy="16" r="2.7" fill="#ffe08a" ${line(1.3)}/>`,
-    32, 32,
+    `<path d="M14 14C9 8 12 2.5 17 2.5S25 8 20 14c6-5 11.5-2 11.5 3S26 25 20 20c5 6 2 11.5-3 11.5S9 26 14 20C8 25 2.5 22 2.5 17S8 9 14 14z" fill="#cbb2f3" ${line(2)}/>
+     <path d="M14.5 6.5c.8-1 2-1.4 3.4-1.1M27.8 14.6c1 .8 1.4 2 1.1 3.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+     <path d="M17 12.6l1.3 3.1 3.1 1.3-3.1 1.3L17 21.4l-1.3-3.1-3.1-1.3 3.1-1.3z" fill="#ffd97a" ${line(1.3)}/>`,
+    34, 34,
   ],
   sakura: [
-    `<path d="M15 28C6.5 23 3.5 14.5 6.8 7.6 8.8 3.6 12 3 14 5.4l1 1.6 1-1.6c2-2.4 5.2-1.8 7.2 2.2 3.3 6.9.3 15.4-8.2 20.4Z" fill="#ffcce0" ${line(1.8)}/>
-     <path d="M15 24v-9M15 15l-3-4M15 15l3-4" fill="none" stroke="#f96cab" stroke-width="1.5" stroke-linecap="round"/>
-     <path d="M9 10q1-3 3-3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
-    30, 30,
+    `<path d="M16 29C7 23.5 3.5 14.5 7 7.4 9 3.4 12.4 2.8 14.5 5.4L16 7.8l1.5-2.4C19.6 2.8 23 3.4 25 7.4 28.5 14.5 25 23.5 16 29z" fill="#ffc4d2"/>
+     <path d="M16 29C7 23.5 3.5 14.5 7 7.4c.6-1.2 1.3-2.1 2.1-2.6C7.5 13 10.5 22 16 29z" fill="#f59fb4"/>
+     <path d="M16 29C7 23.5 3.5 14.5 7 7.4 9 3.4 12.4 2.8 14.5 5.4L16 7.8l1.5-2.4C19.6 2.8 23 3.4 25 7.4 28.5 14.5 25 23.5 16 29z" fill="none" ${line(2)}/>
+     <path d="M16.2 24.5c.6-4 1.6-7 3.4-9.6" fill="none" stroke="#d8607c" stroke-width="1.7" stroke-linecap="round"/>`,
+    32, 32,
   ],
   star: [
-    `<circle cx="18" cy="18" r="16" fill="#fff1b8" opacity=".55"/>
-     <path d="M18 4.5l4.1 9.4 10.2 1.1-7.6 6.9 2.1 10L18 26.8l-8.8 5.1 2.1-10-7.6-6.9 10.2-1.1z" fill="#ffd166" ${line(2)}/>
-     <path d="M13 15.5l3-.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`,
-    36, 36,
+    `<path d="M20 4.5c1.2 0 1.9.9 2.5 2.2l3 6.6 7.2.9c2.9.4 3.8 2.7 1.7 4.7l-5.3 4.9 1.4 7.1c.5 2.8-1.5 4.2-4 2.8L20 30.2l-6.5 3.5c-2.5 1.4-4.5 0-4-2.8l1.4-7.1-5.3-4.9c-2.1-2-1.2-4.3 1.7-4.7l7.2-.9 3-6.6c.6-1.3 1.3-2.2 2.5-2.2z" fill="#ffd05e" ${line(2.2)}/>
+     <path d="M14.5 16.8l3-.5 1.3-3" fill="none" stroke="#fff6d8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M16 22.6c2.2 2.6 5.8 2.6 8 0" fill="none" ${line(1.8)}/>`,
+    40, 38,
   ],
   heart: [
-    `<path d="M15 26.5C4.5 19 2.2 12.6 4.2 8.3c2.2-4.5 8-5 10.8-.6 2.8-4.4 8.6-3.9 10.8.6 2 4.3-.3 10.7-10.8 18.2Z" fill="#f96cab" ${line(2)}/>
-     <path d="M8 10.5q1-2.5 3.5-2.5" fill="none" stroke="#ffd1e4" stroke-width="2.2" stroke-linecap="round"/>`,
+    `<path d="${HEART}" fill="#d7385a" ${line(2.2)}/>
+     <path d="M7.8 11.5c.4-1.9 1.6-2.9 3.5-2.9" fill="none" stroke="#ffc9d3" stroke-width="2.4" stroke-linecap="round"/>`,
     30, 30,
   ],
+  // A burr: prickles all the way round, so nothing about it says "catch me".
   thorn: [
-    `<circle cx="22" cy="22" r="20" fill="#6b2f5a" opacity=".1"/>
-     <path d="M8 36C15 28 25 17 36 8" fill="none" stroke="#2b1b35" stroke-width="9" stroke-linecap="round"/>
-     <path d="M8 36C15 28 25 17 36 8" fill="none" stroke="#7a4467" stroke-width="5" stroke-linecap="round"/>
-     <path d="M12 30q4-5 8-9" fill="none" stroke="#a86c90" stroke-width="1.8" stroke-linecap="round"/>
-     <path d="M13.5 29L4.5 24.5l11.5.6zM16.5 30.5l5.6 9.2-9-4.6zM20 22l.2-11.2 4.2 8.6zM24.4 22.4l11 2.4-9.6 2zM29 14l-2.6-10 6.4 7.2zM31 15.5l9.6 3.4-10 .4z" fill="#4a2540" ${line(1.6)}/>
-     <path d="M34 9.5c5.4-.6 8.4 2.6 7.6 7.4-4.8.4-8-2.6-7.6-7.4Z" fill="#9fd08f" ${line(1.6)}/>`,
-    44, 44,
+    `<path d="M24 1.5l3.2 8.3 6.7-5.9.1 8.9 8.5-2.6-3.6 8 8.9.9-6.8 5.7 7.2 5.1-8.6 1.8 4.2 7.9-8.7-1.7.6 8.9-7.4-4.8-3 8.4-4.2-7.7-5.9 6.6-.6-8.9-8.3 3.2 3-8.3-8.9-.3 6.4-6.1-7.6-4.6 8.5-2.5-4.7-7.6 8.8 1.2-1.2-8.8 7.6 4.5z" fill="#b07a5e" ${line(2)}/>
+     <path d="M13.5 27c1.2 5.8 6 9.5 11.5 9.2 5.6-.4 9.7-4.6 10-10.2-3 3.4-6.8 5-11.2 4.8-4-.2-7.2-1.4-10.3-3.8z" fill="#8f5c49"/>
+     <path d="M17 19l4 2.2M31 19l-4 2.2" ${line(2.2)}/><path d="M19.6 23.6v.1M28.4 23.6v.1" ${line(3.4)}/><path d="M21.5 29c1.6-1.4 3.4-1.4 5 0" fill="none" ${line(2)}/>`,
+    48, 48,
+  ],
+  basketBack: [
+    `<path d="M4 20c0-6.5 21-10.5 50-10.5S104 13.5 104 20s-21 10.5-50 10.5S4 26.5 4 20z" fill="#a8764c" ${line(2.4)}/>`,
+    108, 34,
   ],
   basket: [
-    `<path d="M10 27h84l-8.5 33c-1 4-4.2 6.4-8.4 6.4H26.9c-4.2 0-7.4-2.4-8.4-6.4Z" fill="#efcf9f" ${line(2.4)}/>
-     <path d="M14.5 39.5h75M17.6 51.5h68.8" stroke="#c99a68" stroke-width="2" stroke-linecap="round"/>
-     <path d="M30 29l3.5 36M44 29l1.6 37M60 29l-1.6 37M74 29l-3.5 36" stroke="#d7ad7b" stroke-width="1.8" stroke-linecap="round"/>
-     <rect x="5" y="20" width="94" height="11" rx="5.5" fill="#f7dfba" ${line(2.4)}/>
-     <path d="M12 24h20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-     <path d="M52 41c-6-7-15-8-15-2.5s9.5 5 15 2.5zM52 41c6-7 15-8 15-2.5s-9.5 5-15 2.5z" fill="#b589ff" ${line(2)}/>
-     <path d="M50 43l-4.5 11 4-1.5 1.5 3.5 1-12.5zM54 43l4.5 11-4-1.5-1.5 3.5-1-12.5z" fill="#995cf7" ${line(1.6)}/>
-     <circle cx="52" cy="41.5" r="3.6" fill="#e3d4ff" ${line(1.8)}/>`,
-    104, 70,
+    `<path d="M9 12c10 6 26 8.5 45 8.5S89 18 99 12l-8.2 41.5C90 58 86.5 60.5 82 61c-18 2-38 2-56 0-4.5-.5-8-3-8.8-7.5z" fill="#e3b57f"/>
+     <path d="M91 50c-.9 7-4 10.5-9 11-18 2-38 2-56 0-4.5-.5-8-3-8.8-7.5L16 47c22 6.5 50 7.5 75 3z" fill="#cf9b63"/>
+     <path d="M13 28c25 7 57 7 82 0M15.6 41c23 6.5 54 6.5 77 0" fill="none" stroke="#b27f4c" stroke-width="2.2" stroke-linecap="round"/>
+     <path d="M30 20.5l3.2 38M46 22.5l1.5 38.5M62 22.5L60.5 61M78 20.5l-3.2 38" fill="none" stroke="#b27f4c" stroke-width="2.2" stroke-linecap="round"/>
+     <path d="M9 12c10 6 26 8.5 45 8.5S89 18 99 12l-8.2 41.5C90 58 86.5 60.5 82 61c-18 2-38 2-56 0-4.5-.5-8-3-8.8-7.5z" fill="none" ${line(2.4)}/>
+     <path d="M4 5c0 7.5 21 12.5 50 12.5S104 12.5 104 5v5.5C104 18 83 23.5 54 23.5S4 18 4 10.5z" fill="#f3d2a2" ${line(2.4)}/>
+     <path d="M54 44c-9-7-12.8-11.9-10.5-16.4 2.4-4.4 8.1-4.1 10.5.2 2.4-4.3 8.1-4.6 10.5-.2C66.8 32.1 63 37 54 44z" fill="#d7385a" ${line(2)}/>`,
+    108, 65,
   ],
-  sparkle: [
-    `<path d="M8 0.8l1.7 5.5L15.2 8l-5.5 1.7L8 15.2 6.3 9.7.8 8l5.5-1.7z" fill="#fff6c9" stroke="#e9b949" stroke-width="1" stroke-linejoin="round"/>`,
-    16, 16,
-  ],
-  mini: [
-    `<path d="M8 14C2.5 10 1.2 6.6 2.3 4.4c1.2-2.4 4.3-2.6 5.7-.3 1.4-2.3 4.5-2.1 5.7.3 1.1 2.2-.2 5.6-5.7 9.6Z" fill="#ffa4c9" stroke="#e5629d" stroke-width="1"/>`,
-    16, 16,
-  ],
+  sparkle: [`<path d="M10 1l2.2 6.8L19 10l-6.8 2.2L10 19l-2.2-6.8L1 10l6.8-2.2z" fill="#fff1b8" stroke="#d79a2c" stroke-width="1.2" stroke-linejoin="round"/>`, 20, 20],
+  mini: [`<g transform="scale(.56)"><path d="${HEART}" fill="#e8637d" stroke="#a5132f" stroke-width="1.6"/></g>`, 17, 17],
+  bit: [`<path d="M2 7C2 3.5 5 1.5 9 1.5c.5 4-1.5 7-5 7.5z" fill="#ffc4d2" stroke="#d8607c" stroke-width="1"/>`, 11, 11],
   cloud: [
-    `<path d="M22 46c-10 0-16-6-14-13 2-6 8-8 13-6 2-9 11-14 20-11 5-8 18-9 25-1 9-3 19 2 20 11 8 0 14 6 12 13-1 5-6 7-11 7Z" fill="#fff" opacity=".92" stroke="#dccbe8" stroke-width="2.2" stroke-linejoin="round"/>`,
-    120, 52,
+    `<path d="M14 40C5 40 1 34.5 3 29c1.8-5 7-6.6 12-5.5C17 14 27 9 37 12.5 43 4 57 2.5 65.5 9.5 75 5.5 87 9.5 90.5 19c8-2.5 17 1.5 18 9 .8 6.5-4 12-12.5 12z" fill="#fff"/>
+     <path d="M3 32c10 3.5 30 2 50 1s40 0 55-4c.8 6-4.5 11-12 11H14C7 40 3.2 36.5 3 32z" fill="#e6e3f6" opacity=".75"/>`,
+    112, 42,
   ],
 };
 
@@ -71,72 +68,94 @@ export const SOUNDS = {
   over: [0.9, 0, 392, 0.02, 0.18, 0.6, 1, 1, -1.2, 0, 0, 0, 0.18, 0, 0, 0, 0, 0.7],
 };
 
-/** The sky, hills and meadow, painted once per screen size. */
-export function paintMeadow(ctx, width, height) {
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#ece0f8");
-  sky.addColorStop(0.55, "#f6e9f6");
-  sky.addColorStop(1, "#fde9f0");
+const LOOK = {
+  light: { sky: ["#dcebf6", "#eee9f7", "#fff0ea"], far: "#ddd3f0", mid: "#cfe4cb", near: "#bcd9b4", grass: "#a9cca1", tuft: "#8fb98a", tree: "#a9cda6", trunk: "#a47a5c", bloom: "#f7b9c8", bloomDeep: "#ec97ac", white: "#fffdfb", gold: "#f3c357", bough: "#8d6450" },
+  dark: { sky: ["#25273b", "#30273a", "#3d2a33"], far: "#3b3149", mid: "#33413f", near: "#2c3b36", grass: "#24322d", tuft: "#3f5a4b", tree: "#294038", trunk: "#4a342c", bloom: "#b3677f", bloomDeep: "#8c4a62", white: "#d9c6cc", gold: "#c99a3f", bough: "#5a3f36" },
+};
+// A five-petalled blossom as one line.
+const BLOSSOM = "M0-2C-4.5-5-4-10.5 0-11.5 4-10.5 4.5-5 0-2 2.4-6.8 7.8-7.6 10-4.2 10.4 0 5.3 2.4 0-2 5.4-1.3 8 3.5 6.4 7.2 2.6 9.3-1.6 5.6 0-2 .1 3.5-3.8 7.3-7.6 6.2-9.4 2.4-5.4-1.5 0-2-5 .8-9.6-1.4-9.9-5.4-7.6-8.8-2.2-7.2 0-2z";
+
+/** The sky, the hills and the garden, painted once per screen size. */
+export function paintMeadow(ctx, width, height, { top, bottom, dark }) {
+  const c = LOOK[dark ? "dark" : "light"];
+  const sky = ctx.createLinearGradient(0, -top, 0, height);
+  c.sky.forEach((colour, i) => sky.addColorStop(i * 0.42, colour));
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, -top, width, top + height + bottom);
+  const floor = height + bottom;
+  const ground = height - Math.min(140, Math.max(98, height * 0.17)); // where the basket is
+  const w = width / 414;
 
-  // a soft sun
-  ctx.fillStyle = "rgba(255, 241, 196, 0.7)";
-  ctx.beginPath();
-  ctx.arc(width * 0.78, height * 0.2, 34, 0, Math.PI * 2);
-  ctx.fill();
-
-  // far hills
-  const hill = (base, amp, colour, edge) => {
-    ctx.beginPath();
-    ctx.moveTo(0, height);
-    ctx.lineTo(0, base);
-    for (let x = 0; x <= width + 40; x += 40) {
-      ctx.quadraticCurveTo(x + 20, base - amp * (0.6 + 0.4 * Math.sin(x * 0.013)), x + 40, base);
-    }
-    ctx.lineTo(width, height);
-    ctx.closePath();
-    ctx.fillStyle = colour;
-    ctx.fill();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  const at = (x, y, sx, sy, draw) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    draw();
+    ctx.restore();
   };
-  hill(height - 150, 26, "#e6d6f3", "#d6c1e6");
-  hill(height - 92, 18, "#d9ecd0", "#bcd8b0");
-
-  // the meadow with tiny flowers
-  ctx.fillStyle = "#cfe6c4";
-  ctx.fillRect(0, height - 40, width, 40);
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < Math.round(width / 14); i++) {
-    const x = rand() * width;
-    const y = height - 82 + rand() * 72;
-    ctx.fillStyle = rand() < 0.5 ? "#f2c6dc" : "#dcc8f5";
-    ctx.beginPath();
-    ctx.arc(x, y, 2.4 + rand() * 1.6, 0, Math.PI * 2);
-    ctx.fill();
+  at(0, ground - 128, w, 1, () => {
+    shape(ctx, `M0 62C46 22 94 20 140 48 178 14 236 6 284 38 326 16 376 18 414 44V${floor}H0z`, c.far);
+    shape(ctx, `M0 104C60 66 118 74 168 98 224 62 292 62 340 94 366 82 392 80 414 88V${floor}H0z`, c.mid);
+  });
+  // two trees in bloom, one each side
+  const crown = "M-6 0C-18 2-34-6-33-20-46-26-45-46-31-50-32-66-12-76 0-67 13-76 32-66 31-50 45-46 46-26 33-20 34-6 18 2 6 0z";
+  const lit = "M-31-50C-32-66-12-76 0-67 13-76 32-66 31-50 20-40 6-46-4-40-14-36-26-40-31-50z";
+  for (const [x, y, s] of [[0.09, ground - 26, 0.92], [0.93, ground - 34, 0.72]]) {
+    at(width * x, y, s, s, () => {
+      shape(ctx, "M-5 22C-3 8-3 0-5-12H5C3 0 3 8 6 22z", c.trunk);
+      shape(ctx, crown, c.bloomDeep);
+      shape(ctx, lit, c.bloom);
+    });
   }
+  shape(ctx, `M0 ${ground + 6}C${width * 0.24} ${ground - 20} ${width * 0.5} ${ground - 14} ${width * 0.68} ${ground + 2}S${width * 0.92} ${ground + 8} ${width} ${ground - 4}V${floor}H0z`, c.near);
+  shape(ctx, `M0 ${ground + 62}C${width * 0.3} ${ground + 44} ${width * 0.66} ${ground + 74} ${width} ${ground + 52}V${floor}H0z`, c.grass);
+  // tufts and a few flowers, each one drawn
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const flowers = Math.round(width / 26);
+  for (let i = 0; i < flowers; i++) {
+    const x = ((i + 0.15 + rand() * 0.7) / flowers) * width;
+    const y = ground + 22 + rand() * (floor - ground - 34);
+    const s = 0.7 + ((y - ground) / 200) * 0.7;
+    at(x, y, s, s, () => {
+      shape(ctx, "M-7 0C-7-5-9-8-11-10M-2 0C-2-7-1-11-2-14M4 0C4-5 6-9 9-10", null, c.tuft, 2.6);
+      if (i % 3 !== 0) at(-2, -17, 0.62, 0.62, () => {
+        shape(ctx, BLOSSOM, i % 3 === 1 ? c.white : c.bloom);
+        shape(ctx, "M-2.5-2C-2.5-5.2 2.5-5.2 2.5-2S-2.5 1.2-2.5-2z", c.gold);
+      });
+    });
+  }
+}
 
-  // wisteria hanging in from the top corners
-  const strand = (x, length) => {
-    for (let i = 0; i < length; i++) {
-      const r = 6.2 - i * 0.42;
-      ctx.fillStyle = i % 2 ? "#cdb2ef" : "#b996e6";
-      ctx.beginPath();
-      ctx.arc(x + Math.sin(i * 1.7) * 3, 6 + i * 8, r, 0, Math.PI * 2);
-      ctx.fill();
+/** Two boughs in bloom reach in under the numbers: that's where the petals come from. */
+export function paintBoughs(ctx, width, height, dark) {
+  const c = LOOK[dark ? "dark" : "light"];
+  const side = (flip) => {
+    ctx.save();
+    if (flip) {
+      ctx.translate(width, 0);
+      ctx.scale(-0.86, 0.86);
     }
+    shape(ctx, "M-6 24C18 22 40 30 62 26 82 23 96 30 116 25 98 34 84 31 66 34 58 36 54 42 50 50 50 43 51 38 54 35 36 38 18 33-6 36z", c.bough);
+    const blossoms = [[16, 20, 1.05, 0], [38, 38, 0.95, 1], [60, 22, 1.1, 1], [82, 36, 0.85, 0], [50, 54, 0.8, 0], [104, 24, 0.75, 1], [4, 42, 0.9, 1]];
+    for (const [x, y, s, deep] of blossoms) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(x * 0.4);
+      ctx.scale(s, s);
+      shape(ctx, BLOSSOM, deep ? c.bloomDeep : c.bloom);
+      shape(ctx, "M-2.5-2C-2.5-5.2 2.5-5.2 2.5-2S-2.5 1.2-2.5-2z", c.gold);
+      ctx.restore();
+    }
+    for (const [x, y, r] of [[28, 24, -0.6], [72, 40, 0.9], [94, 34, 0.4], [112, 30, 0.2]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(r);
+      shape(ctx, "M0 0C5-6 12-6 17-1 12 4 5 4 0 0z", c.tree);
+      ctx.restore();
+    }
+    ctx.restore();
   };
-  ctx.strokeStyle = "#8f7a64";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-10, 4);
-  ctx.quadraticCurveTo(width * 0.2, 16, width * 0.34, 2);
-  ctx.moveTo(width + 10, 6);
-  ctx.quadraticCurveTo(width * 0.84, 18, width * 0.7, 2);
-  ctx.stroke();
-  [0.04, 0.12, 0.2, 0.28].forEach((f, i) => strand(width * f, 7 + (i % 2) * 3));
-  [0.96, 0.88, 0.8, 0.73].forEach((f, i) => strand(width * f, 6 + ((i + 1) % 2) * 3));
+  side(false);
+  side(true);
 }

@@ -52,12 +52,29 @@ function LanternArt({ tint, id }) {
   );
 }
 
+// A real sky's scatter: many faint, a few bright, never in rows.
+const STARS = Array.from({ length: 64 }, (_, i) => {
+  const at = (k) => (Math.sin((i + 1) * k) * 43758.5453) % 1;
+  const [x, y, size] = [Math.abs(at(12.9898)), Math.abs(at(78.233)), Math.abs(at(39.425))];
+  return { x: x * 400, y: y ** 1.35 * 560, r: size > 0.92 ? 1.9 : size > 0.6 ? 1.2 : 0.8, opacity: 0.35 + size * 0.6 };
+});
+
+function Stars() {
+  return (
+    <svg className="lanterns-stars" viewBox="0 0 400 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      {STARS.map((star, i) => (
+        <circle key={i} cx={star.x} cy={star.y} r={star.r} opacity={star.opacity} />
+      ))}
+    </svg>
+  );
+}
+
 function Hills() {
   return (
     <svg className="lanterns-hills" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 70c60-30 120-34 180-14s130 10 220-26v90H0z" fill="#8d6aa8" />
-      <path d="M0 92c80-24 150-20 220-4s120 8 180-10v42H0z" fill="#6f4f8c" />
-      <path d="M0 108h400v12H0z" fill="#5e4179" />
+      <path d="M0 70c60-30 120-34 180-14s130 10 220-26v90H0z" fill="#5f6697" />
+      <path d="M0 92c80-24 150-20 220-4s120 8 180-10v42H0z" fill="#474d80" />
+      <path d="M0 108h400v12H0z" fill="#343a69" />
       <path d="M40 112h60M160 114h90M290 111h50" stroke="#ffd9a8" strokeWidth="2" strokeLinecap="round" opacity=".45" />
     </svg>
   );
@@ -128,7 +145,7 @@ export default function LanternsGame({ onSticker }) {
       try {
         const data = await claimCoin.mutateAsync({});
         if (data.granted) {
-          setCard({ kind: "coin", text: "it carried a spare capsule coin: one more turn at charm capsules today ✦" });
+          setCard({ kind: "coin", text: "it carried a spare capsule coin: one more turn at charm capsules today" });
           celebrate(confettiRef.current, { y: 0.4 });
           play("fanfare");
           // The first golden lantern's sticker: given by the server with the coin.
@@ -173,7 +190,7 @@ export default function LanternsGame({ onSticker }) {
       </StatusBar>
 
       <div className="lanterns-sky" ref={skyRef}>
-        <div className="lanterns-stars" aria-hidden="true" />
+        <Stars />
         <Hills />
         {!done && lanterns.map((lantern) => (
           <button
@@ -220,7 +237,7 @@ export default function LanternsGame({ onSticker }) {
 
       {done && (
         <div className="lanterns-done">
-          <h2 className="luck-hand">tonight's wishes</h2>
+          <h2 className="luck-hand">tonight’s wishes</h2>
           <ul>
             {picks.map((pick, i) => (
               <li key={i} data-kind={pick.kind}>{pick.text}</li>

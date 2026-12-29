@@ -41,7 +41,7 @@
 }
 @keyframes cbn-pulse {
   50% {
-    stroke: #e0569a;
+    stroke: #db2f51;
     stroke-width: 5px;
   }
 }
@@ -63,7 +63,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #db90b6, #f6a9c7);
+  background: var(--accent-red);
   transform-origin: left center;
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -126,7 +126,7 @@
   transform: translateY(-4px);
 }
 .cbn-pot[aria-checked="true"] .cbn-pot__blob {
-  box-shadow: inset 0 -4px 0 rgb(56 8 37 / 0.1), 0 0 0 3px #fff, 0 0 0 5px var(--a-plum);
+  box-shadow: inset 0 -4px 0 rgb(56 8 37 / 0.1), 0 0 0 3px var(--a-paper), 0 0 0 5px var(--a-on-ink);
 }
 .cbn-pot[data-done="true"] {
   opacity: 0.5;

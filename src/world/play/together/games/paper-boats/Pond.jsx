@@ -5,35 +5,43 @@ import { boatCells } from "../../../../../../shared/duo/paper-boats.js";
 // happening right now (an aim ring, a splash). Boats and marks are placed in pond units, so the
 // same pond draws big (the one you're playing on) or small (the other one, in the corner).
 
+/** A hull seen from above: pointed at both ends, `inset` in from its box; `up`: standing up the pond. */
+function hull(long, inset, up) {
+  const [a, z, p, q] = [2 + inset * 1.7, long - 2 - inset * 1.7, 4 + inset, 36 - inset];
+  const bend = Math.min(40, long * 0.34);
+  const at = up ? (x, y) => `${y} ${x}` : (x, y) => `${x} ${y}`;
+  // Straight folds, only the shoulders a little soft: paper, not a leaf.
+  return `M${at(a, 20)}L${at(a + bend * 0.8, p + 2.5)}Q${at(a + bend, p)} ${at(a + bend * 1.25, p)}L${at(z - bend * 1.25, p)}Q${at(z - bend, p)} ${at(z - bend * 0.8, p + 2.5)}L${at(z, 20)}L${at(z - bend * 0.8, q - 2.5)}Q${at(z - bend, q)} ${at(z - bend * 1.25, q)}L${at(a + bend * 1.25, q)}Q${at(a + bend, q)} ${at(a + bend * 0.8, q - 2.5)}Z`;
+}
+
 /**
- * A folded paper boat, `len` squares long: lying across the pond it's seen from the side (a hull and
- * a white sail, two sails on the longest); standing up the pond it's seen from above (StandingBoat).
+ * A folded paper boat, `len` squares long, in its captain's colour: the hull from above, the fold of
+ * its deck, a white sail with their mark on it, and a little face that's always the right way up.
  */
-export function PaperBoat({ len, dir = "h", face = "happy" }) {
-  if (dir === "v") return <StandingBoat len={len} face={face} />;
-  const W = len * 40;
-  const mid = W / 2;
-  const sails = len >= 4 ? [W * 0.31, W * 0.69] : [mid];
-  const half = len >= 4 ? 17 : Math.min(20, 8 + len * 4);
-  const shape = (
-    <>
-      {sails.map((cx) => (
-        <g key={cx} className="pb-boat__sail">
-          <path className="pb-boat__sail-face" d={`M${cx - half} 21 L${cx} 3 L${cx + half} 21 Z`} />
-          <path className="pb-boat__sail-shade" d={`M${cx} 3 L${cx + half} 21 H${cx} Z`} />
-          <path className="pb-boat__crease" d={`M${cx} 4.5 V20.5`} />
-          <path className="pb-boat__sail-line" d={`M${cx - half} 21 L${cx} 3 L${cx + half} 21`} />
-        </g>
-      ))}
-      <path className="pb-boat__hull" d={`M2.5 20.5 H${W - 2.5} L${W - 10} 36.5 H10 Z`} />
-      <path className="pb-boat__rim" d={`M4 21.8 H${W - 4} L${W - 5.6} 24.6 H5.6 Z`} />
-      <path className="pb-boat__crease" d={`M10 36.5 L${mid - 4} 22 M${W - 10} 36.5 L${mid + 4} 22`} />
-    </>
-  );
+export function PaperBoat({ len, dir = "h", face = "happy", mark = null }) {
+  const long = len * 40;
+  const up = dir === "v";
+  const [x, y] = up ? [20, long / 2] : [long / 2, 20];
+  const seat = up ? 1 : -4; // where the sail stands: a little back, so the face has the deck to itself
   return (
-    <svg className="pb-boat__art" viewBox={`0 0 ${W} 40`} preserveAspectRatio="none" aria-hidden="true">
-      {shape}
-      {face && <BoatFace face={face} x={mid} y={29} />}
+    <svg className="pb-boat__art" viewBox={up ? `0 0 40 ${long}` : `0 0 ${long} 40`} preserveAspectRatio="none" aria-hidden="true">
+      <path className="pb-boat__shade" d={hull(long, 0, up)} transform="translate(0 4)" />
+      <path className="pb-boat__hull" d={hull(long, 0, up)} />
+      <path className="pb-boat__deck" d={hull(long, 4.5, up)} />
+      <path className="pb-boat__crease" d={up ? `M20 12L9 ${long * 0.34}M20 12L31 ${long * 0.34}M20 ${long - 12}L9 ${long * 0.66}M20 ${long - 12}L31 ${long * 0.66}` : `M12 20L${long * 0.34} 9M12 20L${long * 0.34} 31M${long - 12} 20L${long * 0.66} 9M${long - 12} 20L${long * 0.66} 31`} />
+      <g transform={`translate(${x} ${y + seat})`}>
+        <path className="pb-boat__sail" d="M0 -25L14 0H-14Z" />
+        <path className="pb-boat__sail-shade" d="M0 -25L14 0H0Z" />
+        <path className="pb-boat__sail-line" d="M0 -25L14 0H-14Z" />
+        {mark && (
+          <path
+            className="pb-boat__mark"
+            transform="translate(-5 -13) scale(.42)"
+            d={mark === "a" ? "M12 20C6.9 16.5 4 13.6 4 10.2 4 7.9 5.8 6 8.1 6c1.6 0 3 .9 3.9 2.3C12.9 6.9 14.3 6 15.9 6 18.2 6 20 7.9 20 10.2c0 3.4-2.9 6.3-8 9.8z" : "M12 3.8l2.4 5.1 5.6.6-4.2 3.8 1.2 5.5L12 16l-5 2.8 1.2-5.5L4 9.5l5.6-.6z"}
+          />
+        )}
+      </g>
+      {face && <BoatFace face={face} x={x} y={y + seat + 7.5} />}
     </svg>
   );
 }
@@ -63,29 +71,6 @@ function BoatFace({ face, x, y }) {
   );
 }
 
-/**
- * A boat standing up the pond, seen from above: a hull that fills its column, pointed at both ends,
- * with the white sail lying flat on it, pointing to the bow, and the face in the middle.
- */
-function StandingBoat({ len, face }) {
-  const H = len * 40;
-  const mid = H / 2;
-  const base = mid - 7;
-  const apex = Math.max(7, base - 22);
-  return (
-    <svg className="pb-boat__art" viewBox={`0 0 40 ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <path className="pb-boat__hull" d={`M20 1.5 L36.5 12 V${H - 12} L20 ${H - 1.5} L3.5 ${H - 12} V12 Z`} />
-      <path className="pb-boat__crease" d={`M3.5 12 L20 ${base} L36.5 12 M3.5 ${H - 12} L20 ${H - 9} L36.5 ${H - 12} M20 ${base} V${H - 9}`} />
-      <g className="pb-boat__sail">
-        <path className="pb-boat__sail-face" d={`M20 ${apex} L31 ${base} H9 Z`} />
-        <path className="pb-boat__sail-shade" d={`M20 ${apex} L31 ${base} H20 Z`} />
-        <path className="pb-boat__sail-line" d={`M20 ${apex} L31 ${base} H9 Z`} />
-      </g>
-      {face && <BoatFace face={face} x={20} y={mid + 5} />}
-    </svg>
-  );
-}
-
 /** Where a boat sits on a pond of `size`, in percentages. */
 export function boatBox(boat, len, size) {
   const row = Math.floor(boat.at / size);
@@ -98,13 +83,26 @@ export function boatBox(boat, len, size) {
     height: `${(boat.dir === "v" ? len : 1) * unit}%`,
   };
 }
+/** The same for a boat itself, which glides: moved by `transform`, one square being a share of its own size. */
+export function boatPlace(boat, len, size, float) {
+  const { width, height } = boatBox(boat, len, size);
+  const [wide, tall] = boat.dir === "v" ? [1, len] : [len, 1];
+  return { width, height, transform: float ? `translate(${float.x}px, ${float.y}px)` : `translate(${((boat.at % size) * 100) / wide}%, ${(Math.floor(boat.at / size) * 100) / tall}%)` };
+}
 export const cellBox = (at, size) => boatBox({ at, dir: "h" }, 1, size);
 
 /** A pebble that landed: a splash ring on water, a little bonk on a boat. */
 export function Mark({ shot, size, fresh, onSunk }) {
   return (
     <span className="pb-mark" data-kind={shot.hit ? "hit" : "miss"} data-fresh={fresh || undefined} data-sunk={onSunk || undefined} style={cellBox(shot.at, size)} aria-hidden="true">
-      <span className="pb-mark__dot" />
+      {shot.hit ? (
+        <svg className="pb-mark__star" viewBox="0 0 40 40">
+          <path d="M20 2l4.4 9.6L34 6.4l-2.6 10 7.6 4.8-8.6 4 3 10-9.4-4.4L20 39l-4.2-8.4-9.6 4.6 3-10.2-8-4.2 7.8-4.6L6.2 6.4l9.5 5z" />
+          <circle cx="20" cy="20.5" r="5" />
+        </svg>
+      ) : (
+        <span className="pb-mark__dot" />
+      )}
     </span>
   );
 }
@@ -123,12 +121,18 @@ export function Splash({ at, size, kind }) {
   );
 }
 
+/** Two pads and a flower at the edge, and a long ripple or two. */
 function LilyPads() {
   return (
-    <svg className="pb-pond__lilies" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="pb-pond__lilies" viewBox="0 0 100 100" aria-hidden="true">
+      <path className="pb-ripple" d="M12 30c7-3 13 3 20 0M58 14c6-2.5 11 2.5 17 0M64 66c7-3 13 3 20 0M20 78c5-2 9 2 14 0" />
       <g className="pb-lily">
-        <path d="M-2 95 a6.5 6.5 0 1 0 6.5 -6.5 l-0.8 5 z" />
-        <path d="M97 -2 a5 5 0 1 0 5 5 l-4.2 -0.7 z" />
+        <path d="M4 97a9 9 0 1 1 8.5-6.5L4 88z" />
+        <path d="M18 99a5 5 0 1 1 3.8-7.8L17.5 95z" />
+        <path d="M97 4a7 7 0 1 1-7.4-1.200L94 7z" />
+      </g>
+      <g className="pb-lily__flower" transform="translate(5.5 90)">
+        <path d="M0 0C-3.5-1-4.5-4-3-5.5-1 -5 0-3 0 0M0 0C3.5-1 4.5-4 3-5.5 1-5 0-3 0 0M0 0C-1.8-2.5-1.5-5.5 0-7 1.5-5.5 1.8-2.5 0 0" />
       </g>
     </svg>
   );
@@ -138,7 +142,7 @@ function LilyPads() {
  * The pond itself. `boats` are { boat, len, i, sunk?, reveal?, lifted? } and `shots` the pebbles on
  * it. Children draw on top (aim rings, splashes, the boat being dragged).
  */
-export const Pond = forwardRef(function Pond({ size, boats = [], shots = [], hide, owner, className = "", children, label, ...rest }, ref) {
+export const Pond = forwardRef(function Pond({ size, boats = [], shots = [], hide, owner, cross = null, className = "", children, label, ...rest }, ref) {
   // Pebbles on a boat that went down shrink to little dents, so its face still shows.
   const sunkCells = new Set(boats.filter((entry) => entry.sunk).flatMap((entry) => boatCells(entry.boat, entry.len, size) ?? []));
   return (
@@ -147,6 +151,13 @@ export const Pond = forwardRef(function Pond({ size, boats = [], shots = [], hid
         <LilyPads />
       </div>
       <div className="pb-pond__grid" aria-hidden="true" />
+      {/* The aimed row and column: seen on every side of the finger. */}
+      {cross != null && (
+        <span className="pb-cross" style={{ "--row": Math.floor(cross / size), "--col": cross % size }} aria-hidden="true">
+          <i />
+          <i />
+        </span>
+      )}
       {boats.map(({ boat, len, i, sunk, reveal, lifted, invalid, face, float, hop, wobble }) => (
         <span
           key={`boat-${i}`}
@@ -159,9 +170,9 @@ export const Pond = forwardRef(function Pond({ size, boats = [], shots = [], hid
           data-reveal={reveal || undefined}
           data-lifted={lifted || undefined}
           data-invalid={invalid || undefined}
-          style={{ ...boatBox(boat, len, size), ...(float ? { left: `${float.x}px`, top: `${float.y}px` } : {}), "--len": len, "--i": i }}
+          style={{ ...boatPlace(boat, len, size, float), "--len": len, "--i": i }}
         >
-          <PaperBoat len={len} dir={boat.dir} face={face ?? (sunk ? "sunk" : "happy")} />
+          <PaperBoat len={len} dir={boat.dir} face={face ?? (sunk ? "sunk" : "happy")} mark={owner} />
           {sunk && (
             <span className="pb-bubbles" aria-hidden="true">
               <i />

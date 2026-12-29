@@ -1,18 +1,72 @@
 /* The app's play section (PlaySection.jsx). Layout comes from styles/app-shell.css; this styles what
-   is play's own: the shelves and their game tiles. */
+   is play's own: the game library (.game-shelf, .game-tile), and the wider cards of play together
+   (.play-shelf, .play-tile: together/together.css builds on them). */
 
 /* ---------- the game library ---------- */
 .play-library {
   display: grid;
-  gap: 22px;
+  gap: 12px;
   margin-top: 8px;
 }
 .play-library__title {
-  margin: 0;
+  margin: 0 0 2px;
   color: var(--theme-ink);
   font: 700 28px/1.1 var(--font-hand);
   letter-spacing: -0.015em;
 }
+.game-shelf {
+  padding: 14px 12px 12px;
+  border-radius: var(--r-card, 24px);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 10px 26px -20px var(--shadow);
+}
+.game-shelf__head { display: flex; align-items: baseline; gap: 8px; padding: 0 6px; margin-bottom: 11px; }
+.game-shelf__head :is(h2, h3) { margin: 0; color: var(--text); font: 700 21px/1.1 var(--font-hand); }
+.game-shelf__head span { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font: 500 13px/1.4 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.game-shelf__head em { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
+.game-shelf__head em::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-red); }
+.game-shelf__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px; margin: 0; padding: 0; list-style: none; }
+.game-shelf__more { margin-top: 12px; padding-top: 11px; border-top: 1.5px dashed var(--border); }
+.game-shelf__like { margin: 0 6px 10px; color: var(--text-muted); font: 700 17px/1.1 var(--font-hand); }
+.game-tile {
+  --tint: var(--look-lilac);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-tile[data-shelf="brain"], .game-tile[data-shelf="duo-team"] { --tint: var(--look-sky); }
+.game-tile[data-shelf="luck"], .game-tile[data-shelf="duo-fun"] { --tint: var(--look-apricot); }
+.game-tile[data-shelf="artsy"], .game-tile[data-shelf="duo-versus"] { --tint: var(--look-blush); }
+.game-tile[data-shelf="dexterity"] { --tint: var(--look-mint); }
+.game-tile__art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 76px;
+  aspect-ratio: 1;
+  border-radius: 21px;
+  background-color: var(--tint);
+  transition: transform var(--t-tap) var(--go);
+}
+.game-tile:active .game-tile__art { transform: scale(0.9); }
+.game-tile:focus-visible { outline: none; }
+.game-tile:focus-visible .game-tile__art { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.game-tile__art > svg { width: 74%; height: 74%; }
+.game-tile__name { max-width: 100%; font: 700 15px/1.02 var(--font-hand); letter-spacing: -0.01em; text-align: center; text-wrap: balance; hyphens: manual; }
+.game-tile__dot { position: absolute; top: -3px; right: calc(50% - min(50%, 38px) - 3px); width: 13px; height: 13px; border: 2.5px solid var(--surface); border-radius: 50%; background: var(--accent-red); }
+
+/* ---------- play together's cards ---------- */
 .play-shelf {
   --shelf-tint: var(--look-lilac);
   --shelf-ink: var(--look-lilac-ink);

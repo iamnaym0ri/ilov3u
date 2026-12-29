@@ -46,7 +46,7 @@
 	<key>NSAppleMusicUsageDescription</key>
 	<string>ilov3u uses Apple Music to find songs for your shrine and your chat, and to play them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ilov3u uses the camera to scan your partner’s code and to take photos you send.</string>
+	<string>ilov3u uses the camera to scan your partner’s code and to take photos and videos you send.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ilov3u uses Face ID to confirm it’s you: to open the app or a card when you’ve locked them, and before you leave a space or delete your account.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
@@ -54,11 +54,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>If you and your partner both turn on distance, ilov3u shows roughly how far apart you are and the weather over each of you. It uses an approximate location, only while the app is open, and never shows a map.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>ilov3u uses the microphone when you record a voice note for your chat.</string>
+	<string>ilov3u uses the microphone when you record a voice note, and for the sound of a video you record to send.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ilov3u saves photos and videos from your chat to your library when you ask it to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ilov3u opens your photo library when you choose photos for your chat, your shrine or a chat wallpaper. If you let drawings fill your lock screen, it looks for your wallpaper photo by comparing pictures on this iPhone only.</string>
+	<string>ilov3u opens your photo library when you choose photos for your chat, your shrine or a chat wallpaper.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSUserActivityTypes</key>

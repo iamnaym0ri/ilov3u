@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, SIDE, TIERS } from "../../../../../../shared/duo/doodle-post.js";
 import { checkDrawing } from "../../../../../../shared/duo/drawing.js";
 import { haptic } from "../../../../../lib/native.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, Mark, useFaces } from "../../Players.jsx";
 import Sketch from "../_draw/Sketch.jsx";
 import SealedSketch from "../_draw/SealedSketch.jsx";
 import Studio from "../_draw/Studio.jsx";
@@ -133,8 +133,7 @@ function Pick({ duo }) {
   };
   return (
     <div className="doodle__pick">
-      <RunLine view={view} />
-      <LastRound duo={duo} />
+      {view.last?.guessedBy ? <LastRound duo={duo} /> : <RunLine view={view} />}
       <div className="doodle__choices">
         {(view.choices ?? []).map((word, index) => {
           const tier = TIERS[index];
@@ -143,7 +142,9 @@ function Pick({ duo }) {
               <span className="doodle__choice-tier">{tier.id}</span>
               <strong>{word}</strong>
               <span className="doodle__choice-hearts" aria-label={`${tier.points} point${tier.points === 1 ? "" : "s"}`}>
-                {"♡".repeat(tier.points)}
+                {Array.from({ length: 3 }, (_, i) => (
+                  <i key={i} data-on={i < tier.points || undefined} />
+                ))}
               </span>
             </button>
           );
@@ -197,20 +198,42 @@ function DrawTurn({ duo }) {
 
 // ---------- waiting for them to pick or draw ----------
 
-/** The envelope a doodle travels in; the pencil scribbles only while they're here drawing. */
-function Envelope({ pencil = false }) {
+/** The envelope a doodle travels in. */
+export function Envelope({ className = "" }) {
   return (
-    <svg className="doodle__envelope" viewBox="0 0 120 96" aria-hidden="true">
-      <rect x="10" y="22" width="100" height="66" rx="10" fill="#fff4e6" stroke="#e9c9a8" strokeWidth="2.5" />
-      <path d="M12 28 60 62 108 28" fill="none" stroke="#e9c9a8" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M60 58c-6-4.2-9.5-7.6-9.5-11.6 0-2.7 2.1-4.9 4.8-4.9 1.9 0 3.6 1 4.7 2.7 1.1-1.7 2.8-2.7 4.7-2.7 2.7 0 4.8 2.2 4.8 4.9 0 4-3.5 7.4-9.5 11.6z" fill="#f0649a" />
-      {pencil && (
-        <g className="doodle__pencil">
-          <rect x="76" y="2" width="9" height="34" rx="2" transform="rotate(32 80 19)" fill="#f7c63e" />
-          <path d="M71.2 33.6 69 41l6.2-4.4z" fill="#46304f" />
-        </g>
-      )}
+    <svg className={`doodle__envelope ${className}`.trim()} viewBox="0 0 120 96" aria-hidden="true">
+      <rect x="10" y="22" width="100" height="66" rx="10" fill="#fff4e6" stroke="#dfb98f" strokeWidth="2.5" />
+      <path d="M12 28 60 62 108 28" fill="none" stroke="#dfb98f" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M60 58c-6-4.2-9.5-7.6-9.5-11.6 0-2.7 2.1-4.9 4.8-4.9 1.9 0 3.6 1 4.7 2.7 1.1-1.7 2.8-2.7 4.7-2.7 2.7 0 4.8 2.2 4.8 4.9 0 4-3.5 7.4-9.5 11.6z" fill="#e0475f" />
     </svg>
+  );
+}
+
+/** Their paper, from the back of the table: they're drawing, so a pencil runs over it line by line
+ * (nothing of the real doodle: it's a surprise), or it lies there with the envelope, waiting. */
+function TheirPaper({ busy }) {
+  return (
+    <div className="ink-page doodle__page doodle__secret" data-busy={busy || undefined} aria-hidden="true">
+      {busy ? (
+        <>
+          <svg className="doodle__lines" viewBox="0 0 100 100">
+            {["M22 30c9-9 15 8 24 0s15 8 24 0", "M20 50c11-10 19 9 30 0s19 9 30 0", "M26 70c8-8 13 7 21 0s13 7 21 0"].map((d, i) => (
+              <path key={d} d={d} style={{ "--i": i }} />
+            ))}
+          </svg>
+          <span className="doodle__pen">
+            <svg viewBox="0 0 40 60">
+              <path d="M8 50 5 58l8-3z" fill="#46152a" />
+              <path d="M8 50 26 6l10 4-18 44z" fill="#f7c63e" />
+              <path d="M26 6l3-6 10 4-3 6z" fill="#e0475f" />
+              <path d="M8 50l10 4-5 1z" fill="#ffe7c4" />
+            </svg>
+          </span>
+        </>
+      ) : (
+        <Envelope />
+      )}
+    </div>
   );
 }
 
@@ -220,26 +243,28 @@ function Opening() {
     <span className="doodle__opening" aria-hidden="true">
       <svg viewBox="0 0 120 96">
         {/* the flap folds up and lies open behind the paper slip, which rises out */}
-        <path className="doodle__flap doodle__flap--back" d="M12 24 60 60 108 24Z" fill="#fde9d4" stroke="#e9c9a8" strokeWidth="2.5" strokeLinejoin="round" />
-        <rect className="doodle__slip" x="22" y="28" width="76" height="52" rx="4" fill="#fffdf8" stroke="#e9c9a8" strokeWidth="1.5" />
-        <rect x="10" y="22" width="100" height="66" rx="10" fill="#fff4e6" stroke="#e9c9a8" strokeWidth="2.5" />
-        <path className="doodle__flap doodle__flap--front" d="M12 24 60 60 108 24Z" fill="#fde9d4" stroke="#e9c9a8" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="M60 58c-6-4.2-9.5-7.6-9.5-11.6 0-2.7 2.1-4.9 4.8-4.9 1.9 0 3.6 1 4.7 2.7 1.1-1.7 2.8-2.7 4.7-2.7 2.7 0 4.8 2.2 4.8 4.9 0 4-3.5 7.4-9.5 11.6z" fill="#f0649a" />
+        <path className="doodle__flap doodle__flap--back" d="M12 24 60 60 108 24Z" fill="#fde9d4" stroke="#dfb98f" strokeWidth="2.5" strokeLinejoin="round" />
+        <rect className="doodle__slip" x="22" y="28" width="76" height="52" rx="4" fill="#fffdf8" stroke="#dfb98f" strokeWidth="1.5" />
+        <rect x="10" y="22" width="100" height="66" rx="10" fill="#fff4e6" stroke="#dfb98f" strokeWidth="2.5" />
+        <path className="doodle__flap doodle__flap--front" d="M12 24 60 60 108 24Z" fill="#fde9d4" stroke="#dfb98f" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M60 58c-6-4.2-9.5-7.6-9.5-11.6 0-2.7 2.1-4.9 4.8-4.9 1.9 0 3.6 1 4.7 2.7 1.1-1.7 2.8-2.7 4.7-2.7 2.7 0 4.8 2.2 4.8 4.9 0 4-3.5 7.4-9.5 11.6z" fill="#e0475f" />
       </svg>
     </span>
   );
 }
 
 function Waiting({ duo }) {
-  const { view, here } = duo;
+  const { view, here, them, names } = duo;
+  const faces = useFaces();
   const drawing = view.phase === "draw";
   return (
     <div className="doodle__wait">
-      <RunLine view={view} />
-      {view.phase === "pick" && <LastRound duo={duo} />}
-      <Envelope pencil={drawing && here} />
-      {drawing && <p className="doodle__wait-line">{`${aTier(view.tier)} word, worth ${pointsOf(view.tier)} ♡`}</p>}
-      <p className="doodle__wait-sub">{here ? "you’ll see it the moment it’s posted ♡" : "the doodle comes to you by post ✉︎"}</p>
+      {view.phase === "pick" && view.last?.guessedBy ? <LastRound duo={duo} /> : <RunLine view={view} />}
+      <TheirPaper busy={drawing && here} />
+      <div className="doodle__by">
+        <Face owner={them} picture={faces.theirs} />
+        <p className="doodle__wait-line">{drawing ? `${aTier(view.tier)} word, worth ${pointsOf(view.tier)} ♡` : `${names[them]} picks a word next`}</p>
+      </div>
     </div>
   );
 }
@@ -542,7 +567,7 @@ function Finale({ duo }) {
           : "this one got away ♡ start a new run?"}
       </p>
       {rounds.length > 0 && (
-        <ul className="doodle__gallery" aria-label="this run’s doodles">
+        <ul className="doodle__gallery" data-few={rounds.length < 5 || undefined} aria-label="this run’s doodles">
           {rounds.map((round, index) => (
             <li key={`${index}-${round.word}`}>
               <button type="button" className="doodle__thumb" data-owner={round.by} data-missed={!round.guessed || undefined} disabled={!round.drawing} onClick={() => setOpen(index)}>

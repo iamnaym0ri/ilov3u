@@ -27,6 +27,10 @@
 :root[data-feeling] body:not(:has(.chat:not([data-theme="lilac"]))) .app-tabs {
   --tab-bar-bg: var(--bg);
 }
+/* Under a chat with a look of its own the bar is the chat's ground, and its drawings and words are the ones
+   for that ground (lib/scheme.js wearChat). */
+:root[data-chat-tone] .app-tabs { --tab-bar-bg: var(--chat-tabs); --tab-active: #b3213f; --tab-inactive: #6b5158; --divider: rgb(70 21 42 / .12); }
+:root[data-chat-tone="dark"] .app-tabs { --tab-active: #ffa3b0; --tab-inactive: #c5a4a9; --divider: rgb(255 240 236 / .12); }
 .app-tabs__tab {
   position: relative;
   display: grid;
@@ -80,12 +84,12 @@
   overflow: visible;
 }
 .app-tabs__tab[aria-current="page"] svg { --ti-ink: color-mix(in oklab, var(--tab-active) 78%, #4a0f22); --ti-paper: #fffcf8; --ti-soft: #fbc6c5; --ti-red: #de3352; --ti-gold: #f9ce70; --ti-leaf: #6fb06d; --ti-petal: #fff; }
-:root[data-scheme="dark"] .app-tabs__icon svg { --ti-ink: color-mix(in oklab, var(--tab-inactive) 90%, #fff); --ti-paper: color-mix(in oklab, #f4e4da 26%, var(--tab-bar-bg)); --ti-soft: color-mix(in oklab, #f09aa0 24%, var(--tab-bar-bg)); --ti-gold: color-mix(in oklab, #e6b04e 34%, var(--tab-bar-bg)); --ti-petal: color-mix(in oklab, #ffe4e0 60%, var(--tab-bar-bg)); }
-:root[data-scheme="dark"] .app-tabs__tab[aria-current="page"] svg { --ti-ink: #5a1428; --ti-paper: #fff3ea; --ti-soft: #f5a9ad; --ti-red: #dc3050; --ti-gold: #f2c264; --ti-petal: #fff3ee; }
+:root:is([data-chat-tone="dark"], [data-scheme="dark"]:not([data-chat-tone="light"])) .app-tabs__icon svg { --ti-ink: color-mix(in oklab, var(--tab-inactive) 90%, #fff); --ti-paper: color-mix(in oklab, #f4e4da 26%, var(--tab-bar-bg)); --ti-soft: color-mix(in oklab, #f09aa0 24%, var(--tab-bar-bg)); --ti-gold: color-mix(in oklab, #e6b04e 34%, var(--tab-bar-bg)); --ti-petal: color-mix(in oklab, #ffe4e0 60%, var(--tab-bar-bg)); }
+:root:is([data-chat-tone="dark"], [data-scheme="dark"]:not([data-chat-tone="light"])) .app-tabs__tab[aria-current="page"] svg { --ti-ink: #5a1428; --ti-paper: #fff3ea; --ti-soft: #f5a9ad; --ti-red: #dc3050; --ti-gold: #f2c264; --ti-petal: #fff3ee; }
 .ti-line { fill: none; stroke: var(--ti-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ti-thin { stroke-width: 1.4; }
 /* what stands out over the drawing, on the bar itself */
-:root[data-scheme="dark"] .app-tabs__tab[aria-current="page"] .ti-out { stroke: var(--tab-active); }
+:root:is([data-chat-tone="dark"], [data-scheme="dark"]:not([data-chat-tone="light"])) .app-tabs__tab[aria-current="page"] .ti-out { stroke: var(--tab-active); }
 .ti-paper { fill: var(--ti-paper); }
 .ti-soft { fill: var(--ti-soft); }
 .ti-red { fill: var(--ti-red); }

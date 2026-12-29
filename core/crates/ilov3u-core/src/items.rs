@@ -532,6 +532,12 @@ pub fn read_place(p: &ilov3u_store::Provider, mark: &ItemRecord) -> Result<Optio
     })
 }
 
+/// A drawing for the other one's lock screen travels as a chat item and never shows in the chat (request 597):
+/// it's no unread message, and sending one doesn't answer any (src/lib/chatItems.js isCardDrawing).
+fn is_card_drawing(r: &ItemRecord) -> bool {
+    r.state == ItemState::Open && r.kind.as_deref() == Some(CHAT) && body(r).pointer("/drawing/on").is_some_and(Value::is_string)
+}
+
 /// The partner's messages and signals this person hasn't read: those learned after both their
 /// read receipt and their own last message (answering is reading), at most [`UNREAD_MAX`].
 pub fn unread(p: &ilov3u_store::Provider, me: &Identity) -> Result<u32> {
@@ -545,6 +551,9 @@ pub fn unread(p: &ilov3u_store::Provider, me: &Identity) -> Result<u32> {
             return Ok(false);
         }
         let Some(r) = item(p, id)? else { return Ok(true) };
+        if is_card_drawing(&r) {
+            return Ok(true);
+        }
         if r.mine {
             return Ok(false);
         }
@@ -843,6 +852,8 @@ mod tests {
         let title = |text: &str| check_us_title(&json!({ "text": text, "font": "flourish", "colour": "#c43c6a", "effect": "foil", "setAt": 1_798_300_000 }));
         assert!(title("us two ♡").is_ok() && title(&"é".repeat(24)).is_ok() && title(&"x".repeat(25)).is_err() && title("").is_ok());
         assert!(check_us_title(&json!({ "cleared": true, "setAt": 1 })).is_ok() && check_us_title(&json!({ "cleared": true })).is_err());
+        // Request 597: the page's look goes with it, checked by the web (src/lib/pageLook.js).
+        assert!(check_us_title(&json!({ "text": "us", "scene": "snow", "wear": { "me": { "ring": "bow" }, "you": null }, "setAt": 1 })).is_ok());
         assert!(!asks_for_push(Some(US_TITLE), &Value::Null) && is_not_news(Some(US_TITLE)));
         assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
         assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());

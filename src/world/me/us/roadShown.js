@@ -13,4 +13,4 @@ export function showRoad(on, scene = () => null) {
   listeners.forEach((listener) => listener());
 }
 const listen = (fn) => (listeners.add(fn), () => listeners.delete(fn));
-export const useRoadShown = () => useSyncExternalStore(listen, () => state);
+export const useRoadShown = () => useSyncExternalStore(listen, () => state, () => state);

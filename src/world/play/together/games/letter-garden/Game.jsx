@@ -88,7 +88,7 @@ export default function Game({ duo }) {
 
 // ---------- the garden bed (every stage draws its plots with this) ----------
 
-function Bed({ size, grid, path = [], result = null, glow = null, growth = null, blooms = [], small = false, enter = false, bedRef, handlers, label, interactive = false, onPlot = null, ghost = null }) {
+export function Bed({ size, grid, path = [], result = null, glow = null, growth = null, blooms = [], small = false, enter = false, bedRef, handlers, label, interactive = false, onPlot = null, ghost = null }) {
   const on = new Map(path.map((at, index) => [at, index]));
   const centre = (at) => [(at % size) + 0.5, Math.floor(at / size) + 0.5];
   // While you play, each plot is also a button, so VoiceOver and keyboards can spell by tapping
@@ -136,8 +136,20 @@ function Bed({ size, grid, path = [], result = null, glow = null, growth = null,
       {(path.length > 1 || blooms.length > 0) && (
         <div className="garden-bed__over" aria-hidden="true">
           {path.length > 1 && (
-            <svg className="garden-bed__vine" viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="none" data-result={result || undefined} data-glow={glow || undefined}>
-              <polyline points={path.map((at) => centre(at).join(",")).join(" ")} />
+            <svg className="garden-bed__vine" viewBox={`0 0 ${size * 100} ${size * 100}`} data-result={result || undefined} data-glow={glow || undefined}>
+              <polyline points={path.map((at) => centre(at).map((n) => n * 100).join(",")).join(" ")} />
+              {/* The letters sit on the vine like beads, so a word stays readable while you draw it. */}
+              {path.map((at) => {
+                const [x, y] = centre(at).map((n) => n * 100);
+                return (
+                  <g key={at}>
+                    <circle cx={x} cy={y} r="31" />
+                    <text x={x} y={y + 14}>
+                      {shownTile(grid[at])}
+                    </text>
+                  </g>
+                );
+              })}
             </svg>
           )}
           {blooms.map((bloom) =>

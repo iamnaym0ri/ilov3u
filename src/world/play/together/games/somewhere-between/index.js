@@ -11,6 +11,8 @@ export default {
   title: "somewhere between",
   Icon,
   blurb: "a clue, a dial, how in sync are we?",
+  short: ["one of you sees the hidden spot", "and writes a clue that lands on it", "the other drags the needle there ♡"],
+  demo: () => import("./Demo.jsx"),
   how: [
     "a card has two ends, like cosy ↔ chaotic, and a hidden spot between them",
     "one of you sees the spot and writes a little clue; the other drags the needle there",
@@ -36,8 +38,8 @@ export default {
     const view = duo.view;
     if (!view || !duo.match || duo.done) return null;
     const giving = view.giver === duo.me;
-    if (view.phase === "clue") return giving ? "your clue ♡" : `${nameOf(duo.names[view.giver])} is writing a clue…`;
-    return giving ? `${nameOf(duo.names[duo.them])} is guessing…` : "your guess ♡";
+    if (view.phase === "clue") return giving ? "write them a clue ♡" : `${nameOf(duo.names[view.giver])} is writing a clue…`;
+    return giving ? `${nameOf(duo.names[duo.them])} is guessing…` : "where does it sit? ♡";
   },
   load: () => import("./Game.jsx"),
   credit: "a spectrum-guessing party game, played our own way; all 163 cards written for this app",

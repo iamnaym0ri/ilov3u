@@ -863,15 +863,6 @@ final class FlowUITests: XCTestCase {
         snap("given")
     }
 
-    func testWallpaperPhoto() throws {
-        ready(showing: "choose my wallpaper photo")
-        try pickPhoto(opening: "choose my wallpaper photo")
-        element(startingWith: "change my wallpaper photo")
-        app.webViews.firstMatch.swipeUp()
-        Thread.sleep(forTimeInterval: 1.5)
-        snap("guide")
-    }
-
     /// Unlocked, on the first page of the Home Screen.
     func testGoHomeUnlocked() {
         for _ in 0..<3 {
@@ -917,116 +908,6 @@ final class FlowUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 5)
         snap("placed")
-    }
-
-    /// Apple's Shortcuts: ilov3u's own actions, the wallpaper one run once.
-    func testWallpaperShortcut() throws {
-        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
-        shortcuts.launch()
-        Thread.sleep(forTimeInterval: 4)
-        for label in ["Continue", "Not Now"] where shortcuts.buttons[label].exists {
-            shortcuts.buttons[label].tap()
-            Thread.sleep(forTimeInterval: 1.5)
-        }
-        snap("opened")
-        let search = shortcuts.searchFields.firstMatch
-        if !search.exists { shortcuts.swipeDown() }
-        XCTAssertTrue(search.waitForExistence(timeout: 8), "search; \(String(shortcuts.debugDescription.prefix(3000)))")
-        search.tap()
-        search.typeText("wallpaper")
-        Thread.sleep(forTimeInterval: 3)
-        snap("found")
-        let action = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "drawing on my wallpaper")).firstMatch
-        XCTAssertTrue(action.waitForExistence(timeout: 10), "our action; \(String(shortcuts.debugDescription.prefix(3000)))")
-        action.tap()
-        Thread.sleep(forTimeInterval: 6)
-        snap("ran")
-        // Apple's own "Set Wallpaper Photo", if this phone's Shortcuts has it: a new shortcut's actions.
-        for label in ["OK", "Done", "Cancel"] where shortcuts.buttons[label].exists && shortcuts.buttons[label].isHittable { shortcuts.buttons[label].tap() }
-        Thread.sleep(forTimeInterval: 2)
-        shortcuts.terminate()
-        shortcuts.launch()
-        Thread.sleep(forTimeInterval: 3)
-        let add = shortcuts.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Create Shortcut")).firstMatch
-        if add.waitForExistence(timeout: 5) { add.tap() } else { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap() }
-        Thread.sleep(forTimeInterval: 3)
-        let actions = shortcuts.searchFields.firstMatch
-        if actions.waitForExistence(timeout: 8) {
-            actions.tap()
-            actions.typeText("wallpaper")
-            Thread.sleep(forTimeInterval: 4)
-        }
-        snap("actions")
-    }
-
-    /// The whole thing, tried: a new shortcut of our action, then "Set Wallpaper Photo", run once. Each
-    /// stage pictured (Shortcuts' own screens differ between iOS versions).
-    func testWallpaperTried() throws {
-        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
-        func any(_ text: String) -> XCUIElement { shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch }
-        shortcuts.terminate()
-        shortcuts.launch()
-        Thread.sleep(forTimeInterval: 3)
-        let add = shortcuts.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Create Shortcut")).firstMatch
-        if add.waitForExistence(timeout: 5) { add.tap() } else { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap() }
-        for (i, name) in ["Our newest drawing on my wallpaper", "Set Wallpaper Photo"].enumerated() {
-            let search = shortcuts.searchFields.firstMatch
-            XCTAssertTrue(search.waitForExistence(timeout: 10), "the actions' search; \(String(shortcuts.debugDescription.prefix(4000)))")
-            search.tap()
-            search.typeText(name)
-            Thread.sleep(forTimeInterval: 3)
-            snap("search-\(i)")
-            shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.25)).tap()
-            Thread.sleep(forTimeInterval: 3)
-            snap("added-\(i)")
-        }
-        let run = shortcuts.buttons.matching(NSPredicate(format: "label ==[c] %@ OR label ==[c] %@ OR label BEGINSWITH[c] %@", "play", "Run", "Run Shortcut")).firstMatch
-        report("FLOW-SHORTCUT \(shortcuts.buttons.allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: "|").replacingOccurrences(of: " ", with: "_"))")
-        // Once with iOS's preview ("Done", "Set as Wallpaper Pair"): the photo wallpaper it can change later.
-        run.tap()
-        let posters = [springboard, XCUIApplication(bundleIdentifier: "com.apple.PosterBoard"), shortcuts]
-        func press(_ labels: [String], within seconds: TimeInterval) -> String? {
-            let deadline = Date().addingTimeInterval(seconds)
-            while Date() < deadline {
-                for label in labels {
-                    for app in posters {
-                        let button = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-                        if button.exists && button.isHittable { button.tap(); report("FLOW-SHORTCUT-PRESSED \(label)"); return label }
-                    }
-                }
-                Thread.sleep(forTimeInterval: 0.5)
-            }
-            return nil
-        }
-        Thread.sleep(forTimeInterval: 9)
-        if press(["Done"], within: 10) == nil { shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.043)).tap() }
-        Thread.sleep(forTimeInterval: 2.5)
-        snap("pair")
-        _ = press(["Set as Wallpaper Pair"], within: 6)
-        Thread.sleep(forTimeInterval: 8)
-        snap("first-done")
-        // Then without it: "Show Preview" off, and run again.
-        shortcuts.activate()
-        Thread.sleep(forTimeInterval: 2)
-        shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.36)).tap()
-        Thread.sleep(forTimeInterval: 2)
-        let preview = shortcuts.switches.matching(NSPredicate(format: "label CONTAINS[c] %@", "Preview")).firstMatch
-        if preview.exists, preview.value as? String == "1" { preview.switches.firstMatch.exists ? preview.switches.firstMatch.tap() : preview.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
-        Thread.sleep(forTimeInterval: 1)
-        report("FLOW-SHORTCUT-PREVIEW \(preview.exists ? "\(preview.value ?? "?")" : "not found")")
-        snap("preview-off")
-        run.tap()
-        for stage in 0..<3 {
-            Thread.sleep(forTimeInterval: 4)
-            snap("running-\(stage)")
-            _ = press(["Always Allow", "Allow"], within: 1)
-        }
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 3)
-        snap("home-after")
-        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-        Thread.sleep(forTimeInterval: 4)
-        snap("lock-after")
     }
 
     private func openTodayView() {
@@ -2086,9 +1967,9 @@ final class FlowUITests: XCTestCase {
         ready(showing: "Message")
         // aria-pressed: XCTest sees the heart as a toggle.
         tapToggle("Send a signal")
-        tap("Name a signal of your own")
-        // The name field (labelled "its name"; the composer is a text view, so else the first field).
-        let labelled = app.webViews.textFields.matching(NSPredicate(format: "label BEGINSWITH %@ OR placeholderValue == %@", "its name", "boba run")).firstMatch
+        tap("create signal")
+        // The name field (labelled "what it says"; the composer is a text view, so else the first field).
+        let labelled = app.webViews.textFields.matching(NSPredicate(format: "label BEGINSWITH %@", "what it says")).firstMatch
         let field = labelled.waitForExistence(timeout: 10) ? labelled : app.webViews.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "the name field; showing: \(onScreen())")
         field.tap()

@@ -156,7 +156,7 @@ final class DrawnCardTests: XCTestCase {
         XCTAssertEqual(silent.interruptionLevel, .passive)
         XCTAssertNil(silent.sound)
         XCTAssertEqual(silent.userInfo["onScreen"] as? Bool, true)
-        XCTAssertTrue(silent.body.contains("your screen"), "the wallpaper Shortcut goes by these words")
+        XCTAssertTrue(silent.body.contains("your screen"))
         let ordinary = notification(onScreen: false)
         XCTAssertEqual(ordinary.interruptionLevel, .active)
         XCTAssertNotNil(ordinary.sound)
@@ -180,13 +180,10 @@ final class DrawnCardTests: XCTestCase {
         }
     }
 
-    func testTheWallpaperIsTheScreensOwnSize() throws {
+    func testTheWallpaperIsTheScreensOwnSize() {
         let screen = CGSize(width: 1206, height: 2622)
         let plain = ScreenPhoto.picture(photo(CGSize(width: 3000, height: 3000)), size: screen)
         XCTAssertEqual(plain.size, screen)
-        let drawn = ScreenPhoto.picture(photo(CGSize(width: 3000, height: 3000)), size: screen, drawing: try XCTUnwrap(LoveNoteDrawing(drawing)))
-        XCTAssertEqual(drawn.size, screen)
-        XCTAssertNotEqual(drawn.pngData(), plain.pngData())
     }
 
     func testAWipedDrawingAndTheOnesBeforeItAreGoneFromThatScreenOnly() {
@@ -199,11 +196,6 @@ final class DrawnCardTests: XCTestCase {
         XCTAssertTrue(DrawnPrefs.wiped("lock", at: at.addingTimeInterval(-60)))
         XCTAssertFalse(DrawnPrefs.wiped("lock", at: at.addingTimeInterval(1)), "a new one comes")
         XCTAssertFalse(DrawnPrefs.wiped("home", at: at))
-        XCTAssertFalse(DrawnPrefs.shortcutLives())
-        DrawnPrefs.wallpaperRan = Date().addingTimeInterval(-13 * 86_400)
-        XCTAssertTrue(DrawnPrefs.shortcutLives())
-        DrawnPrefs.wallpaperRan = Date().addingTimeInterval(-15 * 86_400)
-        XCTAssertFalse(DrawnPrefs.shortcutLives())
     }
 
     func testThePiecesBehindTheWidgets() throws {

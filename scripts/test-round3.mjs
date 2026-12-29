@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { PLAIN_TITLE, titleBody, titleOf } from "../src/lib/pageTitle.js";
+import { PLAIN_TITLE, titleBody, titleOf } from "../src/lib/pageLook.js";
 
 test("A little note 'at a time' goes at that time where the phone is (Chicago)", () => {
   const code = `const { fromLocalInput, localInput } = await import("./src/world/mail/format.js");

@@ -1,16 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
-import PastimeShell, { PastimeSheet, prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
+import Solo, { Card, EndCard, Go, Hand, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
 import { load, save } from "../_shared/storage.js";
-import { CROWN, LADDER, SIZE, isGame, move, newGame } from "./engine.js";
-import { CharmArt, TILE_TONES } from "./art.jsx";
+import { CROWN, LADDER, SIZE, isGame, move, newGame, points } from "./engine.js";
+import { CharmArt, TONES } from "./art.jsx";
 import "./Game.css";
+
+// Charm ladder: swipe, everything slides, two alike become the next charm up. The whole ladder hangs on
+// a red thread under the board, so what comes next is always in sight. The tray leans after the finger
+// before it lets go, and one long stroke can turn a corner and count as two.
 
 const GAME = "charm-merge";
 const TAKE_BACKS = 3;
 const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const STEP = 20; // how far a finger travels before the charms go
+const an = (word) => `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
 
 function restore() {
   const saved = load(GAME);
@@ -22,16 +30,12 @@ function restore() {
 
 const tilesOf = (game, flags = {}) => game.cells.flatMap((cell, idx) => (cell ? [{ ...cell, idx, state: flags[cell.id] }] : []));
 
-const HELP = (
-  <>
-    <p>Swipe up, down, left or right: every charm slides as far as it can.</p>
-    <ul>
-      <li>Two matching charms that bump together become the next charm up the ladder.</li>
-      <li>bead → heart → star → bell → ribbon → moon → blossom → gem → <b>crown</b>.</li>
-      <li>Three take-backs per board, for a swipe that goes the wrong way.</li>
-    </ul>
-    <p>Keep the big charms together in a corner. The board waits for you.</p>
-  </>
+const RULES = (
+  <ul>
+    <li>swipe any way: every charm slides as far as it can.</li>
+    <li>two alike that meet become the next charm on the thread. the last one is a crown.</li>
+    <li>keep your biggest in a corner. you can take back three swipes on each board.</li>
+  </ul>
 );
 
 export default function CharmMerge({ onFinish }) {
@@ -41,25 +45,37 @@ export default function CharmMerge({ onFinish }) {
   const [takeBacks, setTakeBacks] = useState(initial.takeBacks ?? TAKE_BACKS);
   const [best, setBest] = useState(initial.best ?? 0);
   const [bestTier, setBestTier] = useState(initial.bestTier ?? 1);
-  const [view, setView] = useState(() => ({ tiles: tilesOf(initial.game), ghosts: [] }));
-  const [sheet, setSheet] = useState(initial.game.over ? "over" : null);
+  const [view, setView] = useState(() => ({ tiles: tilesOf(initial.game), ghosts: [], pops: [] }));
+  const [card, setCard] = useState(initial.game.over ? "over" : null);
+  const [note, setNote] = useState(null);
+  const [taught, setTaught] = useState(() => Boolean(load("seen-help", {})[GAME]));
   const stage = useRef(null);
+  const tray = useRef(null);
   const swipe = useRef(null);
   const timers = useTimers();
   const { width, height } = useSize(stage);
   const calm = prefersLessMotion();
-  const slideMs = calm ? 40 : 120;
-  const boardPx = Math.max(240, Math.min(440, Math.floor(Math.min(width, height)) || 320));
-  const gap = Math.round(boardPx * 0.028);
+  const slideMs = calm ? 40 : 115;
+  const boardPx = Math.max(240, Math.min(440, Math.floor(Math.min(width - 28, height - 26)) || 320));
+  const gap = Math.round(boardPx * 0.026);
   const cell = (boardPx - gap * (SIZE + 1)) / SIZE;
 
   const persist = (next) => save(GAME, { game: next.game, undo: next.undo, takeBacks: next.takeBacks, best: next.best, bestTier: next.bestTier });
+  const lean = (x, y) => tray.current && (tray.current.style.transform = x || y ? `translate3d(${x}px, ${y}px, 0)` : "");
+
+  function tell(text) {
+    const key = Date.now();
+    setNote({ text, key });
+    timers.later(() => setNote((old) => (old?.key === key ? null : old)), 1700);
+  }
 
   function go(direction) {
-    if (sheet) return;
+    if (card) return;
     const result = move(game, direction);
     if (!result.moved) {
       play("nope");
+      const [x, y] = WAY[direction];
+      if (!calm) tray.current?.animate?.([{ transform: "none" }, { transform: `translate(${x * 7}px, ${y * 7}px)` }, { transform: "none" }], { duration: 170, easing: "ease-out" });
       return;
     }
     const next = result.state;
@@ -68,14 +84,27 @@ export default function CharmMerge({ onFinish }) {
     if (next.spawned) flags[next.spawned] = "new";
     const mergedAway = new Set(result.merges.flatMap((merge) => merge.from));
     const ghosts = view.tiles.filter((tile) => mergedAway.has(tile.id)).map((tile) => ({ ...tile, idx: result.slides[tile.id], state: "ghost" }));
-    setView({ tiles: tilesOf(next, flags), ghosts });
+    const pops = result.merges.map((merge) => ({ id: merge.id, idx: merge.at, worth: points(merge.tier) }));
+    setView((old) => ({ tiles: tilesOf(next, flags), ghosts, pops: [...old.pops.slice(-4), ...pops] }));
     timers.later(() => setView((old) => (old.ghosts === ghosts ? { ...old, ghosts: [] } : old)), slideMs + 30);
+    timers.later(() => setView((old) => ({ ...old, pops: old.pops.filter((pop) => !pops.includes(pop)) })), 900);
 
     const biggest = Math.max(0, ...result.merges.map((merge) => merge.tier));
     if (biggest) {
-      play("pop", biggest);
-      haptic(biggest >= 6 ? "medium" : "light");
+      // Heard and felt as the two meet, not as the finger moves.
+      timers.later(() => {
+        play("pop", biggest);
+        haptic(biggest >= 6 ? "medium" : "light");
+      }, slideMs * 0.7);
+      if (!taught) {
+        save("seen-help", { ...load("seen-help", {}), [GAME]: Date.now() });
+        setTaught(true);
+      }
     } else play("tap");
+    if (next.top > game.top && next.top > 2) {
+      tell(`${an(LADDER[next.top].name)}!`);
+      if (next.top < CROWN) timers.later(() => play("chime", next.top), slideMs + 90);
+    } else if (result.merges.length > 2) tell(result.merges.length > 3 ? "all at once" : "three at once");
 
     const nextBest = Math.max(best, next.score);
     const nextBestTier = Math.max(bestTier, next.top);
@@ -91,10 +120,10 @@ export default function CharmMerge({ onFinish }) {
       const rect = stage.current?.getBoundingClientRect();
       if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 3) / window.innerHeight }, 1);
       onFinish?.({ score: Math.round(next.score), crowned: true });
-      timers.later(() => setSheet("crown"), calm ? 100 : 600);
+      timers.later(() => setCard("crown"), calm ? 100 : 900);
     } else if (next.over) {
       onFinish?.({ score: Math.round(next.score), crowned: Boolean(next.crowned) });
-      timers.later(() => setSheet("over"), calm ? 100 : 500);
+      timers.later(() => setCard("over"), calm ? 100 : 900);
     }
   }
 
@@ -102,11 +131,13 @@ export default function CharmMerge({ onFinish }) {
     if (!undo || takeBacks <= 0) return;
     const left = takeBacks - 1;
     setGame(undo);
-    setView({ tiles: tilesOf(undo), ghosts: [] });
+    setView({ tiles: tilesOf(undo), ghosts: [], pops: [] });
     setUndo(null);
     setTakeBacks(left);
-    setSheet(null);
+    setCard(null);
+    setNote(null);
     play("swap");
+    haptic("light");
     persist({ game: undo, undo: null, takeBacks: left, best, bestTier });
   }
 
@@ -115,8 +146,9 @@ export default function CharmMerge({ onFinish }) {
     setGame(next);
     setUndo(null);
     setTakeBacks(TAKE_BACKS);
-    setView({ tiles: tilesOf(next, Object.fromEntries(next.cells.filter(Boolean).map((cell) => [cell.id, "new"]))), ghosts: [] });
-    setSheet(null);
+    setView({ tiles: tilesOf(next, Object.fromEntries(next.cells.filter(Boolean).map((each) => [each.id, "new"]))), ghosts: [], pops: [] });
+    setCard(null);
+    setNote(null);
     persist({ game: next, undo: null, takeBacks: TAKE_BACKS, best, bestTier });
   }
 
@@ -133,87 +165,152 @@ export default function CharmMerge({ onFinish }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Swipes: decided as soon as the finger has travelled far enough, so it feels immediate.
+  // A swipe may start anywhere between the header and the thread. It counts as soon as the finger has
+  // gone far enough; the same stroke may then turn and count again.
   function onPointerDown(event) {
+    if (swipe.current || event.target.closest("button")) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    swipe.current = { x: event.clientX, y: event.clientY, done: false };
+    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, last: null };
   }
   function onPointerMove(event) {
     const s = swipe.current;
-    if (!s || s.done) return;
+    if (!s || s.id !== event.pointerId) return;
     const dx = event.clientX - s.x, dy = event.clientY - s.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
-    s.done = true;
-    go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+    const across = Math.abs(dx) > Math.abs(dy);
+    const far = Math.max(Math.abs(dx), Math.abs(dy));
+    const direction = across ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+    if (direction === s.last) {
+      // Still going the way that already counted: carry the start along, so a turn is felt at once.
+      if (across) s.x = event.clientX;
+      else s.y = event.clientY;
+      return;
+    }
+    if (far < (s.last ? STEP * 1.7 : STEP)) {
+      if (!s.last && !calm) lean(across ? dx * 0.22 : 0, across ? 0 : dy * 0.22);
+      return;
+    }
+    lean(0, 0);
+    s.last = direction;
+    s.x = event.clientX;
+    s.y = event.clientY;
+    go(direction);
+  }
+  function onPointerUp(event) {
+    if (swipe.current?.id !== event.pointerId) return;
+    swipe.current = null;
+    lean(0, 0);
   }
 
   const pos = (idx) => `translate3d(${gap + (idx % SIZE) * (cell + gap)}px, ${gap + Math.floor(idx / SIZE) * (cell + gap)}px, 0)`;
-  const renderTile = (tile) => {
-    const [fill, edge] = TILE_TONES[tile.tier];
-    return (
-      <div key={tile.id} className="charm-tile" data-state={tile.state} data-tier={tile.tier}
-        style={{ transform: pos(tile.idx), width: cell, height: cell, "--fill": fill, "--edge": edge }}>
-        <div className="charm-tile__face">
-          <CharmArt tier={tile.tier} size={Math.round(cell * 0.72)} />
-        </div>
+  const renderTile = (tile) => (
+    <div key={tile.id} className="rung" data-state={tile.state} data-crown={tile.tier >= CROWN || undefined} style={{ transform: pos(tile.idx), width: cell, height: cell, "--tone": TONES[tile.tier] }}>
+      <div className="rung__face">
+        <CharmArt tier={tile.tier} size={Math.round(cell * 0.7)} />
       </div>
-    );
-  };
+    </div>
+  );
+  const goal = Math.min(LADDER.length - 1, game.top + 1);
+  const words = note?.text ?? (taught ? (game.top >= CROWN ? "as high as you like" : `next, ${an(LADDER[goal].name)}`) : "two alike make the next one");
+  const record = game.score > 0 && game.score >= best;
 
   return (
-    <PastimeShell game={GAME} kicker="charm ladder · climb to a crown" help={HELP}>
-      <div className="charm" style={{ "--slide": `${slideMs}ms` }}>
-        <div className="pastime-stats">
-          <div className="pastime-stat"><span className="pastime-stat__label">score</span><span className="pastime-stat__value">{game.score}</span></div>
-          <div className="pastime-stat"><span className="pastime-stat__label">best</span><span className="pastime-stat__value">{best}</span></div>
-          <button type="button" className="pastime-button charm-takeback" onClick={takeBack} disabled={!undo || takeBacks <= 0}
-            aria-label={`Take back the last move, ${takeBacks} left`}>
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4.5 9.5 9 5" /><path d="M5 9.5h9a5.5 5.5 0 0 1 0 11h-3" /></svg>
-            <span className="charm-takeback__count" aria-hidden="true">{takeBacks}</span>
-          </button>
-        </div>
-        <div className="charm-stage" ref={stage}>
-          <div className="charm-board" style={{ width: boardPx, height: boardPx, "--gap": `${gap}px` }}
-            onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => (swipe.current = null)} onPointerCancel={() => (swipe.current = null)}
-            role="application" aria-label="Charm board. Swipe or use the arrow keys to slide the charms.">
+    <Solo
+      game={GAME}
+      ground="lilac"
+      status={
+        <>
+          <b className="ladder-score" key={game.score}>
+            {game.score}
+          </b>
+          <small>points</small>
+        </>
+      }
+      best={best}
+      rules={RULES}
+    >
+      <div className="solo-col ladder" style={{ "--slide": `${slideMs}ms` }}>
+        <div className="ladder-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+          <div className="ladder-tray" ref={tray} style={{ width: boardPx, height: boardPx, "--r": `${Math.round(cell * 0.24)}px` }} role="application" aria-label="the charms. swipe, or use the arrow keys, to slide them.">
             {Array.from({ length: SIZE * SIZE }, (_, idx) => (
-              <div key={`s${idx}`} className="charm-slot" style={{ transform: pos(idx), width: cell, height: cell }} aria-hidden="true" />
+              <div key={`s${idx}`} className="ladder-slot" style={{ transform: pos(idx), width: cell, height: cell }} aria-hidden="true" />
             ))}
             {view.ghosts.map(renderTile)}
             {view.tiles.map(renderTile)}
+            {view.pops.map((pop) => (
+              <span key={`p${pop.id}`} className="ladder-pop" style={{ transform: pos(pop.idx), width: cell, height: cell }} aria-hidden="true">
+                <b>+{pop.worth}</b>
+              </span>
+            ))}
+            {!taught && game.moves < 2 && <Hand move="left" x={boardPx * 0.62} y={boardPx * 0.5} />}
           </div>
         </div>
-        <div className="charm-ladder" aria-label={`Your ladder: up to the ${LADDER[game.top].name}`}>
-          {LADDER.slice(1, CROWN + 1).map((rung, i) => {
-            const tier = i + 1;
-            return (
-              <span key={rung.name} className="charm-rung" data-reached={tier <= game.top} data-goal={tier === CROWN} title={rung.name}>
-                <CharmArt tier={tier} size={tier === CROWN ? 34 : 26} dim={tier > Math.max(game.top, bestTier)} />
-              </span>
-            );
-          })}
+        <div className="ladder-thread" role="img" aria-label={`up to ${an(LADDER[game.top].name)}, next ${an(LADDER[goal].name)}`}>
+          <svg viewBox="0 0 360 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-6 6C80 24 280 24 366 6" fill="none" stroke="var(--accent-red)" strokeWidth="2.200" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {LADDER.slice(1, CROWN + 1).map((rung, i) => (
+            <span key={rung.name} data-reached={i + 1 <= game.top || undefined} data-next={i + 1 === game.top + 1 || undefined} style={{ "--sag": `${(1 - ((i - 4) / 4.6) ** 2) * 13}px` }}>
+              <CharmArt tier={i + 1} size={30} />
+            </span>
+          ))}
         </div>
-        <div className="charm-foot">
-          <span className="charm-foot__top">highest: <b>{LADDER[game.top].name}</b></span>
-          <button type="button" className="pastime-button pastime-button--small" onClick={() => setSheet("restart")}>new board ↺</button>
+        <div className="solo-foot">
+          <Little size={72} mood={note ? "happy" : "awake"} sit={!note} />
+          <Say at={note?.key ?? words}>{words}</Say>
+          <span className="ladder-tools">
+            <Quiet icon="again" aria-label="a new board" onClick={() => setCard("restart")} disabled={game.moves === 0} />
+            <Quiet icon="undo" onClick={takeBack} disabled={!undo || takeBacks <= 0} aria-label={`take back the last swipe, ${takeBacks} left`}>
+              {takeBacks}
+            </Quiet>
+          </span>
         </div>
       </div>
-      <PastimeSheet open={sheet === "crown"} title="a crown! ♡" onClose={() => setSheet(null)} closeLabel="keep climbing ✧">
-        <div className="charm-sheet-art"><CharmArt tier={CROWN} size={88} /></div>
-        <p>Every charm on the ladder, all the way to the top. There are fancier crowns past this one, if you want to keep going.</p>
-      </PastimeSheet>
-      <PastimeSheet open={sheet === "over"} title="the board is full" closeLabel={null}>
-        <div className="charm-sheet-art"><CharmArt tier={game.top} size={72} /></div>
-        <p>You reached the <b>{LADDER[game.top].name}</b> with {game.score} points{game.score >= best && game.score > 0 ? ", your best yet ♡" : "."}</p>
-        <div className="charm-sheet-actions">
-          {undo && takeBacks > 0 && <button type="button" className="pastime-button" onClick={takeBack}>take back</button>}
-          <button type="button" className="pastime-button pastime-button--primary" onClick={fresh}>new board ↺</button>
+      <Card
+        open={card === "crown"}
+        title="a crown!"
+        onClose={() => setCard(null)}
+        veil="soft"
+        className="solo-end"
+        top={
+          <span className="solo-end__two" aria-hidden="true">
+            <Little who="me" size={66} mood="happy" />
+            <Little who="them" size={66} mood="happy" flip />
+          </span>
+        }
+      >
+        <CharmArt tier={CROWN} size={92} />
+        <p className="solo-end__line">the whole thread, from a bead to the top. there are fancier crowns past this one.</p>
+        <Go onClick={() => setCard(null)}>keep climbing</Go>
+      </Card>
+      <EndCard
+        open={card === "over"}
+        game={GAME}
+        count={game.score}
+        unit="points"
+        line={`you made ${an(LADDER[game.top].name)}`}
+        best={record}
+        local={best}
+        again="a new board"
+        onAgain={fresh}
+        more={
+          undo && takeBacks > 0 ? (
+            <Quiet icon="undo" onClick={takeBack}>
+              take back that swipe
+            </Quiet>
+          ) : null
+        }
+      >
+        <CharmArt tier={game.top} size={68} />
+      </EndCard>
+      <Card open={card === "restart"} title="a new board?" onClose={() => setCard(null)}>
+        <p className="solo-end__line">this one goes away. your best stays.</p>
+        <Go onClick={() => setCard(null)}>keep this one</Go>
+        <div className="solo-row">
+          <Quiet icon="again" onClick={fresh}>
+            a new board
+          </Quiet>
         </div>
-      </PastimeSheet>
-      <PastimeSheet open={sheet === "restart"} title="start a new board?" onClose={() => setSheet(null)} closeLabel="keep this one">
-        <p>This board goes away and a fresh one starts with two little charms.</p>
-        <button type="button" className="pastime-button pastime-button--primary charm-sheet-wide" onClick={fresh}>new board ↺</button>
-      </PastimeSheet>
-    </PastimeShell>
+      </Card>
+    </Solo>
   );
 }

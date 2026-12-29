@@ -205,15 +205,17 @@ globalThis.fetch = () => {
 
 test("Screens (7b): each piece of us, in pieces shows its own part of the whole photo; quiz results call you “you”", () => {
   const games = new URL("../src/world/play/together/games/", import.meta.url);
-  const css = readFileSync(new URL("us-in-pieces/pieces.css", games), "utf8");
+  // One board for this game and the one alone.
+  const board = new URL("../src/world/play/games/pastime/slide-us/", import.meta.url);
+  const css = readFileSync(new URL("pieces.css", board), "utf8");
   const base = readFileSync(new URL("../src/styles/base.css", import.meta.url), "utf8");
   // base.css caps every img at its box; a piece's photo is the whole board's size, moved into place.
   assert.match(base, /img,[^{]*\{[^}]*max-width:\s*100%/);
-  const tile = css.match(/\.pieces-tile img \{([^}]*)\}/)[1];
+  const tile = css.match(/\.pcs-tile__in img \{([^}]*)\}/)[1];
   assert.match(tile, /max-width:\s*none/);
   assert.match(tile, /max-height:\s*none/);
-  const screen = readFileSync(new URL("us-in-pieces/Game.jsx", games), "utf8");
-  assert.match(screen, /<img src=\{src\}[^>]*width: size, height: size/);
+  const screen = readFileSync(new URL("Pieces.jsx", board), "utf8");
+  assert.match(screen, /<img src=\{src\}[^>]*width: `\$\{n \* 100\}%`, height: `\$\{n \* 100\}%`/);
   // The server names both seats "your partner"; only the other's name is filled in on the phone.
   const quiz = readFileSync(new URL("quizzes/Game.jsx", games), "utf8");
   const results = quiz.slice(quiz.indexOf("function Results"), quiz.indexOf("export default"));

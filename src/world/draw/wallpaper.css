@@ -10,22 +10,9 @@
 .wallsheet__phone { position: relative; width: calc(min(100cqh - 18px, 480px) / var(--ratio)); }
 .wallsheet__phone::before { content: ""; position: absolute; inset: 1% -2.6% -1.8% 2.6%; border-radius: 17%/8.4%; background: #7c4a2424; }
 :root[data-scheme="dark"] .wallsheet__phone::before { background: #10060852; }
-/* a photo being placed: the whole of it, laid so that the cut is on the glass (doors.js wallStyle) */
-.wallsheet .phone--placing .phone-screen__wall { inset: auto; left: var(--wall-x); top: var(--wall-y); width: var(--wall-w); height: var(--wall-h); max-width: none; object-fit: fill; }
-.wallsheet__hold { position: absolute; inset: 1.7% 3.6%; border-radius: 14%/7%; touch-action: none; cursor: grab; }
-.wallsheet__dots { display: flex; gap: 9px; margin: 0 auto 0 0; padding: 0 0 0 16px; list-style: none; align-items: center; }
-.wallsheet__dots li { width: 8px; height: 8px; border-radius: 99px; background: var(--desk-ink); opacity: 0.2; transition: opacity 240ms linear, transform 320ms var(--go); }
-.wallsheet__dots li[data-on] { background: var(--primary); opacity: 1; }
-.wallsheet__dots li[data-now] { transform: scale(1.35); }
-.wallsheet__art { position: absolute; inset: 0; display: grid; place-items: center; animation: wallsheet-in 380ms var(--go); }
-.wallsheet__art > .ink-canvas { position: absolute; inset: 0; }
-.wallsheet__words { animation: wallsheet-in 320ms var(--go); }
-@keyframes wallsheet-in { from { opacity: 0; transform: translateY(6px); } }
-.whole-art { width: 78%; margin-top: 34%; overflow: visible; font: 700 15px/1 var(--font-ui); fill: #46152a; }
-.whole-art--wide { width: 90%; }
-.whole-art--all { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; font-size: 16px; }
-.whole-art__glass { animation: wallsheet-look 2.6s ease-in-out infinite alternate; }
-@keyframes wallsheet-look { from { transform: translate(-34px, -44px); } to { transform: translate(8px, 4px); } }
+.wallsheet__phone .phone-screen__wall { object-position: var(--along, 50% 50%); }
+.wallsheet__hold { position: absolute; inset: 3.6%/2%; border-radius: 14%/7%; }
+.wallsheet__hold[data-free] { touch-action: none; cursor: grab; }
 .wallsheet__foot { display: grid; justify-items: center; padding: 14px 12px 0; text-align: center; }
 .wallsheet__foot h1 { margin: 0; font: 700 29px/1.12 var(--font-hand); text-wrap: balance; overflow-wrap: anywhere; }
 .wallsheet__foot p { max-width: 340px; min-height: 45px; margin: 9px 0 12px; color: var(--desk-soft); font: 450 16px/1.4 var(--font-ui); text-wrap: balance; overflow-wrap: anywhere; }
@@ -37,4 +24,3 @@
 .wallsheet__other { min-height: 44px; margin-top: 2px; padding: 0 20px; border: 0; background: none; color: inherit; font: 600 15.5px/1 var(--font-ui); cursor: pointer; }
 .wallsheet__other[data-hidden] { opacity: 0; }
 @media (max-height: 700px) { .wallsheet__foot h1 { font-size: 25px; } .wallsheet__foot p { min-height: 42px; margin: 6px 0 8px; font-size: 15px; } .wallsheet__go { min-height: 50px; } }
-@media (prefers-reduced-motion: reduce) { .wallsheet__art, .wallsheet__words, .whole-art__glass { animation: none; } .wallsheet__dots li { transition: none; } }

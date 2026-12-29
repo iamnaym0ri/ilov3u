@@ -361,6 +361,10 @@ chat tables and routes are gone (section 7):
   has the catalogue.
 - `signal_kind` `{ name, emoji, sound }`: a signal the two of them named; the open ones are the
   space's catalogue (the chat's picker and the Signals widget read it from the store).
+- `us_title` `{ text, font, colour, effect, scene?, wear?, setAt }` or `{ cleared, setAt }`: how the Us
+  page looks, one small item either of them may write; the newest one counts. `scene` is the picture
+  behind the two of them, `wear` how each one's picture and name are dressed (`me` is who wrote it).
+  Never a photo or a name: those stay in each person's own card.
 - `reaction`, `memory` (`{ parent }`, "our memories") and `read` (`{ through }`, a read receipt):
   small child items with no push of their own, gone with their parent (the 4a rule).
 - Edits and deletes are 4a's: a new version, or the author's delete with its children. The partner
@@ -843,8 +847,8 @@ the new phone goes through the vault instead.
 - **Screenshots to draw on** (`screen` items, request 503) are sealed files like any photo, quiet, and
   gone from both phones when taken back. **The wish for one** (`screen_wish`, request 568) is an item
   like any other to the server, with a push; it's no message, and an app before 1.0 (25) shows it only as
-  "something new ♡". The photo for the wallpaper Shortcut never leaves its phone, and
-  neither does what the lock screen looks like, nor the search for its photo in the library.
+  "something new ♡". A drawing for the lock screen is a `chat` item with `drawing.on` in its sealed body: the
+  app leaves those out of the chat, the server can't tell them apart.
 - **The chat** (phase 5a). Messages, signals, named signals, reactions, read receipts and "our
   memories" are sealed items, seen like any other item (above). Around them:
   - **typing:** the composer tells the server at most every 2.5 s (`POST /space/typing`), and the

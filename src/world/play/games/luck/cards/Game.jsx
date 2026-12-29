@@ -18,17 +18,17 @@ const HELP = {
 };
 const SUIT_NAMES = { heart: "hearts", star: "stars", moon: "moons", flower: "flowers" };
 const RIGHT = ["yes!", "lucky you ♡", "spot on", "you read that card's mind", "ooh, nice"];
-const WRONG = ["aw, not that one. a fresh streak starts now ✿", "the cards were cheeky. new streak, same lovely you", "so close. let's go again ♡"];
+const WRONG = ["aw, not that one. a fresh streak starts now", "the cards were cheeky. new streak, same lovely you", "so close. let's go again ♡"];
 
 export function SuitMark({ suit, size = 24 }) {
   const paths = {
-    heart: <path d="M16 28C6 21 2 16 2 10.5 2 6.4 5.2 3.5 9 3.5c3 0 5.4 1.7 7 4.2 1.6-2.5 4-4.2 7-4.2 3.8 0 7 2.9 7 7 0 5.5-4 10.5-14 17.5z" fill="#ff8fbd" />,
+    heart: <path d="M16 28C6 21 2 16 2 10.5 2 6.4 5.2 3.5 9 3.5c3 0 5.4 1.7 7 4.2 1.6-2.5 4-4.2 7-4.2 3.8 0 7 2.9 7 7 0 5.5-4 10.5-14 17.5z" fill="#e0465f" />,
     star: <path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L16 23.6l-8.4 4.5 1.8-9.3-6.9-6.5 9.4-1.2z" fill="#ffd166" />,
-    moon: <path d="M20 3a13 13 0 1 0 9 21A11 11 0 0 1 20 3z" fill="#c9a8f5" />,
+    moon: <path d="M20 3a13 13 0 1 0 9 21A11 11 0 0 1 20 3z" fill="#b9a5e6" />,
     flower: (
       <>
         {[0, 72, 144, 216, 288].map((angle) => (
-          <ellipse key={angle} cx="16" cy="8.5" rx="5.4" ry="7" transform={`rotate(${angle} 16 16)`} fill="#97dcc8" />
+          <ellipse key={angle} cx="16" cy="8.5" rx="5.4" ry="7" transform={`rotate(${angle} 16 16)`} fill="#8fc0a4" />
         ))}
         <circle cx="16" cy="16" r="4.6" fill="#ffdc7d" />
       </>
@@ -60,7 +60,7 @@ function CardBack() {
       <span className="lilac-card__emblem">
         <svg viewBox="0 0 40 40" width="46" height="46">
           <circle cx="20" cy="20" r="17" fill="#fffaf3" stroke="#4a2f57" strokeWidth="2.2" />
-          <path d="M20 29c-6-4-9-7-9-10.5 0-2.4 1.9-4.2 4.2-4.2 2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 2.3 0 4.2 1.8 4.2 4.2 0 3.5-3 6.5-9 10.5z" fill="#ff9fc6" stroke="#4a2f57" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M20 29c-6-4-9-7-9-10.5 0-2.4 1.9-4.2 4.2-4.2 2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 2.3 0 4.2 1.8 4.2 4.2 0 3.5-3 6.5-9 10.5z" fill="#e0465f" stroke="#4a2f57" strokeWidth="2" strokeLinejoin="round" />
           <path d="M29 9l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#ffd166" />
         </svg>
       </span>
@@ -127,7 +127,7 @@ export default function CardsGame({ onFinish }) {
     setPending(null);
     setArrived((n) => n + 1);
     setPhase("guess");
-    if (next.fresh) setLine("a fresh deck, shuffled just for you ✿");
+    if (next.fresh) setLine("a fresh deck, shuffled just for you");
   };
 
   const showing = phase === "guess" ? null : pending?.last;
@@ -142,7 +142,7 @@ export default function CardsGame({ onFinish }) {
         <span className="luck-chip cards-streak" data-hot={game.streak >= 3} aria-label={`streak ${phase === "result" && pending ? pending.streak : game.streak}`}>
           <span aria-hidden="true">♡</span> streak {phase === "result" && pending ? pending.streak : game.streak}
         </span>
-        <span className="luck-chip"><small>BEST</small> {Math.max(best, knownBest.current)}</span>
+        <span className="luck-chip"><small>best</small> {Math.max(best, knownBest.current)}</span>
       </StatusBar>
 
       <div className="cards-table">
@@ -153,7 +153,7 @@ export default function CardsGame({ onFinish }) {
           </div>
         </div>
         <div className="cards-slot">
-          <span className="luck-pixel cards-slot__label">{left ? `next · ${left} left` : "next · new deck"}</span>
+          <span className="luck-pixel cards-slot__label">{left ? `next, ${left} left` : "next, a new deck"}</span>
           <div className="cards-deck" data-phase={phase}>
             <span className="cards-deck__under" aria-hidden="true" />
             <span className="cards-deck__under cards-deck__under--2" aria-hidden="true" />

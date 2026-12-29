@@ -308,7 +308,7 @@ enum DrawnPrefs {
     /// and the full-screen drawing don't need it.
     static let lockScreen = true
     /// This person's own word on it. Nobody is asked (request 568): nil, never touched, is a yes; only an explicit
-    /// no keeps their partner's drawings off the lock screen, the wallpaper and the widget.
+    /// no keeps their partner's drawings off the lock screen and the widget.
     static var on: Bool? {
         get { defaults?.object(forKey: "drawnOnScreen") as? Bool }
         set { if let newValue { defaults?.set(newValue, forKey: "drawnOnScreen") } else { defaults?.removeObject(forKey: "drawnOnScreen") } }
@@ -324,7 +324,7 @@ enum DrawnPrefs {
     static func awake(_ now: Date = Date()) -> Bool { usedAt.map { abs(now.timeIntervalSince($0)) < awakeFor } ?? false }
     /// Whether a drawing that has just come goes onto the lock screen as a card.
     static func card(on screen: String?, quiet: Bool, now: Date = Date()) -> Bool {
-        lockScreen && screen != nil && allowed && !cardsRefused && (!quiet || awake(now)) && shortcutDoor(now: now) != "on"
+        lockScreen && screen != nil && allowed && !cardsRefused && (!quiet || awake(now))
     }
     /// Live Activities are off for ilov3u (iOS's own question, or Settings), as the app last saw it.
     static var cardsRefused: Bool {
@@ -346,62 +346,6 @@ enum DrawnPrefs {
         get { (defaults?.dictionary(forKey: "drawnStanding") as? [String: Date]) ?? [:] }
         set { defaults?.set(newValue, forKey: "drawnStanding") }
     }
-    /// When a drawing last came for the screen (its notification starts the wallpaper Shortcut).
-    static var drawingCame: Date? {
-        get { defaults?.object(forKey: "drawnCame") as? Date }
-        set { defaults?.set(newValue, forKey: "drawnCame") }
-    }
-    /// One has come. The first that found no Shortcut stays noted until it runs again: one miss closes that door.
-    static func came(_ now: Date = Date()) {
-        if let came = drawingCame, (wallpaperRan ?? .distantPast) < came { return }
-        drawingCame = now
-    }
-    /// request 579: "on": our intent ran, and it still runs when a drawing comes: that one is on the wallpaper, and has no
-    /// card on top. "off": it never ran, or a drawing came and a minute later it hadn't, or it missed a try of our own
-    /// (App/DrawnOnScreen.swift hello). "none": no notification can start a Shortcut before iOS 27, and it never ran.
-    static func shortcutDoor(ios: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion, now: Date = Date()) -> String {
-        guard let ran = wallpaperRan else { return ios >= 27 ? "off" : "none" }
-        if wallOff { return "off" }
-        if let missed = wallpaperMissed, ran < missed { return "off" }
-        if let came = drawingCame, ran < came, now.timeIntervalSince(came) > 60 { return "off" }
-        return "on"
-    }
-    /// When a try of our own last found that it doesn't run, or its photo was taken away.
-    static var wallpaperMissed: Date? {
-        get { defaults?.object(forKey: "wallpaperMissed") as? Date }
-        set { defaults?.set(newValue, forKey: "wallpaperMissed") }
-    }
-    /// When the wallpaper Shortcut last ran (App/WallpaperIntent.swift).
-    static var wallpaperRan: Date? {
-        get { defaults?.object(forKey: "wallpaperRan") as? Date }
-        set { defaults?.set(newValue, forKey: "wallpaperRan") }
-    }
-    /// It ran in the last 14 days: it's set up, and starts by our notifications.
-    static func shortcutLives(_ now: Date = Date()) -> Bool { wallpaperRan.map { now.timeIntervalSince($0) < 14 * 86_400 } ?? false }
-    /// Which drawing the Shortcut last put on each screen's photo (none: the plain photo).
-    static var painted: [String: String] {
-        get { (defaults?.dictionary(forKey: "wallpaperPainted") as? [String: String]) ?? [:] }
-        set { defaults?.set(newValue, forKey: "wallpaperPainted") }
-    }
-    /// request 590: when the ready-made Shortcut last asked us, whether or not it got a picture (`wallpaperRan`: it did).
-    static var wallpaperSeen: Date? {
-        get { defaults?.object(forKey: "wallpaperSeen") as? Date }
-        set { defaults?.set(newValue, forKey: "wallpaperSeen") }
-    }
-    /// "put everything back": the next run gives their clean photo once more; from then on (`wallOff`) none does.
-    static var wallBack: Bool {
-        get { defaults?.bool(forKey: "wallBack") ?? false }
-        set { defaults?.set(newValue, forKey: "wallBack") }
-    }
-    static var wallOff: Bool {
-        get { defaults?.bool(forKey: "wallOff") ?? false }
-        set { defaults?.set(newValue, forKey: "wallOff") }
-    }
-    /// Their lock screen shows another picture than the one they said yes to, and they weren't asked about it.
-    static var lookAsks: Bool {
-        get { defaults?.bool(forKey: "wallpaperAsks") ?? false }
-        set { defaults?.set(newValue, forKey: "wallpaperAsks") }
-    }
     /// Wiped off: for each screen, the moment up to which its drawings are gone from it (an older one never
     /// follows a newer). They stay in the chat and the sketchbook.
     static func wipe(_ screen: String? = nil, upTo at: Date) {
@@ -414,8 +358,10 @@ enum DrawnPrefs {
     }
     /// The switch is off: the notification doesn't say it's on their screen, it waits in the chat.
     static func words(_ note: LoveNote) -> String? { note.drawing.on != nil && on == false ? "drew you a little love note ♡" : nil }
+    /// What builds 20 to 27 kept for the wallpaper Shortcut, which is gone since request 597: it says nothing any more.
+    static let retired = ["drawnCame", "wallpaperRan", "wallpaperMissed", "wallpaperPainted", "wallpaperSeen", "wallBack", "wallOff", "wallpaperAsks"]
     static func forget() {
-        for key in ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnCame", "drawnWipedTo", "wallpaperRan", "wallpaperMissed", "wallpaperPainted", "wallpaperSeen", "wallBack", "wallOff", "wallpaperAsks", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
+        for key in retired + ["drawnOnScreen", "drawnShown", "drawnAsked", "drawnHelloSeen", "drawnRefused", "drawnStarted", "appUsedAt", "drawnStanding", "drawnWipedTo", "loveNoteShown", "loveNoteShownAt"] { defaults?.removeObject(forKey: key) }
         for key in (defaults?.dictionaryRepresentation() ?? [:]).keys where key.hasPrefix("loveNoteDrawn.") { defaults?.removeObject(forKey: key) }
     }
 }
@@ -427,7 +373,7 @@ enum LoveNotes {
     static let lookBack: UInt32 = 150
 
     /// The App Group folder where this person's own sealed screenshots, and the photo they chose for the
-    /// wallpaper, wait (readable after the first unlock; never backed up).
+    /// widget on it, wait (readable after the first unlock; never backed up).
     static var folder: URL? {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.love.ilov3u.app") else { return nil }
         var dir = container.appendingPathComponent("Library/Application Support/love-notes", isDirectory: true)
@@ -525,6 +471,10 @@ enum LoveNotes {
         return (file, dir.appendingPathComponent("\(item.id.lowercased()).\(role).sealed"))
     }
 
+    /// Their wallpaper photos and the pieces behind the widgets (ScreenPhoto.swift). Not what builds 25 to 27 kept beside
+    /// them for the wallpaper Shortcut (pictures of the lock screen): `keepScreens` clears that away.
+    static func isPhoto(_ name: String) -> Bool { ["wallpaper-lock.jpg", "wallpaper-home.jpg"].contains(name) || name.hasPrefix("wallpaper-home-") }
+
     /// The app keeps both pictures of each of this person's screens here, sealed; older ones go.
     static func keepScreens(_ host: CoreHost, timeout: TimeInterval) -> [String] {
         guard let dir = folder else { return [] }
@@ -543,7 +493,7 @@ enum LoveNotes {
                 have.append(at.lastPathComponent)
             }
         }
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(name) && !name.hasPrefix("wallpaper-") {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !keep.contains(name) && !isPhoto(name) {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
         }
         return have

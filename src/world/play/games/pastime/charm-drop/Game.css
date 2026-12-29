@@ -1,32 +1,39 @@
-.drop { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.drop-main { flex: 1; min-height: 0; display: flex; gap: 10px; }
-.drop-stage { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
-.drop-jar {
-  position: relative;
-  border-radius: 6px 6px 16px 16px;
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 5.5px #d9aac3, 0 8px 0 5px #ecd1df;
-  overflow: hidden;
-}
-.drop-jar canvas { display: block; touch-action: none; }
-.drop-jar .pastime-cheer { font-size: 28px; }
-.drop-side { flex: none; width: 76px; display: flex; flex-direction: column; gap: 8px; }
-.drop-box {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  padding: 8px 4px;
-  border: 1px dashed #dbafc7;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  color: var(--ink);
-}
-.drop-keep { min-height: 72px; font: inherit; }
-.drop-keep:disabled { opacity: 0.55; }
-.drop-keep__empty { font: 17px/1 var(--font-hand, "Gaegu", cursive); color: var(--ink-faint); }
-.drop-numbers { gap: 1px; }
-.drop-numbers b { font: 700 21px/1.1 var(--font-hand, "Gaegu", cursive); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+/* Charm drop: one tall glass jar, what comes next and what you kept beside it, four keys on the table. */
+.drop { --glass: #4d63a8; --inside: #f1f6ff; }
+:root[data-scheme="dark"] .drop { --glass: #8fa5e6; --inside: #1f2438; }
+.drop-stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 13px; padding: 12px 6px 6px; touch-action: none; }
+.drop-jar { position: relative; flex: none; padding: 0 5px 5px; }
+.drop-jar canvas { position: relative; display: block; border-radius: 0 0 calc(var(--cell) * 0.32) calc(var(--cell) * 0.32); }
+.drop-jar::before { content: ""; position: absolute; inset: -3px 0 0; border: 3px solid var(--glass); border-top: 0; border-radius: 0 0 calc(var(--cell) * 0.5) calc(var(--cell) * 0.5); background: var(--inside); box-shadow: 0 7px 0 -2px color-mix(in srgb, var(--glass) 24%, transparent); }
+/* The lip of the jar, and a light down its side. */
+.drop-jar::after { content: ""; position: absolute; left: -7px; right: -7px; top: -11px; height: 12px; border: 3px solid var(--glass); border-radius: 8px; background: color-mix(in srgb, var(--inside) 82%, #fff); }
+:root[data-scheme="dark"] .drop-jar::after { background: #3b4468; }
+.drop-pop { position: absolute; left: 0; right: 0; z-index: 3; display: grid; justify-items: center; gap: 2px; pointer-events: none; color: var(--k-ink); animation: drop-rise 1250ms var(--go) both; }
+.drop-pop b { font: 700 34px/1 var(--font-hand); -webkit-text-stroke: 6px var(--inside); paint-order: stroke fill; }
+.drop-pop i { padding: 4px 12px 5px; border-radius: 99px; background: var(--mat-gold); color: var(--mat-gold-ink); font: 700 18px/1 var(--font-hand); }
+.drop-first { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.drop-first b { position: absolute; left: 12px; right: 12px; top: 40%; text-align: center; font: 700 22px/1.15 var(--font-hand); text-wrap: balance; }
+
+.drop-side { flex: none; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.drop-side small { font: 700 17px/1 var(--font-hand); color: var(--k-soft); }
+.drop-next, .drop-keep { width: 100%; display: grid; justify-items: center; align-content: start; gap: 9px; padding: 9px 4px 12px; border: 0; border-radius: 18px; }
+.drop-next { grid-template-rows: auto 34px 30px; background: color-mix(in srgb, var(--glass) 11%, transparent); }
+.drop-next span { align-self: center; }
+.drop-next span[data-at="0"] { animation: drop-up 200ms var(--go); }
+.drop-next span[data-at="1"] { opacity: 0.75; }
+.drop-keep { min-height: 82px; background: var(--k-tile); box-shadow: 0 3px 0 color-mix(in srgb, var(--glass) 34%, var(--k-lip)); cursor: pointer; transition: transform var(--t-tap) var(--go), opacity var(--t-tap); }
+.drop-keep:active { transform: translateY(2px); }
+.drop-keep:disabled { opacity: 0.5; }
+.drop-keep em { width: 30px; height: 30px; border: 2.5px dotted color-mix(in srgb, var(--glass) 55%, transparent); border-radius: 9px; }
 .drop-piece { display: block; }
-.drop-controls { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.drop-controls .pastime-button { min-height: 52px; padding: 0; font: 22px/1 system-ui, sans-serif; touch-action: none; -webkit-touch-callout: none; }
-.drop-again { width: 100%; margin-top: 6px; }
+.drop-them { margin-top: auto; }
+
+.drop-keys { flex: none; display: grid; grid-template-columns: 1fr 1fr 1.05fr 1.25fr; gap: 10px; width: min(100%, 440px); margin: 0 auto; padding: 10px 14px 12px; }
+.drop-key { height: 62px; min-height: 0; color: var(--k-ink); touch-action: none; box-shadow: 0 4px 0 color-mix(in srgb, var(--glass) 40%, var(--k-lip)); }
+.drop-key:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--glass) 40%, var(--k-lip)); }
+.drop-key[data-key="turn"] { background: var(--primary); color: var(--text-on-primary); box-shadow: 0 4px 0 var(--primary-pressed); }
+.drop-key[data-key="turn"]:active { box-shadow: 0 1px 0 var(--primary-pressed); }
+@media (max-height: 700px) { .drop-key { height: 54px; } .drop-stage { padding-top: 10px; padding-bottom: 2px; } .drop-keys { padding: 8px 12px 8px; } .drop-them .cr { transform: scale(0.86); transform-origin: 50% 100%; } }
+
+@keyframes drop-rise { 0% { opacity: 0; transform: translateY(6px) scale(0.7); } 14% { opacity: 1; transform: translateY(-14px) scale(1.06); } 22%, 70% { opacity: 1; transform: translateY(-16px); } 100% { opacity: 0; transform: translateY(-46px); } }
+@keyframes drop-up { from { transform: translateY(26px) scale(0.75); opacity: 0.5; } }

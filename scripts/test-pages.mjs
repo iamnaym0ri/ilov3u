@@ -4,6 +4,7 @@
 // Every placeholder fills from the server's configuration (LEGAL_* variables at deploy), escaped; a
 // production server missing one answers 503 rather than show a placeholder; the pre-deploy check
 // asks for all of them. Plain HTML: no script, no outside resource, strict headers.
+import { LEGAL_LINKS } from "../shared/legalLinks.js";
 import "./test-support/test-env.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -31,9 +32,16 @@ const PAGES = ["privacy", "terms", "support"];
 test("The owner's three documents are kept byte for byte", () => {
   // #344 A: the final texts (ilov3u-legal-v4.zip: privacy-policy.md as privacy.md, terms.md, and
   // support.md, now the one true help text). Privacy, section 9: what Ably carries (request 474); Distance: the weather (request 548).
-  assert.equal(sha256("server/content/pages/privacy.md"), "ca1f05dc0db23859c480f3d63e4998d0215ceab5adc90da6e98428f3739ecd52");
-  assert.equal(sha256("server/content/pages/terms.md"), "856b16dc2619fb099f06faa6a9f8afea44fa0d078b314df06b797dccfb4e19ad");
-  assert.equal(sha256("server/content/pages/support.md"), "d03d85b692950b68474a2ade667273c1e3ae0bfa70756268f177561bfb0244e6");
+  assert.equal(sha256("server/content/pages/privacy.md"), "3bee55a41777c565763303ac168c5d8e7626bfbbf16923f011fbb552b9aa1032");
+  assert.equal(sha256("server/content/pages/terms.md"), "cc4e8162623c2a87c015ff85c1918b2929f65abeaab7dfb340c4274255c100c7");
+  assert.equal(sha256("server/content/pages/support.md"), "656939dec17db2bd691a153eb575c2ed02517dd84282b4faba1ea1ee4587ec86");
+});
+
+test("YouTube's terms, Google's policy and Klipy's open with a tap, and only those", () => {
+  const config = configured();
+  assert.match(renderPage("terms", { config }), /<a href="https:\/\/www\.youtube\.com\/t\/terms">/);
+  assert.match(renderPage("privacy", { config }), /<a href="https:\/\/www\.google\.com\/policies\/privacy">/);
+  assert.match(renderPage("privacy", { config }), /<a href="https:\/\/klipy\.com\/support\/privacy-policy">/);
 });
 
 test("Each page fills every placeholder from the configuration, with none left and no draft material", () => {
@@ -45,7 +53,9 @@ test("Each page fills every placeholder from the configuration, with none left a
     for (const placeholder of [...Object.keys(PLACEHOLDERS), "<age-check provider>", "&lt;app contact", "&lt;Owner", "&lt;postal", "&lt;US state", "&lt;effective", "&lt;age-check"])
       assert.equal(html.includes(placeholder), false, `${name}: ${placeholder}`);
     assert.doesNotMatch(html, /Draft note|Draft status|\(DRAFT\)|Sources checked|set at deploy\]/, name);
-    assert.doesNotMatch(html, /<script|<iframe|<object|<embed|https?:\/\/(?!ilov3u\.love)[a-z]/i, `${name}: nothing from outside`);
+    // (The three addresses that open with a tap, shared/legalLinks.js, load nothing by themselves.)
+    const without = Object.values(LEGAL_LINKS).reduce((page, href) => page.split(`<a href="${href}">`).join("<a>"), html);
+    assert.doesNotMatch(without, /<script|<iframe|<object|<embed|https?:\/\/(?!ilov3u\.love)[a-z]/i, `${name}: nothing from outside`);
     // Only the site's own wordmark and favicons (setup 2i), from the site itself.
     const loads = [...html.matchAll(/<(img|link)\b[^>]*\b(?:src|href)="([^"]*)"/gi)].map((m) => m[2]);
     assert.deepEqual(loads.sort(), ["/favicon.ico", "/favicon.svg", "/wordmark.svg"], `${name}: only the site's own pictures`);

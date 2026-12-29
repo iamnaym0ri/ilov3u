@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { EditField, EditSheet } from "../../../shared/edit/EditPencil.jsx";
 import BirthdayFields from "../../../shared/edit/BirthdayFields.jsx";
 import { LINE_MAX, ADDRESS_PRESETS, ADDRESS_MAX, namesKey, readCard, saveCard, shareCardInSpace } from "../../../lib/account.js";
+import { usePageTitle, useSavePageTitle } from "../../../lib/pageTitle.js";
 import { birthdaysKey } from "../../../lib/birthday.js";
 import { birthdayOf } from "../../../../shared/birthday.js";
 import { haptic } from "../../../lib/native.js";
@@ -17,7 +18,7 @@ import "./sheets.css";
 // they're chosen; then the rest of this person's half, which waits for "done": the "tell <them>
 // when it changes" switch, their form of address, a line and the birthday. Their picture, its ring and their name have
 // a page of their own, which the sheet turns to (round 4: rings/DressUp.jsx); that keeps what it changed by itself.
-// Only this person's half is here: there's no path to edit the other one.
+// Only this person's half is here. How the other one's picture and name look is changed from theirs (PartnerSheet).
 
 const faceOf = (card) => ({ name: card?.name ?? "", picture: card?.picture ?? null, ring: card?.ring ?? null, nameLook: card?.nameLook ?? null });
 
@@ -58,6 +59,8 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
   const [face, setFace] = useState(() => faceOf(given ?? readCard()));
   const [dressing, setDressing] = useState(false);
   const mine = useRef(null);
+  const page = usePageTitle();
+  const savePage = useSavePageTitle();
   const them = partnerName || "your person";
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
     const now = fieldsOf(readCard() ?? given);
     setStart(now);
     setFields(now);
-    setFace(faceOf(readCard() ?? given));
+    setFace(faceOf(given ?? readCard())); // (as it shows: `given` wears what the other one picked)
     setDressing(false);
     setError(null);
     setOffline(typeof navigator !== "undefined" && navigator.onLine === false);
@@ -80,6 +83,8 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
   };
   const keepFace = (next) => {
     saveCard({ ...(readCard() ?? {}), ...next });
+    // What the other one had picked for it gives way.
+    if (page.data?.wear?.mine) savePage.mutate({ wear: { mine: null } });
     setFace(next);
     share();
   };
@@ -131,12 +136,6 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
               </span>
               <span className="us-own__photo us-own__photo--theirs">
                 {paired ? <Photo picture={partner?.picture} name={them} ring={partner?.ring} flip={Boolean(ringOf(partner?.ring)?.faces)} /> : <Photo slot />}
-                <span className="us-own__badge us-own__badge--lock">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-                    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-                  </svg>
-                </span>
               </span>
             </div>
             <button type="button" className="us-own__tap" tabIndex={-1} aria-hidden="true" onClick={dress} />
@@ -149,7 +148,7 @@ export default function HalfSheet({ open, onClose, today, partnerName, partner, 
           </button>
           <p className="us-own__note">
             <LockIcon />
-            <span>only you can change your half. {them}’s stays theirs.</span>
+            <span>your photo and words are yours alone. how you two look, either of you can change.</span>
           </p>
         </div>
 

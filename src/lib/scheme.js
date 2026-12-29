@@ -45,7 +45,37 @@ function paint(choice, root) {
   if (scheme === "dark") root.dataset.scheme = "dark";
   else delete root.dataset.scheme;
   // An open shrine colours them itself, by its scene (shrine/stage/Scene.jsx).
-  if (root.dataset.shrine === undefined) bars?.(scheme);
+  if (root.dataset.shrine === undefined) bars?.(root.dataset.chatTone ?? scheme);
+}
+
+/** Whether a colour ("#rgb", "#rrggbb", with or without its alpha) is a dark one; null when it isn't such a colour. */
+export function isDark(colour) {
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(String(colour ?? "").trim())?.[1];
+  if (!hex) return null;
+  const [r, g, b] = (hex.length < 6 ? [...hex].map((c) => c + c) : hex.match(/../g)).map((c) => parseInt(c, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
+/**
+ * The open chat's own look over the app's: with a look they chose, the clock and the battery above it
+ * and the tab bar under it go with the chat (a night chat in the light app, and the other way round).
+ * `colour` is the chat's ground; null: the app's own again.
+ */
+export function wearChat(colour, root = globalThis.document?.documentElement) {
+  if (!root) return;
+  const dark = isDark(colour);
+  if (dark === null) {
+    delete root.dataset.chatTone;
+    root.style.removeProperty("--chat-tabs");
+  } else {
+    root.dataset.chatTone = dark ? "dark" : "light";
+    root.style.setProperty("--chat-tabs", String(colour).trim());
+  }
+}
+
+/** The clock and the battery again, for what's under them now. */
+export function barsAgain(root = globalThis.document?.documentElement) {
+  if (root && root.dataset.shrine === undefined) bars?.(root.dataset.chatTone ?? (root.dataset.scheme === "dark" ? "dark" : "light"));
 }
 
 /** At start: reads `?scheme=` (then saves it) or the saved choice, paints, and follows the phone for "system". */

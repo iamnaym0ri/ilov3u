@@ -1,12 +1,38 @@
+/* The water by day (mine) and by evening (theirs), so which pond this is can be seen from across the room. */
+.pb,
+.pb-pond,
+.duo-lobby__show {
+  --water-1: #d9f3f0;
+  --water-2: #b9e3e6;
+  --water-3: #9fd3dc;
+  --pebble: #7c93a4;
+  --bonk: var(--mat-gold);
+  --lily: #a9d3a0;
+}
+.pb-pond--theirs,
+.duo-lobby__show {
+  --water-1: #dbe4f8;
+  --water-2: #bfcdee;
+  --water-3: #a6b8e2;
+  --lily: #a5c7ac;
+}
+:root[data-scheme="dark"] :is(.pb, .pb-pond) {
+  --water-1: #2c5a62;
+  --water-2: #214a54;
+  --water-3: #183a45;
+  --pebble: #a9bcc9;
+  --lily: #3f6b4c;
+}
+:root[data-scheme="dark"] :is(.pb-pond--theirs, .duo-lobby__show) {
+  --water-1: #3a4672;
+  --water-2: #2c365d;
+  --water-3: #232b4c;
+  --pebble: #a9bcc9;
+  --lily: #3f6458;
+}
 /* paper boats (Game.jsx, Placement.jsx, Battle.jsx, Pond.jsx). Ponds are drawn in pond units
    (percentages of --n squares), so the same pond can be big or tucked in the corner. */
 .pb {
-  --water-1: #dcf4f3;
-  --water-2: #c2e6ee;
-  --water-3: #aed9ea;
-  --bank: #cde9d3;
-  --pebble: #8fb0c2;
-  --bonk: #ff7d8f;
   position: relative;
   container-type: size;
   height: 100%;
@@ -23,11 +49,11 @@
   /* right under the headline; any spare room goes below */
   align-content: start;
   justify-items: center;
-  gap: 12px;
+  gap: 17px;
   padding: 6px 14px 10px;
 }
 .pb--place .pb__big {
-  --s: min(calc(100cqw - 28px), calc(100cqh - 150px));
+  --s: min(calc(100cqw - 28px), calc(100cqh - 170px));
   width: var(--s);
   height: var(--s);
 }
@@ -54,9 +80,6 @@
   min-height: 50px;
   font-size: 16px;
 }
-.pb__button--go {
-  background: color-mix(in srgb, var(--theme-accent) 88%, #ec5f95);
-}
 .pb__aside {
   margin: 0;
   min-height: 18px;
@@ -65,45 +88,38 @@
   text-align: center;
 }
 .pb__aside[data-on] {
-  color: #2f8f4e;
+  color: var(--success);
 }
 
 /* ---------- the pond ---------- */
 .pb-pond {
   position: relative;
   box-sizing: border-box;
-  border-radius: 20px;
+  border-radius: 24px;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   box-shadow:
-    0 0 0 5px var(--bank),
-    0 0 0 6px color-mix(in srgb, #8cc49b 50%, transparent),
-    0 10px 22px rgb(70 110 130 / 0.2);
+    0 0 0 5px var(--owner-soft),
+    0 0 0 7px var(--owner),
+    0 16px 26px -10px color-mix(in srgb, var(--text) 38%, transparent);
 }
 .pb-pond__water {
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  background:
-    radial-gradient(60% 45% at 28% 22%, rgb(255 255 255 / 0.55), transparent 70%),
-    radial-gradient(40% 30% at 78% 74%, rgb(255 255 255 / 0.32), transparent 70%),
-    linear-gradient(165deg, var(--water-1), var(--water-2) 55%, var(--water-3));
+  background: radial-gradient(75% 60% at 30% 18%, rgb(255 255 255 / 0.4), transparent 70%), linear-gradient(165deg, var(--water-1), var(--water-2) 55%, var(--water-3));
 }
-.pb-pond__water::after {
-  /* slow ripples drifting across */
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background:
-    radial-gradient(closest-side, transparent 80%, rgb(255 255 255 / 0.35) 86%, transparent 92%) 0 0 / 34% 34%,
-    radial-gradient(closest-side, transparent 80%, rgb(255 255 255 / 0.25) 86%, transparent 92%) 17% 17% / 34% 34%;
-  opacity: 0.55;
-  animation: pb-drift 14s linear infinite;
+.pb-ripple {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  animation: pb-drift 9s ease-in-out infinite alternate;
 }
 @keyframes pb-drift {
   to {
-    transform: translate(10%, 6%);
+    transform: translate(5px, 2px);
   }
 }
 .pb-pond__lilies {
@@ -113,16 +129,20 @@
   height: 100%;
 }
 .pb-lily path {
-  fill: #c3e4b8;
-  opacity: 0.7;
+  fill: var(--lily);
+}
+.pb-lily__flower path {
+  fill: #fff4f1;
+  stroke: #f0a9b4;
+  stroke-width: 0.4;
 }
 .pb-pond__grid {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.62) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.62) 1px, transparent 1px);
+    linear-gradient(to right, rgb(255 255 255 / 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.42) 1px, transparent 1px);
   background-size: calc(100% / var(--n)) calc(100% / var(--n));
   background-position: -0.5px -0.5px;
   pointer-events: none;
@@ -133,52 +153,53 @@
   position: absolute;
   z-index: 2;
   display: grid;
-  transition:
-    left 240ms cubic-bezier(0.3, 1.25, 0.5, 1),
-    top 240ms cubic-bezier(0.3, 1.25, 0.5, 1),
-    width 200ms ease,
-    height 200ms ease;
+  left: 0;
+  top: 0;
+  transition: transform 260ms cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 .pb-boat__art {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 2px 0 rgb(60 90 120 / 0.16));
+}
+.pb-boat__shade {
+  fill: rgb(28 58 84 / 0.24);
 }
 .pb-boat__hull {
-  fill: color-mix(in srgb, var(--owner-soft) 60%, #fff);
-  stroke: var(--owner);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
+  fill: var(--owner);
+  stroke: color-mix(in srgb, var(--owner) 72%, #4a1230);
+  stroke-width: 1.5;
 }
-.pb-boat__rim {
-  fill: rgb(255 255 255 / 0.75);
-}
-.pb-boat__sail-face {
-  fill: #fff;
-}
-.pb-boat__sail-line {
-  fill: none;
-  stroke: var(--owner);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.pb-boat__sail-shade {
-  fill: color-mix(in srgb, var(--owner-soft) 75%, #fff);
+.pb-boat__deck {
+  fill: color-mix(in srgb, var(--owner) 9%, #fffcf8);
 }
 .pb-boat__crease {
   fill: none;
-  stroke: color-mix(in srgb, var(--owner) 45%, transparent);
-  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--owner) 34%, #fff);
+  stroke-width: 1.3;
   stroke-linecap: round;
 }
+.pb-boat__sail {
+  fill: color-mix(in srgb, var(--owner) 88%, #fff);
+}
+.pb-boat__sail-shade {
+  fill: var(--owner);
+}
+.pb-boat__sail-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--owner) 72%, #4a1230);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.pb-boat__mark {
+  fill: #fffaf5;
+}
 .pb-boat__face circle {
-  fill: var(--owner-ink);
+  fill: #46152a;
 }
 .pb-boat__face path {
   fill: none;
-  stroke: var(--owner-ink);
+  stroke: #46152a;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -191,23 +212,18 @@
 }
 .pb-boat[data-lifted] {
   z-index: 5;
-  transition: width 200ms ease, height 200ms ease;
+  transition: none;
 }
 /* lifted above the finger, so you can see where it will land */
 .pb-boat[data-lifted] .pb-boat__art {
-  transform: scale(1.08) translateY(-18%);
-  filter: drop-shadow(0 10px 6px rgb(60 90 120 / 0.28));
+  transform: scale(1.12) translateY(-18%);
 }
-/* can't go there: a soft coral outline and a >_< face */
+/* can't go there: it pales, with a >_< face (and the squares under it turn red) */
 .pb-boat[data-invalid] .pb-boat__art {
-  filter: drop-shadow(0 0 0.5px #f08a96) drop-shadow(0 0 3px rgb(240 138 150 / 0.85)) drop-shadow(0 10px 6px rgb(60 90 120 / 0.2));
-}
-.pb-boat[data-invalid] .pb-boat__hull,
-.pb-boat[data-invalid] .pb-boat__sail-line {
-  stroke: #ec7a8c;
+  opacity: 0.72;
 }
 .pb-boat__art {
-  transition: transform 160ms ease, filter 160ms ease;
+  transition: transform 160ms ease, opacity 160ms ease;
 }
 .pb-boat[data-wobble] .pb-boat__art {
   animation: pb-wobble 420ms ease;
@@ -246,10 +262,9 @@
   border: 2px dashed rgb(255 255 255 / 0.95);
   border-radius: 10px;
   background: color-mix(in srgb, #7fd49a 40%, transparent);
-  transition: left 80ms ease, top 80ms ease;
 }
 .pb-ghost:not([data-ok]) {
-  background: color-mix(in srgb, #ff8a9a 42%, transparent);
+  background: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 /* waiting for the other one: your boats bob */
@@ -269,8 +284,8 @@
 }
 .pb__folding-boat {
   display: grid;
-  width: 64px;
-  height: 32px;
+  width: 92px;
+  height: 46px;
   animation: pb-rock 2s ease-in-out infinite;
 }
 @keyframes pb-rock {
@@ -323,27 +338,24 @@
   background: radial-gradient(70% 60% at 35% 30%, rgb(255 255 255 / 0.85) 0 16%, transparent 19%), #7d97a8;
   box-shadow: 0 0 0 2.5px #fff, 0 1px 3px rgb(50 80 100 / 0.25);
 }
-.pb-mark[data-kind="hit"] .pb-mark__dot {
-  width: 52%;
-  height: 52%;
-  border-radius: 0;
-  background: radial-gradient(circle, #fff 0 20%, var(--bonk) 22%);
-  box-shadow: none;
-  clip-path: polygon(50% 0, 61% 30%, 93% 22%, 72% 48%, 98% 70%, 64% 70%, 58% 100%, 44% 74%, 12% 90%, 28% 60%, 2% 42%, 34% 34%, 22% 6%);
-  filter: drop-shadow(0 1px 0 rgb(150 40 70 / 0.3));
+.pb-mark__star {
+  width: 66%;
+  height: 66%;
+  fill: var(--bonk);
+  stroke: #a75a12;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
 }
-.pb-boat[data-sunk] {
-  z-index: 2;
+.pb-mark__star circle {
+  fill: #fffaf0;
+  stroke: none;
 }
 .pb-boat[data-sunk] .pb-boat__art {
-  transform: translateY(6%) rotate(-5deg) scale(0.92);
-  filter: saturate(0.75) brightness(1.02);
-  opacity: 0.6;
+  transform: translateY(6%) rotate(-5deg) scale(0.9);
+  opacity: 0.5;
 }
-.pb-mark[data-sunk] .pb-mark__dot {
-  width: 26%;
-  height: 26%;
-  opacity: 0.85;
+.pb-mark[data-sunk] > * {
+  transform: scale(0.62);
 }
 .pb-boat[data-hop="sink"] .pb-boat__art {
   animation: pb-sink 1.2s cubic-bezier(0.35, 0, 0.3, 1) backwards;
@@ -352,12 +364,10 @@
   0% {
     transform: scale(1.18);
     opacity: 0;
-    filter: none;
   }
   25% {
     transform: scale(1) rotate(3deg);
     opacity: 1;
-    filter: none;
   }
   55% {
     transform: rotate(-4deg) translateY(3%);
@@ -474,7 +484,7 @@
 }
 .pb-splash[data-kind="hit"] .pb-splash__drop,
 .pb-splash[data-kind="sunk"] .pb-splash__drop {
-  background: #ffc2cd;
+  background: #ffe2a8;
   animation-duration: 760ms;
 }
 .pb-splash__bonk {
@@ -497,18 +507,15 @@
     opacity: 0;
   }
 }
-.pb-pond[data-bonk] {
+.pb-pond[data-bonk] .pb-pond__water {
   animation: pb-shake 360ms ease;
 }
 @keyframes pb-shake {
   25% {
-    translate: -3px 1px;
+    transform: translate(-3px, 1px);
   }
   50% {
-    translate: 3px -1px;
-  }
-  75% {
-    translate: -1.5px 0;
+    transform: translate(3px, -1px);
   }
 }
 
@@ -534,7 +541,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 21px;
+  color: var(--owner-ink);
+  font-size: 23px;
+  animation: duo-say 320ms var(--go) backwards;
 }
 .pb--battle > .pb-pond {
   position: absolute;
@@ -543,7 +552,7 @@
   width: var(--big);
   height: var(--big);
   transform-origin: 0 0;
-  transition: transform 460ms cubic-bezier(0.3, 1.1, 0.4, 1), box-shadow 300ms ease;
+  transition: transform 520ms var(--go);
 }
 .pb--battle > .pb-pond[data-slot="big"] {
   z-index: 2;
@@ -558,13 +567,6 @@
 }
 .pb-pond[data-aiming] {
   cursor: crosshair;
-}
-/* their turn: the board rests a little (the splash still shows bright) */
-.duo[data-waiting] .pb-pond__water {
-  filter: saturate(0.82) brightness(0.99);
-}
-.duo[data-waiting] .pb-pond__water::after {
-  animation-play-state: paused;
 }
 .pb__mini-hit {
   position: absolute;
@@ -593,9 +595,9 @@
   padding: 2px 8px;
   border-radius: 99px;
   background: var(--theme-paper);
-  color: var(--theme-muted);
+  color: var(--theme-ink);
   box-shadow: 0 1px 3px rgb(97 52 76 / 0.18);
-  font: 700 10.5px/1.4 var(--font-ui);
+  font: 700 11.5px/1.4 var(--font-ui);
   white-space: nowrap;
 }
 .pb__act {
@@ -649,18 +651,50 @@
   flex: none;
 }
 .pb-fleet__boat {
+  position: relative;
   display: grid;
   width: calc(var(--len) * 12px);
-  height: 12px;
-  transition: opacity 300ms ease, transform 300ms ease, filter 300ms ease;
+  height: 15px;
+  transition: opacity 300ms ease, transform 300ms ease;
 }
-.pb-fleet__boat .pb-boat__art {
-  filter: none;
+.pb-fleet__boat .pb-boat__sail-shade,
+.pb-fleet__boat .pb-boat__crease {
+  display: none;
 }
 .pb-fleet__boat[data-down] {
-  opacity: 0.35;
-  filter: grayscale(0.6);
-  transform: translateY(2px) rotate(-6deg) scale(0.9);
+  opacity: 0.28;
+  transform: translateY(3px) rotate(-8deg) scale(0.86);
+}
+
+/* The aimed row and column. */
+.pb-cross {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: pb-cross-in 160ms ease backwards;
+}
+@keyframes pb-cross-in {
+  from {
+    opacity: 0;
+  }
+}
+.pb-cross i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: 100%;
+  background: rgb(255 255 255 / 0.34);
+  transform: translateX(calc(var(--col) * 100%));
+  transition: transform 90ms ease-out;
+}
+.pb-cross i:first-child {
+  width: 100%;
+  height: calc(100% / var(--n));
+  transform: translateY(calc(var(--row) * 100%));
 }
 
 /* VoiceOver and keyboard squares over their pond: invisible to fingers (they use the pond) */
@@ -737,7 +771,7 @@
 .pb-toast {
   position: absolute;
   /* above the square the pebble landed on (below it on the top row), kept inside the pond */
-  left: clamp(calc(var(--x) + 92px), calc(var(--x) + (var(--col, 3.5) + 0.5) * var(--cell)), calc(var(--x) + var(--big) - 92px));
+  left: clamp(calc(var(--x) + 122px), calc(var(--x) + (var(--col, 3.5) + 0.5) * var(--cell)), calc(var(--x) + var(--big) - 122px));
   top: calc(var(--top) + var(--row, 0) * var(--cell) - 8px);
   z-index: 8;
   translate: -50% -100%;
@@ -777,8 +811,8 @@
   top: 0;
   left: 0;
   z-index: 9;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: radial-gradient(70% 60% at 35% 30%, #fff 0 18%, transparent 22%), var(--pebble);
   box-shadow: 0 3px 4px rgb(60 90 120 / 0.3);
@@ -787,7 +821,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pb-pond__water::after,
+  .pb-ripple,
+  .pb-cross,
   .pb-pond--wait .pb-boat .pb-boat__art,
   .pb-boat[data-hop] .pb-boat__art,
   .pb-boat[data-reveal] .pb-boat__art,
@@ -795,7 +830,7 @@
   .pb-aim::before,
   .pb__folding-boat,
   .pb__dots i,
-  .pb-pond[data-bonk] {
+  .pb-pond[data-bonk] .pb-pond__water {
     animation: none;
   }
   .pb-splash__drop,
@@ -806,4 +841,26 @@
   .pb-boat {
     transition: none;
   }
+}
+/* On the start page (Demo.jsx). */
+.pb-show__dot::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.55);
+}
+.pb-show__stone {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(70% 60% at 35% 30%, #fff 0 18%, transparent 22%), var(--pebble);
+  box-shadow: 0 0 0 calc(1.6 * var(--u)) #fff;
+}
+.pb-show__ring::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  border: calc(2 * var(--u)) solid #fff;
+  border-radius: 50%;
 }

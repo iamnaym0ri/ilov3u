@@ -38,7 +38,8 @@ test("the words: cold, hot or neither; every line has its place; °F only where 
   assert.deepEqual([5, 6, 29, 30].map((temp) => feltAs({ temp })), ["cold", null, null, "hot"]);
   assert.equal(feltAs(null), null);
   assert.ok(TELL.cold.includes(tellWords("cold", NOW)));
-  for (const line of [...MORNING.cold, ...MORNING.hot]) assert.match(line, /\{t\}/);
+  // A notification has no room for Apple's weather mark, so it names none of Apple's degrees.
+  for (const line of [...MORNING.cold, ...MORNING.hot]) assert.doesNotMatch(line, /\{t\}|°|\d/);
   assert.deepEqual([degrees(-3, false), degrees(0, true)], ["−3°", "32°"]);
 });
 

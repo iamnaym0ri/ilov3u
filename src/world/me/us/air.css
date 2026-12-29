@@ -6,7 +6,6 @@
 .apart__air { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; pointer-events: none; }
 .apart__air[data-side="theirs"] { left: 50%; }
 .apart__air[data-front] { z-index: 3; overflow: hidden; }
-.apart__air[data-near] { z-index: 3; }
 .air { position: absolute; display: block; max-width: none; overflow: visible; }
 
 /* ---------- the sky ---------- */
@@ -15,7 +14,6 @@
 .air__cloud { animation: air-cloud var(--fast) ease-in-out calc(var(--i) * -7s) infinite alternate; }
 .air__birds { opacity: 0; animation: air-birds 26s linear calc(var(--i) * -9s) infinite; }
 .air__smoke { opacity: 0; animation: air-smoke 6s ease-out infinite; }
-.air__boat { animation: air-boat 64s ease-in-out infinite alternate; }
 .air__flash { position: absolute; inset: 0 0 34%; background: linear-gradient(#fff, transparent); opacity: 0; animation: air-flash 15s linear 3s infinite; }
 .air__bolt { opacity: 0; animation: air-bolt 15s linear 3s infinite; }
 @keyframes air-twinkle { 0%, 62%, 100% { opacity: 0; transform: scale(.3); } 74% { opacity: 1; transform: scale(1.15) rotate(18deg); } 84% { opacity: .55; transform: scale(.8); } }
@@ -23,14 +21,12 @@
 @keyframes air-cloud { from { transform: translateX(-9px); } to { transform: translateX(15px); } }
 @keyframes air-birds { 0% { opacity: 0; transform: translate(-40px, 10px); } 6% { opacity: 1; } 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translate(180px, -20px); } }
 @keyframes air-smoke { 0% { opacity: 0; transform: translateY(5px) scale(.5); } 22% { opacity: .85; } 100% { opacity: 0; transform: translate(calc(6px + var(--wind, 0) * 9px), calc(-15px + var(--wind, 0) * 2px)) scale(1.7); } }
-@keyframes air-boat { 0% { transform: none; } 25% { transform: translate(26%, 3%) rotate(-2deg); } 50% { transform: translate(120%, -2%) rotate(2deg); } 75% { transform: translate(230%, 3%) rotate(-2deg); } 100% { transform: translate(330%, 0); } }
 @keyframes air-flash { 0%, 2.4%, 4%, 9%, 100% { opacity: 0; } 1% { opacity: .5; } 5.2% { opacity: .34; } }
 @keyframes air-bolt { 0%, 7%, 100% { opacity: 0; } .8%, 2% { opacity: 1; } 3.6% { opacity: .2; } 5% { opacity: .9; } }
 
 /* ---------- what falls, drifts and blows ---------- */
 .air__lean { position: absolute; inset: -8% -6%; }
 .air__fall { left: 0; top: 0; width: 100%; height: auto; will-change: transform; animation: air-fall linear infinite; }
-.air__fog { z-index: 1; background: radial-gradient(38% 50% at 38% 50%, rgb(var(--fog) / 95%), rgb(var(--fog) / 62%) 45%, rgb(var(--fog) / 0) 100%), radial-gradient(36% 48% at 64% 52%, rgb(var(--fog) / 95%), rgb(var(--fog) / 55%) 45%, rgb(var(--fog) / 0) 100%); animation: air-fog 34s ease-in-out calc(var(--i) * -11s) infinite alternate; }
 .air__leaf { opacity: 0; animation: air-leaf 14s linear calc(var(--i) * 5.3s) infinite; }
 .air__blown { opacity: 0; animation: air-blown 7s ease-in calc(var(--i) * 1.7s) infinite; }
 .air__gust { opacity: 0; animation: air-gust 8s ease-in-out calc(var(--i) * 1.6s) infinite; }
@@ -39,8 +35,8 @@
 .air__butterfly { animation: air-flutter 18s ease-in-out infinite; }
 .air__wings { transform-box: fill-box; transform-origin: center; animation: air-wings 260ms ease-in-out infinite alternate; }
 @keyframes air-fall { from { transform: translate3d(0, -50%, 0); } to { transform: none; } }
-@keyframes air-fog { from { transform: translateX(-16px); } to { transform: translateX(22px); } }
-@keyframes air-leaf { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 26% { transform: translate(18px, 62px) rotate(120deg); } 50% { transform: translate(-6px, 122px) rotate(210deg); } 76% { opacity: 1; transform: translate(20px, 184px) rotate(330deg); } 90%, 100% { opacity: 0; transform: translate(8px, 218px) rotate(400deg); } }
+/* (It comes out of the trees, under the words.) */
+@keyframes air-leaf { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 26% { transform: translate(18px, 40px) rotate(120deg); } 50% { transform: translate(-6px, 82px) rotate(210deg); } 76% { opacity: 1; transform: translate(20px, 122px) rotate(330deg); } 90%, 100% { opacity: 0; transform: translate(8px, 146px) rotate(400deg); } }
 @keyframes air-blown { 0% { opacity: 0; transform: translateX(-60px); } 14% { opacity: 1; } 40% { transform: translate(70px, -16px) rotate(200deg); } 62% { opacity: 1; } 74%, 100% { opacity: 0; transform: translate(170px, 8px) rotate(420deg); } }
 @keyframes air-gust { 0%, 30% { opacity: 0; transform: translateX(-34px) scaleX(.6); } 44% { opacity: 1; } 62%, 100% { opacity: 0; transform: translateX(46px); } }
 @keyframes air-firefly { 0%, 100% { opacity: 0; transform: none; } 30% { opacity: 1; transform: translate(9px, -8px); } 60% { opacity: .25; transform: translate(-6px, -15px); } 80% { opacity: 1; transform: translate(4px, -5px); } }

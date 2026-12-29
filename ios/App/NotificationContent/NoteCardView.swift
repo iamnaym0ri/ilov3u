@@ -557,7 +557,7 @@ struct SignalReplyCard: View {
     static let order = ["thinking", "love", "hug", "kiss", "miss", "night", "eat"]
     private static let words = ["thinking": "thinking", "love": "love you", "hug": "hug", "kiss": "kiss", "miss": "miss you", "night": "night", "eat": "eat",
                                 "morning": "morning", "water": "water"]
-    private static let emoji = ["thinking": "❤️", "love": "🩷", "hug": "🫂", "kiss": "😘", "miss": "😖", "night": "🌙", "eat": "🍙",
+    private static let emoji = ["thinking": "❤️", "love": "🩷", "hug": "🤗", "kiss": "😘", "miss": "🥺", "night": "🌙", "eat": "🍙",
                                 "morning": "☀️", "water": "💧"]
     /// The chat's colours for each (src/world/chat/signals.jsx SIGNAL_LOOK); ♡ is red into a hint of purple.
     private static let colour: [String: Color] = [

@@ -39,6 +39,10 @@ export const SIGNAL_SOUNDS = Object.freeze(["thinking", "morning", "hug", "kiss"
 export const PAGE = 50;
 export const TEXT_MAX = 4000;
 export const ALBUM_MAX = 10;
+/** A drawing for the other one's lock screen (`drawing.on`) travels as a chat item, but it isn't one of their messages (the owner, 28 Dec): it lands on the card and in the sketchbook. */
+export const isCardDrawing = (item) => item?.kind === "chat" && typeof item.body?.drawing?.on === "string";
+/** What never shows in the chat, and counts for nothing there. */
+export const outOfChat = (item) => isCardDrawing(item) || isOldWish(item);
 const iso = (seconds) => new Date((Number(seconds) || 0) * 1000).toISOString();
 const str = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
 const num = (value) => (Number.isFinite(value) && value > 0 && value < 10_000 ? Math.round(value) : null);
@@ -180,7 +184,7 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
     spoilerCaption: body.spoilerCaption === true,
     emoji: cleanEmojiMap(body.emoji),
     // A love note drawn by hand (request 491): its photo shows as a note, and opens to its replay.
-    ...(kind === "image" && body.drawing && typeof body.drawing === "object" && Array.isArray(body.drawing.strokes) ? { drawing: true, ...(["lock", "home"].includes(body.drawing.on) ? { drawnOn: body.drawing.on } : {}) } : {}),
+    ...(kind === "image" && body.drawing && typeof body.drawing === "object" && Array.isArray(body.drawing.strokes) ? { drawing: true } : {}),
   };
 }
 
@@ -322,8 +326,12 @@ export function chatPage(page, items, people, options = {}) {
   const catalogue = new Map(namedSignals(items).map((s) => [s.id, s]));
   const reactions = reactionsByParent(items, people);
   // (The wish for a wallpaper was a message until 1.0 (24): request 568.)
-  const messages = page.filter((item) => !isOldWish(item)).map((item) => messageOf(item, people, { ...options, catalogue })).filter(Boolean);
-  for (const message of messages) message.reactions = reactions.get(message.id) ?? {};
+  const out = new Set(page.filter(outOfChat).map((item) => item.id));
+  const messages = page.filter((item) => !out.has(item.id)).map((item) => messageOf(item, people, { ...options, catalogue })).filter(Boolean);
+  for (const message of messages) {
+    message.reactions = reactions.get(message.id) ?? {};
+    if (out.has(message.replyTo?.id)) message.replyTo = null; // (there's nothing in the chat to go back to)
+  }
   return messages;
 }
 
@@ -332,6 +340,23 @@ export function chatPage(page, items, people, options = {}) {
  * wish) as unread too, so the read receipt goes through to it.
  */
 export const theirNewestOf = (page) => page.findLast((item) => !item.mine)?.id ?? null;
+
+/**
+ * How many of the partner's messages wait to be read, as the core counts them (items.rs unread) but without what never shows
+ * in the chat. `newest`: chat and signal items, any order; `marks`: the read receipts.
+ */
+export function waitingIn(newest, marks) {
+  const mark = marks.find((item) => item.kind === "read" && item.mine && item.state === "open");
+  const through = mark ? (newest.find((item) => item.id === mark.body?.through)?.place ?? null) : null;
+  let count = 0;
+  for (const item of newest.slice().sort((a, b) => (b.place ?? 0) - (a.place ?? 0))) {
+    if (through !== null && (item.place ?? 0) <= through) break;
+    if (outOfChat(item)) continue;
+    if (item.mine) break;
+    if (item.state === "open") count += 1;
+  }
+  return Math.min(99, count);
+}
 
 /** The partner's messages after this person's read receipt: the chat's unread count (99 at most). */
 export function unreadIn(messages, me, readAt) {

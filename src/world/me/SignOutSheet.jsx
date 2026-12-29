@@ -5,7 +5,8 @@ import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 
 /**
  * "sign out?" (Us → Settings, and #344 B1: the settings without a space and the steps before
- * pairing): the core leaves the group, this device's session ends, and this phone's copy goes.
+ * pairing). In the app only the session ends and this phone keeps its copy (lib/account.js signOutHere),
+ * and the sheet says so; in a browser the copy goes.
  */
 export default function SignOutSheet({ open, onClose }) {
   const lock = useLock();
@@ -13,7 +14,7 @@ export default function SignOutSheet({ open, onClose }) {
   return (
     <EditSheet open={open} title="sign out?" onClose={onClose} saveLabel="Sign out" onSave={() => lock.mutateAsync().then(() => navigate("/"))}>
       <p className="me-sheet-text">
-        {isNativeApp() ? "you’ll be signed out on this phone until you sign in again." : "you’ll be signed out on this device until you sign in again."}
+        {isNativeApp() ? "what you two shared stays on this phone, locked away in ilov3u, and opens again when you sign in." : "you’ll be signed out on this device until you sign in again."}
       </p>
     </EditSheet>
   );

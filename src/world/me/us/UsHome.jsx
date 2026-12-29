@@ -26,6 +26,8 @@ import ApartCard from "./ApartCard.jsx";
 import DaysCard from "./DaysCard.jsx";
 import ThreadSheet from "./ThreadSheet.jsx";
 import UsTitle from "./UsTitle.jsx";
+import { Scene, Settled } from "./scenes/Scene.jsx";
+import { usePageTitle } from "../../../lib/pageTitle.js";
 import MemoryGrid, { MemoryPicture, fromBox } from "./MemoryGrid.jsx";
 import { critterOf } from "./critters.jsx";
 import CritterSheet, { useNewFriend } from "./CritterSheet.jsx";
@@ -158,6 +160,15 @@ const Gear = () => (
   </svg>
 );
 
+/** The page's look: a brush, with a little shine that comes up as it's pressed. */
+const Brush = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M19.8 4.2c-1-1-2.5-.7-3.7.4l-6.3 6.6 3 3 6.6-6.3c1.1-1.2 1.4-2.7.4-3.7Z" />
+    <path d="M9.6 11.4c-2.5-.1-4.1 1.3-4.3 3.5-.1 1.7-.7 2.7-2 3.4 1.4 1.5 3.4 2.1 5.4 1.8 2.5-.4 4.2-2.3 4-5.6" />
+    <path d="M6.2 3.2c.2 1.5.8 2.1 2.3 2.3-1.5.2-2.1.8-2.3 2.3C6 6.3 5.4 5.7 3.9 5.5 5.4 5.3 6 4.7 6.2 3.2Z" />
+  </svg>
+);
+
 /**
  * The page itself, from plain values (UsLab draws it with samples): `me` and `partner` are cards
  * ({ name, picture, address, line, ring, birthday }), the todays are { feeling, battery }. `sheet` opens
@@ -169,6 +180,8 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
     if (initialSheet) setSheet(initialSheet);
   }, [initialSheet]);
   const [heroRef, scale] = useHeroScale();
+  const scene = usePageTitle().data?.scene ?? null;
+  const [looks, setLooks] = useState(false); // the page's look, open at its scenes
   const link = useLinkPlay();
   const myName = me?.name ?? "you";
   const theirName = partner?.name ?? "your person";
@@ -188,10 +201,14 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
 
   return (
     <div className="app-section app-section--me us-home">
+      <Scene scene={scene} />
       <div className="us-page">
         <header className="us-bar">
-          <UsTitle />
+          <UsTitle looks={looks} onLooks={setLooks} />
           <StreakFlame streak={streak?.days} today={streak?.today} />
+          <button type="button" className="us-bar__gear us-bar__look" aria-label="this page’s look, for both of you" aria-haspopup="dialog" onClick={() => (haptic("light"), setLooks(true))}>
+            <Brush />
+          </button>
           <Link className="us-bar__gear" to="/world/me/settings" aria-label="settings">
             <Gear />
           </Link>
@@ -213,6 +230,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
               </span>
             </Link>
           )}
+          <Settled scene={scene} />
         </div>
 
         <ApartCard paired={paired} me={me} partner={partner} names={[myName, theirName]} meeting={plan} distance={distance} partnerZone={partnerZone} onEdit={() => setSheet("meet")} onPick={() => setSheet("critter")} />
@@ -229,7 +247,7 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
       </div>
 
       <HalfSheet open={sheet === "mine"} onClose={close} today={myToday} partnerName={theirName} partner={partner} paired={paired} card={me} />
-      {paired && <PartnerSheet open={sheet === "theirs"} onClose={close} partner={partner} name={theirName} today={theirToday} onSent={beat} />}
+      {paired && <PartnerSheet open={sheet === "theirs"} onClose={close} partner={partner} name={theirName} today={theirToday} onSent={beat} me={me} />}
       <ThreadSheet open={sheet === "thread"} since={together?.since ?? null} own={own} story={together?.story ?? ""} numbers={numbers} kinds={kinds} onClose={close} onStory={() => setSheet("story")} onPicture={(memory, node) => setPicture({ memory, from: fromBox(node) })} />
       {picture && <MemoryPicture {...picture} onClose={() => setPicture(null)} />}
       <StorySheet open={sheet === "story"} onClose={close} together={together} />

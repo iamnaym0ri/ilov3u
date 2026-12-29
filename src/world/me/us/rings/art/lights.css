@@ -1,0 +1,10 @@
+/* Written by the rings' atelier (build.mjs): how "lights" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-lights-gold-o{0%{opacity:1}2.86%{opacity:1}21.43%{opacity:.25}28.57%{opacity:.25}47.14%{opacity:1}100%{opacity:1}}
+.rg[data-rg="lights"] [data-p="gold"]{opacity:1;--a:rg-lights-gold-o 7s ease-in-out 0s infinite}
+@keyframes rg-lights-red-o{0%{opacity:1}28.57%{opacity:1}47.14%{opacity:.25}54.29%{opacity:.25}72.86%{opacity:1}100%{opacity:1}}
+.rg[data-rg="lights"] [data-p="red"]{opacity:1;--a:rg-lights-red-o 7s ease-in-out 0s infinite}
+@keyframes rg-lights-blue-o{0%{opacity:1}52.86%{opacity:1}71.43%{opacity:.25}78.57%{opacity:.25}97.14%{opacity:1}100%{opacity:1}}
+.rg[data-rg="lights"] [data-p="blue"]{opacity:1;--a:rg-lights-blue-o 7s ease-in-out 0s infinite}
+@keyframes rg-lights-lazy-o{0%{opacity:1}54.29%{opacity:1}54.71%{opacity:.2}55.71%{opacity:1}57.14%{opacity:1}57.57%{opacity:.1}58.57%{opacity:.8}59.29%{opacity:0}75.71%{opacity:0}76.29%{opacity:1}100%{opacity:1}}
+@keyframes rg-lights-lazy-s{0%{scale:1}75.71%{scale:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}77.14%{scale:1.16}80.71%{scale:1}100%{scale:1}}
+.rg[data-rg="lights"] [data-p="lazy"]{rotate:68deg;opacity:1;scale:1;--a:rg-lights-lazy-o 14s linear 0s infinite,rg-lights-lazy-s 14s ease-in-out 0s infinite}

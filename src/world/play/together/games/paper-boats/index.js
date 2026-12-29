@@ -11,13 +11,15 @@ export default {
   Icon,
   blurb: "sink their little boats",
   how: ["fold your boats and set them on the pond: drag to move, tap to turn", "take turns throwing one pebble at their pond: splash, bonk, or sunk", "find every one of their boats first to win"],
+  short: ["hide your boats on your pond", "take turns throwing a pebble at theirs", "sink every boat first"],
+  demo: () => import("./Demo.jsx"),
   options: [
     {
       id: "pond",
       label: "pond",
       choices: [
-        { value: "big", label: "big · 8×8" },
-        { value: "little", label: "little · 6×6, quick" },
+        { value: "big", label: "big pond" },
+        { value: "little", label: "little, quick" },
       ],
       default: "big",
     },

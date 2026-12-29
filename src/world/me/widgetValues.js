@@ -20,6 +20,10 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * among both people's open items; null when there's none or it was cleared.
  */
 export function spaceValue(items = [], kind) {
+  return spaceItem(items, kind)?.body ?? null;
+}
+/** The same, with the item it stands in (whose it is). */
+export function spaceItem(items = [], kind) {
   let best = null;
   for (const item of items) {
     if (item?.kind !== kind || item.state !== "open" || !item.body || typeof item.body !== "object") continue;
@@ -27,7 +31,7 @@ export function spaceValue(items = [], kind) {
     const bestAt = best ? Number(best.body.setAt) || Number(best.createdAt) || 0 : -Infinity;
     if (!best || at > bestAt || (at === bestAt && (item.updatedAt ?? 0) > (best.updatedAt ?? 0))) best = item;
   }
-  return best && best.body.cleared !== true ? best.body : null;
+  return best && best.body.cleared !== true ? best : null;
 }
 
 /** This person's own open item of `kind`, to edit (not a second one). */

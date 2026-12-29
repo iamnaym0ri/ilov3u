@@ -1,0 +1,20 @@
+/* Written by the rings' atelier (build.mjs): how "wings" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-wings-lowl-s{0%{scale:-1 1}5.57%{scale:-1 1}25.57%{scale:-.76 .97}29.86%{scale:-.76 .97}49.86%{scale:-1 1}61.75%{scale:-1 1}63.18%{scale:-.66 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}64.75%{scale:-1.04 1}66.32%{scale:-.7 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}68.89%{scale:-1.03 1}75.57%{scale:-.98 1}81.29%{scale:-1 1}100%{scale:-1 1}}
+.rg[data-rg="wings"] [data-p="lowl"]{scale:-1 1;--a:rg-wings-lowl-s 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-lowr-s{0%{scale:1 1}5.57%{scale:1 1}25.57%{scale:.76 .97}29.86%{scale:.76 .97}49.86%{scale:1 1}61.75%{scale:1 1}63.18%{scale:.66 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}64.75%{scale:1.04 1}66.32%{scale:.7 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}68.89%{scale:1.03 1}75.57%{scale:.98 1}81.29%{scale:1 1}100%{scale:1 1}}
+.rg[data-rg="wings"] [data-p="lowr"]{scale:1 1;--a:rg-wings-lowr-s 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-upl-s{0%{scale:-1 1}4.29%{scale:-1 1}24.29%{scale:-.72 .97}28.57%{scale:-.72 .97}48.57%{scale:-1 1}61.43%{scale:-1 1}62.86%{scale:-.62 .95;animation-timing-function:cubic-bezier(.22,1,.36,1)}64.43%{scale:-1.04 1}66%{scale:-.66 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}68.57%{scale:-1.03 1}74.29%{scale:-.98 1}80%{scale:-1 1}100%{scale:-1 1}}
+@keyframes rg-wings-upl-r{0%{rotate:0deg}4.29%{rotate:0deg}24.29%{rotate:-5deg}28.57%{rotate:-5deg}48.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="wings"] [data-p="upl"]{scale:-1 1;rotate:0deg;--a:rg-wings-upl-s 14s ease-in-out -.3s infinite,rg-wings-upl-r 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-upr-s{0%{scale:1 1}4.29%{scale:1 1}24.29%{scale:.72 .97}28.57%{scale:.72 .97}48.57%{scale:1 1}61.43%{scale:1 1}62.86%{scale:.62 .95;animation-timing-function:cubic-bezier(.22,1,.36,1)}64.43%{scale:1.04 1}66%{scale:.66 .96;animation-timing-function:cubic-bezier(.22,1,.36,1)}68.57%{scale:1.03 1}74.29%{scale:.98 1}80%{scale:1 1}100%{scale:1 1}}
+@keyframes rg-wings-upr-r{0%{rotate:0deg}4.29%{rotate:0deg}24.29%{rotate:5deg}28.57%{rotate:5deg}48.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="wings"] [data-p="upr"]{scale:1 1;rotate:0deg;--a:rg-wings-upr-s 14s ease-in-out -.3s infinite,rg-wings-upr-r 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-dusta-t{0%{translate:0% 0%}65%{translate:0% 0%;animation-timing-function:cubic-bezier(.33,.67,.67,1)}82.14%{translate:-50% 260%}100%{translate:-50% 260%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-wings-dusta-o{0%{opacity:0}65%{opacity:0;animation-timing-function:linear}66.79%{opacity:1}75%{opacity:1;animation-timing-function:linear}82.14%{opacity:0}100%{opacity:0}}
+.rg[data-rg="wings"] [data-p="dusta"]{translate:0% 0%;opacity:0;--a:rg-wings-dusta-t 14s ease-in-out -.3s infinite,rg-wings-dusta-o 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-dustb-t{0%{translate:0% 0%}66.43%{translate:0% 0%;animation-timing-function:cubic-bezier(.33,.67,.67,1)}83.57%{translate:60% 260%}100%{translate:60% 260%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-wings-dustb-o{0%{opacity:0}66.43%{opacity:0;animation-timing-function:linear}68.21%{opacity:1}76.43%{opacity:1;animation-timing-function:linear}83.57%{opacity:0}100%{opacity:0}}
+.rg[data-rg="wings"] [data-p="dustb"]{translate:0% 0%;opacity:0;--a:rg-wings-dustb-t 14s ease-in-out -.3s infinite,rg-wings-dustb-o 14s ease-in-out -.3s infinite}
+@keyframes rg-wings-dustc-t{0%{translate:0% 0%}68.21%{translate:0% 0%;animation-timing-function:cubic-bezier(.33,.67,.67,1)}85.36%{translate:37.5% 325%}100%{translate:37.5% 325%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-wings-dustc-o{0%{opacity:0}68.21%{opacity:0;animation-timing-function:linear}70%{opacity:1}78.21%{opacity:1;animation-timing-function:linear}85.36%{opacity:0}100%{opacity:0}}
+.rg[data-rg="wings"] [data-p="dustc"]{translate:0% 0%;opacity:0;--a:rg-wings-dustc-t 14s ease-in-out -.3s infinite,rg-wings-dustc-o 14s ease-in-out -.3s infinite}

@@ -12,7 +12,7 @@ export const NEUTRAL = "something new ♡";
 export const FRESH_MS = 20_000;
 /** The kinds that ask for a notification; "" is one not opened yet. Not the jar's: it never calls (request 519). */
 export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened", "screen_wish"]);
-/** Whose line is the title, when it isn't the partner's name: "{name} sent you a big hug 🫂". */
+/** Whose line is the title, when it isn't the partner's name: "{name} sent you a big hug 🤗". */
 const TITLE_SAYS = new Set(["signal", "meeting", "letter", "jar", "opened"]);
 const AT_ONCE = 12;
 

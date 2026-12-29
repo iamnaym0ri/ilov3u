@@ -5,7 +5,7 @@ import { LIMITS, NAME_MAX, PANEL, PARTS, STRIP, cleanName, foldStrip } from "../
 import { sealPart } from "../../../../../lib/gameSeal.js";
 import { strokesOf as openedStrokes, textOf, useSealedParts } from "../../sealedParts.js";
 import { api } from "../../../../../lib/api.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, Mark, useFaces } from "../../Players.jsx";
 import { haptic } from "../../../../../lib/native.js";
 import Sketch, { paintThumb } from "../_draw/Sketch.jsx";
 import Studio from "../_draw/Studio.jsx";
@@ -171,6 +171,7 @@ function DrawPart({ duo }) {
       label={`paper for the ${PARTS[part]}`}
       header={
         <div className="fold__head">
+          <Parts duo={duo} />
           <p>{HINTS[part](names[them], strip ? !strip.length : false)}</p>
         </div>
       }
@@ -200,10 +201,29 @@ function DrawPart({ duo }) {
   );
 }
 
+/** The paper from above: three parts, who draws which, and where we are. */
+function Parts({ duo }) {
+  const { view, me, names } = duo;
+  return (
+    <span className="fold__parts" aria-hidden="true">
+      {PARTS.map((name, index) => (
+        <span key={name} data-owner={view.order[index]} data-state={index < view.part ? "done" : index === view.part ? "now" : "later"}>
+          {name}
+          <i>
+            <Mark owner={view.order[index]} />
+            {whoLabel(view.order[index], me, names)}
+          </i>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 // ---------- waiting while they draw ----------
 
 function Folded({ duo, onBook }) {
-  const { view, me, names, them, here } = duo;
+  const { view, me, names, here } = duo;
+  const faces = useFaces();
   const part = view.part;
   return (
     <div className="fold__wait">
@@ -213,6 +233,7 @@ function Folded({ duo, onBook }) {
           const who = whoLabel(view.order[index], me, names);
           return (
             <div key={name} className="fold__slot" data-state={state} data-owner={view.order[index]}>
+              <Face owner={view.order[index]} picture={view.order[index] === me ? faces.mine : faces.theirs} />
               <span className="fold__slot-part">{name}</span>
               <span className="fold__slot-who">
                 {state === "done" ? `${who} · folded ✓` : state === "now" ? (here ? `${who} is drawing…` : `${who} draws it next`) : who}
@@ -330,6 +351,14 @@ function Reveal({ duo, onBook }) {
     }, reducedMotion() ? 0 : 420);
     return () => clearTimeout(timer);
   }, [done, duo.revealed, ready, reveal]);
+
+  // The headline once it's over: the creature by name (yours first). Only this board can open the names.
+  const creature = done && duo.revealed !== false ? (view.names?.[me] ?? view.names?.[them] ?? duo.result?.names?.[me] ?? null) : null;
+  useEffect(() => {
+    if (!creature || creature === "…") return undefined;
+    say?.(`meet “${creature}” ♡`);
+    return () => say?.(null);
+  }, [creature, say]);
 
   const submit = async (event) => {
     event.preventDefault();

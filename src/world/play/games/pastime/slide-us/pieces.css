@@ -1,0 +1,106 @@
+/* The picture in squares (Pieces.jsx): fills the box it's in, which is square. */
+.pcs-board {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pcs-board[data-play] { touch-action: none; }
+.pcs-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 150ms var(--go);
+}
+.pcs-tile:disabled { cursor: default; opacity: 1; }
+.pcs-board[data-held] .pcs-tile { transition: none; }
+.pcs-tile__in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-clip-path: inset(1.5px round 9px);
+  clip-path: inset(1.5px round 9px);
+  background: var(--surface);
+}
+.pcs-tile__in img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  pointer-events: none;
+}
+.pcs-tile__n {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  min-width: 14px;
+  padding: 3px 6px;
+  border-radius: 99px;
+  background: #fffcf5;
+  color: #4c283a;
+  font: 700 13px/1 var(--font-ui);
+  text-align: center;
+}
+.pcs-board[data-solved] .pcs-tile__in {
+  -webkit-clip-path: inset(0 round 0);
+  clip-path: inset(0 round 0);
+  /* In one step, once the last piece has slid home; the whole picture fades in over it. */
+  transition: clip-path 0s 160ms, -webkit-clip-path 0s 160ms;
+}
+.pcs-board[data-solved] .pcs-tile[data-last] { animation: pcs-last 420ms ease-out both; }
+@keyframes pcs-last { from { opacity: 0; } }
+.pcs-peek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms linear;
+}
+.pcs-peek[data-on] { opacity: 1; }
+.pcs-board[data-solved] .pcs-peek { transition: opacity 320ms linear 480ms; }
+.pcs-peekbutton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 18px 4px 5px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 15px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--t-tap) ease-out;
+}
+.pcs-peekbutton:active { transform: scale(0.96); }
+.pcs-peekbutton img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcs-tile { transition-duration: 30ms; }
+  .pcs-board[data-solved] .pcs-tile[data-last] { animation: none; }
+}
+html[data-little-motion="off"] .pcs-tile { transition-duration: 30ms; }

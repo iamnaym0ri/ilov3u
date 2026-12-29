@@ -2,8 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../../../lib/api.js";
 import { openKey, openPart, sealPart, tagsOf } from "../../../../../lib/gameSeal.js";
-import { EditPencil } from "../../../../../shared/edit/EditPencil.jsx";
-import BrainGame from "../common/BrainGame.jsx";
+import Solo, { Go, Hand, Icon, Little, Say, useUs } from "../../_solo/Solo.jsx";
 import { feel } from "../common/feel.js";
 import { readStore, useReducedMotion, writeStore } from "../common/hooks.js";
 import { EXTRA_WORDS, isWordShape, pinnedLetters, triesFor, wordStatus } from "./words.js";
@@ -25,6 +24,7 @@ const GAME = "secret-word";
 const PUZZLE_KEY = ["games", GAME];
 const SAVE = "ilov3u:brain:secret-word";
 const HISTORY = "ilov3u:brain:secret-word:history";
+const HOWTO = "ilov3u:brain:secret-word:howto";
 
 // The guesses a word may be: the shared word list (4 to 7 letters of it), with a few extras. It's
 // big, so it arrives just after the garden is on screen.
@@ -43,10 +43,9 @@ const dayLabel = (day) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: DEFAULT_TZ }).toLowerCase();
 
 function praise(tries, max) {
-  if (tries === 1) return "first try?! that’s magic.";
-  if (tries === max) return "phew, the very last try!";
-  if (tries <= 3) return `${tries} tries. who told you?`;
-  return `${tries} tries. found it ♡`;
+  if (tries === 1) return "first try!";
+  if (tries === max) return "the very last try!";
+  return `found in ${tries}`;
 }
 
 function usePuzzle() {
@@ -100,85 +99,92 @@ function useGuessLetters(puzzle, play) {
   return [guesses, remember];
 }
 
-/** Our bee: round, striped, two wings. */
+/** The bee: striped, two wings, on her way. */
 function Bee({ size = 18 }) {
   return (
-    <svg viewBox="0 0 24 20" width={size} height={size * 0.84} className="sw-bee" aria-hidden="true">
-      <ellipse cx="9" cy="6" rx="4.5" ry="3.6" fill="#eef4ff" stroke="#6b4a78" strokeWidth="1.2" />
-      <ellipse cx="15" cy="5.5" rx="4" ry="3.2" fill="#eef4ff" stroke="#6b4a78" strokeWidth="1.2" />
-      <ellipse cx="12" cy="12.5" rx="7.5" ry="5.6" fill="#ffd36e" stroke="#6b4a78" strokeWidth="1.4" />
-      <path d="M10 7.6v9.8M14 7.6v9.8" stroke="#6b4a78" strokeWidth="2" />
-      <circle cx="18" cy="11.4" r="0.9" fill="#6b4a78" />
+    <svg viewBox="0 0 40 34" width={size} height={size * 0.85} className="sw-bee" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M17 13C8 12 6 3 12 2.500 18 2 20.500 8 20 13ZM21 13C18.500 5 24 .5 28.500 3.500 33 6.500 28 12 21 13Z" fill="#e6f1ff" stroke="#46152a" strokeWidth="2.400" />
+      <path d="M5.500 22C5.500 15.500 11.500 12 20 12 29.500 12 35.500 15.500 35.500 21.500 35.500 28 29 31.500 20.500 31.500 11.500 31.500 5.500 28 5.500 22Z" fill="#fbc94f" />
+      <path d="M14 12.600h5.500v18.800H14ZM24 12.300l5.200 1.200v16.300L24 31.300Z" fill="#46152a" />
+      <path d="M5.500 22C5.500 15.500 11.500 12 20 12 29.500 12 35.500 15.500 35.500 21.500 35.500 28 29 31.500 20.500 31.500 11.500 31.500 5.500 28 5.500 22Z" fill="none" stroke="#46152a" strokeWidth="2.400" />
+      <path d="M32.500 19.500v1.600" stroke="#46152a" strokeWidth="2.600" />
     </svg>
   );
 }
 
-// Where a plant's flowers sit, up to seven, and its seeds in the soil.
+// Where a plant's flowers sit, for one to seven of them, and their colours.
 const FLOWERS = [
-  [24, 12],
-  [14, 17],
-  [34, 17],
-  [8, 26],
-  [40, 26],
-  [19, 6],
-  [30, 6],
+  [],
+  [[30, 16]],
+  [[20, 23], [40, 15]],
+  [[30, 12], [15, 27], [45, 27]],
+  [[21, 13], [40, 14], [11, 31], [49, 32]],
+  [[30, 10], [14, 19], [46, 19], [9, 36], [51, 36]],
+  [[22, 10], [39, 10], [9, 22], [52, 22], [21, 28], [41, 30]],
+  [[30, 9], [15, 14], [46, 14], [7, 30], [53, 30], [23, 28], [39, 29]],
 ];
-const FLOWER_COLOURS = ["#f28fb8", "#b98ad6", "#f6a6c9", "#9f7bd0", "#f4b0cc", "#c49be0", "#ea86b0"];
+const PETALS = "M20 19.400C13.800 15.400 12.900 6 18 5.400 19.300 5.300 20 6.800 20 7.500 20 6.800 20.700 5.300 22 5.400 27.100 6 26.200 15.400 20 19.400ZM20.700 19.600C22.600 12.500 31.200 9 33.200 13.700 33.700 15 32.500 16.100 31.800 16.400 32.500 16.100 34.200 16.300 34.500 17.700 35.600 22.700 26.600 25.300 20.700 19.600ZM20.400 20.500C27.700 19.600 33.700 26.700 29.900 30 28.800 30.900 27.300 30.100 26.800 29.500 27.300 30.100 27.600 31.900 26.300 32.600 21.900 35 17 27.200 20.400 20.500ZM19.600 20.500C23 27.200 18.100 35 13.700 32.600 12.400 31.900 12.700 30.100 13.200 29.500 12.700 30.100 11.200 30.900 10.100 30 6.300 26.700 12.300 19.600 19.600 20.500ZM19.300 19.600C13.400 25.300 4.400 22.700 5.500 17.700 5.800 16.300 7.500 16.100 8.200 16.400 7.500 16.100 6.300 15 6.800 13.700 8.800 9 17.400 12.500 19.300 19.600Z";
+const DYES = [
+  ["#f58aa8", "#a3234a"],
+  ["#b48ae6", "#57328f"],
+  ["#fba55f", "#9a4a16"],
+  ["#7fa4ec", "#33498f"],
+];
+const Flower = ({ dye = 0 }) => (
+  <>
+    <path d={PETALS} fill={DYES[dye % 4][0]} stroke={DYES[dye % 4][1]} strokeWidth="3" strokeLinejoin="round" />
+    <circle cx="20" cy="20" r="4.400" fill="#fde08f" stroke={DYES[dye % 4][1]} strokeWidth="2.400" />
+  </>
+);
 
-/** A guess's plant: a pot, a stem, a flower per letter in bloom, a seed per letter elsewhere. */
-function Plant({ blooms, seeds, grow }) {
+/** A guess's plant: a flower for every letter in its place. With none it is a sprout. */
+function Plant({ blooms, grow }) {
   return (
-    <svg viewBox="0 0 48 58" className="sw-plant" data-grow={grow || undefined} aria-hidden="true">
-      <g className="sw-plant__stem">
-        <path d="M24 44V14" stroke="#6fae7a" strokeWidth="2.4" strokeLinecap="round" />
-        {blooms > 1 && <path d="M24 34c-6-2-10-8-10-16M24 34c6-2 10-8 10-16" fill="none" stroke="#6fae7a" strokeWidth="2" strokeLinecap="round" />}
-        {blooms > 3 && <path d="M24 38c-9-1-15-6-16-12M24 38c9-1 15-6 16-12" fill="none" stroke="#6fae7a" strokeWidth="1.8" strokeLinecap="round" />}
-        <path d="M24 40c-5 0-8-3-9-6 4 0 8 2 9 6zM24 36c5 0 8-3 9-6-4 0-8 2-9 6z" fill="#8cc596" />
-        {FLOWERS.slice(0, blooms).map(([x, y], i) => (
-          <g key={i} className="sw-plant__flower" style={{ "--i": i }} transform={`translate(${x} ${y})`}>
-            {[0, 72, 144, 216, 288].map((turn) => (
-              <ellipse key={turn} cx="0" cy="-3.2" rx="2.4" ry="3.2" fill={FLOWER_COLOURS[i]} transform={`rotate(${turn})`} />
-            ))}
-            <circle r="1.8" fill="#ffd36e" />
-          </g>
+    <svg viewBox="0 0 60 72" className="sw-plant" data-grow={grow || undefined} aria-hidden="true">
+      <g className="sw-plant__green" fill="none" stroke="#2f6446" strokeWidth="2.800" strokeLinecap="round" strokeLinejoin="round">
+        {(FLOWERS[blooms] ?? FLOWERS[7]).map(([x, y], i) => (
+          <path key={i} d={`M30 70Q30 ${Math.round((y + 70) / 2) + 4} ${x} ${y}`} />
         ))}
+        {!blooms && <path d="M30 70Q31 60 29 53" />}
+        <path d={blooms ? "M30 66C21 67 14 62 12 54 21 53 28 58 30 66ZM30 62C38 63 45 58 47 50 39 49 32 54 30 62Z" : "M29 54C22 55 16 51 14 44 22 43 28 47 29 54ZM29 54C29 46 34 40 42 39 43 47 37 53 29 54Z"} fill="#8bca8f" />
       </g>
-      <path d="M10 44h28l-3 12H13z" fill="#e7a27f" stroke="#8d5b47" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M9 42h30v4H9z" fill="#d98d6b" stroke="#8d5b47" strokeWidth="1.4" strokeLinejoin="round" />
-      {Array.from({ length: seeds }, (_, i) => (
-        <ellipse key={i} cx={14 + i * 3.4} cy="49.5" rx="1.3" ry="0.9" fill="#5d3b2c" />
+      {(FLOWERS[blooms] ?? FLOWERS[7]).map(([x, y], i) => (
+        <g key={i} transform={`translate(${x - 9.500} ${y - 9.500}) scale(.475)`}>
+          <g className="sw-plant__flower" style={{ "--i": i }}>
+            <Flower dye={i} />
+          </g>
+        </g>
       ))}
     </svg>
   );
 }
 
-/** A small flower for the count beside a plant (drawn: the UI font has no U+273F flower). */
-function Bloom() {
-  return (
-    <svg viewBox="-5 -5 10 10" width="11" height="11" className="sw-bloom" aria-hidden="true">
-      {[0, 72, 144, 216, 288].map((turn) => (
-        <ellipse key={turn} cx="0" cy="-2.4" rx="1.8" ry="2.4" fill="#f28fb8" transform={`rotate(${turn})`} />
-      ))}
-      <circle r="1.4" fill="#ffd36e" />
-    </svg>
-  );
-}
+/** The two marks of a clue, each with its count beside it: a flower (right place), a seed (elsewhere). */
+const Bloom = ({ size = 24 }) => (
+  <svg viewBox="3 3 34 34" width={size} height={size} className="sw-mark" aria-hidden="true">
+    <Flower />
+  </svg>
+);
+const Seed = ({ size = 19 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className="sw-mark" aria-hidden="true">
+    <path d="M12 2.500C18 7 20.500 11.500 19.500 16 18.700 19.700 15.800 21.500 12 21.500S5.300 19.700 4.500 16C3.500 11.500 6 7 12 2.500Z" fill="#c88a55" stroke="#6d4127" strokeWidth="2.200" strokeLinejoin="round" />
+    <path d="M9 11.500c-1 1.600-1.300 3-1 4.500" fill="none" stroke="#fbe3c4" strokeWidth="1.900" strokeLinecap="round" />
+  </svg>
+);
 
 const countLine = (row) => `${row.blooms} in bloom, ${row.seeds} ${row.seeds === 1 ? "seed" : "seeds"}${Number.isInteger(row.bee) ? `, the bee on letter ${row.bee + 1}` : ""}`;
 
-/** The places the bee has pinned, above the garden: the letter where the bee settled, a dash elsewhere. */
-function Pins({ length, pinned }) {
+/** The word as far as the bee has shown it: a letter where she settled, a little hollow elsewhere. */
+function Pins({ length, pinned, fresh }) {
   return (
-    <div className="sw-pins" aria-label={`the word: ${length} letters${Object.keys(pinned).length ? `, the bee has shown ${Object.entries(pinned).map(([at, letter]) => `${letter} at ${Number(at) + 1}`).join(", ")}` : ""}`}>
+    <div className="sw-pins" role="img" aria-label={`the word: ${length} letters${Object.keys(pinned).length ? `, the bee has shown ${Object.entries(pinned).map(([at, letter]) => `${letter} at ${Number(at) + 1}`).join(", ")}` : ""}`}>
       {Array.from({ length }, (_, i) => (
-        <span key={i} className="sw-pin" data-pinned={pinned[i] ? true : undefined}>
-          {pinned[i] ? (
+        <span key={i} className="sw-pin" data-pinned={pinned[i] ? true : undefined} data-fresh={fresh === i || undefined}>
+          {pinned[i] && (
             <>
-              <Bee size={14} />
+              <Bee size={24} />
               <b>{pinned[i]}</b>
             </>
-          ) : (
-            <b aria-hidden="true">·</b>
           )}
         </span>
       ))}
@@ -186,56 +192,65 @@ function Pins({ length, pinned }) {
   );
 }
 
-/** The garden: one line a guess, its letters and its plant. */
-function Garden({ guesses, rows, length, growRow }) {
-  if (!rows.length) return null;
+/** The garden: a bed for every guess, its plant, its word on a sign, and the clue. The newest is nearest. */
+function Garden({ guesses, rows, growRow }) {
+  const list = useRef(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [rows.length]);
   return (
-    <ol className="sw-garden" aria-label="your guesses">
-      {rows.map((row, n) => {
-        const word = guesses[n] ?? null;
-        return (
-          <li key={n} className="sw-line" aria-label={`guess ${n + 1}${word ? `, ${word}` : ""}: ${countLine(row)}`}>
-            <span className="sw-line__word" style={{ "--n": length }}>
-              {word
-                ? [...word].map((letter, i) => (
-                    <span key={i} className="sw-letter" data-bee={row.bee === i || undefined}>
-                      {row.bee === i && <Bee size={12} />}
-                      {letter}
-                    </span>
-                  ))
-                : "· · ·"}
-            </span>
-            <Plant blooms={row.blooms} seeds={row.seeds} grow={growRow === n} />
-            <span className="sw-line__count" aria-hidden="true">
-              <Bloom /> {row.blooms} · ∘ {row.seeds}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="sw-garden" ref={list}>
+      <ol aria-label="your guesses">
+        {rows.map((row, n) => {
+          const word = guesses[n] ?? null;
+          return (
+            <li key={n} className="sw-bed" data-new={growRow === n || undefined} aria-label={`guess ${n + 1}${word ? `, ${word}` : ""}: ${countLine(row)}`}>
+              <Plant blooms={row.blooms} grow={growRow === n} />
+              <span className="sw-sign">
+                {word
+                  ? [...word].map((letter, i) => (
+                      <span key={i} data-bee={row.bee === i || undefined}>
+                        {letter}
+                      </span>
+                    ))
+                  : "· · ·"}
+              </span>
+              <span className="sw-clue" aria-hidden="true">
+                <span data-none={!row.blooms || undefined}>
+                  <Bloom /> {row.blooms}
+                </span>
+                <span data-none={!row.seeds || undefined}>
+                  <Seed /> {row.seeds}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
-function Spread({ history }) {
+/** How many tries the found words took, once there are a few of them. */
+function Spread({ history, now }) {
   const won = Object.values(history).filter((r) => r.status === "won");
+  if (won.length < 3) return null;
   const top = Math.max(6, ...won.map((r) => r.tries ?? 0));
   const counts = Array.from({ length: top }, (_, i) => won.filter((r) => r.tries === i + 1).length);
   const most = Math.max(1, ...counts);
   return (
-    <div className="sw-spread" aria-label="how many tries your words took">
+    <div className="sw-spread" role="img" aria-label={`tries your words took: ${counts.map((count, i) => (count ? `${count} in ${i + 1}` : "")).filter(Boolean).join(", ")}`}>
       {counts.map((count, i) => (
-        <div key={i} className="sw-spread__bar">
-          <span>{i + 1}</span>
-          <i style={{ "--w": `${Math.max(8, (count / most) * 100)}%` }} data-empty={count === 0 || undefined}>
-            {count}
-          </i>
-        </div>
+        <span key={i} data-now={now === i + 1 || undefined}>
+          <i style={{ "--h": count / most }} />
+          {i + 1}
+        </span>
       ))}
     </div>
   );
 }
 
-function Play({ today, onSticker }) {
+function Play({ today, onSticker, them, onPick }) {
   const puzzle = { ...today.puzzle, day: today.day };
   const length = puzzle.length ?? 5;
   const tries = triesFor(length);
@@ -252,6 +267,7 @@ function Play({ today, onSticker }) {
   const [history, setHistory] = useState(() => readStore(HISTORY, {}));
   const busy = useRef(false);
   const field = useRef(null);
+  const [taught, setTaught] = useState(() => readStore(HOWTO, false));
   const rows = play.rows;
   const status = wordStatus(rows, length);
   const pinned = pinnedLetters(guesses, rows);
@@ -275,11 +291,11 @@ function Play({ today, onSticker }) {
     if (current.length !== length) {
       setShake((n) => n + 1);
       feel("oops");
-      say(`${length} letters, please ♡`);
+      say(`${length} letters, please`);
       return;
     }
     if (!key) {
-      say("today’s word is still on its way. try again in a moment?");
+      say("today’s word is still on its way. try again in a moment");
       return;
     }
     busy.current = true;
@@ -288,7 +304,7 @@ function Play({ today, onSticker }) {
       if (words && !words.has(current)) {
         setShake((n) => n + 1);
         feel("oops");
-        say("hm, that one isn’t in my little dictionary");
+        say("that one isn’t in the dictionary");
         return;
       }
       // The guess as tags under today's key; the letters only in this phone's sealed list.
@@ -303,6 +319,10 @@ function Play({ today, onSticker }) {
       setCurrent("");
       setMessage(null);
       setGrowRow(answer.play.rows.length - 1);
+      if (!taught) {
+        writeStore(HOWTO, true);
+        setTaught(true);
+      }
       client.setQueryData(PUZZLE_KEY, (old) => (old ? { ...old, play: answer.play, streak: answer.streak } : old));
       const settle = reduced ? 0 : 700;
       const result = wordStatus(answer.play.rows, length);
@@ -313,12 +333,12 @@ function Play({ today, onSticker }) {
       } else if (result === "lost") setTimeout(() => feel("oops"), settle);
       else feel(answer.row?.blooms ? "good" : "place");
     } catch (error) {
-      say(error?.status === 409 ? "today’s word is done ♡" : error?.body?.message ?? "that guess didn’t go through. try again?");
+      say(error?.status === 409 ? "today’s word is done" : error?.body?.message ?? "that guess didn’t go through. try again");
       if (error?.status === 409) client.invalidateQueries({ queryKey: PUZZLE_KEY });
     } finally {
       busy.current = false;
     }
-  }, [current, guesses, key, length, puzzle.day, remember, client, onSticker, reduced, say]);
+  }, [current, guesses, key, length, puzzle.day, remember, client, onSticker, reduced, say, taught]);
 
   useEffect(() => {
     if (!message) return undefined;
@@ -330,93 +350,127 @@ function Play({ today, onSticker }) {
   const found = status === "won" ? guesses[rows.length - 1] : null;
   const left = tries - rows.length;
 
+  const last = rows.at(-1);
+  const clueWords = last && (last.blooms || last.seeds ? [last.blooms && `${last.blooms} in the right place`, last.seeds && `${last.seeds} somewhere else`].filter(Boolean).join(", ") : "none of those are in it");
+  const words = message?.text ?? (rows.length ? clueWords : missing ? `today’s word is on its way from ${them}’s phone` : `${length} letters, picked by ${them}`);
+
   return (
-    <div className="sw-play" data-done={done || undefined}>
-      <Pins length={length} pinned={done && found ? Object.fromEntries([...found].map((letter, i) => [i, letter])) : pinned} />
-      <Garden guesses={guesses} rows={rows} length={length} growRow={growRow} />
-      <p className="sw-message" role="status" key={message?.key}>
-        {message?.text ?? (status === "playing" && rows.length === 0 ? (missing ? "today’s word is on its way from your partner’s phone…" : `a ${length}-letter word, picked for you ♡`) : "")}
-      </p>
+    <div className="solo-col sw-play" data-done={done || undefined}>
+      {rows.length ? (
+        <Garden guesses={guesses} rows={rows} growRow={growRow} />
+      ) : (
+        <div className="sw-garden sw-garden--empty">
+          <Bed little />
+        </div>
+      )}
       {done ? (
-        <div className="brain-done sw-done" data-status={status} data-just-finished={growRow !== null || undefined}>
+        <div className="sw-done" data-status={status} data-now={growRow !== null || undefined}>
+          <span className="solo-end__two" aria-hidden="true">
+            <Little who="me" size={66} mood={status === "won" ? "happy" : "awake"} sit={status !== "won"} />
+            <Little who="them" size={66} mood={status === "won" ? "happy" : "awake"} sit={status !== "won"} flip />
+          </span>
           {status === "won" ? (
             <>
-              <h3>{praise(rows.length, tries)}</h3>
-              <p>
+              <h2 className="solo-card__title">{praise(rows.length, tries)}</h2>
+              <p className="solo-end__line">
                 {found ? (
                   <>
                     it was <b className="sw-answer">{found}</b>
                   </>
                 ) : (
-                  "found it"
+                  "you found it"
                 )}
-                {streak > 1 && <> · {streak} days in a row</>}
+                {streak > 1 && <>, {streak} days in a row</>}
               </p>
             </>
           ) : (
             <>
-              <h3>so close, lovely</h3>
-              <p>today’s word stays your partner’s secret. a new one tomorrow ♡</p>
+              <h2 className="solo-card__title">so close</h2>
+              <p className="solo-end__line">today’s word stays {them}’s secret</p>
             </>
           )}
           {status === "won" && note && (
             <p className="sw-note">
-              <span>your partner’s note</span>
               {note}
+              <span>{them}</span>
             </p>
           )}
-          <Spread history={history} />
-          <p className="sw-tomorrow">a new secret word every day your partner sets one ✧</p>
+          <Spread history={history} now={status === "won" ? rows.length : null} />
+          <Go onClick={onPick}>pick a word for {them}</Go>
         </div>
       ) : (
-        <form
-          className="sw-plant-form"
-          data-shake={shake ? (shake % 2 ? "a" : "b") : undefined}
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <input
-            ref={field}
-            className="sw-field"
-            style={{ "--n": length }}
-            value={current}
-            maxLength={length}
-            disabled={!key}
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="go"
-            aria-label={`your guess, ${length} letters`}
-            placeholder={"·".repeat(length)}
-            onChange={(event) => {
-              const word = event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, length);
-              if (word.length > current.length) feel("tap");
-              setCurrent(word);
+        <div className="solo-table sw-table">
+          <Pins length={length} pinned={pinned} fresh={growRow === rows.length - 1 ? last?.bee : null} />
+          <Say at={message?.key ?? `${rows.length}-${missing}`}>{words}</Say>
+          <form
+            className="sw-form"
+            data-shake={shake ? (shake % 2 ? "a" : "b") : undefined}
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
             }}
-          />
-          <button type="submit" className="brain-btn sw-plant-button" disabled={!key || current.length !== length}>
-            plant it ♡
-          </button>
+          >
+            <span className="sw-write">
+              <input
+                ref={field}
+                value={current}
+                maxLength={length}
+                disabled={!key}
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                aria-label={`your guess, ${length} letters`}
+                placeholder={"·".repeat(length)}
+                onChange={(event) => {
+                  const word = event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, length);
+                  if (word.length > current.length) feel("tap");
+                  setCurrent(word);
+                }}
+              />
+              {!taught && key && !current && <Hand x="72%" y="50%" />}
+            </span>
+            <button type="submit" className="solo-go" disabled={!key || current.length !== length}>
+              plant it
+            </button>
+          </form>
           <p className="sw-left">
             {left} {left === 1 ? "try" : "tries"} left
           </p>
-        </form>
+        </div>
       )}
     </div>
   );
 }
 
+/** A bed with nothing in it yet, and the two of them beside it. */
+const Bed = ({ little = false }) => (
+  <div className="sw-empty" aria-hidden="true">
+    {little && (
+      <span className="sw-empty__two">
+        <Little who="me" size={92} sit />
+        <Little who="them" size={92} sit flip />
+      </span>
+    )}
+    <svg viewBox="0 0 300 74" className="sw-empty__bed">
+      <path d="M22 26C40 12 60 18 78 14S118 4 150 9 214 6 236 15 268 14 279 26V46H22Z" fill="#8a5a3c" stroke="#5a3522" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M60 24c5-5 14-5 19 0M138 19c6-5 17-5 23 0M218 25c5-5 14-5 19 0" fill="none" stroke="#5a3522" strokeWidth="2.600" strokeLinecap="round" opacity=".6" />
+      <path d="M10 30H290L282 70H18Z" fill="var(--k-wood)" stroke="var(--k-wood-line)" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M14 49H286" stroke="var(--k-wood-line)" strokeWidth="2" opacity=".55" />
+      <path d="M30 39h26M200 60h34M92 60h18" stroke="var(--k-wood-line)" strokeWidth="2" strokeLinecap="round" opacity=".4" />
+    </svg>
+  </div>
+);
+
 /** No word today: nothing set by the partner (there's no built-in tin), or no connection. */
-function NoWord({ offline, waiting }) {
+function NoWord({ offline, waiting, them, onPick, onRetry }) {
   return (
-    <div className="sw-play">
-      <p className="sw-message" role="status">
-        {offline ? "the secret word needs a connection ♡ try again in a moment." : "no secret word for today yet. your partner sets them, a day at a time ♡"}
-      </p>
-      {!offline && waiting > 0 && <p className="sw-tomorrow">{waiting === 1 ? "one word is waiting for a day ahead ✧" : `${waiting} words are waiting for the days ahead ✧`}</p>}
+    <div className="solo-col sw-none">
+      <Bed little />
+      <h2 className="solo-card__title">{offline ? "no connection" : "nothing planted today"}</h2>
+      <p className="solo-end__line">{offline ? "the secret word needs one, for a moment" : waiting > 0 ? (waiting === 1 ? "one word is waiting for a day ahead" : `${waiting} words are waiting for the days ahead`) : `${them} picks your words, and you pick ${them}’s`}</p>
+      <Go onClick={offline ? onRetry : onPick}>{offline ? "try again" : `pick a word for ${them}`}</Go>
     </div>
   );
 }
@@ -425,51 +479,52 @@ export default function SecretWord({ onSticker }) {
   const query = usePuzzle();
   const today = query.data ?? null;
   const [editing, setEditing] = useState(false);
+  const us = useUs();
+  const them = us.them.name ?? "your partner";
+  const pick = () => setEditing("list");
+  const plant = () => setEditing("new");
   return (
-    <BrainGame
-      id={GAME}
-      className="sw-game"
+    <Solo
+      game={GAME}
+      ground="mint"
+      bests={false}
       status={
-        today ? (
-          <>
-            {dayLabel(today.day)}
-            <small>{today.puzzle ? "picked by your partner ♡" : "no word yet"}</small>
-          </>
-        ) : (
-          "today’s word"
-        )
+        <>
+          {today ? dayLabel(today.day) : "today’s word"}
+          {today?.puzzle && (
+            <button type="button" className="sw-pick" onClick={pick}>
+              <Icon name="pencil" size={19} />
+              {them}’s words
+            </button>
+          )}
+        </>
       }
-      tools={<EditPencil compact label="the secret words" onClick={() => setEditing(true)} className="sw-picker-edit" />}
-      howToTitle="the secret word"
-      howTo={
+      rules={
         <ul>
           <li>
-            your partner picks a word of <b>four to seven letters</b>. you get <b>four more tries than it has letters</b>.
+            {them} picks a word of four to seven letters. every guess grows a plant: a <b>flower</b> <Bloom size={18} /> for each letter in its right place, a <b>seed</b> <Seed size={16} /> for each one that belongs somewhere else.
           </li>
           <li>
-            each guess grows a little plant: a <b>flower</b> for every letter in its right place, a <b>seed</b> for every letter that’s in the word somewhere else. the plant tells you how many, never which.
+            the <b>bee</b> <Bee size={19} /> shows you one right letter a guess, above your word.
           </li>
-          <li>
-            <Bee size={16} /> the <b>bee</b> lands on one of your right letters each guess (one it hasn’t shown you yet) and pins it above the garden.
-          </li>
-          <li>your partner picks your words, a day at a time, with a little note for when you find one. nobody else, not even the app’s server, can see the word.</li>
+          <li>you get four more tries than it has letters. nobody but the two of you can see the word.</li>
         </ul>
       }
     >
       {today?.puzzle ? (
-        <Play key={`${today.day}:${today.puzzle.id}`} today={today} onSticker={onSticker} />
+        <Play key={`${today.day}:${today.puzzle.id}`} today={today} onSticker={onSticker} them={them} onPick={plant} />
       ) : today ? (
-        <NoWord waiting={today.waiting} />
+        <NoWord waiting={today.waiting} them={them} onPick={plant} />
       ) : query.isError ? (
-        <NoWord offline />
+        <NoWord offline onRetry={() => query.refetch()} />
       ) : (
         <p className="sw-loading">opening today’s word…</p>
       )}
       {editing && (
         <Suspense fallback={null}>
-          <WordPicker open={editing} onClose={() => setEditing(false)} loadDictionary={loadDictionary} />
+          <WordPicker open fresh={editing === "new"} onClose={() => setEditing(false)} loadDictionary={loadDictionary} />
         </Suspense>
       )}
-    </BrainGame>
+    </Solo>
   );
 }

@@ -93,8 +93,8 @@ export function MachineBack() {
       ))}
       <rect x="44" y="246" width="212" height="172" rx="28" fill="none" stroke={INK} strokeWidth="3.4" />
       {/* label */}
-      <rect x="92" y="258" width="116" height="22" rx="11" fill="#fff9fd" stroke={INK} strokeWidth="2.4" />
-      <text x="150" y="273.5" textAnchor="middle" fontSize="10.5" fill="#6b4a7a" fontFamily="DotGothic16, monospace" letterSpacing="1">✿ CHARMS ✿</text>
+      <rect x="96" y="255" width="108" height="20" rx="10" fill="#fffcf5" stroke={INK} strokeWidth="2.4" />
+      <text x="150" y="269.5" textAnchor="middle" fontSize="15" fontWeight="700" fill="#4c283a" fontFamily="Gaegu, cursive">charms</text>
       {/* chute */}
       <rect x="112" y="368" width="76" height="38" rx="14" fill="#6b4a7a" stroke={INK} strokeWidth="3" />
       <rect x="120" y="374" width="60" height="26" rx="10" fill="#3d2649" />
@@ -128,11 +128,11 @@ export function DomeGlass({ children, napping }) {
       <circle cx={cx} cy={cy} r={r + 6} fill="none" stroke={INK} strokeWidth="3.4" />
       {/* topper: a little cap and a heart */}
       <rect x="130" y="13" width="40" height="13" rx="6.5" fill="#b78be0" stroke={INK} strokeWidth="3" />
-      <path d="M150 8c-4-7-15-6-14 1 0 5 9 8 14 10 5-2 14-5 14-10 1-7-10-8-14-1z" fill="#ff9fc6" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" transform="translate(0 -9)" />
+      <path d="M150 8c-4-7-15-6-14 1 0 5 9 8 14 10 5-2 14-5 14-10 1-7-10-8-14-1z" fill="#e0465f" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" transform="translate(0 -9)" />
       {napping && (
         <g className="capsule-nap-sign">
           <path d="M120 54l30-16 30 16" stroke={INK} strokeWidth="2" fill="none" />
-          <rect x="102" y="54" width="96" height="40" rx="10" fill="#fff9fd" stroke={INK} strokeWidth="2.6" transform="rotate(-4 150 74)" />
+          <rect x="102" y="54" width="96" height="40" rx="10" fill="#fffcf5" stroke={INK} strokeWidth="2.6" transform="rotate(-4 150 74)" />
           <text x="150" y="72" textAnchor="middle" fontSize="15" fill="#6b4a7a" fontFamily="Gaegu, cursive" fontWeight="700" transform="rotate(-4 150 74)">napping</text>
           <text x="150" y="87" textAnchor="middle" fontSize="11" fill="#9b6091" fontFamily="Gaegu, cursive" transform="rotate(-4 150 74)">back tomorrow ♡</text>
         </g>
@@ -147,7 +147,7 @@ export function Crank() {
     <>
       <circle cx={cx} cy={cy} r={r + 4} fill="#c9aeea" stroke={INK} strokeWidth="3" />
       <circle cx={cx} cy={cy} r={r - 4} fill="#fffaf2" stroke={INK} strokeWidth="2.6" />
-      <rect x={cx - r + 4} y={cy - 9} width={2 * r - 8} height="18" rx="9" fill="#ff9fc6" stroke={INK} strokeWidth="3" />
+      <rect x={cx - r + 4} y={cy - 9} width={2 * r - 8} height="18" rx="9" fill="#e0465f" stroke={INK} strokeWidth="3" />
       <path d={`M${cx - r + 12} ${cy - 3}h18`} stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".85" />
       <path d={`M${cx} ${cy + 4}c-2.4-3.4-7.6-2.2-7-1 .6-2.4 0 0 0 0-.4-3 4.4-4.4 7-1.4 2.6-3 7.4-1.6 7 1.4-.6 3.2-7 6.4-7 6.4z`} fill="none" />
       <circle cx={cx} cy={cy} r="7" fill="#b78be0" stroke={INK} strokeWidth="2.4" />

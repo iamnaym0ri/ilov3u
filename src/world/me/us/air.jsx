@@ -229,37 +229,9 @@ export const Air = memo(function Air({ sky, weather, ground, hour, right = false
 /** Where something lies on one half of the scene; the right half is the left one's mirror. */
 const putOn = (right) => (at, y, w, h, rest) => ({ x: 0, y: 0, w, h, ...rest, style: { left: `${((right ? 185 - at - w : at) / 185) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / 185) * 100}%`, height: `${(h / H) * 100}%`, ...rest?.style } });
 
-/** Fog that lies over the land and behind the two of them; `front`: the bank at their feet. */
-export const Mist = memo(function Mist({ light, right = false, front = false }) {
-  return (
-    <div className="apart__air" data-side={right ? "theirs" : "mine"} data-near={front || undefined} aria-hidden="true">
-      <Fog bands={front ? [[-60, 190, 250, 56, 0.8]] : [[-50, 104, 210, 60, 0.7], [-10, 140, 214, 60, 0.85]]} put={putOn(right)} light={light} />
-    </div>
-  );
-});
-
-/** Banks of fog: thick in the middle, nothing at their edges. */
-const Fog = ({ bands, put, light }) =>
-  bands.map(([at, y, w, h, o], i) => (
-    <span key={i} className="air air__fog" style={{ ...put(at, y, w, h).style, "--i": i + at / 50, opacity: o, "--fog": light > 0.8 ? "255 255 255" : light > 0.45 ? "226 220 232" : light > 0.2 ? "160 160 196" : "118 128 172" }} />
-  ));
-
 const Leaf = ({ i, put, colour, blown = false }) => (
-  <Bit {...put([24, 104, 60, 6, 70][i % 5], blown ? 120 + (i % 2) * 40 : -12, 12, 12, { className: blown ? "air__blown" : "air__leaf", style: { "--i": i } })}>
+  <Bit {...put([24, 104, 60, 6, 70][i % 5], blown ? 120 + (i % 2) * 40 : 66, 12, 12, { className: blown ? "air__blown" : "air__leaf", style: { "--i": i } })}>
     <path d="M6 1C10 2.500 11 7 6 11 1 7 2 2.500 6 1Z" fill={colour} />
     <path d="M6 3v7" stroke="#46152a" strokeWidth=".7" opacity=".35" />
   </Bit>
 );
-
-/** A small boat that goes back and forth on the water between them. */
-export const Boat = memo(function Boat({ light, cast }) {
-  const t = (hex) => under(tone(hex, light), cast);
-  return (
-    <Bit x={132} y={176} w={26} h={26} className="air__boat">
-      <path d="M12.500 2v16" stroke={t("#46152a")} strokeWidth="1.500" strokeLinecap="round" />
-      <path d="M14 3C21 6 23 11 23 16H14Z" fill={t("#fff8ee")} stroke={t("#46152a")} strokeWidth="1.300" strokeLinejoin="round" />
-      <path d="M11 6C7 9 5 12 4 16H11Z" fill={t("#d6304f")} stroke={t("#46152a")} strokeWidth="1.300" strokeLinejoin="round" />
-      <path d="M2 18.500H24C22.500 23 20 24 17 24H9C6 24 3.500 23 2 18.500Z" fill={t("#c98f5c")} stroke={t("#46152a")} strokeWidth="1.500" strokeLinejoin="round" />
-    </Bit>
-  );
-});

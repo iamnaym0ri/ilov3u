@@ -37,9 +37,9 @@
 /* What the keyboard would cover half of goes out of its way, and is back when it has gone. */
 .ut__sides, .ut__list { transition: opacity 180ms linear, transform var(--t-panel) var(--go); }
 .ut[data-typing] :is(.ut__sides, .ut__list) { opacity: 0; transform: translate3d(0, 14px, 0); }
-.ut__sides { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; height: 42px; margin: 0 20px; padding: 4px; box-sizing: border-box; border-radius: 16px; background: var(--surface-sunken); }
-.ut__sides i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 3px var(--shadow), 0 0 0 .5px var(--border); transition: transform var(--t-panel) var(--go); }
-.ut__sides[data-side="ink"] i { transform: translate3d(100%, 0, 0); }
+.ut__sides { position: relative; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); height: 42px; margin: 0 20px; padding: 4px; box-sizing: border-box; border-radius: 16px; background: var(--surface-sunken); }
+.ut__sides i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 3); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 3px var(--shadow), 0 0 0 .5px var(--border); transition: transform var(--t-panel) var(--go); }
+.ut__sides i { transform: translate3d(calc(100% * var(--at, 0)), 0, 0); }
 .ut__sides button { position: relative; padding: 0; border: 0; background: none; color: var(--text-muted); font: 650 14.5px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ut__sides button::after { content: ""; position: absolute; inset: -5px 0; }
 .ut__sides [aria-selected="true"] { color: var(--text); }
@@ -56,6 +56,7 @@
 .ut-choice__plate { display: grid; place-items: center; height: 60px; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 .ut-choice__name { display: block; margin: 5px 0 1px; overflow: hidden; color: var(--text-faint); font: 550 12px/1.3 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .ut-choice[aria-checked="true"] .ut-choice__name { color: var(--text); font-weight: 700; }
+.ut-choices--scenes .ut-choice__plate { place-items: stretch; height: 74px; }
 .ut-choices--inks .ut-choices__group > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ut-choices--inks .ut-choice__plate { height: 48px; }
 .ut-choices--inks .ut-choice__plate i { width: 26px; height: 26px; border-radius: 50%; }

@@ -230,7 +230,7 @@ await test("A signal's push plays its own sound and offers itself straight back"
   const { apnsNotification } = await import("../server/push/apns.js");
   const { TAPS } = await import("../shared/taps.js");
   for (const tap of TAPS) assert.ok(tap.kaomoji && tap.note, `${tap.key} has a kaomoji and a note`);
-  const hug = apnsNotification({ title: "Partner B sent you a big hug 🫂", body: "(っ´▽`)っ  a long, warm squeeze", kind: "tap", tap: "hug" });
+  const hug = apnsNotification({ title: "Partner B sent you a big hug 🤗", body: "(っ´▽`)っ  a long, warm squeeze", kind: "tap", tap: "hug" });
   assert.equal(hug.aps.sound, "SignalsWidget-hug.caf");
   assert.equal(hug.aps.category, "TAP_HUG");
   assert.equal(hug.payload.tap, "hug");

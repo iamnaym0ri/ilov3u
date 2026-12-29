@@ -5,7 +5,7 @@
 	<!-- WidgetKit push updates (iOS 26, Notes/NotesWidgetPush.swift): the server wakes the widgets
 	     with a push of type "widgets" when an item for this person lands. -->
 	<key>aps-environment</key>
-	<string>development</string>
+	<string>$(ILOV3U_APS_ENVIRONMENT)</string>
 	<!-- The core's store and the extension key the app shares (Shared/Core.swift, Shared.swift). -->
 	<key>com.apple.security.application-groups</key>
 	<array>

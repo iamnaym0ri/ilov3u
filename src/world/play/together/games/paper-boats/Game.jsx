@@ -17,7 +17,7 @@ function Waiting({ duo, view }) {
       <Pond size={view.size} owner={duo.me} boats={boats} className="pb__big pb-pond--wait" label="your pond, ready" />
       <p className="pb__folding" aria-hidden="true">
         <span className="pb__folding-boat" data-owner={duo.them}>
-          <PaperBoat len={2} />
+          <PaperBoat len={2} mark={duo.them} />
         </span>
         <span className="pb__dots">
           <i />

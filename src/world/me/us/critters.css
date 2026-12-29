@@ -161,7 +161,8 @@
 
 /* ---------- walking ----------
    `--step` is one round of steps. A standing foot goes back at one even speed, by exactly the ground it stands on
-   (cast.jsx `stride`): four feet lean from the hip, two shuffle, hoppers stand still on the ground and leap. */
+   (cast.jsx `stride`): four feet lean from the hip, two shuffle, hoppers stand still on the ground and leap. It leaves
+   the ground still going back with it, and comes down already going back: it never rubs over it (round 5). */
 [data-pose="walk"] :is(.cr__breath, .cr__nod, .cr__snout, .cr__ear, .cr__flap, .cr__hat, .cr__brow) { animation: none; }
 [data-pose="walk"] :is(.cr__live--spark, .cr__live--glint, .cr__live--flake, .cr__steam path) { animation: none; }
 [data-pose="walk"][data-gait="four"] .cr__leg { animation: cw-leg var(--step) linear infinite; }
@@ -174,9 +175,13 @@
 [data-pose="walk"] .cr__ear--b { animation: cw-ear calc(var(--step) / 2) ease-in-out infinite; }
 @keyframes cw-leg {
   0% { transform: translateY(0) skewX(var(--a)); }
-  62% { transform: translateY(0) skewX(calc(var(--a) * -1)); animation-timing-function: ease-in; }
-  74% { transform: translateY(-4.5px) skewX(calc(var(--a) * -.7)); }
-  88% { transform: translateY(-4px) skewX(calc(var(--a) * .8)); animation-timing-function: ease-out; }
+  15.5% { transform: translateY(0) skewX(calc(var(--a) * .52)); }
+  46.5% { transform: translateY(0) skewX(calc(var(--a) * -.52)); }
+  62% { transform: translateY(0) skewX(calc(var(--a) * -1)); }
+  65.5% { transform: translateY(-1.9px) skewX(calc(var(--a) * -1.07)); }
+  74% { transform: translateY(-4.6px) skewX(calc(var(--a) * -.62)); }
+  87% { transform: translateY(-4.1px) skewX(calc(var(--a) * .82)); }
+  95.5% { transform: translateY(-1.8px) skewX(calc(var(--a) * 1.12)); }
   100% { transform: translateY(0) skewX(var(--a)); }
 }
 @keyframes cw-torso { 0%, 50%, 100% { transform: translateY(.8px) rotate(.4deg); } 25% { transform: translateY(-1.2px) rotate(-1deg); } 75% { transform: translateY(-1.2px) rotate(1.2deg); } }
@@ -209,8 +214,11 @@
 [data-pose="walk"][data-gait="two"] .cr__arm--far { animation: cw-arm var(--step) ease-in-out calc(var(--step) * -.5) infinite; }
 @keyframes cw-foot {
   0% { transform: translate(var(--s), 0); }
-  60% { transform: translate(calc(var(--s) * -1), 0); animation-timing-function: ease-in; }
-  80% { transform: translate(0, -4.5px); animation-timing-function: ease-out; }
+  60% { transform: translate(calc(var(--s) * -1), 0); }
+  63.5% { transform: translate(calc(var(--s) * -1.1), -1.9px); }
+  72% { transform: translate(calc(var(--s) * -.62), -4.4px); }
+  86% { transform: translate(calc(var(--s) * .8), -4.2px); }
+  95.5% { transform: translate(calc(var(--s) * 1.14), -1.8px); }
   100% { transform: translate(var(--s), 0); }
 }
 @keyframes cw-waddle { 0%, 100% { transform: rotate(4.5deg); } 25%, 75% { transform: translateY(-1.8px); } 50% { transform: rotate(-4.5deg); } }

@@ -792,7 +792,7 @@ fn content_pushes_carry_no_words_and_open_in_the_notification_extension() {
     let push = pushes_to(&server, &b1.device, before).pop().expect("a push for the signal");
     let (r, _) = b1.on_push(&mut nse, &push["payload"]);
     assert_eq!(r.item_id.as_deref(), Some(hug.as_str()));
-    assert_eq!(r.presentation.title.as_deref(), Some("Sam sent you a big hug 🫂"));
+    assert_eq!(r.presentation.title.as_deref(), Some("Sam sent you a big hug 🤗"));
     assert_eq!(r.presentation.sound.as_deref(), Some("SignalsWidget-hug.caf"));
     assert_eq!(r.presentation.category.as_deref(), Some("TAP_HUG"));
     let snapshot: Value = serde_json::from_str(&nse.widget_snapshot().unwrap()).unwrap();
@@ -1215,7 +1215,7 @@ fn a_widget_signal_goes_through_the_core_in_the_widget_process() {
     nse.set_partner_name("Sam").unwrap();
     let (r, fetched) = b1.on_push(&mut nse, &push["payload"]);
     assert!(fetched.is_empty() && r.opened, "{r:?} {fetched:?}");
-    assert_eq!(r.presentation.title.as_deref(), Some("Sam sent you a big hug 🫂"));
+    assert_eq!(r.presentation.title.as_deref(), Some("Sam sent you a big hug 🤗"));
     let b_widget = b1.extension();
     let snapshot: Value = serde_json::from_str(&b_widget.widget_snapshot().unwrap()).unwrap();
     assert_eq!((snapshot["fromPartner"]["signal"].as_str(), snapshot["partnerName"].as_str()), (Some("hug"), Some("Sam")));
@@ -2307,6 +2307,28 @@ fn five_hundred_messages_at_the_same_seconds_page_without_a_gap_and_read_receipt
     assert_eq!(b1.engine.unread().unwrap(), 1);
     b1.send("chat", json!({ "type": "text", "text": "here ♡" }));
     assert_eq!(b1.engine.unread().unwrap(), 0);
+    // Request 597: a drawing for the lock screen never shows in the chat. It doesn't count, and sending one answers nothing.
+    let drawing = |on: Option<&str>| {
+        let mut drawing = json!({ "v": 1, "strokes": [[0, 1, 10, 10, 0]] });
+        if let Some(on) = on {
+            drawing["on"] = json!(on);
+        }
+        json!({ "type": "image", "drawing": drawing })
+    };
+    a1.send("chat", drawing(Some("lock")));
+    b1.sync();
+    assert_eq!((b1.engine.unread().unwrap(), b1.engine.badge("2026-12-28").unwrap()), (0, 0), "a card alone");
+    a1.send("chat", json!({ "type": "text", "text": "did you see it?" }));
+    a1.send("chat", drawing(None));
+    a1.send("chat", drawing(Some("home")));
+    b1.sync();
+    b1.send("chat", drawing(Some("lock")));
+    assert_eq!((b1.engine.unread().unwrap(), b1.engine.badge("2026-12-28").unwrap()), (2, 2), "the words and the love note, past both cards");
+    // The profile's look (`scene`, `wear`) comes over as it was sent.
+    let look = json!({ "text": "us two", "font": "flourish", "colour": "#c43c6a", "effect": "foil", "scene": "snow", "wear": { "me": { "ring": "bow", "nameLook": null }, "you": null }, "setAt": 1_798_300_000 });
+    let title = a1.send("us_title", look.clone());
+    b1.sync();
+    assert_eq!(body_of(&b1, &title), look);
 }
 
 // ---------- The shrine (phase 5b) ----------

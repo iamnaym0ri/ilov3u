@@ -14,9 +14,9 @@ enum AppSignals {
     static let all: [String: [String: String]] = [
         "thinking": ["kaomoji": "(˘︶˘)♡", "push": "{from} is thinking of you ♡", "note": "right now", "sound": "thinking", "back.push": "{from} is thinking of you too ♡", "back.note": "right back at you", "respond.push": "{from} responded with a heart ♡", "respond.with": "a heart"],
         "love": ["kaomoji": "(˘ε˘)♡", "push": "{from} loves you 🩷", "note": "always", "sound": "morning", "back.push": "{from} loves you too 🩷", "back.note": "right back at you", "respond.push": "{from} responded with an \"I love you\" 🩷", "respond.with": "an \"I love you\""],
-        "hug": ["kaomoji": "(っ´▽`)っ", "push": "{from} sent you a big hug 🫂", "note": "a warm hug", "sound": "hug", "back.push": "{from} hugged you back 🫂", "back.note": "right back at you", "respond.push": "{from} responded with a long hug 🫂", "respond.with": "a long hug"],
+        "hug": ["kaomoji": "(っ´▽`)っ", "push": "{from} sent you a big hug 🤗", "note": "a warm hug", "sound": "hug", "back.push": "{from} hugged you back 🤗", "back.note": "right back at you", "respond.push": "{from} responded with a long hug 🤗", "respond.with": "a long hug"],
         "kiss": ["kaomoji": "(˘ ³˘)♥", "push": "{from} sent you a kiss 😘", "note": "just for you", "sound": "kiss", "back.push": "{from} kissed you back 😘", "back.note": "right back at you", "respond.push": "{from} responded with a kiss 😘", "respond.with": "a kiss"],
-        "miss": ["kaomoji": "(｡•︿•｡)", "push": "{from} misses you 😖", "note": "wish you were here", "sound": "miss", "back.push": "{from} misses you too 😖", "back.note": "right back at you", "respond.push": "{from} responded with an \"I miss you\" 😖", "respond.with": "an \"I miss you\""],
+        "miss": ["kaomoji": "(｡•︿•｡)", "push": "{from} misses you 🥺", "note": "wish you were here", "sound": "miss", "back.push": "{from} misses you too 🥺", "back.note": "right back at you", "respond.push": "{from} responded with an \"I miss you\" 🥺", "respond.with": "an \"I miss you\""],
         "night": ["kaomoji": "(－ω－)zZ", "push": "goodnight from {from} 🌙", "note": "sleep well", "sound": "night", "back.push": "{from} said goodnight back 🌙", "back.note": "sleep well too", "respond.push": "{from} responded with a goodnight 🌙", "respond.with": "a goodnight"],
         "eat": ["kaomoji": "(˘ω˘)っ🍙", "push": "{from} says: eat something 🍙", "note": "time for a snack", "sound": "water", "back.push": "{from} is eating something too 🍙", "back.note": "enjoy", "respond.push": "{from} responded with a reminder to eat something 🍙", "respond.with": "a reminder to eat something"],
     ]
@@ -36,7 +36,7 @@ enum AppSignals {
 
     /// The title and the second line, `{from}` filled in with the sender's name (shared/taps.js
     /// tapWords): the same words whoever sends it. Answering theirs: the same one sent back ("your
-    /// partner kissed you back 😘"), another responding ("your partner responded with a long hug 🫂").
+    /// partner kissed you back 😘"), another responding ("your partner responded with a long hug 🤗").
     static func words(_ signal: String, sender: String, from: String, answers: String? = nil) -> (title: String, body: String)? {
         guard let entry = entry(signal) else { return nil }
         let back = answers == signal

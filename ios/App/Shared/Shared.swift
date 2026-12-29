@@ -70,9 +70,9 @@ enum TapCatalog {
     static let all: [(key: String, emoji: String, label: String)] = [
         ("thinking", "♡", "thinking of you"),
         ("love", "🩷", "I love you"),
-        ("hug", "🫂", "a hug"),
+        ("hug", "🤗", "a hug"),
         ("kiss", "😘", "a kiss"),
-        ("miss", "😖", "miss you"),
+        ("miss", "🥺", "miss you"),
         ("night", "🌙", "goodnight"),
         ("eat", "🍙", "eat something"),
         // retired: only old signals name them

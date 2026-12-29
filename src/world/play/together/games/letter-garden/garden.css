@@ -6,9 +6,9 @@
   --lawn-deep: #c7e4bd;
   --plot: #fff8ef;
   --plot-edge: #ecd5bf;
-  --plot-ink: #5f3e4e;
-  --soil: #ecd9c6;
-  --soil-edge: #d9bea4;
+  --plot-ink: #46152a;
+  --soil: #dcb994;
+  --soil-edge: #bf976d;
   --fresh: #d4f4cb;
   --fresh-ink: #2f7a46;
   --have: #fff0c4;
@@ -17,7 +17,7 @@
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  color: var(--theme-ink);
+  color: var(--text);
   font-family: var(--font-ui);
 }
 
@@ -122,18 +122,18 @@
   animation: garden-wiggle 360ms ease;
 }
 .garden-plot[data-result="nope"] {
-  background: #f6ecf3;
+  background: #f4ece9;
   color: color-mix(in srgb, var(--plot-ink) 70%, transparent);
   animation: garden-shake 340ms ease;
 }
 .garden-plot[data-result="pick"] {
-  background: var(--owner-soft, #f9e0ed);
-  color: var(--owner-ink, #822e5f);
+  background: var(--owner-soft);
+  color: var(--owner-ink);
 }
 .garden-plot[data-result="pick"][data-first] {
   box-shadow:
     0 calc(var(--cell) * 0.07) 0 var(--plot-edge),
-    0 0 0 calc(var(--cell) * 0.06) color-mix(in srgb, var(--owner, #c06c98) 50%, transparent);
+    0 0 0 calc(var(--cell) * 0.06) color-mix(in srgb, var(--owner, var(--duo-a)) 50%, transparent);
 }
 @keyframes garden-pop {
   45% {
@@ -165,7 +165,6 @@
   top: -10%;
   width: 36%;
   height: 36%;
-  filter: drop-shadow(0 1px 1px rgb(60 90 50 / 0.25));
   pointer-events: none;
   animation: garden-grow 380ms cubic-bezier(0.25, 1.5, 0.5, 1) backwards;
 }
@@ -175,15 +174,14 @@
   }
 }
 .garden-bed[data-covered] .garden-plot {
-  background: linear-gradient(180deg, #f2e2d2, var(--soil));
+  background: linear-gradient(180deg, #e8cba9, var(--soil));
   box-shadow:
     0 calc(var(--cell) * 0.07) 0 var(--soil-edge),
     inset 0 calc(var(--cell) * 0.06) calc(var(--cell) * 0.1) rgb(255 255 255 / 0.45);
 }
 .garden-plot__seed {
-  width: 34%;
-  height: 34%;
-  opacity: 0.85;
+  width: 58%;
+  height: 58%;
   transform-origin: 50% 100%;
   animation: garden-seed 3.4s ease-in-out infinite;
 }
@@ -209,21 +207,33 @@
 }
 .garden-bed__vine polyline {
   fill: none;
-  stroke: color-mix(in srgb, var(--owner, #c06c98) 55%, transparent);
-  stroke-width: 0.17;
+  stroke: var(--vine, color-mix(in srgb, var(--owner, var(--duo-a)) 65%, var(--owner-soft, #fff)));
+  stroke-width: 15;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.garden-bed__vine[data-glow="new"] polyline,
-.garden-bed__vine[data-result="new"] polyline {
-  stroke: rgb(76 175 92 / 0.5);
+.garden-bed__vine circle {
+  fill: var(--bead, var(--owner-soft));
 }
-.garden-bed__vine[data-glow="have"] polyline,
-.garden-bed__vine[data-result="have"] polyline {
-  stroke: rgb(214 168 60 / 0.5);
+.garden-bed__vine text {
+  fill: var(--bead-ink, var(--owner-ink));
+  font: 800 40px/1 var(--font-ui);
+  text-anchor: middle;
 }
-.garden-bed__vine[data-result="nope"] polyline {
-  stroke: rgb(160 130 150 / 0.35);
+.garden-bed__vine:is([data-glow="new"], [data-result="new"]) {
+  --vine: #7fc983;
+  --bead: var(--fresh);
+  --bead-ink: var(--fresh-ink);
+}
+.garden-bed__vine:is([data-glow="have"], [data-result="have"]) {
+  --vine: #e2be63;
+  --bead: var(--have);
+  --bead-ink: var(--have-ink);
+}
+.garden-bed__vine[data-result="nope"] {
+  --vine: #dccfd2;
+  --bead: #f4ece9;
+  --bead-ink: #8d7078;
 }
 /* A little bloom pops out of each plot and flies into its corner, where the sprout grows. */
 .garden-bed__pop {
@@ -338,19 +348,19 @@
   flex: 1;
   height: 10px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
+  background: color-mix(in srgb, #86cc8a 26%, var(--surface));
   overflow: hidden;
 }
 .garden__bar i {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #9fd89a, #c9e9a4);
+  background: #86cc8a;
   transform-origin: left center;
   animation: garden-drain 80s linear forwards;
 }
 .garden__clock[data-low] .garden__bar i {
-  background: linear-gradient(90deg, #f7a8c4, #ffc2a1);
+  background: var(--duo-a);
 }
 @keyframes garden-drain {
   to {
@@ -364,7 +374,7 @@
   text-align: right;
 }
 .garden__clock[data-low] .garden__seconds {
-  color: #c4467a;
+  color: var(--primary-ink);
   animation: garden-beat 1s ease-in-out infinite;
 }
 @keyframes garden-beat {
@@ -463,9 +473,7 @@
   justify-items: center;
   gap: 8px;
   border-radius: calc(var(--bed) * 0.08);
-  background: color-mix(in srgb, var(--theme-paper) 72%, transparent);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   color: var(--theme-muted);
   font: 500 14px/1.3 var(--font-ui);
   text-align: center;
@@ -515,8 +523,8 @@
   padding: 5px 10px;
   border: 0;
   border-radius: 99px;
-  background: var(--owner-soft, #f7e4ee);
-  color: var(--owner-ink, #5f3e4e);
+  background: var(--owner-soft);
+  color: var(--owner-ink);
   font: 700 14px/1.2 var(--font-ui);
   animation: garden-chip 320ms cubic-bezier(0.25, 1.5, 0.5, 1) backwards;
 }
@@ -558,7 +566,7 @@
   inset: 8px 0;
   z-index: -1;
   border-radius: 99px;
-  background: var(--owner-soft, #f7e4ee);
+  background: var(--owner-soft);
   transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 .garden__chips--list .garden-chip[data-unique]::before {
@@ -652,7 +660,7 @@
   gap: 2px;
   padding: 12px 8px 10px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper));
+  background: var(--owner-soft);
   color: var(--owner-ink);
   animation: reveal-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
@@ -660,24 +668,18 @@
   animation-delay: 140ms;
 }
 /* The winner's ring and flower arrive once the numbers have counted up (about a second in). */
-.reveal-score[data-won] {
-  background: var(--owner-soft);
-  box-shadow:
-    0 0 0 2.5px var(--owner),
-    0 8px 20px -8px var(--owner);
-  animation:
-    reveal-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards,
-    reveal-ring 420ms cubic-bezier(0.25, 1.4, 0.5, 1) 1050ms backwards;
-}
-.reveal-score[data-won]:last-child {
-  animation-delay: 140ms, 1050ms;
+.reveal-score[data-won]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--owner), 0 10px 20px -10px var(--owner);
+  animation: reveal-ring 420ms var(--pop) 1050ms backwards;
 }
 @keyframes reveal-ring {
   from {
-    background: color-mix(in srgb, var(--owner-soft) 70%, var(--theme-paper));
-    box-shadow:
-      0 0 0 0 transparent,
-      0 8px 20px -8px transparent;
+    transform: scale(0.94);
+    opacity: 0;
   }
 }
 .reveal-score__crown {
@@ -833,7 +835,7 @@
 }
 .garden-bed__ghost polyline {
   fill: none;
-  stroke: color-mix(in srgb, var(--owner, #c06c98) 30%, transparent);
+  stroke: color-mix(in srgb, var(--owner, var(--duo-a)) 30%, transparent);
   stroke-width: 0.16;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -843,7 +845,7 @@
 }
 .garden-bed__ghost circle {
   fill: color-mix(in srgb, #fff 70%, transparent);
-  stroke: color-mix(in srgb, var(--owner, #c06c98) 55%, transparent);
+  stroke: color-mix(in srgb, var(--owner, var(--duo-a)) 55%, transparent);
   stroke-width: 0.04;
   animation: garden-ghost-dot 3.2s ease infinite;
 }
@@ -877,14 +879,6 @@
     opacity: 0;
   }
 }
-/* Waiting on the other one's garden: the bed rests a little. */
-.garden--after .garden-bed {
-  transition: filter 300ms ease, opacity 300ms ease;
-}
-.duo[data-waiting] .garden--after .garden-bed {
-  filter: saturate(0.82);
-  opacity: 0.9;
-}
 .reveal-score__name,
 .reveal-column h4 {
   display: inline-flex;
@@ -908,4 +902,30 @@
 .garden__veil-small {
   font-size: 12.5px;
   opacity: 0.8;
+}
+
+/* ---------- on the start page (Demo.jsx) ---------- */
+.garden-show {
+  --bed: calc(204 * var(--u));
+  --plot: #fff8ef;
+  --lawn: #dcefd5;
+  --lawn-deep: #c7e4bd;
+  --plot-edge: #ecd5bf;
+  --plot-ink: #46152a;
+  --fresh: #d4f4cb;
+  --fresh-ink: #2f7a46;
+}
+.garden-show__word {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  color: var(--owner-ink);
+  font: 700 calc(25 * var(--u)) / 1 var(--font-hand);
+}
+.garden-show__word i {
+  padding: calc(3 * var(--u)) calc(8 * var(--u));
+  border-radius: 99px;
+  background: #d4f4cb;
+  color: #2f7a46;
+  font: 800 calc(13 * var(--u)) / 1 var(--font-ui);
 }

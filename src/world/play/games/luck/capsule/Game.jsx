@@ -113,7 +113,7 @@ function useDome({ reduced, visible }) {
 }
 
 function TurnDots({ capsule }) {
-  if (!capsule) return <span className="luck-chip"><small>LOADING…</small></span>;
+  if (!capsule) return <span className="luck-chip"><small>one moment…</small></span>;
   const total = capsule.perDay + capsule.bonus;
   return (
     <span className="luck-chip capsule-turns" aria-label={`${capsule.left} ${capsule.left === 1 ? "turn" : "turns"} left today`}>
@@ -141,10 +141,10 @@ function CharmBook({ open, onClose, capsule }) {
   const charms = capsule?.charms ?? {};
   const found = catalogue.filter((charm) => charms[charm.id]).length;
   return (
-    <Panel open={open} onClose={onClose} title={`charm book · ${found} of ${catalogue.length}`}>
+    <Panel open={open} onClose={onClose} title={`charm book, ${found} of ${catalogue.length}`}>
       {["everyday", "rare", "sparkle"].map((rarity) => (
         <section key={rarity} className="charm-book__group">
-          <h3 className="luck-pixel">{rarity === "everyday" ? "everyday" : rarity === "rare" ? "rare ✦" : "sparkle ✦✦"}</h3>
+          <h3 className="luck-pixel">{rarity === "everyday" ? "everyday" : rarity === "rare" ? "rare" : "sparkle"}</h3>
           <ul className="charm-book">
             {catalogue.filter((charm) => charm.rarity === rarity).map((charm) => {
               const count = charms[charm.id] ?? 0;
@@ -160,7 +160,7 @@ function CharmBook({ open, onClose, capsule }) {
         </section>
       ))}
       {capsule?.stickers > 0 && (
-        <p className="charm-book__note">and {capsule.stickers} {capsule.stickers === 1 ? "sticker" : "stickers"} for your sticker collection ✿</p>
+        <p className="charm-book__note">and {capsule.stickers} {capsule.stickers === 1 ? "sticker" : "stickers"} for your sticker collection</p>
       )}
       {found === catalogue.length && catalogue.length > 0 && <p className="charm-book__note">every single charm. the machine is very impressed.</p>}
     </Panel>
@@ -241,7 +241,7 @@ export default function CapsuleGame({ onSticker }) {
     if (waiting && recent && recent.id === waiting) {
       setPull(recent);
       setPhase("tray");
-      setMessage("your capsule is still waiting for you ✿");
+      setMessage("your capsule is still waiting for you ♡");
     } else if (waiting) writeTray(null);
   }, [capsule, pull, phase]);
 
@@ -380,7 +380,7 @@ export default function CapsuleGame({ onSticker }) {
     };
     requestAnimationFrame(back);
     setPhase("idle");
-    setMessage("keep going, all the way round ↻");
+    setMessage("keep going, all the way round");
   };
   // Keyboard and VoiceOver activate with a click that has no pointer behind it.
   const onCrankClick = (event) => {
@@ -445,7 +445,7 @@ export default function CapsuleGame({ onSticker }) {
   const found = capsule ? capsule.catalogue.filter((charm) => capsule.charms[charm.id]).length : 0;
   const hint = message || (luck.isError ? "the machine can't reach home right now. try again soon."
     : napping ? `all turned out for today. new capsules ${untilTomorrow()} ♡`
-      : ready ? "turn the crank ↻" : "");
+      : ready ? "turn the crank" : "");
 
   return (
     <LuckStage ref={stageRef} className="capsule-game" aria-label="charm capsule machine">
@@ -509,7 +509,7 @@ export default function CapsuleGame({ onSticker }) {
       <p className="capsule-hint luck-hand" role="status" aria-live="polite">
         {hint}
         {napping && luck.data && !luck.data.lanterns?.coinToday && (
-          <small>psst… a golden lantern sometimes carries a spare coin <Sparkle size={11} /></small>
+          <small>psst… a golden lantern sometimes carries a spare coin</small>
         )}
         {phase === "error" && (
           <button type="button" className="luck-btn luck-btn--soft capsule-retry" onClick={() => commit(0)}>try again</button>

@@ -9,6 +9,8 @@ export default {
   order: 20,
   title: "folded monsters",
   blurb: "draw a creature together, folded ✂︎",
+  short: ["draw the head, then fold it over", "they add the body, you the legs", "unfold it, and name what you made ♡"],
+  demo: () => import("./Demo.jsx"),
   how: [
     "a paper folded in three: head, body, legs",
     "you only see the edge of the last part peeking past the fold",
@@ -22,13 +24,8 @@ export default {
     if (view.phase === "draw") return myTurn ? `draw the ${part} ✎` : here ? `${names[them]}’s drawing the ${part}` : `${names[them]} draws the ${part} next`;
     return myTurn ? "give it a name ♡" : `waiting for ${names[them]}’s name…`;
   },
-  /** How it ended, from the result alone: the creature's name (yours first). */
-  result: (duo) => {
-    const names = duo.result?.names;
-    const name = names?.[duo.me] || names?.[duo.them];
-    if (name) return `meet “${name}” ♡`;
-    return duo.result?.won ? "a new monster ♡" : "this one stayed folded ♡";
-  },
+  /** How it ended, from the result alone. (Its names are sealed: the board says them, once it has opened them.) */
+  result: (duo) => (duo.result?.won ? "a new monster ♡" : "this one stayed folded ♡"),
   chip: (stats) => (stats?.won ? `${stats.won} ${stats.won === 1 ? "monster" : "monsters"} ♡` : null),
   // The finish waits for both names to land on the page before the frame celebrates.
   holdsReveal: true,

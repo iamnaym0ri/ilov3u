@@ -1,0 +1,28 @@
+/* mochi tower: what stands beside the canvas. Only transforms move here, set by the engine. */
+.mochi-scene { position: absolute; inset: 0; pointer-events: none; }
+.mochi-table {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  width: min(100% - 12px, 400px);
+  margin-inline: auto;
+  transform: translateY(-400px);
+}
+.mochi-mark {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 34px;
+  margin-top: -34px;
+  padding-inline: 8px;
+  border-bottom: 3px dashed var(--accent-red);
+  font: 700 21px/1.2 var(--font-hand);
+  transform: translateY(-400px);
+}
+.mochi-mark[data-side="left"] { left: 0; }
+.mochi-mark[data-side="right"] { right: 0; }
+.mochi-mark .cr { margin-bottom: -2px; }
+.mochi-mark b { font: inherit; }

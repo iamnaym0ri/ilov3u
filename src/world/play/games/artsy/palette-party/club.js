@@ -78,6 +78,18 @@ export function mixDrops(drops, mixer = null) {
   return rgbToHex(rgb);
 }
 
+/**
+ * What the eye would say about a mix beside the colour it should be: "a little darker than theirs".
+ * The largest of the three differences, in words (null when they're as good as the same).
+ */
+export function eyeSays(mine, theirs) {
+  const [l1, a1, b1] = toLab(mine), [l2, a2, b2] = toLab(theirs);
+  const by = [[l1 - l2, "lighter", "darker"], [a1 - a2, "redder", "greener"], [b1 - b2, "yellower", "bluer"]].sort((x, y) => Math.abs(y[0]) - Math.abs(x[0]))[0];
+  const size = Math.abs(by[0]);
+  if (size < 1.5) return null;
+  return `${size > 18 ? "much" : size > 7 ? "a bit" : "a touch"} ${by[0] > 0 ? by[1] : by[2]}`;
+}
+
 function toLab(hex) {
   const lin = hexToRgb(hex).map((v) => {
     const c = v / 255;

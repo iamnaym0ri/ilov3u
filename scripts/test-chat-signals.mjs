@@ -50,7 +50,7 @@ test("A sealed signal's notification reads exactly as the server used to word it
   const entries = swiftEntries();
   for (const tap of TAPS) {
     for (const [sender, from] of [["b", "Partner B"], ["a", "Partner A"]]) {
-      // Fresh, sent back ("Partner A kissed you back 😘") and responding ("Partner B responded with a long hug 🫂").
+      // Fresh, sent back ("Partner A kissed you back 😘") and responding ("Partner B responded with a long hug 🤗").
       for (const answers of [null, tap.key, tap.key === "miss" ? "hug" : "miss"]) {
         const server = tapWords(tapByKey[tap.key], from, { answers });
         assert.deepEqual(swiftWords(entries[tap.key], tap.key, sender, from, answers), { title: server.title, body: `${tap.kaomoji}  ${server.note}` }, `${tap.key} from ${sender} answering ${answers}`);
@@ -97,7 +97,7 @@ test("Each signal reads right on both phones: fresh, sent back, and answered wit
   assert.equal(tapLine(tapByKey.kiss, { mine: false, answers: "thinking", ...him }), "Partner B responded with a kiss");
   assert.equal(tapLine(tapByKey.hug, { mine: false, answers: "miss", ...him }), "Partner B responded with a long hug");
   assert.equal(tapLine(tapByKey.hug, { mine: true, answers: "miss", ...him }), "You responded with a long hug");
-  assert.equal(tapWords(tapByKey.hug, "Partner B", { answers: "miss" }).title, "Partner B responded with a long hug 🫂");
+  assert.equal(tapWords(tapByKey.hug, "Partner B", { answers: "miss" }).title, "Partner B responded with a long hug 🤗");
   assert.equal(tapWords(tapByKey.kiss, "Partner A", { answers: "kiss" }).title, "Partner A kissed you back 😘");
   assert.equal(answerMode("hug", "nope"), null, "an unknown answer reads as a fresh one");
   for (const tap of TAPS) {

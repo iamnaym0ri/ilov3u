@@ -7,9 +7,10 @@ import { alreadyWaiting, sealMade, startMade } from "./send.js";
 /**
  * "Give it to them ♡" from a solo game (phase 7b): seals what was made as the made game's part,
  * starts the match and opens it. `give(body, options)`: `state` is "idle", "giving", "given" or
- * "waiting" (one is already waiting to be opened); `error` says why it didn't go.
+ * "waiting" (one is already waiting to be opened); `error` says why it didn't go. `duo`: the made
+ * game itself is open around the maker, so it starts there and nothing has to be opened.
  */
-export function useGive(game, part, { partner } = {}) {
+export function useGive(game, part, { partner, duo = null } = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [state, setState] = useState("idle");
@@ -20,6 +21,12 @@ export function useGive(game, part, { partner } = {}) {
     setError(null);
     try {
       const item = await sealMade(game, part, body);
+      if (duo) {
+        const match = await duo.start({ ...options, item });
+        if (!match) throw new Error();
+        setState("given");
+        return;
+      }
       const answer = await startMade(game, { ...options, item }, { queryClient });
       // One live match per game: an unopened one (theirs or ours) is still waiting.
       if (answer?.existing) {
@@ -31,7 +38,7 @@ export function useGive(game, part, { partner } = {}) {
       navigate(`/world/play?duo=${game}`);
     } catch (failure) {
       setState("idle");
-      setError(failureText(failure, "that didn’t send, try again? ♡"));
+      setError(failure?.message ? failureText(failure, "that didn’t send, try again? ♡") : "that didn’t send, try again? ♡");
     }
   }
   return { give, state, error };

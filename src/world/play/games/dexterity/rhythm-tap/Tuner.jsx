@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audioContext, masterOut, unlockAudio } from "../_kit/sound.js";
 import { readNumber, writeNumber } from "../_kit/storage.js";
+import { Go } from "../../_solo/Solo.jsx";
 import { renderClicks } from "./synth.js";
 
 // Tunes the timing to partner A's phone and ears: a click plays every 0.6 s, partner A taps along, and the
@@ -91,32 +92,39 @@ export default function Tuner({ onDone }) {
 
   return (
     <div className="tuner">
-      <p className="dex__howto">
+      <p className="solo-end__line">
         {phase === "listening"
-          ? "tap the circle on every click ♪"
+          ? "tap on every click"
           : phase === "done"
-            ? offset > 15
-              ? `your taps land about ${offset} ms after the click, so the notes will wait for you ♡`
-              : offset < -15
-                ? `you tap a little early (${-offset} ms), so the notes will come a touch sooner ♡`
-                : "your timing is right on the click ♡"
-            : "headphones and speakers can make the music a little late. tap along to some clicks and the game will match your timing."}
+            ? Math.abs(offset) <= 15
+              ? "right on the click"
+              : offset > 0
+                ? `you hear it ${offset} ms late, so the notes wait for you now`
+                : `you’re ${-offset} ms early, so the notes come a touch sooner now`
+            : "headphones can make the music late. tap along to a few clicks, and the notes will wait for it."}
       </p>
       <button type="button" className="tuner__pad" onPointerDown={hit} onClick={phase === "listening" ? undefined : begin}>
         <span className="tuner__pulse" ref={pulse} />
-        {phase === "listening" ? "tap!" : phase === "done" ? "again" : "start"}
+        <svg viewBox="0 0 60 58" width="124" height="120" aria-hidden="true">
+          <path d="M30 51.5C12.5 39 6.5 28.5 9.5 19.5 12.8 10 24 9 30 17.8 36 9 47.2 10 50.5 19.5c3 9-3 19.5-20.5 32z" />
+        </svg>
+        <b>{phase === "listening" ? "tap" : phase === "done" ? "again" : "start"}</b>
       </button>
       <div className="tuner__dots" aria-label={`${Math.min(taps, NEEDED)} of ${NEEDED} taps`}>
         {Array.from({ length: NEEDED }, (_, i) => (
-          <span key={i} data-on={i < taps} />
+          <span key={i} data-on={i < taps || phase === "done"} />
         ))}
       </div>
       <div className="tuner__nudge">
-        <button type="button" onClick={() => nudge(-10)} aria-label="notes 10 ms sooner">−</button>
-        <span>timing {offset > 0 ? `+${offset}` : offset} ms</span>
-        <button type="button" onClick={() => nudge(10)} aria-label="notes 10 ms later">+</button>
+        <button type="button" onClick={() => nudge(-10)} aria-label="notes 10 ms sooner">
+          −
+        </button>
+        <span>{offset > 0 ? `+${offset}` : offset} ms</span>
+        <button type="button" onClick={() => nudge(10)} aria-label="notes 10 ms later">
+          +
+        </button>
       </div>
-      <button type="button" className="dex__quiet" onClick={onDone}>done ♡</button>
+      <Go onClick={onDone}>done</Go>
     </div>
   );
 }

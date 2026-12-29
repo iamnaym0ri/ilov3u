@@ -1,0 +1,10 @@
+/* Written by the rings' atelier (build.mjs): how "horns" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-horns-tail-r{0%{rotate:0deg}15.71%{rotate:5deg}31.43%{rotate:-4deg}45.71%{rotate:0deg}49.29%{rotate:7deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}52.86%{rotate:-12deg}56.43%{rotate:-9deg}62.86%{rotate:6deg}71.43%{rotate:-2deg}78.57%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="horns"] [data-p="tail"]{rotate:.34deg;--a:rg-horns-tail-r 14s ease-in-out -.4s infinite}
+@keyframes rg-horns-tail2-r{0%{rotate:0deg}17.86%{rotate:12deg}34.29%{rotate:-10deg}45.71%{rotate:0deg}50%{rotate:-16deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}53.21%{rotate:34deg}57.14%{rotate:26deg}65%{rotate:-12deg}73.57%{rotate:5deg}80.71%{rotate:0deg}100%{rotate:0deg}}
+.rg[data-rg="horns"] [data-p="tail2"]{rotate:.62deg;--a:rg-horns-tail2-r 14s ease-in-out -.4s infinite}
+.rg[data-rg="horns"] [data-p="tip"]{rotate:12deg}
+@keyframes rg-horns-hornl-r{0%{rotate:-18deg}56.43%{rotate:-18deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}57.5%{rotate:-25deg}58.57%{rotate:-15deg}59.64%{rotate:-23deg}61.43%{rotate:-18deg}100%{rotate:-18deg}}
+.rg[data-rg="horns"] [data-p="hornl"]{rotate:-18deg;--a:rg-horns-hornl-r 14s ease-in-out -.4s infinite}
+@keyframes rg-horns-hornr-r{0%{rotate:18deg}56.43%{rotate:18deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}57.5%{rotate:25deg}58.57%{rotate:15deg}59.64%{rotate:23deg}61.43%{rotate:18deg}100%{rotate:18deg}}
+.rg[data-rg="horns"] [data-p="hornr"]{rotate:18deg;--a:rg-horns-hornr-r 14s ease-in-out -.4s infinite}

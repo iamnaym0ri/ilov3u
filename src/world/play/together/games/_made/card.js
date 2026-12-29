@@ -7,8 +7,12 @@ export const madeCard = (card) => ({
   status: (duo) => {
     const { view, names, them, done } = duo;
     if (!view || done) return null;
-    return view.making ? `waiting for ${names[them] ?? "them"} ♡` : card.waiting ?? "something for you ♡";
+    return view.making ? `it’s at ${names[them] ?? "their"}${names[them] ? "’s" : ""} door ♡` : card.waiting ?? "something for you ♡";
   },
+  // The wrapping finishes opening before the result, the hearts and "make one back" come in.
+  holdsReveal: true,
+  revealWithin: 3200,
+  againLine: (duo) => (duo.view?.making ? "one more for them?" : "yours to keep ♡"),
   chip: (stats) => (stats?.played ? `${stats.played} sent ♡` : null),
   // lists/66 U3: a made thing never runs out; its maker can take it back while it's unopened, and
   // once it's opened it's theirs (server/lib/duo.js endDuo refuses the maker then).

@@ -82,7 +82,7 @@ function Picker({ saved, onOpen, onAgain }) {
       <div className="cbn-picker" role="tabpanel">
         {tab === "colour" && <p className="cbn-picker__hello artsy-hand">pick a picture, then tap the numbers ♡</p>}
         {list.length === 0 ? (
-          <p className="cbn-picker__empty artsy-hand">your finished pictures will hang here, like a little gallery ✿</p>
+          <p className="cbn-picker__empty artsy-hand">your finished pictures will hang here, like a little gallery</p>
         ) : (
           <div className="artsy-grid">
             {list.map((picture) => {
@@ -462,9 +462,9 @@ function Easel({ picture, filled, finishedBefore, onPaint, onFinish, onAgain, on
             })}
           </div>
           <p className="cbn-tray__hint">
-            {picture.palette[selected]?.name} ·{" "}
-            {colourDone(selected) ? "all done ✓" : `${state.colours[selected].total - state.colours[selected].done} left`}
-            <span aria-hidden="true"> · pinch to zoom</span>
+            {picture.palette[selected]?.name},{" "}
+            {colourDone(selected) ? "all done" : `${state.colours[selected].total - state.colours[selected].done} left`}
+            {zoom <= 1.05 && <span aria-hidden="true"> (pinch to come closer)</span>}
           </p>
         </div>
       )}
@@ -488,10 +488,10 @@ function Finished({ picture, again, onAgain, onClose, showing }) {
       />
       <div className="cbn-done__more">
         <button type="button" className="artsy-chip" onClick={onClose}>
-          another picture →
+          another picture
         </button>
         <button type="button" className="artsy-chip" onClick={onAgain}>
-          colour again ↺
+          colour it again
         </button>
       </div>
       <Toast text={toast} />

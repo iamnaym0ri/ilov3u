@@ -183,17 +183,16 @@ struct SignalsWidgetIconShape: Shape {
             return path
 
         case .miss:
-            // 😖: a round face, eyes squeezed shut (> <) and a little wobbly mouth.
+            // 🥺: a round face, big shining eyes and a little mouth turned down.
             var face = circle(0.5, 0.52, 0.44)
-            face = face.subtracting(line([p(0.25, 0.4), p(0.38, 0.48), p(0.25, 0.56)], width: 0.06))
-            face = face.subtracting(line([p(0.75, 0.4), p(0.62, 0.48), p(0.75, 0.56)], width: 0.06))
+            for x in [0.31, 0.69] as [CGFloat] {
+                face = face.subtracting(circle(x, 0.5, 0.125))
+                face.addPath(circle(x + 0.04, 0.455, 0.045))
+            }
             var mouth = Path()
-            mouth.move(to: p(0.34, 0.74))
-            mouth.addLine(to: p(0.42, 0.68))
-            mouth.addLine(to: p(0.5, 0.74))
-            mouth.addLine(to: p(0.58, 0.68))
-            mouth.addLine(to: p(0.66, 0.74))
-            return face.subtracting(mouth.strokedPath(StrokeStyle(lineWidth: 0.055 * s, lineCap: .round, lineJoin: .round)))
+            mouth.move(to: p(0.42, 0.79))
+            mouth.addQuadCurve(to: p(0.58, 0.79), control: p(0.5, 0.71))
+            return face.subtracting(mouth.strokedPath(StrokeStyle(lineWidth: 0.055 * s, lineCap: .round)))
 
         case .eat:
             // "eat something": an onigiri, its nori band cut out at the bottom.
@@ -282,11 +281,6 @@ struct SignalsWidgetDoodle: View {
     }
 }
 
-extension SignalsWidgetSignal {
-    /// 🫂 draws smaller inside its box than the round faces; this evens them out by eye.
-    var emojiOptical: CGFloat { self == .hug ? 1.12 : 1 }
-}
-
 // MARK: - The signal's picture: its colour emoji, or the drawn ♡, or (in one colour) its icon
 
 struct SignalsWidgetPicture: View {
@@ -314,7 +308,7 @@ struct SignalsWidgetPicture: View {
 
     @ViewBuilder
     private var emoji: some View {
-        let points = size * 0.86 * signal.emojiOptical
+        let points = size * 0.86
         #if SIGNALS_LAB
         if let image = SignalsWidgetFonts.labEmojiImage?(signal.emoji, points) {
             Image(decorative: image, scale: 3)

@@ -208,8 +208,9 @@ export default function Game({ duo }) {
   const bonusLanded = landed;
   const pileTop = pending != null ? [...view.pile, { card: pending, by: me, pending: true }] : view.pile;
   return (
-    <div className="hush" data-me={me} data-phase={view.phase}>
+    <div className="hush" data-me={me} data-phase={view.phase} style={{ "--level": pastLevel ? moment.level : view.level }}>
       <div className="hush__sky" aria-hidden="true">
+        <Moon />
         {STARS.map(([x, y, d], i) => (
           <span key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
         ))}
@@ -265,6 +266,21 @@ const STARS = [
   [50, 6, 2.6],
   [64, 70, 1],
 ];
+
+const Moon = () => (
+  <svg className="hush__moon" viewBox="0 0 46 46">
+    <clipPath id="hush-moon">
+      <circle cx="23" cy="23" r="21" />
+    </clipPath>
+    <g clipPath="url(#hush-moon)">
+      <circle cx="23" cy="23" r="21" />
+      <circle className="hush__crater" cx="15" cy="16" r="4" />
+      <circle className="hush__crater" cx="29" cy="31" r="5" />
+      <circle className="hush__crater" cx="31" cy="13" r="2.4" />
+      <circle className="hush__shadow" cx="23" cy="23" r="22" />
+    </g>
+  </svg>
+);
 
 function Hearts({ hearts, fresh }) {
   const shown = Math.max(HEARTS, hearts);
@@ -444,12 +460,8 @@ function HoldReady({ duo, themName, onReady, theirHold, paused }) {
         }}
         style={{ "--hold": `${HOLD_MS}ms` }}
       >
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle className="hush-stone__track" cx="60" cy="60" r="56" />
-          <circle className="hush-stone__theirs" data-owner={them} data-on={theirsReady || undefined} data-live={(theirHold && !theirsReady) || undefined} cx="60" cy="60" r="56" pathLength="100" />
-          <circle className="hush-stone__track" cx="60" cy="60" r="47" />
-          <circle className="hush-stone__mine" data-on={done || undefined} cx="60" cy="60" r="47" pathLength="100" />
-        </svg>
+        <span className="hush-stone__theirs" data-owner={them} data-on={theirsReady || undefined} data-live={(theirHold && !theirsReady) || undefined} aria-hidden="true" />
+        <span className="hush-stone__mine" data-on={done || undefined} aria-hidden="true" />
         <span className="hush-stone__face">{done ? <Soft>ready ♡</Soft> : holding ? "hold…" : "hold"}</span>
       </button>
       <p className="hush-ready__line" aria-live="polite">
@@ -505,13 +517,13 @@ function ClearMoment({ moment }) {
   );
 }
 
-/** A level's cards in the order they went down, partner A's pink and partner B's blue, woven together. */
+/** A level's cards in the order they went down, partner A's red and partner B's lavender, woven together. */
 function Trail({ pile }) {
   if (!pile?.length) return null;
   return (
     <div className="hush-end__trail hush-moment__trail" aria-label={`in order: ${pile.map((entry) => entry.card).join(", ")}`}>
-      {pile.map((entry) => (
-        <span key={entry.card} data-owner={entry.by} data-kind="played">
+      {pile.map((entry, i) => (
+        <span key={entry.card} data-owner={entry.by} data-kind="played" style={{ "--i": i }}>
           {entry.card}
         </span>
       ))}
@@ -522,9 +534,17 @@ function Trail({ pile }) {
 function ShhMoment() {
   return (
     <div className="hush-moment hush-moment--shh" role="status" aria-live="assertive">
-      <span className="hush-moment__shh" aria-hidden="true">
-        🤫
-      </span>
+      {/* The moon itself, a finger on its lips. */}
+      <svg className="hush-moment__shh" viewBox="0 0 92 92" aria-hidden="true">
+        <circle cx="46" cy="46" r="38" fill="#ffe9bd" />
+        <circle cx="30" cy="27" r="6" fill="#f6d79a" />
+        <circle cx="66" cy="66" r="4.5" fill="#f6d79a" />
+        <path d="M24 42q6 6 12 0M56 42q6 6 12 0" fill="none" stroke="#5a2c3e" strokeWidth="3.4" strokeLinecap="round" />
+        <circle cx="25" cy="53" r="5" fill="#f9a8a0" />
+        <circle cx="67" cy="53" r="5" fill="#f9a8a0" />
+        <circle cx="46" cy="57" r="4.6" fill="#8d3146" />
+        <rect x="40.5" y="48" width="11" height="40" rx="5.5" fill="#fff6e3" stroke="#5a2c3e" strokeWidth="2.6" />
+      </svg>
       <p className="hush-moment__big">shh…</p>
     </div>
   );
@@ -541,8 +561,9 @@ function End({ duo, themName }) {
   const played = (view.pile?.length ?? 0) + (view.missed?.length ?? 0) > 0;
   const trail = [...(view.pile ?? []).map((p) => ({ card: p.card, by: p.by, kind: "played" })), ...(view.missed ?? []).map((m) => ({ card: m.card, by: m.by, kind: "aside" })), ...left].sort((a, b) => a.card - b.card);
   return (
-    <div className="hush hush--end" data-me={me} data-won={won || undefined}>
+    <div className="hush hush--end" data-me={me} data-won={won || undefined} style={{ "--level": reached }}>
       <div className="hush__sky" aria-hidden="true">
+        <Moon />
         {STARS.map(([x, y, d], i) => (
           <span key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
         ))}
@@ -581,8 +602,8 @@ function End({ duo, themName }) {
         </p>
         {!won && played && (
           <div className="hush-end__trail" aria-label={`level ${reached}, in order: ${trail.map((t) => t.card).join(", ")}`}>
-            {trail.map((t) => (
-              <span key={t.card} data-owner={t.by} data-kind={t.kind}>
+            {trail.map((t, i) => (
+              <span key={t.card} data-owner={t.by} data-kind={t.kind} style={{ "--i": i }}>
                 {t.card}
               </span>
             ))}

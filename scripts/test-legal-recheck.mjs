@@ -313,7 +313,7 @@ test("B6 (finding 5): every website page's footer has the two links; the health 
   assert.equal(pageResponse("/health-data", { config }).status, 200);
   assert.equal(pageResponse("/health-data", { config: { ...config, legal: { ...config.legal, contactPhone: "" } } }).status, 503);
   const audit = read("server/content/pages/health-data.md");
-  assert.equal(createHash("sha256").update(audit).digest("hex"), "7413bedfce6fb5fdfd088d60733ff43ec89ff4993aeb881db24fdd5f50744f40", "LEGAL-IN-APP.md 7.4's text, as copied");
+  assert.equal(createHash("sha256").update(audit).digest("hex"), "3cfdaa9efecaf71d023669b17c38dd3a8c69242041b63ca557bbf178fe458451", "LEGAL-IN-APP.md 7.4's text, as copied");
   assert.match(audit, /^# Consumer health data\n\nThis page is for people in Washington, and in other US states with similar laws\.\n/);
   assert.match(audit, /You can also complain to the Washington State Attorney General at atg\.wa\.gov\.\n$/);
 });

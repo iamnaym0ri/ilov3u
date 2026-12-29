@@ -35,7 +35,7 @@ export function createPetals({ width = 414, height = 760, calm = false, random =
 export function resizePetals(state, width, height) {
   state.width = width;
   state.height = height;
-  state.basket.y = height - Math.min(112, Math.max(88, height * 0.13));
+  state.basket.y = height - Math.min(140, Math.max(98, height * 0.17));
   state.basket.x = clamp(state.basket.x, state.basket.w / 2, width - state.basket.w / 2);
   state.basket.target = clamp(state.basket.target, state.basket.w / 2, width - state.basket.w / 2);
 }
@@ -96,7 +96,7 @@ export function stepPetals(state, dt) {
 
   const { basket } = state;
   const before = basket.x;
-  basket.x += (basket.target - basket.x) * ease(22, dt);
+  basket.x += (basket.target - basket.x) * ease(38, dt); // right under the finger
   const speed = dt > 0 ? (basket.x - before) / dt : 0;
   basket.lean += (clamp(speed / 900, -0.22, 0.22) - basket.lean) * ease(12, dt);
   basket.squash = Math.max(0, basket.squash - dt * 4);

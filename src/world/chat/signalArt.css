@@ -1,0 +1,70 @@
+/* The signals' tiles (signalArt.jsx): a soft tile in its own colour (--sig) with one small thing on it, and a glint that passes
+   over it now and then. `data-life`: "come" is how the picture arrives, once; "full" the small thing it does between long
+   rests; "still" just the picture. Every act begins and ends in the picture. Transform and opacity only. */
+.sigp {
+  --step: 0;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--px);
+  height: var(--px);
+  border-radius: calc(var(--px) * .34);
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--sig) 30%, var(--chat-theirs, #fff)), color-mix(in srgb, var(--sig) 12%, var(--chat-theirs, #fff)) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sig) 42%, transparent), 0 6px 14px -10px var(--sig);
+  overflow: hidden;
+}
+/* "thinking of you": the one drawn as a gradient, bright red into a hint of purple */
+.sigp[data-signal="thinking"] { background: linear-gradient(145deg, color-mix(in srgb, var(--sig) 28%, var(--chat-theirs, #fff)) 30%, color-mix(in srgb, var(--sig-2) 22%, var(--chat-theirs, #fff))); }
+.sigp__thing { display: grid; place-content: center; place-items: center; width: calc(var(--px) * .5); height: calc(var(--px) * .5); font-size: calc(var(--px) * .47); line-height: 1; }
+.sigp__icon { display: block; overflow: visible; }
+.sigp__star { transform-box: view-box; transform-origin: 18.6px 5.9px; }
+.signal-said, .sigp__bit { display: inline-block; line-height: 1; }
+/* the glint: thin and soft, it runs along a row (--step) */
+:root[data-scheme="dark"] .sigp { --glint: .26; }
+.sigp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 42%, rgb(255 255 255 / var(--glint, .55)) 50%, transparent 58%);
+  transform: translateX(-70%);
+  opacity: 0;
+  pointer-events: none;
+}
+.sigp[data-life="full"]::after { animation: sig-glint 6.5s ease-in-out calc(var(--step) * 110ms) infinite; }
+.sigp[data-life="come"]::after { animation: sig-glint-once 900ms ease-in-out 200ms both; }
+@keyframes sig-glint { 0%, 80% { transform: translateX(-70%); opacity: 0; } 83% { opacity: 1; } 93% { opacity: 1; } 96%, 100% { transform: translateX(70%); opacity: 0; } }
+@keyframes sig-glint-once { 0% { transform: translateX(-70%); opacity: 0; } 20%, 75% { opacity: 1; } 100% { transform: translateX(70%); opacity: 0; } }
+
+.sigp { --idle: none; --come: sig-come; --d: 5s; }
+.sigp[data-life="full"] .sigp__thing { animation: var(--idle) var(--d) ease-in-out calc(var(--step) * -.71s) infinite; }
+.sigp:is([data-life="come"], [data-life="wait"]) .sigp__thing { animation: var(--come) .8s ease-in-out both; }
+.sigp[data-life="wait"] .sigp__thing { animation-play-state: paused; }
+.sigp[data-signal="thinking"] { --idle: sig-beat; --come: sig-beat-come; --d: 4.2s; }
+.sigp[data-signal="love"], .sigp[data-move="beat"] { --idle: sig-beat2; --come: sig-beat-come; --d: 3.4s; }
+.sigp[data-signal="hug"] { --idle: sig-hug; --come: sig-hug-come; }
+.sigp[data-signal="kiss"], .sigp[data-move="pop"] { --idle: sig-kiss; --come: sig-kiss-come; }
+.sigp[data-signal="miss"], .sigp[data-move="sigh"] { --idle: sig-miss; --come: sig-miss-come; --d: 5.6s; }
+.sigp[data-signal="night"], .sigp[data-move="rock"] { --idle: sig-nod; --come: sig-nod-come; --d: 6s; }
+.sigp[data-signal="eat"], .sigp[data-move="hop"] { --idle: sig-hop; --come: sig-hop-come; }
+.sigp[data-move="sway"], .sigp[data-move="wave"] { --idle: sig-sway; }
+.sigp[data-life="full"] .sigp__star { animation: sig-wink 6s ease-in-out infinite; }
+@keyframes sig-come { 0% { transform: scale(0); } 45% { transform: scale(1.22); } 70% { transform: scale(.95); } 100% { transform: none; } }
+@keyframes sig-beat { 0%, 30%, 100% { transform: none; } 14% { transform: scale(1.1); } }
+@keyframes sig-beat2 { 0%, 32%, 100% { transform: none; } 7% { transform: scale(1.12); } 14% { transform: none; } 21% { transform: scale(1.08); } }
+@keyframes sig-beat-come { 0% { transform: scale(0); } 34% { transform: scale(1.28); } 50% { transform: scale(.94); } 68% { transform: scale(1.14); } 100% { transform: none; } }
+@keyframes sig-hug { 0%, 64%, 94%, 100% { transform: none; } 74%, 82% { transform: scale(.9, 1.05); } }
+@keyframes sig-hug-come { 0% { transform: scale(0); } 34% { transform: scale(1.18); } 56%, 68% { transform: scale(.84, 1.08); } 100% { transform: none; } }
+@keyframes sig-kiss { 0%, 66%, 94%, 100% { transform: none; } 75% { transform: scale(.92) rotate(5deg); } 84% { transform: scale(1.1) rotate(-6deg); } }
+@keyframes sig-kiss-come { 0% { transform: scale(0); } 28% { transform: none; } 46% { transform: scale(.84) rotate(9deg); } 66% { transform: scale(1.25) rotate(-9deg); } 100% { transform: none; } }
+@keyframes sig-miss { 0%, 50%, 100% { transform: none; } 64%, 80% { transform: translateY(1px) rotate(-6deg) scale(.97); } }
+@keyframes sig-miss-come { 0% { transform: scale(0); } 36% { transform: scale(1.1); } 64% { transform: translateY(1px) rotate(-9deg) scale(.95); } 100% { transform: none; } }
+@keyframes sig-nod { 0%, 100% { transform: none; } 50% { transform: rotate(-10deg); } }
+@keyframes sig-nod-come { 0% { transform: translateY(90%) rotate(30deg); } 60% { transform: translateY(-4%) rotate(-10deg); } 100% { transform: none; } }
+@keyframes sig-hop { 0%, 66%, 100% { transform: none; } 72% { transform: scale(1.06, .93); } 80% { transform: translateY(-9%); } 88% { transform: scale(1.04, .95); } 94% { transform: none; } }
+@keyframes sig-hop-come { 0% { transform: translateY(-120%); } 36% { transform: none; } 46% { transform: scale(1.14, .85); } 64% { transform: translateY(-12%); } 80% { transform: scale(1.04, .95); } 100% { transform: none; } }
+@keyframes sig-sway { 0%, 50%, 100% { transform: none; } 62% { transform: rotate(-7deg); } 84% { transform: rotate(7deg); } }
+@keyframes sig-wink { 0%, 44%, 62%, 100% { transform: none; opacity: 1; } 53% { transform: scale(.4) rotate(45deg); opacity: .4; } }
+
+@media (prefers-reduced-motion: reduce) { .sigp__thing, .sigp__star, .sigp::after { animation: none !important; } }
+:root[data-little-motion="off"] :is(.sigp__thing, .sigp__star, .sigp::after) { animation: none !important; }

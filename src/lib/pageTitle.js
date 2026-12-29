@@ -1,64 +1,36 @@
-// The name of the page the two of them share (round 3; "us" until they call it something else): one small sealed
-// item, `us_title` { text, font, colour, effect, setAt }, kept like "together since" (days.js): either of them sets it,
-// each edits their own item, the newest `setAt` shows on both phones. A phone that doesn't know the kind never asks
-// for it and goes on saying "us"; the server learns nothing of it.
+// The Us page's look, read from this phone's store and changed for both (what it is: pageLook.js).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { plainLetters } from "../../shared/plainLetters.js";
-import { COLOURS, EFFECTS, FONTS, isHexColour } from "../../shared/shrine.js";
-import { clearedBody, ownItem, spaceValue } from "../world/me/widgetValues.js";
+import { ownItem, spaceItem } from "../world/me/widgetValues.js";
 import { coreAvailable, defaultCore } from "./core.js";
 import { fromStore } from "./fromStore.js";
 import { tellTrouble } from "./optimistic.js";
+import { PAGE_TITLE, PLAIN_PAGE, changed, pageOf, titleBody } from "./pageLook.js";
 
-export const PAGE_TITLE = "us_title";
-export const TITLE_MOST = 24;
-export const PLAIN_TITLE = Object.freeze({ text: "", font: "handwritten", colour: "plum", effect: "plain" });
-/** What it says when they haven't called it anything. */
-export const titleWords = (title) => title.text || "us";
+export * from "./pageLook.js";
 
 const key = ["core", "us-title"];
-const known = (list, value, plain) => (list.some((one) => one.key === value) ? value : plain);
-const words = (text) => [...plainLetters(text).replace(/\s+/g, " ").trimStart()].slice(0, TITLE_MOST).join("");
 
-/** What a kept title says and wears; anything this phone doesn't know falls back to the plain one. */
-export function titleOf(body) {
-  if (!body || typeof body !== "object") return PLAIN_TITLE;
-  return {
-    text: words(body.text).trim(),
-    font: known(FONTS, body.font, PLAIN_TITLE.font),
-    colour: isHexColour(body.colour) ? body.colour.toLowerCase() : known(COLOURS, body.colour, PLAIN_TITLE.colour),
-    effect: known(EFFECTS, body.effect, PLAIN_TITLE.effect),
-  };
+async function pageNow() {
+  const item = spaceItem(await defaultCore().items({ kinds: [PAGE_TITLE] }), PAGE_TITLE);
+  return item ? pageOf(item.body, Boolean(item.mine)) : PLAIN_PAGE;
 }
-export const sameTitle = (a, b) => ["text", "font", "colour", "effect"].every((field) => a[field] === b[field]);
+export const usePageTitle = () => useQuery({ queryKey: key, enabled: coreAvailable(), ...fromStore([PAGE_TITLE]), queryFn: pageNow });
 
-/** What is kept: the title, or (all of it plain again) that it was taken away. */
-export function titleBody(title, now = Date.now()) {
-  const next = titleOf(title);
-  return sameTitle(next, PLAIN_TITLE) ? clearedBody({ now }) : { ...next, setAt: Math.floor(now / 1000) };
-}
-
-export const usePageTitle = () =>
-  useQuery({
-    queryKey: key,
-    enabled: coreAvailable(),
-    ...fromStore([PAGE_TITLE]),
-    queryFn: async () => titleOf(spaceValue(await defaultCore().items({ kinds: [PAGE_TITLE] }), PAGE_TITLE)),
-  });
-
-/** Kept for both; on this phone at once, and back as it was if it couldn't be. */
+/** Changes a part of the page's look for both (`next`: only what changes); on this phone at once, and back as it was if it couldn't be. */
 export function useSavePageTitle() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (title) => {
-      const mine = ownItem(await defaultCore().items({ kinds: [PAGE_TITLE] }), PAGE_TITLE);
-      const body = titleBody(title);
+    mutationFn: async (next) => {
+      const items = await defaultCore().items({ kinds: [PAGE_TITLE] });
+      const mine = ownItem(items, PAGE_TITLE);
+      const now = spaceItem(items, PAGE_TITLE);
+      const body = titleBody(changed(now ? pageOf(now.body, Boolean(now.mine)) : PLAIN_PAGE, next));
       return mine ? defaultCore().edit(mine.id, body) : defaultCore().send(PAGE_TITLE, body);
     },
-    onMutate: async (title) => {
+    onMutate: async (next) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData(key);
-      queryClient.setQueryData(key, titleOf(title));
+      queryClient.setQueryData(key, changed(before ?? PLAIN_PAGE, next));
       return { before };
     },
     onError: (_error, _title, context) => {

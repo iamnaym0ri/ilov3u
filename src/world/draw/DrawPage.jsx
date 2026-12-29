@@ -2,11 +2,12 @@
 // a widget, the Control or the chat's "draw" opens it on the canvas, before anything else of the app (the cold start
 // skips the opening scene: src/main.jsx), so the first touch already leaves ink. One tap sends it.
 //
-// `/world/draw` is a love note; `?on=lock` or `?on=home` is the partner's phone; `?back=<id>` starts an answer: a note
-// goes under a fresh layer, one on a screen is answered on theirs. `?item=<id>` opens one: it replays stroke by stroke
+// `/world/draw` is the card for the partner's lock screen with our sketchbook beside it (round 5; `?on=lock`: the card, whatever
+// is half drawn); `?to=chat` is a love note, the only drawing that goes into the chat; `?back=<id>` starts an answer: a note
+// goes under a fresh layer, a card is answered with a card. `?item=<id>` opens one: it replays stroke by stroke
 // at the speed it was drawn (a tap skips; with Reduce Motion it's simply there). One the partner drew on this person's
 // screen opens over everything, on their own wallpaper (ScreenDrawing.jsx), and goes from there into the sketchbook.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { usePartnerClock, useSession } from "../../lib/session.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
@@ -15,17 +16,21 @@ import { haptic } from "../../lib/native.js";
 import { isStill } from "../../lib/still.js";
 import { useScreens, useTheirDoors, wipe } from "../../lib/drawnScreens.js";
 import { inQuietHours } from "../../../shared/quietHours.js";
+import { halfDrawn } from "../sketchbook/draft.js";
 import Easel from "../sketchbook/Easel.jsx";
 import Phone from "../sketchbook/Phone.jsx";
 import { CloseMark } from "../sketchbook/Colours.jsx";
 import { PENS, WIDE } from "../sketchbook/strokes.js";
 import NotePaper from "./NotePaper.jsx";
-import { lookedAt, markSeen } from "./ScreenArrivals.jsx";
+import { markSeen } from "./ScreenArrivals.jsx";
 import ScreenDrawing from "./ScreenDrawing.jsx";
-import { INKS, PAGE, SCREENS, readDrawing } from "./ink.js";
+import { landing } from "./doors.js";
+import { INKS, PAGE, readDrawing } from "./ink.js";
 import { playDemo } from "./demo.js";
 import { useAskWallpaper, useSendDrawing } from "./useSendDrawing.js";
 import "./draw.css";
+
+const Keeper = lazy(() => import("../sketchbook/Keeper.jsx"));
 
 // Reduce Motion: no replay. The simulator's still mode answers "reduce" everywhere, but the replay is
 // what its run watches here: it plays there.
@@ -60,6 +65,12 @@ function useCoreReady(session) {
   return { state, ready };
 }
 
+function later() {
+  let resolve;
+  const promise = new Promise((done) => (resolve = done));
+  return { promise, resolve };
+}
+
 /** The simulator run's hand (still mode only): the rest of its drawing after the one stroke its finger draws. */
 function demoHand(pen) {
   const k = WIDE / PAGE;
@@ -86,6 +97,18 @@ export default function DrawPage() {
   const askWallpaper = useAskWallpaper(core.ready);
   const send = useSendDrawing(core.ready);
   const partner = names.partner || "your partner";
+  // Our book, once what it takes is here (Keeper.jsx).
+  const [inked, setInked] = useState(false);
+  const keeper = useRef(null);
+  keeper.current ??= later();
+  const theKeep = useRef(null);
+  const intoBook = useCallback((fn) => ((theKeep.current = fn), keeper.current.resolve()), []);
+  const keep = async (page) => {
+    const state = await core.ready();
+    if (state !== "ready") throw new Error(state === "alone" ? "pair up first, then it’s your book ♡" : "open ilov3u once, then keep it ♡");
+    await keeper.current.promise;
+    return theKeep.current({ ...page, prompt: "a little doodle" });
+  };
 
   // What's open: null, or a drawing { id, mine, at, drawing } from the store.
   const [opened, setOpened] = useState(null);
@@ -99,6 +122,7 @@ export default function DrawPage() {
   const readyAt = useRef(null);
   const onReady = useCallback(() => {
     if (readyAt.current != null) return;
+    setTimeout(() => setInked(true), 500);
     requestAnimationFrame(() => {
       readyAt.current ??= Date.now();
       window.dispatchEvent(new CustomEvent("ilov3u:ink-ready"));
@@ -144,7 +168,8 @@ export default function DrawPage() {
   }, [asked, itemId, core.state]);
 
   const under = useMemo(() => (opened ? (replaying ? opened.drawing.under : [...opened.drawing.under, ...opened.drawing.strokes]) : []), [opened, replaying]);
-  const leave = () => (location.key !== "default" ? navigate(-1) : navigate("/world/chat", { replace: true }));
+  const toChat = params.get("to") === "chat";
+  const leave = () => (location.key !== "default" ? navigate(-1) : navigate(toChat || (opened && !opened.drawing.on) ? "/world/chat" : "/world/play", { replace: true }));
   const answerIt = () => {
     paperRef.current?.skip();
     haptic("light");
@@ -162,22 +187,31 @@ export default function DrawPage() {
   // An answer waits for what it answers (a breath); if that's gone, it's simply a fresh one.
   if (!itemId && (!backTo || opened || missing)) {
     const answer = backTo && opened ? opened : null;
-    const on = answer ? answer.drawing.on : SCREENS.includes(params.get("on")) ? params.get("on") : null;
+    const slot = answer ? "back" : toChat ? "note" : "pair";
+    const closed = (done) => {
+      // A note goes on in the chat (it shows there at once, with its progress). A card that couldn't go is half drawn again.
+      if (done?.kind === "note") return navigate("/world/chat", { replace: true });
+      done?.sent?.then((went) => !went && done.back());
+      return leave();
+    };
+    const farewell = (done) => (done.kind === "book" ? "it’s in our book ♡" : done.kind === "phone" ? landing({ doors, name: partner, quiet: quietNow }).words : null);
     return (
       <>
         <Easel
           key={answer?.id ?? "fresh"}
-          slot={answer ? "back" : "note"}
-          start={{ ...(on ? { place: "phone", on } : answer ? { place: "page" } : {}) }}
+          slot={slot}
+          start={{ place: params.get("on") ? "phone" : (halfDrawn()?.place ?? "phone") }}
           answer={answer}
           phone={{ name: partner, tz: clock.tz, screens: screens.data, doors, quiet: quietNow }}
           askWallpaper={askWallpaper}
           send={send}
+          keep={keep}
+          farewell={farewell}
           onReady={onReady}
           afterStroke={afterStroke}
-          // It goes on from the chat (it shows there at once, with its progress).
-          onClose={(done) => (done ? navigate("/world/chat", { replace: true }) : leave())}
+          onClose={closed}
         />
+        {inked && slot === "pair" && <Suspense fallback={null}><Keeper into={intoBook} /></Suspense>}
         {inkSaid}
       </>
     );
@@ -196,7 +230,6 @@ export default function DrawPage() {
         cold
         onGone={() => {
           markSeen(opened.id);
-          setTimeout(lookedAt, 600);
           if (location.key !== "default") navigate(-1);
           else navigate("/world/play", { replace: true });
         }}
@@ -211,7 +244,7 @@ export default function DrawPage() {
   // Reading what was tapped: nothing shows before the drawing does.
   if (!opened && !missing) return <main className="draw" data-mode="wait" aria-busy="true" />;
   const { on = null, h = PAGE, strokes = [], paper = "cream" } = opened?.drawing ?? {};
-  const words = `a ${on ? "drawing on their screen" : "love note"} ${opened?.mine ? "you drew" : `from ${partner}`}${replaying ? ", playing; tap to skip" : ""}`;
+  const words = `a ${on ? "card" : "love note"} ${opened?.mine ? "you drew" : `from ${partner}`}${replaying ? ", playing; tap to skip" : ""}`;
   const paperNode = opened && <NotePaper ref={paperRef} tall={h} screen={on ? <span /> : null} paper={paper} under={under} rec={null} ink={0} size={0} replay={replaying ? strokes : null} onReplayDone={() => setReplaying(false)} onReady={onReady} label={words} />;
   return (
     <main className="draw" data-on={on ?? undefined} data-mode="view" data-by={opened && !opened.mine ? "them" : "me"}>
@@ -219,7 +252,7 @@ export default function DrawPage() {
         <button type="button" className="draw__close" aria-label="Close" onClick={leave}>
           <CloseMark />
         </button>
-        <h1 className="draw__title">{missing ? "gone" : opened.mine ? (on ? `on ${partner}’s phone` : "your love note") : `from ${partner}`}</h1>
+        <h1 className="draw__title">{missing ? "gone" : opened.mine ? (on ? `your card for ${partner}` : "your love note") : `from ${partner}`}</h1>
       </header>
       <section className="draw__desk">
         {missing ? (
@@ -243,7 +276,7 @@ export default function DrawPage() {
             draw back
           </button>
         ) : (
-          <button type="button" className="draw__send" onClick={() => navigate(on ? `/world/draw?on=${on}` : "/world/draw", { replace: true })}>
+          <button type="button" className="draw__send" onClick={() => navigate(on ? "/world/draw?on=lock" : "/world/draw?to=chat", { replace: true })}>
             draw another
           </button>
         )}

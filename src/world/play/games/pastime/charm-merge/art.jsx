@@ -1,127 +1,87 @@
-// Charm ladder's charms, drawn for this site: a bead becomes a heart, a star, a bell, a ribbon, a
-// moon, a blossom, a gem and at last a crown (and a few fancier crowns after it).
-const round = { strokeLinecap: "round", strokeLinejoin: "round" };
-const ink = "#4a2f57";
+// Charm ladder's charms: a bead becomes a heart, a star, a bell, a ribbon, a moon, a blossom, a gem and
+// at last a crown (and a few fancier crowns after it). Heart, star, moon and blossom are charm grid's
+// own, so a charm is the same charm in every game. Every rung has its own shape and its own colour.
+import { Charm } from "../../brain/charm-grid/Charms.jsx";
 
-const crownBase = (
-  <g {...round}>
-    <path d="M9 34L7 15l10 9 7-13 7 13 10-9-2 19z" fill="#ffd56b" stroke="#b7862a" strokeWidth="2.2" />
-    <path d="M9 34h30v5H9z" fill="#f7c24f" stroke="#b7862a" strokeWidth="2.2" />
-    <circle cx="24" cy="27" r="3" fill="#e58bb5" stroke="#a8507f" strokeWidth="1.5" />
-    <circle cx="15" cy="29" r="2" fill="#9fd0f0" stroke="#5c8cb4" strokeWidth="1.2" />
-    <circle cx="33" cy="29" r="2" fill="#b493e6" stroke="#6a4c99" strokeWidth="1.2" />
-    <circle cx="7" cy="14" r="2.4" fill="#fff3c4" stroke="#b7862a" strokeWidth="1.4" />
-    <circle cx="24" cy="10" r="2.6" fill="#fff3c4" stroke="#b7862a" strokeWidth="1.4" />
-    <circle cx="41" cy="14" r="2.4" fill="#fff3c4" stroke="#b7862a" strokeWidth="1.4" />
-    <path d="M12 20l1.5 9" stroke="#fff4c8" strokeWidth="2" />
-  </g>
+const shine = { fill: "none", stroke: "#fff", strokeWidth: 2.4, strokeOpacity: 0.85 };
+
+const crown = (
+  <>
+    <path d="M8.500 29.500C13 22.500 27 22.500 31.500 29.500Z" fill="#d9304f" stroke="#7f1231" strokeWidth="2" />
+    <path d="M6.500 30.500 3.700 14.200C3.400 12.300 5.200 11.500 6.600 12.700L12.800 18 18.300 8.300C19.100 6.900 20.900 6.900 21.700 8.300L27.200 18 33.400 12.700C34.800 11.500 36.600 12.300 36.300 14.200L33.500 30.500Z" fill="#fcc63d" stroke="#8a5207" />
+    <path d="M6.500 29.500C15 26.800 25 26.800 33.500 29.500L33 34.500C25 32.300 15 32.300 7 34.500Z" fill="#ffdf83" stroke="#8a5207" strokeWidth="2.300" />
+    <path d="M20 26C17.500 24.200 16.200 22.900 16.200 21.200 16.200 19.200 18.900 18.600 20 20.500 21.100 18.600 23.800 19.200 23.800 21.200 23.800 22.900 22.500 24.200 20 26Z" fill="#e8476a" stroke="#8a1533" strokeWidth="1.700" />
+    <path d="M8.300 16.500l1.200 7.500" {...shine} />
+  </>
 );
 
-export const CHARM_ART = [
-  null,
-  // 1 bead
-  <g key="1" {...round}>
-    <circle cx="24" cy="9" r="3.4" fill="none" stroke="#b7a1c6" strokeWidth="2" />
-    <circle cx="24" cy="26" r="13.5" fill="#eadff8" stroke="#9c82b4" strokeWidth="2.2" />
-    <circle cx="24" cy="26" r="9" fill="#f6f0fc" opacity="0.8" />
-    <path d="M15.5 22c1.2-3.6 4.4-6 8-6" stroke="#fff" strokeWidth="2.8" fill="none" />
-    <path d="M31 30l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#c9a8f5" />
-  </g>,
-  // 2 heart
-  <g key="2" {...round}>
-    <path d="M24 40C12 32 7 25 7 18c0-6 4-10 9-10 4 0 7 2 8 5 1-3 4-5 8-5 5 0 9 4 9 10 0 7-5 14-17 22z" fill="#f7a6c8" stroke="#b0577f" strokeWidth="2.2" />
-    <path d="M13 17c0-3 2-5 5-5" stroke="#ffe0ec" strokeWidth="2.4" fill="none" />
-  </g>,
-  // 3 star
-  <g key="3" {...round}>
-    <path d="M24 5l5.6 12.4L43 19l-10 9.4 2.8 13.4L24 35.2 12.2 41.8 15 28.4 5 19l13.4-1.6z" fill="#ffd977" stroke="#b7862a" strokeWidth="2.2" />
-    <circle cx="19.5" cy="25" r="1.4" fill={ink} />
-    <circle cx="28.5" cy="25" r="1.4" fill={ink} />
-    <path d="M22 29c1.2 1 2.8 1 4 0" stroke={ink} strokeWidth="1.5" fill="none" />
-    <path d="M15 21l4-.6" stroke="#fff5cf" strokeWidth="2.2" />
-  </g>,
-  // 4 bell
-  <g key="4" {...round}>
-    <path d="M24 8c-8 0-12 6-12 14v8l-4 5h32l-4-5v-8c0-8-4-14-12-14z" fill="#ffdf8a" stroke="#b7862a" strokeWidth="2.2" />
-    <circle cx="24" cy="38" r="3.4" fill="#d9a04a" stroke="#b7862a" strokeWidth="1.8" />
-    <path d="M17 8c2-3 5-3 7 0 2-3 5-3 7 0-2 3-5 3-7 1-2 2-5 2-7-1z" fill="#e58bb5" stroke="#a8507f" strokeWidth="1.6" />
-    <path d="M16 18c0-3 2-5 4-6" stroke="#fff4c8" strokeWidth="2.4" fill="none" />
-  </g>,
-  // 5 ribbon
-  <g key="5" {...round}>
-    <path d="M24 22C16 10 5 10 5 19s12 9 19 4zM24 22c8-12 19-12 19-3s-12 9-19 4z" fill="#f59cc0" stroke="#a8507f" strokeWidth="2.2" />
-    <path d="M21 24l-7 16 6-3 3 5 2-17zM27 24l7 16-6-3-3 5-2-17z" fill="#f59cc0" stroke="#a8507f" strokeWidth="2" />
-    <rect x="20" y="17" width="8" height="10" rx="3.5" fill="#e3709f" stroke="#a8507f" strokeWidth="2" />
-    <path d="M10 16c1-2 3-3 5-3" stroke="#ffe0ec" strokeWidth="2.2" fill="none" />
-  </g>,
-  // 6 moon
-  <g key="6" {...round}>
-    <path d="M30 6a18 18 0 1 0 12 30A15 15 0 1 1 30 6z" fill="#fff0a8" stroke="#b7972a" strokeWidth="2.2" />
-    <circle cx="17" cy="25" r="1.4" fill={ink} />
-    <path d="M14 30c2 1.6 4.4 1.6 6 0" stroke={ink} strokeWidth="1.5" fill="none" />
-    <ellipse cx="13" cy="28" rx="2.4" ry="1.4" fill="#f7a6c8" />
-    <path d="M38 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#b493e6" />
-  </g>,
-  // 7 blossom
-  <g key="7" {...round}>
-    {[0, 72, 144, 216, 288].map((angle) => (
-      <path key={angle} d="M24 24c-6-4-7-11-4-15 2 1 3 3 4 4 1-1 2-3 4-4 3 4 2 11-4 15z" transform={`rotate(${angle} 24 24)`} fill="#ffc4dc" stroke="#c0628f" strokeWidth="1.8" />
-    ))}
-    <circle cx="24" cy="24" r="4" fill="#ffe08a" stroke="#c48a26" strokeWidth="1.5" />
-  </g>,
-  // 8 gem
-  <g key="8" {...round}>
-    <path d="M14 10h20l8 10-18 22L6 20z" fill="#c9a8f5" stroke="#6a4c99" strokeWidth="2.2" />
-    <path d="M6 20h36M14 10l6 10 4 22M34 10l-6 10-4 22M20 20l4-10 4 10" stroke="#6a4c99" strokeWidth="1.6" fill="none" />
-    <path d="M12 18l3-5" stroke="#f3eaff" strokeWidth="2.4" />
-  </g>,
-  // 9 crown
-  <g key="9">{crownBase}</g>,
-  // 10 starry crown
-  <g key="10">{crownBase}<path d="M24 0l2 4.5 4.6.6-3.4 3.2.9 4.6L24 10.6l-4.1 2.3.9-4.6-3.4-3.2 4.6-.6z" fill="#fff" stroke="#b7862a" strokeWidth="1.4" strokeLinejoin="round" /></g>,
-  // 11 moon crown
-  <g key="11">{crownBase}<path d="M27 1a6 6 0 1 0 4 10 5 5 0 1 1-4-10z" fill="#fff6c4" stroke="#b7862a" strokeWidth="1.4" /></g>,
-  // 12 heart crown
-  <g key="12">{crownBase}<path d="M24 12c-4-3-6-5-6-7.5S20 1 21.5 1c1.2 0 2 .8 2.5 1.8.5-1 1.3-1.8 2.5-1.8C28 1 30 2 30 4.5S28 9 24 12z" fill="#f7a6c8" stroke="#a8507f" strokeWidth="1.4" /></g>,
-  // 13 dream crown
-  <g key="13">{crownBase}<path d="M6 6l1 2.4 2.4 1-2.4 1L6 13l-1-2.6-2.4-1 2.4-1zM42 4l1 2.4 2.4 1-2.4 1L42 11l-1-2.6-2.4-1 2.4-1zM24 0l1.4 3.4 3.4 1.4-3.4 1.4L24 10l-1.4-3.8-3.4-1.4 3.4-1.4z" fill="#ffffff" stroke="#9c82b4" strokeWidth="1.2" /></g>,
-];
+const DRAWN = {
+  1: (
+    <>
+      <path d="M1 22C5 24 9 24 13 22M27 22C31 24 35 24 39 22" fill="none" stroke="#d9304f" strokeWidth="2.600" />
+      <path d="M20 6.200C28.300 6.200 34 12.200 34 20S28.300 33.800 20 33.800 6 27.800 6 20 11.700 6.200 20 6.200Z" fill="#d3c0f6" stroke="#5f4299" />
+      <path d="M8.200 24C15 28.500 25.500 28.300 31.900 23.500 30.300 28.800 25.800 32.300 20 32.300 14.300 32.300 9.800 28.900 8.200 24Z" fill="#b196e6" />
+      <path d="M11.500 17.500C12.300 14.300 14.500 12.200 17.300 11.600" {...shine} />
+    </>
+  ),
+  4: (
+    <>
+      <path d="M16.500 33C16.500 36.800 23.500 36.800 23.500 33Z" fill="#8f3f14" stroke="#7a3109" />
+      <path d="M20 4.500C22 4.500 23.300 5.900 23.200 7.700 28.600 9 31 13.500 31 19 31 24.500 32.500 26.300 34.600 28.300 36.500 30.200 35.800 32.800 33 32.800H7C4.200 32.800 3.500 30.200 5.400 28.300 7.500 26.300 9 24.500 9 19 9 13.500 11.400 9 16.800 7.700 16.700 5.900 18 4.500 20 4.500Z" fill="#fb9a45" stroke="#7a3109" />
+      <path d="M8.300 25.500C15.500 28 24.500 28 31.700 25.500" fill="none" stroke="#7a3109" strokeWidth="2" />
+      <path d="M13 18.500C13 15 14.200 12.800 16.300 11.600" {...shine} />
+    </>
+  ),
+  5: (
+    <>
+      <path d="M17.500 21 9.500 34 15.500 32.500 18.500 36.500 21.500 23ZM22.500 21 30.500 34 24.500 32.500 21.500 36.500 18.500 23Z" fill="#e2638f" stroke="#8a2350" strokeWidth="2.300" />
+      <path d="M18 17C13.500 9.500 5 6.200 3.300 10.500 2 14 2 19.500 3.500 23 5.500 27 13.500 24.500 18 20.500ZM22 17C26.500 9.500 35 6.200 36.700 10.500 38 14 38 19.500 36.500 23 34.500 27 26.500 24.500 22 20.500Z" fill="#f58db1" stroke="#8a2350" />
+      <path d="M16.500 13.800C18.500 12.800 21.500 12.800 23.500 13.800 24.800 17 24.800 20.500 23.500 23.500 21.500 24.500 18.500 24.500 16.500 23.500 15.200 20.500 15.200 17 16.500 13.800Z" fill="#e2638f" stroke="#8a2350" strokeWidth="2.300" />
+      <path d="M7 16C7 13.800 7.500 12.600 8.700 12" {...shine} />
+    </>
+  ),
+  8: (
+    <>
+      <path d="M11.500 5.500H28.500L37 15.500 21.500 34.500C20.700 35.500 19.300 35.500 18.500 34.500L3 15.500Z" fill="#6bd2bf" stroke="#0f5a55" />
+      <path d="M11.500 5.500 3 15.500H13.500ZM28.500 5.500 37 15.500H26.500Z" fill="#a6ebdc" />
+      <path d="M13.500 15.500H26.500L20 35Z" fill="#46b8a5" />
+      <path d="M3 15.500H37M11.500 5.500 13.500 15.500 20 34.500 26.500 15.500 28.500 5.500M13.500 15.500 20 5.500 26.500 15.500" fill="none" stroke="#0f5a55" strokeWidth="1.900" />
+      <path d="M11.500 5.500H28.500L37 15.500 21.500 34.500C20.700 35.500 19.300 35.500 18.500 34.500L3 15.500Z" fill="none" stroke="#0f5a55" />
+    </>
+  ),
+  9: crown,
+};
+const SAME = { 2: 1, 3: 2, 6: 3, 7: 4 }; // our tier → charm grid's charm
+const TOPPED = { 10: 2, 11: 3, 12: 1, 13: 4 }; // the fancier crowns carry one on top
 
-/** Each tier's tile colour, soft at the bottom of the ladder and golden at the crown. */
-export const TILE_TONES = [
-  null,
-  ["#f7f0fb", "#d9c6e6"],
-  ["#fde8f1", "#efbdd3"],
-  ["#fff4dc", "#ecd49a"],
-  ["#fff0cf", "#e6c477"],
-  ["#ffe2ee", "#eba6c4"],
-  ["#eeeafd", "#c3b5ef"],
-  ["#ffe6f0", "#f0a9c8"],
-  ["#ece2ff", "#b99de8"],
-  ["#fff0b8", "#e3b84a"],
-  ["#fbe7ff", "#d39be0"],
-  ["#e9f0ff", "#9fb4e8"],
-  ["#ffe1ec", "#e78bb2"],
-  ["#f2e6ff", "#a77fe0"],
-];
+/** Each rung's own colour; the tile under it is a breath of it (Game.css). */
+export const TONES = [null, "#a88be0", "#ef5b78", "#f7bd2f", "#f58a35", "#ee7aa4", "#6d94e8", "#a274dc", "#3fb8a4", "#f7b719", "#f2a51c", "#7c8fe0", "#e8476a", "#a274dc"];
 
-export function CharmArt({ tier, size = 48, dim = false }) {
+export function CharmArt({ tier, size = 48 }) {
+  if (SAME[tier]) return <span className="rung-art" style={{ width: size, height: size }}><Charm value={SAME[tier]} /></span>;
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" style={dim ? { filter: "grayscale(1)", opacity: 0.32 } : undefined}>
-      {CHARM_ART[tier]}
-    </svg>
+    <span className="rung-art" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 40 40" aria-hidden="true" strokeWidth="2.600" strokeLinejoin="round" strokeLinecap="round">
+        {TOPPED[tier] ? <g transform="translate(2.500 6) scale(.87)">{crown}</g> : DRAWN[tier]}
+      </svg>
+      {TOPPED[tier] && <Charm value={TOPPED[tier]} className="rung-art__top" />}
+    </span>
   );
 }
 
 export function CharmMergeIcon() {
+  const tile = (x, y, w, fill, line) => <rect x={x} y={y} width={w} height={w} rx={w * 0.27} fill={fill} stroke={line} strokeWidth="2.200" />;
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="4" y="8" width="26" height="26" rx="7" fill="#fde8f1" stroke="#c9a3c4" strokeWidth="2" />
-      <rect x="34" y="8" width="26" height="26" rx="7" fill="#fde8f1" stroke="#c9a3c4" strokeWidth="2" />
-      <g transform="translate(6 10) scale(0.46)">{CHARM_ART[2]}</g>
-      <g transform="translate(36 10) scale(0.46)">{CHARM_ART[2]}</g>
-      <rect x="18" y="34" width="28" height="26" rx="7" fill="#fff0b8" stroke="#d1a84a" strokeWidth="2" />
-      <g transform="translate(20 36) scale(0.5)">{CHARM_ART[9]}</g>
+    <svg viewBox="0 0 64 64" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
+      {tile(5, 33, 25, "#fbdbe1", "#a3344f")}
+      {tile(34, 33, 25, "#fbdbe1", "#a3344f")}
+      <g strokeWidth="3">
+        <g transform="translate(8.500 36.500) scale(.45)">{HEART}</g>
+        <g transform="translate(37.500 36.500) scale(.45)">{HEART}</g>
+      </g>
+      {tile(17, 4, 31, "#fdedc0", "#8a5207")}
+      <g transform="translate(20 6.500) scale(.62)" strokeWidth="3">{crown}</g>
     </svg>
   );
 }
+const HEART = <path d="M20 34.500C9 27.200 4.700 21.300 4.700 15 4.700 9.800 8.200 6.400 12.600 6.400 15.900 6.400 18.600 8.200 20 11.200 21.400 8.200 24.100 6.400 27.400 6.400 31.800 6.400 35.300 9.800 35.300 15 35.300 21.300 31 27.200 20 34.500Z" fill="#ee4f6e" stroke="#8a1533" />;

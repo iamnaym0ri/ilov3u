@@ -187,12 +187,12 @@ export default function Placement({ duo, view }) {
         <button type="button" className="duo-button duo-button--soft pb__button" onClick={shuffle} disabled={duo.pending}>
           shuffle ↻
         </button>
-        <button type="button" className="duo-button pb__button pb__button--go" onClick={ready} disabled={duo.pending}>
+        <button type="button" className="duo-button pb__button" onClick={ready} disabled={duo.pending}>
           ready ♡
         </button>
       </div>
       <p className="pb__aside" data-on={theyReady || undefined}>
-        {theyReady ? `${themName}’s boats are already on the water ♡` : `${themName} is folding boats too…`}
+        {theyReady ? `${themName}’s boats are already on the water ♡` : duo.here ? `${themName} is folding boats too…` : `${themName} folds theirs whenever they like ♡`}
       </p>
     </div>
   );

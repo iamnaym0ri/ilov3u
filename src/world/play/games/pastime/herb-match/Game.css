@@ -1,152 +1,59 @@
-.herb {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* Herb patch: a wooden bed. What falls lands with a little weight, what's gathered flies up to its count. */
+.herb { padding: 0 12px; }
+.herb-count { display: inline-flex; align-items: center; gap: 7px; }
+.herb-flowers { display: inline-flex; gap: 2px; }
+.herb-star__petals { fill: color-mix(in srgb, var(--k-ink) 10%, transparent); stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
+.herb-star__eye { fill: none; stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
+.herb-flowers svg { --flower: 0; transition: transform var(--t-small) var(--go), opacity var(--t-small); opacity: 0.42; transform: scale(0.84); filter: grayscale(1); }
+.herb-flowers svg .herb-star__petals { fill: #f58aa8; }
+.herb-flowers [data-on] { opacity: 1; transform: none; filter: none; }
+.herb-star__petals { fill: #f58aa8; stroke: #a3234a; }
+.herb-star__eye { fill: #fde08f; stroke: #a3234a; }
+.solo-end .herb-flowers { gap: 6px; }
+.solo-end .herb-flowers [data-on] { animation: solo-pop 400ms calc(320ms + var(--i) * 140ms) var(--pop) backwards; }
 
-/* Goals */
-.herb-goals {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
-.herb-goal {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 6px;
-  row-gap: 3px;
-  padding: 6px 8px;
-  border: 1px dashed #dbafc7;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-}
-.herb-goal svg { grid-row: span 2; }
-.herb-goal__count {
-  font: 700 19px/1 var(--font-hand, "Gaegu", cursive);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.herb-goal[data-bump] .herb-goal__count { animation: herb-bump 0.3s ease-out; }
-.herb-goal__bar { display: block; height: 5px; border-radius: 3px; background: #f2dae6; overflow: hidden; }
-.herb-goal__bar i { display: block; height: 100%; background: linear-gradient(90deg, #cf81a9, #e58bb5); transform-origin: left; transition: transform 0.3s ease; }
-.herb-goal[data-done="true"] { border-style: solid; border-color: #a8c99a; background: #f1f8ec; }
-.herb-goal[data-done="true"] .herb-goal__count { color: #4f7d5a; }
-.herb-goal__label { font: 9px/1.2 var(--font-pixel, monospace); letter-spacing: 0.06em; color: var(--ink-faint); white-space: nowrap; }
-.herb-goal--vines { flex: 0.8; }
-.herb-goal--moves { flex: 0.9; grid-template-columns: 1fr; justify-items: center; text-align: center; }
-.herb-goal__big { font: 700 24px/1 var(--font-hand, "Gaegu", cursive); color: var(--ink); font-variant-numeric: tabular-nums; }
+.herb-goals { flex: none; display: flex; justify-content: center; gap: 8px; padding: 2px 0 10px; }
+.herb-goal { display: inline-flex; align-items: center; gap: 5px; min-width: 76px; height: 50px; padding: 0 12px 0 7px; border-radius: 17px; background: var(--k-tile); box-shadow: 0 3px 0 color-mix(in srgb, var(--k-leaf) 34%, var(--k-lip)); }
+.herb-goal i { display: grid; }
+.herb-goal i[data-bump] { animation: herb-bump 340ms 330ms var(--go); }
+.herb-goal b { font: 700 27px/1 var(--font-hand); font-variant-numeric: tabular-nums; min-width: 1.1em; text-align: center; }
+.herb-goal[data-done] { background: var(--k-leaf-soft); }
+.herb-goal[data-done] b { color: var(--k-leaf); }
+.herb-goal[data-done] b svg { display: block; margin: 0 auto; animation: solo-pop 320ms 300ms var(--pop) backwards; }
 
-/* Board */
-.herb-stage {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-}
-.herb-board {
-  position: relative;
-  touch-action: none;
-  border-radius: 18px;
-  box-shadow: 0 0 0 6px var(--surface), 0 0 0 7.5px #d9aac3, 0 8px 0 7px #ecd1df;
-  contain: layout paint;
-}
-.herb-bed {
-  position: absolute;
-  inset: 0;
-  border-radius: 18px;
-  background:
-    conic-gradient(#f6e1ec 25%, #fbf0f6 0 50%, #f6e1ec 0 75%, #fbf0f6 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2);
-}
-.herb-vine {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--cell);
-  height: var(--cell);
-  padding: 1px;
-  opacity: 0.95;
-  pointer-events: none;
-}
-.herb-tile {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--cell);
-  height: var(--cell);
-  display: grid;
-  place-items: center;
-  transition: transform var(--t-fall, 260ms) cubic-bezier(0.5, 0, 0.75, 1.2);
-  will-change: transform;
-  pointer-events: none;
-}
-.herb-tile__art {
-  width: 86%;
-  height: 86%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 0 rgb(141 73 109 / 0.18));
-}
-.herb-tile[data-state="new"] { animation: herb-drop var(--t-fall, 260ms) cubic-bezier(0.5, 0, 0.75, 1.15) both; }
-.herb-tile[data-state="pop"] .herb-tile__art { animation: herb-pop var(--t-clear, 250ms) ease-in forwards; }
-.herb-tile[data-state="grow"] .herb-tile__art { animation: herb-grow var(--t-clear, 250ms) cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-.herb-tile[data-selected] .herb-tile__art { transform: scale(1.14); }
-.herb-tile[data-selected]::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 2.5px dashed #aa6689;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.55);
-}
-.herb-tile[data-hint] .herb-tile__art { animation: herb-wiggle 0.9s ease-in-out 3; }
-.herb-tile[data-special="honey"] .herb-tile__art { filter: drop-shadow(0 0 6px rgb(246 198 91 / 0.7)); }
-.herb-tile[data-special="row"] .herb-tile__art,
-.herb-tile[data-special="col"] .herb-tile__art { filter: drop-shadow(0 0 4px rgb(229 139 181 / 0.65)); }
+.herb-stage { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.herb-frame { padding: 8px; border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--k-wood) 74%, #fff) 0 5px, var(--k-wood) 5px); box-shadow: 0 0 0 2.200px var(--k-wood-line), 0 11px 0 -4px color-mix(in srgb, var(--k-wood-line) 26%, transparent); }
+.herb-board { --one: #eef8e6; --two: #dff0d6; position: relative; touch-action: none; border-radius: 12px; background: conic-gradient(var(--two) 25%, var(--one) 0 50%, var(--two) 0 75%, var(--one) 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2); box-shadow: 0 0 0 2px var(--k-wood-line); overflow: hidden; cursor: pointer; }
+:root[data-scheme="dark"] .herb-board { --one: #33473b; --two: #2c3e34; }
+.herb-vine { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; }
+.herb-tile { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); display: grid; place-items: center; transition: transform var(--t-fall) cubic-bezier(0.42, 0, 0.78, 0.72); pointer-events: none; }
+.herb-tile__art { width: 84%; height: 84%; overflow: visible; transform-origin: 50% 88%; }
+.herb-tile[data-state="new"] { animation: herb-drop var(--t-fall) cubic-bezier(0.42, 0, 0.78, 0.72) both; }
+.herb-tile[data-land] .herb-tile__art { animation: herb-land 210ms calc(var(--t-fall) - 20ms) var(--go); }
+.herb-tile[data-state="pop"] .herb-tile__art { animation: herb-pop var(--t-clear) ease-in forwards; }
+.herb-tile[data-state="grow"] .herb-tile__art { animation: herb-grow 300ms var(--pop) both; }
+.herb-tile[data-selected] { z-index: 2; }
+.herb-tile[data-selected]::before { content: ""; position: absolute; inset: 2px; border-radius: 26%; background: var(--k-tile); box-shadow: 0 0 0 3px var(--k-accent); }
+.herb-tile[data-selected] .herb-tile__art { position: relative; transform: scale(1.1); transition: transform var(--t-tap) var(--go); }
+.herb-tile[data-hint] { z-index: 2; }
+.herb-tile[data-hint] .herb-tile__art { animation: herb-lean 1s var(--move) 3; }
+.herb-tile[data-special="honey"]::before, .herb-tile[data-special="row"]::before, .herb-tile[data-special="col"]::before { content: ""; position: absolute; inset: 3px; border-radius: 28%; background: color-mix(in srgb, var(--mat-gold) 46%, transparent); }
+.herb-tile[data-special] .herb-tile__art { position: relative; }
+.herb-bird { position: absolute; z-index: 6; display: grid; place-items: center; pointer-events: none; animation: herb-across 520ms calc(var(--i) * 26ms) cubic-bezier(0.5, 0.1, 0.7, 1) both; }
+.herb-bird i { display: grid; animation: herb-up 520ms calc(var(--i) * 26ms) cubic-bezier(0.3, 0, 0.9, 0.7) both; }
+.herb-tools { display: flex; }
+.herb-tools .solo-quiet { padding: 0 8px; }
+.herb-tools .solo-quiet:last-child { padding-right: 12px; }
+.herb .solo-foot { padding: 0 2px; }
 
 @keyframes herb-drop { from { translate: 0 calc(var(--drop) * -100%); } }
-@keyframes herb-pop {
-  0% { transform: scale(1); opacity: 1; }
-  40% { transform: scale(1.25) rotate(-8deg); opacity: 1; }
-  100% { transform: scale(0.1) rotate(20deg); opacity: 0; }
-}
-@keyframes herb-grow { from { transform: scale(0.2); } }
-@keyframes herb-wiggle {
-  0%, 100% { transform: rotate(0) scale(1); }
-  25% { transform: rotate(-9deg) scale(1.08); }
-  75% { transform: rotate(9deg) scale(1.08); }
-}
-@keyframes herb-bump { 50% { transform: scale(1.25); } }
-
-/* Footer */
-.herb-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 2px;
-}
-.herb-foot__best { font: 18px/1 var(--font-hand, "Gaegu", cursive); color: var(--ink-faint); text-align: center; }
-.herb-flowers { display: inline-flex; gap: 2px; font-size: 20px; vertical-align: -2px; }
-.herb-flowers [data-on="true"] { color: #e58bb5; }
-.herb-flowers [data-on="false"] { color: #e6c9d8; }
-
-/* Finished */
-.herb-done { display: grid; justify-items: center; text-align: center; gap: 4px; }
-.herb-done .herb-flowers { font-size: 40px; gap: 6px; }
-.herb-done p { margin: 0; }
-.herb-done__line { font: 21px/1.2 var(--font-hand, "Gaegu", cursive); color: var(--ink-soft); }
-.herb-done__actions { display: flex; gap: 10px; margin-top: 12px; width: 100%; }
-.herb-done__actions > * { flex: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .herb-tile { transition-duration: 60ms; }
-  .herb-tile[data-hint] .herb-tile__art { animation: none; outline: 2px dashed #aa6689; outline-offset: 2px; border-radius: 10px; }
-}
+@keyframes herb-land { 30% { transform: scale(1.13, 0.84); } 68% { transform: scale(0.96, 1.05); } }
+@keyframes herb-pop { 35% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(0.5); opacity: 0; } }
+@keyframes herb-grow { from { transform: scale(0.3); } }
+@keyframes herb-lean { 45%, 60% { transform: translate(calc(var(--lx) * 24%), calc(var(--ly) * 24%)) scale(1.05); } }
+@keyframes herb-bump { 40% { transform: scale(1.24) rotate(-6deg); } }
+@keyframes herb-across { to { transform: translateX(var(--dx)); } }
+@keyframes herb-up { 0% { transform: none; opacity: 1; } 88% { opacity: 1; } to { transform: translateY(var(--dy)) scale(0.55); opacity: 0; } }
+@media (max-height: 700px) { .herb-goals { padding-bottom: 6px; } .herb-goal { height: 42px; } .herb-goal i svg { width: 30px; height: 30px; } }
+@media (prefers-reduced-motion: reduce) { .herb-tile { transition-duration: 60ms; } .herb-tile[data-hint] .herb-tile__art { animation: none; outline: 3px solid var(--k-accent); border-radius: 26%; } }
 html[data-little-motion="off"] .herb-tile { transition-duration: 60ms; }

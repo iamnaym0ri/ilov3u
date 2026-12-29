@@ -17,7 +17,8 @@ import { useGive } from "../../../together/games/_made/useGive.js";
 
 // The paper doll: a chibi doll, a big wardrobe in drawers, themed sets, her look (hair, eyes, face)
 // and the scene behind her. Tap or drag a piece onto her, drag one off to take it off, undo and redo
-// any change, and save the look to the lookbook, partner A's gallery, or partner B's chat.
+// any change, and save the look to the lookbook, partner A's gallery, or partner B's chat. `gift` (the
+// open "dress them up" game): the same wardrobe, opened to pick a look for them.
 
 const START = { look: DEFAULT_LOOK, backdrop: "room", looks: [], tried: [] };
 const TABS = [{ id: "sets", name: "sets", Icon: Sparkle }, { id: "hair", name: "hair" }, ...DRAWERS, { id: "doll", name: "face" }, { id: "scene", name: "scene" }];
@@ -31,7 +32,7 @@ const LOOK_RULES = {
   mouths: MOUTHS.map((each) => each.id),
 };
 
-export default function PaperDoll({ onFinish }) {
+export default function PaperDoll({ onFinish, gift = null }) {
   const [saved, setSaved] = useSavedState("paper-doll", START);
   const look = useMemo(() => tidyLook(saved.look, LOOK_RULES), [saved.look]);
   const backdrop = BACKDROPS.some((each) => each.id === saved.backdrop) ? saved.backdrop : "room";
@@ -186,6 +187,11 @@ export default function PaperDoll({ onFinish }) {
   return (
     <div className="artsy pd" ref={rootRef}>
       <div className="artsy-bar pd-bar">
+        {gift?.match && gift.done && (
+          <button type="button" className="artsy-chip artsy-chip--icon" aria-label="back to the last one" onClick={() => gift.make?.(false)}>
+            <BackIcon />
+          </button>
+        )}
         <button type="button" className="artsy-chip artsy-chip--icon" aria-label="undo" disabled={!past.length} onClick={undo}>
           <UndoIcon />
         </button>
@@ -199,22 +205,27 @@ export default function PaperDoll({ onFinish }) {
         <div className="artsy-bar__grow" />
         <button
           type="button"
-          className="artsy-chip"
+          className="artsy-chip artsy-chip--word"
+          aria-label="surprise"
           onClick={() => {
             change((old) => surprise(old, ITEMS, HAIR, HAIR_COLOURS.length));
             haptic("medium");
           }}
         >
           <DiceIcon />
-          surprise
+          <span>surprise</span>
         </button>
         <button type="button" className="artsy-chip artsy-chip--primary" onClick={saveLook}>
           <HeartIcon />
-          save
+          {gift ? "this one" : "save"}
         </button>
       </div>
 
       <div className="pd-stage" ref={stageRef} data-target={ghost ? (ghost.from === "tray" ? (ghost.over ? "yes" : "near") : ghost.over ? "near" : "off") : undefined}>
+        {/* On a wide, short stage the scene goes on to both sides of the picture. */}
+        <svg className="pd-doll__sides" viewBox="-30 0 300 400" preserveAspectRatio="none" aria-hidden="true">
+          <Backdrop id={backdrop} />
+        </svg>
         <div className="pd-doll" key={calm ? "doll" : bounce}>
           <Doll look={look} lifting={lifting} backdrop={backdrop} svgRef={dollRef} className="pd-doll__svg" label={`your paper doll: ${lookName(look, itemById, SETS)}`} />
         </div>
@@ -256,7 +267,7 @@ export default function PaperDoll({ onFinish }) {
             </div>
           </div>
         ) : tab === "doll" ? (
-          <div className="pd-doll" role="tabpanel">
+          <div className="pd-face" role="tabpanel">
             <Swatches label="skin" colours={SKINS} value={look.skin ?? 0} onPick={(skin) => change((old) => ({ ...old, skin }), { pop: false })} />
             <Swatches label="eye colour" colours={EYE_COLOURS} value={look.eyes ?? 0} onPick={(eyes) => change((old) => ({ ...old, eyes }), { pop: false })} />
             <div className="artsy-scroller" aria-label="eyes and mouth">
@@ -331,7 +342,7 @@ export default function PaperDoll({ onFinish }) {
         }}
         onRemove={(id) => setSaved((old) => ({ ...START, ...old, looks: removeLook(old.looks ?? [], id) }))}
       />
-      <KeepSheet keeping={keeping} onClose={() => setKeeping(null)} />
+      <KeepSheet gift={gift} keeping={keeping} onClose={() => setKeeping(null)} />
       <canvas ref={confettiRef} className="pd-confetti" aria-hidden="true" />
       <Toast text={toast} />
     </div>
@@ -445,11 +456,11 @@ function Lookbook({ open, looks, onClose, onWear, onKeep, onRemove }) {
 }
 
 /** "Saved to your lookbook ♡", and the look as a picture for partner A's gallery or partner B's chat. */
-function KeepSheet({ keeping, onClose }) {
+function KeepSheet({ keeping, gift: duo, onClose }) {
   // On partner B's phone a keep is only a try: partner A's gallery holds partner A's pieces alone.
   const { partner, toChat, toDoodles } = useArtShare();
   // Phase 7b: send the look itself (dress them up, in play together): sealed, opened on their phone.
-  const gift = useGive("doll-gift", "outfit", { partner });
+  const gift = useGive("doll-gift", "outfit", { partner, duo });
   const openGallery = useOpenGallery();
   const svgRef = useRef(null);
   const canvas = useRef(null);
@@ -486,42 +497,33 @@ function KeepSheet({ keeping, onClose }) {
   const file = () => canvasFile(canvas.current, "paper-doll");
   const kept = toDoodles.data ?? null;
   const error = toChat.error || toDoodles.error;
-  const sendLabel = toChat.isPending ? "sending…" : toChat.isSuccess ? `sent to ${partner} ♡` : `send to ${partner}`;
   return (
-    <Sheet open={Boolean(keeping)} title={kept ? "in your gallery ♡" : keeping?.fromBook ? "a look from your lookbook" : "saved to your lookbook ♡"} onClose={onClose}>
+    <Sheet open={Boolean(keeping)} title={keeping?.fromBook ? "a look from your lookbook" : "saved to your lookbook ♡"} onClose={onClose}>
       {keeping && (
         <div className="pd-keep">
           <div className="pd-keep__card">
             <div className="pd-keep__picture">{preview ? <img src={preview} alt={keeping.name} /> : <Doll look={keeping.look} backdrop={keeping.backdrop} svgRef={svgRef} label={keeping.name} />}</div>
             <p className="pd-keep__name artsy-hand">{keeping.name}</p>
           </div>
-          {kept ? (
-            <div className="pd-keep__buttons">
-              <button type="button" className="artsy-primary" onClick={() => openGallery(kept.id)}>
-                see it in my gallery
-              </button>
-              <button type="button" className="artsy-secondary" onClick={onClose}>
-                keep dressing up
-              </button>
-            </div>
-          ) : (
-            <div className="pd-keep__buttons">
-              <button type="button" className="artsy-primary" disabled={!preview || toDoodles.isPending} onClick={() => toDoodles.mutate({ make: file, title: `paper doll · ${keeping.name}` })}>
-                {toDoodles.isPending ? "keeping…" : "keep in my gallery ♡"}
-              </button>
-              <button type="button" className="artsy-secondary" disabled={!preview || toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a paper doll look: ${keeping.name}` })}>
-                {sendLabel}
-              </button>
-            </div>
-          )}
-          {kept && (
-            <button type="button" className="artsy-chip pd-keep__also" disabled={toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a paper doll look: ${keeping.name}` })}>
-              {toChat.isSuccess ? sendLabel : `also ${sendLabel} ♡`}
+          <div className="pd-keep__buttons">
+            <button type="button" className="artsy-primary" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give({ look: keeping.look, backdrop: keeping.backdrop, text: String(keeping.name ?? "").slice(0, 80) })}>
+              {gift.state === "giving" ? "wrapping it…" : gift.state === "given" ? `given to ${partner} ♡` : `give it to ${partner} ♡`}
             </button>
-          )}
-          <button type="button" className="artsy-primary pd-keep__give" disabled={gift.state === "giving" || gift.state === "given"} onClick={() => gift.give({ look: keeping.look, backdrop: keeping.backdrop, text: String(keeping.name ?? "").slice(0, 80) })}>
-            {gift.state === "giving" ? "sending…" : gift.state === "given" ? `sent to ${partner} ♡` : `dress ${partner} up in it ♡`}
-          </button>
+            <div className="pd-keep__pair">
+              {kept ? (
+                <button type="button" className="artsy-secondary" onClick={() => openGallery(kept.id)}>
+                  see it in my gallery
+                </button>
+              ) : (
+                <button type="button" className="artsy-secondary" disabled={!preview || toDoodles.isPending} onClick={() => toDoodles.mutate({ make: file, title: `paper doll · ${keeping.name}` })}>
+                  {toDoodles.isPending ? "keeping…" : "keep a picture"}
+                </button>
+              )}
+              <button type="button" className="artsy-secondary" disabled={!preview || toChat.isPending || toChat.isSuccess} onClick={() => toChat.mutate({ make: file, alt: `a paper doll look: ${keeping.name}` })}>
+                {toChat.isPending ? "sending…" : toChat.isSuccess ? "in the chat ♡" : "picture to the chat"}
+              </button>
+            </div>
+          </div>
           {gift.error && (
             <p className="artsy-error" role="alert">
               {gift.error}
@@ -548,6 +550,11 @@ function Sparkle() {
   );
 }
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" {...line} aria-hidden="true">
+    <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </svg>
+);
 const UndoIcon = ({ flip }) => (
   <svg viewBox="0 0 24 24" {...line} strokeWidth="2.2" style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden="true">
     <path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" />

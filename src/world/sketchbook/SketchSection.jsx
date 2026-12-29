@@ -1,7 +1,7 @@
 // Our sketchbook, the first thing on the play page (round 3): the open book with what each of them drew last, and the
-// partner's phone beside it, with their real wallpaper on it when they gave it (round 4): a drawing leaves the page and
-// lands there. Under it, this person's own phone: does the partner's ink land here. Everything opens from its own place: the page and the phone into the
-// canvas (Easel.jsx), a drawing into the viewer, "see all" further into the book (Album.jsx).
+// partner's phone beside it, with their real wallpaper on it when they gave it (round 4) and the card on it. Under it, this
+// person's own phone: does the partner's ink land here. Everything opens from its own place: the page and the phone into the
+// canvas (Easel.jsx: the sketchbook, and the card), a drawing into the viewer, "see all" further into the book (Album.jsx).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNames } from "../../lib/account.js";
 import { usePartnerClock } from "../../lib/session.js";
@@ -37,7 +37,7 @@ export function pieceOf(done) {
 }
 
 /**
- * `onDraw({ place, on, answer })`: open the canvas on a page or on their phone, or on the answer to a drawing.
+ * `onDraw({ place, answer })`: open the canvas on the sketchbook ("page") or the card ("phone"), or on the answer to a drawing.
  * `onOpen(id, from)`: one drawing, big. `onAll()`: the whole book. `places`: elements the canvas opens out of and goes
  * back into. `away`: "page" or "phone" while that one is in the air. `up`: the drawing that's being
  * looked at. `landed`: what was just sent or kept, said here. `onMine()`: this person's own phone, its settings.
@@ -69,7 +69,8 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
   const onGlass = useMemo(() => (inked ? ontoPhone(inked.drawing, tall) : HELLO), [inked?.id, inked?.at, tall]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const right = draft ? "draft" : mine ? "mine" : "fresh";
-  const draw = () => onDraw({ place: draft?.place ?? "page", on: draft?.on });
+  const draw = () => onDraw({ place: draft?.place ?? "page" });
+  const card = () => onDraw({ place: "phone" });
 
   return (
     <section ref={root} className="sketch" aria-labelledby="sketch-title" data-away={away ?? undefined} inert={inert}>
@@ -82,7 +83,7 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
         )}
       </header>
 
-      <div ref={places.book} className="book">
+      <div className="book">
         <BookArt />
         <LeftPage piece={theirs} name={name} signature={signature} ready={ready} answer={theirTurn} refTo={places.theirs} up={up} screen={theirs?.kind === "phone" ? screens.data?.mine[theirs.drawing.on] : null} onOpen={onOpen} onDraw={onDraw} />
         <div className="book__page" data-side="right">
@@ -126,24 +127,21 @@ export default function SketchSection({ onDraw, onOpen, onAll, onMine, away = nu
             </div>
           ) : (
             <>
-              <h3>draw something</h3>
-              <p>
-                keep it in our book, or put it on <b>{name}’s phone</b>: {WAY[landing({ on: "lock", doors: theirDoors, name }).door ?? "none"]}
-              </p>
+              <h3>draw {name} a card</h3>
+              <p>{landing({ doors: theirDoors, name }).door ? "it lands on their lock screen, all by itself." : "it comes to them as a notification, with the drawing on it."} swipe there, and it’s a page of our sketchbook.</p>
             </>
           )}
-          <button type="button" className="sketch__draw" onClick={draw}>
-            <PencilMark /> {draft ? "keep drawing" : "draw"}
+          <button type="button" className="sketch__draw" onClick={card}>
+            <PencilMark /> {draft?.place === "phone" ? "keep drawing" : "draw"}
           </button>
         </div>
-        <PhoneFilm refTo={places.phone} name={name} strokes={onGlass} which={inked?.id ?? "hello"} off={!inked || inked.id === mine?.id} ready={ready} landed={landed?.kind === "phone" ? landed : null} seen={Boolean(landed)} away={Boolean(away)} tall={tall} screens={screens.data?.theirs} page={places.next} tz={clock.tz} onDraw={() => onDraw({ place: "phone", on: draft?.place === "phone" ? draft.on : "lock" })} />
+        <PhoneFilm refTo={places.phone} name={name} strokes={onGlass} which={inked?.id ?? "hello"} off={!inked || inked.id === mine?.id} ready={ready} landed={landed?.kind === "phone" ? landed : null} seen={Boolean(landed)} away={Boolean(away)} tall={tall} screens={screens.data?.theirs} page={places.next} tz={clock.tz} onDraw={() => onDraw({ place: "phone" })} />
       </div>
 
       {doors?.available && <MyPhone doors={doors} screen={screens.data?.mine.lock ?? null} name={name} onOpen={onMine} />}
     </section>
   );
 }
-const WAY = { wall: "it lands right on the real wallpaper.", lock: "it lands on the lock screen, all by itself.", widget: "it lands in the widget on the home screen.", none: "it comes as a notification, with the drawing on it." };
 
 /** This person's own phone, small: where the partner's drawings land on it. */
 function MyPhone({ doors, screen, name, onOpen }) {
@@ -159,18 +157,14 @@ function MyPhone({ doors, screen, name, onOpen }) {
       </span>
       <span className="sketch__state">
         <b>{off ? `${name}’s drawings stay off your lock screen` : `${name} can draw on yours`}</b>
-        <small>{wish ? `${name} would love your wallpaper ♡` : off ? "you switched it off" : open.wall ? "on your wallpaper and your lock screen" : open.lock ? "right on your lock screen" : open.widget ? "in your widget" : "it comes as a notification"}</small>
+        <small>{wish ? `${name} would love your wallpaper ♡` : off ? "you switched it off" : open.lock ? "right on your lock screen" : open.widget ? "in your widget" : "it comes as a notification"}</small>
       </span>
     </button>
   );
 }
 
-/**
- * What they drew last, on the left. `still`: only to look at, inside the big book while a page flies home (Where.jsx).
- */
-export function LeftPage({ piece, name, signature, ready = true, answer = false, screen = null, refTo, up = null, still = false, onOpen, onDraw }) {
-  const [Page, Pill] = still ? ["span", "span"] : ["button", "button"];
-  const press = (fn) => (still ? {} : { type: "button", onClick: fn });
+/** What they drew last, on the left. */
+function LeftPage({ piece, name, signature, ready = true, answer = false, screen = null, refTo, up = null, onOpen, onDraw }) {
   if (!piece)
     return (
       <span className="book__page" data-side="left">
@@ -185,13 +179,13 @@ export function LeftPage({ piece, name, signature, ready = true, answer = false,
   const drawing = piece.drawing;
   return (
     <span className="book__page" data-side="left">
-      <Page key={piece.id} className="book__sheet" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} style={{ width: `${sheetWide(sheetRatio(piece))}cqw` }} {...press((event) => onOpen(piece.id, event.currentTarget))} {...(still ? {} : { "aria-label": `what ${name} drew ${dayOf(piece.at)}. open it` })}>
+      <button key={piece.id} type="button" className="book__sheet" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} style={{ width: `${sheetWide(sheetRatio(piece))}cqw` }} onClick={(event) => onOpen(piece.id, event.currentTarget)} aria-label={`what ${name} drew ${dayOf(piece.at)}. open it`}>
         <Sheet refTo={refTo} piece={piece} eager screen={screen} />
-      </Page>
+      </button>
       {answer ? (
-        <Pill className="book__back" {...press(() => onDraw(drawing ? { place: drawing.on ? "phone" : "page", on: drawing.on ?? undefined, answer: { id: piece.id, mine: false, drawing }, from: drawing.on ? null : refTo.current } : { place: "page" }))}>
+        <button type="button" className="book__back" onClick={() => onDraw(drawing ? { place: drawing.on ? "phone" : "page", answer: { id: piece.id, mine: false, drawing }, from: drawing.on ? null : refTo.current } : { place: "page" })}>
           <PencilMark /> draw back
-        </Pill>
+        </button>
       ) : (
         <span className="book__name"><By who={signature} at={piece.at} /></span>
       )}

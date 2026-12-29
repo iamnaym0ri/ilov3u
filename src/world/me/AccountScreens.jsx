@@ -361,7 +361,7 @@ export function DevicesScreen() {
           setNote("Removed.");
         }}
       >
-        <p className="me-sheet-text">It’s signed out, and it can’t read anything new in your space. What it already opened stays on it.</p>
+        <p className="me-sheet-text">It’s signed out, can’t read anything new in your space, and erases its copy the next time it’s online.</p>
       </EditSheet>
       <EditSheet
         open={others}

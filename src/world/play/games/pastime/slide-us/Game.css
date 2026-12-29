@@ -1,134 +1,113 @@
+/* Us, in pieces, alone: the picture in its frame, one row of tools, the pictures and sizes under it. */
 .slide {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.slide-pictures {
-  flex: none;
-  display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 2px 16px 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  touch-action: pan-x;
+  gap: 10px;
+  padding-bottom: env(safe-area-inset-bottom);
 }
-.slide-pictures::-webkit-scrollbar { display: none; }
-.slide-thumb {
-  position: relative;
+.slide-room {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.slide-frame {
+  --side: min(calc(100cqw - 28px), calc(100cqh - 28px), 460px);
+  box-sizing: content-box;
+  width: var(--side);
+  height: var(--side);
+  padding: 11px;
+  border: 2px solid #5b4569;
+  border-radius: 18px;
+  background: #fffcf5;
+}
+.slide-frame .pcs-board { background: #e9e1da; }
+.slide-frame[data-solved] { animation: slide-done 620ms var(--pop) 120ms; }
+@keyframes slide-done {
+  35% { transform: scale(1.03) rotate(-1.2deg); }
+  100% { transform: none; }
+}
+.slide-count {
   flex: none;
-  width: 52px;
-  height: 52px;
+  margin: 0;
+  color: var(--text);
+  font: 600 15px/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.slide-count span { margin-left: 12px; color: var(--text-muted); font-weight: 500; }
+.slide-tools { flex: none; display: flex; gap: 8px; }
+.slide-round {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 48px;
   padding: 0;
-  border: 2px solid #ecd1df;
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 15px/1 var(--font-ui);
+  transition: transform var(--t-tap) ease-out;
 }
-.slide-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.slide-thumb[aria-selected="true"] { border-color: #aa6689; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #cc89ab; }
-.slide-thumb__new {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  padding: 1px 4px;
-  border-radius: 6px;
-  background: #e5579a;
-  color: #fff;
-  font: 8px/1.3 var(--font-pixel, monospace);
+.slide-round:active { transform: scale(0.94); }
+.slide-round[aria-pressed="true"] { border-color: var(--look-lilac-ink); background: var(--look-lilac); color: var(--look-lilac-ink); }
+.slide-round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.slide-choose { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.slide-pictures { display: flex; gap: 4px; }
+.slide-thumb {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
 }
-.slide-edit { flex: none; min-height: 44px; }
-
-.slide-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.slide-sizes { display: flex; padding: 3px; border-radius: 999px; background: #f3dae7; }
+.slide-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; pointer-events: none; }
+.slide-thumb[aria-checked="true"] { background: var(--look-lilac-ink); }
+.slide-sizes { display: flex; border-radius: 99px; background: var(--surface-sunken); }
 .slide-sizes button {
-  min-width: 52px;
+  min-width: 46px;
   min-height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #8c5c75;
-  font: 700 18px/1 var(--font-hand, "Gaegu", cursive);
-}
-.slide-sizes button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 0 #d8afc5; }
-.slide-count { font: 19px/1 var(--font-hand, "Gaegu", cursive); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.slide-stage { flex: 1; min-height: 0; display: grid; place-items: center; }
-.slide-board {
-  position: relative;
-  border-radius: 16px;
-  background: #f0d4e2;
-  box-shadow: 0 0 0 5px var(--surface), 0 0 0 6.5px #d9aac3, 0 9px 0 6px #ecd1df;
-  touch-action: none;
-  overflow: hidden;
-}
-.slide-tile {
-  position: absolute;
-  left: 0;
-  top: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #fff;
-  transition: transform 0.13s ease-out, border-radius 0.4s ease;
-  will-change: transform;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  border-radius: 99px;
+  background: none;
+  color: var(--text-muted);
+  font: 600 14.5px/1 var(--font-ui);
 }
-.slide-tile img { position: absolute; left: 0; top: 0; max-width: none; object-fit: cover; pointer-events: none; transition: transform 0.4s ease; }
-.slide-tile__n {
-  position: absolute;
-  left: 4px;
-  top: 4px;
-  min-width: 20px;
-  padding: 1px 5px;
-  border-radius: 8px;
-  background: rgb(255 249 253 / 0.85);
-  color: var(--plum);
-  font: 700 15px/1.2 var(--font-hand, "Gaegu", cursive);
+.slide-sizes button[aria-checked="true"] { background: var(--surface); color: var(--text); }
+.slide-send {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--primary-ink, var(--primary));
+  font: 600 15px/1 var(--font-ui);
 }
-.slide-board[data-solved] .slide-tile { border-radius: 0; box-shadow: none; transition: transform 0.4s ease, border-radius 0.4s ease; }
-.slide-tile[data-gap] { animation: slide-last 0.5s ease-out both; }
-.slide-peek { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; animation: pastime-fade 0.15s ease-out; }
-
-.slide-foot { flex: none; display: flex; gap: 8px; }
-.slide-foot > * { flex: 1; padding-inline: 8px; }
-.slide-peek-button { -webkit-touch-callout: none; touch-action: none; }
-
-.slide-caption { font: 24px/1.15 var(--font-hand, "Gaegu", cursive); color: var(--ink); }
+.slide-caption { font: 700 24px/1.15 var(--font-hand); color: var(--text); }
 .slide-done-actions { display: flex; gap: 10px; margin-top: 12px; }
 .slide-done-actions > * { flex: 1; }
-
-/* partner B's photo editor */
-.slide-editor { display: grid; gap: 12px; }
-.slide-editor__empty { margin: 0; color: var(--mist-600, #78656e); font-size: 14px; }
-.slide-editor__row { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; }
-.slide-editor__row img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
-.slide-editor__tools { display: grid; gap: 4px; }
-.slide-editor__tools button {
-  width: 44px;
-  height: 40px;
-  border: 1px solid var(--purple-200, #fbcde6);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--purple-700, #892c63);
-  font-size: 16px;
-}
-.slide-editor__tools button:disabled { opacity: 0.35; }
-.slide-editor__add {
-  min-height: 48px;
-  border: 1.5px dashed var(--purple-300, #eab0d0);
-  border-radius: 14px;
-  background: var(--purple-50, #fef3f9);
-  color: var(--purple-700, #892c63);
-  font: 600 15px/1 var(--font-ui, system-ui);
-}
-
-@keyframes slide-last { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .slide-tile, .slide-tile img { transition-duration: 30ms; }
+  .slide-frame[data-solved] { animation: none; }
 }
+html[data-little-motion="off"] .slide-frame { animation: none; }
+
+/* The pastime frame around this one, in the app's own paper and ink (light and dark). */
+.pastime--slide-us {
+  --ink: var(--text);
+  --ink-soft: var(--text-muted);
+  --ink-faint: var(--text-muted);
+  --paper: var(--surface);
+  background: var(--bg);
+}
+.pastime--slide-us .pastime__kicker { font: 500 14.5px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.pastime--slide-us .pastime__icon:active { background: var(--surface-sunken); }
+.pastime--slide-us .pastime-button { border: 1px solid var(--border); font: 700 16px/1 var(--font-ui); box-shadow: none; }
+.pastime--slide-us .pastime-button--primary { border-color: transparent; background: var(--primary); color: var(--text-on-primary); }
+.pastime--slide-us .pastime-sheet__panel { border: 0; box-shadow: none; }

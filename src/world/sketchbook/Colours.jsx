@@ -79,17 +79,17 @@ export const PageMark = () => (
     <path d="M8 11.4c1.4-4 3-4.2 3.5-1.7s1.9 2 3.7-1.5" fill="none" stroke="#db2f51" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
-/** The two screens of a phone: a clock on it, or the squares of its apps. */
-export const LockMark = () => (
+/** The card: a small one lying down, with a heart on it. */
+export const CardMark = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="5.500" y="1.800" width="13" height="20.400" rx="3.600" fill="none" stroke="currentColor" strokeWidth="1.800" />
-    <path d="M9.200 7.600h.8M12 7.600h2.800M9.200 11h5.600" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+    <rect x="2.6" y="5.6" width="18.8" height="12.8" rx="4" fill="#ffd9dc" stroke="#46152a" strokeWidth="1.9" />
+    <path d="M12 15.3c-2.3-1.4-3.7-2.7-3.7-4.2a1.9 1.9 0 0 1 3.7-.7 1.9 1.9 0 0 1 3.7.7c0 1.5-1.4 2.8-3.7 4.2Z" fill="#e8425f" />
   </svg>
 );
-export const HomeMark = () => (
+export const LockMark = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="5.500" y="1.800" width="13" height="20.400" rx="3.600" fill="none" stroke="currentColor" strokeWidth="1.800" />
-    <path d="M9.700 7.400h.1M14.200 7.400h.1M9.700 11.900h.1M14.200 11.900h.1M9.700 16.400h.1M14.200 16.400h.1" fill="none" stroke="currentColor" strokeWidth="2.900" strokeLinecap="round" />
+    <rect x="5.5" y="1.8" width="13" height="20.4" rx="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M9.2 7.6h.8M12 7.6h2.8M9.2 11h5.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
   </svg>
 );
 export const PhoneMark = () => (

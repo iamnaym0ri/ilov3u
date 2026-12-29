@@ -63,7 +63,7 @@ function ContactLink({ span }) {
 
 function Spans({ spans }) {
   const contact = useContext(Contact);
-  return withContacts(spans, contact ?? {}).map((s, i) => (s.contact ? <ContactLink key={i} span={s} /> : s.bold ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>));
+  return withContacts(spans, contact ?? {}).map((s, i) => (s.contact === "page" ? <a key={i} className="legal__contact-link" href={s.href} target="_blank" rel="noreferrer">{s.text}</a> : s.contact ? <ContactLink key={i} span={s} /> : s.bold ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>));
 }
 
 function Block({ block }) {

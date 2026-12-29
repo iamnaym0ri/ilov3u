@@ -13,6 +13,9 @@
 .fold button {
   -webkit-tap-highlight-color: transparent;
 }
+.fold__studio {
+  --head: 98px;
+}
 .fold__studio,
 .fold__wait,
 .fold__reveal {
@@ -30,25 +33,76 @@
 .fold__head {
   display: grid;
   justify-items: center;
-  max-width: min(100%, 360px);
+  gap: 8px;
+  width: min(100%, 440px);
   min-height: 36px;
   align-content: center;
   text-align: center;
 }
 .fold__head p {
-  color: var(--theme-muted);
-  font: 400 13px/1.35 var(--font-ui);
+  max-width: 350px;
+  color: var(--text-muted);
+  font: 500 13.5px/1.35 var(--font-ui);
+  text-wrap: balance;
+}
+/* Three folds of one paper, side by side: the one being drawn stands up. */
+.fold__parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  width: min(100%, 330px);
+}
+.fold__parts > span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 6px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-muted);
+  font: 700 18px/1 var(--font-hand);
+}
+.fold__parts > span:first-child {
+  border-radius: 14px 6px 6px 14px;
+}
+.fold__parts > span:last-child {
+  border-radius: 6px 14px 14px 6px;
+}
+.fold__parts i {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 12px/1.25 var(--font-ui);
+  white-space: nowrap;
+}
+.fold__parts .duo-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: var(--owner);
+}
+.fold__parts > span[data-state="done"] {
+  background: #efd9b4;
+  color: #6b4a1f;
+}
+.fold__parts > span[data-state="now"] {
+  background: var(--owner-soft);
+  box-shadow: inset 0 0 0 2px var(--owner);
+  color: var(--owner-ink);
 }
 .fold__studio .studio__paper {
   --stack: 1.19;
   flex: none;
   position: relative;
-  width: min(100cqw - 24px, (100cqh - 166px) * var(--stack));
+  width: min(100cqw - 24px, (100cqh - 228px) * var(--stack));
   border-radius: 18px;
   overflow: hidden;
   box-shadow:
-    0 0 0 1px rgb(97 52 76 / 0.08),
-    0 6px 18px rgb(97 52 76 / 0.12);
+    0 0 0 1px rgb(70 21 42 / 0.08),
+    0 6px 18px rgb(70 21 42 / 0.12);
 }
 .fold__studio--first .studio__paper {
   --stack: 1.333;
@@ -63,8 +117,8 @@
 .fold__studio--band .ink-pad {
   /* the strip below the dotted line, which peeks through to the next drawer */
   background-image:
-    linear-gradient(to bottom, transparent 88%, rgb(255 214 230 / 0.5) 88%),
-    radial-gradient(circle at center, rgb(211 168 191 / 0.55) 0 1.1px, transparent 1.6px);
+    linear-gradient(to bottom, transparent 88%, rgb(247 198 92 / 0.28) 88%),
+    radial-gradient(circle at center, rgb(190 158 128 / 0.5) 0 1.1px, transparent 1.6px);
   background-size:
     100% 100%,
     5% var(--dots-h, 5%);
@@ -85,7 +139,7 @@
   padding: 2px 8px;
   border-radius: 99px;
   background: rgb(255 255 255 / 0.85);
-  color: var(--owner-ink);
+  color: #6b3147;
   font: 600 11.5px/1.3 var(--font-ui);
   white-space: nowrap;
 }
@@ -105,7 +159,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(to bottom, rgb(214 172 195 / 0.75), rgb(214 172 195 / 0.18) 55%, transparent);
+  background: linear-gradient(to bottom, rgb(196 158 118 / 0.75), rgb(196 158 118 / 0.18) 55%, transparent);
   pointer-events: none;
 }
 .fold__strip::after {
@@ -117,8 +171,8 @@
   bottom: -1px;
   z-index: 2;
   height: 2px;
-  background: rgb(97 52 76 / 0.16);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.18);
+  background: rgb(70 21 42 / 0.16);
+  box-shadow: 0 1px 3px rgb(70 21 42 / 0.18);
 }
 .fold__strip-page {
   border-radius: 0;
@@ -153,7 +207,6 @@
   border-right: 6px solid transparent;
   border-top: 9px solid var(--ink);
   transform: translateX(-50%);
-  filter: drop-shadow(0 0 1.5px #fff);
   animation: fold-tick 1.6s 800ms ease-in-out infinite;
   pointer-events: none;
 }
@@ -166,54 +219,58 @@
 /* ---------- waiting while they draw ---------- */
 .fold__stack {
   display: grid;
-  width: min(250px, 72cqw);
-  margin-bottom: 6px;
+  width: min(300px, 80cqw);
+  margin-bottom: 8px;
   border-radius: 16px;
   overflow: hidden;
   background: #fffaf3;
   box-shadow:
-    0 0 0 1px rgb(97 52 76 / 0.08),
-    0 8px 22px rgb(97 52 76 / 0.14);
+    0 0 0 1px rgb(70 21 42 / 0.08),
+    0 8px 22px rgb(70 21 42 / 0.14);
 }
 .fold__slot {
   position: relative;
+  --face: 38px;
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
-  justify-items: center;
-  gap: 2px;
-  min-height: 70px;
-  padding: 6px 12px;
-  text-align: center;
+  align-items: center;
+  column-gap: 12px;
+  min-height: clamp(76px, 19cqh, 116px);
+  padding: 6px 18px;
+  color: #46152a;
 }
 .fold__slot + .fold__slot {
-  box-shadow: inset 0 1.5px 0 rgb(97 52 76 / 0.12);
+  box-shadow: inset 0 1.5px 0 rgb(70 21 42 / 0.12);
 }
 .fold__slot[data-state="done"] {
-  background: repeating-linear-gradient(135deg, #faebf3 0 7px, #f6dfeb 7px 14px);
+  background: #f1ddba;
   box-shadow:
-    inset 0 1.5px 0 rgb(97 52 76 / 0.12),
-    inset 0 -10px 14px -12px rgb(97 52 76 / 0.35);
+    inset 0 1.5px 0 rgb(70 21 42 / 0.12),
+    inset 0 -10px 14px -12px rgb(70 21 42 / 0.35);
 }
 .fold__slot[data-state="now"] {
   background:
-    radial-gradient(circle at center, rgb(211 168 191 / 0.55) 0 1.1px, transparent 1.6px) 0 0 / 20px 20px,
+    radial-gradient(circle at center, rgb(190 158 128 / 0.5) 0 1.1px, transparent 1.6px) 0 0 / 20px 20px,
     #fffaf3;
   outline: 2px dashed color-mix(in srgb, var(--owner) 60%, transparent);
   outline-offset: -6px;
 }
 .fold__slot[data-state="later"] {
-  background: #fbf8fd;
-  opacity: 0.7;
+  background: #fbf5ea;
+  opacity: 0.72;
+}
+.fold__slot > .duo-face {
+  grid-row: 1 / 3;
 }
 .fold__slot-part {
-  font: 700 22px/1.1 var(--font-hand);
+  align-self: end;
+  font: 700 25px/1.1 var(--font-hand);
 }
 .fold__slot-who {
-  color: var(--owner-ink);
-  font: 600 12px/1.3 var(--font-ui);
-}
-.fold__slot[data-state="later"] .fold__slot-who {
-  color: var(--theme-muted);
+  align-self: start;
+  color: #7d5a62;
+  font: 600 13.5px/1.3 var(--font-ui);
 }
 .fold__slot-pencil {
   position: absolute;
@@ -223,7 +280,7 @@
   height: 26px;
   margin-top: -16px;
   border-radius: 2px 2px 0 0;
-  background: linear-gradient(to bottom, #f0649a 0 5px, #f7c63e 5px);
+  background: linear-gradient(to bottom, #e0475f 0 5px, #f7c63e 5px);
   transform: rotate(28deg);
   transform-origin: 50% 100%;
   animation: fold-scribble 800ms ease-in-out infinite alternate;
@@ -262,7 +319,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 65%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--theme-accent);
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
@@ -325,7 +382,7 @@
   flex: none;
 }
 .unfold {
-  --below: 104px;
+  --below: 156px;
   --w: min(100cqw - 72px, (100cqh - var(--below)) / 2.25, 300px);
   position: relative;
   width: var(--w);
@@ -335,15 +392,15 @@
 .unfold .ink-page {
   border-radius: 0;
   box-shadow: none;
-  /* 15 dots across: the whole creature is small, so a sparser grid */
-  background-size: 6.667% calc(var(--dots-h, 5%) * 1.3333);
+  /* plain paper: the creature, not the grid it was drawn on */
+  background-image: none;
 }
 .unfold__flat,
 .unfold__face,
 .unfold__back {
   box-shadow:
-    0 0 0 1px rgb(97 52 76 / 0.07),
-    0 4px 14px rgb(97 52 76 / 0.13);
+    0 0 0 1px rgb(70 21 42 / 0.07),
+    0 4px 14px rgb(70 21 42 / 0.13);
 }
 .unfold__flat,
 .unfold__flat .ink-page {
@@ -379,7 +436,7 @@
   top: 0;
   z-index: 1;
   height: 7px;
-  background: linear-gradient(to bottom, rgb(97 52 76 / 0.1), transparent);
+  background: linear-gradient(to bottom, rgb(70 21 42 / 0.1), transparent);
   pointer-events: none;
 }
 .unfold__back {
@@ -389,8 +446,8 @@
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   background:
-    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.55) 0 18%, transparent 19%) 0 0 / 34px 34px,
-    repeating-linear-gradient(135deg, #faebf3 0 8px, #f6ddea 8px 16px);
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.5) 0 16%, transparent 17%) 0 0 / 34px 34px,
+    #f1ddba;
 }
 .unfold[data-play] {
   animation: unfold-arrive 420ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
@@ -470,7 +527,7 @@
   top: 50%;
   width: 24px;
   margin: -12px 0 0 -12px;
-  color: var(--owner, #ec5f95);
+  color: var(--owner, var(--duo-a));
   font: 700 22px/24px var(--font-ui);
   text-align: center;
   opacity: 0;
@@ -480,7 +537,7 @@
   color: #f7c63e;
 }
 .unfold__sparkles > span:nth-child(4n) {
-  color: #4fa3ea;
+  color: var(--duo-b);
 }
 @keyframes unfold-sparkle {
   0% {
@@ -509,7 +566,7 @@
   background: var(--theme-paper);
   color: var(--theme-accent);
   font: 700 21px/1 var(--font-ui);
-  box-shadow: 0 2px 8px rgb(97 52 76 / 0.2);
+  box-shadow: 0 2px 8px rgb(70 21 42 / 0.2);
   cursor: pointer;
 }
 
@@ -557,16 +614,15 @@
   padding: 0 16px;
   border: 1.5px solid color-mix(in srgb, var(--theme-line) 90%, transparent);
   border-radius: 99px;
-  background: #fff;
-  color: var(--theme-ink);
+  background: #fffaf2;
+  color: var(--text);
   font: 500 16px/1.2 var(--font-ui);
   -webkit-user-select: text;
   user-select: text;
 }
 .fold__name input:focus {
   outline: none;
-  border-color: var(--owner);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--owner) 25%, transparent);
+  border-color: var(--primary);
 }
 .fold__dice {
   flex: none;
@@ -575,7 +631,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--theme-soft) 65%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--theme-accent);
   font: 700 21px/1 var(--font-ui);
   cursor: pointer;
@@ -638,7 +694,7 @@
   z-index: 14;
   display: flex;
   flex-direction: column;
-  background: var(--theme-page);
+  background: var(--bg);
   animation: fold-rise 280ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 .fold__book-head {
@@ -662,7 +718,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--theme-accent);
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
@@ -703,7 +759,7 @@
 }
 .fold__thumb-paper {
   border-radius: 12px;
-  background-size: 10% calc(var(--dots-h, 5%) * 2);
+  background-image: none;
 }
 .fold__book-card strong {
   overflow: hidden;
@@ -722,7 +778,7 @@
   display: grid;
   place-items: center;
   padding: 12px;
-  background: rgb(50 21 36 / 0.34);
+  background: rgb(46 14 28 / 0.34);
   animation: fold-fade 180ms ease backwards;
 }
 .fold__page-card {
@@ -734,7 +790,7 @@
   padding: 16px 14px 14px;
   border-radius: 24px;
   background: var(--theme-paper);
-  box-shadow: 0 12px 40px rgb(50 21 36 / 0.25);
+  box-shadow: 0 12px 40px rgb(46 14 28 / 0.25);
 }
 .fold__close {
   min-height: 44px;
@@ -759,7 +815,35 @@
   }
 }
 
-/* While it's the other one's turn the paper rests a little. */
-.duo[data-waiting] .fold__stack {
-  filter: saturate(0.82) opacity(0.9);
+/* a short board (iPhone SE): who draws which on one line each, and the paper gets the room */
+@container (max-height: 540px) {
+  .fold__parts > span {
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 6px;
+  }
+  .fold__studio .fold__head {
+    gap: 5px;
+  }
+  .fold__studio .studio__paper {
+    width: min(100cqw - 24px, (100cqh - 204px) * var(--stack));
+  }
+}
+
+/* ---------- on the start page (Demo.jsx) ---------- */
+.fold-show .unfold {
+  --w: calc(92 * var(--u));
+}
+.fold-show :is(.ink-page__bar, .ink-page__hint) {
+  display: none;
+}
+.fold-show__name {
+  padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u));
+  border-radius: 99px;
+  background: var(--owner-soft);
+  color: var(--owner-ink);
+  font: 700 calc(18 * var(--u)) / 1 var(--font-hand);
+  white-space: nowrap;
 }

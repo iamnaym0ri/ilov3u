@@ -24,9 +24,9 @@ export const TAPS = Object.freeze([
     respond: { with: "an \"I love you\"" },
   },
   {
-    key: "hug", emoji: "🫂", kaomoji: "(っ´▽`)っ", label: "a big hug", push: "{from} sent you a big hug 🫂", note: "a warm hug",
+    key: "hug", emoji: "🤗", kaomoji: "(っ´▽`)っ", label: "a big hug", push: "{from} sent you a big hug 🤗", note: "a warm hug",
     line: { theirs: "{from} sent you a big hug", mine: "You sent {to} a big hug" },
-    back: { push: "{from} hugged you back 🫂", note: "right back at you", theirs: "{from} hugged you back", mine: "You hugged {to} back" },
+    back: { push: "{from} hugged you back 🤗", note: "right back at you", theirs: "{from} hugged you back", mine: "You hugged {to} back" },
     respond: { with: "a long hug" },
   },
   {
@@ -36,9 +36,9 @@ export const TAPS = Object.freeze([
     respond: { with: "a kiss" },
   },
   {
-    key: "miss", emoji: "😖", kaomoji: "(｡•︿•｡)", label: "miss you", push: "{from} misses you 😖", note: "wish you were here",
+    key: "miss", emoji: "🥺", kaomoji: "(｡•︿•｡)", label: "miss you", push: "{from} misses you 🥺", note: "wish you were here",
     line: { theirs: "{from} misses you", mine: "You miss {to}" },
-    back: { push: "{from} misses you too 😖", note: "right back at you", theirs: "{from} misses you too", mine: "You miss {to} too" },
+    back: { push: "{from} misses you too 🥺", note: "right back at you", theirs: "{from} misses you too", mine: "You miss {to} too" },
     respond: { with: "an \"I miss you\"" },
   },
   {
@@ -88,7 +88,7 @@ export const answerMode = (key, answers) => (!answers || !tapByKey[answers] ? nu
 
 /**
  * A signal's notification: { title, note }, `{from}` filled in. `answers`: the key of the signal it
- * answers ("your partner kissed you back 😘", "your partner responded with a long hug 🫂").
+ * answers ("your partner kissed you back 😘", "your partner responded with a long hug 🤗").
  */
 export function tapWords(tap, from = "", { answers = null } = {}) {
   const mode = answerMode(tap?.key, answers);

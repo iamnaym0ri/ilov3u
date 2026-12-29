@@ -44,42 +44,30 @@ final class PhoneDoorsTests: XCTestCase {
         XCTAssertFalse(card(true))
     }
 
-    func testTheShortcutsDoor() {
+    /// Request 597: a phone that once ran the wallpaper Shortcut (builds 20 to 27) gets the card again, whatever they left there.
+    func testAPhoneThatOnceRanTheShortcutHasItsCard() throws {
         DrawnPrefs.forget()
         defer { DrawnPrefs.forget() }
-        func door(_ ios: Int, _ ran: TimeInterval?, _ came: TimeInterval?, missed: TimeInterval? = nil) -> String {
-            DrawnPrefs.wallpaperRan = ran.map { now.addingTimeInterval($0) }
-            DrawnPrefs.drawingCame = came.map { now.addingTimeInterval($0) }
-            DrawnPrefs.wallpaperMissed = missed.map { now.addingTimeInterval($0) }
-            return DrawnPrefs.shortcutDoor(ios: ios, now: now)
-        }
-        XCTAssertEqual(door(26, nil, nil), "none")
-        XCTAssertEqual(door(27, nil, nil), "off")
-        XCTAssertEqual(door(26, -500, nil), "on")
-        XCTAssertEqual(door(27, -500, -30), "on", "it still has its minute")
-        XCTAssertEqual(door(27, -500, -61), "off")
-        XCTAssertEqual(door(27, -50, -61), "on")
-        XCTAssertEqual(door(27, -50, nil, missed: -20), "off", "our own try found it off")
-        XCTAssertEqual(door(27, -5, nil, missed: -20), "on", "and it runs again")
+        let kept = try XCTUnwrap(DrawnPrefs.defaults)
+        // As build 27 left them while drawings went onto the wallpaper: it ran, just now, and every drawing was taken.
+        for key in ["wallpaperRan", "wallpaperSeen"] { kept.set(now.addingTimeInterval(-5), forKey: key) }
+        kept.set(now.addingTimeInterval(-60), forKey: "drawnCame")
+        kept.set(["lock": "an-item"], forKey: "wallpaperPainted")
+        XCTAssertTrue(DrawnPrefs.card(on: "lock", quiet: false, now: now))
+        DrawnPrefs.usedAt = now
+        XCTAssertTrue(DrawnPrefs.card(on: "lock", quiet: true, now: now))
+        kept.set(true, forKey: "wallOff")
+        XCTAssertTrue(DrawnPrefs.card(on: "lock", quiet: false, now: now))
+        DrawnPrefs.on = false
+        XCTAssertFalse(DrawnPrefs.card(on: "lock", quiet: false, now: now), "their own no still counts")
+        DrawnPrefs.forget()
+        for key in DrawnPrefs.retired { XCTAssertNil(kept.object(forKey: key), key) }
     }
 
-    /// Request 579: on the wallpaper there's no card on top; one miss, and the next drawing has its card again.
-    func testOnTheWallpaperThereIsNoCard() {
-        DrawnPrefs.forget()
-        defer { DrawnPrefs.forget() }
-        func comes(_ after: TimeInterval) -> Bool {
-            let at = now.addingTimeInterval(after)
-            DrawnPrefs.came(at)
-            return DrawnPrefs.card(on: "lock", quiet: false, now: at)
-        }
-        DrawnPrefs.wallpaperRan = now
-        XCTAssertFalse(comes(100), "the door is on")
-        DrawnPrefs.wallpaperRan = now.addingTimeInterval(103)
-        XCTAssertFalse(comes(500), "it ran, so it stays on")
-        XCTAssertTrue(comes(600), "that one was missed")
-        XCTAssertTrue(comes(610), "and a third right after it has its card too")
-        DrawnPrefs.wallpaperRan = now.addingTimeInterval(700)
-        XCTAssertFalse(comes(800), "it runs again")
+    /// The photos behind the widgets stay; the Shortcut's own pictures of the lock screen go (LoveNotes.keepScreens).
+    func testWhatTheShortcutKeptGoes() {
+        for ours in ["wallpaper-lock.jpg", "wallpaper-home.jpg", "wallpaper-home-small-topLeft.jpg"] { XCTAssertTrue(LoveNotes.isPhoto(ours), ours) }
+        for old in ["wallpaper-look.jpg", "wallpaper-look-yes.jpg", "wallpaper-state.json", "wallpaper-inked-lock.png", "wallpaper-inked-home.png"] { XCTAssertFalse(LoveNotes.isPhoto(old), old) }
     }
 
     func testADeadStartToken() {
@@ -101,9 +89,6 @@ final class PhoneDoorsTests: XCTestCase {
         let some: [(WeatherCondition, String)] = [(.mostlyClear, "clear"), (.mostlyCloudy, "cloud"), (.haze, "fog"), (.heavyRain, "rain"), (.hurricane, "storm"), (.flurries, "snow"), (.wintryMix, "sleet")]
         for (condition, word) in some { XCTAssertEqual(WeatherWords.sky(condition), word) }
         XCTAssertEqual([0, 11.9, 12, 30, 50, 120].map(WeatherWords.wind), [0, 0, 1, 2, 3, 3])
-        XCTAssertEqual(WeatherWords.degrees(-3.6, fahrenheit: false), "-4°")
-        XCTAssertEqual(WeatherWords.degrees(30, fahrenheit: true), "86°")
-        XCTAssertEqual(WeatherWords.degrees(-0.2, fahrenheit: false), "0°")
     }
 
     private var calendar: Calendar {
@@ -124,7 +109,6 @@ final class PhoneDoorsTests: XCTestCase {
         XCTAssertEqual(found.map(\.id), ["morning-2027-01-02", "morning-2027-01-04"])
         XCTAssertEqual(found.map(\.hot), [false, true])
         XCTAssertEqual(found.map(\.line), [5, 2])
-        XCTAssertEqual(found.map(\.degrees), [5, 30])
         XCTAssertEqual(calendar.dateComponents([.hour, .minute], from: found[0].at), DateComponents(hour: 7, minute: 45))
         XCTAssertEqual(plan([day(2, 1, 1), day(3, 1, 1), day(4, 1, 1)], next: (5, 0)).map(\.line), [5, 0, 1], "the next line each time")
         XCTAssertEqual(plan([day(1, 0, 0)]).count, 0, "today's is over")

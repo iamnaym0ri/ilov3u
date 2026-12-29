@@ -71,8 +71,8 @@ test("Locked notifications and the chat lock: neutral words, no name, no picture
 });
 
 test("Each kind's one line; a love note opens to its replay; an app build without the words says only that something came", () => {
-  const signal = lineOf(item("s1", { kind: "signal" }), { words: { title: "Robin sent you a big hug 🫂", body: "(っ´▽`)っ  a long one" }, card });
-  assert.equal(signal.text, "Robin sent you a big hug 🫂");
+  const signal = lineOf(item("s1", { kind: "signal" }), { words: { title: "Robin sent you a big hug 🤗", body: "(っ´▽`)っ  a long one" }, card });
+  assert.equal(signal.text, "Robin sent you a big hug 🤗");
   const shrine = lineOf(item("x1", { kind: "shrine_notice" }), { words: { title: "your shrine 👀", body: "Robin swapped your portrait" }, card });
   assert.deepEqual([shrine.title, shrine.text, shrine.navigate], ["your shrine 👀", "Robin swapped your portrait", "/world?whose=mine"]);
   const coupon = lineOf(item("x2", { kind: "shrine_notice", body: { type: "coupon" } }), { words: { title: "your coupons ♡", body: "Robin used a coupon" }, card });

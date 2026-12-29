@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { haptic } from "../../../../../lib/native.js";
 import { useSealedParts } from "../../sealedParts.js";
-import { MakerFrame, Sent, Wrapped } from "../_made/Made.jsx";
+import FortuneGift from "../_made/FortuneGift.jsx";
+import { Loved, Making, OnItsWay, Unwrap } from "../_made/Gift.jsx";
+import { useDraft } from "../_made/draft.js";
 import { sealMade } from "../_made/send.js";
 
-// A fortune for you (phase 7b): write their fortune (or send today's slip from the fortune tin, which
-// starts this game itself); it goes as a sealed `play` item (part "fortune") folded in a cookie.
+// A fortune for you (phase 7b): write it straight on the slip (or send today's slip from the fortune
+// tin, which starts this game itself); it's folded into a cookie and the other one cracks it. A
+// sealed `play` item (part "fortune").
 
 export const FORTUNE_MAX = 160;
-/** A few of our own, for "inspire me". */
+/** A few of our own, for "give me an idea". */
 const IDEAS = [
   "a small surprise is on its way to you today",
   "someone is thinking about your laugh right now",
@@ -18,76 +22,90 @@ const IDEAS = [
   "the next song you hear is ours",
   "good news arrives with a cup of tea",
 ];
-
-function Cookie({ cracked }) {
-  return (
-    <svg viewBox="0 0 160 100" className="fortune-cookie" data-cracked={cracked || undefined} aria-hidden="true">
-      <path d="M14 70c6-30 46-48 76-28 12 8 18 20 16 32-20-12-44-12-60 4-8-12-20-14-32-8z" fill="#f4c88a" stroke="#4a2f57" strokeWidth="3" strokeLinejoin="round" />
-      {!cracked && <path d="M60 46l8 24" stroke="#4a2f57" strokeWidth="2.4" strokeLinecap="round" />}
-    </svg>
-  );
-}
-
-function Slip({ fortune }) {
-  if (!fortune) return <p className="made-sent__line">opening…</p>;
-  return (
-    <div className="made-card fortune-paper">
-      <p className="made-card__note">{fortune.text}</p>
-      {fortune.colour && <p className="made-sent__line">lucky colour: {fortune.colour}{fortune.thing ? ` · lucky little thing: ${fortune.thing}` : ""}</p>}
-    </div>
-  );
-}
+const TAG = [57, 69];
+const OPEN_MS = 1300;
 
 export default function Game({ duo }) {
   const { view, done } = duo;
   const body = useSealedParts([view?.item]);
   const fortune = view?.item ? body(view.item) : null;
-  const [text, setText] = useState("");
-  const [idea, setIdea] = useState(0);
-  if (duo.making) {
-    const clean = text.replace(/\s+/g, " ").trim().slice(0, FORTUNE_MAX);
-    return (
-      <MakerFrame
-        duo={duo}
-        title="write their fortune ♡"
-        hint="it goes folded in a cookie; only the two of you can read it"
-        canSend={clean.length > 0}
-        onSend={async () => {
-          const item = await sealMade("fortune-send", "fortune", { text: clean });
-          await duo.start({ item });
+  if (duo.making) return <Write duo={duo} />;
+  if (!view) return null;
+  const draw = (open) => <FortuneGift fortune={fortune} open={open && Boolean(fortune)} />;
+  if (view.making) return <OnItsWay duo={duo} what="the fortune" draw={draw} tag={TAG} openMs={OPEN_MS} opened={done} at={view.openedAt} />;
+  return (
+    <Unwrap
+      duo={duo}
+      what="a fortune cookie"
+      label="crack it open ♡"
+      draw={draw}
+      tag={TAG}
+      openMs={OPEN_MS}
+      ready={Boolean(fortune)}
+      start={done && duo.revealed}
+      onOpen={() => duo.move({ type: "open" })}
+      onOpened={() => duo.reveal?.()}
+      foot={<Loved id={duo.match?.id} words="i hope it comes true ♡" />}
+    />
+  );
+}
+
+/** Writing on the slip itself, the open cookie waiting under it. */
+function Write({ duo }) {
+  const [text, setText, sent] = useDraft("fortune-send", "");
+  const [idea, setIdea] = useState(() => Math.floor(Math.random() * IDEAS.length));
+  const field = useRef(null);
+  const clean = text.replace(/\s+/g, " ").trim().slice(0, FORTUNE_MAX);
+  return (
+    <Making
+      duo={duo}
+      title={`write ${duo.names?.[duo.them] ?? "their"}${duo.names?.[duo.them] ? "’s" : ""} fortune`}
+      canSend={clean.length > 0}
+      why="only the two of you can read it"
+      sendLabel="fold it in the cookie ♡"
+      onSend={async () => {
+        field.current?.blur();
+        const item = await sealMade("fortune-send", "fortune", { text: clean });
+        const match = await duo.start({ item });
+        if (match) sent();
+        return match;
+      }}
+    >
+      <div className="gift__room">
+        <div className="gift__stage">
+          <div className="gift__thing">
+            <span className="gift__object">
+              <FortuneGift open fortune={{ text }}>
+                <label className="ftg__write">
+                  <span className="ftg__ghost" aria-hidden="true">{`${text || "you will…"} `}</span>
+                  <textarea
+                    ref={field}
+                    value={text}
+                    rows={1}
+                    maxLength={FORTUNE_MAX}
+                    placeholder="you will…"
+                    aria-label="their fortune"
+                    enterKeyHint="done"
+                    onChange={(event) => setText(event.target.value.replace(/\n/g, " "))}
+                    onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), event.currentTarget.blur())}
+                  />
+                </label>
+              </FortuneGift>
+            </span>
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        className="gift__idea"
+        onClick={() => {
+          setText(IDEAS[idea % IDEAS.length]);
+          setIdea((n) => n + 1);
+          haptic("light");
         }}
       >
-        <Cookie />
-        <label className="made-field">
-          their fortune
-          <textarea value={text} maxLength={FORTUNE_MAX} placeholder="you will…" onChange={(event) => setText(event.target.value)} />
-        </label>
-        <button
-          type="button"
-          className="made-chip"
-          onClick={() => {
-            setText(IDEAS[idea % IDEAS.length]);
-            setIdea((n) => n + 1);
-          }}
-        >
-          inspire me ✨
-        </button>
-      </MakerFrame>
-    );
-  }
-  if (!view) return null;
-  if (view.making)
-    return (
-      <Sent duo={duo} line={done ? "they cracked it open ♡" : undefined}>
-        <Cookie cracked={done} />
-        <Slip fortune={fortune} />
-      </Sent>
-    );
-  if (!done) return <Wrapped duo={duo} what="a fortune cookie" label="crack it open ♡" onOpen={() => duo.move({ type: "open" })} />;
-  return (
-    <div className="made-sent">
-      <Cookie cracked />
-      <Slip fortune={fortune} />
-    </div>
+        give me an idea
+      </button>
+    </Making>
   );
 }

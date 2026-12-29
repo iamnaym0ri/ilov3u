@@ -37,9 +37,9 @@ enum SignalsWidgetSignal: String, CaseIterable, Hashable, Codable, Sendable {
         switch self {
         case .thinking: return "♡"
         case .love: return "🩷"
-        case .hug: return "🫂"
+        case .hug: return "🤗"
         case .kiss: return "😘"
-        case .miss: return "😖"
+        case .miss: return "🥺"
         case .night: return "🌙"
         case .eat: return "🍙"
         }

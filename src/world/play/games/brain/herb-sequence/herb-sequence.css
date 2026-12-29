@@ -1,93 +1,54 @@
-/* Herb sequence: Mascot's note on cream paper, slots for partner A's copy, and a tray of herbs to pick. */
-.hs {
-  --w: min(calc(100cqw - 32px), 440px);
-  --slot: min(60px, calc((var(--w) - 40px - 5 * 6px) / 6));
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* Herb sequence: herbs drying on a red thread across the wall, and the ones to pick on the table. */
+.hs-lines {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: space-evenly;
+  container-type: size;
 }
-.hs-note {
-  flex: none;
-  width: var(--w);
-  box-sizing: border-box;
-  padding: 12px 14px 14px;
-  border-radius: 18px 16px 20px 16px;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 25px, #efe0cf 25px 26px),
-    #fffaf1;
-  border: 1.5px dashed #cbb092;
-  box-shadow: 0 5px 0 #eadfd2;
-  transition: background-color 0.25s ease;
-}
-.hs[data-phase="recall"] .hs-note,
-.hs[data-phase="copied"] .hs-note { border-style: solid; border-color: #d9aac3; background: #fffafd; box-shadow: 0 5px 0 #f0d4e2; }
-.hs-note__label { margin-bottom: 10px; text-align: center; font: 700 17px/1.1 var(--font-hand); color: #9a6580; }
-.hs-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 6px; margin: 0; padding: 0; list-style: none; }
-.hs-slot {
+.hs-line {
+  --size: min(calc((100cqw - 28px) / max(var(--across), 3) - 10px), calc((100cqh - 24px) / var(--rows) - 44px), 132px);
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--slot);
-  height: calc(var(--slot) + 12px);
-  padding-bottom: 12px;
-  box-sizing: border-box;
-  border-radius: 12px;
-  background: #fff;
-  border: 1.5px solid #edd1df;
+  height: calc(var(--size) + 40px);
 }
-.hs-slot .game-symbol { width: 78%; height: 78%; }
-.hs-slot[data-filled] .game-symbol { animation: brain-pop 0.25s ease-out; }
-.hs-slot small { position: absolute; bottom: 2px; font: 600 10px/1 var(--font-ui); color: #b28b9e; }
-.hs-slot__q { font: 700 22px/1 var(--font-hand); color: #dbb3c8; }
-.hs-slot[data-right] { background: #f4fbef; border-color: #9cbf8f; }
-.hs-slot[data-wrong] { background: #fff0f5; border-color: #e48bb3; animation: brain-shake 0.35s ease; }
-.hs-slot__mine {
-  position: absolute;
-  top: -10px;
-  right: -8px;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff;
-  border: 1.5px solid #e48bb3;
-  box-shadow: 0 2px 4px rgb(160 40 90 / 0.15);
-}
-.hs-slot__mine .game-symbol { width: 18px; height: 18px; }
-.hs[data-phase="copied"] .hs-slot { animation: hs-hop 0.5s ease-in-out both; animation-delay: calc(var(--n, 0) * 40ms); }
-@keyframes hs-hop { 45% { transform: translateY(-6px); } }
+.hs-line__string { position: absolute; left: 0; top: 4px; width: 100%; height: 22px; overflow: visible; }
+.hs-line__string path { fill: none; stroke: var(--mat-ruby); stroke-width: 2.4; stroke-linecap: round; }
+.hs-line > ol { position: absolute; inset: 0; margin: 0; padding: 0 14px; list-style: none; display: grid; grid-template-columns: repeat(var(--count), 1fr); }
+.hs-peg { position: relative; justify-self: center; width: var(--size); transform: translateY(calc(var(--sag) * 14px + 4px)); }
+.hs-peg__clip { position: absolute; left: 50%; top: -5px; width: 9px; height: 25px; margin-left: -4.5px; border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, var(--k-wood) 58%, var(--k-wood-deep) 58%); box-shadow: 0 0 0 1.6px var(--k-wood-line); }
+.hs-peg__clip::after { content: ""; position: absolute; left: -1px; right: -1px; top: 9px; height: 3px; border-radius: 2px; background: #8c9aa3; }
+.hs-peg[data-next] .hs-peg__clip { animation: hs-next 1.5s var(--move) infinite; }
+.hs-herb { position: absolute; left: 0; top: 13px; width: 100%; aspect-ratio: 1; transform-origin: 50% 2%; animation: hs-hang 700ms calc(min(var(--n), 9) * 45ms) var(--go) backwards; }
+.hs-herb svg { display: block; width: 100%; height: 100%; }
+.hs-herb--mine { animation: hs-pin 420ms var(--pop) backwards; }
+.hs-herb[data-fall] { animation: hs-fall 430ms calc(min(var(--n), 6) * 22ms) cubic-bezier(.5, 0, .9, .6) forwards; }
+.hs-herb[data-slip] { border-radius: 24%; background: color-mix(in srgb, var(--accent-red) 16%, transparent); box-shadow: 0 0 0 3px var(--accent-red); animation: solo-nudge 340ms ease; }
+.hs-slip { position: absolute; right: -4px; display: grid; place-items: center; top: calc(13px + var(--size) * 0.62); width: 46%; aspect-ratio: 1; border-radius: 50%; background: var(--k-card); box-shadow: 0 0 0 2px var(--k-line); }
+.hs-slip::after { content: ""; position: absolute; inset: 14% 46%; border-radius: 3px; background: var(--accent-red); transform: rotate(45deg); }
+.hs-slip svg { width: 74%; height: 74%; }
+.hs[data-phase="copied"] .hs-herb--mine { animation: hs-sway 760ms calc(min(var(--n), 9) * 50ms) var(--move); }
 
-/* Every phase's foot (and the result card) fills one fixed-height slot, so the note stays put. */
-.hs-foot { flex: none; width: var(--w); display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 196px; }
-.hs-foot > .brain-btn { min-width: 70%; }
-.hs-tip { text-align: center; font: 700 17px/1.2 var(--font-hand); color: #a1577f; }
-.hs-choices { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.hs-choices[data-six] { grid-template-columns: repeat(3, 1fr); }
-.hs-choice {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  min-height: 76px;
-  padding: 8px 4px 6px;
-  border: 1.5px solid #e3bfd2;
-  border-radius: 16px 14px 17px 14px;
-  background: #fffafd;
-  box-shadow: 0 3px 0 #e8c8d9;
-  cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+.hs-say { position: relative; flex: none; display: grid; align-items: center; min-height: 74px; padding: 0 92px 0 18px; }
+.hs-say .solo-say { place-items: center start; text-align: left; text-wrap: balance; }
+.hs-friend { position: absolute; right: 16px; bottom: -4px; }
+.hs-table { padding-bottom: 6px; }
+.hs-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 440px; margin: 0 auto; }
+.hs-keys[data-six] { grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.hs-keys .solo-key { height: 84px; }
+.hs-keys .solo-key > svg.thing { width: min(62px, 92%); height: min(62px, 92%); }
+.hs-tools .solo-quiet { color: var(--k-wood-line) !important; }
+:root[data-scheme="dark"] .hs-tools .solo-quiet { color: #ffe9da !important; }
+
+@keyframes hs-hang { 0% { opacity: 0; transform: translateY(-26px) rotate(0); } 34% { opacity: 1; transform: rotate(9deg); } 62% { transform: rotate(-5deg); } 84% { transform: rotate(2deg); } }
+@keyframes hs-pin { from { opacity: 0; transform: translateY(46px) scale(0.72); } }
+@keyframes hs-fall { 18% { opacity: 1; transform: translateY(-6px) rotate(3deg); } to { opacity: 0; transform: translateY(190px) rotate(calc(18deg - var(--n) * 9deg)); } }
+@keyframes hs-sway { 30% { transform: rotate(11deg); } 60% { transform: rotate(-8deg); } 82% { transform: rotate(3deg); } }
+@keyframes hs-next { 50% { transform: translateY(-3px); } }
+@media (max-height: 700px) {
+  .hs-say { min-height: 58px; }
+  .hs-keys .solo-key { height: 70px; min-height: 0; }
+  .hs-table { padding-top: 12px; }
 }
-.hs-choices[data-six] .hs-choice { min-height: 68px; }
-.hs-choice:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #e8c8d9; }
-.hs-choice:disabled { opacity: 0.5; }
-.hs-choice:focus-visible { outline: 2px solid var(--b-plum); outline-offset: 2px; }
-.hs-choice .game-symbol { width: 40px; height: 40px; }
-.hs-choice small { font: 500 11px/1.2 var(--font-ui); color: #9a7386; }
-.hs-done { flex: none; width: var(--w); min-height: 196px; box-sizing: border-box; align-content: center; animation: brain-rise 0.35s 0.25s ease-out both; }

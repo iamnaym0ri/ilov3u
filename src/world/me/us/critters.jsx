@@ -93,9 +93,9 @@ function Leg({ l, gait, stride }) {
       </>
     );
     at = [x, top + 2];
-    // A standing foot leans from in front of its hip to behind it: exactly its share of the ground (the middle of the
-    // paw does, 3 above its sole), and it stays flat.
-    if (gait === "four") style = { "--a": `${r((Math.atan(goes / 2 / (GROUND - 3 - at[1])) * 180) / Math.PI)}deg` };
+    // A standing foot leans from in front of its hip to behind it: exactly its share of the ground (its sole
+    // does: that's what is seen to slide), and it stays flat.
+    if (gait === "four") style = { "--a": `${r((Math.atan(goes / 2 / (GROUND - at[1])) * 180) / Math.PI)}deg` };
   }
   return (
     <g className={`cr__leg cr__leg--${l.k}`} data-p="" style={{ ...part(at), ...style }}>

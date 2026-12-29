@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../../../../lib/native.js";
 import { celebrate } from "../../../../../shared/effects.js";
-import PastimeShell, { PastimeSheet, prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
+import Solo, { EndCard, Hand, Little, Quiet, Say } from "../../_solo/Solo.jsx";
+import { prefersLessMotion, useSize, useTimers } from "../_shared/PastimeShell.jsx";
 import { play } from "../_shared/sound.js";
 import { load, save } from "../_shared/storage.js";
 import { SIZE, adjacent, findMove, flowersFor, gardenDone, harvest, newGarden, playSwap } from "./engine.js";
 import { HERB_NAMES, HerbIcon, HerbSprite } from "./art.jsx";
 import "./Game.css";
 
+// Herb patch: slide a herb over its neighbour, three of a kind are gathered and fly up to their count.
+// No clock and no running out: fewer moves only make more flowers. What falls lands with some weight.
+
 const GAME = "herb-match";
-const CHEERS = ["lovely!", "so pretty ♡", "what a harvest!", "garden party!", "blooming!"];
+const CHEERS = ["lovely", "so pretty", "what a harvest", "a garden party", "everything’s blooming"];
+const TAUGHT = () => Boolean(load("seen-help", {})[GAME]);
 
 function restore() {
   const saved = load(GAME);
@@ -19,17 +24,17 @@ function restore() {
   return fresh;
 }
 
-function Flowers({ count, of = 3 }) {
-  return (
-    <span className="herb-flowers" aria-label={`${count} of ${of} flowers`}>
-      {Array.from({ length: of }, (_, i) => (
-        <span key={i} aria-hidden="true" data-on={i < count}>✿</span>
-      ))}
-    </span>
-  );
-}
+const Flowers = ({ count, size = 20 }) => (
+  <span className="herb-flowers" role="img" aria-label={`${count} of 3 flowers`}>
+    {[0, 1, 2].map((i) => (
+      <svg key={i} viewBox="4 4 40 40" width={size} height={size} aria-hidden="true" data-on={i < count || undefined} style={{ "--i": i }}>
+        <use href="#herb-star" />
+      </svg>
+    ))}
+  </span>
+);
 
-function Tile({ cell, idx, w, state, selected, hint, drop }) {
+function Tile({ cell, idx, w, state, selected, hint, drop, land }) {
   const r = Math.floor(idx / w), c = idx % w;
   const special = cell.special;
   return (
@@ -37,9 +42,10 @@ function Tile({ cell, idx, w, state, selected, hint, drop }) {
       className="herb-tile"
       data-state={state}
       data-selected={selected || undefined}
-      data-hint={hint || undefined}
+      data-hint={hint ? "" : undefined}
+      data-land={land || undefined}
       data-special={special || undefined}
-      style={{ transform: `translate3d(calc(var(--cell) * ${c}), calc(var(--cell) * ${r}), 0)`, "--drop": drop ?? 0 }}
+      style={{ transform: `translate3d(calc(var(--cell) * ${c}), calc(var(--cell) * ${r}), 0)`, "--drop": drop ?? 0, "--lx": hint?.[0] ?? 0, "--ly": hint?.[1] ?? 0 }}
     >
       <svg className="herb-tile__art" viewBox="0 0 48 48" aria-hidden="true">
         {special === "can" && <use href="#herb-dew" />}
@@ -51,26 +57,27 @@ function Tile({ cell, idx, w, state, selected, hint, drop }) {
   );
 }
 
-const HELP = (
-  <>
-    <p>Swap two herbs side by side (slide one, or tap one and then its neighbour) to line up three of a kind.</p>
-    <ul>
-      <li>Gather the herbs the garden asks for, and untangle vines by matching on or beside them.</li>
-      <li>Four in a row ties a <b>ribbon bundle</b> (clears its line), an L or T leaves a <b>dew drop</b> (clears around it), five makes a <b>honey pot</b> (swap it to gather every herb of a kind).</li>
-    </ul>
-    <p>No rush and no running out. Finish within par for three flowers ✿</p>
-  </>
+const RULES = (
+  <ul>
+    <li>slide a herb over its neighbour. three of a kind in a line are gathered.</li>
+    <li>gather what stands at the top, and free the vines by matching on them or beside them.</li>
+    <li>four in a line, five, or a corner leave something special behind. fewer moves, more flowers.</li>
+  </ul>
 );
 
 export default function HerbMatch({ onFinish }) {
   const initial = useMemo(restore, []);
   const [garden, setGarden] = useState(initial.garden);
   const [best, setBest] = useState(initial.best ?? {});
-  const [view, setView] = useState(() => ({ cells: initial.garden.board.cells, vines: initial.garden.board.vines, removed: [], made: new Set(), drops: {} }));
+  const [view, setView] = useState(() => ({ cells: initial.garden.board.cells, vines: initial.garden.board.vines, removed: [], made: new Set(), drops: {}, land: null }));
   const [live, setLive] = useState(() => ({ gathered: initial.garden.gathered, vinesLeft: initial.garden.vinesLeft }));
   const [selected, setSelected] = useState(null);
   const [hint, setHint] = useState(null);
   const [cheer, setCheer] = useState(null);
+  const [taught, setTaught] = useState(TAUGHT);
+  const [flying, setFlying] = useState([]); // gathered herbs on their way up to their count
+  const goals = useRef({});
+  const root = useRef(null);
   const [finished, setFinished] = useState(null);
   const [bump, setBump] = useState({});
   const busy = useRef(false);
@@ -80,9 +87,9 @@ export default function HerbMatch({ onFinish }) {
   const timers = useTimers();
   const { width, height } = useSize(stage);
   const calm = prefersLessMotion();
-  const T = calm ? { swap: 70, clear: 120, fall: 110, shuffle: 200 } : { swap: 170, clear: 250, fall: 270, shuffle: 480 };
+  const T = calm ? { swap: 70, clear: 120, fall: 110, shuffle: 200 } : { swap: 150, clear: 230, fall: 250, shuffle: 480 };
   const { w, h } = SIZE;
-  const cell = Math.max(36, Math.min(66, Math.floor(Math.min(width / w, height / h)) || 48));
+  const cell = Math.max(34, Math.min(68, Math.floor(Math.min((width - 18) / w, (height - 22) / h)) || 48));
 
   // Gentle nudge after a while without a move.
   const hintTimer = useRef(0);
@@ -97,16 +104,31 @@ export default function HerbMatch({ onFinish }) {
 
   const say = (text) => {
     setCheer({ text, key: Math.random() });
-    timers.later(() => setCheer(null), 1150);
+    timers.later(() => setCheer(null), 1500);
   };
 
-  useEffect(() => {
-    if (garden.moves === 0 && !finished) say(`garden ${garden.plan.n}${garden.plan.vines ? " · mind the vines" : ""}`);
-  }, [garden.plan.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The gathered ones fly up to their count (at most ten at a time; the rest are simply counted). */
+  function fly(list) {
+    if (calm || !root.current || !board.current) return;
+    const home = root.current.getBoundingClientRect(), from = board.current.getBoundingClientRect();
+    const birds = list.slice(0, 10).flatMap((each, i) => {
+      const to = goals.current[each.kind]?.getBoundingClientRect();
+      if (!to) return [];
+      const x = from.left - home.left + (each.idx % w) * cell, y = from.top - home.top + Math.floor(each.idx / w) * cell;
+      return [{ key: `${each.id}-${Math.random()}`, kind: each.kind, x, y, dx: to.left - home.left + to.width / 2 - x - cell / 2, dy: to.top - home.top + to.height / 2 - y - cell / 2, i }];
+    });
+    if (!birds.length) return;
+    setFlying((old) => [...old.slice(-14), ...birds]);
+    timers.later(() => setFlying((old) => old.filter((b) => !birds.includes(b))), 760);
+  }
 
   async function attempt(a, b) {
     if (busy.current || finished) return;
     busy.current = true;
+    if (!taught) {
+      save("seen-help", { ...load("seen-help", {}), [GAME]: Date.now() });
+      setTaught(true);
+    }
     setSelected(null);
     setHint(null);
     timers.cancel(hintTimer.current);
@@ -134,26 +156,32 @@ export default function HerbMatch({ onFinish }) {
         setView((old) => ({ ...old, cells: step.cells, removed: [], drops: {} }));
         await timers.wait(T.swap);
       } else if (step.type === "clear") {
-        const bumped = {};
+        const bumped = {}, up = [];
         for (const removed of step.removed) {
           if (!removed.kind || !goalKinds.has(removed.kind) || removed.special === "honey") continue;
           const goal = garden.plan.goals.find((g) => g.kind === removed.kind);
+          if (gathered[removed.kind] < goal.count) up.push(removed);
           gathered = { ...gathered, [removed.kind]: Math.min(goal.count, gathered[removed.kind] + 1) };
           bumped[removed.kind] = Math.random();
         }
+        fly(up);
         setLive({ gathered, vinesLeft: step.vines.filter(Boolean).length });
         setBump((old) => ({ ...old, ...bumped }));
-        setView({ cells: step.cells, vines: step.vines, removed: step.removed, made: new Set(step.made.map((m) => m.id)), drops: {} });
+        setView({ cells: step.cells, vines: step.vines, removed: step.removed, made: new Set(step.made.map((m) => m.id)), drops: {}, land: null });
         play("pop", Math.min(8, wave * 2 + 1));
         if (wave > 0) haptic("light");
         if (step.made.length) play("chime", 5);
         wave++;
         await timers.wait(T.clear);
       } else if (step.type === "fall") {
-        setView((old) => ({ ...old, cells: step.cells, removed: [], made: new Set(), drops: step.drops }));
+        // Whatever ends up somewhere else falls and lands.
+        setView((old) => {
+          const was = new Map(old.cells.map((each, i) => [each?.id, i]));
+          return { ...old, cells: step.cells, removed: [], made: new Set(), drops: step.drops, land: new Set(step.cells.flatMap((each, i) => (each && was.get(each.id) !== i ? [each.id] : []))) };
+        });
         await timers.wait(T.fall);
       } else if (step.type === "shuffle") {
-        say("a little reshuffle");
+        say("a little stir");
         setView((old) => ({ ...old, cells: step.cells, drops: {} }));
         await timers.wait(T.shuffle);
       }
@@ -173,7 +201,7 @@ export default function HerbMatch({ onFinish }) {
       const rect = board.current?.getBoundingClientRect();
       if (rect) celebrate({ x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 3) / window.innerHeight }, 0.8);
       onFinish?.({ garden: next.plan.n });
-      timers.later(() => setFinished({ n: next.plan.n, moves: next.moves, par: next.plan.par, flowers }), calm ? 200 : 700);
+      timers.later(() => setFinished({ n: next.plan.n, moves: next.moves, par: next.plan.par, flowers }), calm ? 200 : 900);
     } else {
       setGarden(next);
       save(GAME, { garden: next, best });
@@ -185,7 +213,7 @@ export default function HerbMatch({ onFinish }) {
     const fresh = newGarden(n);
     setFinished(null);
     setGarden(fresh);
-    setView({ cells: fresh.board.cells, vines: fresh.board.vines, removed: [], made: new Set(), drops: {} });
+    setView({ cells: fresh.board.cells, vines: fresh.board.vines, removed: [], made: new Set(), drops: {}, land: null });
     setLive({ gathered: fresh.gathered, vinesLeft: fresh.vinesLeft });
     save(GAME, { garden: fresh, best });
   }
@@ -235,7 +263,8 @@ export default function HerbMatch({ onFinish }) {
         state={view.made.has(each.id) ? "grow" : view.drops[each.id] ? "new" : undefined}
         drop={view.drops[each.id]}
         selected={selected === idx}
-        hint={hint && (hint.a === idx || hint.b === idx)} />,
+        land={view.land?.has(each.id)}
+        hint={hint && (hint.a === idx ? [Math.sign((hint.b % w) - (idx % w)), Math.sign(Math.floor(hint.b / w) - Math.floor(idx / w))] : hint.b === idx ? [Math.sign((hint.a % w) - (idx % w)), Math.sign(Math.floor(hint.a / w) - Math.floor(idx / w))] : null)} />,
     );
   });
   view.removed.forEach((each) => {
@@ -244,82 +273,122 @@ export default function HerbMatch({ onFinish }) {
   });
 
   const plan = garden.plan;
+  const first = useMemo(() => (taught ? null : findMove(garden.board)), [taught, garden.board]);
+  const words = cheer?.text ?? (selected != null ? "now the one beside it" : garden.moves === 0 ? (plan.vines ? "mind the vines" : "make three in a line") : live.vinesLeft === 0 && plan.vines > 0 && plan.goals.some((g) => (live.gathered[g.kind] ?? 0) < g.count) ? "the vines are gone" : "gather what’s at the top");
   return (
-    <PastimeShell game={GAME} kicker={`garden ${plan.n} · gather & untangle`} help={HELP}>
-      <div className="herb">
+    <Solo
+      game={GAME}
+      ground="mint"
+      status={
+        <>
+          garden {plan.n}
+          <span className="herb-count">
+            <Flowers count={flowersFor(garden)} />
+            <small>
+              {garden.moves} {garden.moves === 1 ? "move" : "moves"}
+            </small>
+          </span>
+        </>
+      }
+      best={Math.max(0, ...Object.keys(best).map(Number))}
+      rules={RULES}
+    >
+      <HerbSprite />
+      <div className="solo-col herb" ref={root}>
         <div className="herb-goals" role="status" aria-live="polite">
           {plan.goals.map((goal) => {
-            const have = live.gathered[goal.kind] ?? 0;
+            const left = goal.count - (live.gathered[goal.kind] ?? 0);
             return (
-              <div key={goal.kind} className="herb-goal" data-done={have >= goal.count} data-bump={bump[goal.kind] ? String(bump[goal.kind]).slice(2, 6) : undefined}>
-                <HerbIcon kind={goal.kind} size={30} />
-                <span className="herb-goal__count" key={bump[goal.kind]}>{have >= goal.count ? "✓" : `${have}/${goal.count}`}</span>
-                <span className="herb-goal__bar"><i style={{ transform: `scaleX(${Math.min(1, have / goal.count)})` }} /></span>
-                <span className="sr-only">{HERB_NAMES[goal.kind]}</span>
-              </div>
+              <span key={goal.kind} className="herb-goal" data-done={left <= 0 || undefined} aria-label={left > 0 ? `${left} ${HERB_NAMES[goal.kind]} to go` : `${HERB_NAMES[goal.kind]}: done`}>
+                <i key={bump[goal.kind] ?? "still"} ref={(node) => (goals.current[goal.kind] = node)} data-bump={bump[goal.kind] ? "" : undefined}>
+                  <HerbIcon kind={goal.kind} size={36} />
+                </i>
+                <b>{left > 0 ? left : <Done />}</b>
+              </span>
             );
           })}
           {plan.vines > 0 && (
-            <div className="herb-goal herb-goal--vines" data-done={live.vinesLeft === 0}>
-              <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><use href="#herb-vine" /></svg>
-              <span className="herb-goal__count">{live.vinesLeft === 0 ? "✓" : live.vinesLeft}</span>
-              <span className="herb-goal__label">vines</span>
-            </div>
-          )}
-          <div className="herb-goal herb-goal--moves">
-            <span className="herb-goal__big">{garden.moves}</span>
-            <span className="herb-goal__label">moves · par {plan.par}</span>
-          </div>
-        </div>
-        <div className="herb-stage" ref={stage}>
-          <div
-            ref={board}
-            className="herb-board"
-            style={{ "--cell": `${cell}px`, width: cell * w, height: cell * h, "--t-swap": `${T.swap}ms`, "--t-fall": `${T.fall}ms`, "--t-clear": `${T.clear}ms` }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (drag.current = null)}
-            role="grid"
-            aria-label={`Herb garden, ${w} by ${h}`}
-          >
-            <HerbSprite />
-            <div className="herb-bed" aria-hidden="true" />
-            {view.vines.map((vine, idx) =>
-              vine ? (
-                <svg key={`v${idx}`} className="herb-vine" viewBox="0 0 48 48" aria-hidden="true"
-                  style={{ transform: `translate3d(calc(var(--cell) * ${idx % w}), calc(var(--cell) * ${Math.floor(idx / w)}), 0)` }}>
+            <span className="herb-goal" data-done={live.vinesLeft === 0 || undefined} aria-label={live.vinesLeft ? `${live.vinesLeft} vines to free` : "no vines left"}>
+              <i>
+                <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
                   <use href="#herb-vine" />
                 </svg>
-              ) : null,
-            )}
-            {tiles}
-            {cheer && <div key={cheer.key} className="pastime-cheer">{cheer.text}</div>}
-          </div>
+              </i>
+              <b>{live.vinesLeft || <Done />}</b>
+            </span>
+          )}
         </div>
-        <div className="herb-foot">
-          <button type="button" className="pastime-button pastime-button--small" onClick={() => !busy.current && startGarden(plan.n)}>
-            replant ↺
-          </button>
-          <span className="herb-foot__best">{best[plan.n] ? <>best <Flowers count={best[plan.n]} /></> : "a cosy little patch"}</span>
-          <button type="button" className="pastime-button pastime-button--small" onClick={() => !busy.current && setHint(findMove(garden.board, Math.random))}>
-            a hint ✧
-          </button>
-        </div>
-      </div>
-      <PastimeSheet open={Boolean(finished)} title={finished ? `garden ${finished.n} tended ♡` : ""} closeLabel={null}>
-        {finished && (
-          <div className="herb-done">
-            <Flowers count={finished.flowers} />
-            <p>{finished.moves} moves{finished.moves <= finished.par ? `, within par (${finished.par}).` : `. par was ${finished.par}.`}</p>
-            <p className="herb-done__line">{finished.flowers === 3 ? "every herb where it should be." : "the garden is happy. so is the gardener, i hope."}</p>
-            <div className="herb-done__actions">
-              <button type="button" className="pastime-button" onClick={() => startGarden(finished.n)}>again ↺</button>
-              <button type="button" className="pastime-button pastime-button--primary" onClick={() => startGarden(finished.n + 1)}>next garden →</button>
+        <div className="herb-stage" ref={stage}>
+          <div className="herb-frame">
+            <div
+              ref={board}
+              className="herb-board"
+              style={{ "--cell": `${cell}px`, width: cell * w, height: cell * h, "--t-fall": `${T.fall}ms`, "--t-clear": `${T.clear}ms` }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => (drag.current = null)}
+              role="grid"
+              aria-label={`the herbs, ${w} by ${h}`}
+            >
+              {tiles}
+              {view.vines.map((vine, idx) =>
+                vine ? (
+                  <svg key={`v${idx}`} className="herb-vine" viewBox="0 0 48 48" aria-hidden="true" style={{ transform: `translate3d(calc(var(--cell) * ${idx % w}), calc(var(--cell) * ${Math.floor(idx / w)}), 0)` }}>
+                    <use href="#herb-vine" />
+                  </svg>
+                ) : null,
+              )}
+              {first && !hint && (
+                <Hand
+                  move={first.b === first.a + 1 ? "right" : first.b === first.a - 1 ? "left" : first.b > first.a ? "down" : "up"}
+                  x={((first.a % w) + 0.5) * cell}
+                  y={(Math.floor(first.a / w) + 0.5) * cell}
+                />
+              )}
             </div>
           </div>
-        )}
-      </PastimeSheet>
-    </PastimeShell>
+        </div>
+        <div className="solo-foot">
+          <Little size={72} mood={cheer ? "happy" : "awake"} sit={!cheer} />
+          <Say at={cheer?.key ?? words}>{words}</Say>
+          <span className="herb-tools">
+            <Quiet icon="again" aria-label="plant this garden again" onClick={() => !busy.current && startGarden(plan.n)} disabled={garden.moves === 0} />
+            <Quiet icon="hint" onClick={() => !busy.current && setHint(findMove(garden.board, Math.random))}>
+              hint
+            </Quiet>
+          </span>
+        </div>
+        {flying.map((bird) => (
+          <span key={bird.key} className="herb-bird" aria-hidden="true" style={{ left: bird.x, top: bird.y, width: cell, height: cell, "--dx": `${bird.dx}px`, "--dy": `${bird.dy}px`, "--i": bird.i }}>
+            <i>
+              <HerbIcon kind={bird.kind} size={cell * 0.86} />
+            </i>
+          </span>
+        ))}
+        <EndCard
+          open={Boolean(finished)}
+          game={GAME}
+          local={Math.max(0, ...Object.keys(best).map(Number))}
+          title={`garden ${finished?.n} gathered`}
+          line={finished ? `${finished.moves} moves${finished.moves > finished.par ? `. ${finished.par} would make three flowers` : ""}` : ""}
+          again="next garden"
+          onAgain={() => startGarden(finished.n + 1)}
+          more={
+            <Quiet icon="again" onClick={() => startGarden(finished.n)}>
+              this one again
+            </Quiet>
+          }
+        >
+          <Flowers count={finished?.flowers ?? 0} size={46} />
+        </EndCard>
+      </div>
+    </Solo>
   );
 }
+
+const Done = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <path d="m4.500 13 5 5L19.500 7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

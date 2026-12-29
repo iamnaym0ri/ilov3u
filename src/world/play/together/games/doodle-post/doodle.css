@@ -1,6 +1,7 @@
 /* doodle post (Game.jsx). Fills the frame's board; everything is sized with container units so the
    page is as big as the phone allows at 375 and 390 pt wide. */
 .doodle {
+  --doodle-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C5 16 1 12.2 1 7.3 1 3.9 3.7 1.2 7 1.2c2.1 0 3.9 1.1 5 2.9 1.1-1.8 2.9-2.9 5-2.9 3.3 0 6 2.7 6 6.1 0 4.9-4 8.7-11 13.7z'/%3E%3C/svg%3E");
   container-type: size;
   position: relative;
   height: 100%;
@@ -41,7 +42,6 @@
 .doodle__run {
   padding: 4px 11px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 55%, transparent);
   color: var(--theme-muted);
   font: 600 12.5px/1.3 var(--font-ui);
 }
@@ -50,11 +50,12 @@
 }
 .doodle__last {
   max-width: 340px;
+  text-wrap: balance;
   padding: 9px 14px;
   border-radius: 16px;
-  background: #fff4e6;
-  color: var(--theme-ink);
-  font: 500 14px/1.4 var(--font-ui);
+  background: #fdeecb;
+  color: var(--text);
+  font: 500 14.5px/1.4 var(--font-ui);
   text-align: center;
   animation: doodle-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
@@ -65,26 +66,27 @@
 /* ---------- picking a word ---------- */
 .doodle__choices {
   display: grid;
-  gap: 10px;
-  width: min(100%, 360px);
-  margin-top: 4px;
+  gap: 14px;
+  width: min(100%, 380px);
+  margin-top: 6px;
 }
 .doodle__choice {
-  --tint: #def5e6;
-  --tint-ink: #2f7a52;
+  --tint: #8fd0a6;
+  --tint-ink: #2c6e48;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
   align-items: center;
-  gap: 10px;
-  min-height: 66px;
-  padding: 8px 18px 8px 14px;
+  gap: 1px 10px;
+  min-height: clamp(70px, 17cqh, 98px);
+  padding: 8px 20px 12px 34px;
   border: 0;
   border-radius: 20px;
-  background:
-    radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.55), transparent 60%),
-    var(--tint);
-  color: var(--theme-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--tint) 70%, var(--tint-ink));
+  background: linear-gradient(90deg, var(--tint) 14px, transparent 14px), #fffaf2;
+  color: #46152a;
+  box-shadow: 0 1px 0 rgb(70 21 42 / 0.1), 0 9px 18px -9px rgb(70 21 42 / 0.32);
+  overflow: hidden;
   text-align: left;
   cursor: pointer;
   transition: transform 140ms ease;
@@ -97,12 +99,12 @@
   animation-delay: 120ms;
 }
 .doodle__choice[data-tier="medium"] {
-  --tint: #ffe9d2;
-  --tint-ink: #a8682a;
+  --tint: #f7c65c;
+  --tint-ink: #8a5a14;
 }
 .doodle__choice[data-tier="hard"] {
-  --tint: #fbdfee;
-  --tint-ink: #9b3c72;
+  --tint: #ee7d8c;
+  --tint-ink: #ab2440;
 }
 .doodle__choice:active:not(:disabled) {
   transform: translateY(2px) scale(0.985);
@@ -111,24 +113,31 @@
   opacity: 0.6;
 }
 .doodle__choice-tier {
+  grid-area: 1 / 1;
   justify-self: start;
-  padding: 3px 8px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.7);
   color: var(--tint-ink);
-  font: 700 11.5px/1.2 var(--font-ui);
-  letter-spacing: 0.02em;
+  font: 700 13px/1.2 var(--font-ui);
 }
 .doodle__choice strong {
+  grid-area: 2 / 1;
   min-width: 0;
-  font: 700 27px/1.1 var(--font-hand);
+  font: 700 30px/1.05 var(--font-hand);
   overflow-wrap: anywhere;
 }
 .doodle__choice-hearts {
-  color: var(--tint-ink);
-  font: 700 17px/1 var(--font-ui);
-  letter-spacing: 1px;
-  white-space: nowrap;
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  gap: 3px;
+}
+.doodle__choice-hearts i {
+  width: 21px;
+  height: 19px;
+  background: color-mix(in srgb, var(--tint) 30%, #fffaf2);
+  -webkit-mask: var(--doodle-heart) 50% / contain no-repeat;
+  mask: var(--doodle-heart) 50% / contain no-repeat;
+}
+.doodle__choice-hearts i[data-on] {
+  background: #e0475f;
 }
 .doodle__link {
   min-height: 44px;
@@ -152,65 +161,104 @@
 .doodle__studio .ink-kit {
   width: min(100cqw - 24px, 440px);
 }
-/* ---------- waiting ---------- */
-.doodle__envelope {
-  width: 138px;
-  height: auto;
-  margin: 8px 0 4px;
-  animation: doodle-float 2.6s ease-in-out infinite;
+/* ---------- waiting: their paper, across the table ---------- */
+.doodle__secret {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: min(100cqw - 56px, 100cqh - 150px, 340px);
+  aspect-ratio: 1;
+  margin-top: 6px;
 }
-.doodle__pencil {
-  transform-box: view-box;
-  transform-origin: 80px 30px;
-  animation: doodle-scribble 900ms ease-in-out infinite alternate;
+.doodle__envelope {
+  width: 58%;
+  height: auto;
+  animation: doodle-float 5.2s ease-in-out infinite;
+}
+.doodle__lines {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #46304f;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+/* Each line shows bit by bit behind a paper-coloured cover that slides off with the pencil. */
+.doodle__lines path {
+  opacity: 0;
+  animation: doodle-line 7.2s calc(var(--i) * 1.9s) linear infinite;
+}
+.doodle__pen {
+  position: absolute;
+  left: 20%;
+  top: 30%;
+  width: 60%;
+  height: 40%;
+  animation: doodle-pen 7.2s linear infinite;
+}
+.doodle__pen svg {
+  position: absolute;
+  left: -5%;
+  bottom: 100%;
+  width: 24%;
+  animation: doodle-scribble 380ms ease-in-out infinite alternate;
+}
+@keyframes doodle-line {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  24%,
+  82% {
+    opacity: 0.75;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes doodle-pen {
+  0% {
+    transform: translate(2%, 2%);
+  }
+  22% {
+    transform: translate(84%, 2%);
+  }
+  27% {
+    transform: translate(0%, 52%);
+  }
+  49% {
+    transform: translate(100%, 52%);
+  }
+  54% {
+    transform: translate(8%, 102%);
+  }
+  76% {
+    transform: translate(82%, 102%);
+  }
+  88%,
+  100% {
+    transform: translate(2%, 2%);
+  }
+}
+.doodle__by {
+  --face: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
 }
 .doodle__wait-line {
   max-width: 320px;
   font: 700 21px/1.25 var(--font-hand);
   text-align: center;
 }
-/* While it's the other one's turn the board rests a little. */
-.duo[data-waiting] .doodle__envelope,
-.duo[data-waiting] .doodle__theirs .doodle__page {
-  filter: saturate(0.82) opacity(0.9);
-}
 .doodle__wait-sub {
   max-width: 300px;
-  color: var(--theme-muted);
-  font: 400 13.5px/1.4 var(--font-ui);
+  color: var(--text-muted);
+  font: 400 14px/1.4 var(--font-ui);
   text-align: center;
 }
-.doodle__wait .doodle__page {
-  flex: none;
-  width: min(100cqw - 24px, 100cqh - 124px);
-}
-.doodle__wait[data-watching] .doodle__wait-sub {
-  display: none;
-}
-.doodle__live {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 8px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.9);
-  color: #c23a6f;
-  font: 700 12px/1.2 var(--font-ui);
-  box-shadow: 0 1px 4px rgb(97 52 76 / 0.16);
-  pointer-events: none;
-}
-.doodle__live::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #f0649a;
-  animation: doodle-blink 1.2s ease-in-out infinite;
-}
-
 /* ---------- guessing ---------- */
 .doodle__guess {
   gap: 7px;
@@ -248,7 +296,7 @@
   background: rgb(255 255 255 / 0.94);
   color: var(--theme-accent);
   font: 700 22px/1 var(--font-ui);
-  box-shadow: 0 2px 6px rgb(97 52 76 / 0.22);
+  box-shadow: 0 2px 6px rgb(70 21 42 / 0.22);
   cursor: pointer;
   animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
@@ -295,9 +343,9 @@
   animation: doodle-drop 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .doodle__blanks[data-shake] .doodle__blank[data-filled] {
-  border-bottom-color: #e0607e;
-  background: #ffe1e8;
-  color: #b23a58;
+  border-bottom-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
 }
 .doodle__bank {
   display: grid;
@@ -342,7 +390,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 60%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--theme-accent);
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
@@ -432,7 +480,7 @@
   background: #fff;
   color: var(--theme-ink);
   font: 700 17px/1.4 var(--font-hand);
-  box-shadow: 0 1px 3px rgb(97 52 76 / 0.14);
+  box-shadow: 0 1px 3px rgb(70 21 42 / 0.14);
   animation: doodle-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 
@@ -493,7 +541,7 @@
   color: #f7c63e;
 }
 .doodle__burst > span:nth-child(4n) {
-  color: #4fa3ea;
+  color: var(--duo-b);
 }
 
 /* ---------- the end of a run ---------- */
@@ -527,13 +575,18 @@
 }
 .doodle__gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 108px));
+  grid-template-columns: repeat(auto-fit, minmax(100px, 118px));
   justify-content: center;
   gap: 10px;
   width: min(100%, 400px);
   margin: 8px 0 0;
   padding: 0 0 8px;
   list-style: none;
+}
+/* a short run: big enough to look at */
+.doodle__gallery[data-few] {
+  grid-template-columns: repeat(auto-fit, minmax(136px, 184px));
+  gap: 14px;
 }
 .doodle__thumb {
   display: grid;
@@ -546,19 +599,19 @@
   background: var(--theme-paper);
   color: var(--theme-ink);
   box-shadow:
-    0 0 0 1px rgb(97 52 76 / 0.06),
-    0 3px 10px rgb(97 52 76 / 0.1);
+    0 0 0 1px rgb(70 21 42 / 0.06),
+    0 3px 10px rgb(70 21 42 / 0.1);
   cursor: pointer;
   animation: doodle-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .doodle__thumb .ink-page {
   border-radius: 11px;
-  box-shadow: inset 0 0 0 1px rgb(97 52 76 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(70 21 42 / 0.06);
   /* half as many dots on a little page */
   background-size: 10% calc(var(--dots-h, 5%) * 2);
 }
 .doodle__thumb-word {
-  font: 700 17px/1.1 var(--font-hand);
+  font: 700 19px/1.2 var(--font-hand);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -572,7 +625,7 @@
   justify-content: center;
   gap: 3px;
   color: var(--owner-ink);
-  font: 600 11px/1.2 var(--font-ui);
+  font: 600 12.5px/1.2 var(--font-ui);
 }
 .doodle__thumb-by .duo-mark {
   width: 11px;
@@ -598,7 +651,7 @@
   display: grid;
   place-items: center;
   padding: 14px;
-  background: rgb(50 21 36 / 0.34);
+  background: rgb(46 14 28 / 0.34);
   animation: doodle-fade 180ms ease backwards;
 }
 .doodle__viewer-card,
@@ -611,7 +664,7 @@
   padding: 14px;
   border-radius: 24px;
   background: var(--theme-paper);
-  box-shadow: 0 12px 40px rgb(50 21 36 / 0.25);
+  box-shadow: 0 12px 40px rgb(46 14 28 / 0.25);
   animation: doodle-rise 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
 }
 .doodle__viewer-card .doodle__page {
@@ -708,4 +761,39 @@
   .doodle__burst {
     display: none;
   }
+  .doodle__lines path {
+    opacity: 0.75;
+  }
+}
+
+/* ---------- on the start page (Demo.jsx) ---------- */
+.doodle-show {
+  display: block;
+  width: 100%;
+}
+.doodle-show.ink-page {
+  border-radius: calc(12 * var(--u));
+}
+.doodle-show :is(.ink-page__bar, .ink-page__hint) {
+  display: none;
+}
+.doodle-show__tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(8 * var(--u));
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--border), 0 calc(2 * var(--u)) 0 var(--border-strong);
+  padding-bottom: calc(2 * var(--u));
+  box-sizing: border-box;
+  font: 700 calc(19 * var(--u)) / 1 var(--font-hand);
+}
+.doodle-show__blank {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(7 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u));
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-bottom: calc(2.5 * var(--u)) solid var(--border-strong);
+  box-sizing: border-box;
 }

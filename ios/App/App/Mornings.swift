@@ -22,7 +22,6 @@ enum WeatherWords {
     /// 0 still, 1 a breeze (from 12 km/h), 2 windy (from 30), 3 a gale (from 50).
     static func wind(_ kmh: Double) -> Int { kmh < 12 ? 0 : kmh < 30 ? 1 : kmh < 50 ? 2 : 3 }
 
-    static func degrees(_ celsius: Double, fahrenheit: Bool) -> String { "\(Int((fahrenheit ? celsius * 9 / 5 + 32 : celsius).rounded()))°" }
 }
 
 /// "it's cold out" at 7:45: a local notification for each of the next three mornings that will be cold or
@@ -31,7 +30,7 @@ enum Mornings {
     struct Quiet: Codable, Equatable { let start: String; let end: String }
     /// A morning: its warmest before noon and the day's warmest, in °C.
     struct Day { let day: DateComponents; let beforeNoon: Double; let warmest: Double }
-    struct Plan: Equatable { let id: String; let at: Date; let hot: Bool; let line: Int; let degrees: Double }
+    struct Plan: Equatable { let id: String; let at: Date; let hot: Bool; let line: Int }
 
     static let hour = 7, minute = 45
     static let coldest = 5.0, hottest = 30.0
@@ -48,10 +47,10 @@ enum Mornings {
             guard let at = calendar.date(from: when), at > now else { continue }
             let id = String(format: "morning-%04d-%02d-%02d", when.year ?? 0, when.month ?? 0, when.day ?? 0)
             if day.beforeNoon <= coldest, lines.cold > 0 {
-                out.append(Plan(id: id, at: at, hot: false, line: cold % lines.cold, degrees: day.beforeNoon))
+                out.append(Plan(id: id, at: at, hot: false, line: cold % lines.cold))
                 cold += 1
             } else if day.warmest >= hottest, lines.hot > 0 {
-                out.append(Plan(id: id, at: at, hot: true, line: hot % lines.hot, degrees: day.warmest))
+                out.append(Plan(id: id, at: at, hot: true, line: hot % lines.hot))
                 hot += 1
             }
         }
@@ -80,7 +79,7 @@ enum Mornings {
     }
 
     /// Planned again from the start: `days` as forecast, the lines from the page.
-    static func set(_ days: [Day], cold: [String], hot: [String], fahrenheit: Bool) async -> Int {
+    static func set(_ days: [Day], cold: [String], hot: [String]) async -> Int {
         let next = goOn()
         await clear()
         let plans = plan(days, quiet: quiet, next: next, lines: (cold.count, hot.count))
@@ -88,7 +87,7 @@ enum Mornings {
         for plan in plans {
             let content = UNMutableNotificationContent()
             content.title = "ilov3u"
-            content.body = (plan.hot ? hot : cold)[plan.line].replacingOccurrences(of: "{t}", with: WeatherWords.degrees(plan.degrees, fahrenheit: fahrenheit))
+            content.body = (plan.hot ? hot : cold)[plan.line]
             content.sound = .default
             content.userInfo = ["kind": "morning", "navigate": "/world"]
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: plan.at)

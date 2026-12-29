@@ -1,27 +1,28 @@
 .lanterns-game {
-  background: linear-gradient(#572240 0%, #7d375e 30%, #b66e93 62%, #e3b4cf 86%, #f7cfd3 100%);
+  background: linear-gradient(#262c55 0%, #3d4378 32%, #70659c 60%, #c08f9d 84%, #f0bd97 100%);
   color: #fff;
 }
 .lanterns-game .luck-status .luck-chip { background: #ffffff24; border-color: #ffffff4d; color: #fff8ff; }
-.lanterns-game .luck-status .luck-chip small { color: #fce1ef; }
+.lanterns-game .luck-status .luck-chip small { color: #fff8ff; }
 .lanterns-game .luck-status .luck-round { background: #ffffff24; border-color: #ffffff4d; color: #fff8ff; }
+.lanterns-card .luck-pixel { color: #7a5570; }
 .lanterns-count { gap: 6px; }
 .lanterns-count > span { width: 10px; height: 13px; border-radius: 45% 45% 40% 40%; border: 1.6px dashed #ffffff99; }
-.lanterns-count > span[data-on="true"] { background: #ffcf8a; border: 1.6px solid #fff3d6; box-shadow: 0 0 8px #ffcf8a; }
+.lanterns-count > span[data-on="true"] { background: #ffcf8a; border: 1.6px solid #fff3d6; }
 
-.lanterns-sky { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+/* The sky goes on behind the row of buttons, so a lantern leaves at the top edge, not at a line under them. */
+.lanterns-sky { position: relative; flex: 1; min-height: 0; margin-top: -52px; overflow: hidden; }
 .lanterns-stars {
   position: absolute;
-  inset: 0 0 30% 0;
-  background:
-    radial-gradient(circle, #fff 0 1px, transparent 1.6px) 12px 18px / 67px 53px,
-    radial-gradient(circle, #fffbe8 0 1.2px, transparent 2px) 40px 7px / 91px 71px,
-    radial-gradient(circle, #ffffffb3 0 .8px, transparent 1.4px) 0 0 / 37px 29px;
-  opacity: .8;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 70%;
+  fill: #fffbe8;
   animation: lanterns-twinkle 5s ease-in-out infinite alternate;
 }
 @keyframes lanterns-twinkle { from { opacity: .55; } to { opacity: .95; } }
-.lanterns-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 22%; }
+/* The hills stand in front: a lantern comes up from behind them. */
+.lanterns-hills { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; width: 100%; height: 22%; pointer-events: none; }
 
 .lantern {
   position: absolute;
@@ -59,14 +60,15 @@
 @keyframes lanterns-caught { 40% { transform: scale(1.35); opacity: 1; } to { transform: scale(.2) translateY(-30px); opacity: 0; } }
 .lanterns-hint {
   position: absolute;
+  z-index: 2;
   left: 0;
   right: 0;
-  bottom: 9%;
+  bottom: 25%;
   margin: 0;
   text-align: center;
   font-size: 23px;
   color: #fff8ff;
-  text-shadow: 0 2px 6px #57224088;
+  text-shadow: 0 1px 6px #262c55;
   pointer-events: none;
 }
 
@@ -77,7 +79,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #3f162d66;
+  background: #1c204099;
   animation: lanterns-fade .25s ease-out;
 }
 @keyframes lanterns-fade { from { opacity: 0; } }
@@ -89,16 +91,16 @@
   width: min(330px, 100%);
   padding: 26px 22px 22px;
   border-radius: 18px;
-  background: repeating-linear-gradient(transparent 0 29px, #f7e3ed 29px 30px), #fffaf3;
-  border: 2px solid #f2d1e2;
-  box-shadow: 0 0 0 6px #ffcf8a44, 0 20px 40px #3f162d66;
-  color: var(--luck-ink);
+  background: repeating-linear-gradient(transparent 0 29px, #efe4d6 29px 30px), #fffcf5;
+  border: 2px solid #5b4569;
+  box-shadow: 0 0 0 7px #ffcf8a44;
+  color: #4c283a;
   text-align: center;
   animation: lanterns-unfurl .45s cubic-bezier(.25, 1.3, .45, 1);
 }
-.lanterns-card[data-kind="coin"] .lanterns-card__paper, .lanterns-card[data-kind="golden"] .lanterns-card__paper { box-shadow: 0 0 0 6px #ffd16688, 0 0 40px #ffd16699, 0 20px 40px #3f162d66; border-color: #f2d68f; }
+.lanterns-card[data-kind="coin"] .lanterns-card__paper, .lanterns-card[data-kind="golden"] .lanterns-card__paper { box-shadow: 0 0 0 7px #ffd166aa; }
 @keyframes lanterns-unfurl { from { transform: scale(.6) translateY(30px); opacity: 0; } }
-.lanterns-card__text { margin: 0; font: 26px/1.2 var(--font-hand); color: #582a43; text-wrap: balance; }
+.lanterns-card__text { margin: 0; font: 700 26px/1.2 var(--font-hand); color: inherit; text-wrap: balance; }
 
 .lanterns-done {
   position: absolute;
@@ -112,17 +114,16 @@
   padding: 16px 22px 28px;
   text-align: center;
 }
-.lanterns-done h2 { margin: 0; font-size: 36px; font-weight: 700; color: #fff8ff; text-shadow: 0 2px 8px #57224099; }
+.lanterns-done h2 { margin: 0; font-size: 36px; font-weight: 700; color: #fff8ff; text-shadow: 0 1px 8px #262c55; }
 .lanterns-done ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: min(340px, 100%); }
 .lanterns-done li {
   padding: 12px 16px;
   border-radius: 14px;
-  background: #fffaf3f2;
-  color: #582a43;
-  font: 21px/1.15 var(--font-hand);
-  box-shadow: 0 0 18px #ffcf8a55;
+  background: #fffcf5;
+  color: #4c283a;
+  font: 700 21px/1.15 var(--font-hand);
 }
-.lanterns-done li[data-kind="coin"], .lanterns-done li[data-kind="golden"] { background: #fff6d8; box-shadow: 0 0 20px #ffd16699; }
+.lanterns-done li[data-kind="coin"], .lanterns-done li[data-kind="golden"] { background: #ffefc0; }
 
 @media (prefers-reduced-motion: reduce) {
   .lanterns-stars, .lantern__glow, .lantern[data-caught="true"] .lantern-art, .lanterns-card, .lanterns-card__paper { animation: none !important; }
@@ -131,3 +132,6 @@
   .lantern[data-caught="true"] .lantern__glow { opacity: 0; }
 }
 html[data-little-motion="off"] :is(.lanterns-stars, .lantern__glow, .lanterns-card, .lanterns-card__paper) { animation: none !important; }
+
+/* The night goes on under the home bar. */
+.game-sheet:has(.lanterns-game) { background: linear-gradient(var(--theme-page) 50%, #343a69 50%); }

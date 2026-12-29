@@ -5,7 +5,6 @@
 // Instagram). Its time waits just off the right edge for when the chat is slid left (ChatPage.jsx).
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { SIGNALS, answerMode, tapLine, tapWords } from "../../../shared/taps.js";
 import { haptic } from "../../lib/native.js";
 import { mediaItems } from "../../lib/chat.js";
 import { snippetOf, tapOf } from "./snippet.js";
@@ -13,9 +12,8 @@ import { Album, GifMedia, QuoteThumb, StickerMedia } from "./media.jsx";
 import { SpoilerWords, useSpoiler } from "./spoiler.jsx";
 import { ChatIcon, VoiceNote } from "./parts.jsx";
 import { SongCard } from "./SongCard.jsx";
-import { SIGNAL_LOOK, SignalGlyph } from "./signals.jsx";
+import SignalCard from "./SignalCard.jsx";
 import { timeOf } from "./when.js";
-import { usePeople } from "../../lib/session.js";
 import { EmojiText, ReactionGlyph, useBigEmoji, useReactionWords } from "./emoji/EmojiText.jsx";
 
 const HOLD_MS = 420;
@@ -125,143 +123,6 @@ const clockOf = (seconds) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/**
- * A quick signal ("thinking of you", a hug…): a little moment in the middle of the chat. Its line
- * says who and how (shared/taps.js tapLine): "partner B is thinking of you" on partner A's phone, "You're
- * thinking about partner A" on partner B's; sent back, "partner A kissed you back"; answered with another,
- * "partner B responded with a long hug". One that came to you offers "send one back ♡" and "reply
- * with…", which opens the other six to answer with.
- */
-function Signal({ message, mine, names, onTapBack, onCloseRespond, responding, answered }) {
-  const people = usePeople();
-  const [open, setOpen] = useState(false);
-  const [rendered, setRendered] = useState(false);
-  const [splash, setSplash] = useState(null);
-  const wrap = useRef(null);
-  const motion = useRef(null);
-  // Answering is once per signal, and an answer isn't answered again.
-  const canAnswer = !mine && !answered && !message.answers;
-
-  // Opened from a notification's "Reply with… ✦".
-  useEffect(() => {
-    if (responding && canAnswer) setOpen(true);
-  }, [responding, canAnswer]);
-  useEffect(() => {
-    if (open) setRendered(true);
-  }, [open]);
-  // The choices unfold smoothly and fold away just as smoothly (height and fade, Web Animations).
-  useLayoutEffect(() => {
-    const node = wrap.current;
-    if (!node) return;
-    motion.current?.cancel();
-    if (reduceMotion()) {
-      if (!open) setRendered(false);
-      return;
-    }
-    if (open) {
-      motion.current = node.animate([{ height: "0px", opacity: 0 }, { height: `${node.scrollHeight}px`, opacity: 1 }], { duration: 380, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" });
-    } else {
-      motion.current = node.animate([{ height: `${node.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 260, easing: "cubic-bezier(0.4, 0, 0.8, 0.6)", fill: "forwards" });
-      motion.current.onfinish = () => setRendered(false);
-    }
-  }, [open, rendered]);
-
-  const tap = tapOf(message);
-  if (!tap) return null;
-  const answers = message.answers ?? null;
-  const look = tap.named ? { color: "#b48cf2" } : SIGNAL_LOOK[tap.key];
-  // The one the signal went to: whichever of the two didn't send it.
-  const to = names[message.sender === people.me?.id ? people.partner?.id : people.me?.id];
-  const close = () => {
-    setOpen(false);
-    onCloseRespond?.();
-  };
-  /** A little splash of that signal's emoji from the button pressed, then it's sent. */
-  const send = (key, from) => {
-    if (splash) return;
-    setSplash({ key, from });
-    setTimeout(() => {
-      onTapBack(key, tap.key, message.id);
-      setSplash(null);
-      if (from === "pick") close();
-    }, reduceMotion() ? 0 : 380);
-  };
-  return (
-    <div className="signal" data-signal={tap.named ? "named" : tap.key} data-answer={answerMode(tap.key, answers) || undefined} style={{ "--sig": look?.color, ...(look?.color2 ? { "--sig-2": look.color2 } : {}) }}>
-      <span className="signal__emoji" aria-hidden="true">
-        <SignalGlyph tap={tap} size={26} />
-      </span>
-      <span className="signal__words">
-        <strong>{tapLine(tap, { mine, answers, from: names[message.sender], to })}</strong>
-        <small>
-          {tapWords(tap, "", { answers }).note} · {time(message.createdAt)}
-        </small>
-      </span>
-      {canAnswer && (
-        <div className="signal__answers">
-          <button type="button" className="signal__back" data-splash={splash?.from === "back" || undefined} onClick={(event) => (event.stopPropagation(), send(tap.key, "back"))}>
-            send one back ♡
-            {splash?.from === "back" && <Splash tap={tap} />}
-          </button>
-          {!tap.named && (
-            <button
-              type="button"
-              className="signal__other"
-              aria-expanded={open}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (open) close();
-                else setOpen(true);
-              }}
-            >
-              reply with…
-            </button>
-          )}
-        </div>
-      )}
-      {rendered && canAnswer && !tap.named && (
-        <div ref={wrap} className="signal__picker-wrap">
-          <div className="signal__picker" role="group" aria-label="Reply with another signal">
-            {SIGNALS.filter((other) => other.key !== tap.key).map((other, i) => (
-              <button
-                key={other.key}
-                type="button"
-                className="signal__pick"
-                data-signal={other.key}
-                data-splash={splash?.key === other.key && splash.from === "pick" ? "" : undefined}
-                style={{ "--i": i, "--sig": SIGNAL_LOOK[other.key]?.color, ...(SIGNAL_LOOK[other.key]?.color2 ? { "--sig-2": SIGNAL_LOOK[other.key].color2 } : {}) }}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  send(other.key, "pick");
-                }}
-              >
-                <span className="signal__pick-face" aria-hidden="true">
-                  <SignalGlyph tap={other} size={20} />
-                </span>
-                <span className="signal__pick-word">{SIGNAL_LOOK[other.key]?.word ?? other.label}</span>
-                {splash?.key === other.key && splash.from === "pick" && <Splash tap={other} />}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Seven of the signal's pictures bursting out of the pressed button (drawn; a named one's own emoji). */
-function Splash({ tap }) {
-  return (
-    <span className="signal__splash" aria-hidden="true">
-      {Array.from({ length: 7 }, (_, i) => (
-        <span key={i} style={{ "--a": `${i * (360 / 7) - 90}deg`, "--d": `${24 + (i % 3) * 6}px` }}>
-          <SignalGlyph tap={tap} size={13} />
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function Edited({ message }) {
   return message.editedAt ? <span className="msg__edited">{message.saving ? " · saving…" : " edited"}</span> : null;
 }
@@ -331,12 +192,11 @@ function LoveNote({ message, mine }) {
     <button
       type="button"
       className="msg__lovenote"
-      data-on={message.drawnOn}
-      aria-label={message.drawnOn ? (mine ? "your drawing on their screen, tap to watch it again" : "a drawing on your screen, tap to watch it") : mine ? "your love note, tap to watch it again" : "a love note for you, tap to watch it"}
+      aria-label={mine ? "your love note, tap to watch it again" : "a love note for you, tap to watch it"}
       onClick={() => ready && navigate(`/world/draw?item=${encodeURIComponent(message.id)}`)}
     >
       <span className="msg__lovenote-card">{picture?.url ? <img src={picture.url} alt="" draggable="false" /> : null}</span>
-      {!message.drawnOn && <span className="msg__lovenote-tape" aria-hidden="true" />}
+      <span className="msg__lovenote-tape" aria-hidden="true" />
       <span className="msg__lovenote-words" aria-hidden="true">{message.failed ? "didn’t go yet ♡" : ready ? "tap to watch ♡" : "sending…"}</span>
     </button>
   );
@@ -678,7 +538,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
     return (
       <div ref={row} className="msg msg--signal" data-kind="tap" data-mine={mine || undefined} data-arrive={arrive || undefined} data-flash={flash || undefined} data-leaving={leaving || undefined} data-id={message.id} {...handlers}>
         <div ref={swipe} className="msg__swipe">
-          <Signal message={message} mine={mine} names={names} onTapBack={actions.tapBack} onCloseRespond={actions.closeRespond} responding={responding} answered={answered} />
+          <SignalCard message={message} mine={mine} names={names} arrive={arrive} onTapBack={actions.tapBack} onCloseRespond={actions.closeRespond} responding={responding} answered={answered} />
           {saved && <SavedMark />}
         </div>
         <span className="msg__reply-hint" aria-hidden="true">

@@ -4,7 +4,7 @@
 // ground up as the day comes nearer. Every one stands on 0 0 in a box from -50 -84 to 50 8.
 import { memo } from "react";
 import { Bead, Charm } from "./charms.jsx";
-import { BigTree, Bush, House, LEAF, at, r } from "./road.jsx";
+import { BigTree, Bush, House, LEAF, r } from "./road.jsx";
 
 const KIND = {
   heart: "gate", ring: "gate", swans: "pond", boat: "pond", shell: "pond", moon: "tower", star: "tower", comet: "tower", rocket: "tower",
@@ -12,19 +12,36 @@ const KIND = {
   tree: "tree", balloon: "tree", sprout: "plinth", crown: "plinth", mountain: "plinth", diamond: "plinth",
 };
 /** Where the charm belongs on each: its middle and its size. */
-const SPOT = { gate: [0, -34, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [31, -24, 30], shop: [0, -57, 38], tree: [1, -38, 40], plinth: [0, -45, 50] };
+const SPOT = { gate: [0, -33, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [31, -24, 30], shop: [0, -57, 38], tree: [1, -38, 40], plinth: [0, -45, 50] };
 
-const Gate = ({ p, season }) => (
-  <>
-    <path d="M-20 4C-12 0 12 0 20 4 12 7-12 7-20 4Z" fill={p.t("#e9dcc6")} />
-    <path d="M-28 2V-42C-28-72 28-72 28-42V2" fill="none" {...p.line} strokeWidth="9.400" />
-    <path d="M-28 2V-42C-28-72 28-72 28-42V2" fill="none" stroke={p.t("#fff3e2")} strokeWidth="5.800" strokeLinecap="round" />
-    <path d="M-38-36C-45-40-42-50-35-49-39-58-29-66-22-61-19-72-5-76 1-68 9-76 23-71 24-61 33-65 42-55 36-48 43-47 44-37 37-35 33-30 26-33 26-39 23-50 12-56 0-56S-23-50-26-39C-26-32-33-31-38-36Z" fill={p.t(LEAF[season === "spring" ? "summer" : season][0])} {...p.line} />
-    <path d="M-34-42c3 2 6 1.500 8-.5M-20-56c3 1.500 6 .5 8-2M8-61c3 1.800 6 1.800 9 0M26-46c3 1.500 5 1.500 8 0" fill="none" stroke={p.t(LEAF[season === "spring" ? "summer" : season][1])} strokeWidth="2.200" strokeLinecap="round" />
-    <path d="M-31-55h.01M-11-65h.01M14-66h.01M31-55h.01M-36-43h.01M37-42h.01" stroke={p.t(season === "winter" ? "#ffffff" : "#f4738b")} strokeWidth="6" strokeLinecap="round" />
-    <path d="M0-54V-50" stroke={p.t("#c32344")} strokeWidth="2" />
-  </>
-);
+/** The gate of roses, the very one they went through on the first day (places.jsx draws it from the side). */
+const ROSES = [[-29, -28, 4.2], [-30, -38, 5.6], [-28, -48, 6.8], [-22, -57, 7.6], [-13, -64, 8.2], [-2, -67, 8.4], [9, -65, 8.2], [19, -59, 7.6], [26, -50, 6.8], [30, -40, 5.8], [29, -30, 4.4]];
+const round = (list, stroke, more) => list.map(([x, y, s]) => <path key={`${x}${y}`} d={`M${x} ${y}h.01`} stroke={stroke} strokeWidth={r(Math.max(1, s * 2 + more))} strokeLinecap="round" />);
+const Gate = ({ p, season, ghost }) => {
+  const [a, b] = LEAF[season === "spring" ? "summer" : season].map(p.t);
+  const [rose, light] = season === "winter" ? ["#ffffff", "#dfe9f2"] : ["#f4738b", "#ffd3da"];
+  const buds = ROSES.filter((_, i) => i % 2).map(([x, y]) => [x * 0.98, y - 1, 4.2]);
+  return (
+    <>
+      <path d="M-20 4C-12 0 12 0 20 4 12 7-12 7-20 4Z" fill={p.t("#e9dcc6")} />
+      <path d="M-28 2V-36C-28-74 28-74 28-36V2" fill="none" {...p.line} strokeWidth="9" />
+      <path d="M-28 2V-36C-28-74 28-74 28-36V2" fill="none" stroke={p.t("#fff6e8")} strokeWidth="5.500" strokeLinecap="round" />
+      {ghost ? (
+        <path d="M-35-28C-42-40-34-58-24-66-10-77 12-77 24-67 36-57 42-40 35-29" fill="none" {...p.line} />
+      ) : (
+        <>
+          {round(ROSES, p.ink, 3.4)}
+          {round(ROSES, a, 0)}
+          <path d={ROSES.map(([x, y, s]) => `M${r(x - s * 0.55)} ${r(y + s * 0.35)}q${r(s * 0.5)} ${r(s * 0.4)} ${r(s)} 0`).join("")} fill="none" stroke={b} strokeWidth="1.800" strokeLinecap="round" />
+          {round(buds, p.ink, 2.600)}
+          {round(buds, p.t(rose), 0)}
+          {round(buds.map(([x, y]) => [x, y, 1.500]), p.t(light), 0)}
+        </>
+      )}
+      <path d="M0-58V-50" stroke={p.t("#c32344")} strokeWidth="2" />
+    </>
+  );
+};
 
 const Pond = ({ p, season }) => (
   <>
@@ -121,7 +138,7 @@ function Art({ m, p, season, ghost }) {
     <>
       <svg viewBox="-50 -84 100 92" aria-hidden="true" focusable="false">
         {!ghost && <ellipse cx="0" cy="3" rx={m.big ? 42 : 24} ry={m.big ? 5.500 : 4} fill={p.ink} opacity=".12" />}
-        <Draw p={p} season={season} words={m.short} snow={season === "winter"} />
+        <Draw p={p} season={season} words={m.short} snow={season === "winter"} ghost={ghost} />
       </svg>
       <Set x={x} y={y} size={size}>
         {m.big ? <Charm name={m.charm} size="100%" ghost={ghost} /> : <Bead name={m.bead} size="100%" ghost={ghost} />}
@@ -160,14 +177,3 @@ export function mistPens(p, night) {
   const line = { stroke: night ? "#5b4a78" : "#b0637c", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: ".1 3.9" };
   return { ...p, t: () => (night ? "#c3c9ea" : "#ffffff"), ink: night ? "#5b4a78" : "#a85a74", lit: 0, on: () => false, lamp: false, line, thin: { ...line, strokeWidth: 1.4 } };
 }
-
-/** Where the far stretches are folded away: the road goes into a small hill, and out again on the other side. */
-export const Tunnel = ({ p, colour, x, y }) => (
-  <g {...at(x, y)}>
-    <path d="M-62 14C-64-14-40-40-6-41 32-42 62-16 62 14Z" fill={colour} {...p.line} />
-    <path d="M-46-6C-38-20-24-28-8-30" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".28" />
-    <path d="M-19 15V-4C-19-24 19-24 19-4V15Z" fill={p.t("#e9dce0")} {...p.line} />
-    <path d="M-13 15V-3C-13-17 13-17 13-3V15Z" fill={p.t("#5b3a4c")} {...p.line} strokeWidth="1.300" />
-    <path d="M-36 6l-2-6M-33 6l.5-8M-30 6l3-5M36 8l-2-6M39 8l.5-8M42 8l3-5" fill="none" stroke={p.ink} strokeWidth="1.500" strokeLinecap="round" opacity=".45" />
-  </g>
-);

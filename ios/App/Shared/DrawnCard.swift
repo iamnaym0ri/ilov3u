@@ -76,8 +76,7 @@ enum DrawnCards {
 }
 
 /// A drawing put on the screen by hand (request 542): one of theirs, again ("put it on my screen").
-/// The wallpaper's intent and the
-/// widget show it until something newer comes, it's wiped off, or its time is over. One file, beside the cards'.
+/// The widget shows it until something newer comes, it's wiped off, or its time is over. One file, beside the cards'.
 enum DrawnNow {
     struct Now {
         let item: String

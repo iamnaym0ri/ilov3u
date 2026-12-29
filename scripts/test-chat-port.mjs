@@ -84,10 +84,13 @@ test("Quotes, the composer's reply and every preview never give a spoiler or a v
 });
 
 test("Signal hearts: each of the seven has its own colour and motion, and a named one shows as itself", () => {
-  const look = read("src/world/chat/signals.jsx");
+  const look = read("src/world/chat/signalArt.jsx");
   for (const { key } of SIGNALS) assert.match(look, new RegExp(`\\b${key}: \\{[^}]*color: "#`), `${key} has a colour`);
-  const css = read("src/world/chat/Chat.css");
-  for (const { key } of SIGNALS) assert.ok(css.includes(`[data-signal="${key}"]`), `${key} has its own motion`);
+  // Each has its own picture, its own idle and arrival (round 5).
+  const moves = read("src/world/chat/signalArt.css");
+  for (const { key } of SIGNALS) {
+    assert.ok(moves.includes(`.sigp[data-signal="${key}"]`), `${key} has its own motion`);
+  }
   assert.equal(tapOf({ body: SIGNALS[0].key }).key, SIGNALS[0].key);
   const named = tapOf({ body: "s1", signal: { name: "boba run", emoji: "🧋", sound: "thinking" } });
   assert.deepEqual([named.label, named.emoji, named.named], ["boba run", "🧋", true]);

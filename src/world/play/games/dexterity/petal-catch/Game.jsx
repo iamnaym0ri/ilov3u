@@ -1,38 +1,39 @@
 import GameShell from "../_kit/GameShell.jsx";
+import Watchers from "../_kit/Watchers.jsx";
 import { createEngine } from "./engine.js";
-import STICKERS from "./stickers.js";
 
 const HUD = [
-  { name: "score", label: "petals", initial: "0" },
+  { name: "score", initial: "0", label: "petals", one: "petal", hop: true },
   { name: "lives", kind: "hearts", initial: "3" },
-  { name: "streak" },
+  { name: "streak", className: "dex-combo" },
 ];
+const FIRST = { text: "slide to catch the petals", at: 0.6, hand: { move: "right", x: 0.5, y: 0.8 } };
 
 // The round's report for the server, which gives the stickers it earns (phase 7a).
 const report = (result) => ({ score: Math.round(result.score), caught: result.caught, streak: result.bestStreak });
+const over = (result) => ({
+  count: result.score,
+  unit: result.score === 1 ? "petal" : "petals",
+  line: result.bestStreak >= 5 ? `${result.bestStreak} in a row without a miss` : "a soft little handful",
+});
 
-export default function Game({ onExit, onFinish }) {
+export default function Game({ onFinish }) {
   return (
     <GameShell
       id="petal-catch"
-      title="petal catch"
-      kicker="quick fingers"
-      howTo={
+      rules={
         <>
-          <p>slide anywhere to move the basket and catch the falling petals.</p>
-          <p>dodge the thorns: three bumps and the round is over. stars are worth five ♡</p>
+          <p>slide anywhere: the basket follows your finger.</p>
+          <p>stars are worth five, a heart gives a heart back.</p>
+          <p>keep away from the burrs. three of them and the round is done.</p>
         </>
       }
+      first={FIRST}
       hud={HUD}
       createEngine={createEngine}
+      scene={Watchers}
       report={report}
-      stickers={STICKERS}
-      overTitle={(result) => `${result.score} ${result.score === 1 ? "petal" : "petals"}`}
-      overLine={(result) =>
-        result.bestStreak >= 10 ? `your longest streak was ${result.bestStreak}. so steady ♡` : "the meadow says thank you for tidying up ♡"
-      }
-      bestLabel={(best) => `best ${best}`}
-      onExit={onExit}
+      over={over}
       onFinish={onFinish}
     />
   );

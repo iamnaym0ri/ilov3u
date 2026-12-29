@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { env } from "./env.js";
 import { LEGAL_VARIABLES, legalIssues } from "./configuration.js";
+import { LEGAL_LINKS } from "../shared/legalLinks.js";
 
 const PAGES = {
   privacy: { file: "privacy.md", title: "Privacy Policy" },
@@ -55,7 +56,7 @@ export { LEGAL_VARIABLES };
 export const KLIPY_CONFIRMED_NO_ADS = false;
 const NO_ADS_PROMISE = "We don't let any of these providers use your information for their own advertising.";
 const NO_ADS_INTERIM =
-  "Klipy's own privacy policy allows it to use search words for advertising. We've switched Klipy's ads off in ilov3u and asked Klipy not to.";
+  "Klipy's own privacy policy allows it to use search words, the GIFs viewed and the rough area of an internet address for advertising.";
 
 const sources = {};
 const source = (name) => (sources[name] ??= readFileSync(new URL(`./content/pages/${PAGES[name].file}`, import.meta.url), "utf8"));
@@ -125,6 +126,7 @@ function inline(text, values) {
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?=[^*\w]|$)/g, "$1<em>$2</em>");
   out = out.replace(/\[([^\]]+)\]\(((?:https:\/\/|\/|mailto:)[^)\s]+)\)/g, (_, label, href) => `<a href="${href}">${label}</a>`);
+  for (const [words, href] of Object.entries(LEGAL_LINKS)) out = out.split(words).join(`<a href="${href}">${words}</a>`);
   return out.replace(/\u0000(\w+)\u0000/g, (_, key) => value(key, values));
 }
 

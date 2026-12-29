@@ -1,110 +1,69 @@
-/* rhythm tap: the cheering buddy in the top-right corner, the song picker and the timing tuner. */
-.buddy {
-  position: absolute;
-  right: 6px;
-  top: 52px;
-  width: 92px;
-  height: 114px;
-  pointer-events: none;
-  z-index: 1;
+/* rhythm tap: the two of them on their thread, the songs to choose from, and finding the beat. */
+.rhythm-top { position: absolute; inset: 0 0 auto; height: 97px; pointer-events: none; }
+.rhythm-two { position: absolute; inset: auto 0 1px; display: flex; justify-content: center; gap: 6px; }
+.rhythm-two > span { display: block; transform-origin: 50% 100%; will-change: transform; }
+.rhythm-title { position: absolute; left: 0; right: 0; top: 0; text-align: center; font: 700 20px/1 var(--font-hand); color: var(--k-soft); }
+.rhythm-thread { position: absolute; inset: auto 0 0; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--k-ink) 16%, transparent); overflow: hidden; }
+.rhythm-thread i { position: absolute; inset: 0; background: var(--accent-red); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* ---------- the songs ---------- */
+.rhythm-menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(100%, 440px);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: 113px 16px 12px;
 }
-.buddy__svg { width: 100%; height: 100%; overflow: visible; }
-.buddy__bop, .buddy__arm, .buddy__head { transform-box: view-box; }
-.buddy__bop { transform-origin: 50px 118px; }
-.buddy__arm--l { transform-origin: 25px 72px; transition: rotate 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.buddy__arm--r { transform-origin: 75px 72px; transition: rotate 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.buddy__head { transform-origin: 50px 106px; }
-.buddy__happy, .buddy__sparkles { opacity: 0; transition: opacity 0.15s; }
-.buddy__glow { transition: opacity 0.2s; }
-
-/* the beat: two identical bops, so switching between them restarts the animation */
-.buddy[data-beat="a"] .buddy__bop { animation: buddy-bop-a 0.32s ease-out; }
-.buddy[data-beat="b"] .buddy__bop { animation: buddy-bop-b 0.32s ease-out; }
-.buddy[data-beat="a"] .buddy__arm--r { rotate: -12deg; }
-.buddy[data-beat="b"] .buddy__arm--r { rotate: 8deg; }
-@keyframes buddy-bop-a { 30% { translate: 0 -3px; scale: 1.02 0.98; } }
-@keyframes buddy-bop-b { 30% { translate: 0 -3px; scale: 1.02 0.98; } }
-
-.buddy[data-pose="cheer"] .buddy__arm--l { rotate: 128deg; }
-.buddy[data-pose="cheer"] .buddy__arm--r { rotate: -136deg; }
-.buddy[data-pose="cheer"] .buddy__eyes { opacity: 0; }
-.buddy[data-pose="cheer"] .buddy__happy,
-.buddy[data-pose="wow"] .buddy__happy { opacity: 1; }
-.buddy[data-pose="wow"] .buddy__eyes { opacity: 0; }
-.buddy[data-pose="wow"] .buddy__sparkles { opacity: 1; }
-.buddy[data-pose="wow"] .buddy__arm--l { rotate: 150deg; }
-.buddy[data-pose="wow"] .buddy__arm--r { rotate: -150deg; }
-.buddy[data-pose="wow"] .buddy__bop { animation: buddy-jump 0.5s ease-out 2; }
-.buddy[data-pose="encourage"] .buddy__arm--r { rotate: -70deg; }
-.buddy[data-pose="encourage"] .buddy__head { rotate: -6deg; }
-@keyframes buddy-jump { 40% { translate: 0 -10px; } }
-
-.buddy[data-calm="true"] .buddy__bop { animation: none !important; }
-
-.buddy__bubble {
-  position: absolute;
-  right: 84px;
-  top: 8px;
-  max-width: 150px;
-  padding: 5px 11px 6px;
-  border: 1px solid #dcadc6;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--surface);
-  box-shadow: 0 2px 0 #e9c8d9;
-  font: 700 18px/1.1 var(--font-hand);
-  color: #93356b;
-  white-space: nowrap;
-  opacity: 0;
-  translate: 0 4px;
-  transition: opacity 0.18s, translate 0.18s;
+.rhythm-songs { display: grid; gap: 12px; margin-block: auto; }
+.rhythm-song {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 100px;
+  padding: 12px 18px 12px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--k-tile);
+  box-shadow: 0 3px 0 var(--k-lip);
+  text-align: left;
+  transition: transform var(--t-tap) var(--go);
 }
-.buddy__bubble[data-show="true"] { opacity: 1; translate: 0 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .buddy__bop { animation: none !important; }
-  .buddy__arm--l, .buddy__arm--r { transition: none; }
+.rhythm-song:active { transform: scale(0.975); }
+.rhythm-song[aria-pressed="true"] { box-shadow: 0 3px 0 var(--k-lip), 0 0 0 3px var(--accent-red); }
+.rhythm-song span { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.rhythm-song b { font: 700 22px/1 var(--font-hand); color: var(--k-ink); }
+.rhythm-song small { font: 500 14px/1.2 var(--font-ui); color: var(--k-soft); }
+.rhythm-song em { font: 700 21px/1 var(--font-hand); color: var(--k-soft); font-variant-numeric: tabular-nums; }
+.rhythm-cover { flex: none; width: 74px; height: 74px; border-radius: 17px; transition: transform var(--t-small) var(--pop); }
+.rhythm-song[aria-pressed="true"] .rhythm-cover { transform: rotate(-4deg) scale(1.04); }
+.rhythm-menu__foot { display: grid; justify-items: center; gap: 10px; }
+.rhythm-menu__foot .solo-choice { background: color-mix(in srgb, var(--k-ink) 10%, transparent); }
+@media (max-height: 700px) {
+  .rhythm-menu { gap: 8px; padding-bottom: 4px; }
+  .rhythm-songs { gap: 8px; }
+  .rhythm-song { min-height: 72px; padding: 6px 16px 6px 8px; }
+  .rhythm-cover { width: 60px; height: 60px; }
+  .rhythm-menu__foot { gap: 6px; }
 }
 
-/* ---------- start card extras ---------- */
-.rhythm__songs .dex__choice { grid-template-columns: 1fr auto; align-items: center; }
-.rhythm__songs .dex__choice small { grid-column: 1; }
-.rhythm__best { grid-row: 1 / span 2; grid-column: 2; font: 700 16px var(--font-hand); color: #a76588; }
-.rhythm__status { font: 18px var(--font-hand); color: #a76588; margin: 0; min-height: 22px; }
-
-/* ---------- the timing tuner ---------- */
-.tuner { display: grid; justify-items: center; gap: 10px; width: 100%; }
-.tuner__pad {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  border: 2px solid #2a9d96;
-  background: radial-gradient(circle, #dff7f4 0 55%, #c2eee9 56%);
-  color: #1f6f6a;
-  font: 700 22px var(--font-hand);
-  touch-action: manipulation;
-}
-.tuner__pulse {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 4px solid #5fd3c8;
-  opacity: 0;
-  pointer-events: none;
-}
-.tuner__pad:active { scale: 0.97; }
-.tuner__dots { display: flex; gap: 5px; min-height: 12px; }
-.tuner__dots span { width: 10px; height: 10px; border-radius: 50%; background: #efd1e1; }
-.tuner__dots span[data-on="true"] { background: #5fd3c8; }
-.tuner__nudge { display: flex; align-items: center; gap: 8px; font: 18px var(--font-hand); color: #795165; }
-.tuner__nudge button {
-  min-width: 44px;
-  min-height: 44px;
-  border: 1px solid #dfbcce;
-  border-radius: 12px;
-  background: #fbf5fc;
-  font: 700 18px var(--font-hand);
-  color: #844c69;
-}
+/* ---------- finding the beat ---------- */
+.tuner { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.tuner .solo-end__line { min-height: 44px; text-wrap: balance; }
+.tuner__pad { position: relative; display: grid; place-items: center; width: 140px; height: 128px; padding: 0; border: 0; background: none; transition: transform var(--t-tap) var(--go); }
+.tuner__pad > * { grid-area: 1 / 1; }
+.tuner__pad svg path { fill: var(--accent-red); }
+.tuner__pad b { position: relative; padding-bottom: 14px; font: 700 23px/1 var(--font-hand); color: #fff7f2; }
+.tuner__pad:active { transform: scale(0.93); }
+.tuner__pulse { position: absolute; inset: 0 6px 12px; border-radius: 50%; border: 4px solid var(--accent-red); opacity: 0; pointer-events: none; }
+.tuner__dots { display: flex; gap: 6px; min-height: 12px; }
+.tuner__dots span { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--k-ink) 13%, transparent); }
+.tuner__dots span[data-on="true"] { background: var(--accent-red); }
+.tuner__nudge { display: flex; align-items: center; gap: 10px; font: 700 20px/1 var(--font-hand); color: var(--k-soft); }
+.tuner__nudge span { min-width: 74px; text-align: center; font-variant-numeric: tabular-nums; }
+.tuner__nudge button { width: 48px; height: 44px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--k-ink) 8%, transparent); font: 700 22px/1 var(--font-hand); color: var(--k-ink); }
+.tuner__nudge button:active { transform: scale(0.94); }

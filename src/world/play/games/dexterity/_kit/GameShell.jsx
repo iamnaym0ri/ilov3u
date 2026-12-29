@@ -1,26 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { prefersLessMotion } from "../../../../../shared/effects.js";
+import Solo, { Choice, EndCard, Hand, useBests } from "../../_solo/Solo.jsx";
 import { buzz, calmByDefault, rememberCalm } from "./feel.js";
 import { pixelRatio } from "./sprites.js";
-import { setSoundOn, soundIsOn, suspendAudio, resumeAudio, unlockAudio } from "./sound.js";
+import { resumeAudio, suspendAudio, unlockAudio } from "./sound.js";
 import { bestScore, saveBest, readText, writeText } from "./storage.js";
-import { withArt } from "./stickers.jsx";
 import "./shell.css";
 
-// The frame every dexterity game shares: it fills the play
-// hub's sheet, owns the canvas, the one animation loop, the little cards (start, pause, the end of
-// a round), best scores, rewards, sound and calm mode. A game supplies an engine:
+// The frame the quick games share, on the solo games' own frame (../../_solo): it owns the canvas, the
+// one animation loop, the numbers on the slim line, the pause card and the end of a round, best scores
+// and calm mode. The scene fills the whole screen, under the header and down past the home bar, and it's
+// there at once: the first touch starts the round and already counts. A game supplies an engine:
 //
-//   createEngine({ canvas, ctx, calm, hud, end, sounds }) → {
+//   createEngine({ canvas, ctx, calm, hud, end, scene }) → {
 //     ready?: Promise,             // sprites loading
-//     resize(width, height),       // CSS px of the stage
-//     reset(settings),             // a fresh round; settings = { calm, ...game options }
+//     resize(width, height, { top, bottom, dark }),  // CSS px of the play field; `top` and `bottom` are
+//                                  // what the scene still paints above and below it
+//     reset(settings),             // a fresh round; settings = { calm, preview, ...game options }
 //     update(dt, now),             // seconds since the last frame (clamped)
+//     idle?(dt),                   // the same while the scene waits for the first touch
 //     render(),
 //     pointer(kind, x, y, id, timeStamp),  // "down" | "move" | "up"
+//     pace?(calm),                 // calm mode was switched in the middle of a round
 //     key?(code, down), pause?(), resume?(), destroy?()
 //   }
 //
-// The engine calls `hud(name, text)` when a number changes and `end(result)` when the round is over.
+// The engine calls `hud(name, text)` when a number changes, `scene(name, value)` for the drawn ones
+// that live beside the canvas (a prop `scene`, given what was last said) and `end(result)` when the round is over.
 
 const FRAME_SAMPLES = 240;
 const KEEP_EVERY_MS = 2000;
@@ -28,28 +34,26 @@ const ROUND_KEPT_MS = 14 * 24 * 3600_000;
 
 export default function GameShell({
   id,
-  title,
-  kicker,
-  howTo,
-  options = null,
+  ground = "sky",
   settings = null,
   hud = [],
   createEngine,
-  // A finished round's report for the server (phase 7a: shared/games/catalogue.js lists each game's
-  // fields); the server answers with the stickers it earned. `stickers`: the game's own art.
+  // A finished round's report for the server (shared/games/catalogue.js lists each game's fields); the
+  // server answers with the stickers it earned, and the play page shows those.
   report = (outcome) => ({ score: outcome.score }),
-  stickers = [],
-  overTitle = (result) => `${result.score}`,
-  overLine = () => "",
-  bestLabel = (best) => `best ${best}`,
-  soundNote = "sounds follow your silent switch",
-  footer = null,
+  rules,
+  first = null, // { text, hand: { move, x, y } }: what to do, on the scene itself; x and y in parts of the field
+  over = (result) => ({ count: result.score }), // what the end card says: { count, unit, line, children }
+  menu = null, // something to choose before a round (the rhythm game's songs) instead of `first`
+  calmChoice = true,
   onFinish,
-  onExit,
   beforeStart,
   canStart = true,
   board = "best", // which best score to keep (the rhythm game keeps one per song and difficulty)
-  overlay = null, // extra pictures over the canvas, under the cards
+  localBest = null,
+  scene: Scene = null, // drawn things beside the canvas: <Scene phase said={{ name: value }} refs />
+  again = "again",
+  more = null, // (toMenu) => a quieter button on the end card and the pause card
 }) {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -57,14 +61,18 @@ export default function GameShell({
   const hudRefs = useRef({});
   const phaseRef = useRef("loading");
   const settingsRef = useRef(settings);
+  const field = useRef({ width: 0, height: 0, top: 0, bottom: 0 });
+  const mineRef = useRef(0);
   const boardRef = useRef(board);
   boardRef.current = board;
   const [phase, setPhaseState] = useState("loading");
   const [calm, setCalm] = useState(calmByDefault);
-  const [sound, setSound] = useState(soundIsOn);
   const [best, setBest] = useState(() => bestScore(id, board));
   useEffect(() => setBest(bestScore(id, board)), [id, board]);
   const [result, setResult] = useState(null);
+  const [shown, setShown] = useState(false);
+  const [said, setSaid] = useState({});
+  const mine = useBests(id, localBest ?? best).mine ?? 0;
   const calmRef = useRef(calm);
   calmRef.current = calm;
   settingsRef.current = settings;
@@ -102,7 +110,8 @@ export default function GameShell({
   const frame = useCallback((now) => {
     const state = loop.current;
     const engine = engineRef.current;
-    if (!engine || phaseRef.current !== "playing") {
+    const at = phaseRef.current;
+    if (!engine || (at !== "playing" && !(at === "ready" && engine.idle))) {
       state.raf = 0;
       return;
     }
@@ -111,6 +120,12 @@ export default function GameShell({
     state.frames[state.count % FRAME_SAMPLES] = gap;
     state.count += 1;
     if (gap > 25) state.long += 1;
+    if (at === "ready") {
+      engine.idle(Math.min(gap, 50) / 1000);
+      engine.render();
+      state.raf = requestAnimationFrame(frame);
+      return;
+    }
     engine.update(Math.min(gap, 50) / 1000, now);
     engine.render();
     if (now - state.kept > KEEP_EVERY_MS) {
@@ -161,7 +176,21 @@ export default function GameShell({
     if (!node) return;
     if (node.dataset.kind === "hearts") {
       if (node.dataset.value !== text) node.dataset.value = text;
-    } else if (node.textContent !== text) node.textContent = text;
+    } else if (node.textContent !== text) {
+      node.textContent = text;
+      const unit = node.nextElementSibling;
+      if (unit?.dataset.one) unit.textContent = text === "1" ? unit.dataset.one : unit.dataset.many;
+      // A number that counts hops as it grows.
+      if (node.dataset.hop && text && text !== "0") node.animate?.([{ transform: "scale(1.22)" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+    }
+  }, []);
+  // Something for the drawn scene. A "style:<name>" goes straight onto the element (every frame, no React).
+  const sceneRefs = useRef({});
+  const tell = useCallback((name, value) => {
+    if (name.startsWith("style:")) {
+      const node = sceneRefs.current[name.slice(6)];
+      if (node) node.style.transform = value;
+    } else setSaid((old) => (old[name] === value ? old : { ...old, [name]: value }));
   }, []);
 
   const finish = useCallback(
@@ -170,21 +199,15 @@ export default function GameShell({
       stopLoop();
       writeText(`${id}:round`, null);
       const saved = saveBest(id, outcome.score, boardRef.current);
+      const isBest = saved.isNew && outcome.score > (boardRef.current === "best" ? mineRef.current : 0);
       setBest(saved.best);
-      setResult({ ...outcome, isNewBest: saved.isNew, earned: [] });
+      setResult({ ...outcome, isNewBest: isBest });
+      setShown(true);
       setPhase("over");
-      buzz(saved.isNew ? "success" : "medium");
-      // The stickers this round earned arrive with the server's answer, onto the card.
-      Promise.resolve(onFinish?.(report(outcome)))
-        .then((answer) => {
-          const cards = answer?.rewards ?? [];
-          if (!cards.length) return;
-          setResult((shown) => (shown ? { ...shown, earned: withArt(cards.map((card) => ({ sticker: card.id, reason: card.reason })), stickers) } : shown));
-          buzz("success");
-        })
-        .catch(() => {});
+      buzz(isBest ? "success" : "medium");
+      Promise.resolve(onFinish?.(report(outcome))).catch(() => {});
     },
-    [id, onFinish, report, stickers, setPhase, stopLoop],
+    [id, onFinish, report, setPhase, stopLoop],
   );
   const finishRef = useRef(finish);
   finishRef.current = finish;
@@ -200,27 +223,37 @@ export default function GameShell({
       calm: calmRef.current,
       hud: hudSet,
       end: (outcome) => finishRef.current(outcome),
+      scene: tell,
     });
     engineRef.current = engine;
     if (import.meta.env.DEV) window.__dex = { engine, phase: () => phaseRef.current };
 
     const measure = () => {
-      const rect = stage.getBoundingClientRect();
-      const width = Math.max(1, Math.round(rect.width));
-      const height = Math.max(1, Math.round(rect.height));
+      const rect = stage.getBoundingClientRect(), whole = canvas.getBoundingClientRect();
+      // Sizes without the sheet's own opening (it may still be growing out of its card).
+      const grown = whole.width / Math.max(1, canvas.offsetWidth) || 1;
+      const width = Math.max(1, stage.offsetWidth);
+      const height = Math.max(1, stage.offsetHeight);
+      const top = Math.max(0, Math.round((rect.top - whole.top) / grown));
+      const bottom = Math.max(0, canvas.offsetHeight - top - height);
+      const dark = document.documentElement.dataset.scheme === "dark";
+      const was = field.current;
+      if (was.width === width && was.height === height && was.top === top && was.bottom === bottom && was.dark === dark) return;
+      field.current = { width, height, top, bottom, dark };
       size.current = { width, height, left: rect.left, top: rect.top };
       const scale = pixelRatio();
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      engine.resize(width, height);
+      canvas.width = Math.round(canvas.offsetWidth * scale);
+      canvas.height = Math.round(canvas.offsetHeight * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, top * scale);
+      engine.resize(width, height, { top, bottom, dark });
       engine.render();
     };
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
+    observer.observe(canvas);
     measure();
+    const scheme = new MutationObserver(measure);
+    scheme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme"] });
 
     let alive = true;
     Promise.resolve(engine.ready).then(() => {
@@ -233,18 +266,22 @@ export default function GameShell({
       engine.reset({ calm: calmRef.current, ...settingsRef.current, preview: true });
       engine.render();
       setPhase("ready");
+      if (engine.idle && !prefersLessMotion()) startLoop();
     });
     return () => {
       alive = false;
       keepRound();
       observer.disconnect();
+      scheme.disconnect();
       stopLoop();
       engine.destroy?.();
       engineRef.current = null;
     };
-  }, [createEngine, hudSet, setPhase, stopLoop, keepRound, putBackRound]);
+  }, [createEngine, hudSet, tell, setPhase, startLoop, stopLoop, keepRound, putBackRound]);
 
   // ---------- phases ----------
+  const mineNow = useRef(mine);
+  mineNow.current = mine;
   const play = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -253,13 +290,15 @@ export default function GameShell({
     const rect = stageRef.current.getBoundingClientRect();
     size.current.left = rect.left;
     size.current.top = rect.top;
-    setResult(null);
+    setShown(false);
+    setSaid({});
+    mineRef.current = mineNow.current;
+    stopLoop();
     engine.reset({ calm: calmRef.current, ...settingsRef.current });
     engine.render();
     setPhase("playing");
     startLoop();
-    buzz("light");
-  }, [beforeStart, setPhase, startLoop]);
+  }, [beforeStart, setPhase, startLoop, stopLoop]);
 
   const pause = useCallback(() => {
     if (phaseRef.current !== "playing") return;
@@ -275,10 +314,23 @@ export default function GameShell({
     beforeStart?.();
     unlockAudio();
     resumeAudio();
+    mineRef.current = mineNow.current;
     engineRef.current?.resume?.(settingsRef.current);
     setPhase("playing");
     startLoop();
   }, [beforeStart, setPhase, startLoop]);
+
+  /** Back to the choosing, before a round (the rhythm game's songs). */
+  const toMenu = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    writeText(`${id}:round`, null);
+    setShown(false);
+    engine.reset({ calm: calmRef.current, ...settingsRef.current, preview: true });
+    engine.render();
+    setPhase("ready");
+    if (engine.idle && !prefersLessMotion()) startLoop();
+  }, [id, setPhase, startLoop]);
 
   // Pause whenever partner A leaves: another app, the lock button, a call, the app switcher.
   useEffect(() => {
@@ -297,11 +349,16 @@ export default function GameShell({
   }, [pause]);
 
   // ---------- input ----------
+  const startRef = useRef(null);
+  startRef.current = menu || !canStart ? null : play;
   useEffect(() => {
     const stage = stageRef.current;
     const at = (event) => [event.clientX - size.current.left, event.clientY - size.current.top];
     const down = (event) => {
-      if (phaseRef.current !== "playing" || event.target.closest("button")) return;
+      if (event.target.closest("button, .solo-veil, .dex__menu")) return;
+      // The first touch starts the round and is already the first move.
+      if (phaseRef.current === "ready" && startRef.current) startRef.current();
+      if (phaseRef.current !== "playing") return;
       event.preventDefault();
       stage.setPointerCapture?.(event.pointerId);
       // the sheet may have slid in since the last measure
@@ -323,10 +380,11 @@ export default function GameShell({
     };
     // No scrolling, rubber-banding, double-tap zoom or text magnifier while a finger is on the game.
     const still = (event) => {
-      if (!event.target.closest(".dex__card")) event.preventDefault();
+      if (!event.target.closest(".solo-card, .dex__menu")) event.preventDefault();
     };
     const keys = (event) => {
       if (event.repeat) return;
+      if (phaseRef.current === "ready" && event.type === "keydown" && startRef.current && /^(Space|Enter|Arrow|Digit|Numpad)/.test(event.code)) startRef.current();
       if (phaseRef.current !== "playing" || !engineRef.current?.key) return;
       if (engineRef.current.key(event.code, event.type === "keydown")) event.preventDefault();
     };
@@ -350,142 +408,93 @@ export default function GameShell({
     };
   }, []);
 
-  function toggleSound() {
-    const next = !sound;
-    setSound(next);
-    setSoundOn(next);
-    if (next) unlockAudio();
-  }
-
-  function toggleCalm() {
-    const next = !calm;
+  function choosePace(value) {
+    const next = value === "calm";
     setCalm(next);
     rememberCalm(next);
-    const engine = engineRef.current;
-    if (engine && phaseRef.current === "ready") {
-      engine.reset({ calm: next, ...settingsRef.current, preview: true });
-      engine.render();
-    }
+    engineRef.current?.pace?.(next);
   }
 
-  const playing = phase === "playing";
+  const ended = result ? over(result) : null;
   return (
-    <div className="dex" data-phase={phase} ref={stageRef}>
-      <canvas ref={canvasRef} className="dex__canvas" aria-hidden="true" />
-      {overlay}
-
-      <div className="dex__hud" data-visible={playing || phase === "paused"}>
-        <div className="dex__chips" aria-live="off">
-          {hud.map((item) => (
-            <span key={item.name} className="dex__chip" data-kind={item.kind ?? "text"}>
-              {item.label && <small>{item.label}</small>}
-              {item.kind === "hearts" ? (
-                <b ref={(node) => (hudRefs.current[item.name] = node)} data-kind="hearts" data-value={item.initial ?? "3"} aria-label="hearts left">
-                  {Array.from({ length: item.max ?? 3 }, (_, i) => (
-                    <svg key={i} viewBox="0 0 20 18" data-index={i} aria-hidden="true">
-                      <path d="M10 16.6C3 11.6 1.4 7.4 2.8 4.6c1.4-2.9 5.3-3.2 7.2-.4 1.9-2.8 5.8-2.5 7.2.4 1.4 2.8-.2 7-7.2 12Z" />
-                    </svg>
-                  ))}
-                </b>
-              ) : (
-                <b ref={(node) => (hudRefs.current[item.name] = node)}>{item.initial ?? ""}</b>
-              )}
-            </span>
-          ))}
-        </div>
-        <div className="dex__tools">
-          <button type="button" className="dex__tool" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? "sound on" : "sound off"}>
-            <SoundIcon on={sound} />
-          </button>
-          <button type="button" className="dex__tool" onClick={pause} disabled={!playing} aria-label="pause">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.8" /><rect x="13.8" y="5" width="4.2" height="14" rx="1.8" /></svg>
-          </button>
-        </div>
-      </div>
-
-      {phase === "loading" && <div className="dex__loading" role="status">setting things up…</div>}
-
-      {phase === "ready" && (
-        <div className="dex__veil">
-          <section className="dex__card" aria-labelledby={`${id}-title`}>
-            {kicker && <span className="dex__kicker">{kicker}</span>}
-            <h2 id={`${id}-title`} className="dex__title">{title}</h2>
-            <div className="dex__howto">{howTo}</div>
-            {options}
-            <label className="dex__switch">
-              <input type="checkbox" checked={calm} onChange={toggleCalm} />
-              <span className="dex__switch-track" aria-hidden="true" />
-              <span>
-                calm mode
-                <small>slower, gentler, less wiggle</small>
-              </span>
-            </label>
-            <button type="button" className="dex__play" onClick={play} disabled={!canStart}>
-              play <span aria-hidden="true">♡</span>
-            </button>
-            <p className="dex__meta">
-              {best > 0 ? bestLabel(best) : "no best yet, no pressure"}
-              <span aria-hidden="true"> · </span>
-              <button type="button" className="dex__link" onClick={toggleSound}>{sound ? "sound on" : "sound off"}</button>
-            </p>
-            {soundNote && <p className="dex__note">{soundNote}</p>}
-            {footer}
-          </section>
-        </div>
-      )}
-
-      {phase === "paused" && (
-        <div className="dex__veil">
-          <section className="dex__card dex__card--small" aria-labelledby={`${id}-paused`}>
-            <h2 id={`${id}-paused`} className="dex__title">paused</h2>
-            <p className="dex__howto">take your time ♡</p>
-            <button type="button" className="dex__play" onClick={resume} disabled={!canStart}>keep going</button>
-            <div className="dex__row">
-              <button type="button" className="dex__quiet" onClick={play} disabled={!canStart}>start over ↺</button>
-              <button type="button" className="dex__quiet" onClick={onExit}>back to play</button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {phase === "over" && result && (
-        <div className="dex__veil">
-          <section className="dex__card" aria-labelledby={`${id}-over`} role="status">
-            <span className="dex__kicker">{result.isNewBest ? "a new best!" : "that's a round"}</span>
-            <h2 id={`${id}-over`} className="dex__title">{overTitle(result)}</h2>
-            {overLine(result) && <p className="dex__howto">{overLine(result)}</p>}
-            {result.earned.length > 0 && (
-              <ul className="dex__earned">
-                {result.earned.map((reward) => (
-                  <li key={reward.reason}>
-                    {reward.Art && <reward.Art size={44} />}
-                    <span>
-                      a sticker for your collection
-                      <small>{reward.reason}</small>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+    <Solo
+      game={id}
+      ground={ground}
+      className="dex-frame"
+      data-phase={phase}
+      best={localBest ?? best}
+      status={hud.map((item) =>
+        item.kind === "hearts" ? (
+          <b key={item.name} className="solo-hearts dex-hearts" ref={(node) => (hudRefs.current[item.name] = node)} data-kind="hearts" data-value={item.initial ?? "3"} aria-label="hearts left">
+            {Array.from({ length: item.max ?? 3 }, (_, i) => (
+              <svg key={i} viewBox="0 0 24 22" width="20" height="18" aria-hidden="true">
+                <path d="M12 20S3 14.4 3 8.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 9 2.2C21 14.4 12 20 12 20Z" />
+              </svg>
+            ))}
+          </b>
+        ) : (
+          <span key={item.name} className={`dex-number ${item.className ?? ""}`.trim()}>
+            <b ref={(node) => (hudRefs.current[item.name] = node)} data-hop={item.hop || undefined}>
+              {item.initial ?? ""}
+            </b>
+            {item.label && (
+              <small data-one={item.one} data-many={item.label}>
+                {item.label}
+              </small>
             )}
-            <p className="dex__meta">{best > 0 ? bestLabel(best) : "no best yet, no pressure"}</p>
-            <button type="button" className="dex__play" onClick={play}>again <span aria-hidden="true">↺</span></button>
-            <button type="button" className="dex__quiet" onClick={onExit}>back to play</button>
-          </section>
-        </div>
+          </span>
+        ),
       )}
-    </div>
-  );
-}
-
-function SoundIcon({ on }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-      {on ? (
-        <path d="M15.5 9q1.6 3 0 6M18 7q3 5 0 10" fill="none" strokeWidth="1.9" strokeLinecap="round" />
-      ) : (
-        <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" strokeWidth="1.9" strokeLinecap="round" />
-      )}
-    </svg>
+      rules={rules}
+      onPause={pause}
+      paused={phase === "paused"}
+      onResume={canStart ? resume : undefined}
+      onRestart={canStart ? play : undefined}
+      pausedMore={more?.(toMenu)}
+      extra={
+        calmChoice && (
+            <Choice
+              label="how fast"
+              value={calm ? "calm" : "quick"}
+              onChange={choosePace}
+              options={[
+                ["quick", "quick"],
+                ["calm", "calm", "slower, less wiggle"],
+              ]}
+            />
+        )
+      }
+    >
+      <div className="dex" data-phase={phase} ref={stageRef}>
+        <canvas ref={canvasRef} className="dex__canvas" aria-hidden="true" />
+        {Scene && phase !== "loading" && <Scene phase={phase} said={said} refs={sceneRefs} calm={calm} />}
+        {phase === "ready" && menu && <div className="dex__menu">{typeof menu === "function" ? menu(play) : menu}</div>}
+        {phase === "ready" && !menu && first && (
+          <div className="dex__first" aria-live="polite">
+            {first.text && (
+              <p style={{ top: `${(first.at ?? 0.5) * 100}%` }}>
+                <span>{first.text}</span>
+              </p>
+            )}
+            {first.hand && <Hand move={first.hand.move} x={`${first.hand.x * 100}%`} y={`${first.hand.y * 100}%`} />}
+          </div>
+        )}
+      </div>
+      <EndCard
+        open={phase === "over" && shown}
+        game={id}
+        count={ended?.count ?? null}
+        title={ended?.title}
+        unit={ended?.unit}
+        line={ended?.line}
+        best={Boolean(result?.isNewBest)}
+        local={localBest ?? best}
+        again={again}
+        onAgain={play}
+        more={more?.(toMenu)}
+      >
+        {ended?.children}
+      </EndCard>
+    </Solo>
   );
 }

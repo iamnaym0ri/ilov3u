@@ -15,15 +15,14 @@ globalThis.fetch = () => {
 const limits = await import("../shared/limits.js");
 const { BUY, buyOutcome, standIn } = await import("../src/lib/purchases.js");
 const { openPaywall } = await import("../src/world/plus/open.js");
-const { countToday, addToday, dayOf, LOVES } = await import("../src/lib/dayCounts.js");
+const { countToday, addToday, dayOf, CANDLES } = await import("../src/lib/dayCounts.js");
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("signals at the edge: the everyday four always; one i love you a day; kiss and miss you are plus; answering and comfort never stop", () => {
+test("signals at the edge: the everyday four always; i love you, kiss and miss you are plus; answering and comfort never stop", () => {
   const on = { on: true, paid: false };
-  for (const key of limits.FREE_SIGNALS) assert.ok(limits.signalAllowed(key, { ...on, sentToday: 99 }), key);
-  assert.ok(limits.signalAllowed("love", { ...on, sentToday: 0 }));
-  assert.ok(!limits.signalAllowed("love", { ...on, sentToday: limits.LOVE_PER_DAY }));
-  for (const key of ["kiss", "miss"]) {
+  assert.deepEqual(limits.FREE_SIGNALS, ["thinking", "hug", "night", "eat"]);
+  for (const key of limits.FREE_SIGNALS) assert.ok(limits.signalAllowed(key, on), key);
+  for (const key of ["love", "kiss", "miss"]) {
     assert.ok(!limits.signalAllowed(key, on), key);
     assert.ok(limits.signalAllowed(key, { ...on, answering: true }), `${key} back`);
     assert.ok(limits.signalAllowed(key, { ...on, comfort: true }), `${key} comfort`);
@@ -32,6 +31,14 @@ test("signals at the edge: the everyday four always; one i love you a day; kiss 
   }
   assert.equal(limits.LIMITS_ON, false, "off in this build");
   assert.ok(limits.signalAllowed("kiss"), "the default is the build's switch: off");
+});
+
+test("signals of their own: seven each, with plus; everybody has them while the limits are off", () => {
+  assert.equal(limits.mayMakeSignal({ mine: 0, on: true, paid: false }), "plus");
+  assert.equal(limits.mayMakeSignal({ mine: 6, on: true, paid: true }), "yes");
+  assert.equal(limits.mayMakeSignal({ mine: 7, on: true, paid: true }), "full");
+  assert.equal(limits.mayMakeSignal({ mine: 6 }), "yes");
+  assert.equal(limits.mayMakeSignal({ mine: 7 }), "full");
 });
 
 test("the candle a day: the second today needs plus, a new day lights again, and the lock screen keeps the same day", () => {
@@ -59,10 +66,10 @@ test("today's counts: one more each time, and a new day starts again at zero", (
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const monday = new Date(2026, 11, 14, 9), tuesday = new Date(2026, 11, 15, 0, 1);
   assert.equal(dayOf(monday), "2026-12-14");
-  assert.equal(countToday(LOVES, monday), 0);
-  assert.equal(addToday(LOVES, monday), 1);
-  assert.equal(countToday(LOVES, monday), 1);
-  assert.equal(countToday(LOVES, tuesday), 0);
+  assert.equal(countToday(CANDLES, monday), 0);
+  assert.equal(addToday(CANDLES, monday), 1);
+  assert.equal(countToday(CANDLES, monday), 1);
+  assert.equal(countToday(CANDLES, tuesday), 0);
   delete globalThis.localStorage;
 });
 
@@ -98,7 +105,7 @@ test("the gate: with plus off nothing opens, and every plus-thing tap goes throu
   assert.equal(openPaywall("candle"), false);
   assert.equal(heard, 0);
   delete globalThis.window;
-  const taps = { "src/world/chat/Composer.jsx": "signal:", "src/shrine/stage/Ledge.jsx": '"candle"', "src/shrine/editor/gate.jsx": "shrine:", "src/world/chat/ChatLook.jsx": '"look"', "src/world/me/us/rings/DressUp.jsx": '"ring"' };
+  const taps = { "src/world/chat/SignalPicker.jsx": "signal:", "src/shrine/stage/Ledge.jsx": '"candle"', "src/shrine/editor/gate.jsx": "shrine:", "src/world/chat/ChatLook.jsx": '"look"', "src/world/me/us/rings/DressUp.jsx": '"ring"' };
   for (const [file, reason] of Object.entries(taps)) assert.ok(read(file).includes(`openPaywall(${reason.startsWith('"') ? reason : "`" + reason}`), `${file} opens the paywall`);
   // Never after the intro: the intro has no plan page, and nothing in it opens the paywall.
   assert.doesNotMatch(read("src/world/onboarding/intro/Intro.jsx") + read("src/shared/opening/AppEntry.jsx"), /openPaywall|PlusHost|Paywall/);

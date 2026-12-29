@@ -1,17 +1,26 @@
-/* Play together (TogetherSection.jsx, DuoStage.jsx): the section in the play hub, and the frame
-   every two-player game sits in. Games colour each player's things with [data-owner="a|b"] (seats),
-   which sets --owner / --owner-soft / --owner-ink. */
+/* Play together (TogetherSection.jsx, DuoStage.jsx, Players.jsx): the section in the play hub, and the
+   frame every two-player game sits in. Games colour each player's things with [data-owner="a|b"] (seats),
+   which sets --owner / --owner-soft / --owner-ink. Partner A is love red, partner B lavender (the
+   theme's colour for the second person), told apart at arm's length and in grey: A is the darker one. */
 
 .duo-section,
 .duo-waiting,
 .duo,
 .duo-menu {
-  --duo-a: #f25f71;
-  --duo-a-soft: #feddde;
-  --duo-a-ink: #a83043;
-  --duo-b: #bd6068;
-  --duo-b-soft: #fadcdd;
-  --duo-b-ink: #972d3d;
+  --duo-a: #e0475f;
+  --duo-a-soft: #ffe3e2;
+  --duo-a-ink: #ab2440;
+  --duo-b: #9d7bd8;
+  --duo-b-soft: #ede5fb;
+  --duo-b-ink: #5f4690;
+}
+:root[data-scheme="dark"] :is(.duo-section, .duo-waiting, .duo, .duo-menu) {
+  --duo-a: #ea5d72;
+  --duo-a-soft: #55242f;
+  --duo-a-ink: #ffabb6;
+  --duo-b: #a98be0;
+  --duo-b-soft: #3d2e55;
+  --duo-b-ink: #d9c9f6;
 }
 [data-owner="a"] {
   --owner: var(--duo-a);
@@ -45,106 +54,135 @@
   color: var(--theme-muted);
   font: 400 13px/1.35 var(--font-ui);
 }
-/* The top of the play tab: "your move ♡" (TogetherWaiting). */
-/* It slides in (instead of the whole tab jumping) when a move arrives while partner A is looking. */
-.duo-waiting-wrap {
+/* The top of the play tab: the games that wait for a move (TogetherWaiting). */
+.duo-waiting {
   display: grid;
-  animation: duo-waiting-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  gap: 8px;
+  min-width: 0;
+  animation: duo-waiting-in 420ms var(--go) backwards;
 }
 @keyframes duo-waiting-in {
   from {
-    max-height: 0;
     opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    max-height: 120px;
+    transform: translateY(-10px);
   }
 }
-.duo-waiting {
-  --tint: var(--duo-a-soft);
-  --ink: var(--duo-a-ink);
+.duo-waiting__title {
+  margin: 0;
+  color: var(--text);
+  font: 700 23px/1.1 var(--font-hand);
+}
+.duo-waiting > .play-shelf__row {
+  grid-auto-columns: min(286px, 82vw);
+}
+/* Several: the whole card is the button; one alone gets the round arrow too. */
+.duo-waiting > .play-shelf__row:not([data-one]) .duo-waiting__go {
+  display: none;
+}
+.duo-waiting > .play-shelf__row:not([data-one]) .duo-waiting__card {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.duo-waiting > .play-shelf__row[data-one] {
+  grid-auto-columns: 100%;
+}
+.duo-waiting__card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
-  min-height: 64px;
-  margin: 0 0 4px;
-  padding: 10px 14px 10px 10px;
+  height: 100%;
+  min-height: 80px;
+  margin: 0;
+  padding: 9px 12px 9px 9px;
   box-sizing: border-box;
   border: 0;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--tint) 85%, var(--theme-paper));
-  color: var(--theme-ink);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--app-card-shadow);
+  color: var(--text);
   text-align: left;
   font: inherit;
-  box-shadow: 0 2px 10px rgb(102 52 56 / 0.08);
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: transform var(--t-tap) var(--go);
 }
-.duo-waiting[data-me="b"],
-.duo-waiting[data-me="a"][data-tone="them"] {
-  --tint: var(--duo-b-soft);
-  --ink: var(--duo-b-ink);
-}
-.duo-waiting[data-me="b"][data-tone="them"] {
-  --tint: var(--duo-a-soft);
-  --ink: var(--duo-a-ink);
-}
-.duo-waiting:active {
-  transform: scale(0.98);
+.duo-waiting__card:active {
+  transform: scale(0.97);
 }
 .duo-waiting__art {
+  --art: var(--look-blush);
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: color-mix(in srgb, #fff 65%, transparent);
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  background: var(--art);
+}
+.duo-waiting__art[data-shelf="duo-fun"] {
+  --art: var(--look-apricot);
+}
+.duo-waiting__art[data-shelf="duo-team"] {
+  --art: var(--look-sky);
+}
+.duo-waiting__art[data-shelf="duo-made"] {
+  --art: var(--duo-b-soft);
 }
 .duo-waiting__art > svg {
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
 }
 .duo-waiting__words {
   display: grid;
-  gap: 2px;
+  gap: 5px;
   min-width: 0;
 }
 .duo-waiting__words strong {
-  color: var(--ink);
-  font: 700 20px/1.1 var(--font-hand);
-}
-.duo-waiting__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 10px;
-  row-gap: 2px;
-}
-.duo-waiting__detail {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--theme-muted);
-  font: 500 13px/1.3 var(--font-ui);
+  font: 700 20px/1.1 var(--font-hand);
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.duo-waiting__here {
-  display: inline-flex;
+.duo-waiting__last {
+  --face: 20px;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  color: #23733d;
-  font: 600 12.5px/1 var(--font-ui);
-  white-space: nowrap;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 3px;
+  color: var(--text-muted);
+  font: 500 13.5px/1.25 var(--font-ui);
+}
+.duo-waiting__last > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.duo-waiting__last[data-here] {
+  color: var(--success);
+  font-weight: 700;
+}
+:is(.duo-waiting, .duo-tile) .duo-seat__mark {
+  display: none;
 }
 .duo-waiting__go {
-  color: var(--ink);
-  font-size: 24px;
-  line-height: 1;
-  opacity: 0.55;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.duo-waiting__go svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  fill: none;
+  stroke: var(--text-on-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .play-shelf[data-shelf="duo-versus"] {
   --shelf-tint: var(--look-blush);
@@ -159,42 +197,40 @@
   --shelf-ink: var(--look-sky-ink);
 }
 .duo-tile__chip {
-  /* Top-right, so it never covers the game's picture. */
+  /* Along the bottom of the picture: "new" sits at the top, the game's own drawing in between. */
   position: absolute;
-  top: 8px;
-  right: 8px;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   max-width: calc(100% - 16px);
-  padding: 3px 9px;
+  min-height: 24px;
+  padding: 0 10px;
+  box-sizing: border-box;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-paper) 92%, transparent);
-  color: var(--theme-muted);
-  font: 700 11px/1.4 var(--font-ui);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font: 700 12px/1 var(--font-ui);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 1px 3px rgb(102 52 56 / 0.16);
 }
-/* With a label up top, the picture sits a touch lower and smaller, so the two never overlap. */
+/* With a label below, the picture sits a touch higher and smaller, so the two never overlap. */
 .duo-tile .play-tile__art:has(.duo-tile__chip) > svg {
-  width: 64px;
-  height: 64px;
-  translate: 0 10px;
+  width: 62px;
+  height: 62px;
+  translate: 0 -13px;
 }
 .duo-tile__chip[data-tone="you"] {
-  background: var(--duo-a);
-  color: #fff;
+  background: var(--primary);
+  color: var(--text-on-primary);
 }
-/* On partner B's phone, "your turn" wears partner B's colour. */
-.duo-section[data-me="b"] .duo-tile__chip[data-tone="you"] {
-  background: var(--duo-b);
-}
-
 .duo-tile__chip[data-tone="them"] {
-  color: var(--duo-b-ink);
+  --face: 16px;
+  padding-left: 6px;
 }
-.duo-tile__chip[data-tone="score"] {
-  display: inline-flex;
-  gap: 8px;
+.duo-tile__chip[data-tone="them"] .duo-seat__pic {
+  box-shadow: none;
 }
 .duo-tile__chip b {
   display: inline-flex;
@@ -203,17 +239,55 @@
   color: var(--owner-ink);
   font-weight: 800;
 }
+.duo-tile__chip b + b {
+  margin-left: 3px;
+}
 .duo-tile__chip .duo-mark {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   fill: var(--owner);
 }
-.duo-section[data-me="b"] .duo-tile__chip[data-tone="them"] {
-  color: var(--duo-a-ink);
+.duo-tile__chip .duo-seat__pic .duo-mark {
+  fill: #fff;
+}
+
+/* Out of the tapped card and back into it (outOfCard.js). Any other way in, the sheet's own rise. */
+:root[data-duo-card] .game-sheet:has(> .duo-stage) {
+  animation: duo-out-of-card 400ms var(--go) backwards;
+}
+:root[data-duo-card] .game-sheet[data-leaving]:has(> .duo-stage) {
+  animation: duo-into-card 240ms var(--leave) forwards;
+}
+@keyframes duo-out-of-card {
+  from {
+    transform: translate3d(var(--duo-card-x), var(--duo-card-y), 0) scale(var(--duo-card-s));
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+}
+@keyframes duo-into-card {
+  55% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--duo-card-x), var(--duo-card-y), 0) scale(var(--duo-card-s));
+    opacity: 0;
+  }
 }
 
 /* ---------- the frame around an open game ---------- */
-.duo-stage {
+/* One warm page from the status bar to the home indicator, so what's on it stands out. */
+.game-sheet:has(> .duo-stage) {
+  background: radial-gradient(120% 34% at 50% 0%, var(--surface), transparent 100%), var(--bg);
+}
+.game-sheet:has(> .duo-stage) > .game-sheet__bar {
+  border-bottom-color: transparent;
+}
+.game-sheet__stage.duo-stage {
+  /* The crown and the two faces reach a little over the stage's edge. */
+  overflow: visible;
   display: flex;
   flex-direction: column;
 }
@@ -221,6 +295,7 @@
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   color: var(--theme-ink);
@@ -228,134 +303,349 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+/* The headline sits at the same height in every game, the game right under it (filling what's left,
+   or up to its own natural height: card.maxHeight, in the middle of the room). */
 .duo__board {
   position: relative;
-  min-height: 0;
-  min-width: 0;
-}
-.duo-players {
-  /* The headline is optional: the players bar always sits in the first row, the board in the third. */
-  grid-row: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 8px 18px;
-}
-/* The headline and the game, one block centred in the room between the players bar and the strip. */
-.duo__board {
   grid-row: 2;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 6px;
+  min-height: 0;
+  min-width: 0;
 }
-/* The headline sits at the same height in every game, the game right under it (filling what's left,
-   or up to its own natural height: card.maxHeight). */
 .duo__game {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   max-height: var(--game-max, none);
+  margin-block: auto;
+  animation: duo-deal 320ms ease backwards;
 }
-.duo-players__middle {
-  color: var(--theme-muted);
-  font: 600 12px/1.2 var(--font-ui);
-  text-align: center;
-  white-space: nowrap;
+@keyframes duo-deal {
+  from {
+    opacity: 0;
+  }
 }
-.duo-players__middle {
+
+/* The two of them. */
+.duo-players {
+  position: relative;
+  z-index: 3;
+  grid-row: 1;
   display: grid;
-  justify-items: center;
-  gap: 2px;
-}
-.duo-players__vs {
-  font: 700 18px/1 var(--font-hand);
-}
-.duo-players__ties {
-  font: 600 11px/1.2 var(--font-ui);
-}
-.duo-players__team {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--theme-soft) 60%, transparent);
-  color: var(--theme-ink);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 4px 14px;
+  container-type: inline-size;
 }
 .duo-seat {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   min-width: 0;
 }
 .duo-seat[data-side="them"] {
   flex-direction: row-reverse;
 }
-.duo-seat__dot {
+/* Whose turn: a plate in their colour slides out from the middle under them. */
+.duo-seat::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 -3px -4px;
+  border-radius: 99px;
+  background: var(--owner-soft);
+  opacity: 0;
+  transform: translateX(22%);
+  transition: opacity 220ms ease, transform 420ms var(--go);
+}
+.duo-seat[data-side="them"]::before {
+  inset: -3px -4px -3px 0;
+  transform: translateX(-22%);
+}
+.duo-seat[data-turn]::before {
+  opacity: 1;
+  transform: none;
+}
+.duo-seat__face {
   position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
+}
+.duo-seat__pic {
+  display: grid;
+  place-items: center;
+  width: var(--face, 36px);
+  height: var(--face, 36px);
   border-radius: 50%;
-  background:
-    radial-gradient(70% 60% at 35% 28%, rgb(255 255 255 / 0.4), transparent 60%),
-    var(--owner);
-  color: #fff;
-  box-shadow: 0 0 0 0 transparent;
-  transition: box-shadow 240ms ease;
+  background: var(--owner);
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--owner);
+  overflow: hidden;
 }
-.duo-seat__dot .duo-mark {
-  width: 19px;
-  height: 19px;
-  fill: rgb(255 255 255 / 0.95);
+.duo-seat__pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
-.duo-seat[data-turn] .duo-seat__dot {
-  box-shadow: 0 0 0 3px var(--theme-paper), 0 0 0 5.5px var(--owner);
-  animation: duo-turn 2.2s ease-in-out infinite;
+.duo-seat__pic > .duo-mark {
+  width: 58%;
+  height: 58%;
+  fill: #fff;
+}
+/* The same face on its own, in a game. */
+.duo-face {
+  position: relative;
+  display: inline-grid;
+  margin: 4px;
+}
+.duo-face[data-away] .duo-seat__pic img {
+  opacity: 0.45;
+}
+/* The ring that breathes round the one whose move it is. */
+.duo-seat__ring {
+  position: absolute;
+  inset: -3px;
+  border: 2.5px solid var(--owner);
+  border-radius: 50%;
+  opacity: 0;
+}
+.duo-seat[data-turn] .duo-seat__ring {
+  animation: duo-turn 2.4s ease-out infinite;
 }
 @keyframes duo-turn {
-  50% {
-    box-shadow: 0 0 0 3px var(--theme-paper), 0 0 0 7px color-mix(in srgb, var(--owner) 45%, transparent);
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
   }
+  25% {
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+/* Their mark, the one on their pieces. */
+.duo-seat__mark {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--owner);
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
+.duo-seat[data-side="them"] .duo-seat__mark {
+  right: auto;
+  left: -4px;
+}
+.duo-seat__mark .duo-mark {
+  width: 13px;
+  height: 13px;
+  fill: #fff;
 }
 .duo-seat__here {
   position: absolute;
   right: -2px;
-  bottom: -2px;
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--theme-page);
+  top: -2px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #34c759;
+  box-shadow: 0 0 0 2px var(--surface-raised);
+  animation: duo-pop 320ms var(--pop) backwards;
 }
 .duo-seat__name {
+  position: relative;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 14px/1.25 var(--font-ui);
+  font: 600 14.5px/1.3 var(--font-ui);
 }
-.duo-seat__score {
-  flex: none;
-  min-width: 24px;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: var(--owner-soft);
+.duo-seat[data-turn] .duo-seat__name {
   color: var(--owner-ink);
-  font: 800 13px/1.3 var(--font-ui);
+}
+.duo-seat[data-side="me"] .duo-seat__name {
+  padding-right: 12px;
+}
+.duo-seat[data-side="them"] .duo-seat__name {
+  padding-left: 12px;
+}
+.duo-seat__crown {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 26px;
+  height: 20px;
+  margin-left: -13px;
+  overflow: visible;
+  transform: rotate(-9deg);
+  transform-origin: 50% 100%;
+  fill: var(--mat-gold);
+  stroke: var(--mat-gold-line);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.duo-seat__crown circle {
+  fill: var(--duo-a);
+  stroke: none;
+}
+.duo-players__middle {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--theme-muted);
+  font: 600 12px/1.2 var(--font-ui);
   text-align: center;
+  white-space: nowrap;
+}
+.duo-players__vs {
+  font: 700 18px/1 var(--font-hand);
+}
+.duo-players__score {
+  display: inline-grid;
+  grid-template-columns: minmax(20px, auto) auto minmax(20px, auto);
+  align-items: center;
+  gap: 7px;
+}
+.duo-players__score i {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-muted) 45%, transparent);
+}
+.duo-players__count {
+  color: var(--owner-ink);
+  font: 700 28px/1 var(--font-hand);
   font-variant-numeric: tabular-nums;
 }
-.duo-seat__score[data-bump] {
-  animation: duo-bump 460ms cubic-bezier(0.3, 1.6, 0.5, 1);
+.duo-players__count[data-bump] {
+  animation: duo-bump 520ms var(--pop);
 }
 @keyframes duo-bump {
-  40% {
-    transform: scale(1.35);
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.45);
+    opacity: 1;
+  }
+}
+.duo-players__ties {
+  font: 600 11px/1.2 var(--font-ui);
+}
+.duo-players__team {
+  color: var(--theme-muted);
+  font: 700 17px/1 var(--font-hand);
+}
+
+/* The end, for two: both faces come to the middle, a heart hops up between them, and they go back. */
+.duo-players__kiss {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  opacity: 0;
+  pointer-events: none;
+}
+.duo-players__kiss .duo-mark {
+  width: 100%;
+  height: 100%;
+  fill: var(--owner);
+}
+.duo-seat[data-side="me"] {
+  --meet: calc(50cqw - 58px);
+}
+.duo-seat[data-side="them"] {
+  --meet: calc(58px - 50cqw);
+}
+.duo-players[data-moment] .duo-seat__face {
+  z-index: 2;
+  animation: duo-meet 2600ms linear;
+}
+@keyframes duo-meet {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  17% {
+    transform: translate(var(--meet), 1px) scale(1.36);
+    animation-timing-function: ease-out;
+  }
+  21% {
+    transform: translate(calc(var(--meet) * 1.03), 1px) scale(1.44, 1.32);
+    animation-timing-function: ease-in-out;
+  }
+  27%,
+  76% {
+    transform: translate(var(--meet), 1px) scale(1.36);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+.duo-players[data-moment] :is(.duo-seat__name, .duo-players__middle) {
+  animation: duo-aside 2600ms ease;
+}
+@keyframes duo-aside {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  9%,
+  84% {
+    opacity: 0;
+  }
+}
+.duo-players[data-moment] .duo-players__kiss {
+  animation: duo-kiss 1700ms ease-out 480ms backwards;
+}
+@keyframes duo-kiss {
+  0% {
+    transform: translateY(16px) scale(0.2);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-4px) scale(1.25);
+    opacity: 1;
+  }
+  28%,
+  72% {
+    transform: translateY(-3px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26px) scale(0.8);
+    opacity: 0;
+  }
+}
+.duo-players[data-moment] .duo-seat__crown {
+  animation: duo-crown 520ms var(--pop) 640ms backwards;
+}
+@keyframes duo-crown {
+  from {
+    transform: translateY(-22px) rotate(20deg) scale(0.3);
+    opacity: 0;
   }
 }
 
@@ -363,18 +653,31 @@
 .duo-headline {
   flex: none;
   margin: 0;
-  padding: 2px 20px 0;
-  min-height: 34px;
+  padding: 4px 20px 0;
+  min-height: 36px;
   color: var(--theme-ink);
   font: 700 25px/1.25 var(--font-hand);
   text-align: center;
   text-wrap: balance;
 }
+.duo-headline__say {
+  display: inline-block;
+  animation: duo-say 300ms var(--go) backwards;
+}
+@keyframes duo-say {
+  from {
+    transform: translateY(7px);
+    opacity: 0;
+  }
+}
 .duo-headline[data-owner] {
   color: var(--owner-ink);
 }
 .duo-headline[data-done] {
-  animation: duo-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  font-size: 29px;
+}
+.duo-headline[data-done] .duo-headline__say {
+  animation: duo-pop 460ms var(--pop) backwards;
 }
 /* While the last move lands: the line before, faintly. */
 .duo-headline[data-holding] {
@@ -383,7 +686,7 @@
 }
 /* A moment the game or the frame asked for ("last game · …", a cheer). */
 .duo-headline[data-override] {
-  animation: duo-pop 320ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation: duo-pop 320ms var(--pop);
 }
 .duo-headline__label {
   display: block;
@@ -398,12 +701,10 @@
 }
 @keyframes duo-pop {
   from {
-    transform: scale(0.85);
+    transform: scale(0.6);
     opacity: 0;
   }
 }
-/* Waiting on the other one: the board rests a little. Games may opt into this with their own rule. */
-
 /* A short message that floats over the board for a moment (the strip keeps its place). */
 .duo-toast {
   position: absolute;
@@ -473,38 +774,48 @@
   }
 }
 
+/* The bottom line: always as high, whatever it says, so the board never moves. It lies on the page. */
 .duo-strip {
   grid-row: 3;
-  /* Down over the home indicator, so no seam of sheet colour shows under it. */
-  margin-bottom: calc(-1 * env(safe-area-inset-bottom));
-  padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
-  min-height: 58px;
-  padding: 8px 16px;
+  height: 64px;
+  padding: 4px 16px 8px;
   box-sizing: border-box;
-  border-top: 0.5px solid color-mix(in srgb, var(--theme-line) 80%, transparent);
-  background: color-mix(in srgb, var(--theme-paper) 70%, transparent);
   font: 600 15px/1.3 var(--font-ui);
+}
+.duo-strip:has(> :nth-child(2)) {
+  justify-content: space-between;
 }
 .duo-strip__line {
   min-width: 0;
+  text-align: center;
+  text-wrap: balance;
 }
-/* Typing in a game (a name, a clue, a word): the keyboard needs the room, so the strip steps aside. */
+.duo-strip__line:not(:only-child) {
+  text-align: left;
+}
+.duo-strip[data-tone="done"] .duo-button {
+  min-height: 50px;
+  padding: 0 30px;
+  font-size: 17px;
+  animation: duo-pop 420ms var(--pop) 260ms backwards;
+}
+/* Typing in a game (a name, a clue, a word): the keyboard needs the room, so the line steps aside. */
 .duo:has(.duo__board :is(input, textarea):focus) .duo-strip {
   display: none;
 }
 .duo-strip__line--quiet {
-  color: color-mix(in srgb, var(--theme-muted) 80%, var(--theme-ink));
+  color: var(--theme-muted);
   font: 500 14px/1.3 var(--font-ui);
 }
 .duo-strip__here {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: #23733d;
+  gap: 9px;
+  color: var(--success);
   font: 600 14px/1.2 var(--font-ui);
 }
 .duo-strip__dot {
@@ -514,49 +825,99 @@
   background: #34c759;
   box-shadow: 0 0 0 3px rgb(52 199 89 / 0.18);
 }
+/* Another game that waits for this person: straight on to it. */
+.duo-elsewhere {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 15px 4px 6px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  box-shadow: 0 0 0 1px var(--border), 0 5px 14px -8px color-mix(in srgb, var(--text) 45%, transparent);
+  cursor: pointer;
+  transition: transform var(--t-tap) ease;
+  animation: duo-say 420ms var(--go) 500ms backwards;
+}
+.duo-elsewhere:active {
+  transform: scale(0.97);
+}
+.duo-elsewhere__art > svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+.duo-elsewhere__words {
+  display: grid;
+  min-width: 0;
+}
+.duo-elsewhere__words strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 17px/1.15 var(--font-hand);
+}
+.duo-elsewhere__words span {
+  color: var(--theme-muted);
+  font: 500 12px/1.2 var(--font-ui);
+}
+.duo-elsewhere__go {
+  color: var(--primary-ink);
+  font: 600 20px/1 var(--font-ui);
+}
 
 /* ---------- buttons ---------- */
 .duo-button {
   flex: none;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 46px;
+  padding: 0 20px;
   border: 0;
   border-radius: 99px;
   background: var(--primary);
   color: var(--text-on-primary);
-  font: 600 15px/1 var(--font-ui);
+  font: 700 15.5px/1.1 var(--font-ui);
   cursor: pointer;
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition: transform var(--t-tap) ease, opacity var(--t-tap) ease;
 }
 .duo-button:active {
-  transform: scale(0.965);
+  transform: scale(0.955);
 }
 .duo-button:disabled {
-  opacity: 0.55;
+  background: var(--fill-disabled);
+  color: var(--text-disabled);
 }
 .duo-button--big {
-  min-height: 52px;
+  text-wrap: balance;
+  min-height: 54px;
   padding: 0 28px;
   font-size: 17px;
 }
 .duo-button--soft {
-  background: color-mix(in srgb, var(--theme-soft) 80%, var(--theme-paper));
-  color: var(--theme-accent);
-  box-shadow: none;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
 }
-.duo-button--rose {
-  background: #cc505f;
+.duo-button--rose,
+.duo-button--danger {
+  background: var(--primary);
 }
 .duo-text-button {
   min-height: 44px;
   border: 0;
   background: none;
-  color: #a6404c;
+  color: var(--primary-ink);
   font: 600 15px/1 var(--font-ui);
   cursor: pointer;
 }
-.duo-button--danger {
-  background: #d9475e;
+.duo-text-button:active,
+.duo-menu-button:active {
+  opacity: 0.6;
 }
 .duo-menu-button {
   justify-self: end;
@@ -571,32 +932,16 @@
   fill: currentColor;
   cursor: pointer;
 }
-.duo-menu-button:active {
-  background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
-}
 
-/* ---------- before the first match ---------- */
+/* ---------- before the first match (lobby.css), and a page that only says something ---------- */
 .duo-lobby {
   align-self: center;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 14px;
   padding: 16px 24px 28px;
   text-align: center;
-}
-.duo-lobby__art {
-  display: grid;
-  place-items: center;
-  width: 128px;
-  height: 128px;
-  border-radius: 36px;
-  background:
-    radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%),
-    color-mix(in srgb, var(--theme-soft) 70%, transparent);
-}
-.duo-lobby__art > svg {
-  width: 92px;
-  height: 92px;
 }
 .duo-lobby__title {
   margin: 0;
@@ -606,7 +951,7 @@
   display: grid;
   gap: 6px;
   justify-self: center;
-  max-width: 330px;
+  max-width: 340px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -623,52 +968,21 @@
   content: "✦";
   position: absolute;
   left: 0;
-  color: var(--theme-accent);
-  opacity: 0.6;
+  color: var(--mat-gold-line);
+  opacity: 0.75;
 }
 .duo-lobby > p.duo-lobby__how {
   text-align: center;
 }
 .duo-lobby__note {
   margin: 0;
-  color: color-mix(in srgb, var(--theme-muted) 80%, var(--theme-ink));
-  font: 400 12.5px/1.4 var(--font-ui);
+  color: var(--theme-muted);
+  font: 400 13px/1.4 var(--font-ui);
 }
 .duo-lobby__error {
   margin: 0;
-  color: #9a2b3c;
+  color: var(--danger);
   font: 500 13.5px/1.4 var(--font-ui);
-}
-.duo-choice {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-}
-.duo-choice__label {
-  color: var(--theme-muted);
-  font: 600 12px/1.2 var(--font-ui);
-  letter-spacing: 0.02em;
-}
-.duo-choice__row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.duo-choice__pill {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid color-mix(in srgb, var(--theme-line) 90%, transparent);
-  border-radius: 99px;
-  background: var(--theme-paper);
-  color: var(--theme-ink);
-  font: 600 13.5px/1 var(--font-ui);
-  cursor: pointer;
-}
-.duo-choice__pill[aria-checked="true"] {
-  border-color: var(--theme-accent);
-  background: var(--primary-soft);
-  color: var(--on-primary-soft);
 }
 
 /* ---------- the ⋯ menu ---------- */
@@ -731,14 +1045,28 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .duo-waiting-wrap,
-  .duo-seat[data-turn] .duo-seat__dot,
-  .duo-seat__score[data-bump],
-  .duo-headline[data-done],
+  :root[data-duo-card] .game-sheet:has(> .duo-stage),
+  :root[data-duo-card] .game-sheet[data-leaving]:has(> .duo-stage),
+  .duo__game,
+  .duo-waiting,
+  .duo-seat[data-turn] .duo-seat__ring,
+  .duo-seat__here,
+  .duo-players__count[data-bump],
+  .duo-players[data-moment] :is(.duo-seat__face, .duo-seat__name, .duo-players__middle, .duo-players__kiss, .duo-seat__crown),
+  .duo-headline__say,
+  .duo-headline[data-done] .duo-headline__say,
   .duo-headline[data-override],
+  .duo-strip[data-tone="done"] .duo-button,
+  .duo-elsewhere,
   .duo-toast,
   .duo-menu,
   .duo-menu__panel {
     animation: none;
+  }
+  .duo-seat[data-turn] .duo-seat__ring {
+    opacity: 0.5;
+  }
+  .duo-seat::before {
+    transition: none;
   }
 }

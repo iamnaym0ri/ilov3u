@@ -240,8 +240,8 @@ export default function Trial({ duo }) {
         {go ? <Clock from={startsAt} misses={local.misses} slipKey={slip?.at ?? null} /> : <span className="oic__clock">0.0 s</span>}
         <span className="oic__progress" aria-label={`card ${local.step + 1} of ${TRIAL_CARDS}`}>
           <span className="oic__bar">
-            <span style={{ width: `${(local.step / TRIAL_CARDS) * 100}%` }} />
-            {theirs.started && !theirs.finished && here && <span className="oic__ghost" data-owner={them} style={{ left: `${(theirs.step / TRIAL_CARDS) * 100}%` }} title={themName} />}
+            <span style={{ transform: `scaleX(${local.step / TRIAL_CARDS})` }} />
+            {theirs.started && !theirs.finished && here && <span className="oic__ghost" data-owner={them} style={{ transform: `translateX(calc(${theirs.step / TRIAL_CARDS} * var(--bar)))` }} title={themName} />}
           </span>
           <b>
             {local.step + 1}/{TRIAL_CARDS}

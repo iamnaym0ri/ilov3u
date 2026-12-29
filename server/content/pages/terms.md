@@ -1,16 +1,9 @@
 # ilov3u Terms of Use (DRAFT)
 
-> **Draft status.** Rewritten 13 Dec 2026, then checked again the same day against the app's code at
-> 8052e14 (see `LEGAL-AUDIT.md`). Lines starting with "Draft note" are for the owner and builder and
-> never reach readers. Placeholders: `<Owner legal name>`, `<postal address>`, `<app contact email>`,
-> `<app contact phone>`, `<effective date>`, `<US state>`.
->
-> Draft note: a few sentences still promise something the app doesn't do yet. They're kept on purpose
-> and listed at the top of `LEGAL-AUDIT.md`, "Sentences that still wait". Don't publish before those
-> are fixed.
->
-> Draft note for editing: the app starts a new line after any paragraph line that ends with a comma.
-> So never end one that way.
+> **Draft status.** Renewed 28 Dec 2026 against the app's code of round 5 (see `DATA-MAP.md`; what's still
+> open is in `FOUND.md`). A careful draft, not legal advice. Lines starting with "Draft note" are for the owner
+> and builder and never reach readers. Placeholders: `<Owner legal name>`, `<postal address>`,
+> `<app contact email>`, `<app contact phone>`, `<effective date>`, `<US state>`.
 
 **Last updated, and in effect from:** `<effective date>`
 
@@ -41,9 +34,9 @@ don't agree, please don't use ilov3u.
 
 ## 2. Who can use ilov3u
 
-- You must be **at least 18 years old**. We check your age when you sign up, using the age range
-  Apple can share or your birth year. If you're younger you can't go any further, and the new account
-  is deleted on the spot.
+- You must be **at least 18 years old**. We ask about your age when you sign up: through the age range
+  Apple can share, your birth year, or your own answer that you're 18 or over. The answer must be true.
+  If you're younger you can't go any further, and the new account is deleted on the spot.
 - The law where you live must allow you to use ilov3u, and we must not have closed an earlier account
   of yours for breaking these terms.
 - ilov3u isn't available in every country, and a few features aren't available everywhere it is.
@@ -58,8 +51,10 @@ don't agree, please don't use ilov3u.
   history, because we never have your keys. Your partner's phone may be able to send it back to you.
 - If you lose both your Apple account and your passkeys, we can't check that the ilov3u account is
   yours, so we can't give it back. You can start a new one.
-- Tell us if you think someone else has got into your account. You can remove any device under
-  Us → Settings → devices.
+- Tell us if you think someone else has got into your account. You can remove any of your other devices
+  under Us → Settings → devices.
+- **Signing out doesn't erase the phone.** What that phone has opened stays in ilov3u on it, and opens
+  again when you sign in there. Before you give a phone away, delete the ilov3u app from it.
 
 ## 4. Your space and your partner
 
@@ -69,11 +64,13 @@ don't agree, please don't use ilov3u.
   you're comfortable with them having.
 - **They can also see** your feeling when you set one, when you're in the app, which game you have
   open, when you're typing, what you've read, and whether it's night where you are.
+- **Drawings, notifications and widgets** can show what your partner sends on your lock screen, where
+  others may see it. You can switch drawings off, or turn on locked notifications, in Settings.
 - **Screenshots and saved copies are outside our control.** When you delete something you sent, it
   goes from our server straight away and from both phones the next time each one connects, but not from
   a screenshot or a copy your partner saved.
-- **Distance** is optional and approximate, and it shows only when both of you turn it on. Never
-  pressure your partner to turn it on.
+- **Distance and weather** are optional and approximate, and they show only when both of you turn distance
+  on. Never pressure your partner to turn it on. They're for fun, not for finding someone or for safety.
 
 ## 5. No tolerance for objectionable content or abusive behaviour
 
@@ -107,9 +104,12 @@ or closed for good (section 7). We may report serious cases to the police or oth
   partner, for as long as they're in ilov3u. If you send us content in a report, you let us use it to
   review the report, act on it, keep records and meet our legal duties.
 - **You're responsible for what you share.** Only share what you have the right to share, and only
-  share pictures of other people if they'd be okay with it.
+  share pictures of other people if they'd be okay with it. That goes for signals, stickers and pictures you
+  make yourself too.
 - **Songs and GIFs.** Apple Music, Spotify, YouTube, SoundCloud and Klipy have their own terms, which
-  apply to what you play or load from them.
+  apply to what you play or load from them. You need your own account with a service where it asks for one.
+- **YouTube.** ilov3u plays YouTube songs in YouTube's own player. By using it in ilov3u you agree to be
+  bound by YouTube's Terms of Service, at www.youtube.com/t/terms.
 - **Our content.** The app's design, artwork, daily surprises, games and code belong to us or to the
   people who licensed them to us. You may use them only inside ilov3u.
 
@@ -121,7 +121,8 @@ or closed for good (section 7). We may report serious cases to the police or oth
 **Reporting.** You can report something your partner sent, whether or not you leave. Hold down a message
 in the chat and choose "report", or go to Us → Settings → report something. You choose what to include:
 up to 50 items at a time, with up to 20 photo, video or voice files. Your phone sends us the opened
-version of what you picked, locked so that only our moderation tool can open it.
+version of what you picked, locked so that only our moderation tool can open it. You can do this for as
+long as the space exists, so also in the 7 days after one of you leaves. After that, write to us.
 
 **What we do.** We review reports as fast as we can and aim to act **within 24 hours**. We check what
 you sent against the locked copy on our server. Depending on what we find, we may:
@@ -166,14 +167,16 @@ authority the law requires. We keep the report for as long as the law requires.
 
 **Blocking.** You can block your partner when you leave, under Us → Settings → space. If they left
 first, you can still block them from the same screen. Neither of you can then invite or pair with the
-other again, even from a new account made with the same Apple account. It doesn't remove what's already
-on either phone. You can lift a block later, in the same place.
+other again, even from a new account made with the same Apple account. If one of you signs in only with a
+passkey, we can't recognise a new account they make, so don't accept an invite you don't trust. Blocking
+doesn't remove what's already on either phone. You can lift a block later, in the same place.
 
 **Appeals.** If you think we got it wrong, write to `<app contact email>` within 30 days. A person
 will look at it again.
 
 **Evidence.** If a report involves child sexual abuse material or a threat to someone's safety, we
-keep the reported space and items for at least a year instead of deleting them after 7 days.
+keep the reported items and the records around them for at least a year, and pause the deletion of the
+space.
 
 **We can't watch over your space.** We can't see what's inside it, so we rely on reports. As far as
 the law allows, we aren't responsible for what partners share with each other, but we do act on what's
@@ -185,7 +188,7 @@ reported to us.
   closes for both of you straight away. For **7 days** you can still read it and save what isn't on
   your phone yet, and the person who left can ask to reopen it if the other agrees. After 7 days we
   delete it from our server, unless we must keep it (section 7). Each of you keeps what's already on
-  your own phone, until you delete it or sign out there.
+  your own phone, until you delete it there.
 - **Deleting your account.** You can delete your account at any time in
   Us → Settings → delete account. The Privacy Policy says what is deleted and when. It
   can't be undone.
@@ -207,9 +210,10 @@ agreement.
 
 ## 10. Other services
 
-ilov3u works with services run by other companies: Apple (sign-in, notifications, iCloud Keychain and
-Apple Music), Klipy, Spotify, YouTube and SoundCloud. Their own terms apply when you use them, and we're not
-responsible for those services. You must also follow the terms of your mobile and internet provider.
+ilov3u works with services run by other companies: Apple (sign-in, notifications, iCloud Keychain, weather
+and Apple Music), Klipy, Spotify, YouTube and SoundCloud. Their own terms apply when you use them, and we're
+not responsible for those services. They can change or stop, and then a song, a GIF or the weather may no
+longer show. You must also follow the terms of your mobile and internet provider.
 
 ## 11. Changes to ilov3u and to these terms
 
@@ -269,7 +273,7 @@ restricted parties.
 ## 17. Apple
 
 > Draft note: these are Apple's minimum terms for a custom EULA (source:
-> https://www.apple.com/legal/internet-services/itunes/dev/minterms/, checked 13 Dec 2026). Keep this
+> https://www.apple.com/legal/internet-services/itunes/dev/minterms/, checked again 28 Dec 2026). Keep this
 > section if these terms are uploaded as the app's custom EULA in App Store Connect.
 
 If you got ilov3u from Apple's App Store:
@@ -306,4 +310,4 @@ If you got ilov3u from Apple's App Store:
 
 ## Sources checked for this draft (remove before publishing)
 
-See `LEGAL-AUDIT.md`, which lists the evidence for each claim and the laws and Apple rules checked.
+See `DATA-MAP.md` for the evidence behind each claim, and `FOUND.md` for the public rules and what's still open.

@@ -1,19 +1,8 @@
 // Sound and touch for the brain-power shelf. The sounds are tiny original tones made on the spot
 // with Web Audio (no recordings); they're soft, optional, and off with one tap. On iPhone the ringer
 // switch silences them too. Haptics go through the app's own helper (nothing happens on the web).
-import { useSyncExternalStore } from "react";
 import { haptic } from "../../../../../lib/native.js";
-import { readStore, writeStore } from "./hooks.js";
-
-const SOUND_KEY = "ilov3u:brain:sound";
-const listeners = new Set();
-export const soundOn = () => readStore(SOUND_KEY, true) !== false;
-export function setSoundOn(on) {
-  writeStore(SOUND_KEY, on);
-  listeners.forEach((listener) => listener());
-}
-export const useSoundOn = () =>
-  useSyncExternalStore((listener) => (listeners.add(listener), () => listeners.delete(listener)), soundOn, () => true);
+import { soundOn } from "../../_solo/sound.js";
 
 let context = null;
 function audio() {

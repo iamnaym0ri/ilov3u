@@ -1,0 +1,11 @@
+/* The sky of the distance card (heavens.jsx): still pictures, and a sun and a moon that are moved along their way. */
+.heavens, .fade { position: absolute; inset: 0; }
+.heavens__sky { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.heavens__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.heavens__way { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+.heavens__way[data-shown] { opacity: 1; }
+.heavens__disc { height: auto; position: absolute; left: 0; top: 0; max-width: none; overflow: visible; transform: translate(-50%, -50%); }
+.heavens__face { opacity: var(--veil); transition: opacity 1.4s ease; }
+.heavens__ball { transition: fill 1.8s ease; }
+.heavens__glow { transition: opacity 1.8s ease; }
+@media (prefers-reduced-motion: reduce) { .heavens * { transition: none !important; } }

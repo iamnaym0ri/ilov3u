@@ -9,7 +9,8 @@
     <title>ilov3u: a song</title>
     <!--
       YouTube's own player, for a song in the ilov3u app (src/shared/music/tube.js shows this page in a frame, at
-      https://ilov3u.love/yt.html?v=<video>&start=<seconds>). It is theirs as it is: visible, with their controls and their
+      https://ilov3u.love/yt.html#v=<video>&start=<seconds>; what stands after the # never leaves the phone, so our
+      server doesn't learn which song it is; ?v= is how older apps ask). It is theirs as it is: visible, with their controls and their
       logo, nothing over it. This page only passes a few words between the app and it:
         from the app:  { to: "ilov3u-yt", do: "play" | "pause" | "seek", at? }
         to the app:    { from: "ilov3u-yt", is: "ready" | "loading" | "playing" | "paused" | "time" | "ended" | "failed", at, length, code? }
@@ -26,7 +27,7 @@
       (function () {
         "use strict";
         var WORD = "ilov3u-yt";
-        var asked = new URLSearchParams(location.search);
+        var asked = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);
         var video = asked.get("v") || "";
         var start = Math.max(0, Math.floor(Number(asked.get("start")) || 0));
         var end = Math.max(0, Math.floor(Number(asked.get("end")) || 0));

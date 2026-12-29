@@ -239,9 +239,9 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     setAsking(false);
     const now = await putOnMyScreen(piece.id).catch(() => null);
     if (!now) return setTrouble("that didn’t work. try again?");
-    if (!now.lock && !now.wall && !now.widget) return setTrouble("your lock screen is closed for drawings. it’s in settings.");
+    if (!now.lock && !now.widget) return setTrouble("your lock screen is closed for drawings. it’s in settings.");
     haptic("success");
-    return setWhere({ id: piece.id, words: now.wall && now.lock ? "it’s on your lock screen and your wallpaper ♡" : now.wall ? "it’s on your wallpaper ♡" : now.lock ? "it’s on your lock screen ♡" : "it’s in your widget ♡" });
+    return setWhere({ id: piece.id, words: now.lock ? "it’s on your lock screen ♡" : "it’s in your widget ♡" });
   };
   const pin = () => (haptic("light"), attempt(actions.editPin(piece.id, { board: !piece.pinned })));
   const call = (words) => {
@@ -275,8 +275,8 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
       if (error?.name !== "AbortError") setTrouble(error?.message || "that didn’t work. try again?");
     }
   };
-  const answer = () => onDraw(piece.drawing ? { place: piece.drawing.on ? "phone" : "page", on: piece.drawing.on ?? undefined, answer: { id: piece.id, mine: false, drawing: piece.drawing }, from: sheetNode() } : { place: "page", from: null });
-  const toPhone = () => onDraw({ place: "phone", on: piece.drawing?.on ?? "lock", strokes: { strokes: strokes.strokes, h: strokes.h, on: strokes.on ?? null }, from: piece.kind === "phone" ? sheetNode() : null });
+  const answer = () => onDraw(piece.drawing ? { place: piece.drawing.on ? "phone" : "page", answer: { id: piece.id, mine: false, drawing: piece.drawing }, from: sheetNode() } : { place: "page", from: null });
+  const toPhone = () => onDraw({ place: "phone", strokes: { strokes: strokes.strokes, h: strokes.h, on: strokes.on ?? null }, from: piece.kind === "phone" ? sheetNode() : null });
 
   const acts = [
     !piece.mine && !chat && { key: "note", label: piece.art?.myNotes?.length ? "your note" : "a note", run: () => setNoting(true) },
@@ -348,7 +348,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
             </button>
           ))}
         </div>
-        {asking && <p className="viewer__say" role="status">{piece.mine ? (chat ? "it leaves the book and the chat, for both of you." : "it leaves the book for both of you.") : `only from your phone. ${name} keeps it.`}</p>}
+        {asking && <p className="viewer__say" role="status">{piece.mine ? (piece.kind === "note" ? "it leaves the book and the chat, for both of you." : "it leaves the book for both of you.") : `only from your phone. ${name} keeps it.`}</p>}
         {trouble && <p className="viewer__say" role="alert">{trouble}</p>}
       </div>
       {!piece.mine && piece.art && <NotesSheet piece={piece} open={noting} onClose={() => setNoting(false)} />}

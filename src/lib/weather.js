@@ -158,9 +158,9 @@ export const tellWords = (felt, now = Date.now()) => TELL[felt][Math.floor(now /
 /**
  * A person's own phone in the morning, when their day will be cold (5° or less at its warmest before noon) or hot (30° or
  * more). The iPhone part (AppWeather.mornings) plans it for the next mornings and takes the next line of the list each time
- * (never the same twice in a row). `{t}`: the temperature in the phone's own unit.
+ * (never the same twice in a row). No number: Apple's degrees are only shown with Apple's weather mark, and a notification has none.
  */
 export const MORNING = Object.freeze({
-  cold: ["it’s {t} out there this morning. stay warm ♡", "{t} today. scarf weather, love", "brr, {t}. something warm in your hands first?", "{t} outside. two pairs of socks, nobody will know", "a cold one today, {t}. come home warm ♡", "{t} this morning. the big coat has been waiting for this"],
-  hot: ["it’ll be {t} today. stay cool ♡", "{t} today. drink some water before you go", "a hot one, {t}. walk on the shady side", "{t} later. ice cream counts as lunch today", "sunny and {t}. don’t forget your hat, love", "{t} today. slow steps, cold drinks ♡"],
+  cold: ["it’s a cold one this morning. stay warm ♡", "cold today. scarf weather, love", "brr. something warm in your hands first?", "cold outside. two pairs of socks, nobody will know", "a cold one today. come home warm ♡", "cold this morning. the big coat has been waiting for this"],
+  hot: ["it’ll be hot today. stay cool ♡", "a warm day ahead. drink some water before you go", "a hot one today. walk on the shady side", "hot later. ice cream counts as lunch today", "sunny and hot. don’t forget your hat, love", "hot today. slow steps, cold drinks ♡"],
 });

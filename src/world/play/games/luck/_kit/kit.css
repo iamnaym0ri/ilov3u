@@ -1,18 +1,16 @@
-/* The luck shelf's shared look: lilac paper, plum ink, hand-written labels. Every game fills the
+/* The luck shelf's shared look: the app's own paper, ink and buttons, in light and dark. Every game fills the
    hub's sheet (.luck-stage); nothing here reaches outside it. */
 .luck-stage {
   --luck-ink: var(--text);
-  --luck-ink-soft: #8b6277;
-  --luck-plum: #844c69;
-  --luck-plum-deep: #5f324a;
+  --luck-ink-soft: var(--text-muted);
+  --luck-plum: var(--text);
   --luck-paper: var(--surface);
-  --luck-cream: #fffaf2;
-  --luck-lilac: #f3d9e7;
-  --luck-lilac-deep: #eabed6;
-  --luck-line: #cd92af;
-  --luck-hand: #a35e82;
-  --luck-pink: #f6c1da;
-  --luck-gold: #ffd166;
+  --luck-lilac: var(--look-lilac);
+  --luck-lilac-deep: var(--border);
+  --luck-line: var(--border-strong);
+  --luck-hand: var(--text-muted);
+  --luck-line-ink: #5b4569;
+  background: var(--bg);
   position: absolute;
   inset: 0;
   display: flex;
@@ -49,13 +47,13 @@
   min-height: 30px;
   padding: 3px 11px 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--luck-paper) 82%, transparent);
-  border: 1.5px solid var(--luck-lilac-deep);
-  font: 700 18px/1 var(--font-hand);
+  background: var(--luck-paper);
+  border: 1px solid var(--luck-lilac-deep);
+  font: 600 14.5px/1 var(--font-ui);
   color: var(--luck-ink);
   white-space: nowrap;
 }
-.luck-chip small { font: 10px/1 var(--font-pixel); color: var(--luck-ink-soft); letter-spacing: .04em; }
+.luck-chip small { font: 500 13px/1 var(--font-ui); color: var(--luck-ink-soft); }
 button.luck-chip { min-height: 44px; padding-inline: 14px; cursor: pointer; }
 button.luck-chip:active { transform: translateY(1px); }
 
@@ -66,13 +64,13 @@ button.luck-chip:active { transform: translateY(1px); }
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1.5px solid var(--luck-lilac-deep);
-  background: color-mix(in srgb, var(--luck-paper) 85%, transparent);
-  color: var(--luck-plum);
+  border: 1px solid var(--luck-lilac-deep);
+  background: var(--luck-paper);
+  color: var(--luck-ink);
   cursor: pointer;
 }
 .luck-round:active { transform: scale(.94); }
-.luck-round[aria-pressed="false"] { color: #b78da2; }
+.luck-round[aria-pressed="false"] { color: var(--luck-ink-soft); }
 
 .luck-btn {
   display: inline-flex;
@@ -80,29 +78,25 @@ button.luck-chip:active { transform: translateY(1px); }
   justify-content: center;
   gap: 8px;
   min-height: 52px;
-  padding: 6px 24px 8px;
+  padding: 0 26px;
   border: 0;
-  border-radius: 16px;
-  background: var(--luck-plum);
-  color: #fff9ff;
-  font: 700 23px/1 var(--font-hand);
-  letter-spacing: .01em;
-  box-shadow: 0 4px 0 var(--luck-plum-deep);
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font: 700 17px/1 var(--font-ui);
   cursor: pointer;
-  transition: transform .12s, box-shadow .12s, background .2s;
+  transition: transform var(--t-tap) ease-out;
 }
-.luck-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--luck-plum-deep); }
-.luck-btn:disabled { opacity: .55; cursor: default; box-shadow: 0 4px 0 #9c7588; }
+.luck-btn:active:not(:disabled) { transform: scale(.96); }
+.luck-btn:disabled { opacity: .55; cursor: default; }
 .luck-btn--soft {
   background: var(--luck-paper);
-  color: var(--luck-plum);
-  border: 1.5px solid var(--luck-line);
-  box-shadow: 0 4px 0 var(--luck-lilac-deep);
+  color: var(--luck-ink);
+  border: 1px solid var(--luck-lilac-deep);
 }
-.luck-btn--soft:active:not(:disabled) { box-shadow: 0 1px 0 var(--luck-lilac-deep); }
 
 .luck-hand { font-family: var(--font-hand); }
-.luck-pixel { font: 10px/1.6 var(--font-pixel); letter-spacing: .1em; color: var(--luck-ink-soft); text-transform: uppercase; }
+.luck-pixel { font: 500 13px/1.4 var(--font-ui); color: var(--luck-ink-soft); }
 .luck-sparkle { display: inline-block; vertical-align: middle; }
 
 .luck-confetti {
@@ -121,7 +115,7 @@ button.luck-chip:active { transform: translateY(1px); }
   position: absolute;
   inset: 0;
   border: 0;
-  background: #461f34;
+  background: var(--overlay, #461f34);
   opacity: 0;
   transition: opacity .25s;
 }
@@ -134,8 +128,6 @@ button.luck-chip:active { transform: translateY(1px); }
   flex-direction: column;
   background: var(--luck-paper);
   border-radius: 22px 22px 0 0;
-  border-top: 1.5px solid var(--luck-line);
-  box-shadow: 0 -10px 30px #54334422;
   transform: translateY(104%);
   transition: transform .34s cubic-bezier(.2, .9, .25, 1);
 }
@@ -149,7 +141,7 @@ button.luck-chip:active { transform: translateY(1px); }
   height: 5px;
   margin-left: -19px;
   border-radius: 3px;
-  background: var(--luck-lilac-deep);
+  background: var(--luck-line);
 }
 .luck-panel__head {
   flex: none;
@@ -191,7 +183,7 @@ html[data-little-motion="off"] .luck-panel, html[data-little-motion="off"] .luck
 /* The first-time how-to (StatusBar's `help`). */
 .luck-howto .luck-panel__body { padding-bottom: 20px; }
 .luck-howto__steps { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; gap: 12px; }
-.luck-howto__steps li { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; font: 21px/1.2 var(--font-hand); color: var(--luck-ink); }
+.luck-howto__steps li { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; font: 500 16px/1.35 var(--font-ui); color: var(--luck-ink); }
 .luck-howto__mark {
   display: grid;
   place-items: center;
@@ -199,9 +191,8 @@ html[data-little-motion="off"] .luck-panel, html[data-little-motion="off"] .luck
   height: 40px;
   border-radius: 50%;
   background: var(--luck-lilac);
-  border: 1.5px solid var(--luck-lilac-deep);
-  color: var(--luck-plum);
-  font: 700 20px/1 var(--font-hand);
+  color: var(--look-lilac-ink);
+  font: 700 18px/1 var(--font-ui);
 }
 .luck-howto__mark svg { width: 22px; height: 22px; }
 .luck-howto__go { width: 100%; }

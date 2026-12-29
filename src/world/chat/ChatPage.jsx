@@ -33,6 +33,7 @@ import {
 import { withQuotes } from "../../lib/chatItems.js";
 import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
 import { foldLooks, useChatPrefs } from "../../lib/chatLook.js";
+import { barsAgain, wearChat } from "../../lib/scheme.js";
 import { playChatSound } from "./theme/sounds.js";
 import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
@@ -413,6 +414,23 @@ export default function ChatPage() {
   );
 }
 
+/** With a look they chose, what's round the chat goes with it: the clock above and the tab bar below (lib/scheme.js). */
+function useChatTone(shell, look, ready) {
+  const theme = look["data-theme"];
+  const own = look.style?.["--chat-bg"];
+  useLayoutEffect(() => {
+    if (theme === "lilac" || !shell.current) return undefined;
+    wearChat(getComputedStyle(shell.current).getPropertyValue("--chat-bg"));
+    return () => wearChat(null);
+  }, [shell, theme, own, ready]);
+  // After the page before this one gave the clock back.
+  useEffect(() => {
+    if (theme === "lilac") return undefined;
+    barsAgain();
+    return () => barsAgain();
+  }, [theme, own, ready]);
+}
+
 function ChatRoom() {
   const queryClient = useQueryClient();
   const messages = useChatMessages();
@@ -472,6 +490,7 @@ function ChatRoom() {
     setRespondId(id);
   }, [location.search]);
   const shell = useRef(null);
+  useChatTone(shell, room.look, Boolean(first));
   // Where each message being sent was typed, until its row is on the screen (Thread, glide.js).
   const launches = useRef(new Map());
   const viewport = useRef(null);
@@ -740,7 +759,7 @@ function ChatRoom() {
       </MessageScroller.Provider>
       {WALLPAPERS[background] && <p className="chat__credit">{WALLPAPERS[background].credit}</p>}
       <Composer
-        onDraw={isNativeApp() ? () => navigate("/world/draw") : undefined}
+        onDraw={isNativeApp() ? () => navigate("/world/draw?to=chat") : undefined}
         names={names}
         me={me}
         fieldRef={field}

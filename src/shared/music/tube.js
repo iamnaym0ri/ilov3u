@@ -17,8 +17,8 @@ export const NOT_HERE = Object.freeze({ 2: "gone", 100: "gone", 101: "refused", 
  */
 export function openTube(host, { id, from = 0, onSay }) {
   const at = new URL(pageNow(), location.href);
-  at.searchParams.set("v", id);
-  if (from > 0) at.searchParams.set("start", String(Math.round(from)));
+  // After the #: a browser never sends that part, so our own server doesn't learn which song plays.
+  at.hash = new URLSearchParams({ v: id, ...(from > 0 ? { start: String(Math.round(from)) } : {}) }).toString();
   const frame = document.createElement("iframe");
   frame.title = "the song on YouTube";
   frame.allow = "autoplay; encrypted-media; fullscreen";

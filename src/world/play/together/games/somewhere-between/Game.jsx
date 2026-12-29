@@ -5,7 +5,7 @@ import { useKept } from "../_kept/useKept.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { haptic } from "../../../../../lib/native.js";
 import { useDuoSignal } from "../../useDuo.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, useFaces } from "../../Players.jsx";
 import { reducedMotion, useSeen, wait } from "../_tables/seen.js";
 import Dial from "./Dial.jsx";
 import "./between.css";
@@ -21,12 +21,12 @@ import "./between.css";
  */
 const keepFocus = (event) => event.preventDefault();
 const PALETTES = [
-  ["#bfe0ff", "#ffc6d9"],
-  ["#c6efd9", "#ddcffb"],
-  ["#ffe1bf", "#bfe0ff"],
-  ["#ddcffb", "#fff0ad"],
-  ["#ffd3de", "#c6efd9"],
-  ["#d5e6ff", "#ffd7b5"],
+  ["#a9d3f5", "#f7b3b0"],
+  ["#a8dcbd", "#c9b8f1"],
+  ["#ffd29a", "#a9cdf0"],
+  ["#c9b8f1", "#fbe08a"],
+  ["#f7b3b0", "#a8dcbd"],
+  ["#b5cdf2", "#ffc79a"],
 ];
 const colorsFor = (round) => PALETTES[round % PALETTES.length];
 const VERDICT = { 4: "bullseye! ✨", 3: "so close ♡", 2: "nearly ♡", 0: "a little far ♡ next one" };
@@ -49,25 +49,25 @@ function Progress({ view, popping, round }) {
           );
         })}
       </span>
-      <span className="sb-progress__round" aria-hidden="true">
-        round {round} <i>of {view.rounds}</i>
-      </span>
       <span className="sb-progress__score" aria-hidden="true">
-        <strong>{score}</strong> ♡
+        <strong key={score}>{score}</strong> ♡
       </span>
     </div>
   );
 }
+
+/** An end's words, each kept whole ("couple-y" never breaks at its hyphen), unless one is wider than the room. */
+const whole = (text) => String(text ?? "").split(" ").flatMap((word, i) => (i ? [" ", <b key={i}>{word}</b>] : [<b key={i}>{word}</b>]));
 
 function Ends({ card }) {
   return (
     <div className="sb-ends">
       <span className="sb-end" data-side="left">
         <i aria-hidden="true">‹</i>
-        {card.left}
+        <span>{whole(card.left)}</span>
       </span>
       <span className="sb-end" data-side="right">
-        {card.right}
+        <span>{whole(card.right)}</span>
         <i aria-hidden="true">›</i>
       </span>
     </div>
@@ -75,8 +75,11 @@ function Ends({ card }) {
 }
 
 function ClueBubble({ clue, from, owner, waiting }) {
+  const faces = useFaces();
   return (
-    <div className="sb-clue" data-owner={owner} data-waiting={waiting || undefined}>
+    <div className="sb-say" data-owner={owner}>
+      <Face owner={owner} picture={from === "you" ? faces.mine : faces.theirs} />
+      <div className="sb-clue" data-waiting={waiting || undefined}>
       {waiting ? (
         <span className="sb-clue__dots" aria-label={`${from} is thinking of a clue`}>
           <i />
@@ -86,10 +89,8 @@ function ClueBubble({ clue, from, owner, waiting }) {
       ) : (
         <q className="sb-clue__text">{clue}</q>
       )}
-      <span className="sb-clue__from">
-        <Mark owner={owner} />
-        {waiting ? `${from}’s clue` : `a clue from ${from}`}
-      </span>
+      <span className="sr-only">{waiting ? `${from}’s clue` : `a clue from ${from}`}</span>
+    </div>
     </div>
   );
 }
@@ -196,7 +197,9 @@ function Round({ duo, view }) {
 
   // Live: the guesser's needle, on the clue-giver's dial.
   useDuoSignal(duo, "dial", (value) => giving && view.phase === "guess" && Number.isFinite(value) && setGhost(Math.max(0, Math.min(100, value))));
+  const [touched, setTouched] = useState(needle !== 50);
   const move = (value) => {
+    setTouched(true);
     setNeedle(value);
     // useDuo sends at most ~10 a second, the newest value winning.
     if (duo.here) duo.signal("dial", value);
@@ -212,7 +215,7 @@ function Round({ duo, view }) {
   if (view.phase === "clue" && giving) {
     top = (
       <p className="sb-ask">
-        <span>{own ? "your own card ♡ the spot moves once it’s set" : "a clue that lands on the 4 ♡"}</span>
+        {own ? "your own card ♡ the spot moves once it’s set" : <span>say something that sits on the <b>4</b></span>}
       </p>
     );
     bottom = <ClueWriter duo={duo} view={view} own={own} setOwn={setOwn} />;
@@ -229,7 +232,6 @@ function Round({ duo, view }) {
         <button type="button" className="duo-button duo-button--big" onClick={lock} disabled={duo.pending}>
           lock it in ♡
         </button>
-        <span className="sb-hint">drag the needle to where the clue sits</span>
       </div>
     );
   }
@@ -252,6 +254,11 @@ function Round({ duo, view }) {
             onChange={move}
             label={guessing ? `the needle, between ${view.card.left} and ${view.card.right}` : `${view.card.left} to ${view.card.right}`}
           />
+          {guessing && !touched && (
+            <span className="sb-drag" aria-hidden="true">
+              ‹ drag me ›
+            </span>
+          )}
           <Ends card={own ? { left: own.left.trim() || "one end…", right: own.right.trim() || "the other…" } : view.card} />
         </div>
         <div className="sb-bottom">{bottom}</div>
@@ -426,18 +433,21 @@ function Screens({ duo }) {
   const seen = useSeen("somewhere-between", matchId, "rounds", Math.max(0, count - 1));
   const [reveal, setReveal] = useState(() => (count > seen.value ? count - 1 : null));
   const [replay, setReplay] = useState(false);
+  const showing = useRef(reveal != null);
 
   useEffect(() => {
     if (count > seen.value) {
       seen.mark(count);
+      showing.current = true;
       setReveal(count - 1);
       setReplay(false);
     }
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Over, and this phone already showed the last round: nothing to wait for, the result shows now.
+  // (Not while the effect above has only just started that round: its own end tells the frame.)
   useEffect(() => {
-    if (duo.done && reveal == null && duo.revealed === false) duo.reveal?.(null);
+    if (duo.done && !showing.current && duo.revealed === false) duo.reveal?.(null);
   }, [duo.done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view) return null;
@@ -454,6 +464,7 @@ function Screens({ duo }) {
         nextLabel={label}
         onLanded={duo.done && last ? (origin) => duo.reveal?.(origin) : null}
         onNext={() => {
+          showing.current = false;
           setReveal(null);
           setReplay(false);
           haptic("light");

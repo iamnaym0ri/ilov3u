@@ -4,8 +4,10 @@
 .rd__ground { position: absolute; inset: 0; background: linear-gradient(var(--header-bg), var(--bg) 46%); }
 .rd__page { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 6px; }
 /* While nothing under it can be seen, nothing under it is drawn or moves. */
-.edit-sheet__panel[data-dressing] > :is(.edit-sheet__grab-zone, .edit-sheet__body) { visibility: hidden; }
-:is(.edit-sheet__panel[data-dressing] > .edit-sheet__body, .us-home[data-under]) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+.edit-sheet__panel[data-dressing] > :is(.edit-sheet__grab-zone, .edit-sheet__body), .us-psheet[data-dressing] > .us-psheet__panel { visibility: hidden; }
+/* (The other one's sheet is a low one: this page stands over it as tall as your own.) */
+.us-psheet > .rd { position: absolute; top: calc(env(safe-area-inset-top) + 14px); max-width: 680px; margin: 0 auto; }
+:is(.edit-sheet__panel[data-dressing] > .edit-sheet__body, .us-psheet[data-dressing] > .us-psheet__panel, .us-home[data-under]) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 
 /* The picture and the name, as they'll be seen. Rings reach past the picture: there's room for a crown and a tail. */
 .rd__stage { position: relative; flex: none; align-self: center; margin-top: 26px; }

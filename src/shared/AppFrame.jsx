@@ -158,6 +158,11 @@ export function useAppNavigation() {
     }
     if (location.hash.length > 1) return scrollToAnchor(decodeURIComponent(location.hash.slice(1)));
     if (type === "POP") return restoreScroll(scrolls.get(location.key) ?? 0);
+    // A sheet over this very page (a game): what's behind it stays where it is.
+    if (sameTab && location.state?.over) {
+      scrolls.set(location.key, window.scrollY);
+      return undefined;
+    }
     window.scrollTo(0, 0);
     return undefined;
   }, [location.key, redirecting]); // eslint-disable-line react-hooks/exhaustive-deps

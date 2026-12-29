@@ -20,9 +20,10 @@ import { fileBytes, itemFileUrl, uploadFile } from "./media.js";
 import { gifFile } from "./gifs.js";
 import { fromStore } from "./fromStore.js";
 import { joinLive, wakeLive } from "./live.js";
+import { SIGNAL_LIMITS } from "../../shared/limits.js";
 import { typingDone } from "./presence.js";
 import { sessionKey } from "./session.js";
-import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody, theirNewestOf } from "./chatItems.js";
+import { ALBUM_MAX, CHAT_KINDS, PAGE, chatPage, itemOfMessage, mediaItems, memoriesByParent, namedSignals, readsOf, signalKindBody, theirNewestOf, waitingIn } from "./chatItems.js";
 
 export { ALBUM_MAX };
 export const chatKey = ["core", "chat", "messages"];
@@ -445,6 +446,9 @@ async function sendChat(picked, onProgress) {
   }
 }
 
+/** Sends something that travels as a chat item and never shows in the chat (a drawing for their lock screen): its id. */
+export const sendOutOfChat = (message) => sendChat(message);
+
 /** What the phone shows while a message's files go up: its own previews, with progress. */
 function localMedia(message) {
   if (message.attachments?.length)
@@ -712,7 +716,10 @@ export function useChatSummary({ enabled = true } = {}) {
     queryKey: chatSummaryKey,
     enabled: enabled && coreAvailable(),
     queryFn: async () => {
-      const [unread, newest] = await Promise.all([core().unread(), core().items({ kinds: [...CHAT_KINDS], limit: 10 })]);
+      const waiting = await core().unread();
+      // The core counts the drawings for the lock screen too: when something waits, it's counted again without them.
+      const [newest, marks] = await Promise.all([core().items({ kinds: [...CHAT_KINDS], limit: waiting + 24 }), waiting ? core().items({ kinds: ["read"] }) : []]);
+      const unread = waiting ? waitingIn(newest, marks) : 0;
       const people = peopleOf(queryClient);
       return { me: people.me, partner: people.partner, unread, last: chatPage(newest, [], people, { fileUrl }).at(-1) ?? null };
     },
@@ -764,8 +771,8 @@ export function useNamedSignals({ enabled = true } = {}) {
 }
 
 /**
- * Names a signal of their own ({ name, emoji, sound }); its words travel inside the item. Free:
- * three named (counted in shared/limits.js, not stopped). `remove` takes one of yours back.
+ * Makes a signal of their own ({ name, emoji, sound }); its words travel inside the item. Seven each
+ * (shared/limits.js mayMakeSignal). `remove` lets one of yours go: what was sent with it stays as it is.
  */
 export function useNameSignal() {
   const queryClient = useQueryClient();
@@ -773,7 +780,14 @@ export function useNameSignal() {
     queryClient.invalidateQueries({ queryKey: signalsKey });
     window.dispatchEvent(new Event("ilov3u:widgets"));
   };
-  const add = useMutation({ mutationFn: (signal) => core().send("signal_kind", signalKindBody(signal)), onSuccess: done });
+  const add = useMutation({
+    mutationFn: async (signal) => {
+      const mine = namedSignals(await core().items({ kinds: ["signal_kind"] })).filter((s) => s.mine).length;
+      if (mine >= SIGNAL_LIMITS.paid) throw new Error(`that’s all ${SIGNAL_LIMITS.paid} ♡ let one go to make another`);
+      return core().send("signal_kind", signalKindBody(signal));
+    },
+    onSuccess: done,
+  });
   const remove = useMutation({ mutationFn: (id) => core().delete(id), onSuccess: done });
   return { add, remove };
 }

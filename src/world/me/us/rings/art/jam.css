@@ -1,0 +1,10 @@
+/* Written by the rings' atelier (build.mjs): how "jam" moves. Only translate, rotate, scale and opacity. */
+@keyframes rg-jam-drop-o{0%{opacity:0}49.29%{opacity:0;animation-timing-function:linear}49.71%{opacity:1}53.29%{opacity:1;animation-timing-function:linear}54.57%{opacity:0}100%{opacity:0}}
+@keyframes rg-jam-drop-t{0%{translate:0% 0%}49.29%{translate:0% 0%;animation-timing-function:cubic-bezier(.33,.67,.67,1)}52.14%{translate:85.71% -136.84%;animation-timing-function:cubic-bezier(.33,0,.67,.33)}54.57%{translate:180.95% -94.74%}100%{translate:180.95% -94.74%;animation-timing-function:step-end}100%{translate:0% 0%}}
+@keyframes rg-jam-drop-s{0%{scale:.5}49.29%{scale:.5;animation-timing-function:cubic-bezier(.22,1,.36,1)}51.43%{scale:1}100%{scale:1;animation-timing-function:step-end}100%{scale:.5}}
+.rg[data-rg="jam"] [data-p="drop"]{rotate:12deg;opacity:0;translate:0% 0%;scale:.5;--a:rg-jam-drop-o 14s ease-in-out -.4s infinite,rg-jam-drop-t 14s ease-in-out -.4s infinite,rg-jam-drop-s 14s ease-in-out -.4s infinite}
+@keyframes rg-jam-cloth-r{0%{rotate:0deg}45.71%{rotate:0deg}48.57%{rotate:1deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}50.14%{rotate:-9deg}52.86%{rotate:-6deg;animation-timing-function:cubic-bezier(.5,0,.75,0)}54.64%{rotate:1.6deg}56.07%{rotate:-1deg}57.86%{rotate:0deg}100%{rotate:0deg}}
+@keyframes rg-jam-cloth-t{0%{translate:0% 0%}48.57%{translate:0% 0%;animation-timing-function:cubic-bezier(.22,1,.36,1)}50.29%{translate:0% -7.14%}52.86%{translate:0% -5.36%;animation-timing-function:cubic-bezier(.5,0,.75,0)}54.64%{translate:0% 0%}100%{translate:0% 0%}}
+.rg[data-rg="jam"] [data-p="cloth"]{rotate:0deg;translate:0% 0%;--a:rg-jam-cloth-r 14s ease-in-out -.4s infinite,rg-jam-cloth-t 14s ease-in-out -.4s infinite}
+@keyframes rg-jam-tag-r{0%{rotate:-4deg}12.86%{rotate:5deg}25.71%{rotate:-5deg}38.57%{rotate:4deg}49.29%{rotate:-2deg;animation-timing-function:cubic-bezier(.22,1,.36,1)}50.71%{rotate:-26deg}55%{rotate:18deg}60%{rotate:-12deg}65%{rotate:7deg}70.71%{rotate:-4deg}100%{rotate:-4deg}}
+.rg[data-rg="jam"] [data-p="tag"]{rotate:-3.09deg;--a:rg-jam-tag-r 14s ease-in-out -.4s infinite}

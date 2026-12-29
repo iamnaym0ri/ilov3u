@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireAccount, requireMember } from "./auth/session.js";
 import { env } from "./env.js";
-import { errorLabel } from "./lib/logSafe.js";
+import { errorLabel, pathLabel } from "./lib/logSafe.js";
 import { requireOpsKey } from "./auth/opsKey.js";
 import { clientIp } from "./auth/rateLimit.js";
 import { sessionRoutes } from "./routes/session.js";
@@ -193,7 +193,7 @@ app.route("/widget", widgetRoutes);
 app.notFound((c) => c.json({ error: "not_found", message: "Nothing lives at this address." }, 404));
 app.onError((error, c) => {
   // Database/provider errors can contain connection strings or signed URLs.
-  console.error("[api]", c.req.method, c.req.path, errorLabel(error));
+  console.error("[api]", c.req.method, pathLabel(c.req.path), errorLabel(error));
   return c.json({ error: "server_error", message: "Something broke on our side. Try again in a moment." }, 500);
 });
 

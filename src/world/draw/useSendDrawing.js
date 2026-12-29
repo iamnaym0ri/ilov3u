@@ -1,6 +1,6 @@
 // Putting a drawing on its way (requests 491 and 503; one place for it since round 3): sealed with a picture of it, it
-// goes as a chat message, on the partner's lock or home screen (`on`, `h`) or as a love note (`paper`, `under`). What
-// is sent has the form it always had: ink.js drawingBody. And the wish for their wallpaper (lib/screenWish.js).
+// goes onto the partner's lock screen (`on`, `h`: never into the chat, round 5) or into the chat as a love note (`paper`,
+// `under`). What is sent has the form it always had: ink.js drawingBody. And the wish for their wallpaper (lib/screenWish.js).
 import { useCallback } from "react";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
@@ -21,12 +21,11 @@ export function useSendDrawing(ready = null) {
       if (!drawing) return { error: "this one is very full. try a simpler one ♡" };
       const file = await pictureFile(drawing);
       // The chat's code loads now, not before: the canvas opens with as little as possible.
-      const { newClientId, sendMessageOptions } = await import("../../lib/chat.js");
+      const { newClientId, sendMessageOptions, sendOutOfChat } = await import("../../lib/chat.js");
       const clientId = newClientId();
-      const sent = new MutationObserver(queryClient, sendMessageOptions(queryClient, me))
-        .mutate({ clientId, kind: "image", body: "", drawing, attachments: [{ id: `note-${Date.now()}`, file, type: "image", mime: "image/png", width: drawing.w, height: drawing.h, previewUrl: URL.createObjectURL(file) }] })
-        .then(() => true, () => false);
-      return { id: clientId, sent };
+      const message = { clientId, kind: "image", body: "", drawing, attachments: [{ id: `note-${Date.now()}`, file, type: "image", mime: "image/png", width: drawing.w, height: drawing.h, previewUrl: on ? null : URL.createObjectURL(file) }] };
+      const going = on ? sendOutOfChat(message) : new MutationObserver(queryClient, sendMessageOptions(queryClient, me)).mutate(message);
+      return { id: clientId, sent: going.then(() => true, () => false) };
     },
     [queryClient, me, ready],
   );

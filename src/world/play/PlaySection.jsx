@@ -5,15 +5,18 @@ import { api } from "../../lib/api.js";
 import PageLoader from "../../shared/PageLoader.jsx";
 import { GAMES, SHELVES, gameById } from "./games/registry.js";
 import GameSheet from "./games/GameSheet.jsx";
+import { tappedDoor } from "./games/door.js";
 import PlayScore from "./PlayScore.jsx";
 import Sketchbook from "../sketchbook/Sketchbook.jsx";
 import { StickerMoment } from "./Stickers.jsx";
+import { openFrom } from "./together/outOfCard.js";
 import TogetherSection, { TogetherWaiting } from "./together/TogetherSection.jsx";
 import DuoStage from "./together/DuoStage.jsx";
 import { duoGameById } from "./together/registry.js";
 import { onLateStickers } from "./together/kept.js";
 import { finishGame, useMarkPlayed, usePlayState, usePopularGames } from "./playState.js";
 import { similarGames } from "../../../shared/games/catalogue.js";
+import { lately, playedNow } from "./lately.js";
 import "./PlaySection.css";
 
 const Album = lazy(() => import("../sketchbook/Album.jsx"));
@@ -84,10 +87,11 @@ export default function PlaySection() {
 
   // Opening something pushes a history entry, so the back button and the edge swipe close it.
   const open = useCallback(
-    (entries) => {
+    (entries, over = false) => {
       const next = new URLSearchParams();
       for (const [key, value] of Object.entries(entries)) if (value !== undefined && value !== null) next.set(key, value);
-      navigate({ pathname: "/world/play", search: `?${next}` });
+      // A game lies over this page, which stays where it was (AppFrame.jsx); the book is a page of its own.
+      navigate({ pathname: "/world/play", search: `?${next}` }, over ? { state: { over } } : undefined);
     },
     [navigate],
   );
@@ -97,10 +101,10 @@ export default function PlaySection() {
   }, [navigate]);
 
   const openGame = (id) => {
-    open({ game: id });
+    open({ game: id }, true);
   };
   const openDuo = (id) => {
-    open({ duo: id });
+    open({ duo: id }, true);
   };
   useEffect(() => {
     if (game && !state.data?.played?.includes(game.id) && state.isSuccess) markPlayed.mutate(game.id);
@@ -114,6 +118,7 @@ export default function PlaySection() {
   const openId = game?.id ?? duoGame?.id ?? null;
   const previousOpen = useRef(null);
   useEffect(() => {
+    if (openId) playedNow(openId);
     if (!openId && previousOpen.current) setLastGame(previousOpen.current);
     previousOpen.current = openId;
   }, [openId]);
@@ -175,12 +180,13 @@ export default function PlaySection() {
         <h1 className="app-section__title">play</h1>
       </header>
       <div className="app-section__body" inert={covered}>
-        <Sketchbook onAll={() => open({ gallery: 1 })} />
         <TogetherWaiting onOpen={openDuo} />
+        <Sketchbook onAll={() => open({ gallery: 1 })} />
         <PlayScore />
-        <MoreLike from={lastGame} seen={seen} ready={state.isSuccess} onOpen={openGame} onOpenDuo={openDuo} />
+        <Lately onOpen={openGame} onOpenDuo={openDuo} />
         <TogetherSection onOpen={openDuo} seen={seen} ready={state.isSuccess} />
-        <GameLibrary played={state.data?.played} ready={state.isSuccess} onOpen={openGame} />
+        {duoGameById(lastGame) && <MoreLike alone from={lastGame} onOpen={openGame} onOpenDuo={openDuo} />}
+        <GameLibrary seen={seen} ready={state.isSuccess} onOpen={openGame} last={lastGame} onOpenDuo={openDuo} />
       </div>
 
       <DuoStage card={duoGame} onClose={close} />
@@ -198,7 +204,7 @@ function GameStage({ game, onClose, onFinish, onSticker }) {
   }, [game]);
   const Game = useMemo(() => (shown ? lazy(shown.load) : null), [shown]);
   return (
-    <GameSheet open={Boolean(game)} title={shown?.title ?? ""} onClose={onClose}>
+    <GameSheet open={Boolean(game)} title={shown?.title ?? ""} onClose={onClose} door={shown?.id}>
       {Game && (
         <Suspense fallback={<PageLoader />}>
           <Game key={shown.id} onExit={onClose} onFinish={(result) => onFinish(shown.id, result ?? {})} onSticker={onSticker} />
@@ -208,10 +214,36 @@ function GameStage({ game, onClose, onFinish, onSticker }) {
   );
 }
 
-/** The game library: one row per shelf, games new to this person marked "new". Works with 2 games or 30. */
-function GameLibrary({ played, ready, onOpen }) {
-  const seen = useMemo(() => new Set(played ?? []), [played]);
+/** What was played last, solo or together: one tap back in. The row is as it was when the page came up,
+ * so nothing moves under a finger (or under a game that closes back into its picture). */
+function Lately({ onOpen, onOpenDuo }) {
+  const [ids] = useState(lately);
+  const games = ids.map((id) => ({ solo: gameById(id), duo: duoGameById(id) })).filter(({ solo, duo }) => solo || duo).slice(0, 5);
+  if (!games.length) return null;
+  return (
+    <section className="game-shelf" aria-labelledby="play-lately">
+      <header className="game-shelf__head">
+        <h2 id="play-lately">played lately</h2>
+      </header>
+      <ul className="game-shelf__grid">
+        {games.map(({ solo, duo }) => (
+          <li key={(solo ?? duo).id}>
+            <Tile game={solo ?? duo} shelf={solo ? solo.shelf : `duo-${duo.kind}`} onOpen={() => (solo ? onOpen(solo.id) : onOpenDuo(duo.id))} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The game library: one card per shelf with every game of it in sight, five to a row, so finding one
+ * takes a look and no swiping. The dot is on the games this person hasn't opened yet (none at all
+ * until they've opened a first one: then everything is new, and a dot on everything says nothing).
+ */
+function GameLibrary({ seen, ready, onOpen, last, onOpenDuo }) {
   const shelves = SHELVES.map((shelf) => ({ ...shelf, games: GAMES.filter((game) => game.shelf === shelf.id) })).filter((shelf) => shelf.games.length);
+  const dots = ready && GAMES.some((game) => seen.has(game.id));
   if (!shelves.length) {
     return (
       <section className="app-card app-empty">
@@ -225,87 +257,93 @@ function GameLibrary({ played, ready, onOpen }) {
       <h2 className="play-library__title" id="play-library-title">
         games
       </h2>
-      {shelves.map((shelf) => (
-        <Shelf key={shelf.id} shelf={shelf} seen={seen} ready={ready} onOpen={onOpen} />
-      ))}
+      {shelves.map((shelf) => {
+        const fresh = dots ? shelf.games.filter((game) => !seen.has(game.id)).length : 0;
+        return (
+          <section key={shelf.id} className="game-shelf" aria-labelledby={`play-shelf-${shelf.id}`}>
+            <header className="game-shelf__head">
+              <h3 id={`play-shelf-${shelf.id}`}>{shelf.title}</h3>
+              <span>{shelf.blurb}</span>
+              {fresh > 0 && <em>{fresh} new</em>}
+            </header>
+            <ul className="game-shelf__grid">
+              {shelf.games.map((game) => (
+                <li key={game.id}>
+                  <Tile game={game} shelf={shelf.id} isNew={dots && !seen.has(game.id)} onOpen={() => onOpen(game.id)} />
+                </li>
+              ))}
+            </ul>
+            {shelf.games.some((game) => game.id === last) && <MoreLike from={last} onOpen={onOpen} onOpenDuo={onOpenDuo} />}
+          </section>
+        );
+      })}
     </section>
   );
 }
 
-function Shelf({ shelf, seen, ready, onOpen }) {
-  const row = useRef(null);
-  const fresh = ready ? shelf.games.filter((game) => !seen.has(game.id)).length : 0;
-  return (
-    <section className="play-shelf" data-shelf={shelf.id} aria-labelledby={`play-shelf-${shelf.id}`}>
-      <header className="play-shelf__head">
-        <span className="play-shelf__mark" aria-hidden="true">
-          {shelf.mark}
-        </span>
-        <h3 id={`play-shelf-${shelf.id}`}>{shelf.title}</h3>
-        <span className="play-shelf__blurb">{shelf.blurb}</span>
-        <span className="play-shelf__count">
-          {fresh > 0 ? `${fresh} new` : `${shelf.games.length} ${shelf.games.length === 1 ? "game" : "games"}`}
-        </span>
-      </header>
-      <ul className="play-shelf__row app-bleed" ref={row} data-few={shelf.games.length < 3 || undefined}>
-        {shelf.games.map((game) => (
-          <li key={game.id}>
-            <Tile game={game} mark={shelf.mark} isNew={ready && !seen.has(game.id)} onOpen={() => onOpen(game.id)} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+// The one title too long for its place gets a spot where it may break.
+const SOFT = { kaleidoscope: "kaleido\u00adscope" };
 
-function Tile({ game, mark, isNew, onOpen }) {
+/** A game: its picture and its name. The picture is the door it opens out of (games/door.js). */
+function Tile({ game, shelf, isNew = false, onOpen }) {
   const Icon = game.Icon;
   return (
-    <button type="button" className="play-tile" onClick={onOpen} aria-label={`${game.title}${isNew ? ", new" : ""}. ${game.blurb ?? ""}`}>
-      <span className="play-tile__art" aria-hidden="true">
-        {Icon ? <Icon /> : <span className="play-tile__glyph">{mark}</span>}
-        {isNew && <span className="play-tile__new">new</span>}
+    <button
+      type="button"
+      className="game-tile"
+      data-shelf={shelf}
+      aria-label={`${game.title}${isNew ? ", new" : ""}. ${game.blurb ?? ""}`}
+      onClick={(event) => {
+        // Alone, a game opens out of its picture (games/door.js); one for two has the same motion of its own.
+        const picture = event.currentTarget.firstElementChild;
+        if (shelf.startsWith("duo-")) openFrom(picture);
+        else tappedDoor(picture);
+        onOpen();
+      }}
+    >
+      <span className="game-tile__art" data-door={game.id} aria-hidden="true">
+        {Icon ? <Icon /> : null}
       </span>
-      <span className="play-tile__text" aria-hidden="true">
-        <strong>{game.title}</strong>
-        {game.blurb && <span>{game.blurb}</span>}
+      {isNew && <i className="game-tile__dot" aria-hidden="true" />}
+      <span className="game-tile__name" aria-hidden="true">
+        {SOFT[game.title] ?? game.title}
       </span>
     </button>
   );
 }
 
 /**
- * After a game closes: up to four that share its tags (shared/games/catalogue.js), the most played
- * across the app lately first (/me/games/popular: plays per game, no space, no person).
+ * After a game closes: up to five that share its tags (shared/games/catalogue.js), the most played
+ * across the app lately first (/me/games/popular: plays per game, no space, no person). It stands
+ * under the shelf the game came from, so nothing above it moves (`alone`: a card of its own, under
+ * play together).
  */
-function MoreLike({ from, seen, ready, onOpen, onOpenDuo }) {
+function MoreLike({ from, onOpen, onOpenDuo, alone = false }) {
   const popular = usePopularGames({ enabled: Boolean(from) });
-  const source = from ? (gameById(from) ?? duoGameById(from)) : null;
-  if (!source) return null;
-  const picks = similarGames(source.id, popular.data?.plays)
+  const source = gameById(from) ?? duoGameById(from);
+  if (!source || popular.isLoading) return null;
+  // Its own shelf is right above, so these come from the others.
+  const here = source.shelf ?? `duo-${source.kind}`;
+  const picks = similarGames(source.id, popular.data?.plays, { limit: 12 })
     .map((id) => {
       const solo = gameById(id);
-      if (solo) return { game: solo, open: () => onOpen(id) };
+      if (solo) return { game: solo, shelf: solo.shelf, open: () => onOpen(id) };
       const duo = duoGameById(id);
-      return duo ? { game: duo, open: () => onOpenDuo(id) } : null;
+      return duo ? { game: duo, shelf: `duo-${duo.kind}`, open: () => onOpenDuo(id) } : null;
     })
-    .filter(Boolean);
+    .filter((pick) => pick && pick.shelf !== here)
+    .slice(0, 5);
   if (!picks.length) return null;
   return (
-    <section className="play-shelf play-shelf--similar" aria-labelledby="play-similar-title">
-      <header className="play-shelf__head">
-        <span className="play-shelf__mark" aria-hidden="true">
-          ♡
-        </span>
-        <h3 id="play-similar-title">more like {source.title}</h3>
-      </header>
-      <ul className="play-shelf__row app-bleed" data-few={picks.length < 3 || undefined}>
-        {picks.map(({ game, open }) => (
+    <div className={alone ? "game-shelf" : "game-shelf__more"}>
+      <h4 className="game-shelf__like">more like {source.title}</h4>
+      <ul className="game-shelf__grid">
+        {picks.map(({ game, shelf, open }) => (
           <li key={game.id}>
-            <Tile game={game} mark="♡" isNew={ready && !seen.has(game.id)} onOpen={open} />
+            <Tile game={game} shelf={shelf} onOpen={open} />
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

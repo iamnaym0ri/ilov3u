@@ -76,7 +76,7 @@
 .sketch__words h3 { margin: 0; font: 700 24px/1.1 var(--font-hand); overflow-wrap: anywhere; }
 .sketch__words p { margin: 0; color: var(--desk-soft); font: 450 14.5px/1.42 var(--font-ui); overflow-wrap: anywhere; }
 .sketch__words p b { font-weight: 700; color: var(--desk-ink); }
-.sketch__draw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 132px; height: 50px; margin-top: 7px; padding: 0 24px 0 20px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17.5px/1 var(--font-ui); cursor: pointer; transition: transform var(--t-tap) var(--go); }
+.sketch__draw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 132px; height: 50px; margin-top: 7px; padding: 0 24px 0 20px; border: 0; border-radius: 99px; background: var(--primary); color: var(--text-on-primary); font: 650 17.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: transform var(--t-tap) var(--go); }
 .sketch__draw:active { transform: scale(0.96); }
 .sketch__draw .pencil-mark { width: 21px; height: 21px; }
 .book__sheet[data-just="phone"], .book__sheet[data-just="note"] { animation: sketch-lay var(--t-panel) 240ms var(--go) backwards; }

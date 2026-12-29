@@ -13,6 +13,8 @@ export default {
   // Prompt + chain + your word: about as tall as the other boards, so it ends where theirs do.
   maxHeight: "calc(56vw + 330px)",
   blurb: "find the same word together ♡",
+  short: ["you both pick a word, in secret", "then a word in between those two", "until you say the same one ♡"],
+  demo: () => import("./Demo.jsx"),
   how: ["you both type any word in secret, then both show", "now each types a word between those two: show again, and again", "say the same word to win. fewer steps is better"],
   /** The headline once it's over: steps, not points. */
   result(duo) {
@@ -33,7 +35,10 @@ export default {
     const view = duo.view;
     if (!view || !duo.match || duo.done) return null;
     const them = nameOf(duo.names[duo.them]);
-    if (!view.picked?.[duo.me]) return view.picked?.[duo.them] ? `${them}’s in ♡ your turn` : "your word ♡";
+    if (!view.picked?.[duo.me]) {
+      if (view.picked?.[duo.them]) return `${them}’s in ♡ your turn`;
+      return view.chain?.length ? "what’s in between? ♡" : "any word at all ♡";
+    }
     return `waiting for ${them}…`;
   },
   load: () => import("./Game.jsx"),

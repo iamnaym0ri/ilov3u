@@ -33,7 +33,7 @@ const ENOUGH = 0.24; // how far up, of the screen, is far enough
 const FOLLOW = 0.52; // it goes up by this much of the finger's way, and gets smaller for the rest
 const HIGH = "translateY(-190%)"; // the book, out of sight over the top
 /** What it says when it's on this phone again: only what's true. */
-const again = ({ lock, wall, widget }) => (wall && lock ? "it’s on your lock screen and your wallpaper ♡" : wall ? "it’s on your wallpaper ♡" : lock ? "it’s on your lock screen ♡" : widget ? "it’s in your widget ♡" : "");
+const again = ({ lock, widget }) => (lock ? "it’s on your lock screen ♡" : widget ? "it’s in your widget ♡" : "your lock screen is closed for drawings. it’s in settings.");
 const CLOSED = "your lock screen is closed for drawings. it’s in settings";
 
 /**

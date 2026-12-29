@@ -1,0 +1,69 @@
+/* The scenes behind the two of them (Scene.jsx; how things move: moves.css, written by the coordinator's tools). Each has
+   its own light at the top of the page, which is the page's own colour again before the cards begin. */
+.sc { position: absolute; z-index: -1; left: 0; right: 0; top: calc(-1 * env(safe-area-inset-top)); height: 480px; overflow: hidden; overflow: clip; contain: strict; pointer-events: none; }
+.sc-in { position: absolute; inset: 0; background: linear-gradient(var(--sky), transparent 82%); animation: sc-come 620ms ease-out backwards; }
+@keyframes sc-come { from { opacity: 0; } }
+.sc-bit { position: absolute; top: -26px; aspect-ratio: 1; opacity: var(--seen); }
+.sc-bit > svg, .sc-settled svg { display: block; width: 100%; overflow: visible; }
+.sc-bit > svg { opacity: var(--seen); }
+.sc-bit[data-how^="sc-rise"] { top: auto; bottom: 0; }
+
+[data-sc="snow"] { --sky: #d9e5f3; --c1: #fff; }
+[data-sc="snow"] > .sc-bit[data-art] { border-radius: 50%; background: radial-gradient(#fff 42%, rgb(255 255 255 / 0) 72%); }
+[data-sc="hearts"] { --sky: #ffdcdc; --c1: #ef6f80; }
+[data-sc="hearts"] [data-tone="1"] { --c1: #f7a1a8; }
+[data-sc="hearts"] [data-tone="2"] { --c1: #d8344f; }
+[data-sc="petals"] { --sky: #fde2e2; --c1: #f8b0b8; --c2: #ee8794; }
+[data-sc="petals"] [data-tone="1"] { --c1: #fcd0d2; --c2: #f0a2ab; }
+[data-sc="leaves"] { --sky: #fbe4c8; --c1: #e88b3e; --c2: #b95f22; }
+[data-sc="leaves"] [data-tone="1"] { --c1: #d9543c; --c2: #a23625; }
+[data-sc="leaves"] [data-tone="2"] { --c1: #f0b84c; --c2: #c58a24; }
+[data-sc="butterflies"] { --sky: #e2efd6; --c1: #f08a5d; --c2: #f7b267; --body: #6b3a2e; }
+[data-sc="butterflies"] [data-tone="1"] { --c1: #e2566d; --c2: #f49aa2; }
+[data-sc="butterflies"] [data-tone="2"] { --c1: #5f9fd0; --c2: #9cc9e6; }
+[data-sc="fireflies"] { --sky: #e3dcef; --c1: #f3b53d; --halo: rgb(247 190 70 / .5); }
+[data-sc="stars"] { --sky: #d8d8f2; --c1: #e9a92f; }
+[data-sc="bubbles"] { --sky: #d5ecef; --rim: #7fb9c6; --c1: rgb(255 255 255 / .55); }
+:root[data-scheme="dark"] [data-sc="snow"] { --sky: #2b3650; --c1: #eaf1ff; }
+:root[data-scheme="dark"] [data-sc="hearts"] { --sky: #4a1a26; --c1: #e8566b; }
+:root[data-scheme="dark"] [data-sc="petals"] { --sky: #43202b; --c1: #e898a3; --c2: #c46a78; }
+:root[data-scheme="dark"] [data-sc="leaves"] { --sky: #43291a; }
+:root[data-scheme="dark"] [data-sc="butterflies"] { --sky: #26351f; --body: #e8cdb8; }
+:root[data-scheme="dark"] [data-sc="fireflies"] { --sky: #1f2d2f; --c1: #ffd566; --halo: rgb(255 205 90 / .55); }
+:root[data-scheme="dark"] [data-sc="stars"] { --sky: #22234c; --c1: #ffd98a; }
+:root[data-scheme="dark"] [data-sc="bubbles"] { --sky: #17363f; --rim: #8fd0dc; --c1: rgb(255 255 255 / .16); }
+
+[data-sc="stars"] svg { fill: var(--c1); }
+[data-sc="bubbles"] > [data-art], [data-sc="bubbles"] [data-ball] { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 31% 27%, #fff 0 7%, transparent 13%), radial-gradient(circle at 70% 74%, rgb(255 255 255 / .7) 0 4%, transparent 9%), radial-gradient(circle, transparent 56%, var(--c1) 100%); box-shadow: inset 0 0 0 1.2px var(--rim); }
+[data-sc="fireflies"] > [data-art]::before, [data-lit]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c1); }
+[data-sc="fireflies"] > [data-art]::after, [data-lit]::after { content: ""; position: absolute; inset: -190%; border-radius: 50%; background: radial-gradient(var(--halo), transparent 62%); }
+@keyframes sc-blink { 0%, 100% { opacity: var(--seen); } 50% { opacity: .22; } }
+
+/* butterflies: two wings that close towards the middle */
+.sc-wing { position: absolute; left: 0; top: 0; width: 50%; transform-origin: 100% 50%; animation: sc-flap 340ms ease-in-out infinite alternate; }
+.sc-wing[data-side="right"] { left: 50%; transform-origin: 0 50%; }
+.sc-wing + .sc-wing + b { position: absolute; left: 46%; top: 16%; width: 8%; height: 56%; border-radius: 9px; background: var(--body); }
+.sc-wing svg { display: block; width: 100%; }
+@keyframes sc-flap { from { transform: scaleX(1); } to { transform: scaleX(.34); } }
+.sc-sample .sc-wing { animation: none; }
+
+/* now and then one falls */
+.sc-bit[data-how="shoot"] { aspect-ratio: auto; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--c1), transparent); opacity: 0; }
+@keyframes sc-shoot { 0%, 93% { opacity: 0; transform: rotate(-24deg) translate3d(90px, 0, 0); } 94.5% { opacity: 1; } 98.5% { opacity: 0; transform: rotate(-24deg) translate3d(-150px, 0, 0); } 100% { opacity: 0; transform: rotate(-24deg) translate3d(-150px, 0, 0); } }
+
+/* on the edge of the card below */
+.sc-settled { position: absolute; z-index: 3; left: 0; right: 0; bottom: -24px; height: 0; pointer-events: none; }
+.sc-settled > i { position: absolute; aspect-ratio: 1; animation: sc-land 520ms var(--pop) 420ms backwards; }
+@keyframes sc-land { from { opacity: 0; transform: translate3d(0, -12px, 0); } }
+.sc-settled[data-sc="snow"] > i { aspect-ratio: auto; }
+.sc-settled[data-sc="snow"] path { fill: #fff; filter: drop-shadow(0 .5px .5px rgb(96 122 160 / .45)); }
+:root[data-scheme="dark"] .sc-settled[data-sc="snow"] path { fill: #dfe8f8; }
+.sc-sits .sc-wing { animation: sc-breathe 4.2s ease-in-out infinite; }
+@keyframes sc-breathe { 0%, 58%, 100% { transform: scaleX(.42); } 72%, 80% { transform: scaleX(1); } }
+.sc-sits[data-lit] { animation: sc-blink 3.6s ease-in-out infinite; --seen: 1; }
+
+.sc-sample { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(var(--sky, transparent), transparent); animation: none; }
+.sc[data-resting] *, .us-home[data-covered] .sc * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sc *, .sc-settled, .sc-settled * { animation: none !important; } .sc-bit:not([style*="top:"]) { display: none; } }
+html[data-little-motion="off"] :is(.sc, .sc-settled) * { animation: none !important; }
+html[data-little-motion="off"] .sc-bit:not([style*="top:"]) { display: none; }

@@ -18,17 +18,19 @@ import { picturesOf, sortOf, useMemories } from "../../chat/memories/useMemories
 import { together } from "../../mail/flight.js";
 import { Charm, CHARM_KEYS, VICTORY } from "./charms.jsx";
 import { Together, inDays, nice, useSlowNow } from "./DaysCard.jsx";
-import { Landmark, Tunnel, mistPens } from "./landmarks.jsx";
+import { Landmark, mistPens } from "./landmarks.jsx";
 import { aheadOf, behindOf, builtOf, dayOfDate, milestones, victories, withOwn } from "./milestones.js";
-import { BigTree, Bush, Cottage, FirTree, GRASS, House, Lamp, OfTheSeason, Tent, groundsOf, pens, r } from "./road.jsx";
+import { BigTree, Bush, GRASS, House, pens, r } from "./road.jsx";
+import { Scenery, Small, Stones, Tunnel, WIDE, Yard, brow, colourOf, groundOn, hill, lowOf, sideOf, tallOf, wayOf } from "./roadLand.jsx";
 import { showRoad, useRoadShown } from "./roadShown.js";
 import StorySheet from "./StorySheet.jsx";
-import { between, groundOf, inkOn, seasonOf } from "./sky.js";
+import { between, inkOn, seasonOf } from "./sky.js";
+import { Blend } from "./blend.jsx";
 import WalkScene, { useHere } from "./walk.jsx";
 import "./roadPage.css";
 
 const number = (n) => n.toLocaleString("en-GB");
-const WIDE = 390; // the road page is drawn so wide; `--k` is one of these units on this phone
+/** One unit of the road's drawing (WIDE of them across) on this phone. */
 const u = (n) => `calc(${r(n)} * var(--k))`;
 const FULL = { weekday: "short", day: "numeric", month: "long", year: "numeric" };
 
@@ -95,61 +97,76 @@ function Snap({ item, count, onOpen, words }) {
   );
 }
 
-/** The top of a hill: a soft wave, different for each. */
-const crest = (i) => (x) => Math.sin(x / 62 + i * 2.1) * 5.5 + Math.sin(x / 29 + i * 1.3) * 2;
-const hill = (i, foot) => {
-  const y = crest(i);
-  let d = `M-2 ${r(y(-2))}`;
-  for (let x = 28; x <= WIDE + 30; x += 30) d += `Q${x - 15} ${r(2 * y(x - 15) - (y(x - 30) + y(x)) / 2)} ${x} ${r(y(x))}`;
-  return foot == null ? d : `${d}V${foot}H-2Z`;
-};
-/**
- * The road by one place, all the way from the place above it to the one below: each hill draws the whole of both bends and
- * shows only what lies on it, so the road goes on over the edge without a seam. `before`, `after`: { x, h } of those two.
- */
-function wayOf(x, h, before, after) {
-  const [y, up, down] = [h / 2, -before.h / 2, h + after.h / 2];
-  const [a, b] = [(y - up) * 0.56, (down - y) * 0.56];
-  return `M${before.x} ${r(up)}C${before.x} ${r(up + a)} ${x} ${r(y - a)} ${x} ${r(y)}C${x} ${r(y + b)} ${after.x} ${r(down - b)} ${after.x} ${r(down)}`;
-}
-/** A few stones on the road. */
-const Stones = ({ way, colour }) => (
-  <g fill="none" stroke={colour} strokeLinecap="round">
-    <path d={way} strokeWidth="3.200" strokeDasharray=".1 27" transform="translate(-7 2)" />
-    <path d={way} strokeWidth="2.600" strokeDasharray=".1 37" strokeDashoffset="-12" transform="translate(8 5)" />
-  </g>
-);
+/** The still part of one hill. `next`: the ground of the one below it, which this one goes over into. */
+const Ground = memo(function Ground({ id, row, next, i, x, before, after, look, picture }) {
+  const { h, season } = row;
+  const p = look.p;
+  const [colour, below] = [look.ground(row), look.ground(next)];
+  const dir = x > WIDE / 2 ? -1 : 1;
+  const y = h / 2;
+  const snow = season === "winter";
+  const way = wayOf(x, h, lowOf(row), before, after);
+  const top = i === 0 ? brow(x, h, before.x) : null;
+  const [road, edge] = [p.t(snow ? "#fbfdff" : "#f5e2c0"), p.t(snow ? "#c3d5e4" : "#d5b583")];
+  const thread = look.light > 0.4 ? "#c32344" : "#f0607a";
+  const free = WIDE - x; // the middle of the words' side
+  const key = `${look.id}${id}h${i}`;
+  return (
+    <svg className="stop__land" viewBox={`0 0 ${WIDE} ${h}`} aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={`${key}c`}>
+          <path d={hill(i, h + 26)} />
+        </clipPath>
+        {top && (
+          <clipPath id={`${key}b`}>
+            <path d={`M-2 ${r(y)}H${WIDE + 2}V${h + 26}H-2Z`} />
+          </clipPath>
+        )}
+        <linearGradient id={`${key}g`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={colour} />
+          <stop offset="1" stopColor={between(colour, below, 0.62)} />
+        </linearGradient>
+      </defs>
+      <path d={hill(i)} fill="none" stroke="#46152a" strokeWidth="7" opacity=".1" transform="translate(0 -2)" />
+      <path d={hill(i, h + 26)} fill={`url(#${key}g)`} />
+      <path d={hill(i)} fill="none" stroke="#fff" strokeWidth="2" opacity={r((0.14 + look.light * 0.34) * 10) / 10} transform="translate(0 1)" />
+      <g clipPath={`url(#${key}c)`}>
+        {!row.fold && <Yard x={x} y={y + 18} dir={dir} far={row.big ? 68 : 47} big={row.big} colour={road} edge={edge} />}
+        <g clipPath={top ? `url(#${key}b)` : undefined}>
+          <path d={way} fill="none" stroke={edge} strokeWidth="31" strokeLinejoin="round" />
+          <path d={way} fill="none" stroke={road} strokeWidth="27" strokeLinejoin="round" />
+          <Stones way={way} colour={p.t(snow ? "#d3e0ec" : "#dcbf92")} />
+          <path d={way} fill="none" stroke={thread} strokeWidth="2.600" strokeLinejoin="round" />
+        </g>
+        {top && (
+          <>
+            <path d={top.land} fill={road} stroke={edge} strokeWidth="2" strokeLinejoin="round" />
+            <path d={`M${r(x - 13)} ${r(y)}H${r(x + 13)}`} stroke={road} strokeWidth="2.600" />
+            <path d={top.mid} fill="none" stroke={thread} strokeWidth="2.200" strokeLinejoin="round" />
+          </>
+        )}
+      </g>
+      <path d={`M${r(x + dir * -58)} ${h - 14}l-2-5M${r(x + dir * -58 + 2.5)} ${h - 14}l.4-7M${r(x + dir * -58 + 5)} ${h - 14}l2.600-4.500${row.newSeason ? "" : `M${r(free + dir * 30)} 24l-2-5M${r(free + dir * 30 + 2.5)} 24l.4-7M${r(free + dir * 30 + 5)} 24l2.600-4.500`}`} fill="none" stroke={p.t(GRASS[season])} strokeWidth="1.800" strokeLinecap="round" />
+      {row.fold ? <Tunnel p={p} season={season} colour={between(colour, below, 0.5)} top={between(colour, "#ffffff", 0.4)} x={x} y={y + 14} /> : !row.newSeason || i > 0 ? <Small p={p} season={season} nth={row.nth} x={free + dir * 6} y={h - 7} /> : null}
+      {!picture && !row.fold && <Scenery p={p} season={season} nth={row.nth} y={y + 16} right={x > WIDE / 2} />}
+    </svg>
+  );
+});
 
-/** What stands on the free side of the road there: always the same for the same day. */
-function Scenery({ p, season, seed, y, right }) {
-  const all = { p, season };
-  const at = (x) => (right ? WIDE - x : x);
-  const what = [
-    <><BigTree {...all} x={at(34)} y={y} s={0.74} /><Bush {...all} x={at(66)} y={y + 8} s={0.6} /></>,
-    <><FirTree {...all} x={at(24)} y={y - 4} s={0.95} /><FirTree {...all} x={at(52)} y={y + 5} s={0.7} /></>,
-    <><House {...all} kind={seed % 2 ? "lavender" : "red"} x={at(38)} y={y + 2} s={0.66} /></>,
-    <><OfTheSeason {...all} x={at(30)} y={y + 4} s={0.9} /><Lamp p={p} x={at(66)} y={y + 6} s={0.74} /></>,
-    <><Cottage p={p} x={at(24)} y={y - 6} s={1.25} roof="#d98a3f" /><Cottage p={p} x={at(56)} y={y + 4} s={1.05} roof="#5f8fb8" /></>,
-    <><Tent p={p} x={at(40)} y={y + 2} s={0.62} /></>,
-    <><BigTree {...all} x={at(26)} y={y - 2} s={0.5} /><FirTree {...all} x={at(54)} y={y + 6} s={0.6} /></>,
-  ];
-  return what[seed % what.length];
-}
+/** The place above or below, from "x h low" (a word, so nothing is drawn again for it). */
+const at = (words) => (([x, h, low]) => ({ x, h, low }))(words.split(" ").map(Number));
 
 /** One hill with its piece of the road and one place on it. */
-const Hill = memo(function Hill({ name, id, row, i, x, before, after, beforeH, afterH, look, day, drawn, onOpen, onPicture, onUnfold }) {
+const Hill = memo(function Hill({ name, id, row, next, i, x, before: over, after: under, look, day, drawn, onOpen, onPicture, onUnfold }) {
   const { h, season, title, newSeason } = row;
-  const p = look.p;
-  const colour = look.ground(season, row.nth);
-  const ink = inkOn(colour);
+  const ink = inkOn(look.ground(row));
   const right = x > WIDE / 2; // the road is on the right here: the words are on the left
   const dir = right ? -1 : 1;
   const y = h / 2;
-  const snow = season === "winter";
-  const way = wayOf(x, h, { x: before, h: beforeH }, { x: after, h: afterH });
   const picture = row.kept?.[0];
-  const seed = (row.day ?? row.fold) * 5 + row.nth * 3 + 1;
-  const edge = right ? { right: u(WIDE - (x + dir * (row.big || row.fold ? 104 : 72))) } : { left: u(x + dir * (row.big || row.fold ? 104 : 72)) };
+  const [before, after] = [useMemo(() => at(over), [over]), useMemo(() => at(under), [under])];
+  const beside = row.big || row.fold ? 116 : 76;
+  const edge = right ? { right: u(WIDE - (x - beside)) } : { left: u(x + beside) };
   const words = row.fold ? (
     <>
       <b>{number(row.items.length)} more along here</b>
@@ -165,27 +182,7 @@ const Hill = memo(function Hill({ name, id, row, i, x, before, after, beforeH, a
   );
   return (
     <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} style={{ height: u(h), color: ink, zIndex: i + 2 }}>
-      {drawn && (
-        <svg className="stop__land" viewBox={`0 0 ${WIDE} ${h}`} aria-hidden="true" focusable="false">
-          <defs>
-            <clipPath id={`${id}h${i}`}>
-              <path d={hill(i, h + 26)} />
-            </clipPath>
-          </defs>
-          <path d={hill(i)} fill="none" stroke="#46152a" strokeWidth="7" opacity=".1" transform="translate(0 -2)" />
-          <path d={hill(i, h + 26)} fill={colour} />
-          <path d={hill(i)} fill="none" stroke="#fff" strokeWidth="2" opacity={r(0.14 + look.light * 0.34)} transform="translate(0 1)" />
-          <g clipPath={`url(#${id}h${i})`}>
-            <path d={way} fill="none" stroke={p.t(snow ? "#c3d5e4" : "#d5b583")} strokeWidth="31" strokeLinejoin="round" />
-            <path d={way} fill="none" stroke={p.t(snow ? "#fbfdff" : "#f5e2c0")} strokeWidth="27" strokeLinejoin="round" />
-            <Stones way={way} colour={p.t(snow ? "#d3e0ec" : "#dcbf92")} />
-            <path d={way} fill="none" stroke={look.light > 0.4 ? "#c32344" : "#f0607a"} strokeWidth="2.600" strokeLinejoin="round" />
-          </g>
-          <path d={`M${r(WIDE - x)} ${h - 20}l-2.500-6M${r(WIDE - x + 3)} ${h - 20}l.5-8M${r(WIDE - x + 6)} ${h - 20}l3-5.500M${r(x + dir * -58)} ${h - 12}l-2-5M${r(x + dir * -58 + 2.500)} ${h - 12}l.4-7M${r(x + dir * -58 + 5)} ${h - 12}l2.600-4.500`} fill="none" stroke={p.t(GRASS[season])} strokeWidth="1.800" strokeLinecap="round" />
-          {row.fold ? <Tunnel p={p} colour={look.ground(season, row.nth + 1)} x={x} y={y + 8} /> : row.big && <ellipse cx={x + dir * 52} cy={y + 18} rx="44" ry="9" fill={p.t(snow ? "#fbfdff" : "#f5e2c0")} />}
-          {!picture && !row.fold && <Scenery p={p} season={season} seed={seed} y={y + 16} right={right} />}
-        </svg>
-      )}
+      {drawn && <Blend look={look}>{(now) => <Ground {...{ id, row, next, i, x, before, after, picture }} look={now} />}</Blend>}
       {newSeason && (
         <span className="stop__season" style={right ? { left: u(14) } : { right: u(14) }}>
           {title}
@@ -197,8 +194,8 @@ const Hill = memo(function Hill({ name, id, row, i, x, before, after, beforeH, a
         </span>
       )}
       {drawn && !row.fold && (
-        <span className="stop__place" style={{ left: u(x + dir * (row.big ? 54 : 44) - (row.big ? 50 : 32)), top: u(y + 19 - (row.big ? 84 : 54)), width: u(row.big ? 100 : 64), "--i": i % 5 }}>
-          <Landmark m={row} p={p} season={season} />
+        <span className="stop__place" style={{ left: u(x + dir * (row.big ? 68 : 47) - (row.big ? 50 : 32)), top: u(y + 19 - (row.big ? 84 : 54)), width: u(row.big ? 100 : 64), "--i": i % 5 }}>
+          <Blend look={look}>{(now) => <Landmark m={row} p={now.p} season={season} />}</Blend>
         </span>
       )}
       {row.own || row.fold ? (
@@ -215,43 +212,56 @@ const Hill = memo(function Hill({ name, id, row, i, x, before, after, beforeH, a
 });
 
 /** Day one: two ways that became one, and how it began in their own words. */
-function DayOne({ id, row, i, before, beforeH, look, story, onStory }) {
-  const { season, date } = row;
+const FIRST = 208; // how tall its picture is
+const FirstLand = memo(function FirstLand({ id, row, i, before: over, look }) {
+  const { season } = row;
   const p = look.p;
-  const colour = look.ground(season, row.nth);
+  const colour = look.ground(row);
   const snow = season === "winter";
   const [road, edge] = [p.t(snow ? "#fbfdff" : "#f5e2c0"), p.t(snow ? "#c3d5e4" : "#d5b583")];
   const mid = WIDE / 2;
-  const H = 208;
-  const a = (beforeH / 2 + 78) * 0.56;
-  const up = `M${before} ${r(-beforeH / 2)}C${before} ${r(-beforeH / 2 + a)} ${mid} ${r(78 - a)} ${mid} 78V124`;
+  const before = at(over);
+  const [from, a] = [-before.h / 2 + before.low, (before.h / 2 - before.low + 78) * 0.56];
+  const up = `M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78V124`;
   const [left, right] = [`M${mid} 118C${mid} 160 118 142 62 168S-4 206-20 210`, `M${mid} 118C${mid} 160 272 142 328 168S394 206 410 210`];
   const ways = [up, left, right];
+  const day = look.light > 0.4;
+  return (
+    <svg className="stop__land" viewBox={`0 0 ${WIDE} ${FIRST}`} style={{ height: u(FIRST) }} aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={`${look.id}${id}first`}>
+          <path d={hill(i, FIRST + 26)} />
+        </clipPath>
+      </defs>
+      <path d={hill(i)} fill="none" stroke="#46152a" strokeWidth="7" opacity=".1" transform="translate(0 -2)" />
+      <path d={hill(i, FIRST + 4)} fill={colour} />
+      <path d={hill(i)} fill="none" stroke="#fff" strokeWidth="2" opacity={r((0.14 + look.light * 0.34) * 10) / 10} transform="translate(0 1)" />
+      <g clipPath={`url(#${look.id}${id}first)`} fill="none" strokeLinejoin="round" strokeLinecap="round">
+        {ways.map((d) => <path key={`e${d}`} d={d} stroke={edge} strokeWidth="31" />)}
+        {ways.map((d) => <path key={`r${d}`} d={d} stroke={road} strokeWidth="27" />)}
+        <path d={left} stroke={day ? "#c32344" : "#f0607a"} strokeWidth="2.600" />
+        <path d={right} stroke={day ? "#8f78c9" : "#b9a2ec"} strokeWidth="2.600" />
+        <path d={up} stroke={day ? "#c32344" : "#f0607a"} strokeWidth="2.600" />
+      </g>
+      <BigTree p={p} season={season} x={52} y={126} s={0.82} />
+      <Bush p={p} season={season} x={92} y={134} s={0.8} />
+      <House p={p} season={season} kind="lavender" x={336} y={128} s={0.72} />
+      <Bush p={p} season={season} x={292} y={136} s={0.62} />
+      <Small p={p} season={season} nth={2} x={140} y={186} />
+      <Small p={p} season={season} nth={4} x={262} y={184} />
+    </svg>
+  );
+});
+function DayOne({ id, row, i, before, look, story, onStory }) {
+  const { season, date } = row;
+  const colour = look.ground(row);
   return (
     <li className="stop stop--first" data-row="" style={{ color: inkOn(colour), zIndex: i + 2, "--ground": colour }}>
-      <svg className="stop__land" viewBox={`0 0 ${WIDE} ${H}`} style={{ height: u(H) }} aria-hidden="true" focusable="false">
-        <defs>
-          <clipPath id={`${id}first`}>
-            <path d={hill(i, H + 26)} />
-          </clipPath>
-        </defs>
-        <path d={hill(i)} fill="none" stroke="#46152a" strokeWidth="7" opacity=".1" transform="translate(0 -2)" />
-        <path d={hill(i, H + 4)} fill={colour} />
-        <path d={hill(i)} fill="none" stroke="#fff" strokeWidth="2" opacity={r(0.14 + look.light * 0.34)} transform="translate(0 1)" />
-        <g clipPath={`url(#${id}first)`} fill="none" strokeLinejoin="round" strokeLinecap="round">
-          {ways.map((d) => <path key={`e${d}`} d={d} stroke={edge} strokeWidth="31" />)}
-          {ways.map((d) => <path key={`r${d}`} d={d} stroke={road} strokeWidth="27" />)}
-          <path d={left} stroke={look.light > 0.4 ? "#c32344" : "#f0607a"} strokeWidth="2.600" />
-          <path d={right} stroke={look.light > 0.4 ? "#8f78c9" : "#b9a2ec"} strokeWidth="2.600" />
-          <path d={up} stroke={look.light > 0.4 ? "#c32344" : "#f0607a"} strokeWidth="2.600" />
-        </g>
-        <BigTree p={p} season={season} x={52} y={126} s={0.82} />
-        <Bush p={p} season={season} x={92} y={134} s={0.8} />
-        <House p={p} season={season} kind="lavender" x={336} y={128} s={0.72} />
-        <Bush p={p} season={season} x={292} y={136} s={0.62} />
-      </svg>
-      <span className="stop__place" style={{ left: u(mid - 62), top: u(26), width: u(124), "--i": 0 }}>
-        <Landmark m={row} p={p} season={season} />
+      <span className="stop__first" style={{ height: u(FIRST) }}>
+        <Blend look={look}>{(now) => <FirstLand {...{ id, row, i, before }} look={now} />}</Blend>
+      </span>
+      <span className="stop__place" style={{ left: u(WIDE / 2 - 62), top: u(26), width: u(124), "--i": 0 }}>
+        <Blend look={look}>{(now) => <Landmark m={row} p={now.p} season={season} />}</Blend>
       </span>
       <button type="button" className="stop__begin" onClick={() => (haptic("light"), onStory())} aria-label={`day one, ${nice(date, FULL)}. ${story ? `${story}. change it` : "how did it begin? write it down"}`}>
         <b>day one</b>
@@ -264,25 +274,50 @@ function DayOne({ id, row, i, before, beforeH, look, story, onStory }) {
 
 // ---------- what lies ahead ----------
 
-const CLOUD = "M30 98C4 98-4 72 13 60 2 38 30 20 52 31 62 7 100 3 115 22 138 3 176 5 187 25 212 10 246 18 248 40 276 31 302 50 293 71 300 88 284 98 266 98Z";
-const Soon = memo(function Soon({ m, i, day, built, before, after, look, season, last }) {
-  const h = 124;
-  const x = i % 2 ? 252 : 138; // where the dotted way goes behind its cloud
-  const [top, end] = [(before + x) / 2, (x + after) / 2];
-  const up = last ? `M${x} ${h / 2}` : `M${r(top)} 0C${r(top + (x - before) * 0.26)} 10 ${x} ${h * 0.24} ${x} ${h / 2}`;
+const CLOUDS = [
+  "M30 98C4 98-4 72 13 60 2 38 30 20 52 31 62 7 100 3 115 22 138 3 176 5 187 25 212 10 246 18 248 40 276 31 302 50 293 71 300 88 284 98 266 98Z",
+  "M34 98C6 100-5 78 11 64 4 42 30 27 54 37 66 17 98 14 112 27 128 1 178-2 194 21 216 6 250 14 254 37 284 32 303 54 291 74 299 90 283 98 264 98Z",
+  "M28 98C2 98-3 74 12 63 6 41 34 24 57 36 72 12 104 9 120 26 142 13 170 13 184 30 208 17 234 23 240 43 268 33 298 46 293 70 303 86 286 98 268 98Z",
+];
+const AHEAD = 124; // how tall one of them is
+const sideAhead = (i) => (i % 2 ? 252 : 138); // where the way goes behind its cloud
+/** The way to all of them, one line from today up: the road is there already, as faint as breath on a window. */
+const WayAhead = memo(function WayAhead({ n, night }) {
+  const h = n * AHEAD;
+  let [x, y] = [sideAhead(n - 1), AHEAD / 2];
+  let d = `M${x} ${y}`;
+  for (let i = n - 2; i >= -1; i -= 1) {
+    const [x1, y1] = i < 0 ? [318, h] : [sideAhead(i), y + AHEAD];
+    d += `C${x} ${r(y + (y1 - y) * 0.6)} ${x1} ${r(y1 - (y1 - y) * 0.6)} ${x1} ${y1}`;
+    [x, y] = [x1, y1];
+  }
+  d += "v14"; // (down to today, which lies over the end of it)
   return (
-    <li className="soon" data-row="" style={{ height: u(h), "--i": i }}>
-      <svg className="stop__land" viewBox={`0 0 ${WIDE} ${h}`} aria-hidden="true" focusable="false">
-        <path d={`${up}C${x} ${h * 0.76} ${r(end - (after - x) * 0.26)} ${h - 10} ${r(end)} ${h}`} fill="none" stroke={look.night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
+    <li className="soon__way" aria-hidden="true">
+      <svg viewBox={`0 0 ${WIDE} ${h + 14}`} style={{ height: u(h + 14) }} focusable="false">
+      <path d={d} fill="none" stroke="#fff" strokeWidth="25" opacity={night ? 0.1 : 0.24} />
+      <path d={d} fill="none" stroke={night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
       </svg>
+    </li>
+  );
+});
+const Soon = memo(function Soon({ m, i, day, built, look, season }) {
+  return (
+    <li className="soon" data-row="" style={{ height: u(AHEAD), "--i": i }}>
       <span className="soon__cloud" style={{ [i % 2 ? "right" : "left"]: u(18), width: u(306), height: u(102), top: u(11) }}>
-        <svg viewBox="0 0 306 102" aria-hidden="true" focusable="false">
-          <path d={CLOUD} fill={look.cloud} />
-          <path d="M24 88C70 96 120 90 160 92S250 94 282 84" fill="none" stroke={look.cloudShade} strokeWidth="4" strokeLinecap="round" opacity=".7" />
-        </svg>
-        <span className="soon__place" style={{ width: u(m.big ? 98 : 78), left: u(m.big ? 13 : 22), bottom: u(12) }}>
-          <Landmark m={m} p={look.p} mist={look.mist} season={season} built={Math.min(0.98, built)} />
-        </span>
+        <Blend look={look}>
+          {(now) => (
+            <>
+              <svg className="soon__shape" viewBox="0 0 306 102" aria-hidden="true" focusable="false">
+                <path d={CLOUDS[i % 3]} fill={now.cloud} />
+                <path d="M24 88C70 96 120 90 160 92S250 94 282 84" fill="none" stroke={now.cloudShade} strokeWidth="4" strokeLinecap="round" opacity=".7" />
+              </svg>
+              <span className="soon__place" style={{ width: u(m.big ? 98 : 78), left: u(m.big ? 13 : 22), bottom: u(12) }}>
+                <Landmark m={m} p={now.p} mist={now.mist} season={season} built={Math.min(0.98, built)} />
+              </span>
+            </>
+          )}
+        </Blend>
         <span className="soon__words">
           <b>{m.label}</b>
           <span>{nice(m.date, { day: "numeric", month: "long", year: "numeric" })}</span>
@@ -290,6 +325,31 @@ const Soon = memo(function Soon({ m, i, day, built, before, after, look, season,
         </span>
       </span>
     </li>
+  );
+});
+
+/**
+ * Far behind the way ahead: small clouds, and at night the stars. They stay where they are while everything before them
+ * goes by under the finger (`position: sticky`, so it's the phone itself that does it): that's how far off they are.
+ */
+const FAR = [[34, 150, 0.5], [286, 96, 0.62], [206, 262, 0.42], [70, 392, 0.58], [318, 356, 0.46], [168, 520, 0.6], [30, 640, 0.44], [300, 610, 0.56]];
+const FarSky = memo(function FarSky({ look }) {
+  return (
+    <div className="road-page__far" aria-hidden="true">
+      <Blend look={look}>
+        {(now) => (
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" focusable="false">
+            {now.night &&
+              Array.from({ length: 34 }, (_, i) => [r(((i * 0.618034 + 0.13) % 1) * 380 + 5), r((((i * 0.381966) % 1) * 760) + 70), 0.8 + ((i * 7) % 4) * 0.3]).map(([x, y, s]) => <circle key={x} cx={x} cy={y} r={s} fill="#fff" opacity=".8" />)}
+            {FAR.map(([x, y, s], i) => (
+              <g key={x} transform={`translate(${x} ${y}) scale(${s * 0.36} ${s * 0.32})`} opacity={now.night ? 0.16 : 0.5}>
+                <path d={CLOUDS[(i + 1) % 3]} fill={now.cloud} />
+              </g>
+            ))}
+          </svg>
+        )}
+      </Blend>
+    </div>
   );
 });
 
@@ -351,6 +411,8 @@ function filmOf({ whole, foot, footIn, head, headIn, behind }, at, card) {
   ];
 }
 const cardScene = () => document.querySelector(".days .walk");
+/** What the card says under its scene: it's gone before the land comes over it, so no word is ever cut in two. */
+const paper = () => [...(cardScene()?.parentElement.querySelectorAll(".days__paper > *") ?? [])];
 const onScreen = (node) => {
   const box = node?.getBoundingClientRect();
   return box && box.width && box.bottom > 90 && box.top < innerHeight - 90 ? box : null;
@@ -376,27 +438,33 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   useModal(root, true, () => close());
 
   const list = useMemo(() => withOwn(milestones(since, day + 1100), since, own), [since, day, own]);
-  const { place, light, cast, sky, ground } = here;
+  const { light, cast, sky } = here;
+  const place = useMemo(() => here.place, [here.place.lat, here.place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The colours of the page: everything in the light of now. */
+  /** The colours of the land: everything in the light of now, made anew only when it's another light. */
   const look = useMemo(() => {
     const p = { ...pens(light, cast), lamp: light < 0.6 };
     const night = light < 0.4;
     return {
+      id: `r${Math.round(light * 12)}${cast.replace(/\W/g, "")}`,
       p,
       light,
       night,
       mist: mistPens(p, night),
       cloud: night ? "#c9cdee" : light < 0.8 ? "#fff1ee" : "#ffffff",
       cloudShade: night ? "#a9aedb" : light < 0.8 ? "#f3d3d4" : "#dcebf6",
-      ground: (season, i) => {
-        const [, middle, near] = groundsOf(season, light, p);
-        return between(middle, near, i % 2 ? 0 : 0.42);
-      },
-      // From their sky up into the morning that isn't there yet.
-      ahead: `linear-gradient(to top, ${sky.top}, ${between(sky.top, night ? "#6f62b0" : "#ffffff", night ? 0.42 : 0.4)} 46%, ${between(sky.top, night ? "#d58fa8" : "#ffe6dc", night ? 0.66 : 0.72)} 80%, ${night ? "#f5b9a2" : "#ffeadf"})`,
+      ground: (row) => colourOf(row.on, row.nth, light, p),
     };
-  }, [light, cast, sky.top]);
+  }, [light, cast]);
+  // From their sky up into the morning that isn't there yet.
+  const above = useMemo(() => {
+    const night = light < 0.4;
+    return {
+      id: `a${sky.top}${night}`,
+      sky: sky.top,
+      paint: `linear-gradient(to top, ${sky.top}, ${between(sky.top, night ? "#6f62b0" : "#ffffff", night ? 0.42 : 0.4)} 46%, ${between(sky.top, night ? "#d58fa8" : "#ffe6dc", night ? 0.66 : 0.72)} 80%, ${night ? "#f5b9a2" : "#ffeadf"})`,
+    };
+  }, [light, sky.top]);
 
   const ahead = useMemo(() => aheadOf(list, day), [list, day]);
   const rows = useMemo(() => {
@@ -412,7 +480,8 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       const date = m.date ?? m.items[Math.floor(m.items.length / 2)].date;
       const from = m.date ?? m.items[0].date;
       const at = Date.parse(`${date}T12:00:00Z`);
-      const season = groundOf(place, at);
+      const on = groundOn(place, at);
+      const season = on.season;
       // The pictures they kept from here up to the place above it.
       const kept = m.day === 1 ? [] : pictures.filter(({ on }) => on >= from && on < until);
       until = from;
@@ -424,16 +493,15 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       was = title;
       const nth = n;
       n += m.fold ? m.items.length : 1;
-      return { ...m, nth, season, title, newSeason, kept, h: m.fold ? 124 : m.big ? 132 : 102 };
+      const row = { ...m, nth, on, season, title, newSeason, kept };
+      return { ...row, h: tallOf(row) };
     });
   }, [list, day, opened, memories.data, place]);
   const wins = useMemo(() => victories(numbers), [numbers]);
   // The road goes from one side to the other; it comes up to them in the middle.
-  const side = (i) => {
-    if (i < 0 || i >= rows.length - 1) return WIDE / 2;
-    const { nth } = rows[i];
-    return nth % 2 ? 283 + ((nth * 5) % 3) * 4 : 107 - ((nth * 7) % 3) * 4;
-  };
+  const side = (i) => (i < 0 || i >= rows.length - 1 ? WIDE / 2 : sideOf(rows[i]));
+
+  const spot = (i) => `${side(i)} ${i < 0 ? 60 : i === rows.length - 1 ? 156 : rows[i].h} ${lowOf(rows[i])}`;
 
   // ---------- where they are ----------
   const barHigh = () => bar.current.offsetHeight;
@@ -482,7 +550,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     showRoad(true, () => band.current);
     haptic("light");
     const card = onScreen(cardScene());
-    const chrome = [...root.current.querySelectorAll("[data-chrome]")];
+    const chrome = [...root.current.querySelectorAll("[data-chrome]:not(.road-page__on)")];
     if (still() || !card) {
       const fade = whole.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still() ? 160 : 240, easing: "ease-out" });
       root.current.dataset.open = "";
@@ -492,6 +560,9 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     root.current.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
     const at = { top: bandAt(), height: band.current.offsetHeight };
     const motion = play(filmOf(parts(), at, card), 640, "cubic-bezier(.5, 0, .16, 1)", [
+      ...paper().map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "ease-out", fill: "both" })),
+      // (The way ahead over today joins the one above it: it only comes up.)
+      band.current.querySelector(".road-page__on").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 60, easing: "ease-out", fill: "both" }),
       ...chrome.map((one) => one.animate([{ opacity: 0, transform: "translate3d(0, -14px, 0)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 360, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" })),
       // The nearest places come up as the way to them opens.
       ...[...stage.current.querySelectorAll(".place:not(.place .place)")].filter((one) => onScreen(one)).map((one) => {
@@ -548,6 +619,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       wait = 210;
       extra.push(stage.current.animate([{ transform: `translate3d(0, ${from - bandAt()}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration: 470, easing: "cubic-bezier(.55, 0, .2, 1)", fill: "both" }));
     }
+    extra.push(...paper().map((one) => one.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: wait + 330, easing: "ease-out", fill: "both" })));
     const motion = play(filmOf(parts(), { top: bandAt(), height: band.current.offsetHeight }, card).map(([node, from, to]) => [node, to, from]), 500, "cubic-bezier(.6, 0, .2, 1)", extra, wait);
     motion.finished.then(leave).catch(() => {});
     return () => motion.drop();
@@ -585,7 +657,8 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   // ---------- a stretch unfolds ----------
   const grown = useRef(null);
   const unfold = useCallback((row) => {
-    grown.current = { fold: row.fold, tops: new Map([...stage.current.querySelectorAll("[data-key], .stop--first")].map((one) => [one.dataset.key ?? "first", one.offsetTop])) };
+    const node = stage.current.querySelector(`[data-key="fold${row.fold}"]`);
+    grown.current = { fold: row.fold, picture: node?.cloneNode(true), tops: new Map([...stage.current.querySelectorAll("[data-key], .stop--first")].map((one) => [one.dataset.key ?? "first", one.offsetTop])) };
     setNear((had) => new Set([...had, ...row.items.map((m) => String(m.id ?? m.day))]));
     setOpened((had) => new Set([...had, row.fold]));
   }, []);
@@ -596,6 +669,15 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     // Like a fan: they all lie where the tunnel was, one over the other, and slide out as the hills below move on.
     const H = scroll.current.offsetHeight;
     const from = was.tops.get(`fold${was.fold}`);
+    // The tunnel itself is seen a moment longer, and melts away over what comes out of it.
+    if (was.picture) {
+      was.picture.inert = true;
+      Object.assign(was.picture.style, { position: "absolute", left: 0, top: `${from}px`, width: "100%", zIndex: 900 });
+      was.picture.removeAttribute("data-key");
+      was.picture.removeAttribute("data-row");
+      behind.current.append(was.picture);
+      was.picture.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in-out", fill: "both" }).onfinish = () => was.picture.remove();
+    }
     let n = 0;
     for (const node of stage.current.querySelectorAll("[data-key], .stop--first")) {
       const had = was.tops.get(node.dataset.key ?? "first");
@@ -612,7 +694,6 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   const reached = list.filter((m) => m.day === day);
   const add = useCallback(() => (haptic("light"), setDraft({})), []);
   const soonest = ahead.length - 1;
-  const sideAhead = (i) => (i < 0 ? 460 : i % 2 ? 252 : 138); // (the first one is reached from the right: that's where they walk)
   return createPortal(
     <div ref={root} className="road-page" role="dialog" aria-modal="true" aria-label={`your road. ${number(day)} days together.`} tabIndex={-1} style={{ "--k": `calc(min(100vw, 560px) / ${WIDE})` }}>
       <div ref={whole} className="road-page__whole">
@@ -622,22 +703,27 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
               <div ref={headIn} className="road-page__in">
                 <div ref={scroll} className="road-page__scroll">
                   <div ref={stage} className="road-page__stage">
-                    <div className="road-page__ahead" style={{ background: look.ahead }}>
-                      <p className="road-page__rest">the rest isn’t written yet ♡</p>
+                    <div className="road-page__ahead" data-row="">
+                      <Blend look={above}>{(now) => <div className="road-page__paint" style={{ background: now.paint }} />}</Blend>
+                      <FarSky look={look} />
+                      <Blend look={above} className="road-page__melt">{(now) => <div className="road-page__paint" style={{ background: `linear-gradient(to top, ${now.sky}, transparent)` }} />}</Blend>
+                      <p className="road-page__rest" style={look.night ? { color: "#fffaf6" } : undefined}>the rest isn’t written yet ♡</p>
                       <ol reversed>
+                        {ahead.length > 0 && <WayAhead n={ahead.length} night={look.night} />}
                         {[...ahead].reverse().map((m, j) => {
                           const i = soonest - j;
-                          return <Soon key={m.id ?? m.day} m={m} i={i} day={day} built={builtOf(list, m, day)} before={i === soonest ? sideAhead(i) : sideAhead(i + 1)} after={sideAhead(i - 1)} look={look} season={groundOf(place, Date.parse(`${m.date}T12:00:00Z`))} last={i === soonest} />;
+                          return <Soon key={m.id ?? m.day} m={m} i={i} day={day} built={builtOf(list, m, day)} look={look} season={groundOn(place, Date.parse(`${m.date}T12:00:00Z`)).season} />;
                         })}
                       </ol>
                     </div>
                     <div ref={band} className="road-page__today" data-row="" aria-label={`today, day ${number(day)}`}>
-                      <WalkScene kinds={kinds} here={here} words={`day ${number(day)}`} glad={reached.length > 0} on={shown.on} after={cardScene}>
+                      <WalkScene kinds={kinds} here={here} day={day} words={`day ${number(day)}`} glad={reached.length > 0} on={shown.on} after={cardScene}>
                         <Together day={day} since={since} today={today} />
                       </WalkScene>
-                      <span className="road-page__under" style={{ background: look.ground(rows[0].season, 0) }} />
+                      <span className="road-page__under" style={{ background: look.ground(rows[0]) }} />
                       <svg className="road-page__on" viewBox="0 0 390 253" data-chrome="" aria-hidden="true" focusable="false">
-                        <path d="M299 0C330 14 357 46 366 84S378 128 398 141" fill="none" stroke={look.night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
+                        <path d="M318 0C318 34 352 46 364 84S378 128 408 146" fill="none" stroke="#fff" strokeWidth="25" opacity={look.night ? 0.1 : 0.24} />
+                        <path d="M318 0C318 34 352 46 364 84S378 128 398 141" fill="none" stroke={look.night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
                       </svg>
                     </div>
                     <ol ref={behind} className="road-page__behind" reversed>
@@ -645,9 +731,9 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
                         const key = row.fold ? `fold${row.fold}` : String(row.id ?? row.day);
                         const first = i === rows.length - 1;
                         return first ? (
-                          <DayOne key="first" id={id} row={row} i={i} before={i ? side(i - 1) : WIDE / 2} beforeH={i ? rows[i - 1].h : 60} look={look} story={story} onStory={() => setTelling(true)} />
+                          <DayOne key="first" id={id} row={row} i={i} before={spot(i - 1)} look={look} story={story} onStory={() => setTelling(true)} />
                         ) : (
-                          <Hill key={key} name={key} id={id} row={row} i={i} x={side(i)} before={side(i - 1)} after={side(i + 1)} beforeH={i ? rows[i - 1].h : 60} afterH={i === rows.length - 2 ? 156 : rows[i + 1].h} look={look} day={day} drawn={near.has(key) || i < 4} onOpen={setDraft} onPicture={onPicture} onUnfold={unfold} />
+                          <Hill key={key} name={key} id={id} row={row} next={rows[i + 1]} i={i} x={side(i)} before={spot(i - 1)} after={spot(i + 1)} look={look} day={day} drawn={near.has(key) || i < 4} onOpen={setDraft} onPicture={onPicture} onUnfold={unfold} />
                         );
                       })}
                     </ol>

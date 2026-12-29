@@ -51,7 +51,7 @@ struct Specimen: View {
                     }
                 }
             }
-            Text("🫂 😘 ☀️ 🌙 🥺 💧 ♡ ❤️").font(.system(size: 28)); Text("🫂 😘 ☀️ 🌙 🥺 💧 ♡ ❤️").font(probeEmojiFont.map { Font($0) } ?? .custom("AppleColorEmoji", size: 28))
+            Text("🤗 😘 ☀️ 🌙 🥺 💧 ♡ ❤️").font(.system(size: 28)); Text("🤗 😘 ☀️ 🌙 🥺 💧 ♡ ❤️").font(probeEmojiFont.map { Font($0) } ?? .custom("AppleColorEmoji", size: 28))
         }
         .padding(14)
         .background(Color(red: 1, green: 0.97, blue: 0.98))

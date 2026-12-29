@@ -74,7 +74,7 @@ end
 
 # --- App target -------------------------------------------------------------------------------
 app_group = main_group.children.find { |g| g.display_name == "App" && g.isa == "PBXGroup" }
-%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift WallpaperIntent.swift WallMatch.swift WallTurn.swift WallFinder.swift WallCalls.swift DoorRules.swift AskingPhone.swift Mornings.swift WeatherPlugin.swift].each do |name|
+%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift DoorRules.swift AskingPhone.swift Mornings.swift WeatherPlugin.swift].each do |name|
   add_source(app, file_in(app_group, name))
 end
 add_resource(app, file_in(app_group, "PrivacyInfo.xcprivacy"))
@@ -256,10 +256,6 @@ live_start = file_in(shared, "LiveStart.swift")
 [app, service].each { |target| add_source(target, live_start) }
 screen_photo = file_in(shared, "ScreenPhoto.swift")
 [app, widgets].each { |target| add_source(target, screen_photo) }
-# The wallpaper action (App/WallpaperIntent.swift, AppShortcuts.swift, CorePlugin.swift).
-app.build_configurations.each do |config|
-  config.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = config.name == "Debug" ? "DEBUG ILOV3U_WALLPAPER" : "ILOV3U_WALLPAPER"
-end
 # The partner's picture (N1): on their notifications, and small on the Love note widgets.
 partner_avatar = file_in(shared, "PartnerAvatar.swift")
 [app, widgets, service].each { |target| add_source(target, partner_avatar) }

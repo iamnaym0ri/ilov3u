@@ -9,9 +9,9 @@ extension SignalsWidgetSignal: AppEnum {
     static var caseDisplayRepresentations: [SignalsWidgetSignal: DisplayRepresentation] = [
         .thinking: DisplayRepresentation(title: "♡ thinking of you", subtitle: "(˘︶˘)♡"),
         .love: DisplayRepresentation(title: "🩷 I love you", subtitle: "(˘ε˘)♡"),
-        .hug: DisplayRepresentation(title: "🫂 a big hug", subtitle: "(っ´▽`)っ"),
+        .hug: DisplayRepresentation(title: "🤗 a big hug", subtitle: "(っ´▽`)っ"),
         .kiss: DisplayRepresentation(title: "😘 a kiss", subtitle: "(˘ ³˘)♥"),
-        .miss: DisplayRepresentation(title: "😖 miss you", subtitle: "(｡•︿•｡)"),
+        .miss: DisplayRepresentation(title: "🥺 miss you", subtitle: "(｡•︿•｡)"),
         .night: DisplayRepresentation(title: "🌙 goodnight", subtitle: "(－ω－)zZ"),
         .eat: DisplayRepresentation(title: "🍙 eat something", subtitle: "(˘ω˘)っ🍙"),
     ]

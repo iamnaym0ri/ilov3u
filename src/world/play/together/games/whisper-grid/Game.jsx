@@ -1,13 +1,14 @@
 import { useKept } from "../_kept/useKept.js";
 import { useEffect, useRef, useState } from "react";
 import { FAIR, FORMS, PARTS } from "../../../../../../shared/duo/_words/nouns.js";
-import { CLUE_MAX, COLUMNS, DEW, TOTAL_PAIRS, cleanClue, clueClash, clueShape } from "../../../../../../shared/duo/_words/whisper.js";
+import { CLUE_MAX, DEW, TOTAL_PAIRS, cleanClue, clueClash, clueShape } from "../../../../../../shared/duo/_words/whisper.js";
 import { haptic } from "../../../../../lib/native.js";
 import { sealPart } from "../../../../../lib/gameSeal.js";
-import { Mark } from "../../DuoStage.jsx";
+import { Face, Mark, useFaces } from "../../Players.jsx";
 import { useDuoSignal } from "../../useDuo.js";
 import { rememberPart, textOf, useSealedParts } from "../../sealedParts.js";
 import { Bloom } from "../_words/Bloom.jsx";
+import { useSeen } from "../_tables/seen.js";
 import "./whisper.css";
 
 // whisper grid, ours (phase 7b; shared/duo/whisper-grid.js, docs/phase-7.md "whisper grid, ours"):
@@ -17,6 +18,8 @@ import "./whisper.css";
 // whisperer's pairs, never which. Each whisper takes a drop of dew, a weed one more. All six pairs
 // before the dew runs out.
 
+// Four to a row, so a word is as big as the rest of the app's (the cards' order is the server's).
+const COLUMNS = 4;
 const other = (role) => (role === "a" ? "b" : "a");
 const PAIR_SHAPES = { 1: "♥", 2: "◆", 3: "★" };
 const PAIR_NAMES = { 1: "heart", 2: "diamond", 3: "star" };
@@ -61,15 +64,33 @@ function plantLine(turn, cards) {
   return `${two}: ${turn.halves === 0 ? "no halves" : turn.halves === 1 ? "one half" : "two halves, not a pair"}${weeds}`;
 }
 
-/** The dew: a drop for each whisper left. */
-function Dew({ dew }) {
+/** What a plant earned, for the headline: short. */
+function plantCheer(turn) {
+  if (turn.bloom) return "a pair, in bloom! ♡";
+  if (turn.weeds) return turn.weeds === 1 ? "oh, a weed…" : "two weeds, oh dear…";
+  return turn.halves === 0 ? "neither of those…" : turn.halves === 1 ? "one of them’s right ♡" : "halves of two pairs!";
+}
+
+/** The dew (a drop for each whisper left) and the six flowers to grow. */
+function Tally({ view }) {
+  const { dew, bloomed } = view;
+  const grown = ["a", "b"].flatMap((by) => Array(bloomed.filter((x) => x === by).length / 2).fill(by));
   return (
-    <div className="wg-dew" role="img" aria-label={`${dew} ${dew === 1 ? "drop" : "drops"} of dew left`}>
-      {Array.from({ length: DEW }, (_, i) => (
-        <svg key={i} viewBox="0 0 12 16" className="wg-drop" data-dry={i >= dew || undefined} aria-hidden="true">
-          <path d="M6 1C4 5 1.5 7.5 1.5 10.5a4.5 4.5 0 0 0 9 0C10.5 7.5 8 5 6 1z" />
-        </svg>
-      ))}
+    <div className="wg-tally" role="img" aria-label={`${grown.length} of ${TOTAL_PAIRS} pairs in bloom, ${dew} ${dew === 1 ? "drop" : "drops"} of dew left`}>
+      <span className="wg-tally__pairs">
+        {Array.from({ length: TOTAL_PAIRS }, (_, i) => (
+          <span key={i} data-grown={grown[i]}>
+            {grown[i] && <Bloom tone={grown[i] === "a" ? 0 : 1} />}
+          </span>
+        ))}
+      </span>
+      <span className="wg-tally__dew">
+        {Array.from({ length: DEW }, (_, i) => (
+          <svg key={i} viewBox="0 0 12 16" className="wg-drop" data-dry={i >= dew || undefined}>
+            <path d="M6 1C4 5 1.5 7.5 1.5 10.5a4.5 4.5 0 0 0 9 0C10.5 7.5 8 5 6 1z" />
+          </svg>
+        ))}
+      </span>
     </div>
   );
 }
@@ -107,24 +128,40 @@ export default function Game({ duo: sealed }) {
     setTheirLift([]);
   }, [phase, giver]);
 
-  // Their moves arriving: a soft tap, and VoiceOver hears what happened.
-  const seen = useRef(null);
-  const last = view?.turns?.[view.turns.length - 1] ?? null;
+  // A move arriving, live or while this was closed: shown once. A whisper pops up in its bubble; a
+  // plant lifts its two cards, and they bloom or they don't.
+  const turns = view?.turns?.length ?? 0;
+  const last = view?.turns?.[turns - 1] ?? null;
+  const stamp = turns * 2 + (last?.at ? 1 : 0);
+  const seen = useSeen("whisper-grid", duo.match?.id, "moves", 0);
+  const cheer = useRef(null);
+  const show = (turn, at) => {
+    setFresh({ at, bloom: turn.bloom, id: Date.now() });
+    if (done || duo.match?.status !== "active") return;
+    duo.say?.(plantCheer(turn));
+    clearTimeout(cheer.current);
+    cheer.current = setTimeout(() => duo.say?.(null), 2600);
+  };
+  useEffect(() => () => clearTimeout(cheer.current), []);
   useEffect(() => {
-    if (!view) return;
-    const stamp = `${view.turns.length}:${last?.at ? 1 : 0}`;
-    const before = seen.current;
-    seen.current = stamp;
-    if (!before || before === stamp || !last) return;
+    if (done) {
+      clearTimeout(cheer.current);
+      duo.say?.(null);
+    }
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!view || stamp <= seen.value) return;
+    seen.mark(stamp);
+    if (!last) return;
     if (!last.at && last.giver === them) {
       haptic("light");
       setSaid(`${names[them]} whispered ${last.word}`);
     } else if (last.at && last.giver === me) {
       haptic(last.bloom ? "success" : "light");
       setSaid(`${names[them]} planted ${plantLine(last, view.cards)}`);
-      setFresh({ at: last.at, bloom: last.bloom, id: Date.now() });
+      show(last, last.at);
     }
-  }, [view?.turns.length, last?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view?.cards) return null;
 
@@ -145,7 +182,8 @@ export default function Game({ duo: sealed }) {
     if (!next) return;
     const turn = next.view.turns[index];
     setLifted([]);
-    setFresh({ at: pair, bloom: turn?.bloom, id: Date.now() });
+    if (next.view.turns.length && next.status !== "done" && turn) show({ ...turn, at: pair }, pair);
+    else setFresh({ at: pair, bloom: turn?.bloom, id: Date.now() });
     haptic(turn?.bloom ? "success" : turn?.weeds ? "warning" : "light");
     setSaid(plantLine({ ...turn, at: pair }, view.cards));
   };
@@ -161,16 +199,9 @@ export default function Game({ duo: sealed }) {
         <div className="wg-actions">
           {iWhisper && <Compose duo={duo} />}
           {iPlant && (
-            <div className="wg-pickbar">
-              <p className="wg-pickbar__hint">
-                {lifted.length === 2
-                  ? `plant ${view.cards[lifted[0]]} + ${view.cards[lifted[1]]}?`
-                  : `tap two cards for ${names[giver]}’s “${view.clue?.word ?? "…"}” · only ${names[giver]}’s key counts now`}
-              </p>
-              <button type="button" className="duo-button duo-button--big" disabled={pending || lifted.length !== 2} onClick={plant}>
-                plant these two ♡
-              </button>
-            </div>
+            <button type="button" className="duo-button duo-button--big" disabled={pending || lifted.length !== 2} onClick={plant}>
+              {lifted.length === 2 ? `plant ${view.cards[lifted[0]]} + ${view.cards[lifted[1]]} ♡` : lifted.length ? "and one more…" : "tap two cards"}
+            </button>
           )}
           {!iWhisper && !iPlant && <Waiting duo={duo} />}
         </div>
@@ -180,24 +211,46 @@ export default function Game({ duo: sealed }) {
   );
 }
 
+/** Over the garden: my pairs to whisper for, or the whisper itself, or their face while they think. */
 function Header({ duo }) {
-  const { view, me, names } = duo;
-  const them = other(me);
-  const found = view.bloomed.filter(Boolean).length / 2;
-  const clue = view.phase === "plant" ? view.clue : null;
+  const { view, me } = duo;
+  const faces = useFaces();
+  const { giver } = view;
+  if (view.phase === "clue" && giver === me) {
+    return (
+      <div className="wg-head">
+        <Tally view={view} />
+        <ul className="wg-aim" aria-label="your pairs still to bloom">
+          {[1, 2, 3].map((pair) => {
+            const at = [...view.mine].flatMap((mark, i) => (mark === String(pair) ? [i] : []));
+            return (
+              <li key={pair} data-key={pair} data-grown={at.every((i) => view.bloomed[i]) || undefined}>
+                <i aria-hidden="true">{PAIR_SHAPES[pair]}</i>
+                <span>{at.map((i) => view.cards[i]).join(" + ")}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="wg-head">
-      <Dew dew={view.dew} />
-      {clue && (
-        <div className="wg-bubble" data-owner={view.giver}>
-          <span className="wg-bubble__from">{view.giver === them ? `${names[them]} whispers` : "you whispered"}</span>
-          <span className="wg-bubble__clue">“{clue.word}”</span>
-          <span className="wg-bubble__progress">a pair, somewhere ♡</span>
-        </div>
-      )}
-      <p className="wg-head__count">
-        <strong>{found}</strong> of {TOTAL_PAIRS} pairs in bloom · {view.dew} {view.dew === 1 ? "drop" : "drops"} of dew
-      </p>
+      <Tally view={view} />
+      <div className="wg-say" data-owner={giver}>
+        <Face owner={giver} picture={giver === me ? faces.mine : faces.theirs} />
+        <p className="wg-bubble" key={view.clue?.word ?? "thinking"}>
+          {view.phase === "plant" ? (
+            <span className="wg-bubble__clue" style={{ "--letters": view.clue?.word?.length ?? 6 }}>
+              “{view.clue?.word ?? "…"}”
+            </span>
+          ) : (
+            <span className="wg-dots" aria-label="thinking of a whisper">
+              <i /><i /><i />
+            </span>
+          )}
+        </p>
+      </div>
     </div>
   );
 }
@@ -207,8 +260,10 @@ function Grid({ duo, lifted, fresh, canTap, onTap }) {
   const them = other(me);
   const done = duo.done;
   const keys = done && view.keys ? view.keys : null;
+  // Planting for their key, mine only says which cards it can't be: it steps back.
+  const quiet = view.phase === "plant" && view.giver === them && !done;
   return (
-    <div className="wg-grid" role="group" aria-label="the garden" style={{ "--columns": COLUMNS }}>
+    <div className="wg-grid" role="group" aria-label="the garden" data-quiet={quiet || undefined} style={{ "--columns": COLUMNS }}>
       {view.cards.map((word, at) => {
         const mine = view.mine[at];
         const bloomedBy = view.bloomed[at];
@@ -230,7 +285,7 @@ function Grid({ duo, lifted, fresh, canTap, onTap }) {
             type="button"
             className="wg-card"
             style={{ "--i": at }}
-            data-key={mine !== "." ? mine : undefined}
+            data-key={mine !== "." && !keys ? mine : undefined}
             data-bloomed={bloomedBy || undefined}
             data-pulled={pulled || undefined}
             data-lifted={lifted.includes(at) || undefined}
@@ -267,7 +322,6 @@ function Compose({ duo }) {
   const clash = clue ? clueClash(clue, view.cards, { everyday, parts: PARTS, forms: FORMS, fair: FAIR }) : null;
   const problem = text.trim() ? (clueShape(clue) ?? (clash ? `too close to “${clash}” ♡` : null)) : null;
   const ready = Boolean(clue) && !problem && !duo.pending;
-  const open = [1, 2, 3].filter((pair) => [...view.mine].some((mark, at) => mark === String(pair) && !view.bloomed[at]));
   const send = async (event) => {
     event.preventDefault();
     if (!ready) return;
@@ -291,14 +345,7 @@ function Compose({ duo }) {
   };
   return (
     <form className="wg-compose" onSubmit={send} data-owner={me}>
-      <p className="wg-aim">
-        your pairs still to bloom:{" "}
-        {open.map((pair) => (
-          <span key={pair} className="wg-aim__pair" data-key={String(pair)}>
-            {PAIR_SHAPES[pair]} {view.cards.filter((_, at) => view.mine[at] === String(pair)).join(" + ")}
-          </span>
-        ))}
-      </p>
+      <div className="wg-compose__row">
       <label className="wg-compose__field">
         <span className="wg-sr">your whisper, one word</span>
         <input
@@ -317,11 +364,12 @@ function Compose({ duo }) {
           maxLength={CLUE_MAX + 4}
         />
       </label>
-      <button type="submit" className="duo-button duo-button--big wg-compose__send" disabled={!ready}>
-        {clue && !problem ? `whisper “${clue}” ♡` : "whisper ♡"}
-      </button>
+        <button type="submit" className="duo-button wg-compose__send" onMouseDown={(event) => event.preventDefault()} disabled={!ready}>
+          whisper ♡
+        </button>
+      </div>
       <p className="wg-compose__hint" data-problem={problem || refused ? true : undefined} role={problem || refused ? "alert" : undefined}>
-        {problem ?? refused ?? "a whisper always means two cards · mind your weeds"}
+        {problem ?? refused ?? "it always means two cards · mind your weeds"}
       </p>
     </form>
   );
@@ -330,19 +378,9 @@ function Compose({ duo }) {
 function Waiting({ duo }) {
   const { view, me, names } = duo;
   const them = other(me);
-  if (view.phase === "plant" && view.giver === me) return <p className="wg-waiting">{names[them]} is planting two cards for your “{view.clue?.word ?? "…"}”</p>;
   const last = view.turns[view.turns.length - 1];
-  return (
-    <p className="wg-waiting">
-      {last?.at && (
-        <>
-          {plantLine(last, view.cards)}
-          <br />
-        </>
-      )}
-      {last ? `now ${names[them]} is thinking of a whisper` : `${names[them]} whispers first ♡`}
-    </p>
-  );
+  if (view.phase === "plant" && view.giver === me) return <p className="wg-waiting">{names[them]} is choosing two cards for it</p>;
+  return <p className="wg-waiting">{last?.at ? plantLine(last, view.cards) : `${names[them]} whispers first ♡`}</p>;
 }
 
 function Ending({ duo }) {
@@ -351,22 +389,14 @@ function Ending({ duo }) {
   const won = result?.won;
   return (
     <div className="wg-ending" data-won={won || undefined}>
-      <Bloom tone={0} className="wg-ending__flower" />
-      {won ? (
-        <>
-          <h3>
-            all six pairs · {result.score} {result.score === 1 ? "drop" : "drops"} of dew to spare
-          </h3>
-          <p>a whole garden, grown together ♡</p>
-        </>
-      ) : (
-        <>
-          <h3>{result?.ended ? "the round was ended" : "the dew ran out"}</h3>
-          <p>
-            {result?.found ?? view.bloomed.filter(Boolean).length / 2} of {TOTAL_PAIRS} pairs in bloom, together ♡
-          </p>
-        </>
-      )}
+      <Tally view={view} />
+      <p>
+        {won
+          ? `a whole garden, and ${result.score} ${result.score === 1 ? "drop" : "drops"} of dew to spare ♡`
+          : result?.ended
+            ? `${result?.found ?? view.bloomed.filter(Boolean).length / 2} of ${TOTAL_PAIRS} pairs in bloom`
+            : "the dew ran out, the flowers stay ♡"}
+      </p>
       <p className="wg-ending__legend">
         <span data-owner={me}>
           <Mark owner={me} /> your key
@@ -383,7 +413,8 @@ function Ending({ duo }) {
 /** The whispers so far, turn by turn: what the planter works from, and the keepsake at the end. */
 function Story({ duo }) {
   const { view, me, names } = duo;
-  const turns = view.turns;
+  // (The one being planted is already in its bubble over the garden.)
+  const turns = view.turns.filter((turn) => turn.at || duo.done);
   if (!turns.length) return null;
   const name = (role) => (role === me ? "you" : names[role]);
   return (

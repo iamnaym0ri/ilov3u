@@ -1,0 +1,93 @@
+/* What passes over the two of them (passing.jsx). Only transform and opacity; every one enters and leaves unseen. */
+.pass { position: absolute; inset: 0; pointer-events: none; }
+.pass[data-front] { z-index: 3; }
+.pass__tint { transition: fill 1.8s ease, stroke 1.8s ease; }
+
+/* ---------- clouds ---------- */
+.pass__cloud { transform: translateX(var(--rest)); animation: pass-over linear infinite; }
+.pass__cloud--out { animation-name: pass-out; }
+.pass__cloud--in { animation-name: pass-in; }
+@keyframes pass-over { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+@keyframes pass-out { from { transform: translateX(var(--from)); opacity: 1; } 58% { opacity: 1; } 94%, to { opacity: 0; } to { transform: translateX(var(--to)); } }
+@keyframes pass-in { from { transform: translateX(var(--from)); opacity: 0; } 6% { opacity: 0; } 42% { opacity: 1; } to { transform: translateX(var(--to)); opacity: 1; } }
+
+/* ---------- rain and snow ---------- */
+.pass__drops { position: absolute; left: 0; right: 0; top: 33%; height: 53%; overflow: hidden; }
+.pass__drops[data-front] { height: 67%; }
+.pass__rain { position: absolute; left: 0; top: -62.2642%; width: 100%; height: auto; max-width: none; overflow: visible; will-change: transform; animation: pass-fall linear infinite; }
+.pass__drops[data-front] .pass__rain { top: -49.2537%; }
+.pass__flakes { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent 26%, #000 46%); mask-image: linear-gradient(transparent 26%, #000 46%); }
+.pass__flakes .pass__rain { top: 0; }
+.pass__sway { position: absolute; inset: 0; animation: pass-sway ease-in-out infinite alternate; }
+.pass__splash { opacity: 0; animation: pass-splash .96s ease-out calc(var(--i) * -.32s) infinite; }
+@keyframes pass-fall { from { transform: translate3d(var(--shift), -50%, 0); } to { transform: none; } }
+@keyframes pass-sway { from { transform: translateX(-2%); } to { transform: translateX(2%); } }
+@keyframes pass-splash { 0% { opacity: 0; } 14% { opacity: 1; } 46%, 100% { opacity: 0; } }
+.pass__fog { background: radial-gradient(38% 50% at 38% 50%, rgb(var(--fog) / 92%), rgb(var(--fog) / 58%) 45%, rgb(var(--fog) / 0) 100%), radial-gradient(36% 48% at 64% 52%, rgb(var(--fog) / 92%), rgb(var(--fog) / 52%) 45%, rgb(var(--fog) / 0) 100%); animation: pass-fog 38s ease-in-out calc(var(--i) * -13s) infinite alternate; }
+@keyframes pass-fog { from { transform: translateX(-5%); } to { transform: translateX(6%); } }
+.pass__flash { position: absolute; inset: 0; background: radial-gradient(70% 62% at var(--x) 38%, #fff, rgb(255 255 255 / 45%) 40%, transparent); opacity: 0; animation: pass-flash 17s linear 3s infinite; }
+.pass__bolt { opacity: 0; animation: pass-bolt 17s linear 3s infinite; }
+@keyframes pass-flash { 0%, 2.4%, 4%, 9%, 100% { opacity: 0; } .8% { opacity: .42; } 5% { opacity: .26; } }
+@keyframes pass-bolt { 0%, 6%, 100% { opacity: 0; } .6%, 1.8% { opacity: 1; } 3.2% { opacity: .15; } 4.6% { opacity: .8; } }
+
+/* ---------- up there ---------- */
+.pass__twinkle { opacity: 0; animation: pass-twinkle 13s ease-in-out calc(var(--i) * 4.1s) infinite; }
+@keyframes pass-twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(.3); } 79% { opacity: 1; transform: scale(1.1) rotate(18deg); } 86% { opacity: .5; transform: scale(.78); } 91% { opacity: .85; transform: scale(.95); } }
+.pass__falling { opacity: 0; transform-origin: 100% 0; animation: pass-falling 43s linear 9s infinite; }
+@keyframes pass-falling { 0% { opacity: 0; transform: scale(.2); } .6% { opacity: 1; transform: translate(-60%, 60%) scale(1); } 1.7% { opacity: 0; transform: translate(-210%, 210%) scale(.5); } 100% { opacity: 0; transform: translate(-210%, 210%) scale(.5); } }
+/* Up from behind this person's hill, over the land, and off until they're too small to see. */
+.pass__birds { opacity: 0; animation: pass-birds 52s linear 2.5s infinite; }
+@keyframes pass-birds { 0% { opacity: 1; transform: translate(-110%, 640%) scale(1.05); } 9% { transform: translate(110%, 480%) scale(.92); } 18% { transform: translate(300%, 400%) scale(.7); } 26% { opacity: 1; transform: translate(450%, 370%) scale(.46); } 33%, 100% { opacity: 0; transform: translate(560%, 365%) scale(.2); } }
+.pass__birds--right { animation-name: pass-birds-right; }
+@keyframes pass-birds-right { 0% { opacity: 1; transform: translate(850%, 640%) scale(1.05); } 9% { transform: translate(680%, 480%) scale(.92); } 17% { transform: translate(560%, 400%) scale(.68); } 24% { opacity: 1; transform: translate(480%, 370%) scale(.42); } 30%, 100% { opacity: 0; transform: translate(425%, 360%) scale(.2); } }
+.pass__flap { transform-box: fill-box; transform-origin: 50% 55%; animation: pass-flap .62s ease-in-out infinite alternate; }
+@keyframes pass-flap { from { transform: scaleY(1.15); } to { transform: scaleY(-.35); } }
+.pass__plane { transform: translate(-110%, 520%); animation: pass-plane 96s linear 14s infinite; }
+@keyframes pass-plane { 0% { transform: translate(-110%, 640%) rotate(-3deg); } 14% { transform: translate(240%, 520%) rotate(-1deg); } 30%, 100% { transform: translate(640%, 555%) rotate(2.500deg); } }
+.pass__blink { animation: pass-blink 1.5s steps(1, end) infinite; }
+@keyframes pass-blink { 0% { opacity: 1; } 14%, 100% { opacity: .1; } }
+
+/* ---------- over the land and the water ---------- */
+.pass__balloon { transform: translate(-120%, 200%); animation: pass-balloon 210s linear -52s infinite; }
+@keyframes pass-balloon { 0% { transform: translate(-120%, 235%); } 40% { transform: translate(500%, 188%); } 82%, 100% { transform: translate(1480%, 215%); } }
+.pass__bob { transform-box: view-box; transform-origin: 50% 100%; animation: pass-bob 5.6s ease-in-out infinite; }
+@keyframes pass-bob { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: translateY(-1.6px) rotate(1.6deg); } }
+/* It sails over, turns before the shore, and comes back. */
+.pass__boat { position: absolute; left: 38%; top: 66.5%; width: 6.4%; animation: pass-boat 84s ease-in-out -14s infinite; }
+.pass__boat svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pass__tack { display: block; animation: pass-tack 84s linear -14s infinite; }
+@keyframes pass-boat { 0%, 4% { transform: none; } 48%, 54% { transform: translate(270%, 6%); } 98%, 100% { transform: none; } }
+@keyframes pass-tack { 0%, 50.2% { transform: none; } 51.8%, 98.8% { transform: scaleX(-1); } 100% { transform: none; } }
+.pass__sails { animation: pass-sails linear infinite; }
+@keyframes pass-sails { to { transform: rotate(360deg); } }
+.pass__smoke { opacity: 0; animation: pass-smoke 7.2s linear calc(var(--i) * -2.4s) infinite; }
+@keyframes pass-smoke { 0% { opacity: 0; transform: translate(0, 34%) scale(.35); } 16% { opacity: .72; transform: translate(6%, 0) scale(.6); } 55% { opacity: .42; transform: translate(calc(28% + var(--wind) * 60%), calc(-70% + var(--wind) * 16%)) scale(1); } 100% { opacity: 0; transform: translate(calc(80% + var(--wind) * 150%), calc(-150% + var(--wind) * 34%)) scale(1.35); } }
+.pass__tail { transform-box: view-box; transform-origin: 10.5px 11.5px; animation: pass-tail 9s ease-in-out infinite; }
+@keyframes pass-tail { 0%, 54%, 100% { transform: none; } 60% { transform: rotate(-26deg); } 67% { transform: rotate(10deg); } 74% { transform: rotate(-14deg); } 82% { transform: none; } }
+.pass__beam { opacity: .55; animation: pass-beam 11s linear infinite; }
+@keyframes pass-beam { 0%, 100% { opacity: .5; transform: scaleX(1); } 12.5% { opacity: .62; transform: scaleX(.71); } 25% { opacity: .95; transform: scaleX(.03); } 37.5% { opacity: .62; transform: scaleX(-.71); } 50% { opacity: .5; transform: scaleX(-1); } 62.5% { opacity: .62; transform: scaleX(-.71); } 75% { opacity: .95; transform: scaleX(-.03); } 87.5% { opacity: .62; transform: scaleX(.71); } }
+
+/* ---------- round them ---------- */
+.pass__leaf { opacity: 0; animation: pass-leaf 17s linear calc(var(--i) * 6.1s + 1.5s) infinite; }
+@keyframes pass-leaf { 0% { opacity: 0; transform: none; } 3% { opacity: 1; } 12% { transform: translate(90%, calc(var(--down) * .22)); } 24% { transform: translate(-30%, calc(var(--down) * .48)); } 36% { transform: translate(120%, calc(var(--down) * .76)); } 47%, 74% { opacity: 1; transform: translate(70%, var(--down)); } 80%, 100% { opacity: 0; transform: translate(70%, var(--down)); } }
+.pass__rock { transform-box: view-box; transform-origin: 50% 50%; animation: pass-rock 17s ease-in-out calc(var(--i) * 6.1s + 1.5s) infinite; }
+@keyframes pass-rock { 0% { transform: rotate(-20deg); } 12% { transform: rotate(48deg); } 24% { transform: rotate(-42deg); } 36% { transform: rotate(56deg); } 47%, 100% { transform: rotate(82deg); } }
+.pass__firefly { opacity: 0; animation: pass-firefly 8.5s ease-in-out calc(var(--i) * -2.3s) infinite; }
+@keyframes pass-firefly { 0%, 100% { opacity: 0; transform: none; } 22% { opacity: 1; transform: translate(70%, -60%); } 46% { opacity: .15; transform: translate(20%, -130%); } 66% { opacity: .95; transform: translate(-60%, -90%); } 84% { opacity: .1; transform: translate(-40%, -20%); } }
+/* From one flower to the next, and a rest on each. */
+.pass__butterfly { animation: pass-butterfly 24s ease-in-out infinite; }
+.pass__butterfly--b { animation-duration: 29s; animation-delay: -11s; }
+@keyframes pass-butterfly { 0%, 22% { transform: none; } 27% { transform: translate(70%, -190%) rotate(12deg); } 33% { transform: translate(150%, -120%) rotate(-8deg); } 38%, 62% { transform: translate(210%, 70%); } 68% { transform: translate(120%, -90%) rotate(-14deg); } 74% { transform: translate(10%, -230%) rotate(8deg); } 82%, 100% { transform: none; } }
+.pass__wings { transform-box: fill-box; transform-origin: center; animation: pass-wings .34s ease-in-out infinite alternate; }
+@keyframes pass-wings { to { transform: scaleX(.38); } }
+.pass__gust { opacity: 0; animation: pass-gust 9.5s ease-in-out calc(var(--i) * 3.7s) infinite; }
+.pass__gust--far { animation-name: pass-gust-far; }
+@keyframes pass-gust { 0%, 24% { opacity: 0; transform: translateX(-10%) scaleX(.55); } 34% { opacity: 1; } 52% { opacity: 1; } 66%, 100% { opacity: 0; transform: translateX(165%); } }
+@keyframes pass-gust-far { 0%, 24% { opacity: 1; transform: translateX(-20%); } 66%, 100% { opacity: 1; transform: translateX(660%); } }
+.pass__heat { opacity: 0; animation: pass-heat 7s ease-in-out calc(var(--i) * 1.9s) infinite; }
+@keyframes pass-heat { 0% { opacity: 0; transform: translateY(26%) scaleY(.8); } 40% { opacity: .55; } 80%, 100% { opacity: 0; transform: translateY(-56%) scaleY(1.12); } }
+.pass__corner { z-index: 1; transform-origin: 20% 100%; animation: pass-corner 7.5s ease-in-out infinite; }
+.pass__corner--right { transform-origin: 80% 100%; animation-duration: 9s; animation-delay: -3s; }
+@keyframes pass-corner { 0%, 100% { transform: rotate(-.7deg); } 50% { transform: rotate(1.3deg); } }
+
+@media (prefers-reduced-motion: reduce) { .pass, .pass * { animation: none !important; transition: none !important; } .pass__drops .pass__rain, .pass__flakes .pass__rain { transform: translateY(-20%); } .pass__splash { opacity: .7; } }

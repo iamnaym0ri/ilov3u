@@ -67,6 +67,8 @@ export default {
   order: 10,
   title: "letter garden",
   blurb: "the same letters, 80 seconds each",
+  short: ["the same letters for both of you", "swipe letters that touch into words", "80 seconds each, whenever you like ♡"],
+  demo: () => import("./Demo.jsx"),
   how: [
     "you both get the same garden of letters, 80 seconds each",
     "swipe through touching letters to make words, 3 or more",
