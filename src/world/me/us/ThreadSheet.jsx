@@ -249,18 +249,20 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     }
     // (The page behind may have been scrolled by something that opened from here: the card is looked for again.)
     const card = onScreen(cardScene());
-    if (still() || !card) {
-      const fade = root.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: still() ? 140 : 200, easing: "ease-in", fill: "both" });
+    going.current?.();
+    let wait = 0, top = bandAt();
+    const off = Math.abs(top - wanted()) / scroll.current.offsetHeight;
+    if (still() || !card || off > 1.25) {
+      // (From far down the road there's no short way back into the card: the whole page goes down, at once.)
+      const down = !still() && card;
+      const fade = root.current.animate(down ? [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, 101%, 0)" }] : [{ opacity: 1 }, { opacity: 0 }], { duration: down ? 300 : still() ? 140 : 200, easing: down ? "cubic-bezier(.45, 0, .8, .6)" : "ease-in", fill: "both" });
       fade.finished.then(leave).catch(() => {});
       return () => fade.cancel();
     }
     root.current.style.setProperty("--grow", String(whole.current.offsetWidth / card.width));
     const extra = [...root.current.querySelectorAll("[data-chrome]")].map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: "ease-in", fill: "both" }));
     // Somewhere else on the road: back to today first, and closing around it as it arrives.
-    going.current?.();
-    let wait = 0, top = bandAt();
-    if (Math.abs(top - wanted()) > scroll.current.offsetHeight * 0.3) {
-      nearer();
+    if (off > 0.3) {
       top = glide(470);
       wait = 210;
     }
@@ -365,7 +367,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
           <div ref={footIn} className="road-page__in">
             <div ref={head} className="road-page__clip road-page__clip--head">
               <div ref={headIn} className="road-page__in">
-                <div ref={scroll} className="road-page__scroll">
+                <div ref={scroll} className="road-page__scroll" style={{ backgroundColor: look.land(rows[Math.min(1, rows.length - 1)]).body }}>
                   <div ref={stage} className="road-page__stage">
                     <div className="road-page__ahead" data-row="">
                       <Blend look={above}>{(now) => <div className="road-page__paint" style={{ background: now.paint }} />}</Blend>

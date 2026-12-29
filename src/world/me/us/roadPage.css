@@ -8,6 +8,7 @@
 .road-page__clip--head { top: 0; bottom: 0; border-radius: 26px 26px 0 0; }
 .road-page__in { position: absolute; inset: 0; }
 .road-page:not([data-open]) :is(.road-page__whole, .road-page__clip, .road-page__in) { will-change: transform; }
+/* (Its colour, the land's own, is only seen under a very fast flick, before a hill is drawn.) */
 .road-page__scroll { position: absolute; left: 0; right: 0; top: 30px; bottom: 30px; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .road-page__scroll::-webkit-scrollbar { display: none; }
 .road-page__stage { position: relative; width: 100%; max-width: 560px; margin: 0 auto; }
