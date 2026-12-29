@@ -63,16 +63,62 @@ export function cleanClip(clip, { duration = PREVIEW_SECONDS } = {}) {
 }
 
 const aloud = new Set();
+let listening = 0; // microphones open now
+let sounded = false; // something of ours has asked for the sound
+function sayType() {
+  try {
+    const session = globalThis.navigator?.audioSession;
+    const type = listening ? "play-and-record" : aloud.size ? "playback" : sounded ? "ambient" : "auto";
+    if (session && session.type !== type) session.type = type;
+  } catch {
+    // Older WebKit: the app's own session, which follows the silent switch.
+  }
+}
 /** `who` was asked to play by a tap (`on`), or no longer is: aloud while anyone is, else as the silent switch says. */
 export function playAloud(who, on) {
   if (on) aloud.add(who);
   else aloud.delete(who);
+  sounded = true;
+  sayType();
+}
+
+/**
+ * The microphone, for as long as somebody records. WebKit refuses it (InvalidStateError) while the page's session is one that
+ * only plays, and since the shrine has sounded once ours always is: so it's one that records first, and what it was again
+ * when `release()` is called. Rejects as getUserMedia does ("NotAllowedError": the iPhone said no).
+ */
+export async function openMicrophone(ask = () => globalThis.navigator.mediaDevices.getUserMedia({ audio: true })) {
+  let held = true;
+  listening += 1;
+  sayType();
+  const release = () => {
+    if (!held) return;
+    held = false;
+    listening -= 1;
+    sayType();
+  };
   try {
-    const session = globalThis.navigator?.audioSession;
-    const type = aloud.size ? "playback" : "ambient";
-    if (session && session.type !== type) session.type = type;
-  } catch {
-    // Older WebKit: the app's own session, which follows the silent switch.
+    await restSound();
+    let stream;
+    try {
+      stream = await ask();
+    } catch (error) {
+      if (error?.name === "NotAllowedError") throw error;
+      // The phone was still handing the sound over (a song, a call that just ended): once more in a moment.
+      await new Promise((done) => setTimeout(done, 350));
+      sayType();
+      stream = await ask();
+    }
+    return {
+      stream,
+      release: () => {
+        stream.getTracks().forEach((track) => track.stop());
+        release();
+      },
+    };
+  } catch (error) {
+    release();
+    throw error;
   }
 }
 

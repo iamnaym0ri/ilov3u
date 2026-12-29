@@ -1,5 +1,6 @@
 // Voice notes, one engine for the chat and the memories (round 2): one plays at a time in the whole app,
 // the wave follows the sound smoothly, a finger on it scrubs, and the speed is remembered.
+import { playAloud } from "../lib/shrineAudio.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMediaUrl } from "../lib/chatMedia.js";
 import { haptic } from "../lib/native.js";
@@ -61,8 +62,9 @@ export function useVoice(media, { onEnd } = {}) {
     if (audio.current || !src) return audio.current;
     const element = new Audio(src);
     element.preload = "auto";
-    element.addEventListener("play", () => setPlaying(true));
-    element.addEventListener("pause", () => setPlaying(false));
+    // Somebody pressed play: it's heard with the switch on silent too, like a voice note anywhere else.
+    element.addEventListener("play", () => (playAloud(element, true), setPlaying(true)));
+    element.addEventListener("pause", () => (playAloud(element, false), setPlaying(false)));
     element.addEventListener("timeupdate", () => setAt(element.currentTime));
     element.addEventListener("ended", () => {
       element.currentTime = 0;
@@ -79,7 +81,8 @@ export function useVoice(media, { onEnd } = {}) {
     window.dispatchEvent(new CustomEvent(PLAYING, { detail: element }));
     lastRate = rate;
     element.playbackRate = rate;
-    element.play().catch(() => setPlaying(false));
+    playAloud(element, true);
+    element.play().catch(() => (playAloud(element, false), setPlaying(false)));
   };
   const toggle = (event) => {
     event?.stopPropagation();

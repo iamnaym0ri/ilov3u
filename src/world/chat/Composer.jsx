@@ -40,6 +40,7 @@ import { mediaUrl } from "../../lib/media.js";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { withIt } from "../../shared/ask/index.js";
+import { openMicrophone } from "../../lib/shrineAudio.js";
 
 const MAX_VOICE_SECONDS = 120;
 const CAPTION_MAX = 500;
@@ -289,7 +290,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const paid = usePaid();
   const [busy, setBusy] = useState("");
   const [hint, setHint] = useState("");
-  const [recording, setRecording] = useState(null); // { recorder, started, stream }
+  const [recording, setRecording] = useState(null); // { recorder, started, mic }
   // Spoilers: the tray's switch hides the photos; the eye hides the words (a text,
   // or a caption). View once is the tray's other switch (never with spoiler). All three are off
   // again after each send.
@@ -354,7 +355,14 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
       setElapsed(seconds);
       if (seconds >= MAX_VOICE_SECONDS) stopRecording(true);
     }, 250);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      // Off to another tab in the middle of one: the microphone never stays open behind their back.
+      if (recording.recorder.state !== "recording") return;
+      recording.recorder.stop();
+      recording.mic.release();
+      setRecording(null);
+    };
   }, [recording]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => attachments.forEach(release), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -534,18 +542,26 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return setHint("voice notes aren’t supported on this device.");
     try {
       // iOS's own question comes at once; refused before, the small sheet does, and it records when they're back.
-      const stream = await withIt("microphone", () => navigator.mediaDevices.getUserMedia({ audio: true }), (error) => error?.name === "NotAllowedError");
-      if (!stream) return;
+      const mic = await withIt("microphone", () => openMicrophone(), (error) => error?.name === "NotAllowedError");
+      if (!mic) return;
+      const { stream } = mic;
       const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
-      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-      chunks.current = [];
-      recorder.ondataavailable = (event) => event.data.size && chunks.current.push(event.data);
-      recorder.start(250);
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+        chunks.current = [];
+        recorder.ondataavailable = (event) => event.data.size && chunks.current.push(event.data);
+        recorder.start(250);
+      } catch (error) {
+        mic.release();
+        throw error;
+      }
       haptic("medium");
       setElapsed(0);
-      setRecording({ recorder, stream, started: Date.now() });
-    } catch {
-      setHint("the microphone didn’t start. try again?");
+      setRecording({ recorder, mic, started: Date.now() });
+    } catch (error) {
+      console.warn("[voice note]", error?.name, error?.message);
+      setHint("the microphone didn’t start. is a call or another recording on? try again in a moment.");
     }
   }
 
@@ -555,7 +571,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     setRecording(null);
     const seconds = (Date.now() - current.started) / 1000;
     current.recorder.onstop = async () => {
-      current.stream.getTracks().forEach((track) => track.stop());
+      current.mic.release();
       if (!sendIt) return;
       if (seconds < 0.8) return setHint("hold on a little longer to record ♡");
       const mime = (current.recorder.mimeType || "audio/mp4").split(";")[0];
