@@ -56,7 +56,7 @@
 .pt-pic { display: block; }
 
 /* ---------- caring ---------- */
-.pt-sheet { display: grid; gap: 12px; }
+.pt-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .pt-needs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pt-need { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 7px 9px; min-height: 76px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); font: 550 12.500px/1.250 var(--font-ui); text-align: left; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go); }
 .pt-need:active { transform: scale(.97); background: var(--primary-soft); }
@@ -77,7 +77,10 @@ button.pt-row { width: 100%; padding-right: 16px; -webkit-tap-highlight-color: t
 .pt-two button { min-height: 44px; border: 0; border-radius: 20px; background: none; color: var(--text-muted); font: 700 14.500px/1 var(--font-ui); -webkit-tap-highlight-color: transparent; }
 .pt-two [aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); }
 .pt-collars { display: flex; justify-content: center; }
-.pt-collars button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+/* (Six collars on a small phone: they stand closer, the word stays whole.) */
+.pt-row > span:first-child:has(+ .pt-collars) { flex: 1 0 auto; }
+.pt-collars { min-width: 0; }
+.pt-collars button { display: grid; flex: 0 1 44px; min-width: 0; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
 .pt-collars i { width: 27px; height: 27px; border-radius: 50%; background: var(--pt-c); box-shadow: inset 0 0 0 1px #46152a40; }
 .pt-collars [aria-checked="true"] i { box-shadow: 0 0 0 2.500px var(--surface-sunken), 0 0 0 5px var(--primary); }
 

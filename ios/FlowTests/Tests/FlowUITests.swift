@@ -344,6 +344,13 @@ final class FlowUITests: XCTestCase {
     }
 
     func testCompareLater() {
+        // Round 7: whoever wasn't asked about notifications yet gets a sentence first, the one who invited too.
+        let sentence = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "with notifications on")).firstMatch
+        if !app.webViews.buttons["compare later"].waitForExistence(timeout: 5), sentence.exists {
+            snap("both-here")
+            tap("continue")
+            allowSystemAlerts()
+        }
         ready(showing: "compare later")
         tap("compare later")
     }

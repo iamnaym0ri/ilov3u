@@ -233,10 +233,14 @@ enum LatestFromThem {
         return keep(file, of: thing, isSharp: false)
     }
 
+    /// Off (request 630): making it takes 4 to 14 MB on top of what the extension already has, and nobody has measured that on an iPhone yet
+    /// (it should stay under 20 MB in all). Until the app is opened, a larger widget shows the small picture, a little softer.
+    static let isSharpInExtension = false
+
     /// The same from the photo itself, for a larger widget. Only a JPEG: iOS makes it small while it reads it, any other kind would first
     /// be unpacked whole, too much for an extension. (What iPhones send is one; the app takes care of the rest.)
     static func fetchSharp(_ thing: Thing, host: CoreHost, timeout: TimeInterval) -> Bool {
-        guard !isChecked, let full = thing.photo?.full, full.mime == "image/jpeg", full.size > 0, full.size <= 8 * 1024 * 1024 else { return false }
+        guard isSharpInExtension, !isChecked, let full = thing.photo?.full, full.mime == "image/jpeg", full.size > 0, full.size <= 8 * 1024 * 1024 else { return false }
         let file = temporary("jpg")
         defer { try? FileManager.default.removeItem(at: file) }
         guard (try? host.downloadMedia(full, to: file, timeout: timeout)) != nil else { return false }
