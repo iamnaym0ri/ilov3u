@@ -1,6 +1,6 @@
-// A little note's papers: cut, not only coloured. Each is an outline worked out for the size it gets (364 wide open in
-// the hands, NOTE; a low wide slip in the list), with its few drawn things on it. Open they stand up; in the list the
-// same paper lies down: the cat is a long cat, the heart lies on its side. Colours: papers.css (`.note-cut`).
+// A little note's papers: cut, not only coloured. Each is an outline worked out for the size it gets (364 wide, NOTE),
+// with its few drawn things on it. In the list the same paper lies, only smaller (NoteSmall.jsx). Colours: papers.css
+// (`.note-cut`).
 
 export const NOTE = 364;
 
@@ -53,11 +53,6 @@ const sticky = {
   pad: [24, 26, 26, 26],
   cut: (w, h) => `M11 1.5H${w - 11}a9 9 0 0 1 9 9V${h - 42}L${w - 42} ${h - 4}H11a9 9 0 0 1-9-9V10.5a9 9 0 0 1 9-9Z`,
   Over: ({ w, h }) => <path d={`M${w - 42} ${h - 4}V${h - 32}a10 10 0 0 1 10-10H${w - 2}Z`} fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.8" strokeLinejoin="round" />,
-  slip: {
-    pad: [13, 40, 13, 20],
-    cut: (w, h) => `M10 1.5H${w - 10}a8 8 0 0 1 8 8V${h - 28}L${w - 26} ${h - 4}H10a8 8 0 0 1-8-8V9.5a8 8 0 0 1 8-8Z`,
-    Over: ({ w, h }) => <path d={`M${w - 26} ${h - 4}V${h - 20}a8 8 0 0 1 8-8H${w - 2}Z`} fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.8" strokeLinejoin="round" />,
-  },
 };
 
 const heart = {
@@ -70,15 +65,6 @@ const heart = {
     return `M${m} 58C${m - 18} 18 ${m - 60} 4 ${m - 94} 4 ${m - 146} 4 3 44 3 98V${s}C3 ${h - 128} ${m - 84} ${h - 66} ${m} ${h - 6} ${m + 84} ${h - 66} ${w - 3} ${h - 128} ${w - 3} ${s}V98C${w - 3} 44 ${m + 146} 4 ${m + 94} 4 ${m + 60} 4 ${m + 18} 18 ${m} 58Z`;
   },
   On: () => <path d="M22 104C20 62 44 30 86 24M100 22.5h7" {...line("var(--n2)", 7)} opacity=".9" />,
-  slip: {
-    pad: [17, 98, 17, 54],
-    flip: true,
-    cut: (w, h) => {
-      const m = h / 2 - 1;
-      return `M39 ${m}C21 ${m} 3 ${m - 8} 3 ${m * 0.56} 3 11 18 3 40 3H92C${w - 128} 3 ${w - 58} ${m * 0.42} ${w - 4} ${m} ${w - 58} ${h - 2 - m * 0.42} ${w - 128} ${h - 5} 92 ${h - 5}H40C18 ${h - 5} 3 ${h - 13} 3 ${h - 2 - m * 0.56} 3 ${m + 8} 21 ${m} 39 ${m}Z`;
-    },
-    On: () => <path d="M13 27C13 17 23 12 38 11.5M46 11.5h5" {...line("var(--n2)", 5)} opacity=".9" />,
-  },
 };
 
 const cat = {
@@ -101,19 +87,6 @@ const cat = {
         <path d="M-22 9V-6a22 17 0 0 1 44 0V9M-7-12v9M7-12v9" {...line()} />
       </g>
     )),
-  slip: {
-    pad: [27, 26, 13, 92],
-    flip: true,
-    cut: (w, h) => `M4 40C4 26 9 9 16 4 20 2 23 4 26 7L40 16H52L66 7C69 4 72 2 76 4 82 8 85 13 87 18H${w - 34}a30 30 0 0 1 30 30V${h - 30}a26 26 0 0 1-26 26H30A26 26 0 0 1 4 ${h - 30}Z`,
-    On: ({ w, mid }) => (
-      <>
-        <path d="M13 29C13 21 15 14 19 11L31 18C22 20 17 23 13 29ZM79 29C79 21 77 14 73 11L61 18C70 20 75 23 79 29Z" fill="var(--nb)" opacity=".85" />
-        <path d="M37 16v7M46 16v10M55 16v7" stroke="var(--na)" strokeWidth="4.5" strokeLinecap="round" />
-        <path d={`M${w - 92} 18v7M${w - 74} 18v10M${w - 56} 18v7`} stroke="var(--na)" strokeWidth="7" strokeLinecap="round" />
-        <Asleep x={46} y={mid + 5} gap={16} k={0.92} />
-      </>
-    ),
-  },
 };
 
 const FROG_EYE = "#2f4a1b";
@@ -135,24 +108,6 @@ const frog = {
       <path d={`M${w / 2 - 88} 88h16M${w / 2 + 72} 88h16`} stroke="var(--nb)" strokeWidth="11" strokeLinecap="round" />
     </>
   ),
-  slip: {
-    pad: [25, 26, 13, 96],
-    flip: true,
-    cut: (w, h) => `M4 38C4 28 7 24 11 21 10 10 18 3 28 3 37 3 43 8 45 16H51C53 8 59 3 68 3 78 3 86 10 85 17H${w - 32}a28 28 0 0 1 28 28V${h - 30}a26 26 0 0 1-26 26H30A26 26 0 0 1 4 ${h - 30}Z`,
-    On: ({ mid }) => (
-      <>
-        {[28, 68].map((x) => (
-          <g key={x}>
-            <circle cx={x} cy="19" r="11" fill="#fffef6" stroke="var(--nl)" strokeWidth="1.6" />
-            <circle cx={x + (x < 48 ? 2 : -2)} cy="20" r="6" fill={FROG_EYE} />
-            <circle cx={x + (x < 48 ? 4 : 0)} cy="17.5" r="2.1" fill="#fff" />
-          </g>
-        ))}
-        <path d={`M28 ${mid + 5}Q48 ${mid + 17} 68 ${mid + 5}`} {...line("var(--nc)", 2.6)} />
-        <path d={`M14 ${mid + 7}h5M77 ${mid + 7}h5`} stroke="var(--nb)" strokeWidth="6" strokeLinecap="round" />
-      </>
-    ),
-  },
 };
 
 const ghost = {
@@ -175,25 +130,6 @@ const ghost = {
       <path d={`M${w / 2 - 62} 96h14M${w / 2 + 48} 96h14`} stroke="var(--nb)" strokeWidth="10" strokeLinecap="round" />
     </>
   ),
-  slip: {
-    pad: [15, 46, 15, 92],
-    flip: true,
-    cut: (w, h) => {
-      const step = (h - 8) / 3;
-      return `M${w - 14} 4H${h / 2}C14 4 4 24 4 ${h / 2}S14 ${h - 4} ${h / 2} ${h - 4}H${w - 14}${range(3).map((i) => `q${i % 2 ? 11 : -17} ${R(-step / 2)} 0 ${R(-step)}`).join("")}Z`;
-    },
-    On: ({ w, h, mid }) => (
-      <>
-        <path d={`M${w} ${h}V${h - 15}H60Q36 ${h - 15} 20 ${h - 28}L14 ${h}Z`} fill="var(--na)" />
-        <ellipse cx="36" cy={mid - 7} rx="5" ry="7.5" fill="var(--nc)" />
-        <ellipse cx="62" cy={mid - 7} rx="5" ry="7.5" fill="var(--nc)" />
-        <circle cx="37.6" cy={mid - 10} r="1.9" fill="#fff" />
-        <circle cx="63.6" cy={mid - 10} r="1.9" fill="#fff" />
-        <ellipse cx="49" cy={mid + 6} rx="3.6" ry="4.5" fill="var(--nc)" />
-        <path d={`M23 ${mid + 5}h5M71 ${mid + 5}h5`} stroke="var(--nb)" strokeWidth="5.5" strokeLinecap="round" />
-      </>
-    ),
-  },
 };
 
 const bubble = {
@@ -205,12 +141,6 @@ const bubble = {
       <path d={`M${w - 14} ${h - 74}C${w - 16} ${h - 54} ${w - 30} ${h - 42} ${w - 52} ${h - 41}`} {...line("var(--na)", 7)} />
     </>
   ),
-  slip: {
-    pad: [14, 24, 28, 24],
-    flip: true,
-    cut: (w, h) => `M28 3H${w - 28}a25 25 0 0 1 25 25V${h - 42}a25 25 0 0 1-25 25H52C46 ${h - 7} 32 ${h - 1} 14 ${h - 3} 22 ${h - 9} 25 ${h - 13} 24 ${h - 17.5}A25 25 0 0 1 3 ${h - 42}V28A25 25 0 0 1 28 3Z`,
-    On: () => <path d="M12 32C13 20 20 13 32 12" {...line("var(--nb)", 4)} opacity=".85" />,
-  },
 };
 
 const PUFFS = [0.8, 1.15, 1.35, 1, 1.2, 0.9];
@@ -227,11 +157,6 @@ const cloud = {
     </g>
   ),
   On: ({ w, h }) => <path d={`M0 ${h}V${h - 40}q28 16 58 4t62 6 66-2 58 2 60-8 ${w - 304} 0V${h}Z`} fill="var(--na)" />,
-  slip: {
-    pad: [21, 28, 20, 30],
-    cut: (w, h) => bumpy(w, h, 10, 37, puff),
-    On: ({ w, h }) => <path d={`M0 ${h}V${h - 15}q28 8 58 2t62 2 66 0 58 2 ${w - 244}-4V${h}Z`} fill="var(--na)" />,
-  },
 };
 
 const Tape = ({ x, y, r, tone, w = 66 }) => (
@@ -250,12 +175,6 @@ const torn = {
       <Tape x={w - 40} y={15} r={22} tone="var(--nc)" />
     </>
   ),
-  slip: {
-    pad: [18, 26, 18, 26],
-    cut: (w, h) => `M4 7${ragged(4, w - 4, 7, 0)}L${w - 3} ${h - 9}${ragged(w - 3, 4, h - 9, 3)}Z`,
-    On: ({ w, h }) => <path d={`M0 ${h - 15}${ragged(0, w, h - 14, 8)}V${h}H0Z`} fill="var(--n2)" />,
-    Over: ({ w }) => <Tape x={w - 40} y={6} r={7} tone="var(--nb)" w={50} />,
-  },
 };
 
 const keyholes = (w, from, gap) => range(Math.floor((w - from * 2) / gap) + 1).map((i) => R(from + i * gap + ((w - from * 2) % gap) / 2));
@@ -264,16 +183,6 @@ const spiral = {
   ruled: true,
   cut: (w, h) => `M11 2${keyholes(w, 22, 23).map((x) => `H${R(x - 3)}v8a6 6 0 1 0 6 0V2`).join("")}H${w - 11}a9 9 0 0 1 9 9V${h - 12}a9 9 0 0 1-9 9H11a9 9 0 0 1-9-9V11a9 9 0 0 1 9-9Z`,
   On: ({ h }) => <path d={`M40 28V${h}`} stroke="var(--nb)" strokeWidth="1.6" />,
-  slip: {
-    pad: [26, 22, 13, 38],
-    cut: (w, h) => `M9 2${keyholes(w, 16, 17).map((x) => `H${R(x - 2.2)}v5a4.4 4.4 0 1 0 4.4 0V2`).join("")}H${w - 9}a7 7 0 0 1 7 7V${h - 11}a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7Z`,
-    On: ({ w, h }) => (
-      <>
-        <path d={`M0 49H${w}M0 70H${w}M0 91H${w}`} stroke="var(--na)" strokeWidth="1.2" />
-        <path d={`M28 18V${h}`} stroke="var(--nb)" strokeWidth="1.5" />
-      </>
-    ),
-  },
 };
 
 const Bars = ({ x, y, h, tone = "var(--nk)" }) => <path d={[0, 4, 9, 11.5, 17, 20, 25, 27.5, 32, 37, 39.5, 44, 48].map((d) => `M${x + d} ${y}v${h}`).join("")} stroke={tone} strokeWidth="1.9" opacity=".8" />;
@@ -289,18 +198,6 @@ const ticket = {
       <path d={`M13 86V${h - 14}H${w - 13}V86`} fill="none" stroke="var(--na)" strokeWidth="1.8" />
     </>
   ),
-  slip: {
-    pad: [14, 24, 14, 80],
-    cut: (w, h) => `M11 3H52a10 10 0 0 0 20 0H${w - 11}a8 8 0 0 1 8 8V${h - 12}a8 8 0 0 1-8 8H72a10 10 0 0 0-20 0H11a8 8 0 0 1-8-8V11a8 8 0 0 1 8-8Z`,
-    On: ({ h }) => (
-      <>
-        <path d={`M0 0H62V${h}H0Z`} fill="var(--nb)" />
-        <text transform={`translate(27 ${h / 2 - 1}) rotate(-90)`} textAnchor="middle" className="note-print" fill="#fff8e6">admit two</text>
-        <path transform={`translate(43 ${h / 2}) scale(.8)`} d={HEART} fill="var(--n)" />
-        <path d={`M62 18V${h - 16}`} stroke="var(--n)" strokeWidth="2.4" strokeDasharray="1 7" strokeLinecap="round" />
-      </>
-    ),
-  },
 };
 
 /** A slice of bread, `i` in from its crust. */
@@ -327,21 +224,6 @@ const toast = {
       </g>
     </>
   ),
-  slip: {
-    pad: [17, 76, 17, 28],
-    cut: (w, h) => box(3, 3, w - 6, h - 7, 24),
-    On: ({ w, h }) => (
-      <>
-        <path d={`M0 0H${w}V${h}H0Z`} fill="var(--na)" />
-        <path d={box(9.5, 9.5, w - 19, h - 20, 18)} fill="var(--n)" />
-        <g transform={`translate(${w - 48} ${h / 2 + 1}) rotate(-9)`}>
-          <path d="M-22 6c-6-12 8-22 24-20 18 0 26 10 20 20-4 8-10 4-20 8-12 4-20 0-24-8Z" fill="var(--nb)" opacity=".5" />
-          <path d="M-15-8H11L16-4V8H-10L-15 4Z" fill="var(--nb)" stroke="var(--nl)" strokeWidth="1.4" strokeLinejoin="round" />
-          <path d="M-15-8H11L16-4H-10Z" fill="var(--nc)" stroke="var(--nl)" strokeWidth="1.4" strokeLinejoin="round" />
-        </g>
-      </>
-    ),
-  },
 };
 
 const scallop = {
@@ -358,11 +240,6 @@ const scallop = {
       ))}
     </>
   ),
-  slip: {
-    pad: [21, 28, 20, 28],
-    cut: (w, h) => bumpy(w, h, 6, 13),
-    On: ({ w, h }) => <path d={box(12.5, 12.5, w - 25, h - 25, 5)} fill="none" stroke="var(--nl)" strokeWidth="1.5" strokeDasharray="5 5" strokeLinecap="round" opacity=".5" />,
-  },
 };
 
 const Check = ({ id, size }) => (
@@ -397,17 +274,6 @@ const picnic = {
       </g>
     </>
   ),
-  slip: {
-    pad: [21, 32, 20, 32],
-    cut: (w, h) => `M4 6${zigzag(w - 8, 9, 3)}V${h - 7}${zigzag(-(w - 8), 9, -3)}Z`,
-    On: ({ w, h, id }) => (
-      <>
-        <Check id={id} size={18} />
-        <rect width={w} height={h} fill={`url(#${id}-picnic)`} />
-        <path d={box(16, 12, w - 32, h - 25, 9)} fill="var(--n)" stroke="var(--nl)" strokeWidth="1.5" />
-      </>
-    ),
-  },
 };
 
 const napkin = {
@@ -433,19 +299,6 @@ const napkin = {
       <path d={`M38 ${h - 29}q24 5 44 1t46 0`} {...line("var(--nc)", 1.5)} />
     </>
   ),
-  slip: {
-    pad: [19, 84, 19, 30],
-    cut: (w, h) => box(3, 3, w - 6, h - 7, 9),
-    On: ({ w, h }) => (
-      <>
-        <path d={box(11, 11, w - 22, h - 23, 3)} fill="none" stroke="var(--nl)" strokeWidth="2.2" strokeDasharray=".5 5.5" strokeLinecap="round" opacity=".8" />
-        <g transform={`translate(${w - 48} ${h / 2 - 1})`} fill="none" stroke="var(--nb)">
-          <path d="M-25-3A26 26 0 1 1-16 19" strokeWidth="4" opacity=".28" strokeLinecap="round" />
-          <path d="M-24 7A25 25 0 0 0 20 15" strokeWidth="1.8" opacity=".3" strokeLinecap="round" />
-        </g>
-      </>
-    ),
-  },
 };
 
 const receipt = {
@@ -461,18 +314,6 @@ const receipt = {
       {[-80, -24, 32].map((x) => <Bars key={x} x={w / 2 + x} y={h - 46} h={26} />)}
     </>
   ),
-  slip: {
-    pad: [18, 84, 17, 26],
-    cut: (w, h) => `M4 7${zigzag(w - 8, 10, 4)}V${h - 8}${zigzag(-(w - 8), 10, -4)}Z`,
-    On: ({ w, h }) => (
-      <>
-        <path d={`M${w - 76} 14V${h - 14}`} stroke="var(--na)" strokeWidth="1.5" strokeDasharray="4 4" />
-        <g transform={`translate(${w - 24} ${h / 2 - 25}) rotate(90)`}>
-          <Bars x={0} y={0} h={34} />
-        </g>
-      </>
-    ),
-  },
 };
 
 /** Corners in steps of `s`, like a drawing on a small old screen. */
@@ -498,17 +339,6 @@ const pixel = {
       <path d={`M34 56H${w - 34}`} stroke="var(--nk)" strokeWidth="2" strokeDasharray="4 4" opacity=".6" />
     </>
   ),
-  slip: {
-    pad: [19, 70, 18, 28],
-    cut: (w, h) => stepped(3, 3, w - 6, h - 7, 5),
-    On: ({ w, h }) => (
-      <>
-        <path d={`M0 0H${w}V${h}H0Z`} fill="var(--nb)" />
-        <path d={stepped(10, 10, w - 20, h - 21, 4)} fill="var(--n)" />
-        <PixelHeart x={w - 58} y={h / 2 - 13} s={4} />
-      </>
-    ),
-  },
 };
 
 const chalkboard = {
@@ -530,18 +360,6 @@ const chalkboard = {
       <path d={`M${w - 120}-7h60v7h-60Z`} fill="#fff6e6" />
     </g>
   ),
-  slip: {
-    pad: [20, 28, 20, 28],
-    cut: (w, h) => box(3, 3, w - 6, h - 7, 10),
-    On: ({ w, h }) => (
-      <>
-        <path d={`M0 0H${w}V${h}H0Z`} fill="var(--na)" />
-        <path d={box(11, 11, w - 22, h - 24, 4)} fill="var(--n)" stroke="var(--nl)" strokeWidth="1.5" />
-        <path d={`M${w - 128} ${h - 28}q40 8 86-4`} {...line("var(--n2)", 9)} opacity=".5" />
-      </>
-    ),
-    Over: ({ w, h }) => <rect x={w - 72} y={h - 18} width="30" height="7" rx="3" fill="#fffdf4" stroke="var(--nl)" strokeWidth="1.2" />,
-  },
 };
 
 const PAPERS = { butter: sticky, cream: sticky, paper: sticky, kraft: sticky, heart, cat, frog, ghost, bubble, cloud, torn, spiral, ticket, toast, scallop, picnic, napkin, receipt, pixel, chalkboard };
@@ -549,26 +367,15 @@ const of = (paper) => PAPERS[paper] ?? sticky;
 
 /** How its words lie: `pad` round them, `tall` its least height, `centre`d or not, `ruled` or not. */
 export const noteLay = (paper) => ({ pad: of(paper).pad, tall: of(paper).tall ?? 210, centre: Boolean(of(paper).centre), ruled: Boolean(of(paper).ruled) });
-/** The same for its slip in the list; `flip`: it looks the other way when it's lying on the right. */
-export const slipLay = (paper, flip = false) => {
-  const { pad, flip: can } = of(paper).slip;
-  const turned = Boolean(can && flip);
-  // `fold`: where the lower half stops when it's folded up, right under the title.
-  return { pad: turned ? [pad[0], pad[3], pad[2], pad[1]] : pad, flip: turned, fold: pad[0] + 33 };
-};
 /** Its outline alone (for its back, folded). */
 export const noteCut = (paper, w, h) => of(paper).cut(w, h);
 
-/**
- * The paper for a box of `w` × `h` units, for an SVG of that size. `slip`: lying in the list. `folded` (a slip only):
- * its lower half is folded up over the words, to `fold` from the top (and whoever lives on it looks out over the edge).
- */
-export function NoteGround({ paper, w = NOTE, h, id, slip = false, flip = false, folded = false, fold = h * 0.54 }) {
-  const kind = slip ? of(paper).slip : of(paper);
-  const d = kind.cut(w, h);
-  const { Under, On, Over } = kind;
+/** The paper for a box of `w` × `h` units, for an SVG of that size. */
+export function NoteGround({ paper, w = NOTE, h, id }) {
+  const { cut, Under, On, Over } = of(paper);
+  const d = cut(w, h);
   return (
-    <g transform={flip && kind.flip ? `translate(${w} 0) scale(-1 1)` : undefined}>
+    <g>
       <clipPath id={`${id}-cut`}>
         <path d={d} />
       </clipPath>
@@ -577,20 +384,11 @@ export function NoteGround({ paper, w = NOTE, h, id, slip = false, flip = false,
       <path d={d} fill="var(--n)" />
       {On && (
         <g clipPath={`url(#${id}-cut)`}>
-          <On w={w} h={h} id={id} mid={folded ? fold - 17 : h / 2} />
+          <On w={w} h={h} id={id} />
         </g>
       )}
       <path d={d} {...line()} />
-      {Over && !folded && <Over w={w} h={h} id={id} />}
-      {folded && (
-        <g className="note-flap">
-          <g clipPath={`url(#${id}-cut)`}>
-            <path d={`M0 ${R(fold)}H${w}V${h}H0Z`} fill="var(--n2)" />
-            <path d={`M0 ${R(fold)}H${w}`} stroke="var(--nl)" strokeWidth="1.8" />
-          </g>
-          <path d={d} {...line()} />
-        </g>
-      )}
+      {Over && <Over w={w} h={h} id={id} />}
     </g>
   );
 }

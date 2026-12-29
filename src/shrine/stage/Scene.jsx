@@ -6,6 +6,7 @@
 import { createPortal } from "react-dom";
 import { memo, useEffect, useRef, useState } from "react";
 import { setBarText } from "../../lib/native.js";
+import { useFilmBytes } from "../../lib/filmBytes.js";
 import { mediaUrl } from "../../lib/media.js";
 import { PALETTE_DEFAULT, paletteVars } from "../../lib/palette.js";
 import { AirBehind } from "./Air.jsx";
@@ -77,9 +78,10 @@ function Places({ bg, dark, top }) {
 
 /** Their own photo or video, with a breath of ground at the top, where the name sits. */
 function Own({ own, src }) {
+  const film = useFilmBytes(src, own.kind === "video");
   return (
     <div className="scene__paper">
-      {own.kind === "video" ? <video key={src} className="scene__own" src={src} muted loop autoPlay playsInline /> : <img key={src} className="scene__own" src={src} alt="" decoding="async" />}
+      {own.kind === "video" ? film && <video key={film} className="scene__own" src={film} muted loop autoPlay playsInline /> : <img key={src} className="scene__own" src={src} alt="" decoding="async" />}
       <span className="scene__tint" />
     </div>
   );

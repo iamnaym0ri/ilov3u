@@ -25,8 +25,10 @@
 .page__name { max-width: 100%; overflow-wrap: anywhere; font: var(--fst, normal) var(--fw, 400) calc(var(--size) * 1.36) / calc(34 * var(--u)) var(--hand); letter-spacing: var(--ls, 0); }
 
 /* lined paper: the words stand on its lines */
+/* (A note's lines have soft edges, --nt-edge, so that they stay whole when it's drawn small or lies a little askew.) */
+.page[data-ruled] .page__body, .nt-lined { --nt-lines: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.2px - 2 * var(--nt-edge, 0.3px)), var(--nt-line) calc(var(--rule) - 1.2px - var(--nt-edge, 0.3px)) calc(var(--rule) - var(--nt-edge, 0.3px)), transparent var(--rule)); }
 .page[data-paper="lined"] .page__body { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.2px), var(--pa) calc(var(--rule) - 1.2px) var(--rule)); }
-.page[data-ruled] .page__body { margin-inline: calc(-54 * var(--u)) calc(-24 * var(--u)); padding-inline: calc(54 * var(--u)) calc(24 * var(--u)); background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1.2px), var(--na) calc(var(--rule) - 1.2px) var(--rule)) content-box; background-origin: border-box; background-clip: border-box; }
+.page[data-ruled] .page__body { --nt-line: var(--na); margin-inline: calc(-52 * var(--u)) calc(-22 * var(--u)); padding-inline: calc(52 * var(--u)) calc(22 * var(--u)); background: var(--nt-lines) content-box; background-origin: border-box; background-clip: border-box; }
 
 /* a little note */
 .page[data-kind="note"] .page__title { margin-top: 0 !important; font-size: calc(var(--size) * 1.38); line-height: calc(36 * var(--u)); }

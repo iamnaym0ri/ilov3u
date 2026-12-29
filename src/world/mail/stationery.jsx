@@ -10,7 +10,7 @@ import "./papers/papers.css";
 
 export const PAPER_KEYS = PAPERS.map((paper) => paper.key);
 /** A letter's stationery: its own paper once it can be read, else the wrap it waits in. */
-export const stockOf = (letter) => (letter.locked ? "wrap" : PAPER_KEYS.includes(letter.paper) ? letter.paper : "cream");
+export const stockOf = (letter) => (letter.locked && letter.body == null ? "wrap" : PAPER_KEYS.includes(letter.paper) ? letter.paper : "cream");
 
 // ---------- papers: each one's print, as an SVG pattern in the envelope's own units ----------
 
@@ -539,49 +539,52 @@ const NOTE_EDGES = ["cream", "white", "kraft", "butter", "white", "cream", "kraf
 /** One layer for the first, then one more with every ten, seven at most. */
 export const layersOf = (count) => (count > 0 ? Math.min(7, 1 + Math.floor(count / 10) + (count > 1 ? 1 : 0)) : 0);
 
+const LETTER_CARD = "M11.5 0h41a3.5 3.5 0 0 1 3.5 3.5v23a3.5 3.5 0 0 1-3.5 3.5h-41A3.5 3.5 0 0 1 8 26.5v-23A3.5 3.5 0 0 1 11.5 0Z";
+const NOTE_CARD = "M10 0h44a2 2 0 0 1 2 2v19l-9 9H10a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z";
+const LITTLE_HEART = "M0 6.6C-5.8 2.7-7.4-1-5.9-3.4-4.4-5.8-1.3-5.2 0-2.8 1.3-5.2 4.4-5.8 5.9-3.4 7.4-1 5.8 2.7 0 6.6Z";
+
 /**
  * The letters the two of you have kept, tied with the red thread, or the little notes in their pile: a
- * layer thicker with every ten. Empty, only the thread (or the tray's outline) waits.
+ * layer thicker with every ten. Before the first: one envelope under a heart, or one note with a heart on it.
+ * The pile always lies in the middle of its box, so the name beside it stands on the same line.
  */
 export function Bundle({ kind = "letters", count = 0 }) {
-  const layers = layersOf(count);
+  const under = Math.max(0, layersOf(count) - 1);
   const letters = kind === "letters";
-  const step = 3.6;
-  const top = 40 - Math.max(0, layers - 1) * step;
+  const step = 3;
+  const top = 25 - (30 + under * step) / 2;
   const names = letters ? EDGES : NOTE_EDGES;
+  const stock = letters ? "stationery" : "note-art";
+  const paper = (name) => (letters ? { "data-paper": name } : { "data-note": name });
+  const fill = letters ? "var(--p)" : "var(--n)";
+  const line = letters ? "var(--pl)" : "var(--nl)";
   return (
-    <svg className={`bundle bundle--${kind}`} viewBox="0 0 64 56" width="64" height="56" aria-hidden="true" focusable="false">
-      {layers === 0 ? (
-        <path d="M11 22h42v26H11z" fill="none" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="3 4" strokeLinejoin="round" opacity=".6" />
-      ) : (
-        <>
-          {Array.from({ length: layers - 1 }, (_, i) => layers - 1 - i).map((i) => (
-            <g key={i} className={letters ? "stationery" : "note-art"} data-paper={letters ? names[i % names.length] : undefined} data-note={letters ? undefined : names[i % names.length]} transform={`translate(${(i % 2 ? 1 : -1) * (i > 0 ? 1 : 0)} ${top + i * step - 18})`}>
-              <rect x="9" y="0" width="46" height="30" rx="3" fill={letters ? "var(--p)" : "var(--n)"} stroke={letters ? "var(--pl)" : "var(--nl)"} strokeWidth="1.4" />
+    <svg className={`bundle bundle--${kind}`} viewBox="6 0 52 50" width="52" height="50" aria-hidden="true" focusable="false">
+      {Array.from({ length: under }, (_, i) => under - i).map((i) => (
+        <g key={i} className={stock} {...paper(names[i % names.length])} transform={`translate(${i % 2 ? 1 : -1} ${top + i * step})`}>
+          <rect x="9" y="0" width="46" height="30" rx="3" fill={fill} stroke={line} strokeWidth="1.4" />
+        </g>
+      ))}
+      <g className={`bundle__top ${stock}`} {...paper(letters ? names[0] : "butter")} transform={`translate(0 ${top})`}>
+        <path d={letters ? LETTER_CARD : NOTE_CARD} fill={fill} stroke={line} strokeWidth="1.5" strokeLinejoin="round" />
+        {letters ? (
+          <path d="M9 1.5 30 16.5a3.5 3.5 0 0 0 4 0L55 1.5" fill="none" stroke="var(--pl)" strokeWidth="1.5" strokeLinejoin="round" />
+        ) : (
+          <path d="M56 21h-7a2 2 0 0 0-2 2v7Z" fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.5" strokeLinejoin="round" />
+        )}
+        {count === 0 && <path d={LITTLE_HEART} transform={letters ? "translate(32 16.5)" : "translate(30 15) scale(1.1)"} fill="var(--mat-ruby)" />}
+        {count > 0 && letters && (
+          <>
+            <path className="bundle__thread" d="M8 21.5H56M43.5 0V30" stroke="var(--mat-ruby)" strokeWidth="1.7" />
+            <g className="bundle__bow" transform="translate(43.5 21.5)">
+              <path d="M0 0C-3-5.5-9-5-8.5-1.5S-2 2 0 0C2 2 8 2 8.5-1.5S3-5.5 0 0Z" fill="var(--mat-ruby)" />
+              <path d="M0 0-4 7M0 0 4.5 6.5" stroke="var(--mat-ruby)" strokeWidth="1.6" strokeLinecap="round" />
+              <circle r="1.7" fill="var(--mat-ruby-line)" />
             </g>
-          ))}
-          <g key="top" className={`bundle__top ${letters ? "stationery" : "note-art"}`} data-paper={letters ? names[0] : undefined} data-note={letters ? undefined : "butter"} transform={`translate(0 ${top - 18})`}>
-            {letters ? (
-              <>
-                <rect x="8" y="0" width="48" height="30" rx="3.5" fill="var(--p)" stroke="var(--pl)" strokeWidth="1.5" />
-                <path d="M9 1.5 30 16.5a3.5 3.5 0 0 0 4 0L55 1.5" fill="none" stroke="var(--pl)" strokeWidth="1.5" strokeLinejoin="round" />
-                <path className="bundle__thread" d="M8 21.5H56M43.5 0V30" stroke="var(--mat-ruby)" strokeWidth="1.7" />
-                <g className="bundle__bow" transform="translate(43.5 21.5)">
-                  <path d="M0 0C-3-5.5-9-5-8.5-1.5S-2 2 0 0C2 2 8 2 8.5-1.5S3-5.5 0 0Z" fill="var(--mat-ruby)" />
-                  <path d="M0 0-4 7M0 0 4.5 6.5" stroke="var(--mat-ruby)" strokeWidth="1.6" strokeLinecap="round" />
-                  <circle r="1.7" fill="var(--mat-ruby-line)" />
-                </g>
-              </>
-            ) : (
-              <>
-                <path d="M10 0h44a2 2 0 0 1 2 2v19l-9 9H10a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z" fill="var(--n)" stroke="var(--nl)" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M56 21h-7a2 2 0 0 0-2 2v7Z" fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M15 8.5h20M15 15h26M15 21.5h14" stroke="var(--ni)" strokeWidth="1.9" strokeLinecap="round" opacity=".5" />
-              </>
-            )}
-          </g>
-        </>
-      )}
+          </>
+        )}
+        {count > 0 && !letters && <path d="M15 8.5h20M15 15h26M15 21.5h14" stroke="var(--ni)" strokeWidth="1.9" strokeLinecap="round" opacity=".5" />}
+      </g>
     </svg>
   );
 }

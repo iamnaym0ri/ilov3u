@@ -3,6 +3,7 @@
 // the others once there is one.
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ANIMATIONS, BACKDROP_VIDEO_SECONDS, BACKGROUNDS } from "../../../shared/shrine.js";
+import { useFilmBytes } from "../../lib/filmBytes.js";
 import { haptic } from "../../lib/native.js";
 import { BackdropThumb } from "../stage/Scene.jsx";
 import { Chips, Icon } from "./parts.jsx";
@@ -20,6 +21,12 @@ const videoSeconds = (url) =>
     video.onerror = () => resolve(null);
     video.src = url;
   });
+
+/** Their own film, small and still. */
+function OwnFilm({ src }) {
+  const film = useFilmBytes(src);
+  return film && <video src={film} muted playsInline preload="metadata" aria-hidden="true" />;
+}
 
 const [WIDE, TALL] = [68, 116];
 // What drifts, on a sheet of the tile's own size: where, how large, how turned.
@@ -59,7 +66,7 @@ function AirTools({ draft, set, groups, onKind }) {
   const render = useCallback(
     (item) => (
       <>
-        {key !== "custom" ? <BackdropThumb bg={key} size={WIDE} ratio={TALL / WIDE} /> : kind === "video" ? <video src={src} muted playsInline preload="metadata" aria-hidden="true" /> : <img src={src} alt="" decoding="async" />}
+        {key !== "custom" ? <BackdropThumb bg={key} size={WIDE} ratio={TALL / WIDE} /> : kind === "video" ? <OwnFilm src={src} /> : <img src={src} alt="" decoding="async" />}
         <svg className="air-sample" viewBox={`0 0 ${WIDE} ${TALL}`} aria-hidden="true" focusable="false">
           {AIR[item.key] && DRIFT.map(AIR[item.key])}
         </svg>
@@ -101,7 +108,7 @@ export function BackdropTools({ shrine, draft, set }) {
           <Icon name="photo" />
         </span>
       ) : kind === "video" ? (
-        <video src={src} muted playsInline preload="metadata" aria-hidden="true" />
+        <OwnFilm src={src} />
       ) : (
         <img src={src} alt="" decoding="async" />
       ),

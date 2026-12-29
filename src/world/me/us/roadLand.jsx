@@ -3,7 +3,7 @@
 // left edge of the page; `a(x)` turns them over when the road is on the right. Lines: roadWay.js. Colours: roadLight.js.
 import { memo } from "react";
 import { AppleTree, Bale, Barn, Basket, Birch, Church, Drift, Hives, Ladder, Mill, Mushrooms, Owl, Reeds, Scarecrow, Sheep, TallFir, Well, Willow, Woodpile, sized } from "./country.jsx";
-import { Bench, BigTree, Bush, Cottage, Fence, FirTree, House, Lamp, Logs, OfTheSeason, Tent, at, r } from "./road.jsx";
+import { Bench, BigTree, Bush, Cottage, Fence, FirTree, Foot, House, Lamp, Logs, OfTheSeason, Tent, at, r } from "./road.jsx";
 import { Bees, Birds, Boat, Bunny, Butterflies, Cat, Ducks, Flame, Fox, Glow, Grazing, Heart, Hedgehog, Hopper, Kite, Sails, Smoke, Swing } from "./roadLife.jsx";
 import { WIDE, crestOf } from "./roadWay.js";
 import { between } from "./sky.js";
@@ -50,17 +50,17 @@ const WOODS = {
  * the road comes over the edge. `clear`: where the road is on the hill above, when something of its own stands at its foot, on
  * the other side: none before that.
  */
-export const Far = memo(function Far({ p, season, i, gate, ground, clear = 0 }) {
+export const Far = memo(function Far({ p, season, i, gate, up = gate, ground, clear = 0 }) {
   const crest = crestOf(i);
   const kinds = WOODS[season];
   const spots = [];
-  // Two or three small groups, never where the road is.
+  // Two or three small groups, never where the road is (`gate`: on the edge of the hill; `up`: as far above it as a tree is tall).
   const middles = [[34, 118, 330], [62, 288, 362], [24, 300, 352], [90, 312, 366]][(i * 3 + 1) % 4];
   for (const [k, middle] of middles.entries()) {
     const n = 1 + ((i + k * 2) % 3);
     for (let j = 0; j < n; j += 1) {
       const x = middle + (j - (n - 1) / 2) * 19 + (rand(j + k * 4, i) - 0.5) * 8;
-      if (Math.abs(x - gate) < 38 || x < -4 || x > WIDE + 4) continue;
+      if ((x > Math.min(gate, up) - 34 && x < Math.max(gate, up) + 34) || x < 12 || x > WIDE - 12) continue;
       if (clear && (clear > WIDE / 2 ? x < gate : x > gate)) continue;
       spots.push([x, crest(x) + 2.5 + (j % 2) * 1.5, 0.52 + rand(k * 3 + j, i + 9) * 0.3, kinds[(i + k + j * 3) % 4]]);
     }
@@ -148,6 +148,7 @@ const Pond = ({ p, season, x, y, w = 44 }) => {
 };
 const Flock = ({ p, x, y, s = 0.6, flip, head = true }) => (
   <g transform={`translate(${r(x)} ${r(y)}) scale(${flip ? -s : s} ${s}) translate(-22 -32)`}>
+    <Foot p={p} w={18} x={22} y={33} />
     <Sheep p={p} head={head} />
   </g>
 );
@@ -170,6 +171,7 @@ const Sunflowers = ({ p, x, y, s = 1 }) => (
 );
 export const Pumpkin = ({ p, x, y, s = 1, lit = false, face = 0 }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={14} />
     <path d="M0 1C-15 3-18-13-9-15-5-18 5-18 9-15 18-13 15 3 0 1Z" fill={p.t("#ee8530")} {...p.line} />
     <path d="M-7-14.500C-11-10-11-4-7 0M7-14.500C11-10 11-4 7 0M-2.500-16C-4-11-4-4-2.500 .5M2.500-16C4-11 4-4 2.500 .5" fill="none" stroke={p.t("#c4611f")} strokeWidth="1.400" strokeLinecap="round" />
     <path d="M-1-16C-1-20 1-22 4-22.500L4.500-20C3-19.500 2.500-18 2.500-16Z" fill={p.t("#6f9a4d")} {...p.thin} />
@@ -184,6 +186,7 @@ const LeafPile = ({ p, x, y, s = 1 }) => (
 );
 const Rock = ({ p, x, y, s = 1, snow }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={16} />
     <path d="M-15 1C-17-8-9-14-3-12 1-17 11-14 12-7 17-6 17 0 14 1Z" fill={p.t("#cfc6d6")} {...p.line} />
     <path d="M-10-5C-8-9-5-9-3-8M4-9C7-10 9-8 9-6" fill="none" stroke={p.t("#f1ebf4")} strokeWidth="1.800" strokeLinecap="round" />
     {snow && <path d="M-13-7C-9-15-4-13-3-12 1-17 11-14 12-7 9-9 6-6 3-9S-4-6-7-8-11-6-13-7Z" fill={p.t("#fbfdff")} {...p.thin} />}
@@ -210,6 +213,7 @@ const SnowTwo = ({ p, x, y, s = 1 }) => (
 );
 const Sledge = ({ p, x, y, s = 1, flip }) => (
   <g {...at(x, y, s, flip)}>
+    <Foot p={p} w={20} />
     <path d="M-20 0H14C20 0 22-5 19-9M-12 0v-8M8 0v-8" fill="none" {...p.line} strokeWidth="4.200" />
     <path d="M-20 0H14C20 0 22-5 19-9M-12 0v-8M8 0v-8" fill="none" stroke={p.t("#d6304f")} strokeWidth="2" strokeLinecap="round" />
     <path d="M-19-12H16V-8H-19Z" fill={p.t("#dba873")} {...p.thin} strokeWidth="1.400" />
@@ -226,6 +230,7 @@ const Carved = ({ p, x, y, s = 1 }) => (
 /** Somebody has cut this tree into a heart. */
 export const HeartTree = ({ p, x, y, s = 1, colours = ["#6fb46a", "#4b9157", "#a5d98f"], roses = "#f4738b" }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={15} />
     <path d="M-3.500 1C-2.500-8-2.500-16-3-24H3C2.500-16 2.500-8 3.500 1Z" fill={p.t("#9a6a4c")} {...p.line} />
     <path d="M0-20C-12-26-31-38-31-54-31-70-9-74 0-58 9-74 31-70 31-54 31-38 12-26 0-20Z" fill={p.t(colours[0])} {...p.line} />
     <path d="M-24-46C-19-37-10-31-1-27M12-35C19-39 25-45 26-52" fill="none" stroke={p.t(colours[1])} strokeWidth="3" strokeLinecap="round" />
@@ -241,43 +246,43 @@ export const HeartTree = ({ p, x, y, s = 1, colours = ["#6fb46a", "#4b9157", "#a
  */
 const SETS = {
   spring: [
-    ({ all, p, a, y }) => ({ still: <><Strewn p={p} x={a(42)} y={y + 4} rx={36} ry={9} n={26} colours={["#ffb3c7", "#ffffff"]} seed={2} /><BigTree {...all} x={a(36)} y={y} s={0.96} /></>, live: <Swing p={p} x={a(60)} y={y - 38} s={0.84} /> }),
+    ({ all, p, a, y }) => ({ still: <><Strewn p={p} x={a(42)} y={y + 4} rx={36} ry={9} n={26} colours={["#ffb3c7", "#ffffff"]} seed={2} /><BigTree {...all} x={a(41)} y={y} s={0.88} /></>, live: <Swing p={p} x={a(63)} y={y - 35} s={0.8} /> }),
     ({ p, a, y, flip }) => ({ still: <><Fence p={p} x={flip ? a(66) : 6} y={y - 16} n={5} /><Flock p={p} x={a(30)} y={y + 2} s={0.7} flip={flip} head={false} /><Flock p={p} x={a(62)} y={y + 14} s={0.46} flip={!flip} /></>, live: <Grazing p={p} x={a(30)} y={y + 2} s={0.7} flip={flip} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(46)} y={y + 9} /><Willow {...all} x={a(24)} y={y - 1} s={0.64} flip={flip} /><Reeds {...all} x={a(80)} y={y + 10} s={0.5} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(46)} y={y + 9} w={38} /><Willow {...all} x={a(33)} y={y - 1} s={0.62} flip={flip} /><Reeds {...all} x={a(76)} y={y + 10} s={0.5} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
     ({ all, p, a, y }) => ({ still: <><House {...all} kind="red" x={a(38)} y={y + 2} s={0.8} /><Bush {...all} x={a(72)} y={y + 6} s={0.5} /></>, live: <Smoke p={p} x={a(38) + 17} y={y - 66} s={0.8} /> }),
     ({ all, p, season, a, y }) => ({ still: <><Mill p={p} season={season} x={a(38)} y={y + 4} s={0.82} /><Drift {...all} x={a(38) - 34} y={y + 14} w={66} seed={2} many={1.3} /></>, live: <Sails p={p} x={a(38)} y={y + 4 - 62 * 0.82} s={0.82} /> }),
     ({ all, p, a, y }) => ({ still: <><Birch {...all} x={a(24)} y={y - 4} s={0.66} /><Birch {...all} x={a(56)} y={y + 4} s={0.76} flip /><path d={`M${a(22) - 1} ${y - 38}q8 4 16 0`} fill="none" {...p.line} strokeWidth="2.400" /></>, live: <Birds p={p} x={a(22) + 7} y={y - 37} s={0.72} /> }),
-    ({ all, p, a, y }) => ({ still: <><AppleTree {...all} x={a(30)} y={y - 5} s={0.72} /><Hives {...all} x={a(58)} y={y + 9} s={0.7} /></>, live: <Bees p={p} x={a(58)} y={y - 16} s={0.85} /> }),
+    ({ all, p, a, y }) => ({ still: <><AppleTree {...all} x={a(33)} y={y - 5} s={0.7} /><Hives {...all} x={a(58)} y={y + 9} s={0.7} /></>, live: <Bees p={p} x={a(58)} y={y - 16} s={0.85} /> }),
     ({ all, p, a, y }) => ({ still: <><path d={`M${a(38) - 34} ${y + 8}C${a(38) - 30} ${y - 12} ${a(38) - 14} ${y - 20} ${a(38)} ${y - 20}S${a(38) + 30} ${y - 12} ${a(38) + 34} ${y + 8}Z`} fill={p.t("#a9d67f")} {...p.line} /><path d={`M${a(38) - 12} ${y + 3}C${a(38) - 12} ${y - 12} ${a(38) + 12} ${y - 12} ${a(38) + 12} ${y + 3}Z`} fill={p.t("#6b4a3c")} {...p.thin} /><Drift {...all} x={a(38) - 34} y={y - 10} w={66} seed={6} /></>, live: <Bunny p={p} x={a(38)} y={y + 3} s={0.92} />, after: <Drift {...all} x={a(38) - 30} y={y + 13} w={60} seed={3} many={1.2} /> }),
   ],
   summer: [
     ({ p, a, y }) => ({ still: <Sunflowers p={p} x={a(38)} y={y + 6} s={1.06} />, live: <Butterflies p={p} x={a(38) + 6} y={y - 74} /> }),
     ({ all, p, a, y, flip }) => ({ still: <><path d={`M${a(28)} ${y + 6}v-15`} {...p.line} strokeWidth="4.600" /><path d={`M${a(28)} ${y + 6}v-15`} stroke={p.t("#c98f5c")} strokeWidth="2" strokeLinecap="round" /><Bush {...all} x={a(48)} y={y + 9} s={0.56} /><Drift {...all} x={a(38) - 34} y={y + 15} w={40} seed={8} /></>, live: <Kite p={p} x={a(28)} y={y - 7} s={1} flip={flip} /> }),
-    ({ all, p, a, y }) => ({ still: <><Pond {...all} x={a(42)} y={y + 6} w={50} /><Reeds {...all} x={a(14)} y={y + 4} s={0.66} /><Reeds {...all} x={a(82)} y={y + 12} s={0.46} flip /></>, live: <Boat p={p} x={a(46)} y={y + 8} s={1.06} /> }),
+    ({ all, p, a, y }) => ({ still: <><Pond {...all} x={a(43)} y={y + 6} w={39} /><Reeds {...all} x={a(15)} y={y + 3} s={0.66} /><Reeds {...all} x={a(74)} y={y + 10} s={0.46} flip /></>, live: <Boat p={p} x={a(46)} y={y + 8} s={0.94} /> }),
     ({ all, p, a, y }) => ({ still: <><TallFir {...all} dark x={a(18)} y={y - 8} s={0.56} /><Tent p={p} x={a(38)} y={y + 2} s={0.72} /><Logs p={p} x={a(72)} y={y + 16} s={0.56} /></>, live: p.lit > 0.35 && <><Glow p={p} x={a(72)} y={y + 8} s={34} colour="#ff9a4a" much={0.9} /><Flame p={p} x={a(72)} y={y + 14} s={0.72} /></> }),
-    ({ all, p, a, y }) => ({ still: <><BigTree {...all} x={a(38)} y={y} s={1} /><Carved p={p} x={a(38)} y={y + 1} s={1} /><Drift {...all} x={a(38) - 36} y={y + 11} w={70} seed={3} /></>, live: <Swing p={p} x={a(64)} y={y - 38} s={0.9} /> }),
+    ({ all, p, a, y }) => ({ still: <><BigTree {...all} x={a(42)} y={y} s={0.9} /><Carved p={p} x={a(42)} y={y + 1} s={0.9} /><Drift {...all} x={a(42) - 36} y={y + 11} w={70} seed={3} /></>, live: <Swing p={p} x={a(65)} y={y - 35} s={0.82} /> }),
     ({ p, season, a, y, flip }) => ({ still: <><Mill p={p} season={season} x={a(38)} y={y + 4} s={0.82} /><Flock p={p} x={a(66)} y={y + 16} s={0.46} flip={!flip} /></>, live: <Sails p={p} x={a(38)} y={y + 4 - 62 * 0.82} s={0.82} /> }),
     ({ p, season, a, y, flip }) => ({ still: <><Barn p={p} season={season} x={a(36)} y={y - 2} s={0.84} /><Bale p={p} season={season} x={a(66)} y={y + 14} s={0.62} /></>, live: <Cat p={p} x={a(66) + 4} y={y - 2} s={0.62} flip={flip} /> }),
-    ({ all, p, a, y }) => ({ still: <><AppleTree {...all} x={a(32)} y={y - 4} s={0.8} /><Hives {...all} x={a(62)} y={y + 10} s={0.7} /></>, live: <Bees p={p} x={a(62)} y={y - 15} s={0.85} /> }),
+    ({ all, p, a, y }) => ({ still: <><AppleTree {...all} x={a(36)} y={y - 4} s={0.76} /><Hives {...all} x={a(62)} y={y + 10} s={0.7} /></>, live: <Bees p={p} x={a(62)} y={y - 15} s={0.85} /> }),
   ],
   autumn: [
-    ({ all, p, a, y, flip }) => ({ still: <><BigTree {...all} x={a(34)} y={y - 2} s={1} /><Strewn p={p} x={a(42)} y={y + 6} rx={40} ry={9} n={30} colours={["#d9482f", "#ffcf5c", "#c96a2b"]} w={3} seed={5} /><LeafPile p={p} x={a(66)} y={y + 10} s={0.8} /></>, live: <Hedgehog p={p} x={a(24)} y={y + 14} s={0.8} flip={flip} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><BigTree {...all} x={a(41)} y={y - 2} s={0.88} /><Strewn p={p} x={a(42)} y={y + 6} rx={40} ry={9} n={30} colours={["#d9482f", "#ffcf5c", "#c96a2b"]} w={3} seed={5} /><LeafPile p={p} x={a(66)} y={y + 10} s={0.8} /></>, live: <Hedgehog p={p} x={a(24)} y={y + 14} s={0.8} flip={flip} /> }),
     ({ p, a, y, flip }) => ({ still: <><Scarecrow p={p} x={a(32)} y={y} s={0.98} /><Pumpkin p={p} x={a(64)} y={y + 8} s={0.8} /><Pumpkin p={p} x={a(80)} y={y + 14} s={0.54} /></>, live: <Hopper p={p} x={a(32) + (flip ? 20 : -20)} y={y - 40} s={0.74} flip={flip} /> }),
-    ({ all, p, a, y }) => ({ still: <><Cottage p={p} x={a(24)} y={y - 8} s={1.9} roof="#c9502f" /><Cottage p={p} x={a(62)} y={y + 6} s={1.6} roof="#5f8fb8" /><Bush {...all} x={a(20)} y={y + 10} s={0.5} /></>, live: <Smoke p={p} x={a(30)} y={y - 40} s={0.76} i={1} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><TallFir {...all} dark x={a(22)} y={y - 6} s={0.64} /><TallFir {...all} x={a(58)} y={y + 2} s={0.58} /><Mushrooms {...all} x={a(36)} y={y + 13} s={0.9} /></>, live: <Hedgehog p={p} x={a(76)} y={y + 14} s={0.74} flip={!flip} i={2} /> }),
+    ({ all, p, a, y }) => ({ still: <><Cottage p={p} x={a(26)} y={y - 8} s={1.9} roof="#c9502f" stack={6} /><Cottage p={p} x={a(62)} y={y + 6} s={1.6} roof="#5f8fb8" /><Bush {...all} x={a(20)} y={y + 10} s={0.5} /></>, live: <Smoke p={p} x={a(26) + 11.4} y={y - 50} s={0.76} i={1} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><TallFir {...all} dark x={a(27)} y={y - 6} s={0.62} /><TallFir {...all} x={a(60)} y={y + 2} s={0.56} /><Mushrooms {...all} x={a(36)} y={y + 13} s={0.9} /></>, live: <Hedgehog p={p} x={a(76)} y={y + 14} s={0.74} flip={!flip} i={2} /> }),
     ({ p, season, a, y, flip }) => ({ still: <><Barn p={p} season={season} x={a(36)} y={y - 2} s={0.84} /><Bale p={p} season={season} x={a(64)} y={y + 14} s={0.66} /><Pumpkin p={p} x={a(18)} y={y + 14} s={0.62} /></>, live: <Cat p={p} x={a(64) + 4} y={y - 3} s={0.62} flip={flip} /> }),
-    ({ all, a, y, p, flip }) => ({ still: <><AppleTree {...all} x={a(32)} y={y - 2} s={0.9} /><Ladder p={p} x={a(54)} y={y + 4} s={0.86} flip={!flip} /><Basket {...all} x={a(72)} y={y + 13} s={0.72} /></>, live: <Birds p={p} x={a(32) + 2} y={y - 68} s={0.66} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><FirTree {...all} x={a(18)} y={y - 8} s={1.1} /><Woodpile {...all} x={a(52)} y={y + 6} s={0.92} /></>, live: <Cat p={p} x={a(52)} y={y - 17} s={0.68} colour="#d9823f" flip={flip} i={1} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(48)} y={y + 9} /><Willow {...all} x={a(24)} y={y - 1} s={0.64} flip={flip} /><Reeds {...all} x={a(80)} y={y + 11} s={0.5} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
+    ({ all, a, y, p, flip }) => ({ still: <><AppleTree {...all} x={a(39)} y={y - 2} s={0.82} /><Ladder p={p} x={a(60)} y={y + 4} s={0.8} flip={!flip} /><Basket {...all} x={a(74)} y={y + 13} s={0.7} /></>, live: <Birds p={p} x={a(39) + 2} y={y - 62} s={0.64} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><FirTree {...all} x={a(27)} y={y - 8} s={1.02} /><Woodpile {...all} x={a(56)} y={y + 6} s={0.9} /></>, live: <Cat p={p} x={a(56)} y={y - 17} s={0.68} colour="#d9823f" flip={flip} i={1} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(46)} y={y + 9} w={38} /><Willow {...all} x={a(33)} y={y - 1} s={0.62} flip={flip} /><Reeds {...all} x={a(76)} y={y + 10} s={0.5} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
   ],
   winter: [
-    ({ all, p, a, y, flip }) => ({ still: <><SnowTwo p={p} x={a(44)} y={y + 5} s={1.02} /><FirTree {...all} x={a(10)} y={y - 9} s={0.9} /></>, live: <Hopper p={p} x={a(76)} y={y + 14} s={0.72} robin flip={!flip} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><FirTree {...all} x={a(25)} y={y - 12} s={0.9} /><Foot p={p} w={34} x={a(44) + 1} y={y + 6} /><SnowTwo p={p} x={a(44)} y={y + 5} s={1.02} /></>, live: <Hopper p={p} x={a(76)} y={y + 14} s={0.72} robin flip={!flip} /> }),
     ({ all, p, a, y }) => ({ still: <><House {...all} kind="red" x={a(38)} y={y + 1} s={0.86} /><FirTree {...all} x={a(78)} y={y + 6} s={0.7} /></>, live: <><Glow p={p} x={a(38)} y={y - 14} s={52} much={0.6} /><Smoke p={p} x={a(38) + 18} y={y - 71} s={0.86} /></> }),
-    ({ all, p, a, y }) => ({ still: <><TallFir {...all} x={a(14)} y={y - 9} s={0.56} /><Pond {...all} x={a(46)} y={y + 8} w={50} /><path d={`M${a(46)} ${y + 13}C${a(46) - 8} ${y + 9} ${a(46) - 15} ${y + 6} ${a(46) - 13} ${y + 2}S${a(46) - 2} ${y + 0} ${a(46)} ${y + 4}C${a(46) + 2} ${y} ${a(46) + 12} ${y - 2} ${a(46) + 13} ${y + 2}S${a(46) + 8} ${y + 9} ${a(46)} ${y + 13}Z`} fill="none" stroke={p.t("#ffffff")} strokeWidth="1.800" /></>, live: <Ducks p={p} x={a(46) - 9} y={y - 8} s={0.6} apart={34} /> }),
-    ({ all, p, a, y }) => ({ still: <><TallFir {...all} dark x={a(16)} y={y - 6} s={0.7} /><TallFir {...all} x={a(62)} y={y - 2} s={0.6} /><FirTree {...all} x={a(38)} y={y + 9} s={0.86} /><Owl p={p} x={a(62)} y={y - 66} s={0.62} /></>, live: null }),
+    ({ all, p, a, y }) => ({ still: <><TallFir {...all} x={a(24)} y={y - 7} s={0.54} /><Pond {...all} x={a(46)} y={y + 8} w={39} /><path d={`M${a(46)} ${y + 13}C${a(46) - 8} ${y + 9} ${a(46) - 15} ${y + 6} ${a(46) - 13} ${y + 2}S${a(46) - 2} ${y + 0} ${a(46)} ${y + 4}C${a(46) + 2} ${y} ${a(46) + 12} ${y - 2} ${a(46) + 13} ${y + 2}S${a(46) + 8} ${y + 9} ${a(46)} ${y + 13}Z`} fill="none" stroke={p.t("#ffffff")} strokeWidth="1.800" /></>, live: <Ducks p={p} x={a(46) - 9} y={y - 8} s={0.6} apart={30} /> }),
+    ({ all, p, a, y }) => ({ still: <><TallFir {...all} dark x={a(28)} y={y - 6} s={0.66} /><TallFir {...all} x={a(61)} y={y - 2} s={0.56} /><FirTree {...all} x={a(43)} y={y + 9} s={0.8} /><Owl p={p} x={a(61)} y={y - 57} s={0.56} /></>, live: null }),
     ({ p, all, a, y }) => ({ still: <><Lamp p={p} x={a(20)} y={y} s={1} /><Bench p={p} x={a(56)} y={y + 4} s={0.86} /><path d={`M${a(56) - 23} ${y - 7}C${a(56) - 18} ${y - 12} ${a(56) + 18} ${y - 12} ${a(56) + 23} ${y - 7}Z`} fill={p.t("#fbfdff")} {...p.thin} /><Rock p={p} x={a(82)} y={y + 14} s={0.6} snow /></>, live: <><Glow p={p} x={a(20)} y={y - 58} s={40} much={0.8} /><Hopper p={p} x={a(56)} y={y - 21} s={0.62} robin i={1} /></> }),
     ({ all, p, a, y, flip }) => ({ still: <><Birch {...all} x={a(26)} y={y - 2} s={0.8} /><Sledge p={p} x={a(58)} y={y + 10} s={0.92} flip={flip} /><Rock p={p} x={a(12)} y={y + 10} s={0.6} snow /></>, live: null }),
-    ({ all, p, a, y, flip }) => ({ still: <><TallFir {...all} x={a(18)} y={y - 7} s={0.62} /><path d={`M${a(50) - 34} ${y + 12}C${a(50) - 24} ${y + 3} ${a(50) + 22} ${y + 3} ${a(50) + 34} ${y + 12}Z`} fill={p.t("#ffffff")} /></>, live: <Fox p={p} x={a(52)} y={y + 8} s={0.92} flip={flip} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><TallFir {...all} x={a(26)} y={y - 7} s={0.6} /><path d={`M${a(50) - 34} ${y + 12}C${a(50) - 24} ${y + 3} ${a(50) + 22} ${y + 3} ${a(50) + 34} ${y + 12}Z`} fill={p.t("#ffffff")} /></>, live: <Fox p={p} x={a(52)} y={y + 8} s={0.92} flip={flip} /> }),
     ({ p, season, a, y, all }) => ({ still: <><Church p={p} season={season} x={a(30)} y={y + 1} s={0.8} /><FirTree {...all} x={a(78)} y={y + 6} s={0.66} /></>, live: <Glow p={p} x={a(36)} y={y - 8} s={44} much={0.6} /> }),
   ],
   bare: [
@@ -286,8 +291,8 @@ const SETS = {
     ({ all, p, a, y }) => ({ still: <><Birch {...all} x={a(24)} y={y - 5} s={0.68} /><Birch {...all} x={a(56)} y={y + 3} s={0.78} flip /></>, live: <Birds p={p} x={a(56) + 10} y={y - 41} s={0.66} /> }),
     ({ p, a, y, flip }) => ({ still: <><Lamp p={p} x={a(20)} y={y} s={1} /><Bench p={p} x={a(56)} y={y + 4} s={0.86} /></>, live: <><Glow p={p} x={a(20)} y={y - 58} s={40} much={0.8} /><Cat p={p} x={a(50)} y={y - 7} s={0.7} flip={flip} /></> }),
     ({ p, season, a, y, flip }) => ({ still: <><Mill p={p} season={season} x={a(36)} y={y + 3} s={0.82} /><Flock p={p} x={a(68)} y={y + 14} s={0.46} flip={!flip} /></>, live: <Sails p={p} x={a(36)} y={y + 3 - 62 * 0.82} s={0.82} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(48)} y={y + 9} /><Willow {...all} x={a(24)} y={y - 1} s={0.64} flip={flip} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
-    ({ all, p, a, y, flip }) => ({ still: <><FirTree {...all} x={a(18)} y={y - 8} s={1.1} /><Woodpile {...all} x={a(52)} y={y + 6} s={0.92} /></>, live: <Cat p={p} x={a(52)} y={y - 17} s={0.68} colour="#d9823f" flip={flip} i={1} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><Pond {...all} x={a(46)} y={y + 9} w={38} /><Willow {...all} x={a(33)} y={y - 1} s={0.62} flip={flip} /></>, live: <Ducks p={p} x={a(48) - 9} y={y + 1} s={0.62} /> }),
+    ({ all, p, a, y, flip }) => ({ still: <><FirTree {...all} x={a(27)} y={y - 8} s={1.02} /><Woodpile {...all} x={a(56)} y={y + 6} s={0.9} /></>, live: <Cat p={p} x={a(56)} y={y - 17} s={0.68} colour="#d9823f" flip={flip} i={1} /> }),
     ({ all, p, a, y }) => ({ still: <><Well {...all} x={a(40)} y={y + 4} s={1.05} /><Bush {...all} x={a(12)} y={y + 6} s={0.6} /></>, live: null }),
   ],
 };

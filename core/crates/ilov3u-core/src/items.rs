@@ -130,6 +130,27 @@ pub const SCREEN: &str = "screen";
 /// "May I draw on your wallpaper?" (request 568): `{ "setAt" }`, the newest per person. It has its own
 /// notification and is no message: no chat row, no badge, not the widgets' newest.
 pub const SCREEN_WISH: &str = "screen_wish";
+/// The couple's one pet (round 7): `{ "species": "dog" | "cat", "breed", "name", "collar", "setAt" }`. Sent once and never
+/// edited: the animal can't be changed. When both adopted at once, the older item is the pet on both phones. Quiet.
+pub const PET: &str = "pet";
+/// Its most characters.
+pub const PET_NAME_MAX: usize = 12;
+/// How one of them looked after it: `{ "pet", "fed"?, "water"?, "stroked"?, "played"?, "called"?, "name"?: { "text",
+/// "at" }, "collar"?: { "key", "at" }, "setAt" }`, all seconds, `pet` its item's id. One per person and pet, edited by
+/// its author; the newer of the two counts. After a week without care it goes to look for them, and comes home once
+/// both have `called` it. All of that follows from these times alone, on each phone. Quiet.
+pub const PET_CARE: &str = "pet_care";
+/// A mended streak (round 7): `{ "days": ["YYYY-MM-DD", ..], "paid"?, "setAt" }`, the missed days as its author's calendar
+/// has them (stats.rs bridges them on both phones). Quiet.
+pub const STREAK_FIX: &str = "streak_fix";
+/// The longest break one repair mends, in days.
+pub const STREAK_FIX_DAYS: usize = 3;
+/// An answer to the question of a day (round 7): `{ "day": "YYYY-MM-DD", "question", "text", "setAt" }`, `question` being
+/// the question's own key. One per person and day, edited by its author. The partner reads it once both have answered
+/// (the app keeps it covered until then), so its notification never says a word of it and it's never the widgets' news.
+pub const DAY_ANSWER: &str = "day_answer";
+/// Its most characters.
+pub const DAY_ANSWER_MAX: usize = 500;
 /// The quiet kinds of a person's own day and settings (phase 5c).
 pub const DAY_QUIET: [&str; 3] = [MOOD, STATUS, DISTANCE];
 /// How many sealed files one item may carry (full sizes and thumbnails).
@@ -149,7 +170,7 @@ pub fn is_child_kind(kind: Option<&str>) -> bool {
 /// "together since", read receipts and the catalogue's named signals.
 pub fn is_quiet_kind(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN))
+        || matches!(kind, Some(MEDIA) | Some(TOGETHER) | Some(READ) | Some(SIGNAL_KIND) | Some(PLAY) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -163,7 +184,7 @@ pub fn asks_for_push(kind: Option<&str>, body: &Value) -> bool {
 /// A kind the widgets never show as the latest message.
 pub fn is_not_news(kind: Option<&str>) -> bool {
     is_child_kind(kind)
-        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(SCREEN_WISH))
+        || matches!(kind, Some(JAR) | Some(MEDIA) | Some(TOGETHER) | Some(MEETING) | Some(READ) | Some(SIGNAL_KIND) | Some(SHRINE_NOTICE) | Some(PLAY) | Some(FEELING_NOTE) | Some(MILESTONE) | Some(US_TITLE) | Some(SCREEN) | Some(SCREEN_WISH) | Some(PET) | Some(PET_CARE) | Some(STREAK_FIX) | Some(DAY_ANSWER))
         || kind.is_some_and(|k| SHRINE_QUIET.contains(&k) || DAY_QUIET.contains(&k))
 }
 
@@ -454,6 +475,56 @@ pub fn check_us_title(body: &Value) -> Result<()> {
     Ok(())
 }
 
+/// A short key of ours ("corgi", "british-grey").
+fn is_key(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_str).is_some_and(|k| (1..=24).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+}
+
+/// An item's id.
+fn is_id(value: &Value) -> bool {
+    value.as_str().is_some_and(|id| is_media_ref(&format!("media:{id}")))
+}
+
+/// A mended streak: one to three days, and when.
+pub fn check_streak_fix(body: &Value) -> Result<()> {
+    let days = body.get("days").and_then(Value::as_array).is_some_and(|d| (1..=STREAK_FIX_DAYS).contains(&d.len()) && d.iter().all(|x| x.as_str().is_some_and(|x| crate::stats::day_number(x).is_some())));
+    if !days || !body.get("paid").is_none_or(Value::is_boolean) || !body.get("setAt").is_some_and(Value::is_i64) {
+        return Err(CoreError::Format("a mended streak has one to three days".into()));
+    }
+    Ok(())
+}
+
+/// The pet: which animal, and the name on its collar.
+pub fn check_pet(body: &Value) -> Result<()> {
+    let species = matches!(body.get("species").and_then(Value::as_str), Some("dog") | Some("cat"));
+    let named = (1..=PET_NAME_MAX).contains(&chars(body, "name"));
+    if !species || !is_key(body.get("breed")) || !named || !is_key(body.get("collar")) || !body.get("setAt").is_some_and(Value::is_i64) {
+        return Err(CoreError::Format("a pet is a dog or a cat with a breed, a collar and a name of 12 characters at most".into()));
+    }
+    Ok(())
+}
+
+/// An answer to a day's question: its day, which question, and the words.
+pub fn check_day_answer(body: &Value) -> Result<()> {
+    let day = body.get("day").and_then(Value::as_str).is_some_and(|d| d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() }));
+    if !day || !is_key(body.get("question")) || !(1..=DAY_ANSWER_MAX).contains(&chars(body, "text")) || !body.get("setAt").is_some_and(Value::is_i64) {
+        return Err(CoreError::Format("an answer has its day, its question and 500 characters at most".into()));
+    }
+    Ok(())
+}
+
+/// The care one of them gave it: the last times, and a name or a collar put right.
+pub fn check_pet_care(body: &Value) -> Result<()> {
+    let time = |v: &Value| v.as_i64().is_some_and(|t| t >= 0);
+    let times = ["fed", "water", "stroked", "played", "called"].iter().all(|field| body.get(field).is_none_or(time));
+    let name = body.get("name").is_none_or(|n| (1..=PET_NAME_MAX).contains(&chars(n, "text")) && n.get("at").is_some_and(time));
+    let collar = body.get("collar").is_none_or(|c| is_key(c.get("key")) && c.get("at").is_some_and(time));
+    if !body.get("pet").is_some_and(is_id) || !times || !name || !collar || !body.get("setAt").is_some_and(time) {
+        return Err(CoreError::Format("a pet's care is the last times it was looked after, in seconds".into()));
+    }
+    Ok(())
+}
+
 /// A screenshot says which screen it is of.
 pub fn check_screen(body: &Value) -> Result<()> {
     if !body.get("which").and_then(Value::as_str).is_some_and(|w| SCREENS.contains(&w)) {
@@ -495,16 +566,24 @@ pub fn check_signal_kind(body: &Value) -> Result<()> {
 }
 
 /// The space's named signals (the catalogue past the seven defaults), oldest first:
-/// `[{ id, name, emoji, sound, mine }]`.
+/// `[{ id, name, emoji, sound, colour, mine }]`; `colour` ("#rrggbb") is null for one made before
+/// there was a colour to choose, or when it isn't one: it takes its sound's then.
 pub fn signal_catalogue(p: &ilov3u_store::Provider) -> Result<Vec<Value>> {
     Ok(records_of(p, &[SIGNAL_KIND])?
         .into_iter()
         .filter(|r| r.state == ItemState::Open)
         .map(|r| {
             let b = body(&r);
-            json!({ "id": r.id, "name": b.get("name"), "emoji": b.get("emoji"), "sound": b.get("sound").and_then(Value::as_str).unwrap_or("thinking"), "mine": r.mine })
+            json!({ "id": r.id, "name": b.get("name"), "emoji": b.get("emoji"), "sound": b.get("sound").and_then(Value::as_str).unwrap_or("thinking"), "colour": hex_colour(&b), "mine": r.mine })
         })
         .collect())
+}
+
+/// A signal's own colour, only when it really is one: it's drawn as it is on the Home Screen.
+fn hex_colour(body: &Value) -> Option<&str> {
+    let colour = body.get("colour").and_then(Value::as_str)?;
+    let digits = colour.strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit())).then_some(colour)
 }
 
 /// This person's read receipt (the newest of theirs, should two devices each have started one).
@@ -855,6 +934,23 @@ mod tests {
         // Request 597: the page's look goes with it, checked by the web (src/lib/pageLook.js).
         assert!(check_us_title(&json!({ "text": "us", "scene": "snow", "wear": { "me": { "ring": "bow" }, "you": null }, "setAt": 1 })).is_ok());
         assert!(!asks_for_push(Some(US_TITLE), &Value::Null) && is_not_news(Some(US_TITLE)));
+        // Round 7: the couple's pet and its care.
+        let pet = |species: &str, name: &str| check_pet(&json!({ "species": species, "breed": "corgi", "name": name, "collar": "red", "setAt": 1 }));
+        assert!(pet("dog", "biscuit").is_ok() && pet("cat", "é♡").is_ok());
+        assert!(pet("bird", "biscuit").is_err() && pet("dog", "").is_err() && pet("dog", &"x".repeat(13)).is_err());
+        let id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+        assert!(check_pet_care(&json!({ "pet": id, "fed": 1, "called": 2, "name": { "text": "bun", "at": 2 }, "collar": { "key": "blue", "at": 2 }, "setAt": 3 })).is_ok());
+        assert!(check_pet_care(&json!({ "pet": id, "setAt": 3 })).is_ok() && check_pet_care(&json!({ "setAt": 3 })).is_err());
+        assert!(check_pet_care(&json!({ "pet": id, "fed": "now", "setAt": 3 })).is_err() && check_pet_care(&json!({ "pet": id, "fed": 1 })).is_err());
+        let fix = |days: Value| check_streak_fix(&json!({ "days": days, "setAt": 1 }));
+        assert!(fix(json!(["2026-12-27"])).is_ok() && fix(json!([])).is_err() && fix(json!(["sunday"])).is_err());
+        assert!(fix(json!(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"])).is_err());
+        // The day's question: it tells the partner, and the widgets never show it.
+        let answer = |day: &str, text: &str| check_day_answer(&json!({ "day": day, "question": "q-012", "text": text, "setAt": 1 }));
+        assert!(answer("2026-12-30", "the lake ♡").is_ok() && answer("2026-12-30", &"é".repeat(500)).is_ok());
+        assert!(answer("soon", "x").is_err() && answer("2026-12-30", "").is_err() && answer("2026-12-30", &"x".repeat(501)).is_err());
+        assert!(asks_for_push(Some(DAY_ANSWER), &Value::Null) && is_not_news(Some(DAY_ANSWER)) && !UNREAD_KINDS.contains(&DAY_ANSWER));
+        assert!([PET, PET_CARE, STREAK_FIX].iter().all(|k| !asks_for_push(Some(k), &Value::Null) && is_not_news(Some(k)) && !UNREAD_KINDS.contains(k)));
         assert!(check_play(&json!({ "game": "doodle-post", "part": "drawing", "strokes": [[1, 2, 3]] })).is_ok());
         assert!(check_play(&json!({ "game": "Doodle Post", "part": "drawing" })).is_err());
         assert!(check_play(&json!({ "game": "doodle-post", "part": "photograph" })).is_err());

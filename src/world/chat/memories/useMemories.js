@@ -10,6 +10,9 @@ import { sessionKey } from "../../../lib/session.js";
 import { messageOf } from "../../../lib/chatItems.js";
 import { keptMap, keptOf } from "../../../lib/kept.js";
 import { useSaveMemory } from "../../../lib/chat.js";
+import { shelfOf } from "./shelf.js";
+
+export { picturesOf, piecesOf, shelfOf, sortOf } from "./shelf.js";
 
 export const SHELVES = [
   { key: "messages", label: "messages", icon: "message", empty: "hold a message in the chat and tap “save to our memories” ✿" },
@@ -22,10 +25,19 @@ export const memoriesKey = (shelf) => ["core", "memories", shelf];
 const iso = (seconds) => new Date((Number(seconds) || 0) * 1000).toISOString();
 const bodyOf = (item) => (typeof item?.body === "string" ? JSON.parse(item.body) : (item?.body ?? {}));
 
+/** Everybody who keeps it: one of them, or both. */
+function keepersOf(record, memory, people) {
+  const keeps = (side) => Boolean(side && (side.all || side.only.size));
+  if (!record) return [memory.mine ? people.me : people.partner];
+  return [keeps(record.mine) && people.me, keeps(record.theirs) && people.partner].filter(Boolean);
+}
+
 /** One memory as the shelves draw it: { id, parent, kind, snapshot, savedBy, createdAt, parts }, or null. `parts`: which pictures of a bundle are kept (null: it isn't one). */
 export function memoryOf(memory, kept, people, record = null) {
   if (!kept || kept.state !== "open") return null;
-  const base = { id: memory.id, parent: kept.id, savedBy: memory.mine ? people.me : people.partner, createdAt: iso(memory.createdAt), caption: "" };
+  const base = { id: memory.id, parent: kept.id, savedBy: memory.mine ? people.me : people.partner, keptBy: keepersOf(record, memory, people), createdAt: iso(memory.createdAt), caption: "" };
+  // (Who wrote it: a letter, a note and a jar note say it by whose item they are, like a message does.)
+  const sender = kept.mine ? people.me : people.partner;
   const body = bodyOf(kept);
   if (kept.kind === "chat" || kept.kind === "signal") {
     const message = messageOf({ ...kept, body }, people, { fileUrl: itemFileUrl });
@@ -36,18 +48,9 @@ export function memoryOf(memory, kept, people, record = null) {
     if (bundle?.length && !parts.length) return null;
     return { ...base, parts, of: bundle, kind: "message", snapshot: { sender: message.sender, at: message.createdAt, kind: message.kind, body: message.body, media: message.media, ...(message.signal ? { signal: message.signal } : {}), ...(message.emoji ? { emoji: message.emoji } : {}) } };
   }
-  if (kept.kind === "letter" || kept.kind === "note") return { ...base, kind: kept.kind, snapshot: { at: iso(kept.createdAt), title: String(body.title ?? ""), body: String(body.text ?? "") } };
-  if (kept.kind === "jar") return { ...base, kind: "jar", snapshot: { at: iso(kept.createdAt), text: String(body.text ?? "") } };
+  if (kept.kind === "letter" || kept.kind === "note") return { ...base, kind: kept.kind, snapshot: { sender, at: iso(kept.createdAt), title: String(body.title ?? ""), body: String(body.text ?? "") } };
+  if (kept.kind === "jar") return { ...base, kind: "jar", snapshot: { sender, at: iso(kept.createdAt), text: String(body.text ?? "") } };
   return null;
-}
-
-/** Which shelf a memory sits on. */
-export function shelfOf(memory) {
-  if (memory.kind !== "message") return "letters";
-  const kind = memory.snapshot.kind;
-  if (kind === "image" || kind === "gif" || kind === "sticker") return "pictures";
-  if (kind === "voice") return "voice";
-  return "messages";
 }
 
 /** Every memory, newest first, with its shelf counts. */
@@ -91,30 +94,6 @@ export function useRemoveMemory() {
   const save = useSaveMemory();
   return { ...save, mutate: ({ memory, part = null }, options) => save.mutate({ sourceId: memory.parent, keep: false, ...(part === null ? {} : { parts: [part], of: memory.of }) }, options) };
 }
-
-/** Every kept picture of a saved message (what's kept of an album, a single photo, a GIF or a sticker). */
-export function picturesOf(memory) {
-  const s = memory.snapshot ?? {};
-  if (s.locked || !s.media) return [];
-  if (Array.isArray(s.media.items)) return s.media.items.filter((item) => !memory.parts || memory.parts.includes(item.part)).map((item) => ({ ...item, type: item.type ?? "image" }));
-  if (s.kind === "gif") return [{ type: "gif", ...s.media }];
-  if (s.kind === "sticker") return [{ type: "sticker", ...s.media }];
-  return [{ type: "image", ...s.media }];
-}
-
-/** What a memory is on the grid: "photo", "video", "voice" or "words" (a message, a letter, a note). */
-export function sortOf(memory) {
-  const shelf = shelfOf(memory);
-  if (shelf === "voice") return "voice";
-  if (shelf !== "pictures") return "words";
-  return picturesOf(memory)[0]?.type === "video" ? "video" : "photo";
-}
-
-/** Every kept picture and film on its own, the newest first, a bundle in the order it was sent: [{ key, memory, item, part, kind: "photo" | "video" }]. */
-export const piecesOf = (memories) =>
-  memories
-    .filter((memory) => shelfOf(memory) === "pictures")
-    .flatMap((memory) => picturesOf(memory).map((item) => ({ key: `${memory.parent}:${item.part ?? 0}`, memory, item, part: memory.of ? item.part : null, kind: item.type === "video" ? "video" : "photo" })));
 
 /** Every memory at once, newest first (round 2: the grid on Us). */
 export function useMemories() {

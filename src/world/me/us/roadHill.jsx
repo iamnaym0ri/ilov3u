@@ -33,12 +33,29 @@ function Snap({ item, count, onOpen, words }) {
   );
 }
 
-/** One part of what stands on a hill. `box`: where it is, `art`: the still part of it, `live`: what moves on it. */
-const Part = ({ box: [x, y, w, h], art, live, late = 0, sway = false, rise = false }) => (
+/** The little post a photo is pinned to, with its foot in the grass. (The photo itself is a button on top of it.) */
+const PhotoPost = ({ p, x, y }) => (
+  <g>
+    <ellipse cx={x} cy={y + 1.500} rx="12" ry="3.200" fill={p.ink} opacity=".2" />
+    <path d={`M${x} ${y}V${y - 104}`} {...p.line} strokeWidth="8.400" />
+    <path d={`M${x} ${y}V${y - 104}`} stroke={p.t("#c08a58")} strokeWidth="5.200" strokeLinecap="round" />
+    <path d={`M${x - 1.2} ${y - 3}V${y - 9}M${x + 1.2} ${y - 99}V${y - 104}`} stroke={p.t("#94633a")} strokeWidth="1.100" strokeLinecap="round" />
+    <path d={`M${x - 5} ${y + 2}q-3.500-4-5.500-9M${x - 3} ${y + 3}q-1-4-1-8M${x + 5} ${y + 2.5}q2.500-4 5.500-7`} fill="none" stroke={p.t("#5a9f55")} strokeWidth="2" strokeLinecap="round" />
+  </g>
+);
+
+/** One part of what stands on a hill. `box`: where it is, `art`: the still part of it, `hang`: what sways from the height `y`
+    where it's tied, `live`: what moves on it. */
+const Part = ({ box: [x, y, w, h], art, hang, live, late = 0, sway = false, rise = false }) => (
   <div className={`rd-grow ${rise ? "rd-grow--rise" : ""}`} style={{ transformOrigin: `${u(x + w / 2)} ${u(y + h - 6)}`, "--rd-late": `${late}ms` }}>
     {art && (
       <svg className={`rd-piece ${sway ? "rd-sway" : ""}`} viewBox={`${r(x)} ${r(y)} ${r(w)} ${r(h)}`} style={{ left: u(x), top: u(y), width: u(w), height: u(h) }} aria-hidden="true" focusable="false">
         {art}
+      </svg>
+    )}
+    {hang && (
+      <svg className="rd-piece rd-sway" viewBox={`${r(x)} ${r(y)} ${r(w)} ${r(h)}`} style={{ left: u(x), top: u(y), width: u(w), height: u(h), transformOrigin: `50% ${r(((hang.y - y) / h) * 100)}%` }} aria-hidden="true" focusable="false">
+        {hang.art}
       </svg>
     )}
     {live}
@@ -86,7 +103,7 @@ const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, pi
             <stop offset="1" stopColor={foot} />
           </linearGradient>
         </defs>
-        {i > 0 && <Far p={p} season={season} i={i} gate={gate} ground={land.body} clear={row.over ? before.x : 0} />}
+        {i > 0 && <Far p={p} season={season} i={i} gate={gate} up={crossing(points, -32)} ground={land.body} clear={row.over ? before.x : 0} />}
         <path d={hill(i)} fill="none" stroke={look.shade} strokeWidth="9" opacity={look.night ? 0.3 : 0.1} transform="translate(0 -3)" />
         <path d={hill(i, h + 26)} fill={`url(#${key}g)`} />
         <g clipPath={`url(#${key}c)`}>
@@ -114,6 +131,7 @@ const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, pi
         </g>
         {row.big && !fold && <Bow p={p} x={x} y={y + 2} s={0.84} colour={tone.thread} />}
         {fold && <Tunnel p={p} season={season} colour={between(land.body, land.foot, 0.6)} top={land.crest} road={tone.road} x={x} y={y + 14} />}
+        {picture && <PhotoPost p={p} x={right ? WIDE - 45 : 45} y={r(y + 48)} />}
         {plain && !special.foot && <Small p={p} season={season} nth={nth} x={free + dir * 6} y={h - 9} />}
       </svg>
       {set && <Part box={outBox} art={<>{set.still}</>} live={set.live} late={40} />}
@@ -133,6 +151,7 @@ const SIGNS = {
   autumn: <><path d="M8 1.500 9.800 4.500 13.500 3.800 12.300 7.300 15 9.300 11.300 10.200 11 13 8 11.300 5 13 4.700 10.200 1 9.300 3.700 7.300 2.500 3.800 6.200 4.500Z" fill="#e2672f" /><path d="M8 5V15" stroke="#96401f" strokeWidth="1.300" strokeLinecap="round" /></>,
   winter: <path d="M8 1.200V14.800M2.100 4.600 13.900 11.400M13.900 4.600 2.100 11.400M6 2.500 8 4.200 10 2.500M6 13.500 8 11.800 10 13.500M2.300 7.200 4.600 6.200 4.300 3.700M13.700 8.800 11.400 9.800 11.700 12.300M13.700 7.200 11.400 6.200 11.700 3.700M2.300 8.800 4.600 9.800 4.300 12.300" fill="none" stroke="#4f8fcf" strokeWidth="1.400" strokeLinecap="round" strokeLinejoin="round" />,
 };
+/** The board where a season begins, on two legs in the edge of the hill (roadPage.css). */
 const SeasonSign = ({ season, children, ...rest }) => (
   <span className="stop__season" {...rest}>
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false">{SIGNS[season === "bare" ? "winter" : season]}</svg>
@@ -154,7 +173,7 @@ export const Hill = memo(function Hill({ name, id, row, next, i, x, before: over
   const [before, after] = [useMemo(() => at(over), [over]), useMemo(() => at(under), [under])];
   const from = wordsFrom(row);
   const edge = right ? { right: u(WIDE - (x - from)) } : { left: u(x + from) };
-  const outer = row.big && !row.kept?.length && row.mood !== "own"; // the sign hangs where nothing else does
+  const outer = row.big && !["own", "half"].includes(row.mood); // the sign stands where no string hangs
   const words = row.fold ? (
     <>
       <b>{number(row.items.length)} more along here</b>
@@ -222,7 +241,7 @@ const FirstLand = memo(function FirstLand({ id, row, i, before: over, look }) {
           <stop offset="1" stopColor={land.body} />
         </linearGradient>
       </defs>
-      <Far p={p} season={season} i={i} gate={before.x + (mid - before.x) * 0.7} ground={land.body} clear={row.over ? before.x : 0} />
+      <Far p={p} season={season} i={i} gate={before.x + (mid - before.x) * 0.7} up={before.x} ground={land.body} clear={row.over ? before.x : 0} />
       <path d={hill(i)} fill="none" stroke={look.shade} strokeWidth="9" opacity={look.night ? 0.3 : 0.1} transform="translate(0 -3)" />
       <path d={hill(i, FIRST + 4)} fill={`url(#${key}g)`} />
       <g clipPath={`url(#${key})`} fill="none" strokeLinejoin="round" strokeLinecap="round">
@@ -238,7 +257,7 @@ const FirstLand = memo(function FirstLand({ id, row, i, before: over, look }) {
         <path d={right} stroke={other} strokeWidth="2.600" />
         <path d={up} stroke={tone.thread} strokeWidth="2.600" />
       </g>
-      <BigTree p={p} season={season} x={44} y={132} s={1} />
+      <BigTree p={p} season={season} x={47} y={132} s={1} />
       <Bush p={p} season={season} x={92} y={140} s={0.8} />
       <Lamp p={p} x={112} y={126} s={0.7} />
       <Lamp p={p} x={278} y={126} s={0.7} />

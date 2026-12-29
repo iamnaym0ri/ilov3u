@@ -4,7 +4,7 @@
 // garden: one old tree, one home, one lamp. Still pictures, drawn again only when the light has changed (Fade.jsx puts the
 // new one over the old one); what moves in them lies where `layoutOf` says.
 import { memo, useMemo } from "react";
-import { Bench, Birch, Cast, Fence, Fir, HEDGE, Hedge, Island, LAND, LEAVES, Lamp, LavenderHome, Log, Mountains, Oak, Post, RedHome, SEAT, Sign, Town, boardOf, brush, r } from "./garden.jsx";
+import { Bench, Birch, Cast, Fence, Fir, HEDGE, Hedge, Island, LAND, LEAVES, Lamp, LavenderHome, Log, Mountains, Oak, Post, RedHome, SEAT, Sign, Town, boardOf, brush, chainsOf, hookOf, r, tieOf } from "./garden.jsx";
 import { between as mixed, columnAt, cssOf, tone, under } from "./sky.js";
 
 export const W = 370;
@@ -47,21 +47,24 @@ const LAWN = (x) => 200 + 1.5 * Math.sin(x / 47 + 0.6) + 0.8 * Math.sin(x / 19);
 export function layoutOf({ between, km, stands, words = null }) {
   if (between === "one") {
     const hill = (x) => 179 - 9.5 * bell((x - 300) / 78) - 4 * bell((x - 60) / 70) + 0.9 * Math.sin(x / 21);
+    const tree = { x: 55, y: 207, s: 1.56, rise: 15 };
+    const lamp = { who: 0, x: 274, y: 206, tall: 91, arm: -1 };
+    const chains = chainsOf(tree);
     return {
       between, hill, lawn: LAWN,
       homes: [{ who: 0, both: true, x: 296, y: r(hill(296) + 4), s: 1.06 }],
-      tree: { x: 42, y: 207, s: 1.72, rise: 15 },
-      lamps: [{ who: 0, x: 274, y: 206, tall: 74 }],
-      hang: { from: [76, 111], to: [274, 112], heart: 185 },
-      sign: words ? { x: 47, y: 176, s: Math.min(0.86, 80 / boardOf(words)), hung: true } : null,
+      tree,
+      lamps: [lamp],
+      hang: { from: tieOf(tree).at, lies: tieOf(tree).lies, to: hookOf(lamp) }, // the string of lights: round the long bough, and over the lamp's hook
+      sign: words ? { x: tree.x, y: 182, s: Math.min(0.86, 86 / boardOf(words)), hung: chains } : null,
       smoke: [[296 + 24 * 1.06, hill(296) + 4 - 45 * 1.06, 0]],
-      falls: [[34, 112], [70, 122], [10, 122]],
+      falls: [[46, 112], [84, 122], [20, 122]],
     };
   }
   const [a, b] = stands;
   // How far out they stand (0: in the middle, 1: at the edges).
   const out = clamp((112 - a) / 56);
-  const door = a > 126 ? a - 82 : 38.500;
+  const door = a > 128 ? a - 82 : 46; // (their eaves stay clear of the card's edge)
   const [hl, hr] = [lerp(170, 160, out), lerp(172, 163, out)];
   const s = lerp(1, 0.86, out);
   const sea = between === "sea";
@@ -75,22 +78,26 @@ export function layoutOf({ between, km, stands, words = null }) {
     { who: 0, x: door, y: r(hill(door) + 3.5), s, flip: true },
     { who: 1, x: W - door, y: r(hill(W - door) + 3.5), s, flip: true },
   ];
+  const lamps = [{ who: 0, x: r(a + lampAt), y: 207, tall }, { who: 1, x: r(b - lampAt), y: 206, tall }];
+  // Beside their house; behind it where a lamp would stand right before the trunk.
+  const clear = (x, lamp, back) => (Math.abs(x - lamp.x) < 24 ? back : x);
+  const [oak, birch] = [r(clear(door + 62, lamps[0], door - 31)), r(clear(W - door - 54, lamps[1], W - door + 33))];
   return {
     between, hill, lawn: LAWN, out, shore, sea,
     homes,
-    lamps: [{ who: 0, x: r(a + lampAt), y: 207, tall }, { who: 1, x: r(b - lampAt), y: 206, tall }],
+    lamps,
     trees: [
-      { who: 0, kind: "oak", x: out > 0.25 ? r(door + 66) : 3, y: 0, s: out > 0.25 ? 0.62 : 0.8 },
-      { who: 1, kind: "birch", x: out > 0.25 ? r(W - door - 58) : W - 5, y: 0, s: out > 0.25 ? 0.74 : 0.92 },
+      { who: 0, kind: "oak", x: out > 0.25 ? oak : 3, y: 0, s: out > 0.25 ? 0.62 : 0.8 },
+      { who: 1, kind: "birch", x: out > 0.25 ? birch : W - 5, y: 0, s: out > 0.25 ? 0.74 : 0.92 },
       ...(out > 0.25 ? [] : [{ who: 1, kind: "fir", x: W - 24, y: -3, s: 0.6 }, { who: 0, kind: "fir", x: 24, y: -4, s: 0.5 }]),
     ].map((one) => ({ ...one, y: r(hill(one.x) + 3 + one.y) })),
     smoke: [[door - 24 * s, hill(door) + 3.5 - 45 * s, 0]],
-    falls: [[out > 0.25 ? door + 60 : 6, 142], [out > 0.25 ? W - door - 56 : W - 8, 140], [out > 0.25 ? door + 74 : 14, 138]],
+    falls: [[out > 0.25 ? oak - 6 : 6, 142], [out > 0.25 ? birch + 2 : W - 8, 140], [out > 0.25 ? oak + 8 : 14, 138]],
     // The farther apart, the higher what's in the way, and the smaller the rock in the sea.
     peaks: between === "land" && km != null ? clamp(Math.log10(km / 260) / 1.35) : 0,
     town: between === "town" ? clamp(Math.log10((km ?? 5) / 6) / 1.2) : 0,
     ...(sea ? rockOf(km, words) : { rock: 0 }),
-    mill: between === "land" && km != null && km < 1200,
+    mill: between === "land" && km != null && km < 1200 && !words, // (a board would hide all of it but its sails)
   };
 }
 
@@ -394,7 +401,7 @@ export const Near = memo(function Near({ id, sides, across, suns, layout, words 
   const { between, sea, shore, lamps, tree, stands, sign } = layout;
   const one = between === "one";
   const of = (who) => (who ? b : a);
-  const board = !one && words ? { fits: (stands[1] - stands[0] - 74) / boardOf(words), between: (lamps[1].x - lamps[0].x - 24) / boardOf(words) } : null;
+  const board = !one && words ? { fits: (stands[1] - stands[0] - 74) / boardOf(words), between: (lamps[1].x - lamps[0].x - 26) / (boardOf(words) + 13) } : null; // (with its arrow, clear of both lamps)
   const post = board && (sea ? 0.84 : between === "town" ? Math.min(0.82, board.fits) : Math.max(0.6, Math.min(0.86, board.between)));
   const spots = SPOTS.filter(([x]) => (one ? x < 145 || x > 330 || (x > 296 && x < 300) : sea ? x < shore - 14 || x > W - shore + 12 : true)).filter(([x]) => stands.every((at) => Math.abs(x - at) > 26));
   const [front, back] = sea ? [lineOf(LAWN, 0, shore - 22), lineOf(LAWN, W - shore + 24, W)] : [null, null];
@@ -442,7 +449,7 @@ export const Near = memo(function Near({ id, sides, across, suns, layout, words 
       {lamps.map((lamp, i) => (
         <g key={i}>
           <Cast fill={fill("cast")} p={of(lamp.who)} x={lamp.x} y={lamp.y + 1} w={5} h={lamp.tall} />
-          <Lamp p={of(lamp.who)} x={lamp.x} y={lamp.y} tall={lamp.tall} />
+          <Lamp p={of(lamp.who)} x={lamp.x} y={lamp.y} tall={lamp.tall} arm={lamp.arm} />
         </g>
       ))}
     </svg>

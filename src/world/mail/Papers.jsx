@@ -16,13 +16,13 @@ import { useTall } from "./papers/Page.jsx";
 
 /**
  * The scrolling part of a paper. Marks whether there's more above or below, so the edge softly
- * fades (and says so to VoiceOver as a scroll area).
+ * fades (and says so to VoiceOver as a scroll area). `still`: it only lies in the list.
  */
-export function ScrollArea({ className = "", children }) {
+export function ScrollArea({ className = "", still = false, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const node = ref.current;
-    if (!node) return undefined;
+    if (!node || still) return undefined;
     const mark = () => {
       const more = node.scrollHeight - node.clientHeight > 2;
       node.dataset.below = more && node.scrollTop + node.clientHeight < node.scrollHeight - 2 ? "1" : "";
@@ -37,7 +37,7 @@ export function ScrollArea({ className = "", children }) {
       node.removeEventListener("scroll", mark);
       observer?.disconnect();
     };
-  }, []);
+  }, [still]);
   return (
     <div ref={ref} className={`reveal-scroll ${className}`.trim()}>
       {children}
@@ -75,7 +75,9 @@ export function JarPaper({ entry }) {
   );
 }
 
-export const NOTE_DATA = { butter: "butter", cream: "cream", paper: "white", kraft: "kraft" };
+const NOTE_DATA = { butter: "butter", cream: "cream", paper: "white", kraft: "kraft" };
+/** The name its paper's colours go by (papers.css `.note-cut`, stationery.css `.note-art`). */
+export const noteData = (note) => (note.look === 2 ? note.paper : (NOTE_DATA[note.colour] ?? "butter"));
 /** The back of a note, folded down over its words: its own outline, seen from behind. */
 export function NoteBack({ note }) {
   const box = useRef(null);
@@ -89,41 +91,38 @@ export function NoteBack({ note }) {
     </span>
   );
 }
-/** A little note (or an update, or a surprise), on its own sticky-note paper with one corner turned up. */
-export function NotePaper({ note, signature }) {
-  if (note.look === 2)
-    return (
-      <article className="reveal-paper reveal-page">
-        <PageScroll>
-          <NotePage note={note} signature={signature} />
-        </PageScroll>
-      </article>
-    );
-  return <OldNotePaper note={note} signature={signature} />;
+/** A little note (or an update, or a surprise): the same drawing small in the list (`still`) and open in the hands. */
+export function NotePaper({ note, signature, still = false }) {
+  return (
+    <article className="reveal-paper reveal-page">
+      <PageScroll still={still}>{note.look === 2 ? <NotePage note={note} signature={signature} /> : <OldNote note={note} signature={signature} />}</PageScroll>
+    </article>
+  );
 }
-function OldNotePaper({ note, signature }) {
+/** One from before round 3, on its own sticky-note paper with one corner turned up. */
+function OldNote({ note, signature }) {
   const kind = NOTE_KIND[note.kind] ?? NOTE_KIND.note;
   const paragraphs = String(note.body ?? "").split(/\n{2,}/);
   return (
-    <article className="reveal-paper note-sheet note-art" data-note={NOTE_DATA[note.colour] ?? "butter"} data-kind={note.kind}>
+    <div className="note-sheet note-art" data-note={noteData(note)} data-kind={note.kind}>
       <span className="note-sheet__corner" aria-hidden="true">
         <svg viewBox="0 0 39 39">
           <path d="M0 38.2V10A9 9 0 0 1 9 1H38.2Z" fill="var(--n2)" stroke="var(--nl)" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       </span>
-      <ScrollArea className="note-sheet__scroll">
+      <div className="note-sheet__words">
         <p className="note-sheet__meta">
           {kind.label} · {writtenOn(note.at)}
         </p>
         <h2 className="note-sheet__title">{note.title}</h2>
-        <div className="note-sheet__body">
+        <div className="note-sheet__body nt-lined">
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
         </div>
         <p className="note-sheet__sign">— {signature.toLowerCase()} ♡</p>
-      </ScrollArea>
-    </article>
+      </div>
+    </div>
   );
 }
 
@@ -185,18 +184,18 @@ export function SheetGround({ stock }) {
 }
 
 /** A letter on its writing paper; a long one scrolls inside it. `data-settle`: what comes to rest line by line. */
-export function LetterPaper({ letter, signature, pair = null }) {
+export function LetterPaper({ letter, signature, pair = null, still = false }) {
   if (letter.look === 2)
     return (
       <article className="reveal-paper reveal-page">
-        <PageScroll>
+        <PageScroll still={still}>
           <LetterPage letter={letter} signature={signature} pair={pair} />
         </PageScroll>
       </article>
     );
-  return <OldLetterPaper letter={letter} signature={signature} />;
+  return <OldLetterPaper letter={letter} signature={signature} still={still} />;
 }
-function OldLetterPaper({ letter, signature }) {
+function OldLetterPaper({ letter, signature, still }) {
   const paragraphs = paragraphsOf(letter);
   const last = paragraphs.at(-1) ?? "";
   const signedOff = last.length < 48 && SIGNOFF.test(last);
@@ -206,7 +205,7 @@ function OldLetterPaper({ letter, signature }) {
   return (
     <article className="reveal-paper letter-sheet stationery" data-paper={stock} data-font={letter.font ?? "hand"} style={{ "--letter-font": handOf(letter.font) }}>
       <SheetGround stock={stock} />
-      <ScrollArea className="letter-sheet__scroll">
+      <ScrollArea className="letter-sheet__scroll" still={still}>
         <p className="letter-sheet__meta" data-settle="">
           {look.topic && look.topic !== "birthday" && <TopicIcon topic={look.topic} size={20} />}
           {`${letterKind(letter)} · ${writtenOn(letterDate(letter))}`}

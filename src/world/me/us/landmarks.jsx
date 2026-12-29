@@ -20,7 +20,7 @@ const KIND = {
   tree: "tree", balloon: "tree", sprout: "tree",
 };
 /** Where the charm belongs on each: its middle and its size. */
-const SPOT = { gate: [0, -33, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [31, -24, 30], shop: [0, -57, 38], tree: [1, -52, 40], pavilion: [0, -29, 36] };
+const SPOT = { gate: [0, -33, 40], pond: [0, -21, 44], tower: [0, -66, 34], home: [29, -23, 25], shop: [0, -57, 38], tree: [1, -49, 38], pavilion: [0, -29, 36] };
 
 /** The gate of roses, the very one they went through on the first day (places.jsx draws it from the side). */
 const ROSES = [[-29, -28, 4.2], [-30, -38, 5.6], [-28, -48, 6.8], [-22, -57, 7.6], [-13, -64, 8.2], [-2, -67, 8.4], [9, -65, 8.2], [19, -59, 7.6], [26, -50, 6.8], [30, -40, 5.8], [29, -30, 4.4]];
@@ -70,6 +70,10 @@ const Tower = ({ p }) => (
     <path d="M-13-43C-10-50-5-52 0-52.500" fill="none" stroke={p.t("#cbbcf0")} strokeWidth="2.400" strokeLinecap="round" />
     <path d="M-21-38H21" {...p.line} strokeWidth="3" />
     <path d="M-20 2-14.500-38H14.500L20 2Z" fill="none" {...p.line} />
+    {/* The spike on the roof that carries what stands up there. */}
+    <path d="M0-52V-63" {...p.line} strokeWidth="4.600" />
+    <path d="M0-52V-63" stroke={p.t("#f0b84c")} strokeWidth="2" strokeLinecap="round" />
+    <path d="M-6-52C-5.500-56.500 5.500-56.500 6-52Z" fill={p.t("#f0b84c")} {...p.thin} />
   </>
 );
 
@@ -91,13 +95,22 @@ const Shop = ({ p, snow }) => (
 
 const Home = ({ p, season }) => (
   <>
-    <House p={p} season={season} kind="red" x={-11} y={1} s={0.78} />
-    <path d="M31 2V-48M31-44H44" {...p.line} strokeWidth="5" />
-    <path d="M31 2V-48M31-44H44" stroke={p.t("#c98f5c")} strokeWidth="2.200" strokeLinecap="round" />
+    <House p={p} season={season} kind="red" x={-17} y={1} s={0.72} />
+    {/* The post by the gate, and what hangs from its arm. */}
+    <path d="M44 2V-49M44-44H29M44-35 36-44" fill="none" {...p.line} strokeWidth="5" />
+    <path d="M44 2V-49M44-44H29M44-35 36-44" fill="none" stroke={p.t("#c98f5c")} strokeWidth="2.200" strokeLinecap="round" />
+    <path d="M29-43V-32" stroke={p.ink} strokeWidth="1.600" strokeLinecap="round" />
   </>
 );
 
-const DRAW = { gate: Gate, pond: Pond, tower: Tower, shop: Shop, home: Home, tree: ({ p, season }) => <BigTree p={p} season={season} x={0} y={2} s={0.98} /> };
+const DRAW = { gate: Gate, pond: Pond, tower: Tower, shop: Shop, home: Home, tree: ({ p, season }) => (
+  <>
+    <BigTree p={p} season={season} x={0} y={2} s={0.98} />
+    {/* The cord it hangs on in the crown, tied twice. */}
+    <path d="M-11-76.500 1-66.500 13-76.500" fill="none" stroke={p.t("#c32344")} strokeWidth="1.900" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M-13.500-78l5 3M-9-79l-4 5M15.500-78l-5 3M11-79l4 5" stroke={p.t("#c32344")} strokeWidth="1.700" strokeLinecap="round" />
+  </>
+) };
 
 const OWN_BOX = [-50, -84, 100, 92];
 /** A day of their own: the building that suits its charm, and the charm on it. (Day one is the gate with the heart.) */
@@ -112,12 +125,12 @@ function Own({ m, p, season, ghost }) {
       {Draw ? (
         <Pic>
           {!ghost && <Shade p={p} w={42} h={5.500} />}
-          <Draw p={p} season={season} snow={season === "winter"} ghost={ghost} />
+          <Draw p={{ ...p, foot: false }} season={season} snow={season === "winter"} ghost={ghost} />
         </Pic>
       ) : (
         <Pavilion p={p} />
       )}
-      <span className="place__charm" data-lead="" style={{ left: share(x + 50 - size / 2, 100), top: share(y + 84 - size / 2, 92), width: share(size, 100) }}>
+      <span className="place__charm" data-lead="" data-on={kind} style={{ left: share(x + 50 - size / 2, 100), top: share(y + 84 - size / 2, 92), width: share(size, 100) }}>
         <Charm name={first ? "heart" : m.charm} size="100%" ghost={ghost} />
       </span>
     </>
@@ -187,5 +200,5 @@ export const Landmark = memo(function Landmark({ m, p, season, built = 1, mist =
 /** Pens for what isn't there yet: every colour mostly mist, every line a row of dots. */
 export function mistPens(p, night) {
   const line = { stroke: night ? "#5b4a78" : "#b0637c", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", strokeDasharray: ".1 3.9" };
-  return { ...p, mist: true, t: () => (night ? "#c3c9ea" : "#ffffff"), ink: night ? "#5b4a78" : "#a85a74", lit: 0, on: () => false, lamp: false, line, thin: { ...line, strokeWidth: 1.4 } };
+  return { ...p, mist: true, foot: false, t: () => (night ? "#c3c9ea" : "#ffffff"), ink: night ? "#5b4a78" : "#a85a74", lit: 0, on: () => false, lamp: false, line, thin: { ...line, strokeWidth: 1.4 } };
 }

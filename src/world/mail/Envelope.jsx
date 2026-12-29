@@ -1,18 +1,18 @@
 import { memo } from "react";
 import { HEART } from "../../../shared/reactions.js";
 import { phoneZone } from "../../../shared/timeZone.js";
-import { PaperPrint, TopicMark, WaxMark, stockOf, useArtId } from "./stationery.jsx";
-import { LetterGround, SHEET, padOf } from "./papers/letterPapers.jsx";
+import { PaperPrint, TopicMark, WaxMark, handOf, stockOf, useArtId } from "./stationery.jsx";
+import "./papers/small.css";
 import { StuckMarks, knownSticker } from "./stickers/Sticker.jsx";
 import { pairOf, writerOf } from "./people.js";
 
 // The envelopes of notes & letters, drawn flat from a few parts that the opening (LetterScene.jsx) moves
 // one by one: back and lining, the flap's two sides, the pocket, the seal. Sealed: closed under its writer's own
-// wax. Opened: the flap up and the letter peeking out, the reader's reaction stuck on the pocket. An
+// wax. Opened: the flap up and the letter itself standing in it, the reader's reaction stuck on the pocket. An
 // open-when letter wears a tag saying what it's for; a dated one is wrapped in kraft and string under a
-// gold seal with its day. Since round 3 each carries a stamp with its writer's face, and the first of the stickers its
-// writer used; an open one shows the letter's own top edge. All in a 200 x 150 box, whichever way it lies, so a grid
-// of them lines up.
+// gold seal with its day (its writer, who knows its paper, sees it in that, tied up the same way). Since round 3 each
+// carries a stamp with its writer's face, and the first of the stickers its writer used. All in a 200 x 150 box,
+// whichever way it lies, so a grid of them lines up.
 
 export const BOX = "0 0 200 150";
 const BODY = "M14 32H186a8 8 0 0 1 8 8V138a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8Z";
@@ -31,6 +31,9 @@ const TORN = (() => {
 const flapOf = (stock) => (stock === "deckle" ? TORN : FLAP);
 /** How far the open flap leans back when the envelope lies in the list. */
 export const LEAN = 0.42;
+/** An opened letter stands in its envelope this wide, its top edge at this height (both in the envelope's own units). */
+export const WIDE = 160;
+export const PEEK = -28;
 
 const short = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: phoneZone() });
 /** "JAN", "5" for the gold seal. */
@@ -47,6 +50,8 @@ export const sealDate = (instant) => {
 export function lookOf(letter, signature = "", people = null) {
   const topic = letter.kind === "open_when" && !letter.locked ? (letter.whenKey ?? "any") : letter.kind === "birthday" && !letter.locked ? "birthday" : null;
   const writer = people ? writerOf(letter, people) : null;
+  // (Held for its day, a letter from the partner hasn't said yet what it looks like.)
+  const hidden = letter.locked && letter.body == null;
   return {
     stock: stockOf(letter),
     seal: letter.seal ?? "heart",
@@ -54,8 +59,8 @@ export function lookOf(letter, signature = "", people = null) {
     topic,
     date: letter.locked ? sealDate(letter.unlockAt) : null,
     pair: people ? pairOf(letter, people).join("|") : null,
-    look: letter.locked ? null : (letter.look ?? null),
-    stickers: letter.locked ? null : letter.stickers?.length ? letter.stickers : null,
+    font: hidden ? "hand" : (letter.font ?? "hand"),
+    stickers: !hidden && letter.stickers?.length ? letter.stickers : null,
     stamp: writer ? (letter.from === "me" ? "me" : "partner") : null,
     face: writer?.picture ?? null,
     faceInitial: writer?.initial ?? "",
@@ -71,8 +76,17 @@ export const Back = () => (
     <path d={BODY} fill="var(--pi)" {...edge} />
   </>
 );
-/** The flap from outside, closed. */
-export const FlapOut = ({ stock }) => <path d={flapOf(stock)} fill="var(--p2)" {...edge} />;
+/** The flap from outside, closed, with whom it's for in the writer's hand. */
+export const FlapOut = ({ stock, font = "hand" }) => (
+  <>
+    <path d={flapOf(stock)} fill="var(--p2)" {...edge} />
+    <text className="mail-hand nt-letter__for" data-font={font} style={{ "--hand": handOf(font) }} x="100" y="60" textAnchor="middle">
+      for you
+    </text>
+  </>
+);
+/** Where the wax sits; the gold one with a day on it is a little bigger. */
+export const sealAt = (date) => (date ? "translate(100 94) scale(1.18)" : "translate(100 97) scale(.98)");
 /** The flap's lining, standing open: hinged on the same edge. */
 export const FlapIn = ({ stock }) => (
   <g transform="translate(0 64) scale(1 -1)">
@@ -133,14 +147,6 @@ const String_ = () => (
   </g>
 );
 
-/** The letter's top, as it shows above the pocket. */
-export const Peek = ({ stock }) => (
-  <g className="env__peek">
-    <path d="M30 12a4 4 0 0 1 4-4H166a4 4 0 0 1 4 4V110H30Z" fill="var(--p2)" stroke="var(--pl)" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d={`M${stock === "lined" ? 48 : 44} 25H104M44 39H156M44 53H138M44 67H120`} stroke="var(--pm)" strokeWidth="3" strokeLinecap="round" opacity=".3" />
-  </g>
-);
-
 // ---------- round 3: the stamp, and what's stuck on it ----------
 
 /** A stamp's edge, 27 by 32, bitten all the way round. */
@@ -177,29 +183,6 @@ function Outside({ stickers, tagged, id }) {
     <StuckMarks key={i} stickers={[{ key: known[i].key, x: x / 200, y: y / 200, size: size / 200, turn }]} width={200} id={`${id}-o${i}`} />
   ));
 }
-/** The top of a letter since round 3, as it stands in its envelope: its own paper, its own stickers. */
-const PEEK = 140 / SHEET;
-function TruePeek({ stock, stickers, pair, id }) {
-  const [top, , , left] = padOf(stock);
-  const y = top + 14;
-  return (
-    <g className="env__peek" transform="translate(30 8)">
-      <clipPath id={`${id}-peek`}>
-        <rect x="-30" y="-30" width="200" height="134" />
-      </clipPath>
-      <g clipPath={`url(#${id}-peek)`}>
-        <g transform={`scale(${PEEK})`}>
-          <LetterGround paper={stock} h={440} id={`${id}-in`} pair={pair} />
-          <path d={`M${left + 4} ${y}h112`} stroke="var(--pm)" strokeWidth="6" strokeLinecap="round" opacity=".34" />
-          <path d={`M${left + 4} ${y + 30}h190`} stroke="var(--pk)" strokeWidth="10" strokeLinecap="round" opacity=".42" />
-          <path d={`M${left + 4} ${y + 66}h250M${left + 4} ${y + 98}h216M${left + 4} ${y + 130}h238`} stroke="var(--pm)" strokeWidth="7" strokeLinecap="round" opacity=".32" />
-        </g>
-        {stickers && <StuckMarks stickers={stickers} width={140} id={`${id}-p`} only={(s) => s.y < 0.75} />}
-      </g>
-    </g>
-  );
-}
-
 /** What lies on the front of an envelope besides its seal: the stamp, the writer's stickers, or the reader's own. */
 export const Front = ({ look, id, outside = false, reaction = null }) => (
   <>
@@ -223,39 +206,25 @@ const Sticker = ({ reaction }) => (
 );
 
 /**
- * One envelope lying in the section. `look` is lookOf(letter): plain values, so the same letter never
- * draws again. `idle` lets the tag sway and the wax catch the light now and then.
+ * One closed envelope lying in the section (an opened one: papers/LetterSmall.jsx). `look` is lookOf(letter): plain
+ * values, so the same letter never draws again. `idle` (only while it's held up, never in the list) lets the tag sway and
+ * the wax catch the light now and then.
  */
-function EnvelopeArt({ stock = "cream", seal = "heart", initial = "", topic = null, date = null, pair = null, look = null, stickers = null, stamp = null, face = null, faceInitial = "", open = false, reaction = null, idle = false, className = "" }) {
+function EnvelopeArt({ stock = "cream", seal = "heart", initial = "", font = "hand", topic = null, date = null, pair = null, stickers = null, stamp = null, face = null, faceInitial = "", idle = false, className = "" }) {
   const id = useArtId();
   const both = pair?.split("|") ?? null;
   return (
-    <svg className={`envelope-art stationery ${className}`.trim()} data-paper={stock} data-open={open || undefined} data-idle={idle || undefined} viewBox={BOX} aria-hidden="true" focusable="false">
-      {open ? (
-        <>
-          <g transform={`translate(0 32) scale(1 ${LEAN}) translate(0 -32)`}>
-            <FlapIn stock={stock} />
-          </g>
-          <Back />
-          {look === 2 ? <TruePeek stock={stock} stickers={stickers} pair={both} id={id} /> : <Peek stock={stock} />}
-          <Pocket stock={stock} id={id} />
-          {stamp && <FaceStamp stamp={stamp} face={face} initial={faceInitial} id={id} />}
-          {reaction && <Sticker reaction={reaction} />}
-        </>
-      ) : (
-        <>
-          <path d={BODY} transform="translate(0 2.6)" fill="var(--pl)" opacity=".45" />
-          <Pocket stock={stock} id={id} closed />
-          <FlapOut stock={stock} />
-          {date && <String_ />}
-          {stamp && <FaceStamp stamp={stamp} face={face} initial={faceInitial} id={id} />}
-          {stickers && <Outside stickers={stickers} tagged={Boolean(topic)} id={id} />}
-          {topic && <Tag topic={topic} />}
-          <g className="env__seal" transform={date ? "translate(100 94) scale(1.18)" : "translate(100 97) scale(.98)"}>
-            <WaxMark seal={seal} initial={initial} pair={both} date={date} />
-          </g>
-        </>
-      )}
+    <svg className={`envelope-art stationery ${className}`.trim()} data-paper={stock} data-idle={idle || undefined} viewBox={BOX} aria-hidden="true" focusable="false">
+      <path d={BODY} transform="translate(0 2.6)" fill="var(--pl)" opacity=".45" />
+      <Pocket stock={stock} id={id} closed />
+      <FlapOut stock={stock} font={font} />
+      {date && <String_ />}
+      {stamp && <FaceStamp stamp={stamp} face={face} initial={faceInitial} id={id} />}
+      {stickers && <Outside stickers={stickers} tagged={Boolean(topic)} id={id} />}
+      {topic && <Tag topic={topic} />}
+      <g className="env__seal" transform={sealAt(date)}>
+        <WaxMark seal={seal} initial={initial} pair={both} date={date} />
+      </g>
     </svg>
   );
 }

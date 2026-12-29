@@ -3,6 +3,7 @@
 // stored width and height, so nothing jumps while it loads.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mediaSrc, useMediaUrl } from "../../lib/chatMedia.js";
+import { useFilmBytes } from "../../lib/filmBytes.js";
 import { sensitivity } from "../../lib/sensitive.js";
 import { ChatIcon } from "./parts.jsx";
 import { mosaic, soloRatio } from "./layout.js";
@@ -65,8 +66,13 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
   const [failed, onFailed] = useFailed(shown);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
+  const film = useFilmBytes(src, isVideo && playing);
   const box = useRef(null);
   const video = useRef(null);
+  // (It's read when it's tapped, and plays the moment it's here.)
+  useEffect(() => {
+    if (film) video.current?.play?.()?.catch?.(() => setPlaying(false));
+  }, [film]);
   const local = isVideo ? item.poster?.localUrl : item.localUrl;
   const uploading = typeof item.progress === "number" && item.progress < 100;
   const canvas = useRef(null);
@@ -107,10 +113,8 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
     }
     if (isVideo && solo && src) {
       event.stopPropagation();
-      if (!playing) {
-        setPlaying(true);
-        requestAnimationFrame(() => video.current?.play?.()?.catch?.(() => setPlaying(false)));
-      } else if (video.current?.paused) video.current.play().catch(() => {});
+      if (!playing) setPlaying(true);
+      else if (video.current?.paused) video.current.play().catch(() => {});
       else video.current?.pause();
       return;
     }
@@ -135,11 +139,11 @@ function Tile({ item, index, solo, onOpen, register, spoiler = null, onReveal, v
       {local && !loaded && <img className="tile__local" src={local} alt="" aria-hidden="true" draggable="false" />}
       {shown && <img ref={seen} className="tile__img" src={shown} alt="" draggable="false" decoding="async" loading="lazy" onLoad={onLoad} onError={() => (onFailed(), onLoad())} />}
       {phase === "revealing" && shown && <img className="tile__sharp" src={shown} alt="" aria-hidden="true" draggable="false" />}
-      {isVideo && playing && src && (
+      {isVideo && playing && film && (
         <video
           ref={video}
           className="tile__video"
-          src={src}
+          src={film}
           playsInline
           preload="auto"
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}

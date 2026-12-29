@@ -13,11 +13,12 @@
 @keyframes apart-crown { 0%, 100% { transform: rotate(calc(-.5deg + var(--wind, 0) * .5deg)); } 50% { transform: rotate(calc(.7deg + var(--wind, 0) * 1.3deg)); } }
 /* ---------- the thread ---------- */
 .apart__thread { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 420ms ease; }
-.apart__sky[data-moving] .apart__thread { opacity: 0; }
+.apart__sky[data-moving] .apart__thread:not([data-tied]) { opacity: 0; } /* (the string of lights belongs to the garden: it stays) */
 .apart__on { position: absolute; inset: 0; }
 .apart__on > * { position: absolute; left: 0; top: 0; }
 .apart__spark { width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: radial-gradient(#fff 24%, rgb(255 255 255 / 42%) 28%, rgb(255 255 255 / 30%) 60%, transparent 66%); opacity: 0; }
-.apart__grow { width: 0; height: 0; }
+.apart__grow { width: 0; height: 0; transition: opacity 420ms ease; }
+.apart__sky[data-under] .apart__grow { opacity: 0; } /* (under their one umbrella only its tip would look out) */
 .apart__heart { position: absolute; left: -14px; top: -13px; width: 28px; height: 26px; max-width: none; overflow: visible; animation: apart-beat 6s ease-in-out infinite; }
 .apart__heart[data-hung] { top: -9px; transform-origin: 50% 0; animation-name: apart-hung; }
 @keyframes apart-hung { 0%, 40%, 100% { transform: none; } 45% { transform: scale(1.16); } 50% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 70% { transform: rotate(2.500deg); } 80% { transform: rotate(-1deg); } }

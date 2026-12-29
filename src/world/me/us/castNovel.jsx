@@ -48,7 +48,7 @@ export const NOVEL = {
 
   onigiri: {
     gait: "two",
-    stride: 20,
+    stride: 25,
     label: "rice ball",
     legs: [{ k: "bf", x: 57, fill: "#ece2d6", toe: "#ece2d6" }, { k: "bn", x: 42, fill: "#fffdf6", toe: "#fffdf6" }],
     torso: {
@@ -75,7 +75,7 @@ export const NOVEL = {
 
   mushroom: {
     gait: "two",
-    stride: 18,
+    stride: 23,
     label: "mushroom",
     legs: [{ k: "bf", x: 56, fill: "#d9bb95", toe: "#d9bb95" }, { k: "bn", x: 43, fill: "#f1d9b8", toe: "#f1d9b8" }],
     torso: {
@@ -110,7 +110,7 @@ export const NOVEL = {
 
   boba: {
     gait: "two",
-    stride: 18,
+    stride: 24,
     label: "bubble tea",
     legs: [{ k: "bf", x: 57, fill: "#c98f63", toe: "#c98f63" }, { k: "bn", x: 44, fill: "#e8b98d", toe: "#e8b98d" }],
     torso: {
@@ -150,7 +150,7 @@ export const NOVEL = {
 
   dumpling: {
     gait: "two",
-    stride: 18,
+    stride: 24,
     label: "dumpling",
     legs: [{ k: "bf", x: 60, fill: "#d8b27e", toe: "#d8b27e" }, { k: "bn", x: 43, fill: "#f3d9ab", toe: "#f3d9ab" }],
     torso: {

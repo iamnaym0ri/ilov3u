@@ -1,9 +1,12 @@
-// The photo and video viewer: PhotoSwipe (MIT, photoswipe.com) with its video plugin
-// (ISC). A tapped photo grows out of its tile to the full width of the screen at its own height;
-// pinch or double-tap to zoom, swipe sideways through the message's photos and videos, swipe down
-// (or tap the ✕) to close. Videos play with sound and native controls. Loaded only when first used.
+// The photo and video viewer: PhotoSwipe (MIT, photoswipe.com) with our own film player (film.js, round 7). A tapped
+// photo grows out of its tile to the full width of the screen at its own height; pinch or double-tap to zoom, swipe
+// sideways through the message's photos and videos, swipe down (or tap the ✕) to close. A tapped film plays at once, with
+// its sound; one that's swiped to waits at its picture for a tap. Loaded only when first used.
 import "photoswipe/style.css";
+import "./viewer.css";
+import { makeFilm, makeLine } from "./film.js";
 
+const LINE = 46; // the room a film's line has over what's at the foot
 let safe = null;
 /** The phone's safe-area insets, measured once (the viewer keeps photos clear of the notch). */
 function safeArea() {
@@ -23,6 +26,7 @@ const CLOSE_SVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24"
 // another opens) never shows.
 let current = null;
 let ticket = 0;
+let tapped = null; // the film of an open that's still loading
 const shut = (lightbox) => (lightbox.pswp ? lightbox.pswp.destroy() : lightbox.destroy());
 
 /**
@@ -31,6 +35,8 @@ const shut = (lightbox) => (lightbox.pswp ? lightbox.pswp.destroy() : lightbox.d
  */
 export function closeViewer() {
   ticket += 1;
+  tapped?.destroy();
+  tapped = null;
   const lightbox = current;
   current = null;
   if (lightbox) shut(lightbox);
@@ -46,13 +52,21 @@ export function closeViewer() {
  *   it); the pictures keep `height` clear of it, and a tap on one hides it with the rest.
  */
 export async function openViewer(slides, index = 0, { once = false, onClose = null, bar = null } = {}) {
+  let line = null;
+  const newFilm = (slide) => makeFilm(slide, { onChange: () => line?.draw() });
+  // (Before anything is waited for: this is still the tap, and an iPhone lets a film with sound start from one.)
+  tapped?.destroy();
+  tapped = slides[index]?.type === "video" ? newFilm(slides[index]) : null;
+  tapped?.ready();
   const mine = ++ticket;
-  const [{ default: PhotoSwipeLightbox }, { default: PhotoSwipeVideoPlugin }] = await Promise.all([import("photoswipe/lightbox"), import("photoswipe-video-plugin")]);
+  const [{ default: PhotoSwipeLightbox }] = await Promise.all([import("photoswipe/lightbox"), import("photoswipe")]);
   if (mine !== ticket) return null;
+  let opened = tapped;
+  tapped = null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse = matchMedia("(pointer: coarse)").matches;
   const dataSource = slides.map((slide) => ({
-    ...(slide.type === "video" ? { type: "video", videoSrc: slide.src, msrc: slide.poster ?? "" } : slide.mp4 ? { type: "loop", loop: slide.mp4, msrc: slide.thumb ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
+    ...(slide.type === "video" ? { type: "film", film: slide, msrc: slide.poster ?? "" } : slide.mp4 ? { type: "loop", loop: slide.mp4, msrc: slide.thumb ?? "" } : { src: slide.src, msrc: slide.thumb ?? slide.src }),
     width: slide.width || 1080,
     height: slide.height || 1080,
     alt: slide.alt ?? "",
@@ -70,7 +84,8 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     initialZoomLevel: "fit",
     secondaryZoomLevel: 2.5,
     maxZoomLevel: 5,
-    paddingFn: () => ({ top: safeArea().top + (bar ? 52 : 0), bottom: safeArea().bottom + (bar?.height ?? 0), left: 0, right: 0 }),
+    // (A film leaves room for its line too.)
+    paddingFn: (_, data) => ({ top: safeArea().top + (bar ? 52 : 0), bottom: safeArea().bottom + (bar?.height ?? 0) + (data?.type === "film" ? LINE + (once ? 62 : bar ? 0 : 14) : 0), left: 0, right: 0 }),
     arrowPrev: !coarse,
     arrowNext: !coarse,
     zoom: !coarse,
@@ -80,10 +95,45 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     errorMsg: "this one couldn’t open just now",
     mainClass: once ? "chat-viewer chat-viewer--once" : "chat-viewer",
   });
-  const videoAttributes = once
-    ? { controls: "", playsinline: "", preload: "auto", controlslist: "nodownload noplaybackrate noremoteplayback", disablepictureinpicture: "", disableremoteplayback: "" }
-    : { controls: "", playsinline: "", preload: "auto" };
-  new PhotoSwipeVideoPlugin(lightbox, { videoAttributes, autoplay: once });
+  const filmOf = (content) => content?.mmFilm ?? null;
+  const onScreen = () => filmOf(lightbox.pswp?.currSlide?.content);
+  lightbox.on("contentLoad", (event) => {
+    const { content } = event;
+    if (content.data.type !== "film") return;
+    event.preventDefault();
+    if (content.element) return;
+    const first = opened && content.index === index;
+    content.mmFilm = first ? opened : newFilm(content.data.film);
+    if (first) opened = null;
+    content.element = content.mmFilm.node;
+    content.onLoaded();
+  });
+  // Films grow out of their tile, can be pinched and pulled away like a photo; a tap is the player's own.
+  lightbox.addFilter("isContentZoomable", (can, content) => (filmOf(content) ? true : can));
+  lightbox.addFilter("useContentPlaceholder", (use, content) => (content.data.type === "film" ? true : use));
+  for (const tap of ["tapAction", "doubleTapAction", "imageClickAction"])
+    lightbox.on(tap, (event) => event.originalEvent?.target?.closest?.(".mm-player") && event.preventDefault());
+  lightbox.on("appendHeavyContent", ({ slide }) => slide.isActive && filmOf(slide.content)?.begin());
+  lightbox.on("contentActivate", ({ content }) => filmOf(content) && line?.draw());
+  lightbox.on("contentDeactivate", ({ content }) => filmOf(content)?.pause());
+  lightbox.on("contentDestroy", ({ content }) => (filmOf(content)?.destroy(), (content.mmFilm = null)));
+  lightbox.on("change", () => line?.draw());
+  lightbox.on("close", () => onScreen()?.pause());
+  if (slides.some((slide) => slide.type === "video"))
+    lightbox.on("uiRegister", () =>
+      lightbox.pswp.ui.registerElement({
+        name: "film-line",
+        order: 10,
+        isButton: false,
+        appendTo: "root",
+        onInit: (node) => {
+          line = makeLine(onScreen);
+          node.style.setProperty("--mm-foot", `${bar ? bar.height - 6 : once ? 62 : 14}px`);
+          node.append(line.node);
+          line.draw();
+        },
+      }),
+    );
   if (once)
     lightbox.on("uiRegister", () =>
       lightbox.pswp.ui.registerElement({ name: "once-note", order: 6, isButton: false, appendTo: "root", html: "① view once · it’s gone when you close it" }),
@@ -104,13 +154,14 @@ export async function openViewer(slides, index = 0, { once = false, onClose = nu
     film.addEventListener("loadeddata", () => content.onLoaded(), { once: true });
     film.addEventListener("error", () => content.onError(), { once: true });
   });
-  if (onClose) lightbox.on("destroy", () => onClose());
-  // A video that can't start by itself (no gesture left) simply waits for its play button.
+  // (A GIF among them goes on when it's swiped to.)
   lightbox.on("contentActivate", ({ content }) => {
-    const video = content?.element;
-    if (video?.tagName === "VIDEO") video.play?.()?.catch?.(() => {});
+    const film = content?.element;
+    if (film?.tagName === "VIDEO") film.play?.()?.catch?.(() => {});
   });
+  if (onClose) lightbox.on("destroy", () => onClose());
   lightbox.on("destroy", () => {
+    line?.stop();
     if (current === lightbox) current = null;
     setTimeout(() => lightbox.destroy(), 0);
   });

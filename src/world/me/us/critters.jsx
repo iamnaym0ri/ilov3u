@@ -4,16 +4,18 @@
 // Round 3: every one is a character of its own (cast.jsx) on one of four skeletons, and all of them can do the same:
 // stand (breathe, blink, one habit), walk (a real round of steps for their body), sit, wave, sleep and be glad.
 // Going from one to another is always a motion: every part starts from wherever it is at that moment.
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { CAST, INK, SHELVES, line } from "./cast.jsx";
+import { doHabit, habitOf, roleOf, wayFor, wayOf } from "./critterMoves.js";
 import { still as calm } from "../../../shared/edit/motion.js";
 
 export const CRITTERS = Object.freeze(Object.entries(CAST).map(([key, kind]) => ({ key, label: kind.label })));
-/** The same, on the sheet's three shelves. */
+/** The same, on the sheet's shelves. */
 export const CRITTER_SHELVES = SHELVES.map(({ key, label, kinds }) => ({ key, label, kinds: CRITTERS.filter((c) => kinds.includes(c.key)) }));
 export const isCritter = (key) => Object.hasOwn(CAST, key ?? "");
-/** Round 4 said goodbye to five. Whoever had one is asked once who comes along now (CritterSheet.jsx). */
-export const GONE = Object.freeze({ sheep: "sheep", pup: "pup", koala: "koala", frog: "frog", hedgehog: "hedgehog" });
+/** Round 4 said goodbye to five (the hedgehog came back in round 7). Whoever had one of the others is asked once who comes along
+    now (CritterSheet.jsx). */
+export const GONE = Object.freeze({ sheep: "sheep", pup: "pup", koala: "koala", frog: "frog" });
 export const goneFriend = (card) => (Object.hasOwn(GONE, card?.critter ?? "") ? GONE[card.critter] : null);
 /** How someone's little one waits in the picture of the two of them: "sit" or "stand". */
 export const stanceOf = (card) => (card?.stance === "stand" ? "stand" : "sit");
@@ -24,7 +26,7 @@ const WIDE = 100; // the drawing's own width and height
 const TALL = 92;
 const GROUND = 86;
 /** The share of a round of steps that a foot stands on the ground (critters.css says the same). */
-const STANDS = { four: 0.62, two: 0.6, hop: 0.42, float: 1 };
+const STANDS = { four: 0.62, two: 0.6, hop: 0.46, float: 1 };
 /** Seconds for one round of steps of `name`, drawn `size` wide, when the ground goes by at `speed` (in the same unit) a second. */
 export const stepTime = (name, size, speed) => ((CAST[name] ?? CAST.cat).stride * (size / WIDE)) / speed;
 
@@ -39,6 +41,7 @@ const FEET = {
   curl: (x) => `M${x - 4.2} 72L${x - 4.6} 81C${x - 5} 84.4 ${x - 3.4} 86 ${x - 0.6} 86H${x + 6.5}C${x + 11.6} 86 ${x + 13.6} 82.2 ${x + 11.6} 79 ${x + 9.8} 76.6 ${x + 6.8} 78.6 ${x + 8} 81 ${x + 6.2} 81 ${x + 4.7} 80.3 ${x + 4.4} 78.4L${x + 4.2} 72`,
   big: (x) => `M${x - 6} 75L${x - 7.6} 81.4C${x - 8.4} 84.6 ${x - 6.4} 86 ${x - 3.4} 86H${x + 8.6}C${x + 13.6} 86 ${x + 13.4} 79.8 ${x + 8} 79.2L${x + 7} 75`,
   bare: (x) => `M${x - 4.2} 74L${x - 4.6} 81.2C${x - 5} 84.6 ${x - 3.4} 86 ${x - 0.8} 86H${x + 5.8}C${x + 10} 86 ${x + 10} 81 ${x + 5.8} 80.3 ${x + 4.6} 79.8 ${x + 4.2} 78.6 ${x + 4.2} 77L${x + 4.2} 74`,
+  points: (x) => `M${x - 6.5} 73C${x - 12} 76.5 ${x - 12.5} 81.5 ${x - 9.5} 86 ${x - 7} 83.5 ${x - 6} 80.5 ${x - 2} 77M${x - 1} 74C${x - 4.5} 77.5 ${x - 4.5} 82 ${x - 1.5} 86 ${x + 1} 83 ${x + 2} 80 ${x + 4.5} 76.5M${x + 5} 73C${x + 10} 75.5 ${x + 11} 81 ${x + 8.5} 86 ${x + 5.5} 83.5 ${x + 4} 80.5 ${x + 1.5} 77`,
   shoe: (x) => `M${x - 5} 76L${x - 5.2} 81.5C${x - 5.6} 84.5 ${x - 4.4} 86 ${x - 1.8} 86H${x + 5.5}C${x + 9.5} 86 ${x + 9.5} 81.4 ${x + 5.2} 80.6L${x + 5} 76`,
 };
 const TOES = { web: (x) => `M${x + 2} 85.5l-.6-2M${x + 6} 85.5l-.6-1.8`, big: (x) => `M${x + 3.4} 85.4v-2.4M${x + 7.6} 85.2v-2.2`, bare: (x) => `M${x + 5.2} 85.4v-1.6` };
@@ -61,7 +64,7 @@ function Leg({ l, gait, stride }) {
     at = l.at;
   } else if (gait === "hop" && l.foot) {
     shape = <path d={l.foot} fill={l.fill} {...line} />;
-    at = [l.k === "bn" ? 26 : 36, 82];
+    at = l.at ?? [l.k === "bn" ? 26 : 36, 82];
   } else if (gait === "two") {
     const foot = l.web ? "web" : (l.foot ?? "shoe");
     const d = FEET[foot](x);
@@ -72,24 +75,29 @@ function Leg({ l, gait, stride }) {
         {TOES[foot] && <path d={TOES[foot](x)} fill="none" {...line} strokeWidth="1.5" />}
       </>
     );
+    at = [x + 2, GROUND]; // (it rolls from the heel to the toes)
     style = { "--s": `${r(goes / 2)}px` };
   } else {
     const [a, b] = [r(x - w / 2), r(x + w / 2)];
     const ground = `C${r(b + 5.2)} 80.9 ${r(b + 5.4)} 86 ${r(b + 2.2)} 86H${r(a + 3.4)}C${r(a + 0.7)} 86 ${r(a - 0.7)} 84.7 ${r(a - 0.3)} 81.5Z`;
     // (Its lines begin inside the body, one lower than the other: a hip, not a post.)
     const [hip, knee] = [r(top + (gait === "four" ? 5 : 3)), r(top + (gait === "four" ? 8.5 : 6))];
-    const inner = `M${r(a - 0.7)} ${hip}`;
+    const back = `C${r(a + 0.4)} ${r(hip + 4)} ${r(a + 0.9)} 77 ${r(a - 0.1)} 80.8`;
+    const front = `C${r(b - 0.8)} 79 ${r(b - 0.8)} 77 ${r(b - 0.6)} 75.5L${r(b + 0.4)} ${knee}`;
+    const ankle = `C${r(a + 0.6)} 84.4 ${r(b - 1)} 84.4 ${r(b - 0.4)} 80.6`;
     const outer = `C${r(b + 0.5)} ${top - 4} ${r(a - 0.9)} ${top - 4} ${r(a - 0.7)} ${hip}Z`;
-    const side = `M${r(a - 0.7)} ${hip}C${r(a + 0.4)} ${r(hip + 4)} ${r(a + 0.9)} 77 ${r(a - 0.1)} 81.3C${r(a - 0.7)} 84.7 ${r(a + 0.7)} 86 ${r(a + 3.4)} 86H${r(b + 2.2)}C${r(b + 5.4)} 86 ${r(b + 5.2)} 80.9 ${r(b + 1.2)} 80.2C${r(b - 0.6)} 79.6 ${r(b - 0.9)} 77.5 ${r(b - 0.6)} 75.5L${r(b + 0.4)} ${knee}`;
-    const paw = l.sock
-      ? `M${r(a - 0.2)} 72.5L${r(a + w * 0.28)} 75.5 ${r(a + w * 0.52)} 72 ${r(a + w * 0.78)} 75.2 ${b} 72.5L${b} 76C${b} 78 ${b} 80 ${r(b + 1.4)} 80.3${ground}`
-      : `M${r(a - 0.1)} 80.5C${r(a + 2)} 79 ${r(b - 2)} 79 ${r(b + 1)} 80.2${ground}`;
+    const sock = l.sock && `M${r(a - 0.2)} 72.5L${r(a + w * 0.28)} 75.5 ${r(a + w * 0.52)} 72 ${r(a + w * 0.78)} 75.2 ${b} 72.5L${b} 76 ${r(b - 0.4)} 80.6C${r(b - 1)} 84.4 ${r(a + 0.8)} 84.4 ${r(a - 0.1)} 80.8Z`;
+    // (The paw is a part of its own, and turns in the ankle: it hangs as the foot comes up, and is put down flat.)
     shape = (
       <>
-        <path d={`${inner}${side.slice(side.indexOf("C"))}${outer}`} fill={l.fill} />
-        <path d={paw} fill={l.sock ?? l.toe} />
-        <path d={side} fill="none" {...line} />
-        <path d={`M${r(b + 0.9)} 85.3v-2`} fill="none" {...line} strokeWidth="1.5" />
+        <path d={`M${r(a - 0.7)} ${hip}${back}${ankle}${front}${outer}`} fill={l.fill} />
+        {sock && <path d={sock} fill={l.sock} />}
+        <path d={`M${r(a - 0.7)} ${hip}${back}M${r(b - 0.5)} 80${front}`} fill="none" {...line} />
+        <g className="cr2-paw" style={part([r(x - 0.4), 80])}>
+          <path d={`M${r(a - 0.1)} 80.5C${r(a + 1.6)} ${l.sock ? 77.6 : 79} ${r(b - 2)} ${l.sock ? 77.6 : 79} ${r(b + 0.6)} 80.1${ground}`} fill={l.sock ?? l.toe} />
+          <path d={`M${r(a - 0.1)} 80.6C${r(a - 0.7)} 84.7 ${r(a + 0.7)} 86 ${r(a + 3.4)} 86H${r(b + 2.2)}C${r(b + 5.4)} 86 ${r(b + 5.2)} 80.9 ${r(b + 1.2)} 80.2 ${r(b + 0.4)} 80 ${r(b - 0.1)} 79.6 ${r(b - 0.4)} 79`} fill="none" {...line} />
+          <path d={`M${r(b + 0.9)} 85.3v-2`} fill="none" {...line} strokeWidth="1.5" />
+        </g>
       </>
     );
     at = [x, top + 2];
@@ -246,7 +254,7 @@ function Face({ f }) {
           </>
         )}
         {f.nose && <path d={(f.noseBig ? BIG_NOSE : NOSE)(f.nose)} fill={f.noseFill ?? mouthInk} />}
-        {f.tongue && <path className="cr__tongue" d={f.tongue} fill="#f2788a" {...line} strokeWidth="1.7" style={part([85, 50])} />}
+        {f.tongue && <path className="cr__tongue" d={f.tongue} fill="#f2788a" {...line} strokeWidth="1.7" style={part([m[0], m[1] + 2])} />}
         {f.teeth && <path className="cr__teeth" d={`M${m[0] - 1.7} ${m[1] + 1.2}h3.4v2c0 .8-3.4.8-3.4 0Z`} fill="#fff" {...line} strokeWidth="1.2" />}
         {f.smile && (
           <g className="cr__mouth">
@@ -264,7 +272,7 @@ function Face({ f }) {
           </>
         )}
         {m && (
-          <g className="cr__laugh">
+          <g className="cr__laugh" style={part([m[0], m[1] + 1])}>
             <path d={`M${m[0] - 4.2} ${m[1] + 0.2}c2.6.8 5.8.8 8.4 0 0 4.2-1.8 6.4-4.2 6.4s-4.2-2.2-4.2-6.4Z`} fill="#8f1c36" {...line} stroke={mouthInk} strokeWidth="1.6" />
             <path d={`M${m[0] - 2.3} ${m[1] + 5.2}c.8-2 3.8-2 4.6 0-1.3 1.6-3.3 1.6-4.6 0Z`} fill="#f2788a" />
           </g>
@@ -324,7 +332,7 @@ const Body = memo(function Body({ name }) {
         </g>
         {!k.torso.over && k.gait !== "two" && legs("bn", "fn")}
         {k.gait === "four" && <Rest k={k} />}
-        {(k.gait === "two" || k.lap) && <Lap k={k} />}
+        {(k.lap ?? k.gait === "two") && <Lap k={k} />}
         {!upright && head}
       </g>
       {k.fx}
@@ -338,26 +346,48 @@ const atOnce = (run) => {
   return run;
 };
 
-/** How it stands, and how it gets there: each part goes on from wherever it was, into whatever comes next. */
+/** How it stands, and how it gets there: each part goes on from wherever it was, on its own way (critterMoves.js). */
 function usePose(ref, pose, still) {
   const blends = useRef([]);
+  const habit = useRef([]);
   useLayoutEffect(() => {
     const node = ref.current;
     const was = node.dataset.pose;
     if (was === pose) return;
-    if (!was || still || calm() || document.hidden || !node.animate) {
+    if (still || calm() || document.hidden || !node.animate) {
       node.dataset.pose = pose;
       return;
     }
     const parts = [...node.querySelectorAll("[data-p]")];
     const from = parts.map((p) => getComputedStyle(p).transform);
-    blends.current.forEach((run) => run.cancel());
+    for (const run of [...blends.current, ...habit.current]) run.cancel();
+    habit.current = [];
     node.dataset.pose = pose;
     // (The new pose's own motions are begun first, here: begun together, they'd lie on top of the way there for a frame.)
-    void getComputedStyle(parts[0]).transform;
-    const slow = [was, pose].some((one) => one === "sleep" || one === "sit");
-    // (The offset has to be said: a single frame without one is where a motion ends, not where it begins.)
-    blends.current = parts.map((p, i) => atOnce(p.animate([{ transform: from[i] === "none" ? "translate(0, 0)" : from[i], offset: 0 }], { duration: slow ? 460 : 240, easing: "cubic-bezier(.3, 0, .3, 1)" })));
+    const to = parts.map((p) => getComputedStyle(p).transform);
+    const { gait, upright } = CAST[node.dataset.kind];
+    const way = wayOf(was, pose, gait, gait === "two" || Boolean(upright));
+    blends.current = parts.flatMap((p, i) => {
+      const one = wayFor(p, roleOf(p), way, from[i], to[i], was, pose);
+      return one ? [atOnce(p.animate(one.frames, one.options))] : [];
+    });
+  }, [ref, pose, still]);
+  // Now and then it does something small of its own, never two things at once, and never while nobody can see it.
+  useEffect(() => {
+    if (still || calm() || (pose !== "stand" && pose !== "sit")) return undefined;
+    const node = ref.current;
+    const kind = CAST[node.dataset.kind];
+    let turn = Math.floor(Math.random() * 12);
+    let timer = 0;
+    const next = (wait) => {
+      timer = setTimeout(() => {
+        const what = !document.hidden && !node.closest("[data-resting], [data-covered]") && !calm() && habitOf(kind, pose, turn++);
+        if (what && node.animate) habit.current = doHabit(node, what);
+        next(8000 + Math.random() * 9000);
+      }, wait);
+    };
+    next(3200 + Math.random() * 6000);
+    return () => clearTimeout(timer);
   }, [ref, pose, still]);
 }
 
@@ -376,26 +406,31 @@ function useTurn(ref, flip, still) {
 /**
  * `mood`: "awake" | "asleep" | "happy"; `walking`: on its way (`step`: seconds for one round of steps, stepTime);
  * `sit`; `wave`; `flip`: looks the other way (it turns round); `still`: a picture of it (lists).
- * `size`: how wide, in points or any CSS length.
+ * `size`: how wide, in points or any CSS length; `lead`: how far on in its round of steps it begins (0 to 1), so two never
+ * step like twins.
  */
-export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, className = "" }) {
+export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, lead = 0, className = "" }) {
   const root = useRef(null);
   const who = isCritter(name) ? name : "cat";
-  const { gait, stride, low, upright, down } = CAST[who];
+  const { gait, stride, low, upright, down, head, face, own } = CAST[who];
   const side = useRef(null);
   useTurn(side, flip, still);
-  usePose(root, mood === "asleep" ? "sleep" : walking ? "walk" : mood === "happy" ? "happy" : wave ? "wave" : sit ? "sit" : "stand", still);
+  const pose = mood === "asleep" ? "sleep" : walking ? "walk" : mood === "happy" ? "happy" : wave ? "wave" : sit ? "sit" : "stand";
+  const first = useRef(pose).current; // (it's there from the first drawing on; from then on usePose says it)
+  usePose(root, pose, still);
   return (
     <svg
       ref={root}
       className={`cr ${className}`.trim()}
       data-kind={who}
+      data-pose={first}
       data-gait={gait}
       data-low={low || undefined}
       data-upright={upright || undefined}
+      data-whole={!head?.art || face.under || undefined}
       data-still={still || undefined}
       viewBox={`0 0 ${WIDE} ${TALL}`}
-      style={{ "--own": SEED[who], ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px` }}
+      style={{ "--own": SEED[who], ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px`, "--cr2-lead": lead || undefined, ...own }}
       aria-hidden="true"
       focusable="false"
     >

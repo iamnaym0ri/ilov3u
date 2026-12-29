@@ -1,0 +1,41 @@
+/* The Home Screen widgets as drawn on the page about them (WidgetFaces.jsx): the iPhone's own numbers and colours, still. */
+.wg-face { --wg-ink: #46152a; --wg-paper: #ffffff; --wg-thread: #cf2f4b; position: relative; display: block; flex: none; overflow: hidden; background: linear-gradient(#fffaf5, #ffeee6); color: var(--wg-ink); text-align: center; -webkit-font-smoothing: antialiased; }
+.wg-face[data-dark] { --wg-ink: #fdeeed; --wg-paper: #38232a; --wg-thread: #f0586f; background: linear-gradient(#2b171d, #1d0f14); }
+.wg-pic, .wg-line, .wg-tile, .wg-thread, .wg-glass, .wg-note, .wg-count, .wg-glint { position: absolute; display: block; }
+.wg-pic svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wg-line { overflow: hidden; font-family: var(--font-ui); font-weight: 700; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.wg-line[data-do] { color: #b3213f; }
+.wg-face[data-dark] .wg-line[data-do] { color: #ffa3b0; }
+.wg-thread { inset: 0; }
+.wg-thread path { fill: none; stroke: var(--wg-thread); stroke-linecap: round; }
+
+.wg-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--wg-u) * 2.5); box-sizing: border-box; border-radius: calc(var(--wg-u) * 16); background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--wg-sig) 30%, var(--wg-paper)), color-mix(in srgb, var(--wg-sig) 12%, var(--wg-paper)) 75%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wg-sig) 42%, transparent), 0 calc(var(--wg-u) * 2) calc(var(--wg-u) * 5) color-mix(in srgb, var(--wg-sig) 20%, transparent); }
+.wg-tile[data-two] { background: linear-gradient(145deg, color-mix(in srgb, var(--wg-sig) 28%, var(--wg-paper)) 30%, color-mix(in srgb, var(--wg-sig-2) 22%, var(--wg-paper))); }
+.wg-thing { display: grid; place-content: center; line-height: 1; }
+.wg-thing .wg-pic { position: static; }
+.wg-word { color: color-mix(in srgb, var(--wg-sig) 40%, var(--wg-ink)); font: 700 calc(var(--wg-u) * 10.5) / 1.15 var(--font-ui); letter-spacing: -.01em; }
+/* one thin glint, still */
+.wg-tile { overflow: hidden; }
+.wg-glint { left: 16%; top: -30%; width: calc(var(--wg-u) * 9); height: 160%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); transform: rotate(22deg); }
+.wg-face[data-dark] .wg-glint { opacity: .3; }
+.wg-tile[data-state="sending"] { transform: scale(.95); }
+.wg-tile[data-state="sending"] .wg-thing { opacity: .55; }
+.wg-tile[data-state="sent"] { box-shadow: inset 0 0 0 calc(var(--wg-u) * 1.6) color-mix(in srgb, var(--wg-sig) 78%, transparent), 0 calc(var(--wg-u) * 2) calc(var(--wg-u) * 5) color-mix(in srgb, var(--wg-sig) 20%, transparent); }
+.wg-tile[data-state="failed"] .wg-thing { opacity: .4; }
+.wg-signals[data-off] .wg-tile { opacity: .45; }
+
+.wg-count { display: grid; align-content: center; justify-items: center; color: #8f1c36; line-height: 1; transform: rotate(-7deg); }
+.wg-count b, .wg-count small { font-family: var(--font-ui); font-weight: 700; line-height: 1; }
+.wg-note { box-sizing: border-box; display: flex; flex-direction: column; padding: calc(var(--wg-u) * 6) calc(var(--wg-u) * 11) calc(var(--wg-u) * 4); border: 1.2px solid var(--jl); border-radius: calc(var(--wg-u) * 7); background: linear-gradient(var(--j2) 50%, color-mix(in srgb, var(--jl) 9%, var(--j2)) 50%); color: #46152a; text-align: left; box-shadow: 0 calc(var(--wg-u) * 2) calc(var(--wg-u) * 6) rgb(70 21 42 / .16); }
+.wg-text { margin: auto 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; font-family: var(--font-hand); font-weight: 700; line-height: 1.25; }
+.wg-from { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; height: calc(var(--wg-u) * 14); font-family: var(--font-hand); font-weight: 700; line-height: 1.1; opacity: .8; }
+.wg-from i { margin-right: auto; font-family: var(--font-ui); font-style: normal; font-weight: 700; color: #a81b39; }
+.wg-note[data-blank] { align-items: center; justify-content: center; color: #85606b; text-align: center; }
+.wg-note em { max-width: 80%; font-family: var(--font-hand); font-style: normal; font-weight: 700; line-height: 1.25; }
+
+/* a tinted or clear Home Screen: the ground is the system's, the words white, the pictures keep their colours */
+.wg-face[data-mono] { --wg-ink: #fff; background: rgb(255 255 255 / .12); }
+.wg-face[data-mono] :is(.wg-word, .wg-line, .wg-line[data-do], .wg-from i) { color: #fff; }
+.wg-glass[hidden] { display: none; }
+.wg-face[data-mono] .wg-tile { background: rgb(255 255 255 / .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); }
+.wg-face[data-mono] .wg-note { background: rgb(255 255 255 / .2); border-color: rgb(255 255 255 / .4); color: #fff; box-shadow: none; }

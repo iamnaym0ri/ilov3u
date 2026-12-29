@@ -94,11 +94,13 @@ const FLAGS = {
   year: ["#d6304f", "#fffaf2", "#f7ca75", "#fffaf2"],
 };
 const ANY = ["#d6304f", "#fffaf2", "#f7ca75", "#cbbcf0"];
-/** One line of small flags, hanging between two places at the top of the scene (370 wide). */
+const PINS = [17, 185, 353]; // where the flags are pinned to the picture, `PIN` from its top
+const PIN = 11;
+/** One line of small flags, hanging from one pin to the next at the top of the scene (370 wide); it sways, its ends stay. */
 function Garland({ x0, x1, sag, tones, n, hearts }) {
   const w = x1 - x0;
   return (
-    <svg className="st-garland" viewBox={`${x0} -2 ${w} 40`} style={{ left: `${(x0 / 370) * 100}%`, width: `${(w / 370) * 100}%`, "--st-late": `${x0 ? -2.4 : 0}s` }} aria-hidden="true" focusable="false">
+    <svg className="st-garland" viewBox={`${x0} 0 ${w} 40`} style={{ left: `${(x0 / 370) * 100}%`, top: `${(PIN / 240) * 100}%`, width: `${(w / 370) * 100}%`, "--st-late": `${x0 > 100 ? -2.4 : 0}s` }} aria-hidden="true" focusable="false">
       <path d={`M${x0} 0Q${x0 + w / 2} ${sag * 2} ${x1} 0`} fill="none" stroke={INK} strokeWidth="1.500" opacity=".75" />
       {Array.from({ length: n }, (_, i) => {
         const t = (i + 0.7) / (n + 0.4);
@@ -109,6 +111,19 @@ function Garland({ x0, x1, sag, tones, n, hearts }) {
     </svg>
   );
 }
+/** The pins that hold them, each with the knot round it and, at both ends, what was left of the cord. */
+const Pins = () => (
+  <svg className="sy-pins" viewBox="0 0 370 40" aria-hidden="true" focusable="false">
+    <path d={`M${PINS[0]} ${PIN}C${PINS[0] - 7} ${PIN + 4} ${PINS[0] - 1} ${PIN + 9} ${PINS[0] - 6} ${PIN + 14}M${PINS[2]} ${PIN}C${PINS[2] + 7} ${PIN + 4} ${PINS[2] + 1} ${PIN + 9} ${PINS[2] + 6} ${PIN + 14}`} fill="none" stroke={INK} strokeWidth="1.500" strokeLinecap="round" opacity=".75" />
+    {PINS.map((x) => (
+      <g key={x}>
+        <ellipse cx={x + 1.200} cy={PIN + 3.200} rx="5" ry="4" fill={INK} opacity=".22" />
+        <circle cx={x} cy={PIN} r="4.800" fill="#d6304f" stroke={INK} strokeWidth="1.500" />
+        <circle cx={x - 1.400} cy={PIN - 1.500} r="1.400" fill="#ffc2cb" />
+      </g>
+    ))}
+  </svg>
+);
 /** A paper hat, or a crown for the birthday, on a head as `measure` (wear.jsx) finds it. */
 const Hat = ({ top, tones, crown }) => (
   <g data-worn="" transform={`translate(${top.x} ${top.y + 3}) rotate(${crown ? -4 : -9}) scale(${Math.round(top.w * 2.4) / 100})`} stroke={INK} strokeWidth="2.200" strokeLinejoin="round" strokeLinecap="round">
@@ -193,8 +208,9 @@ export function Party({ m, kinds, go = false }) {
     <span ref={box} className="st-party" data-size={size} aria-hidden="true">
       {size > 1 && (
         <>
-          <Garland x0={0} x1={186} sag={13} n={7} tones={tones} hearts={sweet} />
-          <Garland x0={184} x1={370} sag={11} n={7} tones={[...tones].reverse()} hearts={sweet} />
+          <Garland x0={PINS[0]} x1={PINS[1]} sag={9} n={7} tones={tones} hearts={sweet} />
+          <Garland x0={PINS[1]} x1={PINS[2]} sag={9} n={7} tones={[...tones].reverse()} hearts={sweet} />
+          <Pins />
           <Hats box={box} kinds={kinds} tones={tones} crowned={crowned} />
         </>
       )}

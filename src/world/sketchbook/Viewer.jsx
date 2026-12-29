@@ -9,7 +9,6 @@ import { usePartnerClock } from "../../lib/session.js";
 import { putOnMyScreen, useDoors, useScreens } from "../../lib/drawnScreens.js";
 import { haptic } from "../../lib/native.js";
 import { stripPng } from "../../lib/imageMeta.js";
-import { defaultCore } from "../../lib/core.js";
 import { useShrineActions } from "../../lib/shrine.js";
 import { prefersLessMotion } from "../../shared/effects.js";
 import { downloadBlob } from "../studio/drawingTools.js";
@@ -19,7 +18,7 @@ import { LEAVE, MOVE, glide, onto, place, spotOf } from "./glide.js";
 import { CloseMark, LockMark, PhoneMark } from "./Colours.jsx";
 import { HeartArt, PencilMark } from "./marks.jsx";
 import { inkOfPicture } from "./inPicture.js";
-import { dayOf, isFromGame, takingOut } from "./pieces.js";
+import { dayOf, isFromGame, mayTakeOut, takeOutOf, takingOut } from "./pieces.js";
 import InkCanvas from "./InkCanvas.jsx";
 import NotesSheet from "./NotesSheet.jsx";
 import Sheet, { sheetRatio } from "./Sheet.jsx";
@@ -255,7 +254,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     const next = list[index + 1] ?? list[index - 1];
     const sheet = sheetNode();
     await glide(sheet, { transform: "translateY(60px) rotate(-7deg) scale(.6)", opacity: "0" }, { ms: 260, ease: LEAVE });
-    const work = chat ? (piece.mine ? defaultCore().delete(gone) : defaultCore().hide(gone)) : actions.removePin(gone);
+    const work = takeOutOf(piece, actions);
     if (next) onStep(next.id);
     else onClose();
     return attempt(takingOut(gone, work));
@@ -284,7 +283,7 @@ export default function Viewer({ ref, list, id, from = null, placeOf, onStep, on
     !piece.mine && strokes && { key: "theirs", label: `${name}’s phone`, run: toPhone },
     !chat && piece.mine && { key: "pin", label: piece.pinned ? "pinned" : "pin it up", on: piece.pinned, run: pin },
     { key: "share", label: "share", run: share },
-    (piece.mine || chat) && { key: "out", label: asking ? "sure?" : piece.mine ? "take out" : "hide", asking, run: takeOut },
+    mayTakeOut(piece) && { key: "out", label: asking ? "sure?" : piece.mine ? "take out" : "hide", asking, run: takeOut },
   ].filter(Boolean);
   const reaction = piece.mine && piece.reaction;
   const notes = piece.notes ?? [];

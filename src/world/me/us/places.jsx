@@ -137,16 +137,18 @@ function Far({ look, from, to }) {
   for (let x = Math.ceil(from / 4) * 4; x < to; x += 4) if (PEAKS(x) < -88) caps.push(x);
   const runs = [];
   for (const x of caps) (runs.length && x - runs.at(-1).at(-1) <= 4 ? runs.at(-1) : (runs.push([]), runs.at(-1))).push(x);
+  // Its lower edge goes up and down by the same measure in every piece, and where the ridge falls below the snow, it runs out in a point.
+  const low = (x) => { const t = (((x / 9) % 2) + 2) % 2; return Math.max(PEAKS(x), -89.5 + 6.5 * (t < 1 ? t : 2 - t)); };
   const town = 640;
   return (
     <>
       <path d={land(second, from, to, 30)} fill={ridge2} />
       <path d={land(PEAKS, from, to, 30, 9)} fill={c} />
       {runs.filter((run) => run.length > 3).map((run) => {
-        const [a, b] = [run[0], run.at(-1)];
-        const n = Math.max(2, Math.round((b - a) / 9));
-        const low = Array.from({ length: n + 1 }, (_, i) => [b - ((b - a) * i) / n, -88 + (i % 2 ? 5 : -1.5)]);
-        return <path key={a} d={`${along(PEAKS, a, b, 6)}${low.map(([x, y]) => `L${r(x)} ${r(Math.max(y, PEAKS(x)))}`).join("")}Z`} fill={snowcap} opacity=".85" />;
+        const [a, b] = [run[0] - from < 4 ? from : run[0], to - run.at(-1) <= 4 ? to : run.at(-1)];
+        let d = `${along(PEAKS, a, b, 6)}${b === to ? `L${r(b)} ${r(low(b))}` : ""}`;
+        for (let i = Math.ceil(b / 9) - 1; i * 9 > a; i -= 1) d += `L${i * 9} ${r(low(i * 9))}`;
+        return <path key={a} d={`${d}${a === from ? `L${r(a)} ${r(low(a))}` : ""}Z`} fill={snowcap} opacity=".85" />;
       })}
       {/* The sea lies in front of the far coast; the hills hide it nearly everywhere. */}
       <path d={`M${r(from)} ${SEA}H${r(to)}V30H${r(from)}Z`} fill={look.sea} />
@@ -734,9 +736,10 @@ function Front({ look, from, to }) {
   const deepOf = (x) => between(dark, look.sand, beach(x) * 0.92);
   const wood = [onFront(2720), onFront(3540)];
   const kinds = [];
-  for (let i = Math.floor(from / 74); i * 74 < to; i += 1) {
+  // (What stands on the edge of a piece is drawn by both, or it would be cut in two; none where the round closes.)
+  for (let i = Math.max(1, Math.floor((from - 46) / 74) - 1); i * 74 < to + 46; i += 1) {
     const x = i * 74 + ((i * 47) % 41);
-    if (x < from || x > to || (x > gap[0] - 34 && x < gap[1] + 34)) continue;
+    if (x < from - 46 || x > to + 46 || x > STRIPS.front.lap - 46 || (x > gap[0] - 34 && x < gap[1] + 34)) continue;
     // (Where they stop, nothing tall stands before them.)
     const clear = STOPS.some((stop) => Math.abs(x - onFront(stop.x)) < 112);
     kinds.push([x, clear ? 8 : ((i * 5) % 9 + 9) % 9, 0.86 + ((i * 31) % 5) * 0.09, i]);
@@ -771,7 +774,7 @@ function Front({ look, from, to }) {
           );
         }
         if (sandy) return kind % 2 ? <path key={x} d={blade(x, r(y), s * 0.95)} fill={between(look.sand, p.t("#8f9a52"), 0.62)} /> : null;
-        if (season === "winter") return <path key={x} d={`M${r(x - 26 * s)} ${r(y + 2)}C${r(x - 20 * s)} ${r(y - 12 * s)} ${r(x - 6 * s)} ${r(y - 13 * s)} ${r(x)} ${r(y - 8 * s)} ${r(x + 9 * s)} ${r(y - 16 * s)} ${r(x + 24 * s)} ${r(y - 11 * s)} ${r(x + 28 * s)} ${r(y + 2)}Z`} fill={p.t("#ffffff")} opacity=".9" />;
+        if (season === "winter") return <path key={x} d={`M${r(x - 26 * s)} ${r(y + 2)}C${r(x - 20 * s)} ${r(y - 12 * s)} ${r(x - 6 * s)} ${r(y - 13 * s)} ${r(x)} ${r(y - 8 * s)} ${r(x + 9 * s)} ${r(y - 16 * s)} ${r(x + 24 * s)} ${r(y - 11 * s)} ${r(x + 28 * s)} ${r(y + 2)}Z`} fill={between(dark, p.t("#ffffff"), 0.9)} />;
         if (kind < 4) return <path key={x} d={blade(x, r(y), s)} fill={soft} />;
         if (kind < 6)
           return (

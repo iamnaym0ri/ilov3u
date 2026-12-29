@@ -2,7 +2,7 @@
 // and snow, birds in the morning, a boat, a balloon or a plane on the way between them, leaves from their own tree. Each
 // is a small drawing moved as a whole, at the speed of how far away it is, and none begins or ends where one can see it:
 // it comes from outside, from behind something, or out of the haze. Everything stands still while the card is out of sight.
-import { memo, useRef } from "react";
+import { memo, useId, useRef } from "react";
 import { HOT } from "../../../lib/weather.js";
 import { Bit } from "./air.jsx";
 import Fade from "./Fade.jsx";
@@ -297,6 +297,7 @@ export const Afar = memo(function Afar({ layout, sides, weathers, across, km, be
   const home = layout.homes[0];
   const night = mine.light < 0.2 && (sides[0].hour >= 20 || sides[0].hour < 3) && day % 3 === 1 && !FALLING.includes(kindOf(weathers[0]));
   const beam = between === "sea" && layout.rock && half.light < 0.45;
+  const ray = `${useId().replace(/[^a-z0-9]/gi, "")}ray`;
   return (
     <div className="pass" aria-hidden="true">
       {(between === "land" || between === "town") && km != null && calm && wind < 2 && half.light > 0.85 && <Balloon light={half.light} cast={half.cast} />}
@@ -310,7 +311,9 @@ export const Afar = memo(function Afar({ layout, sides, weathers, across, km, be
       {night && <RoofCat x={home.x + (home.flip ? -10 : 10) * home.s} y={home.y - 33.500 * home.s} light={mine.light} />}
       {beam && layout.beam && (
         <Bit x={layout.beam[0] - 90} y={layout.beam[1] - 20} w={180} h={40} className="pass__beam">
-          <path d="M92 20 178 4V36ZM88 20 2 4V36Z" fill="#ffeeb8" opacity=".3" />
+          <defs><radialGradient id={ray} gradientUnits="userSpaceOnUse" cx="90" cy="20" r="88"><stop offset="0" stopColor="#ffeeb8" stopOpacity=".62" /><stop offset=".45" stopColor="#ffeeb8" stopOpacity=".26" /><stop offset="1" stopColor="#ffeeb8" stopOpacity="0" /></radialGradient></defs>
+          <path d="M92 20 178 4V36ZM88 20 2 4V36Z" fill={`url(#${ray})`} />
+          <path d="M92 20 178 10V30ZM88 20 2 10V30Z" fill={`url(#${ray})`} opacity=".6" />
         </Bit>
       )}
     </div>

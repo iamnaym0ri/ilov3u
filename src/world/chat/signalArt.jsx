@@ -69,14 +69,14 @@ const DRAWN = {
 /** These are said with their emoji, the one their notification has too. */
 const SAID = Object.fromEntries(["hug", "kiss", "miss"].map((key) => [key, tapByKey[key].emoji]));
 
-/** Their own signals take after their sound: its colour, and how the emoji moves. */
+/** Their own signals take after their sound: how the emoji moves, and its colour when they gave it none of its own. */
 export const OWN_MOVES = Object.freeze({ thinking: "beat", morning: "hop", hug: "sway", kiss: "pop", miss: "sigh", night: "rock", water: "wave" });
 const OWN_COLOURS = { thinking: "#ff5a6e", morning: "#f5b82e", hug: "#ff9a52", kiss: "#ff5cb0", miss: "#6ea0e6", night: "#8f7ff0", water: "#22bcd4" };
 
 /** Whether it's one of the app's own seven (one they made isn't). */
 export const isBuiltIn = (key) => key === "thinking" || Object.hasOwn(DRAWN, key) || Object.hasOwn(SAID, key);
 /** The colour of a signal as shared/taps.js has it. */
-export const colourOf = (tap) => SIGNAL_LOOK[tap.key]?.color ?? OWN_COLOURS[tap.sound] ?? OWN_COLOURS.thinking;
+export const colourOf = (tap) => SIGNAL_LOOK[tap.key]?.color ?? tap.colour ?? OWN_COLOURS[tap.sound] ?? OWN_COLOURS.thinking;
 
 /** One of the seven, without its tile. */
 export function SignalIcon({ signal, size = 22, className }) {
@@ -101,11 +101,11 @@ export function SignalGlyph({ tap, size = 22 }) {
 
 /**
  * One signal on its tile. `life`: "come" (it arrives, once), "wait" (just before that), "full" (its idle), "still".
- * `emoji` and `sound`: one of their own. `i`: its place in a row, so the glint runs along it. Its place decides the size (--px).
+ * `emoji`, `sound` and `colour`: one of their own. `i`: its place in a row, so the glint runs along it. Its place decides the size (--px).
  */
-export function SignalPicture({ signal, emoji = "♡", sound = "thinking", size, life = "full", i = 0, className = "" }) {
+export function SignalPicture({ signal, emoji = "♡", sound = "thinking", colour = null, size, life = "full", i = 0, className = "" }) {
   const known = isBuiltIn(signal);
-  const { color, color2 } = known ? SIGNAL_LOOK[signal] : { color: OWN_COLOURS[sound] ?? OWN_COLOURS.thinking };
+  const { color, color2 } = known ? SIGNAL_LOOK[signal] : { color: colour ?? OWN_COLOURS[sound] ?? OWN_COLOURS.thinking };
   return (
     <span className={className ? `sigp ${className}` : "sigp"} data-signal={known ? signal : "own"} data-move={known ? undefined : (OWN_MOVES[sound] ?? "beat")} data-life={life} style={{ "--sig": color, ...(color2 ? { "--sig-2": color2 } : {}), ...(size ? { "--px": `${size}px` } : {}), ...(i ? { "--step": i } : {}) }} aria-hidden="true">
       <span className="sigp__thing">{known && !SAID[signal] ? <SignalIcon signal={signal} size="100%" className="sigp__icon" /> : known ? SAID[signal] : emoji}</span>
@@ -113,7 +113,7 @@ export function SignalPicture({ signal, emoji = "♡", sound = "thinking", size,
   );
 }
 /** The same for a signal as shared/taps.js has it: one of the seven, or one of their own (namedTap). */
-export const pictureOf = (tap) => (isBuiltIn(tap.key) ? { signal: tap.key } : { signal: "own", emoji: tap.emoji, sound: tap.sound });
+export const pictureOf = (tap) => (isBuiltIn(tap.key) ? { signal: tap.key } : { signal: "own", emoji: tap.emoji, sound: tap.sound, colour: tap.colour });
 
 /** A small one of it, for what flies. */
 export function SignalBit({ signal, emoji = "♡", size = 14 }) {

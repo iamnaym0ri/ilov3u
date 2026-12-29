@@ -83,7 +83,7 @@ html.app-shell .mail .app-section__head { padding-bottom: 14px; }
   .mail-toast[data-leaving] { animation: mail-toast-out var(--t-out) var(--leave) both; }
 
   html[data-little-motion]:not([data-little-motion="off"]) .envelope-art[data-idle] .env__tag-swing { animation: mail-tag calc(var(--idle) * 1.5) ease-in-out infinite; }
-  html[data-little-motion]:not([data-little-motion="off"]) :is([data-locked], .sealed) .envelope-art[data-idle] .wax__shine { animation: mail-shine calc(var(--idle) * 1.5) ease-in-out 1s infinite; }
+  html[data-little-motion]:not([data-little-motion="off"]) .sealed .envelope-art[data-idle] .wax__shine { animation: mail-shine calc(var(--idle) * 1.5) ease-in-out 1s infinite; }
 }
 /* "little animations" off: nothing comes, turns or stamps; it's just there */
 html[data-little-motion="off"] :is(.mail-body[data-coming] > *, .mail-turn, .mail-toast, .mail-skeletons i) { animation: none; }

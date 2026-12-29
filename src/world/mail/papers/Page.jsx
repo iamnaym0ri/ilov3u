@@ -160,9 +160,9 @@ export function NotePage({ note, signature, edit = null }) {
 
 /**
  * Where a page is read: long ones scroll in their place, short ones just lie there (and a sticker may hang over the
- * edge). It says so to VoiceOver, and the edge softly fades where there's more.
+ * edge). It says so to VoiceOver, and the edge softly fades where there's more. `still`: it only lies in the list.
  */
-export function PageScroll({ children }) {
+export function PageScroll({ still = false, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const node = ref.current;
@@ -173,18 +173,20 @@ export function PageScroll({ children }) {
       node.dataset.more = more ? "1" : "";
       node.dataset.below = more && node.scrollTop + node.clientHeight < inside - 2 ? "1" : "";
       node.dataset.above = more && node.scrollTop > 2 ? "1" : "";
-      node.tabIndex = more ? 0 : -1;
+      if (!still) node.tabIndex = more ? 0 : -1;
     };
     mark();
-    node.addEventListener("scroll", mark, { passive: true });
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(mark) : null;
-    watch?.observe(node);
+    if (!still) {
+      node.addEventListener("scroll", mark, { passive: true });
+      watch?.observe(node);
+    }
     if (node.firstElementChild) watch?.observe(node.firstElementChild);
     return () => {
       node.removeEventListener("scroll", mark);
       watch?.disconnect();
     };
-  }, []);
+  }, [still]);
   return (
     <div ref={ref} className="reveal-scroll page-scroll">
       {children}

@@ -4,11 +4,12 @@
 // same frame, so no foot ever slides on the ground.
 //
 // They stop at the things worth stopping for, do what's done there, and go on; in between, now and then, one of them looks
-// round at the other, or falls behind and skips to catch up. Out of sight all of it stands still where it was, and it goes on
+// round at the other, falls behind and skips to catch up, or has to smell at something first (round 7). Out of sight all of it stands still where it was, and it goes on
 // from there: also when the page was away for a while. The same walk can be shown in two places, one at a time (the card, and
 // the whole road that opens out of it): the second goes on from the very step of the first.
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { still } from "../../../shared/edit/motion.js";
+import { doHabit } from "./critterMoves.js";
 import { BEGIN, LAP, STOPS, STRIPS, VIEW, piecesAt, rise } from "./places.jsx";
 
 export const SPEED = 24; // units of the land a second: a stroll
@@ -30,19 +31,20 @@ const roadOf = (name) => kept.get(name) ?? kept.set(name, { far: null, phase: nu
  * to what they came for; in all the others the two of them are turned to each other.
  */
 const DOINGS = {
-  sign: [["look", "look", 1500], ["stand", "stand", 900], ["happy", "happy", 2100, "heart"], ["stand", "stand", 500]],
+  sign: [["look", "look", 1500], ["stand", "stand", 900], ["happy", "stand", 140], ["happy", "happy", 1960, "heart"], ["stand", "stand", 500]],
   well: [["look", "look", 1900], ["stand", "stand", 700], ["stand", "wave", 2200], ["wave", "stand", 2200], ["stand", "stand", 500]],
   orchard: [["look", "look", 1500], ["wave", "look", 1900], ["stand", "stand", 700], ["happy", "stand", 1800, "heart"], ["stand", "stand", 600]],
   bridge: [["look", "look", 3800], ["stand", "stand", 2600, "heart"], ["look", "look", 1400]],
   fire: [["look", "look", 700], ["rest", "rest", 8400], ["look", "look", 700]],
   view: [["look", "look", 1100], ["rest", "rest", 7200], ["look", "look", 500], ["stand", "stand", 1900, "heart"]],
-  beach: [["look", "look", 1300], ["stand", "stand", 500], ["happy", "happy", 2400, "heart"], ["stand", "stand", 700]],
+  beach: [["look", "look", 1300], ["stand", "stand", 500], ["stand", "happy", 170], ["happy", "happy", 2230, "heart"], ["stand", "stand", 700]],
 };
 /** Before it has all begun they stand by the gate; long rests, and small things between them. Round and round. */
 const WAITING = [["stand", "stand", 4600], ["stand", "wave", 2200], ["stand", "stand", 5200], ["look", "look", 3000], ["stand", "stand", 3400, "heart"], ["wave", "stand", 2200], ["stand", "stand", 6400]];
-const OFF = [["stand", "stand", 500], ["happy", "happy", 1900, "heart"], ["look", "look", 500]];
+const OFF = [["stand", "stand", 500], ["happy", "stand", 130], ["happy", "happy", 1770, "heart"], ["look", "look", 500]];
 const WALK = Object.freeze(["walk", "walk"]);
 const STAND = Object.freeze(["stand", "stand"]);
+const SMELL = Object.freeze(["smell", "walk"]); // the one behind stands still for a moment while the other one goes on
 
 // ---------- the small moments on the way ----------
 
@@ -58,13 +60,38 @@ const hopAt = (ms) => {
   const t = (ms / SKIP.ms - 0.66) / 0.28; // two little hops on the way back up
   return t > 0 && t < 1 ? -4.2 * Math.abs(Math.sin(t * Math.PI * 2)) : 0;
 };
-const SKIPPED = Array.from({ length: 47 }, (_, i) => {
-  const ms = (i / 46) * SKIP.ms;
-  return { transform: `translate(${((behind(ms) / WHO[0]) * 100).toFixed(3)}%, ${((hopAt(ms) / WHO[1]) * 100).toFixed(3)}%)` };
-});
+const aside = (by) => ({ transform: `translateX(${((by / WHO[0]) * 100).toFixed(3)}%)` });
+const SKIPPED = Array.from({ length: 47 }, (_, i) => aside(behind((i / 46) * SKIP.ms)));
+/** (Only the little one hops: its shadow stays on the ground.) */
+const HOPPED = Array.from({ length: 47 }, (_, i) => ({ transform: `translateY(${((hopAt((i / 46) * SKIP.ms) / WHO[1]) * 100).toFixed(3)}%)` }));
+
+/**
+ * Something smells good: it stops there while the land goes on, puts its nose down, and then trots after the other one. How fast it
+ * goes, as a share of the stroll, `ms` after it began: slower, standing, faster, and back to the stroll as it has caught up.
+ */
+const SNIFF = { stop: 420, stay: 1500, off: 380, fast: 1.8, ease: 450 };
+SNIFF.catch = (SNIFF.stop / 2 + SNIFF.stay + SNIFF.off * (1 - SNIFF.fast / 2) - SNIFF.ease * ((SNIFF.fast - 1) / 2)) / (SNIFF.fast - 1);
+SNIFF.ms = SNIFF.stop + SNIFF.stay + SNIFF.off + SNIFF.catch + SNIFF.ease;
+const sniffing = (ms) => {
+  let t = ms;
+  if (t < SNIFF.stop) return 1 - ease(Math.max(0, t) / SNIFF.stop);
+  if ((t -= SNIFF.stop) < SNIFF.stay) return 0;
+  if ((t -= SNIFF.stay) < SNIFF.off) return SNIFF.fast * ease(t / SNIFF.off);
+  if ((t -= SNIFF.off) < SNIFF.catch) return SNIFF.fast;
+  return SNIFF.fast - (SNIFF.fast - 1) * ease(Math.min(1, (t - SNIFF.catch) / SNIFF.ease));
+};
+const SNIFFED = (() => {
+  const frames = [aside(0)];
+  let by = 0;
+  for (let i = 1; i <= 80; i++) {
+    for (let k = 0; k < 10; k++) by += ((sniffing(((i - 1 + (k + 0.5) / 10) / 80) * SNIFF.ms) - 1) * SPEED * SNIFF.ms) / 800_000;
+    frames.push(aside(i === 80 ? 0 : by));
+  }
+  return frames;
+})();
 const GLANCE = { ms: 2700 };
 /** Whose face is on their belly: turned round, it comes back so far to the middle (or an eye would be beside them). */
-const ROUND = { penguin: 19, onigiri: 5, mushroom: 4, ghost: 4, boba: 2, cloud: 2 };
+const ROUND = { penguin: 19, onigiri: 5, mushroom: 4, ghost: 4, boba: 2, cloud: 2, owl: 2, crab: 7, moon: -13 };
 /** The head turns round like a paper figure's, stays a while, and turns back; it's never seen from its thin side. */
 const glanced = (kind, by = ROUND[kind] ?? 0) => [
   { transform: "translateX(0) scaleX(1)", offset: 0, easing: "cubic-bezier(.5, 0, .9, .5)" },
@@ -119,10 +146,10 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
   const now = useRef({ rate: 0, runs: [], extra: [], timer: 0, frame: 0, beat: 0, awake: false, stay });
   now.current.stay = stay;
 
-  /** Every step they take is a CSS animation called cw-something. */
+  /** Every step they take is a CSS animation called cw-something or cr2-w-something. */
   const steps = useCallback((who = null) => {
     const from = who == null ? root.current : root.current?.querySelectorAll(".walk__who")[who];
-    return (from?.getAnimations?.({ subtree: true }) ?? []).filter((a) => a.animationName?.startsWith("cw-"));
+    return (from?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^(cw|cr2-w)-/.test(a.animationName ?? ""));
   }, [root]);
   const pace = useCallback((rate, legs) => {
     const s = now.current;
@@ -211,7 +238,7 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
           road.last = stop;
           return halt(DOINGS[stop.what]);
         }
-        if (!had && at >= moment - 2) ((had = true), begin(road.turns % 2 ? "skip" : "glance", 0));
+        if (!had && at >= moment - 2) ((had = true), begin(["glance", "sniff", "skip"][road.turns % 3], 0));
         const next = !had && moment > at ? Math.min(left, moment - at) : left;
         later(near, Math.max(30, (next / SPEED) * 1000));
       };
@@ -243,17 +270,32 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
         return;
       }
       // (It's always the one behind who falls back: nobody walks through anybody.)
-      const run = one(pair[0].querySelector(".walk__lag"), SKIPPED, { duration: SKIP.ms, easing: "linear" });
+      const [frames, ms, rateAt] = what === "sniff" ? [SNIFFED, SNIFF.ms, sniffing] : [SKIPPED, SKIP.ms, skipping];
+      const run = one(pair[0].querySelector(".walk__lag"), frames, { duration: ms, easing: "linear" });
       if (!run) return done();
-      const legs = steps(0);
+      if (what === "skip") one(pair[0].querySelector(".cr"), HOPPED, { duration: ms, easing: "linear" });
+      let legs = steps(0);
+      let smells = false;
       const look = () => {
         if (run.playState !== "running") return;
-        const rate = skipping(Number(run.currentTime));
-        for (const leg of legs) leg.playbackRate = s.rate * rate;
+        const at = Number(run.currentTime);
+        // (Its feet are put down where it stops, and it sets off again like anybody else.)
+        const stands = what === "sniff" && at >= SNIFF.stop - 30 && at < SNIFF.stop + SNIFF.stay;
+        if (stands !== smells) {
+          smells = stands;
+          say(stands ? SMELL : WALK);
+          legs = [];
+          if (stands) requestAnimationFrame(() => requestAnimationFrame(() => s.extra.push(...doHabit(pair[0].querySelector(".cr"), "sniff"))));
+        }
+        if (!stands && !legs.length) legs = steps(0);
+        const rate = Math.max(0.0001, s.rate * rateAt(at));
+        for (const leg of legs) leg.playbackRate = rate;
         s.legs = requestAnimationFrame(look);
       };
+      s.look = look;
       run.finished.then(() => {
         cancelAnimationFrame(s.legs);
+        s.look = null;
         for (const leg of legs) leg.playbackRate = s.rate;
         done();
       }, () => cancelAnimationFrame(s.legs));
@@ -319,6 +361,7 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
             go();
             pace(1, steps());
             if (road.moment && !s.extra.length) begin(road.moment, road.since);
+            else s.look?.();
           }),
         );
         arrive();
@@ -340,6 +383,7 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
       drop() {
         for (const run of s.extra) run.cancel();
         s.extra = [];
+        s.look = null;
       },
       /** It begins: a hop, and off they go through the gate. */
       off() {

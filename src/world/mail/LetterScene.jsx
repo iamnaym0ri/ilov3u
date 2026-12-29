@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { haptic } from "../../lib/native.js";
-import { BOX, Back, FlapIn, FlapOut, Front, LEAN, Pocket, Tag } from "./Envelope.jsx";
-import { CARRY, GO, LEAVE, MOVE, again, bezier, during, lift, mix, putBack, reducedMotion, sampled, together } from "./flight.js";
+import { BOX, Back, FlapIn, FlapOut, Front, LEAN, PEEK, Pocket, Tag, WIDE, sealAt } from "./Envelope.jsx";
+import { CARRY, GO, LEAVE, MOVE, ajar, atRest, bezier, during, gateway, homeOf, lift, mix, putBack, reducedMotion, rollBack, sampled, thrown, together } from "./flight.js";
 import { WaxMark, useArtId } from "./stationery.jsx";
 import { useLeaving, wayHere } from "./Reveal.jsx";
 
@@ -16,12 +16,13 @@ import { useLeaving, wayHere } from "./Reveal.jsx";
 // envelope's bottom edge while it's in there: a still clip on a window that moves along.
 
 const UNIT = 200; // the envelope's own box is 200 × 150
-const PEEK = 8; // where the letter's top edge shows in an open envelope lying in the list (Envelope.jsx Peek)
-const TUCKED = 40; // …and in a sealed one, under the flap
-const WIDE = 140; // the letter's width while it's in there
+const TUCKED = 40; // where the letter's top edge is in a sealed envelope, under the flap
 
 const POP = bezier(0.34, 1.45, 0.64, 1);
 const LIFT = bezier(0.45, 0, 0.12, 1);
+
+/** Whether the envelope lies closed in the list (Envelope.jsx EnvelopeArt), or open with its letter in it. */
+const shutAt = (place) => Boolean(place?.el?.querySelector(".envelope-art"));
 
 const Layer = ({ refer, className, children }) => (
   <svg ref={refer} className={`letter-scene__part ${className}`} viewBox={BOX} aria-hidden="true" focusable="false">
@@ -40,6 +41,7 @@ const Layer = ({ refer, className, children }) => (
 export default function LetterScene({ look, sealed = false, origin = null, paper, onShown, send = false, onSent, reaction = null }) {
   const pair = look.pair?.split("|") ?? null;
   const id = useArtId();
+  const [shut, setShut] = useState(sealed || send); // its flap is down and its wax on, at one end of the way or the other
   const [phase, setPhase] = useState(() => (send ? "sending" : reducedMotion() ? "open" : "opening"));
   const scene = useRef(null);
   const windowed = useRef(null);
@@ -53,6 +55,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
   const tag = useRef(null);
   const turned = useRef(false); // closed on its way: it's going back, and must never arrive
   const moving = useRef(null);
+  const out = useRef(false); // the letter is out: from now on it only goes home the whole way
   const shown = useRef(onShown);
   shown.current = onShown;
   const gone = useRef(onSent);
@@ -79,6 +82,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
     const opts = { duration: ms, fill: "both", easing: "linear" };
     const go = (node, frame) => node?.animate(sampled(ms, frame), opts);
     const drop = (t) => gone(t) * m.below;
+    const still = thrown(from.v);
     const w = windowed.current;
     w.style.clipPath = `inset(-1600px -200px ${(w.offsetHeight - m.bottom).toFixed(1)}px -200px)`;
     const parts = [
@@ -87,7 +91,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
         const p = here(t);
         const up = from.far ? 0 : Math.sin(Math.PI * p) * Math.min(54, Math.abs(from.dy) * 0.12 + 16);
         return {
-          transform: `translate3d(${(from.dx * (1 - p)).toFixed(2)}px, ${(from.dy * (1 - p) - up).toFixed(2)}px, 0) scale(${mix(from.k, 1, p).toFixed(4)}) rotate(${(from.far ? 0 : Math.sin(Math.PI * p) * -4).toFixed(2)}deg)`,
+          transform: `translate3d(${(from.dx * (1 - p)).toFixed(2)}px, ${(from.dy * (1 - p) - up + still(t)).toFixed(2)}px, 0) scale(${mix(from.k, 1, p).toFixed(4)}) rotate(${(from.far ? 0 : Math.sin(Math.PI * p) * -4).toFixed(2)}deg)`,
           opacity: fade(t),
         };
       }),
@@ -99,7 +103,8 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
       ...[env.current, front.current].map((node) => go(node, (t) => ({ transform: `translate3d(0, ${drop(t).toFixed(2)}px, 0) scale(${(1 - gone(t) * 0.06).toFixed(4)})`, opacity: 1 - during(gone(t), 0.25, 0.9) }))),
       go(flapIn.current, (t) => ({ transform: `scaleY(${(Math.max(0, flap(t) * 2 - 1) * mix(1, LEAN, lean(t))).toFixed(4)})` })),
     ];
-    if (sealed || send)
+    if (from.s) parts.push(...gateway(scene.current, ms, (t) => from.s * (1 - here(t))));
+    if (flapOut.current)
       parts.push(
         go(flapOut.current, (t) => ({ transform: `perspective(700px) rotateX(${Math.min(90, flap(t) * 180).toFixed(2)}deg)`, opacity: flap(t) < 0.5 ? 1 : 0 })),
         go(waxL.current, (t) => ({ transform: `translate3d(${(-13 * wax(t)).toFixed(2)}%, ${(16 * wax(t) ** 2).toFixed(2)}%, 0) rotate(${(-26 * wax(t)).toFixed(2)}deg) scale(${wax.press(t).toFixed(4)})`, opacity: wax.there?.(t) ?? 1 - during(wax(t), 0.45, 1) })),
@@ -115,7 +120,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
       return undefined;
     }
     const m = measure();
-    const from = wayHere(env.current.getBoundingClientRect(), origin);
+    const from = { ...wayHere(atRest(env.current), origin), s: origin?.el ? ajar(origin.el) : 0 };
     lift(origin);
     // When each thing begins, in ms. They all overlap: nothing waits for the last one to stop.
     const at = sealed ? { fly: 430, wax: 400, flap: 520, rise: 760, ms: 1700 } : { fly: 380, wax: 0, flap: 0, rise: 210, ms: 1010 };
@@ -144,7 +149,10 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
     const run = together(animations);
     moving.current = run;
     const crack = sealed ? setTimeout(() => haptic("medium"), at.wax + 90) : 0;
-    const early = setTimeout(() => shown.current?.(), at.rise + (sealed ? 760 : 520));
+    const early = setTimeout(() => {
+      out.current = true;
+      shown.current?.();
+    }, at.rise + (sealed ? 760 : 520));
     let alive = true;
     const settle = () => {
       if (!alive || turned.current) return;
@@ -212,48 +220,63 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useLeaving(() => {
+  // Home: the letter slides back into its pocket, and the envelope goes back to its place, open now; or, where it lies
+  // closed (it's the writer's, and hasn't been read), its flap comes down and its wax is on again when it's there.
+  const [homeward, setHomeward] = useState(null);
+  useLeaving((pull) => {
     if (phase === "home") return 0;
-    if (phase === "opening" && moving.current) {
+    if (phase === "opening" && moving.current && !out.current) {
       turned.current = true;
       const ms = moving.current.back(1.8);
       setTimeout(() => putBack(origin), Math.max(0, ms - 30));
       return ms + 40;
     }
+    turned.current = true;
+    const to = homeOf(origin, scene.current);
+    const ms = shutAt(to) ? 880 : 640;
+    rollBack(sheet.current.querySelector(".reveal-scroll"), 260);
+    setShut(shutAt(to));
+    setHomeward({ to, ms, v: pull?.v });
     setPhase("home");
-    return 660;
+    return { ms: ms + 50, clear: [ms * 0.3, ms * 0.6], held: true };
   });
   useLayoutEffect(() => {
-    if (phase !== "home") return undefined;
+    if (!homeward) return undefined;
+    const { to, ms, v } = homeward;
+    moving.current?.drop();
     const m = measure();
-    const to = again(origin);
-    const from = wayHere(env.current.getBoundingClientRect(), to);
+    // (From where a finger may have pulled it: the stage stays there.)
+    const from = { ...wayHere(env.current.getBoundingClientRect(), to), v, s: to?.el ? ajar(to.el) : 0 };
     if (from.far) from.dy = innerHeight * 0.34;
-    const ms = 640;
-    const none = () => 0;
-    none.press = () => 1;
-    const animations = play(ms, m, from, {
-      here: (t) => 1 - during(t, 270, ms, from.far ? LEAVE : MOVE),
-      out: (t) => 1 - during(t, 0, 400, bezier(0.5, 0, 0.3, 1)),
-      grown: (t) => 1 - during(t, 0, 290, bezier(0.5, 0, 0.3, 1)),
-      gone: (t) => 1 - during(t, 20, 330, bezier(0.3, 0, 0.2, 1)),
-      flap: () => 1,
-      lean: (t) => during(t, 300, 600, GO),
-      wax: none,
-      pocketTop: m.peek,
-      fade: (t) => 1 - during(t, from.far ? 420 : ms - 60, ms),
-    });
-    const run = together(animations);
-    const landed = setTimeout(() => putBack(origin), ms - 80);
-    return () => {
-      clearTimeout(landed);
-      run.drop();
-    };
-  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+    const wax = () => 0;
+    const pressed = 610;
+    wax.press = (t) => (shut ? mix(1.7, 1, during(t, pressed - 110, pressed + 50, bezier(0.4, 0, 0.7, 1))) : 1);
+    wax.there = (t) => (shut ? during(t, pressed - 110, pressed - 20) : 1);
+    const run = together(
+      play(ms, m, from, {
+        here: (t) => 1 - during(t, shut ? 380 : 230, ms, from.far ? LEAVE : MOVE),
+        out: (t) => 1 - during(t, 0, 400, bezier(0.5, 0, 0.3, 1)),
+        grown: (t) => 1 - during(t, 0, 290, bezier(0.5, 0, 0.3, 1)),
+        gone: (t) => 1 - during(t, 20, 330, bezier(0.3, 0, 0.2, 1)),
+        flap: (t) => (shut ? 1 - mix(during(t, 330, 430, bezier(0.5, 0, 0.9, 0.6)) * 0.5, 1, during(t, 430, 540, bezier(0.12, 0.5, 0.3, 1))) : 1),
+        lean: (t) => (shut ? 0 : during(t, 260, 600, GO)),
+        wax,
+        pocketTop: shut ? m.tucked : m.peek,
+        fade: (t) => (from.far ? 1 - during(t, ms - 220, ms) : 1),
+      }),
+    );
+    if (v) run.goOn();
+    // There, the one in the list takes over: the same drawing, on the same spot, in the same frame.
+    run.finished.then(() => {
+      if (scene.current) scene.current.style.visibility = "hidden";
+      putBack(origin);
+    }).catch(() => {});
+    return () => run.drop();
+  }, [homeward]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showsEnvelope = phase !== "open";
   // Closed, its stickers are on the outside; opened, they're on the letter.
-  const closed = (sealed && phase === "opening") || phase === "sending";
+  const closed = shut && phase !== "open";
   return (
     <div ref={scene} className="letter-scene stationery" data-paper={look.stock} data-phase={phase} onClick={phase === "opening" ? () => moving.current?.hurry(2.6) : undefined}>
       {/* Always laid out (the way home is measured from it), only seen while it's needed. */}
@@ -279,7 +302,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
           {closed && (
             <>
               <Layer refer={flapOut} className="letter-scene__flap-out">
-                <FlapOut stock={look.stock} />
+                <FlapOut stock={look.stock} font={look.font} />
               </Layer>
               <Layer className="">
                 <Front look={look} id={`${id}-f`} outside />
@@ -291,7 +314,7 @@ export default function LetterScene({ look, sealed = false, origin = null, paper
               )}
               {[waxL, waxR].map((half, i) => (
                 <Layer key={i} refer={half} className={`letter-scene__wax letter-scene__wax--${i ? "r" : "l"}`}>
-                  <g transform={look.date ? "translate(100 94) scale(1.18)" : "translate(100 97) scale(.98)"}>
+                  <g transform={sealAt(look.date)}>
                     <WaxMark seal={look.seal} initial={look.initial} pair={pair} date={look.date} />
                   </g>
                 </Layer>

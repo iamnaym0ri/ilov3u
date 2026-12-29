@@ -1,5 +1,5 @@
-// "who are you?" (round 4): the little one who stands for this person, picked from three small worlds they live in: a
-// meadow, the hills of the old stories, and a kitchen shelf. A tap is the choice: it's kept in this person's own sealed card
+// "who are you?" (round 4): the little one who stands for this person, picked from the small worlds they live in: a
+// meadow, a wood, the seaside, the hills of the old stories, a kitchen shelf and a picnic in the evening. A tap is the choice: it's kept in this person's own sealed card
 // and their partner sees it at once. On the little stage at the top the chosen one comes walking in and tries out its moves,
 // then waits the way this person likes ("sit" or "stand", `stance` in the same card): that's how it waits in the picture of
 // the two of them as well. Two of a kind may go together.
@@ -14,16 +14,15 @@ import { CRITTER_SHELVES, Critter, critterOf, goneFriend, isCritter, stanceOf, s
 import "./critters.css";
 import "./critterSheet.css";
 
-/** Where the five who left in round 4 went: said once, before a new one is picked. */
+/** Where the ones who left in round 4 went: said once, before a new one is picked. */
 const WENT = {
   sheep: "your sheep went home to its meadow.",
   pup: "your pup found a garden to dig in.",
   koala: "your koala fell asleep in its favourite tree.",
   frog: "your frog found a pond of its own.",
-  hedgehog: "your hedgehog curled up under the leaves.",
 };
 const ASKED = "new-friend-asked";
-/** Whoever had one of the five is asked once who comes along now: `open` opens the sheet, a moment after the page is there. */
+/** Whoever had one of them is asked once who comes along now: `open` opens the sheet, a moment after the page is there. */
 export function useNewFriend(card, open) {
   const gone = goneFriend(card);
   useEffect(() => {
@@ -109,6 +108,64 @@ function Land({ kind, wide }) {
           ))}
         </>
       )}
+      {kind === "woods" && (
+        <>
+          {/* light between the trunks, firs far away, and what grows on the ground */}
+          {every(172, 26, (i) => <path d={i % 2 ? "M0 84V30l-9 0L-2 14l-6 0L4-6 16 14l-6 0 7 16-9 0V84Z" : "M0 84V44l-8 0L-1 30l-5 0L4 12 14 30l-5 0 7 14-8 0V84Z"} fill="var(--c-back)" />)}
+          <path d={tops(80, 84, 10)} fill="var(--c-back)" />
+          {every(188, 94, () => (
+            <g>
+              <path d="M-9 98C-5 78-6 40-9-4H11C8 40 8 78 14 98Z" fill="var(--c-far)" />
+              <path d="M-3 22c3 14 3 26 1 40M4 34c2 14 2 24 2 36" fill="none" stroke="var(--c-back)" strokeWidth="2" strokeLinecap="round" />
+              <path d="M9 40c6-1 11-5 13-11" fill="none" stroke="var(--c-far)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M21 32c-3-5-1-10 5-12 3 5 1 10-5 12Z" fill="var(--c-ground)" />
+            </g>
+          ))}
+          <path d={tops(94, 80, 6)} fill="var(--c-ground)" />
+          {every(188, 10, (i) => (
+            <g>
+              <path d="M0 103c-1-7-5-11-10-12M0 103c0-8 1-12 1-15M0 103c1-7 5-11 10-12" fill="none" stroke="var(--c-deep)" strokeWidth="2.4" strokeLinecap="round" />
+              {i % 2 === 1 && (
+                <g transform="translate(94 0)" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+                  <path d="M-1.8 104h3.6v-6h-3.6Z" fill="#fff1da" />
+                  <path d="M-7 99c0-4.6 3-7 7-7s7 2.4 7 7Z" fill="#e8a04c" />
+                </g>
+              )}
+            </g>
+          ))}
+        </>
+      )}
+      {kind === "sea" && (
+        <>
+          <path d={`M0 52H${wide}V${TALL}H0Z`} fill="var(--c-back)" />
+          {/* a small sail far out, a lighthouse on its rock */}
+          <g transform="translate(286 52)">
+            <path d="M-1-3V-25L-15-6Z" fill="#fffaf0" />
+            <path d="M2-3V-19L11-6Z" fill="#f3b7a4" />
+            <path d="M-17-2H15C13 3 9 4 6 4H-9C-13 4-16 2-17-2Z" fill="var(--c-far)" />
+          </g>
+          <g transform="translate(94 56)">
+            <path d="M-6-12-4-36H5L7-12Z" fill="#fffaf0" />
+            <path d="M-5.3-20-4.7-27H5.7L6.3-20Z" fill="#e58a78" />
+            <path d="M-5-36v-6H6v6ZM-6-42 .5-48 7-42Z" fill="var(--c-far)" />
+            <path d="M-22 4C-20-8-10-13 0-12.5S20-8 23 4Z" fill="var(--c-far)" />
+          </g>
+          {every(66, 20, (i) => <path d={i % 2 ? "M0 66q5-4 10 0t10 0" : "M0 78q5-4 10 0t10 0"} fill="none" stroke="var(--c-foam)" strokeWidth="2.2" strokeLinecap="round" />)}
+          <path d={tops(90, 58, 5)} fill="var(--c-foam)" />
+          <path d={tops(95, 58, 5)} fill="var(--c-ground)" />
+          {every(188, 94, (i) =>
+            i % 2 ? (
+              <path transform="translate(0 97)" d="M0-6l1.9 3.8 4.2.6-3 3 .7 4.2L0 3.6l-3.8 2 .7-4.2-3-3 4.2-.6Z" fill="#f2936e" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+            ) : (
+              <g transform="translate(0 97)" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M-2.5 5C-8 2-8-5 0-6 8-5 8 2 2.5 5Z" fill="#ffe3dc" stroke={INK} strokeWidth="1.5" />
+                <path d="M0 3.5V-3M-2 3-4-2M2 3 4-2" fill="none" stroke="#e8a596" strokeWidth="1.4" />
+              </g>
+            ),
+          )}
+          {every(94, 40, () => <path d="M0 112h.01M9 117h.01M26 110h.01" stroke="var(--c-deep)" strokeWidth="2.4" strokeLinecap="round" />)}
+        </>
+      )}
       {kind === "tales" && (
         <>
           {every(150, 40, (i) => <path d={i % 2 ? "M0 16l1.1 2.7 2.9.2-2.2 1.9.7 2.8L0 22l-2.5 1.6.7-2.8L-4 18.9l2.9-.2Z" : "M0 30h.01M64 20h.01M30 11h.01"} fill="#fff4cf" stroke="#fff4cf" strokeWidth={i % 2 ? 0 : 2.6} strokeLinecap="round" />)}
@@ -124,6 +181,23 @@ function Land({ kind, wide }) {
               <path d="M-6 96c0-4 2.600-6.500 6-6.500S6 92 6 96Z" fill="#d6304f" />
             </g>
           ))}
+        </>
+      )}
+      {kind === "sweet" && (
+        <>
+          {every(132, 30, (i) => <path d={i % 2 ? "M0 18l1.1 2.7 2.9.2-2.2 1.9.7 2.8L0 24l-2.5 1.6.7-2.8L-4 20.9l2.9-.2Z" : "M0 32h.01M58 14h.01"} fill="var(--c-star)" stroke="var(--c-star)" strokeWidth={i % 2 ? 0 : 2.6} strokeLinecap="round" />)}
+          <path d={tops(76, 100, 18)} fill="var(--c-back)" />
+          {/* a string of small lights between two poles */}
+          {every(188, 0, () => (
+            <g>
+              <path d="M0 96V30" stroke="var(--c-far)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M0 32Q94 74 188 32" fill="none" stroke="var(--c-far)" strokeWidth="1.8" />
+              <path d="M34 47v1M70 54.5v1M118 54.5v1M154 47v1" stroke="#ffe08a" strokeWidth="7" strokeLinecap="round" />
+            </g>
+          ))}
+          <path d={`M0 93H${wide}V${TALL}H0Z`} fill="var(--c-ground)" />
+          {every(36, 0, () => <path d="M0 93H18V107H0ZM18 107H36V121H18ZM0 121H18V135H0Z" fill="var(--c-lace)" />)}
+          <path d={`M0 93H${wide}`} stroke="var(--c-deep)" strokeWidth="2" />
         </>
       )}
       {kind === "novel" && (

@@ -1,4 +1,4 @@
-/* Choosing one (CritterSheet.jsx): a stage where it shows its moves, how it waits, and three small worlds to pick from. */
+/* Choosing one (CritterSheet.jsx): a stage where it shows its moves, how it waits, and the small worlds to pick from. */
 .crit-sheet .chat-sheet__body { padding: 4px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
 .crit-top { flex: none; padding: 6px 16px 10px; }
 
@@ -21,14 +21,20 @@
 .crit-stance__thumb { position: absolute; top: 3px; left: 3px; width: 75px; height: 38px; border-radius: 19px; background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); transition: transform var(--t-panel) var(--go); }
 .crit-stance__thumb[data-at="stand"] { transform: translateX(75px); }
 
-/* ---------- the five who left ---------- */
+/* ---------- the ones who left ---------- */
 .crit-gone { margin: 0 16px 10px; padding: 12px 16px; border-radius: 18px; background: var(--primary-soft); color: var(--on-primary-soft); font: 650 14.5px/1.4 var(--font-ui); }
 
-/* ---------- three small worlds ---------- */
+/* ---------- the small worlds ---------- */
 .crit-shelf { --c-sky: linear-gradient(#cfe8f3, #fdf0d8 76%); --c-back: #cfe5bd; --c-ground: #a8cf95; --c-deep: #7fb06c; --c-name: #46152a; }
+.crit-shelf[data-shelf="woods"] { --c-sky: linear-gradient(#e9f3cf, #fbeec2 80%); --c-back: #b9d3a0; --c-far: #a98d6d; --c-ground: #8fb574; --c-deep: #5f8a4c; }
+.crit-shelf[data-shelf="sea"] { --c-sky: linear-gradient(#bfe3f2, #fdf0dc 40%); --c-back: #8fcbdc; --c-far: #6f93ab; --c-ground: #f3dba9; --c-deep: #d9b878; --c-foam: #e9f8fb; }
+.crit-shelf[data-shelf="sweet"] { --c-sky: linear-gradient(#9aa6d8, #f6c9b4 72%); --c-back: #a9a3c9; --c-far: #7a6c94; --c-ground: #fff3e4; --c-deep: #d98f7c; --c-lace: #f7c3ae; --c-star: #fff6d8; }
 .crit-shelf[data-shelf="tales"] { --c-sky: linear-gradient(#5c5590, #c98fa8 62%, #f3bd9b); --c-back: #8a6f9f; --c-far: #6a5488; --c-ground: #56467c; --c-deep: #46386a; --c-name: #fff4e8; }
 .crit-shelf[data-shelf="novel"] { --c-sky: linear-gradient(#fdf3e2, #fbe6cd); --c-back: #f7d9b8; --c-far: #f2cfa8; --c-ground: #d99f63; --c-deep: #a86d38; --c-foot: #fdf3e2; --c-lace: #fffdf8; --c-name: #46152a; }
 :root[data-scheme="dark"] .crit-shelf { --c-sky: linear-gradient(#5d7f97, #b9a68b 80%); --c-back: #7c9670; --c-ground: #5d8152; --c-deep: #48683f; --c-name: #fff8ee; }
+:root[data-scheme="dark"] .crit-shelf[data-shelf="woods"] { --c-sky: linear-gradient(#5c7a62, #a39a6a 84%); --c-back: #4f6d50; --c-far: #5d4c3c; --c-ground: #46653f; --c-deep: #2f4a2b; }
+:root[data-scheme="dark"] .crit-shelf[data-shelf="sea"] { --c-sky: linear-gradient(#47667f, #a88f80 40%); --c-back: #3f7288; --c-far: #2d5066; --c-ground: #9a8258; --c-deep: #75603c; --c-foam: #86b3c0; }
+:root[data-scheme="dark"] .crit-shelf[data-shelf="sweet"] { --c-sky: linear-gradient(#343a68, #93697a 76%); --c-back: #4b4672; --c-far: #2f2b50; --c-ground: #84696a; --c-deep: #533a44; --c-lace: #6b4a55; --c-star: #ffeebc; }
 :root[data-scheme="dark"] .crit-shelf[data-shelf="tales"] { --c-sky: linear-gradient(#2c2952, #7d5673 66%, #b98468); --c-back: #57456e; --c-far: #443659; --c-ground: #33294f; --c-deep: #281f40; --c-name: #fff4e8; }
 :root[data-scheme="dark"] .crit-shelf[data-shelf="novel"] { --c-sky: linear-gradient(#6c5a50, #85695a); --c-back: #7c655a; --c-far: #937463; --c-ground: #8a5a35; --c-deep: #5e3a20; --c-foot: #57463e; --c-lace: #75604f; --c-name: #fff4e8; }
 .crit-shelf + .crit-shelf { margin-top: 10px; }

@@ -537,8 +537,9 @@ html.app-shell .app-screen__back:active {
 }
 @keyframes app-screen-in { from { transform: translate3d(38%, 0, 0); opacity: 0.4; } }
 @keyframes app-come-back { from { translate: -9% 0; opacity: 0.5; } }
-@keyframes app-tab-come { from { translate: calc(var(--way, 1) * 14px) 0; opacity: 0; } }
-@keyframes app-tab-fade { from { opacity: 0; } }
+/* (Never from nothing: an empty page between two full ones reads as a blink.) */
+@keyframes app-tab-come { from { translate: calc(var(--way, 1) * 12px) 0; opacity: .4; } }
+@keyframes app-tab-fade { from { opacity: .4; } }
 
 /* ---------- the website pieces the app never shows ---------- */
 html.app-shell .birthday-ribbon {

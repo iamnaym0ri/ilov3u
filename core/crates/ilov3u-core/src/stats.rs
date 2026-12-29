@@ -79,6 +79,55 @@ fn weekday(day: i64) -> i64 {
     (day + 3).rem_euclid(7)
 }
 
+/// The days the two of them mended, each good for one missed day.
+fn mended_days(p: &Provider) -> Result<Vec<i64>> {
+    let mut out = Vec::new();
+    for r in crate::records_of(p, &[items::STREAK_FIX])? {
+        if r.state != ItemState::Open {
+            continue;
+        }
+        let body: Value = r.body.as_deref().and_then(|b| serde_json::from_str(b).ok()).unwrap_or(Value::Null);
+        out.extend(body.get("days").and_then(Value::as_array).into_iter().flatten().take(items::STREAK_FIX_DAYS).filter_map(|d| d.as_str().and_then(day_number)));
+    }
+    Ok(out)
+}
+
+/// Whether `day` was mended; that day is then used up. In another time zone the missed day can be the
+/// one before or after it.
+fn mend(mended: &mut Vec<i64>, day: i64) -> bool {
+    let found = mended.iter().position(|m| *m == day).or_else(|| mended.iter().position(|m| (m - day).abs() == 1));
+    found.map(|i| mended.swap_remove(i)).is_some()
+}
+
+/// The streak that just broke, when it can still be mended: at most [`items::STREAK_FIX_DAYS`] missed days, the
+/// last of them in the past week, after three days in a row or more. `{ "days", "before", "whole" }` or null.
+fn mendable(both: &impl Fn(i64) -> bool, missed: i64, today: i64, streak: u64) -> Value {
+    const WEEK: i64 = 7;
+    const WORTH: u64 = 3;
+    if missed < today - WEEK {
+        return Value::Null;
+    }
+    let mut gap = Vec::new();
+    let mut day = missed;
+    while !both(day) {
+        gap.push(crate::time::iso8601(day * 86_400)[..10].to_owned());
+        if gap.len() > items::STREAK_FIX_DAYS {
+            return Value::Null;
+        }
+        day -= 1;
+    }
+    let mut before = 0u64;
+    while both(day) {
+        before += 1;
+        day -= 1;
+    }
+    if before < WORTH {
+        return Value::Null;
+    }
+    gap.reverse();
+    json!({ "days": gap, "before": before, "whole": before + streak })
+}
+
 /// The stats for a phone whose day is `today` (YYYY-MM-DD) at `offset_minutes` from UTC.
 pub fn stats(p: &Provider, me: &str, today: &str, offset_minutes: i32) -> Result<Value> {
     let today_n = day_number(today).ok_or_else(|| crate::CoreError::Format("today's day".into()))?;
@@ -102,12 +151,15 @@ pub fn stats(p: &Provider, me: &str, today: &str, offset_minutes: i32) -> Result
     // The streak: days in a row both sent something, up to today (or yesterday, while today's
     // still open for one of them).
     let both = |d: i64| days[0].contains(&d) && days[1].contains(&d);
+    let mut mended = mended_days(p)?;
     let mut day = if both(today_n) { today_n } else { today_n - 1 };
     let mut streak = 0u64;
-    while both(day) {
-        streak += 1;
+    // A mended day carries the streak over it without counting as one.
+    while both(day) || mend(&mut mended, day) {
+        streak += u64::from(both(day));
         day -= 1;
     }
+    let mendable = mendable(&both, day, today_n, streak);
     let together = items::space_value(p, items::TOGETHER)?
         .and_then(|v| v.get("since").and_then(Value::as_str).and_then(day_number))
         // Counted as the profile card does: the first day is day 1.
@@ -121,6 +173,7 @@ pub fn stats(p: &Provider, me: &str, today: &str, offset_minutes: i32) -> Result
         "daysTogether": together,
         "streak": streak,
         "streakToday": both(today_n),
+        "streakBroken": mendable,
         "games": { "played": 0, "wins": { "mine": 0, "theirs": 0 } },
     }))
 }
@@ -211,6 +264,34 @@ mod tests {
         assert_eq!(local_day(late, 60), 20_794);
         assert_eq!(local_day(late, -60), 20_793);
         assert_eq!(local_day(late, 0), 20_793);
+    }
+
+    #[test]
+    fn a_broken_streak_can_be_mended() {
+        let (dir, p) = store("mended");
+        let mut n = 0;
+        let mut say = |who: &str, day: &str| {
+            n += 1;
+            put(&p, n, &json!({ "who": who, "kind": "chat", "at": format!("{day}T12:00:00Z"), "body": { "type": "text", "text": "hi" } }));
+        };
+        // Both on the 1st to the 4th, one alone on the 5th, both on the 6th and 7th.
+        for day in ["01", "02", "03", "04", "06", "07"] {
+            say("mine", &format!("2026-12-{day}"));
+            say("theirs", &format!("2026-12-{day}"));
+        }
+        say("mine", "2026-12-05");
+        let on = |today: &str| crate::tx(&p, |p| stats(p, ME, today, 0)).unwrap();
+        let broken = on("2026-12-07");
+        assert_eq!(broken["streak"], 2);
+        assert_eq!(broken["streakBroken"], json!({ "days": ["2026-12-05"], "before": 4, "whole": 6 }));
+        // Too long ago.
+        assert_eq!(on("2026-12-20")["streakBroken"], Value::Null);
+        // Mended, as a phone a time zone further has the day.
+        put(&p, 99, &json!({ "who": "theirs", "kind": "streak_fix", "at": "2026-12-07T13:00:00Z", "body": { "days": ["2026-12-06"], "setAt": 1 } }));
+        let whole = on("2026-12-07");
+        assert_eq!((&whole["streak"], &whole["streakBroken"]), (&json!(6), &Value::Null));
+        drop(p);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

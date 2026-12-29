@@ -815,8 +815,9 @@ export function useNamedSignals({ enabled = true } = {}) {
 }
 
 /**
- * Makes a signal of their own ({ name, emoji, sound }); its words travel inside the item. Seven each
- * (shared/limits.js mayMakeSignal). `remove` lets one of yours go: what was sent with it stays as it is.
+ * Makes a signal of their own ({ name, emoji, sound, colour }); its words travel inside the item. Seven each
+ * (shared/limits.js mayMakeSignal). `change` makes one of yours anew ({ id, … }); `remove` lets one go: yours for both, one the
+ * other one made only here. What was sent with it stays as it is.
  */
 export function useNameSignal() {
   const queryClient = useQueryClient();
@@ -832,6 +833,7 @@ export function useNameSignal() {
     },
     onSuccess: done,
   });
-  const remove = useMutation({ mutationFn: (id) => core().delete(id), onSuccess: done });
-  return { add, remove };
+  const change = useMutation({ mutationFn: ({ id, ...signal }) => core().edit(id, signalKindBody(signal)), onSuccess: done });
+  const remove = useMutation({ mutationFn: ({ id, mine }) => (mine ? core().delete(id) : core().hide(id)), onSuccess: done });
+  return { add, change, remove };
 }

@@ -678,7 +678,7 @@ function ChatRoom() {
         haptic("success");
         // A signal they named themselves carries its words inside the item.
         const own = latest.current.named?.find((s) => s.id === key);
-        latest.current.send.mutate({ clientId: newClientId(), kind: "tap", body: key, answers, ...(answering ? { answering } : {}), ...(own ? { signal: { name: own.name, emoji: own.emoji, sound: own.sound } } : {}) });
+        latest.current.send.mutate({ clientId: newClientId(), kind: "tap", body: key, answers, ...(answering ? { answering } : {}), ...(own ? { signal: { name: own.name, emoji: own.emoji, sound: own.sound, ...(own.colour ? { colour: own.colour } : {}) } } : {}) });
       },
       closeRespond: () => setRespondId(null),
       retry: (message) =>

@@ -22,8 +22,15 @@ final class MediaScheme: NSObject, WKURLSchemeHandler {
     private static let chunk = 512 * 1024
 
     private let work = DispatchQueue(label: "love.ilov3u.media", qos: .userInitiated, attributes: .concurrent)
-    private let lock = NSLock()
-    private var stopped = Set<ObjectIdentifier>()
+    /// The requests on their way. WebKit starts and stops one on the main thread, and an answer to one it has stopped is a
+    /// crash; so whether it's still wanted is only asked, and every answer only given, there too, in one go (`tell`).
+    private final class Serving {
+        let task: WKURLSchemeTask
+        var stopped = false
+        init(_ task: WKURLSchemeTask) { self.task = task }
+    }
+    /// Main thread only.
+    private var serving: [ObjectIdentifier: Serving] = [:]
     /// One download per object at a time.
     private static let opening = NSLock()
     private static var inFlight: [String: DispatchGroup] = [:]
@@ -46,34 +53,36 @@ final class MediaScheme: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        let key = ObjectIdentifier(task)
+        let request = task.request
+        let one = Serving(task)
+        serving[ObjectIdentifier(task)] = one
         work.async { [self] in
             do {
-                let (file, path, temporary) = try MediaScheme.open(task.request.url)
+                let (file, path, temporary) = try MediaScheme.open(request.url)
                 defer { if temporary { try? FileManager.default.removeItem(at: path) } }
-                try serve(task, key: key, file: file, path: path)
+                try serve(one, request, file: file, path: path)
             } catch {
-                finish(task, key: key, status: (error as? MediaError) == .noFile ? 404 : 502)
+                finish(one, request, status: (error as? MediaError) == .noFile ? 404 : 502)
             }
         }
     }
 
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
-        lock.lock()
-        stopped.insert(ObjectIdentifier(task))
-        lock.unlock()
+        serving.removeValue(forKey: ObjectIdentifier(task))?.stopped = true
     }
 
-    private func isStopped(_ key: ObjectIdentifier) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return stopped.contains(key)
-    }
-
-    private func done(_ key: ObjectIdentifier) {
-        lock.lock()
-        stopped.remove(key)
-        lock.unlock()
+    /// Gives WebKit one piece of the answer, unless it has stopped asking: then false, and nothing more is read. `last`: it's
+    /// the end of it. Never called from the main thread.
+    private func tell(_ one: Serving, last: Bool = false, _ say: @escaping (WKURLSchemeTask) -> Void) -> Bool {
+        DispatchQueue.main.sync {
+            guard !one.stopped else { return false }
+            say(one.task)
+            if last {
+                one.stopped = true
+                serving[ObjectIdentifier(one.task)] = nil
+            }
+            return true
+        }
     }
 
     /// The item's file, opened: from the cache, or downloaded and opened now (a view-once file into a
@@ -140,20 +149,20 @@ final class MediaScheme: NSObject, WKURLSchemeHandler {
     }
 
     /// Serves the file (or the asked range) in chunks.
-    private func serve(_ task: WKURLSchemeTask, key: ObjectIdentifier, file: MediaFile, path: URL) throws {
+    private func serve(_ one: Serving, _ request: URLRequest, file: MediaFile, path: URL) throws {
         let handle = try FileHandle(forReadingFrom: path)
         defer { try? handle.close() }
         let size = UInt64((try FileManager.default.attributesOfItem(atPath: path.path)[.size] as? NSNumber)?.int64Value ?? 0)
         var start: UInt64 = 0
         var end: UInt64 = size == 0 ? 0 : size - 1
         var status = 200
-        if let range = task.request.value(forHTTPHeaderField: "Range"), size > 0,
+        if let range = request.value(forHTTPHeaderField: "Range"), size > 0,
            let match = range.range(of: #"^bytes=(\d*)-(\d*)$"#, options: .regularExpression) {
             let spec = range[match].dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
             let a = UInt64(spec.first ?? "")
             let b = spec.count > 1 ? UInt64(spec[1]) : nil
             if let a { start = a; end = min(b ?? end, size - 1) } else if let b { start = size - min(b, size); end = size - 1 }
-            guard start <= end, start < size else { return finish(task, key: key, status: 416) }
+            guard start <= end, start < size else { return finish(one, request, status: 416) }
             status = 206
         }
         let length = size == 0 ? 0 : end - start + 1
@@ -165,29 +174,35 @@ final class MediaScheme: NSObject, WKURLSchemeHandler {
             "Access-Control-Allow-Origin": MediaScheme.pageOrigin,
         ]
         if status == 206 { headers["Content-Range"] = "bytes \(start)-\(end)/\(size)" }
-        guard !isStopped(key), let url = task.request.url,
-              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else { return done(key) }
-        task.didReceive(response)
-        try handle.seek(toOffset: start)
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else { throw MediaError.noFile }
+        guard tell(one, { $0.didReceive(response) }) else { return }
+        try? handle.seek(toOffset: start)
         var left = length
         while left > 0 {
-            if isStopped(key) { return done(key) }
-            let data = try handle.read(upToCount: Int(min(UInt64(MediaScheme.chunk), left))) ?? Data()
-            if data.isEmpty { break }
-            task.didReceive(data)
+            // (After the head there's no other status to give: a file that can't be read any more ends here, short.)
+            guard let data = try? handle.read(upToCount: Int(min(UInt64(MediaScheme.chunk), left))), !data.isEmpty else { break }
+            guard tell(one, { $0.didReceive(data) }) else { return }
             left -= UInt64(data.count)
         }
-        if !isStopped(key) { task.didFinish() }
-        done(key)
+        if left > 0 {
+            _ = tell(one, last: true) { $0.didFailWithError(URLError(.networkConnectionLost)) }
+        } else {
+            _ = tell(one, last: true) { $0.didFinish() }
+        }
     }
 
-    private func finish(_ task: WKURLSchemeTask, key: ObjectIdentifier, status: Int) {
-        defer { done(key) }
-        guard !isStopped(key), let url = task.request.url,
+    private func finish(_ one: Serving, _ request: URLRequest, status: Int) {
+        guard let url = request.url,
               let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
-                                             headerFields: ["Content-Length": "0", "Access-Control-Allow-Origin": MediaScheme.pageOrigin]) else { return }
-        task.didReceive(response)
-        task.didFinish()
+                                             headerFields: ["Content-Length": "0", "Access-Control-Allow-Origin": MediaScheme.pageOrigin]) else {
+            _ = tell(one, last: true) { $0.didFailWithError(URLError(.badURL)) }
+            return
+        }
+        _ = tell(one, last: true) {
+            $0.didReceive(response)
+            $0.didFinish()
+        }
     }
 
     /// A video's first frame as a small JPEG (its thumbnail), or nil.

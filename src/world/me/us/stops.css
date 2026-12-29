@@ -62,10 +62,16 @@
 @keyframes st-fly { 0% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; } 58% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--st-x), calc(var(--st-y) + 26px)) rotate(var(--st-r)); } }
 
 /* ---------- the day itself ---------- */
+.sy-pins { position: absolute; left: 0; top: 0; display: block; width: 100%; height: auto; overflow: visible; }
 .st-party { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.st-party[data-size="2"] ~ .days__top, .st-party[data-size="3"] ~ .days__top { top: 30px; }
+.st-party[data-size="2"] ~ .days__top, .st-party[data-size="3"] ~ .days__top { top: 38px; }
 .st-garland { position: absolute; top: 0; display: block; height: auto; overflow: visible; transform-origin: 50% 0; animation: st-breeze 6.400s ease-in-out var(--st-late) infinite; }
 @keyframes st-breeze { 0%, 100% { transform: skewX(-1.500deg); } 50% { transform: skewX(2deg) scaleY(1.050); } }
+/* (On the whole road the sky goes on above them, there's nothing to pin a string to: it melts away as the road opens. The hill of
+   the day has its own, between two poles.) */
+.road-page .st-garland, .road-page .sy-pins { opacity: 0; animation: sy-gone 420ms ease-out; }
+[data-little-motion="off"] .road-page .st-garland { animation: none !important; }
+@keyframes sy-gone { from { opacity: 1; } to { opacity: 0; } }
 .st-firework { position: absolute; display: block; aspect-ratio: 1; margin: -8% 0 0 -8%; overflow: visible; opacity: 0; animation: st-boom 8.600s ease-out var(--st-late) infinite; }
 .st-firework[data-once] { animation-iteration-count: 1; }
 @keyframes st-boom { 0% { opacity: 0; transform: translateY(46%) scale(.06); } 5% { opacity: 1; transform: translateY(0) scale(.12); } 13% { opacity: 1; transform: scale(1); } 19% { opacity: .8; transform: translateY(3%) scale(1.080); } 27%, 100% { opacity: 0; transform: translateY(10%) scale(1.120); } }

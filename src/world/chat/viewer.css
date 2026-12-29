@@ -1,0 +1,44 @@
+/* The full-screen viewer (viewer.js), wherever it opens from. (The first rules are Chat.css's: on our memories the chat's
+   own styles may not be here yet, and then the ✕ stood under the clock.) */
+.chat-viewer { --pswp-bg: #1a0809; --pswp-placeholder-bg: #2f1517; }
+.chat-viewer .pswp__top-bar { top: env(safe-area-inset-top); }
+.chat-viewer .pswp__counter { height: 60px; margin-top: 0; font: 600 13px/60px var(--font-ui); opacity: .85; }
+.chat-viewer .pswp__button--close { opacity: .92; }
+.chat-viewer .pswp__button--close .pswp__icn { color: #fff; }
+
+/* A film (film.js). Its picture lies over it until it plays, the button over both. */
+.mm-player { position: absolute; left: 0; top: 0; overflow: hidden; background: #0f0506; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.mm-player > :is(video, .mm-player__poster) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; pointer-events: none; }
+.mm-player__poster { transition: opacity 140ms linear; }
+.mm-player:is([data-state="play"], [data-state="pause"]) .mm-player__poster { opacity: 0; }
+.mm-player[data-begun][data-state="wait"] .mm-player__poster { opacity: 0; }
+.mm-player__go { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -42px 0 0 -42px; padding: 0; border: 0; border-radius: 50%; background: #fff8f3; color: var(--mat-ruby, #c32344); box-shadow: 0 10px 28px -8px rgb(26 8 9 / 70%); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 160ms linear, transform var(--t-small, 220ms) var(--pop, ease-out); }
+.mm-player__go:active { transform: scale(.92); }
+.mm-player__sign { width: 38px; height: 38px; }
+.mm-player:is([data-state="play"], [data-state="sorry"], [data-held]) .mm-player__go { opacity: 0; transform: scale(.7); }
+/* On its way: nothing for a moment, then a thin ring goes round. */
+.mm-player[data-state="wait"] .mm-player__go { background: none; box-shadow: none; color: #fff; animation: mm-wait-in 200ms linear 420ms backwards; }
+.mm-player[data-state="wait"] .mm-player__sign { opacity: 0; }
+.mm-player__ring { position: absolute; inset: 0; opacity: 0; }
+.mm-player__ring circle { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 74 200; }
+.mm-player[data-state="wait"] .mm-player__ring { opacity: 1; animation: mm-round 1s linear infinite; }
+.mm-player__sorry { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 20px; background: rgb(26 8 9 / 74%); text-align: center; cursor: default; font: 500 15px/1.35 var(--font-ui); }
+.mm-player__sorry b { font: 700 18px/1.25 var(--font-ui); }
+.mm-player__sorry span { opacity: .82; }
+.mm-player__sorry button { min-height: 46px; margin-top: 12px; padding: 0 22px; border: 0; border-radius: 23px; background: #fff3ef; color: #9c1733; font: 700 15px/1 var(--font-ui); cursor: pointer; }
+
+/* The line: the time gone, the way, the whole of it. */
+.pswp__film-line { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mm-foot, 14px)); }
+.mm-line { display: flex; align-items: center; gap: 10px; padding: 0 18px; color: #fff; font: 650 12.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 160ms linear; }
+.mm-line[data-on] { opacity: 1; pointer-events: auto; }
+.mm-line:not([data-on]) * { pointer-events: none; }
+.mm-line__time { flex: none; min-width: 30px; text-align: center; opacity: .9; }
+.mm-line__way { position: relative; flex: 1; height: 44px; touch-action: none; cursor: pointer; outline-offset: -8px; -webkit-tap-highlight-color: transparent; }
+.mm-line__rail { position: absolute; inset: 20px 0; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 28%); }
+.mm-line__rail > i { position: absolute; inset: 0; border-radius: 2px; background: #fff; transform: translateX(calc((var(--p, 0) - 1) * 100%)); }
+.mm-line__run { position: absolute; inset: 0; transform: translateX(calc(var(--p, 0) * 100%)); pointer-events: none; }
+.mm-line__knob { position: absolute; left: -7px; top: 15px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(26 8 9 / 50%); transition: transform var(--t-small, 220ms) var(--pop, ease-out); }
+.mm-line[data-held] .mm-line__knob { transform: scale(1.5); }
+@keyframes mm-round { to { transform: rotate(360deg); } }
+@keyframes mm-wait-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :is(.mm-player, .mm-line) * { transition: none !important; } .mm-player[data-state="wait"] .mm-player__ring { animation-duration: 2.4s; } }

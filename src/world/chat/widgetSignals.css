@@ -1,0 +1,33 @@
+/* "on your widgets" in the signals' sheet (WidgetSignals.jsx): a quiet row, and the page where the widget is arranged. */
+.sigw-row { display: flex; align-items: center; gap: 8px; margin: 0 10px; padding: 7px 0 9px 6px; border-top: 1.5px dashed color-mix(in srgb, var(--chat-menu-ink) 18%, transparent); }
+.sigw-row > p { flex: 1; margin: 0; color: var(--chat-meta); font: 650 13px/1 var(--font-ui); }
+.sigw-row button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--chat-menu-ink) 8%, transparent); color: var(--chat-menu-ink); font: 700 13.5px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 140ms var(--chat-ease); }
+.sigw-row button::before { content: ""; position: absolute; inset: -7px -2px; }
+.sigw-row button:active { transform: scale(.94); }
+.sigw-row svg, .sigw-sizes svg { opacity: .6; }
+
+.sigw-sizes { display: grid; grid-template-columns: 1fr 1fr; position: relative; margin: 2px 14px 12px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--chat-menu-ink) 8%, transparent); }
+.sigw-sizes::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--chat-menu); box-shadow: 0 1px 4px rgb(70 21 42 / .16); transition: transform 260ms var(--chat-ease); }
+.sigw-sizes[data-size="six"]::before { transform: translateX(100%); }
+.sigw-sizes button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0; border: 0; background: none; color: var(--chat-menu-ink); font: 700 13.5px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sigw-sizes button::before { content: ""; position: absolute; inset: -5px 0; }
+.sigw-sizes button:not([aria-pressed="true"]) { color: var(--chat-meta); }
+
+.sigw-stage { height: 148px; margin: 0 14px; }
+.sigw-widget { position: relative; margin: 0 auto; border-radius: 24px; box-shadow: 0 6px 20px rgb(70 21 42 / .18), 0 0 0 1px rgb(70 21 42 / .06); animation: sigw-in 280ms var(--chat-ease) both; }
+.sigw-widget .wg-face { border-radius: 24px; }
+.sigw-widget .wg-tile { animation: sigw-put 300ms var(--chat-spring) both; }
+.sigw-spot { position: absolute; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sigw-ring { position: absolute; top: 0; left: 0; box-sizing: border-box; border-radius: 15px; box-shadow: 0 0 0 2.5px var(--sig-create), 0 0 0 5px color-mix(in srgb, var(--sig-create) 22%, transparent); transition: transform 280ms var(--chat-ease); pointer-events: none; }
+.sigw-hint { margin: 10px 14px 0; color: var(--chat-meta); font: 600 13px/1.3 var(--font-ui); text-align: center; }
+.sigw .sigrow { padding: 12px 10px 14px; }
+.sigw .sigrow--ours { padding-top: 0; }
+.sigw .sigtile { animation: none; transition: opacity 200ms; }
+.sigw .sigtile:not([data-on]) { opacity: .62; }
+.sigw-n { position: absolute; top: -4px; left: calc(50% + var(--px) / 2 - 13px); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--sig-create); color: #fff6ee; font: 700 11px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--chat-menu); animation: sigw-put 260ms var(--chat-spring) both; }
+@keyframes sigw-in { from { opacity: 0; transform: scale(.94); } }
+@keyframes sigw-put { from { opacity: 0; transform: scale(.7); } }
+
+@media (prefers-reduced-motion: reduce) { .sigw-widget, .sigw-widget .wg-tile, .sigw-n { animation: none !important; } .sigw-ring, .sigw-sizes::before { transition: none; } }
+:root[data-little-motion="off"] :is(.sigw-widget, .sigw-widget .wg-tile, .sigw-n) { animation: none !important; }
+:root[data-little-motion="off"] :is(.sigw-ring, .sigw-sizes::before) { transition: none; }

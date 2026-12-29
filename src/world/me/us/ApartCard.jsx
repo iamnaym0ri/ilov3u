@@ -28,6 +28,7 @@ import Count from "./counts/Count.jsx";
 import { countOf } from "./counts/list.js";
 import Fade from "./Fade.jsx";
 import { Crown } from "./garden.jsx";
+import { LightString, cordOf } from "./lights.jsx";
 import { Heavens, moonShown, moonSpot, sunSpot } from "./heavens.jsx";
 import { Afar, Aloft, Around, Clouds, Corner, Falls, Fog, Storm } from "./passing.jsx";
 import { Back, GROUND, H, Near, SEAT, Seats, W, betweenOf, layoutOf } from "./sides.jsx";
@@ -51,31 +52,28 @@ export function gapOf(km, joined = false) {
 
 /**
  * The thread between them: from hand to hand, a wide arc over what lies between; nearby it hangs in a small bow. In their one
- * garden it's tied from the tree to the lamp (`hang`), and the heart hangs from it over the two of them.
+ * garden it's a string of lights from the tree to the lamp (`hang`, lights.jsx), and the heart hangs from it over the two of them.
  */
 const threadOf = ([a, b], ups, hang) => {
-  if (hang) {
-    const sag = 13;
-    return { from: hang.from, to: hang.to, mid: [(hang.from[0] + hang.to[0]) / 2, (hang.from[1] + hang.to[1]) / 2 + sag], close: true };
-  }
+  if (hang) return { ...cordOf(hang.from, hang.to), close: true };
   const from = [a + 13, GROUND - 25 - ups[0]], to = [b - 13, GROUND - 25 - ups[1]];
   const wide = to[0] - from[0];
   const middle = (from[1] + to[1]) / 2;
-  return { from, to, mid: [W / 2, wide < 100 ? middle - 46 : middle - Math.min(136, 40 + wide * 0.46)] };
+  const mid = [W / 2, wide < 100 ? middle - 46 : middle - Math.min(136, 40 + wide * 0.46)];
+  return { d: `M${from.join(" ")}Q${mid.join(" ")} ${to.join(" ")}`, at: (t) => [0, 1].map((k) => (1 - t) ** 2 * from[k] + 2 * (1 - t) * t * mid[k] + t * t * to[k]) };
 };
-const at = ({ from, to, mid }, t) => [0, 1].map((k) => (1 - t) ** 2 * from[k] + 2 * (1 - t) * t * mid[k] + t * t * to[k]);
 const seconds = (n) => n * 1000;
 
 /**
  * The heart on the thread. `spark`: { n, to }: a light runs over to the partner (to 1) or to this person (to 0) as one of
  * them waves; `sent` (a new number) sends the heart itself over. `lit`: how dark it is, for the small lights in the garden.
  */
-const Thread = memo(function Thread({ stands, ups, hang, sent, spark, lit }) {
+const Thread = memo(function Thread({ id, stands, ups, hang, sent, spark, lit }) {
   const thread = useMemo(() => threadOf(stands, ups, hang), [stands, ups, hang]);
   const light = useRef(null);
   const heart = useRef(null);
   const steps = useMemo(() => Array.from({ length: 25 }, (_, i) => i / 24), []);
-  const put = useCallback((t) => { const [x, y] = at(thread, t); return `translate(${((x / W) * 100).toFixed(2)}%, ${((y / H) * 100).toFixed(2)}%)`; }, [thread]);
+  const put = useCallback((t) => { const [x, y] = thread.at(t); return `translate(${((x / W) * 100).toFixed(2)}%, ${((y / H) * 100).toFixed(2)}%)`; }, [thread]);
   useEffect(() => {
     const node = light.current;
     if (!spark?.n || thread.close || !node?.animate || calm()) return undefined;
@@ -91,20 +89,17 @@ const Thread = memo(function Thread({ stands, ups, hang, sent, spark, lit }) {
     const grow = heart.current?.firstChild.animate?.(hops, { duration: 1500 });
     return () => (run?.cancel(), grow?.cancel());
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
-  const d = `M${thread.from.join(" ")}Q${thread.mid.join(" ")} ${thread.to.join(" ")}`;
-  const bulbs = hang ? [0.09, 0.19, 0.29, 0.395, 0.605, 0.71, 0.81, 0.91].map((t) => at(thread, t)) : [];
   return (
-    <div className="apart__thread" aria-hidden="true">
+    <div className="apart__thread" data-tied={hang ? "" : undefined} aria-hidden="true">
       <svg className="apart__art" viewBox={`0 0 ${W} ${H}`}>
-        <path d={d} fill="none" stroke="#fff" strokeWidth={hang ? 3.4 : 4.6} strokeLinecap="round" opacity={hang ? 0.35 : 0.5} />
-        <path d={d} fill="none" stroke="#c32344" strokeWidth={hang ? 1.7 : 2.2} strokeLinecap="round" />
-        {bulbs.map(([x, y], i) => (
-          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-            {lit > 0.3 && <circle cy="5.400" r="8.500" fill={i % 2 ? "#ffd1a0" : "#ffe7a2"} opacity={(lit * 0.34).toFixed(2)} />}
-            <path d="M0 .4V2.400" stroke="#7d2a40" strokeWidth="1.800" strokeLinecap="round" />
-            <path d="M0 2C2.900 2.600 3.200 6.800 0 9.200-3.200 6.800-2.900 2.600 0 2Z" fill={lit > 0.3 ? (i % 2 ? "#ffd9ae" : "#fff0bd") : i % 2 ? "#f9c9bd" : "#fdeec4"} stroke="#a85a4e" strokeWidth=".8" />
-          </g>
-        ))}
+        {hang ? (
+          <LightString id={`${id}-string`} cord={thread} {...hang} lit={lit} floor={GROUND} />
+        ) : (
+          <>
+            <path d={thread.d} fill="none" stroke="#fff" strokeWidth="4.600" strokeLinecap="round" opacity=".5" />
+            <path d={thread.d} fill="none" stroke="#c32344" strokeWidth="2.200" strokeLinecap="round" />
+          </>
+        )}
       </svg>
       <span ref={light} className="apart__on">
         <i className="apart__spark" />
@@ -112,7 +107,7 @@ const Thread = memo(function Thread({ stands, ups, hang, sent, spark, lit }) {
       <span ref={heart} className="apart__on" style={{ transform: put(0.5) }}>
         <span className="apart__grow">
           <svg className="apart__heart" viewBox={hang ? "-13 -8 26 24" : "-13 -12 26 24"} data-hung={hang ? "" : undefined}>
-            {hang && <path d="M0 0V2" stroke="#c32344" strokeWidth="1.700" />}
+            {hang && <path d="M-1.700 3.200C-2.800-.4-1.400-1.500 0-1.500S2.800-.4 1.700 3.200" fill="none" stroke="#8a1a34" strokeWidth="1.500" strokeLinecap="round" />}
             <path transform={hang ? "translate(0 5)" : undefined} d="M0 9S-9 3.200-9-2.800A4.800 4.800 0 0 1 0-4.900 4.800 4.800 0 0 1 9-2.800C9 3.200 0 9 0 9Z" fill="#c32344" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
           </svg>
         </span>
@@ -332,7 +327,7 @@ export function Skies({ kinds, names, km = null, joined = false, zones, places, 
   const shades = [0, 1].map((i) => shadeOf(sides[i], scene.suns[i], stands[i]));
   const picture = { id: `${id}${scene.n}`, sides: scene.sides, across: scene.across, suns: scene.suns, layout: scene.layout };
   return (
-    <div ref={root} className="apart__sky" data-ink-mine={inks[0]} data-ink-theirs={inks[1]} data-moving={moving ? "" : undefined}>
+    <div ref={root} className="apart__sky" data-ink-mine={inks[0]} data-ink-theirs={inks[1]} data-moving={moving ? "" : undefined} data-under={shared ? "" : undefined}>
       <Heavens across={across} sides={sides} one={one} together={together} />
       <Aloft across={across} sides={sides} weathers={airs} one={one} km={km} between={between} />
       <Clouds across={across} weathers={airs} one={one} hour={Math.floor(now / 3_600_000)} />
@@ -352,7 +347,7 @@ export function Skies({ kinds, names, km = null, joined = false, zones, places, 
       <Fade by={leafy ? scene.by : null} ms={1700}>
         {leafy && <Crown tree={layout.tree} side={scene.sides[0]} sun={scene.suns[0]} foot={cssOf(columnAt(across, 0.12).rows[2])} wind={w0?.wind ?? 0} />}
       </Fade>
-      <Thread stands={stands} ups={ups} hang={layout.hang ?? null} sent={sent} spark={spark} lit={Math.max(0, 1 - mine.light)} />
+      <Thread id={id} stands={stands} ups={ups} hang={layout.hang ?? null} sent={sent} spark={spark} lit={Math.max(0, 1 - mine.light)} />
       <Fade by={shared ? "shared" : null} cross first ms={500} className="apart__under">
         <span className="apart__shared" aria-hidden="true" style={{ "--up": sits[0] && sits[1] ? "-9%" : "0%" }}>
           <Umbrella i={0} wide={1.500} shaft="M16-30C14-52 12-76 8-104" />

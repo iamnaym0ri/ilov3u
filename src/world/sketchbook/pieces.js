@@ -105,6 +105,18 @@ export async function takingOut(id, work) {
     throw error;
   }
 }
+/** Whether this person can take it out: their own, and what the other one drew unless it hangs on the shrine's board. */
+export const mayTakeOut = (piece) => piece.mine || !piece.pinned;
+/** How it goes: one's own for both of them, the other one's only from this phone. */
+export const takeOutOf = (piece, actions, core = defaultCore()) => (!piece.mine ? core.hide(piece.id) : piece.from === "chat" ? core.delete(piece.id) : actions.removePin(piece.id));
+/** Several at once: gone from the page now, for real one after the other. Those that didn't go are back; their number. */
+export async function takingAllOut(pieces, work) {
+  setTaken(new Set([...taken, ...pieces.map((piece) => piece.id)]));
+  const back = new Set();
+  for (const piece of pieces) await Promise.resolve().then(() => work(piece)).catch(() => back.add(piece.id));
+  if (back.size) setTaken(new Set([...taken].filter((id) => !back.has(id))));
+  return back.size;
+}
 const hear = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
 /** The book: `{ ready, pieces, whole, more }`. `more()` reads further back (when `whole` is false there is more). */

@@ -434,7 +434,7 @@ export const MORE_SETTLED = {
   lanterns: <i className="us-sc-still us-sc-lit" data-tone="0" style={{ left: 167, bottom: -1, width: 20 }}><Lantern tag /></i>,
   rain: (
     <>
-      <i className="us-sc-still" style={{ left: 153, bottom: -2, width: 48, rotate: "-9deg" }}><Umbrella /></i>
+      <i className="us-sc-still" style={{ left: 153, bottom: -5, width: 48, rotate: "44deg" }}><Umbrella /></i> {/* (put down open: it rests on its rim and its handle) */}
       <i className="us-sc-still" style={{ left: 34, bottom: 0, width: 41 }}><Boots /></i>
     </>
   ),

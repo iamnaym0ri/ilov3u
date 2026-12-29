@@ -1,6 +1,7 @@
 // Who the little ones are (round 3): each drawn as itself, from the side with its face half towards you, on a sheet of
 // 100 by 92 with the ground at 86, looking right. critters.jsx puts the parts together and critters.css moves them. The
-// animals are here, the ones from the old stories in castTales.jsx, the ones nobody else has in castNovel.jsx.
+// animals are here, the ones from the old stories in castTales.jsx, the ones nobody else has in castNovel.jsx; round 7 brought
+// the wood (castWoods.jsx), the sea (castSea.jsx) and the sweet ones (castSweet.jsx).
 //
 // What a kind says of itself:
 //   gait    "four" (four feet), "hop" (bunny, dragon), "two" (upright on two feet) or "float"
@@ -13,12 +14,15 @@
 //   someone who floats has when they sit)
 import { INK, Rope, Turn, line, soft, thin } from "./castParts.jsx";
 import { NOVEL } from "./castNovel.jsx";
+import { SWEET } from "./castSweet.jsx";
 import { TALES } from "./castTales.jsx";
+import { SEA } from "./castSea.jsx";
+import { WOODS } from "./castWoods.jsx";
 export { INK, line };
 
 const cat = (c) => ({
   gait: "four",
-  stride: 25,
+  stride: 30,
   legs: [
     { k: "bf", x: 37, top: 64, w: 9, fill: c.shade, toe: c.toe },
     { k: "ff", x: 65, top: 62, w: 9, fill: c.shade, toe: c.toe },
@@ -77,7 +81,7 @@ const ANIMALS = {
   midnight: {
     ...cat({ skin: "#5d4d74", shade: "#473a5c", sock: "#5d4d74", toe: "#473a5c" }),
     label: "midnight cat",
-    stride: 27,
+    stride: 32,
     tail: {
       at: [22, 60],
       art: <Rope d="M22 61C8 62 2 50 9 41 14 34 21 30 17 21 14 14.5 6.5 17 8 23" w={4.6} fill="#5d4d74" />,
@@ -163,7 +167,7 @@ const ANIMALS = {
 
   bear: {
     gait: "four",
-    stride: 30,
+    stride: 36,
     label: "bear",
     legs: [
       { k: "bf", x: 36, top: 66, w: 13, fill: "#99663f", toe: "#99663f" },
@@ -205,7 +209,7 @@ const ANIMALS = {
 
   panda: {
     gait: "four",
-    stride: 28,
+    stride: 34,
     label: "panda",
     legs: [
       { k: "bf", x: 37, top: 66, w: 12.5, fill: "#332832", toe: "#332832" },
@@ -249,7 +253,7 @@ const ANIMALS = {
 
   fox: {
     gait: "four",
-    stride: 27,
+    stride: 32,
     label: "fox",
     legs: [
       { k: "bf", x: 37, top: 64, w: 8.5, fill: "#4e2b39", toe: "#4e2b39" },
@@ -300,7 +304,7 @@ const ANIMALS = {
 
   penguin: {
     gait: "two",
-    stride: 19,
+    stride: 23,
     label: "penguin",
     legs: [{ k: "bf", x: 55, web: true, fill: "#dd8a26" }, { k: "bn", x: 42, web: true, fill: "#f6a83f" }],
     tail: { at: [28, 74], art: <path d="M31 66C26 71 21 74.5 16.5 77 21 80.5 28.5 81 34 78.5Z" fill="#333e6b" {...line} /> },
@@ -322,7 +326,7 @@ const ANIMALS = {
 
   duck: {
     gait: "two",
-    stride: 17,
+    stride: 21,
     label: "duckling",
     legs: [{ k: "bf", x: 54, web: true, fill: "#d9761f" }, { k: "bn", x: 42, web: true, fill: "#f2933b" }],
     torso: {
@@ -350,7 +354,7 @@ const ANIMALS = {
 
   axolotl: {
     gait: "four",
-    stride: 18,
+    stride: 22,
     low: true,
     label: "axolotl",
     legs: [
@@ -400,7 +404,7 @@ const ANIMALS = {
 
   capybara: {
     gait: "four",
-    stride: 24,
+    stride: 28,
     label: "capybara",
     legs: [
       { k: "bf", x: 35, top: 68, w: 9.5, fill: "#7f5638", toe: "#6b4730" },
@@ -445,7 +449,11 @@ const ANIMALS = {
 /** The three shelves of the sheet they're picked from (CritterSheet.jsx), and everyone by their key. */
 export const SHELVES = [
   { key: "animals", label: "animals", kinds: Object.keys(ANIMALS) },
+  { key: "woods", label: "in the woods", kinds: Object.keys(WOODS) },
+  { key: "sea", label: "by the sea", kinds: Object.keys(SEA) },
   { key: "tales", label: "from old stories", kinds: Object.keys(TALES) },
   { key: "novel", label: "one of a kind", kinds: Object.keys(NOVEL) },
+  { key: "sweet", label: "sweet little things", kinds: Object.keys(SWEET) },
 ];
-export const CAST = { ...ANIMALS, ...TALES, ...NOVEL };
+// (New ones go at the end: when somebody blinks comes from their place in the list.)
+export const CAST = { ...ANIMALS, ...TALES, ...NOVEL, ...WOODS, ...SEA, ...SWEET };

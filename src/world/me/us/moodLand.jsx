@@ -3,13 +3,17 @@
 // valentine's day in february is a snowy one with rose light. The place itself is landmarks.jsx. Everything is laid out for a
 // road on the left with the words on the right; `a(x)` turns it over. Four parts, each grows out of the ground by itself:
 // `way` (along the road), `out` (its free side, left out when a photo hangs there), `top` (over the words), `foot` (under them).
+// Nothing hangs on air: a string runs from pole to pole (`strung`) and is tied there, balloons are tied to a peg in the ground.
 import { Bunting, Drift, Stick, sized } from "./country.jsx";
-import { BigTree, Bush, Fence, FirTree, House, Lamp, at, r } from "./road.jsx";
+import { BigTree, Bush, Fence, FirTree, Foot, House, Lamp, at, r } from "./road.jsx";
 import { HeartTree, Pumpkin, Strewn } from "./roadLand.jsx";
 import { Bit, Birds, Cat, Glow, Heart, Smoke, Swing } from "./roadLife.jsx";
 import { WIDE, crossing, edgeOf } from "./roadWay.js";
+import { between } from "./sky.js";
 
 const dots = (list) => list.map(([x, y]) => `M${r(x)} ${r(y)}h.01`).join("");
+/** The green of stems and stalks: lighter in the dark, or their flowers would float there. */
+const stalk = (p, day) => between("#86c9a4", p.t(day), p.light);
 /** `n` spots on a line that hangs from one end to the other; the ends themselves are left out. */
 const hung = (x0, y0, x1, y1, sag, n) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 4 * sag * t * (1 - t)]; });
 const line = (x0, y0, x1, y1, sag) => `M${r(x0)} ${r(y0)}Q${r((x0 + x1) / 2)} ${r((y0 + y1) / 2 + sag * 2)} ${r(x1)} ${r(y1)}`;
@@ -18,11 +22,12 @@ const Pool = ({ p, x, y, s = 24, tint = "", much = 0.7 }) => p.lit > 0.3 && <ell
 // ---------- things of a feast ----------
 
 const LANTERNS = ["#e8455f", "#f7b545", "#fff0d6", "#b79ae0"];
-/** A round paper lantern that hangs from 0 0. */
-const Lantern = ({ p, x, y, s = 1, colour }) => (
+/** A round paper lantern that hangs from 0 0; `cord`: how much further up it's tied (in a tree). */
+const Lantern = ({ p, x, y, s = 1, colour, cord = 0 }) => (
   <g {...at(x, y, s)}>
     {p.lit > 0.3 && <circle cy="10" r="20" fill="url(#rd-lamp)" opacity={r(p.lit * 7) / 10} />}
-    <path d="M0-1V4" {...p.thin} />
+    <path d={`M0 ${-1 - cord}V4`} {...p.thin} />
+    {cord > 0 && <path d={`M0 ${-1 - cord}q-5-4-5.500 1.500M0 ${-1 - cord}q5-4 5.500 1.500M0 ${-1 - cord}h.01`} fill="none" stroke={p.t("#c32344")} strokeWidth="2" strokeLinecap="round" />}
     <path d="M-3 3.500H3L7.500 7C9.500 10 9.500 13 7.500 16L3 19.500H-3L-7.500 16C-9.500 13-9.500 10-7.500 7Z" fill={p.lit > 0.3 ? mixLit(colour) : p.t(colour)} {...p.thin} strokeWidth="1.400" />
     <path d="M-2.500 4C-5 8-5 15-2.500 19M2.500 4C5 8 5 15 2.500 19M-8.700 11.500H8.700" fill="none" stroke={p.ink} strokeWidth=".8" opacity=".5" />
     <path d="M0 19.500V24" stroke={p.t("#c32344")} strokeWidth="1.600" strokeLinecap="round" />
@@ -33,6 +38,7 @@ const mixLit = (colour) => LIT[colour] ?? "#ffd98a";
 /** A lantern on a short stick beside the road. */
 const Stake = ({ p, x, y, s = 1, i = 0 }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={7} />
     <path d="M0 1V-9" {...p.line} strokeWidth="2.600" />
     {p.lit > 0.3 && <circle cy="-15" r="17" fill="url(#rd-lamp)" opacity={r(p.lit * 8) / 10} />}
     <path d="M-5.500-9-6.500-20H6.500L5.500-9Z" fill={p.lit > 0.3 ? "#ffe29a" : p.t(["#fff3dc", "#ffd9a0"][i % 2])} {...p.thin} strokeWidth="1.500" />
@@ -41,8 +47,8 @@ const Stake = ({ p, x, y, s = 1, i = 0 }) => (
   </g>
 );
 const BALLOONS = ["#e8455f", "#f7c04a", "#8fc7e8", "#b79ae0", "#fff3e2"];
-/** A few balloons on their strings, tied at 0 0. */
-const Balloons = ({ p, x, y, s = 1, hearts = false, n = 3, i = 0 }) => (
+/** A few balloons on their strings, tied at 0 0 to a peg in the ground (`post`: there's a post already, only a bow). */
+const Balloons = ({ p, x, y, s = 1, hearts = false, n = 3, i = 0, post = false }) => (
   <Bit x={x} y={y} s={s} box={[-26, -64, 52, 66]} className="rd-balloons" style={{ "--rd-d": `${-i * 2.7}s` }}>
     {[[-13, -38], [12, -43], [0, -53]].slice(0, n).map(([bx, by], k) => (
       <g key={bx}>
@@ -51,10 +57,19 @@ const Balloons = ({ p, x, y, s = 1, hearts = false, n = 3, i = 0 }) => (
         <path d={`M${bx - 5} ${by - 4}C${bx - 5} ${by - 6} ${bx - 4} ${by - 7.5} ${bx - 2.5} ${by - 8}`} fill="none" stroke="#fff" strokeWidth="1.700" strokeLinecap="round" opacity=".8" />
       </g>
     ))}
+    {!post && (
+      <>
+        <ellipse cy="8.500" rx="8" ry="2.200" fill={p.ink} opacity=".18" />
+        <path d="M0 8V-1M-3.200-2H3.200" {...p.line} strokeWidth="5.400" />
+        <path d="M0 8V-1M-3.200-2H3.200" stroke={p.t("#c08a58")} strokeWidth="2.600" strokeLinecap="round" />
+      </>
+    )}
+    <path d="M0 0C-3-5.500-10-4-8 0-6 3-2 2 0 0 3-5.500 10-4 8 0 6 3 2 2 0 0ZM0 0-3.500 7M0 0 4 6.500" fill={p.t("#e8455f")} {...p.thin} strokeWidth="1.100" />
   </Bit>
 );
 const Gift = ({ p, x, y, s = 1, colour = "#e8697f", ribbon = "#fff3dc" }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={13} />
     <path d="M-10 0V-13H10V0Z" fill={p.t(colour)} {...p.thin} strokeWidth="1.500" />
     <path d="M-12-13V-18H12V-13Z" fill={p.t(colour)} {...p.thin} strokeWidth="1.500" />
     <path d="M-2.200 0V-18H2.200V0Z" fill={p.t(ribbon)} />
@@ -63,11 +78,20 @@ const Gift = ({ p, x, y, s = 1, colour = "#e8697f", ribbon = "#fff3dc" }) => (
 );
 const Pole = ({ p, x, y, h, stripes = "#e8697f" }) => (
   <>
+    <ellipse cx={x} cy={y + 1.500} rx="9" ry="2.600" fill={p.ink} opacity=".18" />
     <path d={`M${x} ${y}V${y - h}`} {...p.line} strokeWidth="5.600" />
     <path d={`M${x} ${y}V${y - h}`} stroke={p.t("#fff8ee")} strokeWidth="2.800" strokeLinecap="round" />
     {stripes && <path d={`M${x} ${y - 2}V${y - h}`} stroke={p.t(stripes)} strokeWidth="2.800" strokeDasharray="4 5" />}
     <circle cx={x} cy={y - h - 2} r="3" fill={p.t("#f0b84c")} {...p.thin} />
   </>
+);
+/** Where a cord is tied round something: two turns, the knot and its loose end (`way`: which side that falls to). */
+const Knot = ({ p, x, y, way = 1, s = 1 }) => (
+  <g {...at(x, y, s)}>
+    <path d="M-3.600-1.400 3.600-.6M-3.600 1.200 3.600 1.800" {...p.thin} strokeWidth="1.600" />
+    <path d={`M${way * 2.6} .6C${way * 7} 2.500 ${way * 4} 6 ${way * 7.5} 9.500`} fill="none" {...p.thin} strokeWidth="1.300" />
+    <circle cx={way * 3} cy=".4" r="1.900" fill={p.ink} />
+  </g>
 );
 /** Small bulbs on a wire, warm or in all colours. */
 const Bulbs = ({ p, x0, y0, x1, y1, sag = 7, n = 9, colours = ["#ffd27a"], s = 1 }) => {
@@ -107,7 +131,7 @@ const BLOOMS = { spring: ["#ff8fa6", "#ffd34f", "#ffffff"], summer: ["#ffffff", 
 /** Small flowers on a list of spots, each a little head with a heart of gold; in the snow red berries. */
 const Blooms = ({ p, season, spots, colours = BLOOMS[season], s = 1 }) => (
   <g strokeLinecap="round">
-    <path d={spots.map(([x, y]) => `M${x} ${y}q-1.500-3 0-6`).join("")} fill="none" stroke={p.t(season === "winter" ? "#5f8f7c" : "#4d8f55")} strokeWidth="1.600" />
+    <path d={spots.map(([x, y]) => `M${x} ${y}q-1.500-3 0-6`).join("")} fill="none" stroke={stalk(p, season === "winter" ? "#5f8f7c" : "#4d8f55")} strokeWidth="1.600" />
     {colours.map((colour, k) => {
       const mine = spots.filter((_, i) => i % colours.length === k).map(([x, y]) => [x, y - 6.500]);
       return (
@@ -140,6 +164,7 @@ const FlowerArch = ({ p, x, y, s = 1, season }) => {
 };
 const Toast = ({ p, x, y, s = 1 }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={17} />
     <Stick p={p} d="M0 1V-16M-10 2C-6-3 6-3 10 2" w={2.4} colour="#6d5a78" />
     <path d="M-21-20H21C23-20 23-16 21-16H-21C-23-16-23-20-21-20Z" fill={p.t("#fffaf0")} {...p.thin} strokeWidth="1.500" />
     <path d="M-17-20V-33C-17-37-14-38-14-42V-47H-9V-42C-9-38-6-37-6-33V-20Z" fill={p.t("#3f7d62")} {...p.thin} strokeWidth="1.500" />
@@ -164,6 +189,7 @@ const Sparkler = ({ p, x, y, s = 1, i = 0 }) => (
 );
 const Cane = ({ p, x, y, s = 1, flip }) => (
   <g {...at(x, y, s, flip)}>
+    <Foot p={p} w={6} />
     <path d="M0 2V-18C0-27 12-27 12-18" fill="none" {...p.line} strokeWidth="7" />
     <path d="M0 2V-18C0-27 12-27 12-18" fill="none" stroke={p.t("#fffaf5")} strokeWidth="4.200" strokeLinecap="round" />
     <path d="M0 0V-18C0-27 12-27 12-18" fill="none" stroke={p.t("#e23a52")} strokeWidth="4.200" strokeDasharray="4 5" />
@@ -180,6 +206,7 @@ const Ghost = ({ p, x, y, s = 1, flip }) => (
 );
 const CrookedTree = ({ p, x, y, s = 1, flip }) => (
   <g {...at(x, y, s, flip)}>
+    <Foot p={p} w={16} />
     <path d="M-9 1C-2-10-10-24-2-38-10-46-20-46-26-58-16-52-10-53-4-49-8-62-4-70-10-82 0-74 2-64 3-52 10-58 16-60 20-72 24-58 16-50 7-41 5-28 9-10 14 1 6-1-2 3-9 1Z" fill={p.t("#6b4a62")} {...p.line} />
     <path d="M-1-20c2-1 3-1 4 0M-2-12c2-1 4-1 6 0" fill="none" stroke={p.t("#4a3046")} strokeWidth="1.700" strokeLinecap="round" />
     <path d="M14-54v7" {...p.thin} />
@@ -188,6 +215,7 @@ const CrookedTree = ({ p, x, y, s = 1, flip }) => (
 );
 const Letterbox = ({ p, x, y, s = 1, snow }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={13} />
     <path d="M-3 2V-22H3V2Z" fill={p.t("#c98f5c")} {...p.line} />
     <path d="M-15-22V-36C-15-46 15-46 15-36V-22Z" fill={p.t("#e23a52")} {...p.line} />
     <path d="M-9-33H9V-29.500H-9Z" fill={p.t("#8f1c36")} {...p.thin} />
@@ -203,6 +231,7 @@ const Letterbox = ({ p, x, y, s = 1, snow }) => (
 /** A table for two in the garden, with one rose on it. */
 const TableForTwo = ({ p, x, y, s = 1, flip }) => (
   <g {...at(x, y, s, flip)}>
+    <Foot p={p} w={40} />
     {[-1, 1].map((k) => (
       <g key={k} transform={`translate(${k * 29} 0) scale(${k} 1)`}>
         <path d="M9-39C14-33 13-24 11-17V0M-9 0V-17H11" fill="none" {...p.line} strokeWidth="4.600" />
@@ -237,6 +266,7 @@ const Picnic = ({ p, x, y, s = 1 }) => (
 );
 const HeartSign = ({ p, x, y, s = 1, flip }) => (
   <g {...at(x, y, s, flip)}>
+    <Foot p={p} w={12} />
     <Stick p={p} d="M0 2V-58" w={4} colour="#b07d4f" />
     <path d="M-20-52H16L25-44 16-36H-20C-22-36-22-52-20-52Z" fill={p.t("#fff3dc")} {...p.line} />
     <path d="M22-31H-14L-22-24.500-14-18H22C24-18 24-31 22-31Z" fill={p.t("#ffe1b0")} {...p.line} />
@@ -261,6 +291,7 @@ const Afloat = ({ p, x, y, s = 1, i }) => (
 );
 const Bath = ({ p, x, y, s = 1 }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={13} />
     <path d="M-10 2H10L5-4V-20H-5V-4Z" fill={p.t("#e6dde8")} {...p.line} />
     <path d="M-20-28H20C18-20 10-18 0-18S-18-20-20-28Z" fill={p.t("#efe8f0")} {...p.line} />
     <path d="M-17-27.500C-10-24.500 10-24.500 17-27.500Z" fill={p.t("#8fcbe6")} {...p.thin} />
@@ -272,7 +303,7 @@ const Meadow = ({ p, x, y, w = 74, seed = 1, season }) => {
   const all = Array.from({ length: Math.round(w / 6.500) }, (_, i) => [((i * 0.618 + seed * 0.31) % 1) * w - w / 2, ((i * 5 + seed) % 7) * 1.6, 17 + ((i * 11 + seed * 3) % 15), i % 3]).sort((a, b) => a[1] - b[1]);
   return (
     <g {...at(x, y)}>
-      <path d={all.map(([fx, fy, up]) => `M${r(fx)} ${r(fy)}q${up > 24 ? 2 : -2} ${-up / 2} 0 ${-up}`).join("")} fill="none" stroke={p.t(season === "winter" ? "#8fb3a4" : "#4f9a58")} strokeWidth="1.900" strokeLinecap="round" />
+      <path d={all.map(([fx, fy, up]) => `M${r(fx)} ${r(fy)}q${up > 24 ? 2 : -2} ${-up / 2} 0 ${-up}`).join("")} fill="none" stroke={stalk(p, season === "winter" ? "#8fb3a4" : "#4f9a58")} strokeWidth="1.900" strokeLinecap="round" />
       {all.map(([fx, fy, up, k], i) => k === 0 ? (
         <path key={i} d={`M${r(fx - 2.800)} ${r(fy - up + 9)}C${r(fx - 3.200)} ${r(fy - up)} ${r(fx - 1)} ${r(fy - up - 6)} ${r(fx)} ${r(fy - up - 7)} ${r(fx + 1)} ${r(fy - up - 6)} ${r(fx + 3.200)} ${r(fy - up)} ${r(fx + 2.800)} ${r(fy - up + 9)}Z`} fill={p.t(heads[0])} {...p.thin} strokeWidth="1" />
       ) : k === 1 ? (
@@ -303,6 +334,13 @@ const Pennant = ({ p, x, y, i }) => (
 
 // ---------- every special day ----------
 
+const TIED = 12; // how high the strings over the words are tied
+/** A string over the words of a day: two poles in the ground, tied to both; only what hangs between them sways. */
+const strung = (high, p, [x0, x1, foot = 56], stripes, hang) => ({
+  ...high,
+  art: [x0, x1].map((x, k) => <g key={k}><Pole p={p} x={r(x)} y={foot} h={foot - TIED + 4} stripes={stripes} /><Knot p={p} x={x} y={TIED} way={(k ? -1 : 1) * Math.sign(x0 - x1)} /></g>),
+  hang: { y: TIED, art: hang({ p, x0, y0: TIED, x1, y1: TIED }) },
+});
 const box = (x0, y0, x1, y1) => [Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0];
 /**
  * `row`: the place (mood, season, nth, today ...); `g`: { p, h, x, right, points } of its hill. Gives { under, way, out, top,
@@ -319,45 +357,52 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
   const [over, below] = [a(crossing(points, 12)), a(crossing(points, h - 14))]; // where the road comes in, and goes out
   const place = row.size.w;
   // Spots along both sides of the road, none of them in the yard of the place, on the edge, or on its own words.
-  const free = ([sx, sy]) => sy > 12 && sy < h - 3 && sx > 4 && sx < WIDE - 4;
+  const free = ([sx, sy]) => sy > 12 && sy < h - 3 && sx > 4 && sx < WIDE - 4 && !(row.newSeason && a(sx) < 142 && sy < 62); // (the board of a new season stands there)
   const inside = ([sx, sy]) => free([sx, sy]) && (sy < y - place * 0.8 - 2 || sy > y + 34);
-  const sides = (off, apart, from = 0) => [...edgeOf(points, -inner * off, apart, from).filter(free), ...edgeOf(points, inner * off, apart, from + apart / 2).filter(inside)].sort((q, w) => q[1] - w[1]);
+  // (Nor in front of what stands on the free side, nor among the things under the words.)
+  const clear = ([sx, sy]) => (row.kept?.length || a(sx) > a(x) || sy < y - 58 || sy > y + 36) && !(a(sx) > below + 22 && sy > h - 34);
+  const sides = (off, apart, from = 0, keep = () => true) => [...edgeOf(points, -inner * off, apart, from).filter(free), ...edgeOf(points, inner * off, apart, from + apart / 2).filter(inside)].filter(keep).sort((q, w) => q[1] - w[1]);
+  /** Whether a tree of size `s` can stand there: its crown not over the road nor over the page's edge, its foot on this hill. */
+  const room = ([sx, sy], s) => (!row.kept?.length || a(sx) > a(x) || sy < y - 62 || sy > y + 108 * s) && sx > 41 * s && sx < WIDE - 41 * s && sy < h - 12 && !(row.newSeason && a(sx) < 142 + 40 * s && sy < 40 + 76 * s) && points.every(([px, py]) => py > sy + 2 || py < sy - 74 * s || Math.abs(px - sx) > 14 + 34 * s);
   const outside = { box: box(a(-8), y - 92, a(96), y + 44) };
-  const [t0, t1] = [Math.max(over + 30, 214), 386]; // over the words
+  const t0 = Math.max(over + 30, 214, Math.min(mood === "year" ? 236 : 270, a(x) + 21 + place)); // over the words: from beside the place
+  const ends = [a(t0), a(379), Math.min(56, y - 21)]; // (on a low hill shorter poles, above the words)
   const high = { box: box(a(t0 - 10), -14, a(WIDE), Math.max(56, y - 34)) };
   const [f0, f1] = [Math.max(below + 34, 226), 384]; // under them
   const low = { box: box(a(f0 - 16), y + 28, a(WIDE), h + 4) };
   const alongWay = (art, live = null) => ({ box: [0, 0, WIDE, h], art, live });
   const mid = (f0 + f1) / 2;
+  const lamps = [t0, 374].map((n) => <g key={n}><Lamp p={p} x={a(n)} y={58} s={0.72} /><Knot p={p} x={a(n)} y={22} s={0.8} way={n === t0 ? -inner : inner} /></g>); // the two a feast's string is tied to
   const flat = h - 17;
   const made = ({
     hundred: () => {
-      const spots = sides(25, 50, 8);
+      const spots = sides(25, 50, 8, clear);
       return {
         under: spots.map(([sx, sy]) => <Pool key={`${sx}${sy}`} p={p} x={sx} y={sy} s={30} />),
         way: alongWay(spots.map(([sx, sy], i) => <Stake key={`${sx}${sy}`} p={p} x={sx} y={sy} s={0.72 + (sy / h) * 0.22} i={i} />)),
-        out: { ...outside, art: <><Tree {...all} x={a(34)} y={y + 6} s={1.04} />{[[12, -34, 0], [32, -28, 1], [55, -32, 3]].map(([lx, ly, k]) => <Lantern key={lx} p={p} x={a(lx)} y={y + 6 + ly} s={0.74} colour={LANTERNS[k]} />)}</> },
-        top: { ...high, art: <><Pole p={p} x={a(t0)} y={56} h={44} stripes="#f0b84c" /><path d={line(a(t0), 12, a(WIDE + 8), 8, 9)} fill="none" {...p.thin} />{hung(a(t0), 12, a(WIDE + 8), 8, 9, 5).map(([lx, ly], k) => <Lantern key={k} p={p} x={lx} y={ly} s={0.86} colour={LANTERNS[(k + nth) % 4]} />)}</>, sway: true },
+        out: { ...outside, art: <><Tree {...all} x={a(42)} y={y + 14} s={0.9} />{[[23, -30, 0], [41, -24, 1], [61, -28, 3]].map(([lx, ly, k]) => <Lantern key={lx} p={p} x={a(lx)} y={y + 14 + ly} s={0.74} cord={13} colour={LANTERNS[k]} />)}</> },
+        top: strung(high, p, ends, "#f0b84c", ({ x0, y0, x1, y1 }) => <><path d={line(x0, y0, x1, y1, 8)} fill="none" {...p.thin} />{hung(x0, y0, x1, y1, 8, 5).map(([lx, ly], k) => <Lantern key={k} p={p} x={lx} y={ly} s={0.86} colour={LANTERNS[(k + nth) % 4]} />)}</>),
         foot: { ...low, art: <LanternPond p={p} x={a(mid + 6)} y={flat - 10} ice={snow} />, live: [[-22, -12, 0], [12, -7, 1], [32, -14, 2]].map(([dx, dy, i]) => <Afloat key={dx} p={p} x={a(mid + 6 + dx)} y={flat + dy} s={0.78} i={i} />) },
       };
     },
     half: () => {
-      const gate = points.reduce((best, q) => (Math.abs(q[1] - 48) < Math.abs(best[1] - 48) ? q : best));
+      const gate = points.reduce((best, q) => (Math.abs(q[1] - 28) < Math.abs(best[1] - 28) ? q : best));
       return {
-        way: alongWay(<><Blooms p={p} season={season} spots={sides(20, 15, 4).filter(([, sy]) => sy > 62)} /><FlowerArch p={p} x={gate[0]} y={gate[1] + 8} s={0.98} season={season} /></>),
-        out: { ...outside, art: <><Meadow p={p} season={season} x={a(42)} y={y - 24} w={76} seed={3} /><Meadow p={p} season={season} x={a(36)} y={y + 10} w={72} seed={8} /></> },
-        top: { ...high, art: <><Bath p={p} x={a(338)} y={48} s={0.92} /><Meadow p={p} season={season} x={a(292)} y={34} w={44} seed={5} /><Meadow p={p} season={season} x={a(372)} y={40} w={30} seed={2} /></>, live: <Birds p={p} x={a(338)} y={22} s={0.66} /> },
+        way: alongWay(<><Blooms p={p} season={season} spots={sides(20, 15, 4).filter(([, sy]) => sy > 54)} /><FlowerArch p={p} x={gate[0]} y={gate[1] + 9} s={0.82} season={season} /></>),
+        out: { ...outside, art: <><Meadow p={p} season={season} x={a(45)} y={y - 24} w={68} seed={3} /><Meadow p={p} season={season} x={a(43)} y={y + 10} w={66} seed={8} /></> },
+        top: row.newSeason ? undefined : { ...high, art: <><Bath p={p} x={a(338)} y={48} s={0.92} /><Meadow p={p} season={season} x={a(292)} y={34} w={44} seed={5} /><Meadow p={p} season={season} x={a(372)} y={40} w={30} seed={2} /></>, live: <Birds p={p} x={a(338)} y={22} s={0.66} /> },
         foot: { ...low, art: <Meadow p={p} season={season} x={a(mid)} y={flat - 6} w={f1 - f0} seed={6} /> },
       };
     },
     year: () => {
       const outer = edgeOf(points, -inner * 50, 66, 6).filter(([sx, sy]) => sy > 20 && a(sx) > 6);
       const near = edgeOf(points, inner * 50, 62, 6).filter(([sx, sy]) => sy > 22 && (sy < y - place * 0.9 || sy > y + 84) && sx > 10 && sx < WIDE - 10);
-      const trees = [...outer.map((q) => [...q, 0]), ...near.map((q) => [...q, 1]), [a(334), 36, 1], [a(376), 46, 1], [a(332), h - 8, 1], [a(380), h - 16, 1]].sort((q, w) => q[1] - w[1]);
+      const grown = (sy) => 0.56 + (sy / h) * 0.24;
+      const trees = [...outer, ...near, [a(349), 52], [a(352), h - 18]].filter((q) => room(q, grown(q[1]))).sort((q, w) => q[1] - w[1]);
       return {
         under: trees.map(([sx, sy], i) => <Strewn key={i} p={p} x={sx} y={sy + 3} rx={26} ry={8} n={12} colours={["#ffb3c7", "#fff3f5"]} seed={i + 1} />),
-        way: alongWay(<><Blooms p={p} season="spring" spots={sides(20, 17, 6)} />{trees.map(([sx, sy], i) => <BloomTree key={i} p={p} x={sx} y={sy} s={0.56 + (sy / h) * 0.24} flip={i % 2 === 1} />)}</>),
-        top: { ...high, art: <Bulbs p={p} x0={a(t0 + 6)} y0={6} x1={a(WIDE + 6)} y1={4} sag={9} n={9} /> },
+        way: alongWay(<><Blooms p={p} season="spring" spots={sides(20, 17, 6)} />{trees.map(([sx, sy], i) => <BloomTree key={i} p={p} x={sx} y={sy} s={grown(sy)} flip={i % 2 === 1} />)}</>),
+        top: strung(high, p, [ends[0], a(t0 + 78), ends[2]], "#ff9db0", (to) => <Bulbs {...to} sag={8} n={6} />), // (a shorter one, clear of the tree beside it)
       };
     },
     valentine: () => {
@@ -365,50 +410,50 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
       return {
         under: <Strewn p={p} x={a(mid)} y={flat - 4} rx={60} ry={10} n={20} colours={["#e8455f", "#ff9db0"]} seed={nth} />,
         way: alongWay(<Strewn2 p={p} spots={spots} />),
-        out: { ...outside, art: <><Pool p={p} x={a(40)} y={y + 8} s={50} tint="ff9db0" much={0.9} /><HeartTree p={p} x={a(40)} y={y + 8} s={1.16} colours={["#e2566d", "#b93853", "#ff9aa9"]} roses="#fff0ea" /></> },
-        top: { ...high, art: <><Lamp p={p} x={a(t0)} y={58} s={0.72} /><Lamp p={p} x={a(374)} y={56} s={0.72} /><PaperHearts p={p} x0={a(t0)} y0={10} x1={a(374)} y1={8} n={6} /></>, sway: true, live: <><Glow p={p} x={a(t0)} y={16} s={30} colour="#ff9db0" /><Glow p={p} x={a(374)} y={14} s={30} colour="#ff9db0" i={1} /></> },
+        out: { ...outside, art: <><Pool p={p} x={a(40)} y={y + 14} s={50} tint="ff9db0" much={0.9} /><HeartTree p={p} x={a(40)} y={y + 14} s={1.08} colours={["#e2566d", "#b93853", "#ff9aa9"]} roses="#fff0ea" /></> },
+        top: { ...high, art: lamps, hang: { y: 22, art: <PaperHearts p={p} x0={a(t0)} y0={22} x1={a(374)} y1={22} n={6} /> }, live: <><Glow p={p} x={a(t0)} y={16} s={30} colour="#ff9db0" /><Glow p={p} x={a(374)} y={14} s={30} colour="#ff9db0" i={1} /></> },
         foot: { ...low, art: <><Letterbox p={p} x={a(f0 + 20)} y={flat + 4} s={0.94} snow={snow} /><Bush p={p} season={season} x={a(f0 + 62)} y={flat + 2} s={0.86} /><path d={dots([[a(f0 + 54), flat - 8], [a(f0 + 63), flat - 5], [a(f0 + 71), flat - 9]])} stroke={p.ink} strokeWidth="8.600" strokeLinecap="round" /><path d={dots([[a(f0 + 54), flat - 8], [a(f0 + 63), flat - 5], [a(f0 + 71), flat - 9]])} stroke={p.t("#e8455f")} strokeWidth="6" strokeLinecap="round" /></>, live: <Balloons p={p} x={a(f0 + 104)} y={flat - 2} s={0.62} hearts n={3} /> },
       };
     },
     sweetheart: () => ({
       way: alongWay(<Blooms p={p} season={season} spots={sides(21, 24, 8)} colours={["#ff8fa6", "#fff6ea", "#ffb35c"]} />),
-      out: { ...outside, art: <><Tree {...all} x={a(36)} y={y + 4} s={1} /><Bulbs p={p} x0={a(8)} y0={y - 50} x1={a(66)} y1={y - 44} sag={7} n={6} s={0.8} /></>, live: <Swing p={p} x={a(62)} y={y - 36} s={0.9} /> },
-      top: { ...high, art: <><Pole p={p} x={a(t0)} y={56} h={46} stripes="#ff9db0" /><Bulbs p={p} x0={a(t0)} y0={10} x1={a(WIDE + 8)} y1={8} sag={10} n={8} colours={["#ffd27a", "#ff9db0"]} s={1.16} /></>, sway: true },
+      out: { ...outside, art: <><Tree {...all} x={a(42)} y={y + 14} s={0.9} /><Bulbs p={p} x0={a(16)} y0={y - 35} x1={a(68)} y1={y - 31} sag={6} n={6} s={0.8} /><Knot p={p} x={a(16)} y={y - 35} s={0.6} way={-inner} /><Knot p={p} x={a(68)} y={y - 31} s={0.6} way={inner} /></>, live: <Swing p={p} x={a(65)} y={y - 22} s={0.84} /> },
+      top: strung(high, p, ends, "#ff9db0", (to) => <Bulbs {...to} sag={9} n={8} colours={["#ffd27a", "#ff9db0"]} s={1.16} />),
       foot: { ...low, art: <><TableForTwo p={p} x={a(mid - 14)} y={flat + 2} s={0.92} /><Blooms p={p} season={season} spots={[[a(f0 + 2), flat + 4], [a(f0 + 14), flat + 7], [a(f1 - 8), flat + 3]]} /></>, live: <Balloons p={p} x={a(f1 - 18)} y={flat} s={0.66} hearts i={1} /> },
     }),
     birthday: () => ({
       under: <><Strewn p={p} x={a(mid)} y={flat - 4} rx={66} ry={12} n={24} colours={["#e8455f", "#5fb0c9", "#f7c04a", "#b79ae0"]} seed={nth} slant={5} /><Strewn p={p} x={a(44)} y={y + 22} rx={36} ry={10} n={16} colours={["#e8455f", "#5fb0c9", "#f7c04a"]} seed={nth + 3} slant={5} /></>,
-      out: { ...outside, art: <><Pool p={p} x={a(38)} y={y + 6} s={50} /><House {...all} kind="red" x={a(38)} y={y + 4} s={0.86} /><Bunting p={p} x={a(38) - 27} y={y - 28} w={54} /></>, live: <><Smoke p={p} x={a(38) + 18} y={y - 68} s={0.9} /><Balloons p={p} x={a(82)} y={y + 14} s={0.74} /></> },
-      top: { ...high, art: <><Pole p={p} x={a(t0)} y={56} h={48} /><Flags p={p} x0={a(t0)} y0={9} x1={a(WIDE + 6)} y1={7} n={9} /></>, sway: true },
-      foot: { ...low, art: <><Fence p={p} x={Math.min(a(f0 + 36), a(f0 + 90))} y={flat - 3} n={5} /><Gift p={p} x={a(f0 + 4)} y={flat + 6} s={1.05} /><Gift p={p} x={a(f0 + 24)} y={flat + 9} s={0.8} colour="#8fc7e8" ribbon="#e8455f" /></>, live: <><Balloons p={p} x={a(f0 + 48)} y={flat - 14} s={0.6} i={1} /><Balloons p={p} x={a(f0 + 90)} y={flat - 14} s={0.54} i={3} /></> },
+      out: { ...outside, art: <><Pool p={p} x={a(38)} y={y + 6} s={50} /><House {...all} kind="red" x={a(40)} y={y + 4} s={0.84} /><Bunting p={p} x={a(40) - 26} y={y - 27} w={52} /></>, live: <><Smoke p={p} x={a(40) + 18} y={y - 66} s={0.9} /><Balloons p={p} x={a(70)} y={y + 20} s={0.66} /></> },
+      top: strung(high, p, ends, undefined, (to) => <Flags {...to} n={9} />),
+      foot: { ...low, art: <><Fence p={p} x={Math.min(a(f0 + 36), a(f0 + 90))} y={flat - 3} n={5} /><Gift p={p} x={a(f0 + 4)} y={flat + 6} s={1.05} /><Gift p={p} x={a(f0 + 24)} y={flat + 9} s={0.8} colour="#8fc7e8" ribbon="#e8455f" /></>, live: <><Balloons p={p} x={a(f0 + 48)} y={flat - 14} s={0.6} i={1} post /><Balloons p={p} x={a(f0 + 90)} y={flat - 14} s={0.54} i={3} post /></> },
     }),
     newyear: () => {
-      const spots = sides(23, 56, 12);
+      const spots = sides(23, 56, 12, clear);
       return {
         under: spots.map(([sx, sy]) => <Pool key={`${sx}${sy}`} p={p} x={sx} y={sy} s={24} />),
         way: alongWay(spots.map(([sx, sy], i) => <Sparkler key={`${sx}${sy}`} p={p} x={sx} y={sy} i={i} s={0.86} />)),
-        out: { ...outside, art: <><FirTree {...all} x={a(14)} y={y - 8} s={0.94} /><FirTree {...all} x={a(48)} y={y + 6} s={1.1} /><Bulbs p={p} x0={a(26)} y0={y - 44} x1={a(74)} y1={y - 14} sag={5} n={5} colours={["#ffd27a", "#bcd2ff", "#ff9db0"]} s={0.9} /><FirTree {...all} x={a(80)} y={y + 14} s={0.62} /></> },
-        top: { ...high, art: <>{[[t0 + 18, 0.62], [t0 + 40, 0.86], [t0 + 66, 0.6], [350, 0.72], [376, 0.92]].map(([fx, s]) => <FirTree key={fx} {...all} x={a(fx)} y={50 - (1 - s) * 16} s={s} />)}</> },
-        foot: { ...low, art: <><Toast p={p} x={a(mid)} y={flat + 3} s={1.02} /><Bush p={p} season={season} x={a(f0 + 4)} y={flat + 5} s={0.6} /></> },
+        out: { ...outside, art: <><FirTree {...all} x={a(24)} y={y - 8} s={0.88} /><FirTree {...all} x={a(50)} y={y + 6} s={1.06} /><Bulbs p={p} x0={a(29)} y0={y - 42} x1={a(73)} y1={y - 13} sag={5} n={5} colours={["#ffd27a", "#bcd2ff", "#ff9db0"]} s={0.9} /><FirTree {...all} x={a(73)} y={y + 17} s={0.5} /></> },
+        top: { ...high, art: <>{[[250, 0.62], [274, 0.86], [300, 0.6], [338, 0.7], [365, 0.9]].map(([fx, s]) => <FirTree key={fx} {...all} x={a(fx)} y={50 - (1 - s) * 16} s={s} />)}</> },
+        foot: { ...low, art: <><Toast p={p} x={a(mid)} y={flat + 3} s={1.02} /><Bush p={p} season={season} x={a(f0 + 22)} y={flat + 6} s={0.56} /></> },
       };
     },
     halloween: () => {
-      const spots = sides(25, 58, 14);
+      const spots = sides(25, 58, 14, clear);
       return {
         under: <>{spots.map(([sx, sy]) => <Pool key={`${sx}${sy}`} p={p} x={sx} y={sy} s={28} tint="ff9a4a" much={0.95} />)}<Pool p={p} x={a(mid)} y={flat} s={64} tint="ff9a4a" much={0.9} /></>,
         way: alongWay(spots.map(([sx, sy], i) => <Pumpkin key={`${sx}${sy}`} p={p} x={sx} y={sy + 3} s={0.62 + ((i * 7) % 3) * 0.09} lit face={i} />)),
-        out: { ...outside, art: <CrookedTree p={p} x={a(40)} y={y + 8} s={1.06} flip={right} />, live: <Ghost p={p} x={a(66)} y={y + 12} s={0.88} flip={right} /> },
-        top: { ...high, art: <><Pole p={p} x={a(t0)} y={56} h={46} stripes="#5a4a6b" /><Flags p={p} x0={a(t0)} y0={11} x1={a(WIDE + 6)} y1={9} n={9} colours={["#ee8530", "#5a3f73", "#fff0d6"]} /></>, sway: true },
+        out: { ...outside, art: <CrookedTree p={p} x={a(40)} y={y + 14} s={0.98} flip={right} />, live: <Ghost p={p} x={a(66)} y={y + 17} s={0.88} flip={right} /> },
+        top: strung(high, p, ends, "#5a4a6b", (to) => <Flags {...to} n={9} colours={["#ee8530", "#5a3f73", "#fff0d6"]} />),
         foot: { ...low, art: <><Pumpkin p={p} x={a(f0 + 14)} y={flat + 4} s={1.16} lit face={0} /><Pumpkin p={p} x={a(f0 + 48)} y={flat - 3} s={0.86} lit face={1} /><Pumpkin p={p} x={a(f0 + 74)} y={flat + 6} s={1} lit face={0} /></>, live: <Cat p={p} x={a(f0 + 112)} y={flat + 3} s={0.92} colour="#33254a" flip={!right} /> },
       };
     },
     christmas: () => {
-      const spots = sides(23, 58, 12);
+      const spots = sides(23, 58, 12, clear);
       return {
         under: spots.map(([sx, sy]) => <Pool key={`${sx}${sy}`} p={p} x={sx} y={sy} s={20} much={0.5} />),
         way: alongWay(spots.map(([sx, sy], i) => <Cane key={`${sx}${sy}`} p={p} x={sx} y={sy} s={0.78} flip={i % 2 === 1} />)),
         out: { ...outside, art: <><Pool p={p} x={a(42)} y={y + 6} s={54} /><House {...all} kind="red" x={a(42)} y={y + 4} s={0.94} /><Bulbs p={p} x0={a(12)} y0={y - 32} x1={a(72)} y1={y - 32} sag={5} n={7} colours={["#ff8d86", "#ffd27a", "#8fe0b0"]} s={0.8} /></>, live: <Smoke p={p} x={a(42) + 19} y={y - 74} s={0.9} /> },
-        top: { ...high, art: <><Lamp p={p} x={a(t0)} y={58} s={0.72} /><Bulbs p={p} x0={a(t0)} y0={8} x1={a(WIDE + 8)} y1={8} sag={10} n={9} colours={["#ff7d8f", "#ffd27a", "#8fe0b0"]} s={1.16} /></>, sway: true },
+        top: { ...high, art: lamps, hang: { y: 22, art: <Bulbs p={p} x0={a(t0)} y0={22} x1={a(374)} y1={22} sag={7} n={8} colours={["#ff7d8f", "#ffd27a", "#8fe0b0"]} s={1.16} /> } },
         foot: { ...low, art: <><Gift p={p} x={a(f0 + 8)} y={flat + 6} s={1.1} colour="#d6304f" ribbon="#fff3dc" /><Gift p={p} x={a(f0 + 32)} y={flat + 2} s={0.86} colour="#4f9a72" ribbon="#f7c04a" /><Gift p={p} x={a(f0 + 52)} y={flat + 7} s={0.7} colour="#f7c04a" ribbon="#d6304f" /><FirTree {...all} x={a(f1 - 24)} y={flat + 2} s={0.94} /></> },
       };
     },
@@ -418,19 +463,18 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
       foot: { ...low, art: <Picnic p={p} x={a(mid + 6)} y={flat - 1} s={0.96} /> },
     }),
     victory: () => ({ way: alongWay(sides(22, 44, 8).map(([sx, sy], i) => <Pennant key={`${sx}${sy}`} p={p} x={sx} y={sy} i={i} />)) }),
-    small: () => ({ way: alongWay(<Blooms p={p} season={season} spots={edgeOf(points, inner * 20, 17, 0).filter(([, sy]) => sy > y + 30 && sy < h - 6)} />) }),
+    small: () => ({ way: alongWay(<Blooms p={p} season={season} spots={edgeOf(points, inner * 20, 17, 0).filter(([, sy]) => sy > y + 38 && sy < h - 6)} />) }),
   })[mood]?.() ?? {};
   // Today is that day: its hill is dressed for it, whatever it is.
   if (row.today) {
-    const party = { ...high, art: <><Pole p={p} x={a(t0)} y={54} h={44} /><Flags p={p} x0={a(t0)} y0={11} x1={a(WIDE + 6)} y1={9} n={9} /></>, sway: true };
-    made.top ??= party;
-    made.party = <><Balloons p={p} x={a(14)} y={y + 40} s={0.8} /><Balloons p={p} x={a(372)} y={h - 8} s={0.8} i={2} /></>;
+    if (!row.newSeason) made.top ??= strung(high, p, ends, undefined, (to) => <Flags {...to} n={9} />); // (else the season's board stands there)
+    made.party = <><Balloons p={p} x={a(23)} y={y + 40} s={0.8} /><Balloons p={p} x={a(367)} y={h - 10} s={0.8} i={2} /></>;
   }
   return made;
 }
 // What a special day has in its air: [what, how many], in the dark and in the snow perhaps something else.
 const AIR = {
-  hundred: () => [["wishes", 3]],
+  hundred: (night) => (night ? [["wishes", 3]] : [["seeds", 3]]), // (a paper lantern in the sky needs the dark)
   half: (night, snow) => (snow ? [["snow", 2], ["petals", 2]] : night ? [["flies", 5]] : [["seeds", 3], ["petals", 2]]),
   year: () => [["bloom", 5]],
   valentine: (night, snow) => (snow ? [["snow", 2], ["roses", 2]] : [["roses", 4]]),

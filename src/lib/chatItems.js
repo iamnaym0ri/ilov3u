@@ -168,7 +168,7 @@ export function messageOf(item, people, { fileUrl = defaultFileUrl, catalogue = 
       body: known ? known.key : str(shown, 80),
       media: null,
       ...(comfort ? { comfort } : {}),
-      ...(known ? {} : { signal: { name: str(body.name ?? named?.name, 40), emoji: str(body.emoji ?? named?.emoji, 16), sound: SIGNAL_SOUNDS.includes(body.sound) ? body.sound : "thinking" } }),
+      ...(known ? {} : { signal: { name: str(body.name ?? named?.name, 40), emoji: str(body.emoji ?? named?.emoji, 16), sound: SIGNAL_SOUNDS.includes(body.sound) ? body.sound : "thinking", ...tintOf(body.colour ?? named?.colour) } }),
       // What it answers: the key of the signal it answers (sent back, or responding with another).
       ...(typeof body.answers === "string" && body.answers ? { answers: str(body.answers, 80) } : {}),
       ...(body.answering ? { answering: str(body.answering, 80) } : {}),
@@ -201,7 +201,7 @@ export function itemOfMessage(message, { uploads = [] } = {}) {
       kind: "signal",
       body: {
         signal,
-        ...(named ? { name: named.name, emoji: named.emoji, sound: named.sound } : {}),
+        ...(named ? { name: named.name, emoji: named.emoji, sound: named.sound, ...tintOf(named.colour) } : {}),
         ...(message.answers ? { answers: message.answers } : {}),
         ...(message.answering ? { answering: message.answering } : {}),
         clientId: message.clientId,
@@ -300,19 +300,22 @@ export function readsOf(items, people, messages, page = []) {
 
 /**
  * The signals the two of them named (the Signals widget's catalogue comes from the same items):
- * [{ id, name, emoji, sound, mine }], oldest first.
+ * [{ id, name, emoji, sound, colour?, mine }], oldest first.
  */
 export function namedSignals(items) {
   return items
     .filter((item) => item.kind === "signal_kind" && item.state === "open" && item.body?.name)
-    .map((item) => ({ id: item.id, name: str(item.body.name, 40), emoji: str(item.body.emoji, 16), sound: SIGNAL_SOUNDS.includes(item.body.sound) ? item.body.sound : "thinking", mine: Boolean(item.mine) }));
+    .map((item) => ({ id: item.id, name: str(item.body.name, 40), emoji: str(item.body.emoji, 16), sound: SIGNAL_SOUNDS.includes(item.body.sound) ? item.body.sound : "thinking", ...tintOf(item.body.colour), mine: Boolean(item.mine) }));
 }
 
+/** A signal's own colour, `{ colour: "#rrggbb" }`; nothing when it has none (its sound's colour then, as before round 7). */
+const tintOf = (colour) => (/^#[0-9a-f]{6}$/i.test(colour ?? "") ? { colour: colour.toLowerCase() } : {});
+
 /** A named signal's body, checked here as the core checks it (items.rs check_signal_kind). */
-export function signalKindBody({ name, emoji, sound }) {
+export function signalKindBody({ name, emoji, sound, colour }) {
   const clean = String(name ?? "").trim().slice(0, 40);
   if (!clean) throw Object.assign(new Error("Give it a name ♡"), { code: "bad_input" });
-  return { name: clean, emoji: String(emoji ?? "").trim().slice(0, 16) || "♡", sound: SIGNAL_SOUNDS.includes(sound) ? sound : "thinking" };
+  return { name: clean, emoji: String(emoji ?? "").trim().slice(0, 16) || "♡", sound: SIGNAL_SOUNDS.includes(sound) ? sound : "thinking", ...tintOf(colour) };
 }
 
 /** The seven defaults, then the named ones: what the chat's signal picker offers. */

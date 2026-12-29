@@ -291,6 +291,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   const [busy, setBusy] = useState("");
   const [hint, setHint] = useState("");
   const [recording, setRecording] = useState(null); // { recorder, started, mic }
+  const [opening, setOpening] = useState(false); // the microphone was asked for
   // Spoilers: the tray's switch hides the photos; the eye hides the words (a text,
   // or a caption). View once is the tray's other switch (never with spoiler). All three are off
   // again after each send.
@@ -540,6 +541,9 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
     setHint("");
     setPanel(null);
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return setHint("voice notes aren’t supported on this device.");
+    if (opening) return;
+    setElapsed(0);
+    setOpening(true); // the field answers the finger at once, not when the microphone is ready
     try {
       // iOS's own question comes at once; refused before, the small sheet does, and it records when they're back.
       const mic = await withIt("microphone", () => openMicrophone(), (error) => error?.name === "NotAllowedError");
@@ -557,11 +561,12 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
         throw error;
       }
       haptic("medium");
-      setElapsed(0);
       setRecording({ recorder, mic, started: Date.now() });
     } catch (error) {
       console.warn("[voice note]", error?.name, error?.message);
       setHint("the microphone didn’t start. is a call or another recording on? try again in a moment.");
+    } finally {
+      setOpening(false);
     }
   }
 
@@ -598,7 +603,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
   }
 
   // The recorder leaves the field a moment after it stops, so it can fold away.
-  const recorder = useLeaving(Boolean(recording), 220);
+  const recorder = useLeaving(Boolean(recording) || opening, 220);
   const ready = attachments.length > 0;
   const photosReady = attachments.some((a) => a.type !== "sticker");
   const hasText = text.trim().length > 0;
@@ -709,7 +714,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
           named={named}
           paid={paid}
           onClose={() => setPanel((now) => (now === "signals" ? null : now))}
-          onPick={(tap) => onSend({ clientId: newClientId(), kind: "tap", body: tap.key, ...(tap.named ? { signal: { name: tap.named.name, emoji: tap.named.emoji, sound: tap.named.sound } } : {}) })}
+          onPick={(tap) => onSend({ clientId: newClientId(), kind: "tap", body: tap.key, ...(tap.named ? { signal: { name: tap.named.name, emoji: tap.named.emoji, sound: tap.named.sound, ...(tap.named.colour ? { colour: tap.named.colour } : {}) } } : {}) })}
         />
       )}
       {keys && (
@@ -881,7 +886,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
             <EyeIcon />
           </button>
         )}
-            <div className="composer__field" data-spoiler={(hideWords && !editing) || undefined} data-recording={recording ? "" : undefined}>
+            <div className="composer__field" data-spoiler={(hideWords && !editing) || undefined} data-recording={recording || opening ? "" : undefined}>
               {hideWords && !editing && <FieldDust />}
               {/* The page's top: who it's for. A pull down puts the page away. */}
               <div className="composer__top" {...handleOf(pull)}>
@@ -975,7 +980,7 @@ export default function Composer({ names, me, replyTo, editing, onCancelReply, o
                   </svg>
                 </button>
               )}
-              {recorder.shown && <Recorder recording={recording} elapsed={elapsed} leaving={!recording} />}
+              {recorder.shown && <Recorder recording={recording} elapsed={elapsed} leaving={!recording && !opening} />}
             </div>
         {canSend || recording ? (
           <button

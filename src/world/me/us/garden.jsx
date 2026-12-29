@@ -2,7 +2,7 @@
 // in their gardens. Everything is drawn for the light it stands in: the side the sun is on is bright, the other one dark; a
 // low sun gives warm edges and long shadows; at night the windows and lamps shine on the ground before them. What's far
 // has no hard line round it, what's near has the line of the two of them.
-import { memo } from "react";
+import { memo, useId } from "react";
 import { between, tone, under } from "./sky.js";
 
 export const r = (n) => Math.round(n * 10) / 10;
@@ -78,12 +78,51 @@ export const bumps = (points, bulge = 0.6, close = true) => {
   const all = close ? [...points, points[0]] : points;
   return `M${r(points[0][0])} ${r(points[0][1])}${all.slice(1).map(([x, y], i) => { const d = Math.hypot(x - all[i][0], y - all[i][1]); return `A${r(d * bulge)} ${r(d * bulge)} 0 0 1 ${r(x)} ${r(y)}`; }).join("")}${close ? "Z" : ""}`;
 };
+/** A bough along this curve, thick where it grows and thin at its tip. */
+const curveAt = ([a, b, c, d], t) => [0, 1].map((k) => (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k] + t ** 3 * d[k]);
+export const bough = (curve, thick, thin, steps = 9) => {
+  const sides = [[], []];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const [[x, y], [x1, y1], [x2, y2]] = [curveAt(curve, t), curveAt(curve, Math.max(0, t - 0.03)), curveAt(curve, Math.min(1, t + 0.03))];
+    const long = Math.hypot(x2 - x1, y2 - y1) || 1, half = (thick + (thin - thick) * t) / 2;
+    const [nx, ny] = [(-(y2 - y1) / long) * half, ((x2 - x1) / long) * half];
+    sides[0].push(`${r(x + nx)} ${r(y + ny)}`);
+    sides[1].unshift(`${r(x - nx)} ${r(y - ny)}`);
+  }
+  return `M${sides.flat().join("L")}Z`;
+};
 const moved = (points, k, dx, dy, ox, oy) => points.map(([x, y]) => [ox + (x - ox) * k + dx, oy + (y - oy) * k + dy]);
 
 // ---------- trees ----------
 
 const OAK = [[-19, -21], [-29, -29], [-30, -42], [-21, -53], [-8, -61], [7, -62], [21, -56], [29, -44], [28, -31], [19, -22], [6, -18], [-7, -18]];
 const LIMBS = ["M-1-16C-3-26-10-32-16-43M1-17C3-29 11-34 16-46M0-18C0-32-1-42 1-57", "M-8-30C-14-33-20-34-26-39M-12.500-37C-12-43-15-48-13-55M7.500-31.500C14-33 20-34 26-40M12.500-40C11-46 14-51 13-58M-.2-38C-4-43-5-48-6-56M.5-44C4-48 5-52 7-60", "M-19-34.500l-3.500-5M-22-36.500l-6.500.8M-13.300-46l-5.200-4M-13.600-50l4-4.200M-3-42l-5-2.200M19.500-35.500l2.200-6M22-37.500l6.500.2M12.700-48l5.300-3.200M13-52.500l-4.200-4M3-47l4.200-1.200M-5-50.500l-4.200-2.200M5.500-54.500l4.300-2.300M-25-39l-2-4M25-39.500l3-3.500"];
+/**
+ * The old tree in their one garden (`rise`) has boughs that carry something: two low ones for the sign, and a long one out of
+ * the crown to the right, with the string of lights tied round it at TIE. In the tree's own units, from its foot.
+ */
+const LONG = [[2, -27], [8, -43], [22, -55], [46, -61.500]];
+const LOW = [[[-1, -19], [-5, -26], [-10, -30], [-22, -35]], [[1, -19], [5, -26], [10, -30], [22, -35]]];
+const TIE = 0.86;
+/** Where the string is tied round the long bough, in the scene's units, and how the bough lies there (degrees). */
+export const tieOf = ({ x, y, s }) => {
+  const [[tx, ty], [ax, ay], [bx, by]] = [curveAt(LONG, TIE), curveAt(LONG, TIE - 0.05), curveAt(LONG, TIE + 0.05)];
+  return { at: [x + tx * s, y + ty * s], lies: (Math.atan2(by - ay, bx - ax) * 180) / Math.PI };
+};
+/** Where the sign's two chains hang from the low boughs: so far left and right of the trunk. */
+export const chainsOf = ({ x, y, s }) => [0, 1].map((i) => { const [cx, cy] = curveAt(LOW[i], 0.72); return [x + cx * s, y + cy * s]; });
+const LEAFLET = "M0 0C1.500-3.200 5-4.300 8-3.200 6.800-.2 3.200 1.500 0 0Z";
+function Tip({ p, colours }) {
+  const [main, deep, bright, edge] = colours;
+  const { season } = p;
+  const [x, y] = LONG[3];
+  if (season === "winter" || season === "bare")
+    return <path d={`M${x - 5} ${y + 1.500}l3.500-6M${x - 1} ${y}l6.500-3.200M${x - 1} ${y}l5.500 1.800M${x - 14} ${y + 5}l2-7M${x - 9.500} ${y + 3}l5 4`} fill="none" stroke={p.t("#74493a")} strokeWidth="1.050" strokeLinecap="round" />;
+  if (season === "spring")
+    return <g fill={p.t(main)} {...p.line(edge, 0.7)}>{[[x + 1.200, y, 2.700], [x - 3.200, y - 1.700, 2.400], [x + 2.600, y - 4.200, 2.100], [x - 2, y + 2.600, 1.900], [x - 14, y + 2.800, 1.900]].map(([cx, cy, w], i) => <path key={i} d={bumps([0, 1, 2, 3, 4].map((n) => [cx + Math.cos(n * 1.257 + i) * w, cy + Math.sin(n * 1.257 + i) * w * 0.94]), 0.62)} fill={p.t(i % 2 ? bright : main)} />)}<path d={`M${x + 1.200} ${y}h.01M${x - 3.200} ${y - 1.700}h.01M${x + 2.600} ${y - 4.200}h.01`} stroke={p.t(deep)} strokeWidth="1.500" /></g>;
+  return <g {...p.line(edge, 0.75)}>{[[x - 0.500, y, -8, 0.95, main], [x - 2, y + 0.500, -58, 0.8, bright], [x - 2, y + 0.900, 44, 0.75, deep], [x - 9, y + 1.600, -76, 0.7, main]].map(([lx, ly, turn, k, fill], i) => <path key={i} d={LEAFLET} transform={`translate(${lx} ${ly}) rotate(${turn}) scale(${k})`} fill={p.t(fill)} />)}</g>;
+}
 /** The round tree. `part`: "trunk" (what stands still) or "crown" (what the wind moves), else both. */
 export function Oak({ p, x, y, s = 1, part = null, rise = 0, flip = false }) {
   const { season } = p;
@@ -96,8 +135,11 @@ export function Oak({ p, x, y, s = 1, part = null, rise = 0, flip = false }) {
     <g {...at(x, y, s, flip)}>
       {part !== "crown" && (
         <>
+          {rise > 0 && <path d={bough(LONG, 5, 1.700) + LOW.map((low) => bough(low, 4.400, 1.900)).join("")} fill={bark} {...p.line("#5e3b2e", 2)} />}
           <path d={`M-6 1C-3.500-3-3.300-9-4-${17 + rise}L-1-${24 + rise} 4-${17 + rise}C3.200-9 3.600-3 7 1 5 2.400 3.500 1.200 1 2S-4 2.300-6 1Z`} fill={bark} {...p.line("#5e3b2e", 1.05)} />
-          {rise > 0 && !none && <path d={`M-1-${9 + rise}C-7-${16 + rise}-12-${19 + rise}-17-${24 + rise}M1-${8 + rise}C7-${15 + rise} 13-${18 + rise} 18-${23 + rise}`} fill="none" stroke={bark} strokeWidth="2.600" strokeLinecap="round" />}
+          {rise > 0 && <path d={bough(LONG, 5, 1.700) + LOW.map((low) => bough(low, 4.400, 1.900)).join("")} fill={bark} />}
+          {rise > 0 && <Tip p={p} colours={LEAVES[season]} />}
+          {rise > 0 && season === "winter" && <path d="M21-55.500C27-59 32-61 36-62M-21-36.600C-17-34.800-13-33-9.500-30.600M21-36.600C17-34.800 13-33 9.500-30.600" fill="none" stroke={p.t("#ffffff", 0.36)} strokeWidth="1.900" strokeLinecap="round" />}
           <path d={side > 0 ? `M-3.200-1C-2.300-6-2.200-11-2.700-${16 + rise}` : `M3.500-1C2.300-6 2-11 2.600-${16 + rise}`} stroke={p.t("#74493a")} strokeWidth="1.700" fill="none" strokeLinecap="round" />
           {rise > 0 && <path d={`M-.6-6c.5 3 .2 5-.6 6M.8-14c-.8 2.600-.6 4.600.2 6.600M-.8-${19 + rise / 2}c.6 2 .5 3.500 0 5`} stroke={p.t("#74493a")} strokeWidth=".9" fill="none" strokeLinecap="round" />}
           {none && (
@@ -400,21 +442,41 @@ export const Island = memo(function Island({ p, x, y, s = 1, tower }) {
 
 // ---------- near them ----------
 
-/** A lamp by the way. Lit, it draws a pool of light on the ground (the scene lays its glow over it). */
-export function Lamp({ p, x, y, s = 1, tall = 56 }) {
+/** The iron arm on a lamp's post and the hook at its end, up beside the lantern: from the post's foot. `arm`: -1 left, 1 right. */
+const armAt = (tall) => [-16.500, -(tall + 5)];
+export const hookOf = ({ x, y, tall, arm }) => [x - arm * armAt(tall)[0], y + armAt(tall)[1]];
+/** A lamp by the way. Lit, it draws a pool of light on the ground (the scene lays its glow over it). `arm`: something hangs from it. */
+export function Lamp({ p, x, y, s = 1, tall = 56, arm = 0 }) {
   const on = p.lamp;
   const snow = p.season === "winter";
+  const id = useId().replace(/[^a-z0-9]/gi, "");
   return (
     <g {...at(x, y, s)}>
-      {on && <ellipse cx="0" cy="3" rx="33" ry="7.500" fill="#ffd97e" opacity={r(1.200 + p.lit * 2.200) / 10} />}
-      {on && <ellipse cx="0" cy="2.400" rx="18" ry="4" fill="#ffe7a6" opacity={r(1 + p.lit * 2.400) / 10} />}
-      {on && <path d={`M-4-${tall + 4}-24 3C-10 7.500 10 7.500 24 3L4-${tall + 4}Z`} fill="#ffe09a" opacity={r(p.lit * 1.300) / 10} />}
+      {on && (
+        <>
+          {/* Its light: brightest under the glass, gone at the edges, a pool where it meets the ground. */}
+          <defs>
+            <linearGradient id={`${id}l`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={-tall} y2="4"><stop offset="0" stopColor="#ffe6a8" stopOpacity=".95" /><stop offset="1" stopColor="#ffdc90" stopOpacity=".25" /></linearGradient>
+            <radialGradient id={`${id}p`}><stop offset="0" stopColor="#fff0bd" stopOpacity=".95" /><stop offset=".5" stopColor="#ffe09a" stopOpacity=".6" /><stop offset="1" stopColor="#ffd37c" stopOpacity="0" /></radialGradient>
+          </defs>
+          {[[4.500, 25, 0.8], [3.500, 18, 0.9], [2.500, 11, 1]].map(([a, b, k]) => <path key={b} d={`M${-a}-${tall}L${-b} 3C${-b * 0.5} ${4 + b * 0.14} ${b * 0.5} ${4 + b * 0.14} ${b} 3L${a}-${tall}Z`} fill={`url(#${id}l)`} opacity={r(p.lit * 14 * k) / 100} />)}
+          <ellipse cx="0" cy="3" rx="36" ry="8.500" fill={`url(#${id}p)`} opacity={r(2.500 + p.lit * 5) / 10} />
+        </>
+      )}
       <path d="M-5.500 1.500C-5-3.500-2.200-3.500-1.700-8H1.700C2.200-3.500 5-3.500 5.500 1.500Z" fill={p.t("#6d5a78")} {...p.ink1} />
       <path d={`M0-7V-${tall}`} {...p.ink1} strokeWidth="4.200" />
       <path d={`M0-7V-${tall}`} stroke={p.t("#7d6988")} strokeWidth="1.800" strokeLinecap="round" />
       <path d={`${tall > 45 ? "M-3-24h6" : ""}M-3.500-${tall - 6}h7`} {...p.ink1} strokeWidth="2.200" />
+      {arm !== 0 && (
+        <g transform={`translate(0 ${-tall})${arm > 0 ? " scale(-1 1)" : ""}`} fill="none">
+          <path d="M-1.700 21C-10 20.500-16.500 13-16.500-2" {...p.ink1} strokeWidth="3" />
+          <path d="M-1.700 12.500C-5.500 13.800-8.800 12.600-8.800 10S-5.800 7.600-5.700 9.800" {...p.ink1} strokeWidth="1.600" />
+          <path d="M-1.700 21C-10 20.500-16.500 13-16.500-2" stroke={p.t("#7d6988")} strokeWidth="1.100" strokeLinecap="round" />
+          <circle cx="-16.500" cy="-5" r="2.500" {...p.ink1} strokeWidth="1.700" />
+        </g>
+      )}
       <g transform={`translate(0 ${56 - tall})`}>
-        {on && <circle cx="0" cy="-63" r="17" fill="#ffe09a" opacity={r(p.lit * 2.600) / 10} />}
+        {on && <><circle cx="0" cy="-63" r="17" fill="#ffe09a" opacity={r(p.lit * 15) / 100} /><circle cx="0" cy="-63" r="11.500" fill="#ffe7ac" opacity={r(p.lit * 22) / 100} /></>}
         <path d="M-5-56-6.800-69H6.800L5-56Z" fill={on ? "#ffeeb4" : p.t("#fff8e4")} {...p.ink1} />
         {on ? <path d="M-2.200-58.500-2.600-65.500H2.600L2.200-58.500Z" fill="#fffbe6" /> : <path d="M-2.800-59-3.500-66" stroke="#fff" strokeWidth="1.500" strokeLinecap="round" opacity=".8" />}
         <path d="M-8.800-69C-5.500-72-3-74.500 0-77 3-74.500 5.500-72 8.800-69Z" fill={p.t("#6d5a78")} {...p.ink1} />
@@ -432,6 +494,8 @@ export function Bench({ p, x, y, wide }) {
   const wood = p.t("#d19a63");
   return (
     <g {...at(x, y)}>
+      {/* Where its four feet stand it's darkest. */}
+      <path d={[-w + 5, w - 5].map((leg) => `M${leg - 6} 1.500a6 1.900 0 1 0 12 0a6 1.900 0 1 0-12 0Z`).join("")} fill="#2a1840" opacity=".26" />
       <path d={`M${-w + 7} .5L${-w + 5}-29M${w - 7} .5L${w - 5}-29`} {...p.ink1} strokeWidth="3.300" />
       <path d={`M${-w}-33Q0-35.200 ${w}-33V-28.200Q0-30.400 ${-w}-28.200ZM${-w}-25.800Q0-28 ${w}-25.800V-21Q0-23.200 ${-w}-21Z`} fill={wood} {...p.ink1} strokeWidth="1.300" />
       <path d={`M${-w + 3}-32Q0-34 ${w - 3}-32M${-w + 3}-24.800Q0-26.800 ${w - 3}-24.800`} fill="none" stroke={p.t("#eec390")} strokeWidth="1.200" strokeLinecap="round" />
@@ -461,23 +525,30 @@ export function Log({ p, x, y, wide }) {
 
 const short = (words) => (words.length > 16 ? `${words.slice(0, 15).trimEnd()}…` : words);
 export const boardOf = (words) => Math.max(46, short(words).length * 6.5 + 20);
-/** Where they'll meet, on a board: on its own post, or `hung` from a branch. */
+/** Where they'll meet, on a board: on its own post, or `hung` from two chains (each [x, y] where it's looped round a bough). */
 export function Sign({ p, words, x, y, s = 1, hung = false, high = 46 }) {
   const text = short(words);
   const w = boardOf(words) / 2;
   const snow = p.season === "winter";
   const face = tone("#fff3dc", 1 - p.lit, 0.2);
   const letters = <text x="0" y="3.800" textAnchor="middle" fill={p.ink} className="apart__words">{text}</text>;
-  if (hung)
+  if (hung) {
+    const eye = Math.min(w - 5, Math.abs(hung[1][0] - x) / s);
+    const [left, right] = hung.map(([cx, cy]) => [(cx - x) / s, (cy - y) / s]);
+    const links = `M${r(left[0])} ${r(left[1])}L${r(-eye)}-7M${r(right[0])} ${r(right[1])}L${r(eye)}-7`;
     return (
       <g {...at(x, y, s)}>
+        <path d={[left, right].map(([cx, cy]) => `M${r(cx - 2.400)} ${r(cy + 2.600)}C${r(cx - 3)} ${r(cy - 3.800)} ${r(cx + 3)} ${r(cy - 3.800)} ${r(cx + 2.400)} ${r(cy + 2.600)}`).join("")} fill="none" {...p.ink1} strokeWidth="1.500" />
+        <path d={links} fill="none" {...p.ink1} strokeWidth="2.300" />
+        <path d={links} fill="none" stroke={p.t("#d9c3a4")} strokeWidth="1.200" strokeDasharray="1.700 1.700" />
         <path d={`M${-w}-9H${w}C${w + 2.500}-9 ${w + 2.500} 9 ${w} 9H${-w}C${-w - 2.500} 9 ${-w - 2.500}-9 ${-w}-9Z`} fill={face} {...p.ink1} />
         <path d={`M${-w + 4} 6.200H${w - 4}`} stroke={p.t("#e2c6a0")} strokeWidth="1.300" strokeLinecap="round" />
-        <path d={`M${-w + 3.500}-5.200h.01M${w - 3.500}-5.200h.01`} stroke={p.t("#a5764c")} strokeWidth="2.200" strokeLinecap="round" />
+        <path d={`M${r(-eye)}-6.600h.01M${r(eye)}-6.600h.01`} {...p.ink1} strokeWidth="2.800" />
         {letters}
         {snow && <path d={`M${-w}-9.500C${-w * 0.6}-12 ${-w * 0.2}-11 ${w * 0.2}-11.800S${w * 0.8}-11 ${w}-9.500Z`} fill={p.t("#ffffff", 0.36)} />}
       </g>
     );
+  }
   return (
     <g {...at(x, y, s)}>
       <path d={`M-2.300 1.500V-${high + 14}h4.600V1.500Z`} fill={p.t("#b07d4f")} {...p.ink1} />

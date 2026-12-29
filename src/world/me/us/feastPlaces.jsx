@@ -35,7 +35,8 @@ function Cart({ p }) {
         <path d="M24-10V4" stroke={p.t("#f0c79a")} strokeWidth="2" strokeLinecap="round" />
       </Pic>
       <Live box={[30, -90, 28, 60]} at={[47, -33]} move="lean" lead>
-        <path d="M47-33C45-42 49-50 46-62" fill="none" stroke={p.ink} strokeWidth="1.300" />
+        <path d="M47.500-30.500C45-42 49-50 45-66" fill="none" stroke={p.ink} strokeWidth="1.300" />
+        <path d="M47.500-31C44-36 40-32 43-29.500 45-28.500 46.500-30 47.500-31 48.500-30 51-29 52-32 52-35.500 49-35 47.500-31ZM47.500-31l-2 5.500M47.500-31l3 5" fill={p.t("#e0405e")} {...p.thin} />
         <path d={heartAt(45, -72, 1.250)} fill={p.t("#e0405e")} {...p.line} strokeWidth="1.900" />
         <path d="M38.500-75c.5-2.600 2.400-3.800 4.200-3.700" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".75" />
       </Live>
@@ -110,8 +111,9 @@ function Tandem({ p }) {
         <path d="M30-50H51M31.500-44.500H50M36-56 37-39M44.500-56 44-39" stroke={p.t("#a3714a")} strokeWidth="1.300" />
         {p.lit > 0.25 && <path d="M52-36C54-32 54-28 52-24L40-32Z" fill="#ffe08f" opacity=".8" />}
       </Pic>
-      <Live box={[-50, -94, 44, 62]} at={[-30, -36]} move="lean" lead>
-        <path d="M-30-38C-33-48-38-52-38-60M-30-38C-28-48-20-54-20-64" fill="none" stroke={p.ink} strokeWidth="1.300" />
+      <Live box={[-50, -94, 44, 62]} at={[-19, -37]} move="lean" lead>
+        <path d="M-19-37C-24-45-37-50-38-60M-19-37C-22-47-19-54-20-64" fill="none" stroke={p.ink} strokeWidth="1.300" />
+        <path d="M-19-37C-22-41-26-38-24-35-22-33.500-20-35-19-37-17.500-35-15-34-14-37-14-40-17-40-19-37Z" fill={p.t("#d6304f")} {...p.thin} />
         <path d="M-38-88C-30-88-27-81-28-74-29-67-34-61-38-60-42-61-47-67-48-74-49-81-46-88-38-88Z" fill={p.t("#7aa7d9")} {...p.line} />
         <path d="M-20-92C-12-92-9-85-10-78-11-71-16-65-20-64-24-65-29-71-30-78-31-85-28-92-20-92Z" fill={p.t("#d6304f")} {...p.line} />
         <path d="M-43-79C-43-82-41-84-39-84.500M-25-83C-25-86-23-88-21-88.500" fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" opacity=".75" />

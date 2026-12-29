@@ -116,7 +116,8 @@ function roadPens(light, cast = "") {
   const t = (hex) => kept.get(hex) ?? (kept.set(hex, gilded(moonlit(hex, light), over)), kept.get(hex));
   const ink = between("#1c1138", "#46152a", light);
   const pen = (strokeWidth) => ({ stroke: ink, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" });
-  return { t, ink, over, light, lit: 1 - light, lamp: light < 0.6, on: () => light < 0.6, line: pen(1.6), thin: pen(1.2) };
+  // (`foot`: the ground is seen from above here, so what stands on it has its shade there.)
+  return { t, ink, over, light, foot: true, lit: 1 - light, lamp: light < 0.6, on: () => light < 0.6, line: pen(1.6), thin: pen(1.2) };
 }
 
 // The road itself and its edge, by day and by night: sand, trodden leaves, snow.

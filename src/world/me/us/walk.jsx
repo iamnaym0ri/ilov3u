@@ -126,7 +126,7 @@ const Before = memo(function Before({ ground, light, hour }) {
 const poseOf = (what, glad) => ({
   walking: what === "walk",
   sit: what === "sit" || what === "rest",
-  mood: what === "happy" || (glad && what !== "walk" && what !== "rest" && what !== "wave") ? "happy" : "awake",
+  mood: what === "happy" || (glad && !["walk", "rest", "wave", "smell"].includes(what)) ? "happy" : "awake",
   wave: what === "wave",
 });
 
@@ -160,7 +160,7 @@ export default function WalkScene({ kinds, here, words, day = null, glad = false
         <span key={i} className="walk__who" style={{ left: `${((W / 2 + (i ? APART : -APART) - WHO / 2) / W) * 100}%`, width: `${(WHO / W) * 100}%`, bottom: `${((FOOT - 4) / H) * 100}%` }}>
           <span className="walk__rise">
             <span className="walk__lag">
-              <Critter name={kinds[i]} size="100%" step={stepTime(kinds[i], WHO, SPEED)} {...poseOf(doing[i], glad)} flip={i > 0 && !away} />
+              <Critter name={kinds[i]} size="100%" step={stepTime(kinds[i], WHO, SPEED)} lead={i * 0.37} {...poseOf(doing[i], glad)} flip={i > 0 && !away} />
             </span>
           </span>
         </span>

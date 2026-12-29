@@ -2163,14 +2163,23 @@ fn a_named_signal_goes_both_ways_and_the_widget_catalogue_follows() {
     assert_eq!(snapshot["fromPartner"]["name"], json!("boba run"));
 
     // B names one too; A's catalogue has both, and A sends B's back.
-    let lantern = b1.send("signal_kind", json!({ "name": "lantern walk", "emoji": "🏮", "sound": "night" }));
+    let lantern = b1.send("signal_kind", json!({ "name": "lantern walk", "emoji": "🏮", "sound": "night", "colour": "#ff7d4a" }));
     a1.sync();
     assert_eq!(catalogue(&a1).len(), 2);
+    assert_eq!((&catalogue(&a1)[0]["colour"], &catalogue(&a1)[1]["colour"]), (&Value::Null, &json!("#ff7d4a")), "its own colour, when it has one");
     let back = a1.send("signal", json!({ "signal": lantern, "name": "lantern walk", "emoji": "🏮", "sound": "night" }));
     b1.sync();
     assert_eq!(body_of(&b1, &back)["name"], json!("lantern walk"));
     let snapshot: Value = serde_json::from_str(&b1.engine.widget_snapshot().unwrap()).unwrap();
     assert_eq!(snapshot["fromPartner"]["emoji"], json!("🏮"));
+
+    // B makes theirs anew: both catalogues follow, and nothing is pushed. A colour that isn't one is none.
+    let quiet = pushes(&server).len();
+    b1.engine.edit(&lantern, &json!({ "name": "lanterns", "emoji": "🏮", "sound": "night", "colour": "red" }).to_string(), None).unwrap();
+    b1.drive();
+    a1.sync();
+    assert_eq!((catalogue(&a1)[1]["name"].as_str(), &catalogue(&a1)[1]["colour"]), (Some("lanterns"), &Value::Null));
+    assert!(pushes_to(&server, &a1.device, quiet).is_empty(), "changing one pushes nothing");
 
     // A deletes theirs: it leaves both catalogues; the signal already sent keeps its words.
     a1.engine.delete(&boba).unwrap();

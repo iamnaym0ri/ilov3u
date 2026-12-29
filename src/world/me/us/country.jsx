@@ -1,7 +1,7 @@
 // What stands in the country the two of them walk through (round 5), next to the pieces of road.jsx: a bakery, an orchard, a
 // willow, a wood, a mill, the beach. Every piece stands on 0 0 and is drawn with the pens of the hour (road.jsx `pens`), so
 // the same drawing does for the card, for the whole road and for every season. Lines keep their weight at any size (`sized`).
-import { BigTree, LEAF, at, r } from "./road.jsx";
+import { BigTree, Foot, LEAF, at, r } from "./road.jsx";
 
 /** Pens whose lines stay as thin as they are on paper when the drawing itself is made larger or smaller. */
 export const sized = (p, s, keep = 0.75) => {
@@ -69,6 +69,7 @@ export const TableForTwo = ({ p, ...where }) => (
 /** The village well: two posts, a little roof, a bucket on a rope. */
 export const Well = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={24} />
     <Stick p={p} d="M-15-10V-46M15-10V-46" w={3} />
     <path d="M0-44V-25" {...p.thin} />
     <path d="M-5-25H5L4-17H-4Z" fill={p.t("#b07d4f")} {...p.thin} />
@@ -139,6 +140,7 @@ export const Basket = ({ p, season, ...where }) => (
 /** Two straw hives on a board. */
 export const Hives = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={28} />
     <Stick p={p} d="M-24 1V-7M24 1V-7" w={2.6} />
     <path d="M-31-10H31V-6H-31Z" fill={p.t("#c98f5c")} {...p.thin} />
     {[-15, 14].map((x, i) => (
@@ -154,6 +156,7 @@ export const Hives = ({ p, season, ...where }) => (
 /** A scarecrow with somebody's old red scarf. */
 export const Scarecrow = ({ p, ...where }) => (
   <g {...at(where.x, where.y, where.s, where.flip)}>
+    <Foot p={p} w={10} />
     <Stick p={p} d="M0 1V-40M-25-33H25" w={2.6} />
     <path d="M-21-39H21C23-35 23-30 21-28L10-29 13-9C6-6-6-6-13-9L-10-29-21-28C-23-30-23-35-21-39Z" fill={p.t("#6f93bd")} {...p.line} />
     <path d="M-22-38-29-35M-22-33-30-31M-21-29-28-27M22-38 29-35M22-33 30-31M21-29 28-27M-9-8-11-3M-3-7V-2M4-7 5-2M9-8 12-4" fill="none" stroke={p.t("#e0b45a")} strokeWidth="2" strokeLinecap="round" />
@@ -175,6 +178,7 @@ export function Willow({ p, season, ...where }) {
   const none = season === "winter" || season === "bare";
   return (
     <g {...at(where.x, where.y, where.s, where.flip)}>
+      <Foot p={p} w={22} />
       <path d="M-8 1C-4-7-5-22-10-36L-22-50C-14-46-8-44-5-40-3-46 0-54 6-62 4-52 4-44 5-39 10-44 16-48 24-50 14-42 7-32 6-22 5-12 6-4 10 1 5 2.500-3 2.500-8 1Z" fill={p.t("#8b664c")} {...p.line} />
       {none ? (
         <>
@@ -219,6 +223,7 @@ export function TallFir({ p, season, ...where }) {
   const [a, b] = [p.t(snow ? "#6b9890" : where.dark ? "#3f7760" : "#4f8a68"), p.t(snow ? "#54807a" : where.dark ? "#30614e" : "#3c7458")];
   return (
     <g {...at(where.x, where.y, where.s, where.flip)}>
+      <Foot p={p} w={20} />
       <path d="M-4 1C-3-4-3.500-10-3.500-16H3.500C3.500-10 3-4 4.500 1 1.500 2-1.500 2-4 1Z" fill={p.t("#8a5d44")} {...p.line} />
       <path d="M0-114C3-106 7-100 12-95L7-94C11-86 16-80 21-75L14-74.500C18-66 23-59 29-54L20-53.500C24-44 30-36 36-31L27-31C30-23 34-17 38-13 26-7-26-7-38-13-34-17-30-23-27-31L-36-31C-30-36-24-44-20-53.500L-29-54C-23-59-18-66-14-74.500L-21-75C-16-80-11-86-7-94L-12-95C-7-100-3-106 0-114Z" fill={a} {...p.line} />
       <path d="M-7-88c3 1.800 7 1.800 10 .3M-12-68c5 2.400 10 2.400 15 .3M-18-47c7 3 14 3 21 .3M-24-25c9 3.500 19 3.600 28 .5M14-22c4-.6 8-1.600 11-3M11-46c4-.7 7-1.700 9-2.600" fill="none" stroke={b} strokeWidth="2.300" strokeLinecap="round" />
@@ -228,16 +233,21 @@ export function TallFir({ p, season, ...where }) {
 }
 
 /** A birch: white and slender, its leaves in three airy clouds. */
+const TWIGS = "M19-72C22-78 24-82 24-88M19-72C25-73 28-76 31-80M-20-56C-25-60-27-64-28-70M-20-56C-26-56-30-58-33-62M-14-86C-18-91-19-95-19-100M14-92C17-97 18-101 17-106";
 export function Birch({ p, season, ...where }) {
   const [a, b, c] = LEAF[green(season)].map(p.t);
   const none = season === "winter" || season === "bare";
   return (
     <g {...at(where.x, where.y, where.s, where.flip)}>
+      <Foot p={p} w={13} />
       <path d="M-5 1C-3-24-5-52-1-86L1-102 3-86C2-52 4-24 6 1 2 2.200-2 2.200-5 1Z" fill={p.t("#f8f3ec")} {...p.line} />
       <path d="M1-60C7-66 13-70 19-72M0-46C-7-52-13-55-20-56M1-76C-4-82-9-85-14-86M2-82C6-88 10-91 14-92" fill="none" {...p.line} strokeWidth="2.200" />
       <path d="M-3.500-14h5M0-27h4M-2.500-38h4M-.5-52h3M-3-6h3.500M-1-68h2.500" stroke={p.t("#5d4a58")} strokeWidth="1.800" strokeLinecap="round" />
       {none ? (
-        <path d="M19-72C22-78 24-82 24-88M19-72C25-73 28-76 31-80M-20-56C-25-60-27-64-28-70M-20-56C-26-56-30-58-33-62M-14-86C-18-91-19-95-19-100M14-92C17-97 18-101 17-106" fill="none" stroke={season === "winter" ? c : p.t("#8b7468")} strokeWidth="1.900" strokeLinecap="round" />
+        <>
+          <path d={TWIGS} fill="none" stroke={p.t(season === "winter" ? "#6d5561" : "#8b7468")} strokeWidth={season === "winter" ? 2.200 : 1.900} strokeLinecap="round" />
+          {season === "winter" && <path d={`${TWIGS}M1-61C7-67 13-71 19-73M0-47C-7-53-13-56-20-57`} fill="none" stroke={c} strokeWidth="1.500" strokeLinecap="round" transform="translate(-.4 -1.300)" />}
+        </>
       ) : (
         <>
           <path d="M-33-50C-40-53-39-62-33-64-32-72-20-74-17-67-9-67-8-57-14-54-16-47-28-45-33-50Z" fill={a} {...p.line} />
@@ -285,6 +295,7 @@ export const Fern = ({ p, season, ...where }) => {
 /** Cut logs, three below and two above, with their rings. */
 export const Woodpile = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={26} />
     {[[-14, -6.5], [0, -6.5], [14, -6.5], [-7, -18], [7, -18]].map(([x, y]) => (
       <g key={`${x}${y}`}>
         <circle cx={x} cy={y} r="7.200" fill={p.t("#e2b684")} {...p.line} />
@@ -333,6 +344,7 @@ export const SheepHead = ({ p }) => (
 /** The mill without its sails: they turn on their own layer, around 0 -62. */
 export const Mill = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={24} />
     <path d="M-17 1-11-58H11L17 1Z" fill={p.t("#fff1da")} {...p.line} />
     <path d="M-15.500-14H15.500L17 1H-17Z" fill={p.t("#e2c49d")} />
     <path d="M-14-57C-14-76 14-76 14-57Z" fill={p.t(season === "winter" ? "#f8fbfe" : "#d6304f")} {...p.line} />
@@ -461,6 +473,7 @@ export const Lighthouse = ({ p, ...where }) => (
 /** Straw rolled up: a round end and its long side. */
 export const Bale = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s, where.flip)}>
+    <Foot p={p} w={16} />
     <path d="M-4-27H19C28-27 32-20 32-13S28 1 19 1H-4Z" fill={p.t("#e3b85c")} {...p.line} />
     <path d="M9-22h11M12-15h14M10-8h13" stroke={p.t("#c4933a")} strokeWidth="1.600" strokeLinecap="round" />
     <circle cx="-4" cy="-13" r="14" fill={p.t("#f1cc74")} {...p.line} />
@@ -496,6 +509,7 @@ export const TwoBirds = ({ p }) => (
 );
 export const Barn = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={36} />
     <path d="M-34 1V-28L-22-46 0-56 22-46 34-28V1Z" fill={p.t("#cf3f52")} {...p.line} />
     <path d="M-39-26-25-48C-17-53-8-57 0-60 8-57 17-53 25-48L39-26 34-24 21-44 0-54-21-44-34-24Z" fill={p.t(season === "winter" ? "#f8fbfe" : "#8f5a4a")} {...p.line} />
     <path d="M-13 1V-24H13V1Z" fill={p.t("#fff3e2")} {...p.line} />
@@ -505,6 +519,7 @@ export const Barn = ({ p, season, ...where }) => (
 );
 export const Church = ({ p, season, ...where }) => (
   <g {...at(where.x, where.y, where.s)}>
+    <Foot p={p} w={34} x={9} />
     <path d="M-10 1V-27L16-39 40-27V1Z" fill={p.t("#fff6e8")} {...p.line} />
     <path d="M-12-25 14-42C16-43 18-43 20-42L44-25 39-23H-8Z" fill={p.t(season === "winter" ? "#f8fbfe" : "#6d86ba")} {...p.line} />
     <path d="M-22 1V-52H-4V1Z" fill={p.t("#fff6e8")} {...p.line} />

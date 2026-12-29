@@ -1,41 +1,45 @@
-// "Our memories" on Us (round 2; it was the chat's own page): everything either of them kept, each kind in
-// the form that suits it. Photos: a grid from edge to edge. Videos: posters to press play on. Voice notes: a
-// list, each played right where it is. Letters, notes and messages: papers laid out with room around them,
-// each on what it was written on. "everything" shows the newest of each, one kind after the other. The tabs
-// stay at the top while it scrolls; a picture opens full screen, words open on their paper.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+// "Our memories" on Us (round 2; it was the chat's own page), a story by day since round 7: everything either of them kept,
+// the newest day first, and in a day each kept thing in a row of its own (MemoryRows.jsx). The tabs show one kind by the same
+// rules; the filter beside them (MemoryFilter.jsx) works on all of them. The tabs stay at the top while it scrolls; a
+// picture opens full screen, words open on their paper.
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "../../../lib/session.js";
-import { mediaSrc, useMediaUrl } from "../../../lib/chatMedia.js";
+import { mediaSrc } from "../../../lib/chatMedia.js";
 import { keptWords, said } from "../../../lib/said.js";
-import { useSongPreview } from "../../../lib/songCard.js";
 import { useCard, useNamesById, usePartnerCard } from "../../../lib/account.js";
+import { useSpaceValues } from "../../../lib/days.js";
 import { haptic } from "../../../lib/native.js";
-import { namedTap, tapByKey } from "../../../../shared/taps.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
+import { still } from "../../../shared/edit/motion.js";
 import { Voice } from "../../../shared/Voice.jsx";
 import Sheet from "../../chat/theme/Sheet.jsx";
 import { SignalGlyph } from "../../chat/signals.jsx";
-import { picturesOf, piecesOf, sortOf, useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
+import { useMemories, useRemoveMemory } from "../../chat/memories/useMemories.js";
+import { NO_FILTER, atOf, dayWords, daysOf, filterOn, monthsOf, piecesOf, rowsOf, sortOf } from "../../chat/memories/shelf.js";
 import { SaveOne, useViewer } from "../../chat/ViewerBar.jsx";
-import { useVeils } from "../../chat/media.jsx";
 import { EmojiText, OurEmojiProvider } from "../../chat/emoji/EmojiText.jsx";
-import { Critter, critterOf } from "./critters.jsx";
+import { dayKey, timeOf } from "../../chat/when.js";
+import { FilterButton, FilterChips, FilterSheet } from "./MemoryFilter.jsx";
+import { Day, Song, smallOf, wordsOf } from "./MemoryRows.jsx";
+import { dayOfDate } from "./milestones.js";
+import { useShelfTurn } from "./useShelfTurn.js";
 import "../../chat/theme/sheet.css";
-import "./critters.css";
 import "./memories.css";
 
-const atOf = (memory) => memory.snapshot?.at ?? memory.createdAt;
-const dated = (iso, options) => (iso ? new Date(iso).toLocaleDateString("en-GB", { ...options, timeZone: phoneZone() }).toLowerCase() : "");
-const when = (iso) => dated(iso, { day: "numeric", month: "long", year: "numeric" });
-const short = (iso) => dated(iso, { day: "numeric", month: "short" });
-const month = (iso) => dated(iso, { month: "long", year: "numeric" });
-const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+let dates = null; // (one writer of dates for all of them: making one takes longer than using it)
+const when = (iso) => {
+  if (!iso) return "";
+  const zone = phoneZone();
+  if (dates?.zone !== zone) dates = { zone, write: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: zone }) };
+  return dates.write.format(new Date(iso)).toLowerCase();
+};
 
 const TABS = [
-  { key: "all", label: "everything", icon: <path d="M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z" /> },
+  { key: "all", label: "everything", short: "all", icon: <path d="M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z" /> },
   {
     key: "photo",
     label: "photos",
+    short: "photos",
     icon: (
       <>
         <rect x="4" y="5" width="16" height="14" rx="3" />
@@ -44,11 +48,12 @@ const TABS = [
       </>
     ),
   },
-  { key: "voice", label: "voice notes", icon: <path d="M5 10.5v3M8.5 7.5v9M12 5v14M15.5 8.5v7M19 10.5v3" /> },
-  { key: "words", label: "letters & notes", icon: <path d="M6 4.5h12V16L14 20H6ZM14 20v-4h4M9 9h6M9 12.5h3.5" /> },
+  { key: "voice", label: "voice notes", short: "voice", icon: <path d="M5 10.5v3M8.5 7.5v9M12 5v14M15.5 8.5v7M19 10.5v3" /> },
+  { key: "words", label: "letters & notes", short: "words", icon: <path d="M6 4.5h12V16L14 20H6ZM14 20v-4h4M9 9h6M9 12.5h3.5" /> },
   {
     key: "video",
     label: "videos",
+    short: "videos",
     icon: (
       <>
         <rect x="3.5" y="6" width="12" height="12" rx="3" />
@@ -70,190 +75,35 @@ const EMPTY = {
   voice: ["no voice notes yet", "keep the ones you’d play again."],
 };
 
-/** Who's who, for every memory: their name, their little one, and the line under it. */
+/** Who's who, for every memory: their name, their face as they dress it, and the lines about it. */
 function useWho() {
   const session = useSession().data;
   const myId = session?.me?.id;
   const names = useNamesById(null, { myId, partnerId: session?.partner?.id });
   const partner = usePartnerCard().data ?? null;
   const me = useCard();
-  const mine = (memory) => memory.snapshot?.sender === myId;
-  return {
-    mine,
-    name: (memory) => (mine(memory) ? "you" : String(names[memory.snapshot?.sender] ?? partner?.name ?? "your person")),
-    critter: (memory) => (mine(memory) ? critterOf(me, partner) : critterOf(partner, me, "bunny", "cat")),
-    line: (memory) => {
-      const from = memory.kind === "message" ? (mine(memory) ? "from you" : `from ${String(names[memory.snapshot?.sender] ?? "your person")}`) : { note: "a little note", letter: "a letter", jar: "from the jar" }[memory.kind];
-      return `${from}, ${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${String(names[memory.savedBy] ?? "your person")}`}`;
-    },
-  };
-}
-
-/** Newest first, in runs of the same month. */
-function byMonth(items) {
-  const runs = [];
-  for (const memory of items) {
-    const title = month(atOf(memory.memory ?? memory));
-    if (runs.at(-1)?.title !== title) runs.push({ title, items: [] });
-    runs.at(-1).items.push(memory);
-  }
-  return runs;
-}
-
-// ---------- photos: the grid ----------
-
-/** What a tile shows of it: a film its first picture, a GIF its still. */
-const stillOf = (item) => (item.type === "video" ? (item.poster ?? null) : item.type === "gif" ? { url: item.still ?? item.url } : item);
-const smallOf = (item) => mediaSrc(item.type === "image" && item.thumb ? { ...item, url: item.thumb } : stillOf(item));
-
-function Picture({ item }) {
-  const src = useMediaUrl(stillOf(item));
-  return src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} data-sticker={item.type === "sticker" || undefined} /> : <span className="memo__blank" />;
-}
-
-/** Under Sensitive Content Warnings one of theirs stays blurred here too, until it's tapped. */
-function useVeil(piece, who, bared) {
-  const link = useMemo(() => [mediaSrc(piece.item) ?? ""], [piece.item]);
-  return useVeils(link, who.mine(piece.memory))[0] !== "show" && !bared.has(piece.key);
-}
-
-/** One picture. Every picture of a bundle that was kept has its own place. */
-function PhotoTile({ piece, who, i, bared, onOpen }) {
-  const { item, memory } = piece;
-  const veil = useVeil(piece, who, bared);
-  return (
-    <button type="button" className="memo" data-piece={piece.key} data-veil={veil || undefined} style={{ "--i": Math.min(i, 11) }} aria-label={veil ? "a picture that may be sensitive, blurred, tap to see it" : `a ${item.type === "image" ? "photo" : item.type}, ${who.line(memory)}`} onClick={() => onOpen(piece, veil)}>
-      <Picture item={item} />
-      {item.type === "gif" && <span className="memo__badge">GIF</span>}
-    </button>
-  );
-}
-const Photos = ({ items, who, bared, onOpen, lead = false }) => (
-  <div className="memos__photos" data-lead={(lead && items.length > 2) || undefined}>
-    {items.map((piece, i) => (
-      <PhotoTile key={piece.key} piece={piece} who={who} i={i} bared={bared} onOpen={onOpen} />
-    ))}
-  </div>
-);
-
-// ---------- videos: posters with a play button ----------
-
-function VideoCard({ piece, who, i, bared, onOpen }) {
-  const { item, memory } = piece;
-  const veil = useVeil(piece, who, bared);
-  return (
-    <button type="button" className="film" data-piece={piece.key} data-veil={veil || undefined} style={{ "--i": Math.min(i, 8) }} aria-label={veil ? "a video that may be sensitive, blurred, tap to see it" : `a video, ${item.duration ? clock(item.duration) : ""}, ${who.line(memory)}`} onClick={() => onOpen(piece, veil)}>
-      <Picture item={item} />
-      <span className="film__play">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8.6 5.6v12.8c0 .8.9 1.3 1.6.8l9.2-6.4c.6-.4.6-1.2 0-1.6L10.2 4.8c-.7-.5-1.6 0-1.6.8Z" fill="currentColor" />
-        </svg>
-      </span>
-      <span className="film__foot">
-        <b>{item.duration ? clock(item.duration) : "video"}</b>
-        <span>{short(atOf(memory))}</span>
-      </span>
-    </button>
-  );
-}
-const Videos = ({ items, who, bared, onOpen, reel = false }) => (
-  <div className={reel ? "memos__reel" : "memos__films"}>
-    {items.map((piece, i) => (
-      <VideoCard key={piece.key} piece={piece} who={who} i={i} bared={bared} onOpen={onOpen} />
-    ))}
-  </div>
-);
-
-// ---------- voice notes: a list, played in place ----------
-
-const Voices = ({ items, who, onMore }) => (
-  <ul className="memos__voices">
-    {items.map((memory, i) => (
-      <li key={memory.id} style={{ "--i": Math.min(i, 8) }} data-mine={who.mine(memory) || undefined}>
-        <span className="memos__speaker" aria-hidden="true">
-          <Critter name={who.critter(memory)} size={40} still />
-        </span>
-        <span className="memos__said">
-          <button type="button" className="memos__about" onClick={() => onMore(memory)} aria-label={`${who.line(memory)}. more`}>
-            <b>{who.name(memory)}</b>
-            <span>{short(atOf(memory))}</span>
-            <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
-              <path d="M3 3h.01M9 3h.01M15 3h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-          </button>
-          {memory.snapshot.media ? <Voice media={memory.snapshot.media} bars={34} /> : <span className="memo__locked">this one is still unlocking</span>}
-        </span>
-      </li>
-    ))}
-  </ul>
-);
-
-// ---------- letters, notes, messages: papers with room around them ----------
-
-const wordsOf = (memory) => {
-  const s = memory.snapshot;
-  if (memory.kind === "message") {
-    const tap = s.kind === "tap" ? (tapByKey[s.body] ?? (s.signal ? namedTap(s.body, s.signal) : null)) : null;
-    if (s.kind === "song" && s.media?.url) return { song: s.media.url, text: s.body ?? "", paper: "say" };
-    return { tap, text: tap ? tap.label : (s.body ?? ""), emoji: s.emoji, paper: "say" };
-  }
-  if (memory.kind === "jar") return { title: "from the jar", text: s.text, paper: "slip" };
-  return { title: s.title, text: s.body, paper: memory.kind };
-};
-/** About how tall a paper will be, to share them out evenly between the two columns. */
-const heightOf = ({ text, title, song }) => (song ? 210 : 80 + Math.min(7, Math.ceil(String(text ?? "").length / 19)) * 21 + (title ? 26 : 0));
-
-/** A song they sent: its cover, what it's called and who sings it (this phone asks the music service, as in the chat). */
-function Song({ url }) {
-  const preview = useSongPreview(url).data;
-  return (
-    <span className="paper__song">
-      <span className="paper__cover">{preview?.cover ? <img src={preview.cover} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} /> : <span aria-hidden="true">♫</span>}</span>
-      <b>{preview?.title ?? "a song"}</b>
-      {preview?.artist && <span>{preview.artist}</span>}
-    </span>
-  );
-}
-
-function Paper({ memory, who, i, onOpen }) {
-  const { title, text, tap, song, emoji, paper } = wordsOf(memory);
-  return (
-    <button type="button" className="paper" data-paper={paper} data-mine={(paper === "say" && who.mine(memory)) || undefined} style={{ "--i": Math.min(i, 8), "--turn": `${((i * 37) % 5) * 0.5 - 1}deg` }} aria-label={`${title ? `${title}. ` : ""}${song ? "a song" : text}. ${who.line(memory)}`} onClick={() => onOpen(memory)}>
-      {tap && <SignalGlyph tap={tap} size={30} />}
-      {title && <b>{title}</b>}
-      {song && <Song url={song} />}
-      {(text || !song) && <span className="paper__text"><EmojiText text={text} map={emoji} /></span>}
-      <span className="paper__foot">{paper === "say" ? `${who.name(memory)}, ${short(atOf(memory))}` : short(atOf(memory))}</span>
-      {paper === "letter" && (
-        <svg className="paper__seal" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <path d="M15 1.5c3 0 4 2 6.5 2.5S26 6 26.5 8.5 28.5 12 28.5 15s-1.5 4-2 6.5-3 4-5.5 4.5-3.5 2.5-6 2.5-4-1.5-6.5-2.5-4.5-2-5-4.5-2-3.5-2-6.5S3 11 3.5 8.5s2.5-4 5-4.5S12 1.5 15 1.5Z" fill="var(--mat-ruby)" />
-          <circle cx="15" cy="15" r="9" fill="none" stroke="var(--mat-ruby-line)" strokeWidth="1.3" />
-          <path d="M15 20s-5-3-5-6.3A2.7 2.7 0 0 1 15 12.3a2.7 2.7 0 0 1 5 1.4c0 3.3-5 6.3-5 6.3Z" fill="var(--mat-ruby-line)" />
-        </svg>
-      )}
-      {(paper === "note" || paper === "slip") && <span className="paper__tape" aria-hidden="true" />}
-    </button>
-  );
-}
-function Papers({ items, who, onOpen }) {
-  const columns = [[], []];
-  const tall = [0, 0];
-  items.forEach((memory, i) => {
-    const c = tall[0] <= tall[1] ? 0 : 1;
-    columns[c].push({ memory, i });
-    tall[c] += heightOf(wordsOf(memory));
-  });
-  return (
-    <div className="memos__papers">
-      {columns.map((column, c) => (
-        <div key={c}>
-          {column.map(({ memory, i }) => (
-            <Paper key={memory.id} memory={memory} who={who} i={i} onOpen={onOpen} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
+  return useMemo(() => {
+    const mine = (memory) => memory.snapshot?.sender === myId;
+    const them = String(partner?.name ?? names[session?.partner?.id] ?? "your person");
+    const name = (memory) => (mine(memory) ? "you" : them);
+    const faces = [
+      { picture: me?.picture, name: me?.name ?? "you", ring: me?.ring, look: me?.name ? me.nameLook : null },
+      { picture: partner?.picture, name: them, ring: partner?.ring, look: partner?.name ? partner.nameLook : null },
+    ];
+    return {
+      me: myId,
+      them,
+      mine,
+      name,
+      face: (memory) => faces[mine(memory) ? 0 : 1],
+      time: (memory) => timeOf(atOf(memory)),
+      small: (memory) => `${name(memory)}, ${timeOf(atOf(memory))}`,
+      line: (memory) => {
+        const from = memory.kind === "message" ? (mine(memory) ? "from you" : `from ${them}`) : { note: "a little note", letter: "a letter", jar: "from the jar" }[memory.kind];
+        return `${from}, ${when(atOf(memory))}${memory.savedBy === myId ? "" : `, kept by ${them}`}`;
+      },
+    };
+  }, [myId, session?.partner?.id, partner, me, names]);
 }
 
 /** Taking something out asks once. `className` of its two forms: on paper and over a picture. */
@@ -292,7 +142,7 @@ function Reading({ memory, meta, onClose, onRemove }) {
           {memory.caption && <p className="memo-sheet__caption">{memory.caption}</p>}
         </div>
       ) : (
-        <div className="memo-sheet__voice">{memory.snapshot.media ? <Voice media={memory.snapshot.media} /> : <p className="memo__locked">this one is still unlocking</p>}</div>
+        <div className="memo-sheet__voice">{memory.snapshot.media ? <Voice media={memory.snapshot.media} /> : <p className="mm-locked">this one is still unlocking</p>}</div>
       )}
       <div className="memo-sheet__foot">
         <span>{meta}</span>
@@ -357,24 +207,10 @@ export function MemoryPicture({ memory, node = null, onClose }) {
   return <OurEmojiProvider>{foot}</OurEmojiProvider>;
 }
 
-/** A kind's own heading on "everything": its name, how many there are, and the way to all of them. */
-const Head = ({ title, count, more, onMore }) => (
-  <header className="memos__kind">
-    <h3>{title}</h3>
-    {more ? (
-      <button type="button" onClick={onMore} aria-label={`all ${count} ${title}`}>
-        all {count}
-        <svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m1.5 1.5 5 5-5 5" />
-        </svg>
-      </button>
-    ) : (
-      <span>{count}</span>
-    )}
-  </header>
-);
-
-const SHOWN = { photo: 6, voice: 3, words: 4, video: 6 };
+const KEYS = TABS.map((t) => t.key);
+const FIRST = 18, MORE = 18; // rows drawn at first, and with each screen's end that comes near
+// How it was left, for as long as the app is open: coming back to Us finds the same tab, filter and place.
+const left = { tab: null, filter: NO_FILTER, shown: {} };
 
 export default function MemoryGrid(props) {
   return (
@@ -384,65 +220,143 @@ export default function MemoryGrid(props) {
   );
 }
 
+/** One kind's days, as many as have been scrolled to. */
+const Panel = memo(function Panel({ kind, on, rows, today, since, shown, onMore, ...how }) {
+  const days = useMemo(() => daysOf(rows).map((one) => ({ ...one, words: dayWords(one.day, today) })), [rows, today]);
+  const end = useRef(null);
+  let n = 0;
+  const near = days.filter((day) => (n < shown ? ((n += day.rows.length), true) : false));
+  const more = near.length < days.length;
+  useEffect(() => {
+    if (!on || !more || !end.current) return undefined;
+    const watch = new IntersectionObserver((reports) => reports.at(-1).isIntersecting && onMore(kind), { rootMargin: "0px 0px 1400px 0px" });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [on, more, near.length, kind, onMore]);
+  return (
+    <div className="mm-panel" id={`memos-panel-${kind}`} data-panel={kind} data-on={on || undefined} role="tabpanel" aria-labelledby={`memos-${kind}`} inert={!on}>
+      {near.map(({ day, words, rows: some }) => (
+        <Day key={day} day={day} words={words} nth={since ? dayOfDate(since, day) : 0} rows={some} {...how} />
+      ))}
+      {more && <span ref={end} className="mm-more" aria-hidden="true" />}
+    </div>
+  );
+});
+
 function Shelves({ start = "all" }) {
   const query = useMemories();
   const remove = useRemoveMemory();
   const who = useWho();
-  const [tab, setTab] = useState(TABS.some((t) => t.key === start) ? start : "all");
+  const since = useSpaceValues().data?.together?.since ?? null;
+  const [tab, setTab] = useState(() => (KEYS.includes(start) && start !== "all" ? start : (left.tab ?? "all")));
+  const [filter, setFilter] = useState(left.filter);
+  const [shown, setShown] = useState(left.shown);
+  const [visited, setVisited] = useState(() => new Set([tab])); // the kinds seen so far stay in the page
+  const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(null);
   const [bared, setBared] = useState(() => new Set());
   const [showPicture, foot] = useShelfViewer(who);
   const all = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
-  const kinds = useMemo(() => {
-    const sorted = [...all].sort((a, b) => String(atOf(b)).localeCompare(String(atOf(a))));
-    const pieces = piecesOf(sorted);
-    return {
-      photo: pieces.filter((piece) => piece.kind === "photo"),
-      video: pieces.filter((piece) => piece.kind === "video"),
-      voice: sorted.filter((memory) => sortOf(memory) === "voice"),
-      words: sorted.filter((memory) => sortOf(memory) === "words"),
-    };
-  }, [all]);
-  const count = Object.values(kinds).reduce((sum, list) => sum + list.length, 0);
-  // "Kept in our memories" was tapped (shared/SaidIsland.jsx): that kind, at the top of the shelf.
+  const today = dayKey(new Date().toISOString());
+  const rowsFor = useMemo(() => {
+    const made = new Map();
+    return (kind) => (made.has(kind) ? made : made.set(kind, rowsOf(all, kind, filter, { me: who.me, today }))).get(kind);
+  }, [all, filter, who.me, today]);
+  const months = useMemo(() => monthsOf(all), [all]);
+  useEffect(() => void Object.assign(left, { tab, filter, shown }), [tab, filter, shown]);
+
+  const root = useRef(null);
+  const tabs = useRef(null);
+  const under = useRef(null);
+  const stage = useRef(null);
+  const at = KEYS.indexOf(tab);
+  const show = useCallback((key) => {
+    setShown((was) => ({ ...was, [key]: FIRST })); // (it starts at its top)
+    setVisited((was) => (was.has(key) ? was : new Set(was).add(key)));
+    setTab(key);
+  }, []);
+  const turn = useShelfTurn({ tabs, under, stage, keys: KEYS, at: tab, onTurn: show });
+  const choose = (key) => key !== tab && (haptic("light"), turn(key));
+  const more = useCallback((key) => setShown((was) => ({ ...was, [key]: (was[key] ?? FIRST) + MORE })), []);
+
+  // "Kept in our memories" was tapped (shared/SaidIsland.jsx): that kind, at the top of the shelf, with nothing hidden.
   useEffect(() => {
     const come = ({ detail }) => {
-      setTab(TABS.some((t) => t.key === detail) ? detail : "all");
+      setFilter(NO_FILTER);
+      show(KEYS.includes(detail) ? detail : "all");
       requestAnimationFrame(() => root.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
     };
     window.addEventListener("ilov3u:shelf", come);
     return () => window.removeEventListener("ilov3u:shelf", come);
-  }, []);
-  const at = TABS.findIndex((t) => t.key === tab);
-  const root = useRef(null);
-  // What's new on screen comes in once per tab, not each time something else on the page changes.
-  const [fresh, setFresh] = useState(true);
-  useLayoutEffect(() => {
-    setFresh(true);
-    const done = setTimeout(() => setFresh(false), 900);
-    return () => clearTimeout(done);
-  }, [tab]);
-  const choose = (key) => {
-    if (key === tab) return;
-    haptic("light");
-    setTab(key);
-    // Further down in a long tab: the new one starts at its top, the tabs where they are.
-    if ((root.current?.getBoundingClientRect().top ?? 0) < 0) root.current.scrollIntoView({ block: "start" });
+  }, [show]);
+
+  // ---------- the filter ----------
+  const change = (some) => {
+    setFilter((was) => ({ ...was, ...some }));
+    setShown({});
+    setVisited(new Set([tab]));
   };
-  const show = (memory) => {
+  // What's left comes up softly; further down, the list goes back to its top, right under the tabs.
+  const was = useRef(filter);
+  useLayoutEffect(() => {
+    if (was.current === filter) return;
+    was.current = filter;
+    const hidden = tabs.current.getBoundingClientRect().bottom - under.current.getBoundingClientRect().top;
+    if (hidden > 1) window.scrollBy({ top: -hidden, behavior: "instant" });
+    stage.current.querySelector(":scope > [data-on]")?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+  }, [filter]);
+  const pick = () => {
+    haptic("light");
+    setPicking(true);
+    // (So the list it works on can be seen over the sheet.)
+    const down = tabs.current.getBoundingClientRect().top - (parseFloat(getComputedStyle(tabs.current).top) || 0);
+    if (down > 1) window.scrollBy({ top: Math.ceil(down), behavior: still() ? "instant" : "smooth" });
+  };
+
+  // The bar's own ground: from shortly before it stands at the top. (The watched window has no lower end, so a jump down the page
+  // counts as well: whatever isn't seen is above the line.)
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return void tabs.current?.toggleAttribute("data-docked", true);
+    const line = Math.round(parseFloat(getComputedStyle(tabs.current).top) || 0) + 60;
+    const watch = new IntersectionObserver((reports) => tabs.current?.toggleAttribute("data-docked", !reports.at(-1).isIntersecting), { rootMargin: `${-line}px 0px 1000000px 0px` });
+    watch.observe(root.current.querySelector(".memos__head"));
+    return () => watch.disconnect();
+  }, []);
+  // A day's name is never cut by the bar: just before it gets there it's gone.
+  const rows = rowsFor(tab);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined" || !tabs.current) return undefined;
+    const line = Math.round(tabs.current.offsetHeight + (parseFloat(getComputedStyle(tabs.current).top) || 0)) + 12;
+    const watch = new IntersectionObserver((reports) => reports.forEach(({ target, isIntersecting, intersectionRect: part, boundingClientRect: box }) => target.toggleAttribute("data-past", !isIntersecting || part.top > box.top + 0.5)), { rootMargin: `${-line}px 200px 1000000px 200px`, threshold: [0, 0.25, 0.5, 0.75, 0.9, 0.96, 1] });
+    stage.current.querySelectorAll(":scope > [data-on] .mm-day__head").forEach((node) => watch.observe(node));
+    return () => watch.disconnect();
+  }, [tab, rows, shown]);
+
+  // Under a sheet the page holds still from its root: held at the body (as Sheet does alone), the tabs would jump off the screen.
+  const sheet = Boolean(picking || open);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("mm-held", sheet);
+    return () => document.documentElement.classList.remove("mm-held");
+  }, [sheet]);
+
+  // ---------- opening ----------
+  const read = useCallback((memory) => {
     haptic("light");
     setOpen({ memory });
-  };
-  /** A tap on a tile: a blurred one comes clear first; else the viewer, with all of its kind to swipe through. */
-  const view = (piece, veil) => {
+  }, []);
+  const latest = useRef({});
+  latest.current = { rows, showPicture };
+  /** A tap on a tile: a blurred one comes clear first; else the viewer, through everything on this tab in the story's order. */
+  const view = useCallback((piece, veil) => {
     haptic("light");
     if (veil) return setBared((was) => new Set(was).add(piece.key));
+    const panel = stage.current.querySelector(":scope > [data-on]");
     // (Those still blurred on the page stay out of the row: nobody swipes into one.)
-    const veiled = new Set([...root.current.querySelectorAll("[data-veil]")].map((node) => node.dataset.piece));
-    const row = kinds[piece.kind].filter((one) => !veiled.has(one.key));
-    const nodes = new Map([...root.current.querySelectorAll("[data-piece]")].map((node) => [node.dataset.piece, node]));
-    showPicture(row, row.indexOf(piece), (one) => nodes.get(one.key));
-  };
+    const veiled = new Set([...panel.querySelectorAll("[data-veil]")].map((node) => node.dataset.piece));
+    const row = latest.current.rows.flatMap((one) => [...one.photos, ...one.films]).filter((one) => !veiled.has(one.key));
+    const nodes = new Map([...panel.querySelectorAll("[data-piece]")].map((node) => [node.dataset.piece, node]));
+    return latest.current.showPicture(row, row.findIndex((one) => one.key === piece.key), (one) => nodes.get(one.key));
+  }, []);
   const close = () => setOpen(null);
   const drop = () => {
     const { memory } = open;
@@ -450,73 +364,76 @@ function Shelves({ start = "all" }) {
     remove.mutate({ memory }, { onSuccess: () => said(keptWords({ keep: false })) });
   };
 
-  const draw = {
-    photo: (items, preview) => <Photos items={items} who={who} bared={bared} onOpen={view} lead={preview} />,
-    video: (items, preview) => <Videos items={items} who={who} bared={bared} onOpen={view} reel={preview} />,
-    voice: (items) => <Voices items={items} who={who} onMore={show} />,
-    words: (items) => <Papers items={items} who={who} onOpen={show} />,
-  };
-  const items = tab === "all" ? all : kinds[tab];
-  const runs = tab === "all" ? [] : byMonth(items);
+  const filtered = filterOn(filter).length > 0;
+  const ready = !query.isPending && !query.isError;
   return (
     <section ref={root} className="memos" id="memories" aria-label="our memories">
       <header className="memos__head">
         <h2>our memories</h2>
-        {count > 0 && <span>{count} kept</span>}
+        {all.length > 0 && <span>{filtered ? `${rowsFor("all").length} of ${all.length}` : `${all.length} kept`}</span>}
       </header>
-      <div className="memos__tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at }}>
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" id={`memos-${t.key}`} aria-selected={t.key === tab} aria-controls="memos-panel" aria-label={t.label} onClick={() => choose(t.key)}>
-            <Icon>{t.icon}</Icon>
-          </button>
-        ))}
-        <i className="memos__under" aria-hidden="true" />
-      </div>
-      <div className="memos__panel" id="memos-panel" role="tabpanel" aria-labelledby={`memos-${tab}`} data-kind={tab} data-fresh={fresh || undefined} key={tab}>
-        {tab === "all"
-          ? TABS.slice(1).map(({ key, label }) =>
-              kinds[key].length ? (
-                <section key={key} className="memos__section" data-kind={key}>
-                  <Head title={label} count={kinds[key].length} more={kinds[key].length > SHOWN[key]} onMore={() => choose(key)} />
-                  {draw[key](kinds[key].slice(0, SHOWN[key]), true)}
-                </section>
-              ) : null,
-            )
-          : runs.map((run) => (
-              <section key={run.title} className="memos__section" data-kind={tab}>
-                {runs.length > 1 && (
-                  <header className="memos__kind">
-                    <h3>{run.title}</h3>
-                    <span>{run.items.length}</span>
-                  </header>
-                )}
-                {draw[tab](run.items, false)}
-              </section>
-            ))}
-      </div>
-      {!items.length && !query.isPending && !query.isError && (
-        <div className="memos__empty">
-          <span className="memos__ghosts" aria-hidden="true">
-            {(tab === "all" ? [1, 2, 3] : [at, at, at]).map((t, i) => (
-              <i key={i} style={{ "--i": i }}>
-                <Icon size={28}>{TABS[t].icon}</Icon>
-              </i>
-            ))}
-          </span>
-          <b>{EMPTY[tab][0]}</b>
-          <p>{EMPTY[tab][1]}</p>
+      <div ref={tabs} className="mm-bar">
+        <div className="mm-tabs" role="tablist" aria-label="kinds of memories" style={{ "--at": at }}>
+          {TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" id={`memos-${t.key}`} aria-selected={t.key === tab} aria-controls={`memos-panel-${t.key}`} aria-label={t.label} onClick={() => choose(t.key)}>
+              <Icon>{t.icon}</Icon>
+            </button>
+          ))}
+          <i className="mm-tabs__under" aria-hidden="true" />
         </div>
-      )}
-      {query.isError && (
-        <p className="memos__empty" role="alert">
-          your memories couldn’t load.{" "}
-          <button type="button" onClick={() => query.refetch()}>
-            try again
-          </button>
-        </p>
-      )}
+        {all.length > 0 && <FilterButton filter={filter} onOpen={pick} />}
+      </div>
+      <div ref={under} className="mm-under">
+        <FilterChips filter={filter} them={who.them} today={today} onChange={change} />
+        <div ref={stage} className="mm-stage" data-none={(ready && !all.length) || undefined}>
+          {KEYS.filter((key) => visited.has(key)).map((key) => (
+            <Panel key={key} kind={key} on={key === tab} rows={rowsFor(key)} today={today} since={since} shown={shown[key] ?? FIRST} onMore={more} who={who} bared={bared} onOpen={view} onRead={read} />
+          ))}
+          {!rows.length && ready && (
+            <div className="memos__empty">
+              <span className="memos__ghosts" aria-hidden="true">
+                {(tab === "all" ? [1, 2, 3] : [at, at, at]).map((t, i) => (
+                  <i key={i} style={{ "--i": i }}>
+                    <Icon size={28}>{TABS[t].icon}</Icon>
+                  </i>
+                ))}
+              </span>
+              <b>{filtered && all.length ? "nothing like that yet" : EMPTY[tab][0]}</b>
+              {filtered && all.length ? (
+                <button type="button" onClick={() => (haptic("light"), change(NO_FILTER))}>
+                  clear the filter
+                </button>
+              ) : (
+                <p>{EMPTY[tab][1]}</p>
+              )}
+            </div>
+          )}
+          {query.isError && (
+            <p className="memos__empty" role="alert">
+              your memories couldn’t load.{" "}
+              <button type="button" onClick={() => query.refetch()}>
+                try again
+              </button>
+            </p>
+          )}
+        </div>
+      </div>
       {foot}
       {open && <Reading memory={open.memory} meta={who.line(open.memory)} onClose={close} onRemove={drop} />}
+      {picking && (
+        <FilterSheet
+          filter={filter}
+          kinds={TABS.map((t) => ({ ...t, icon: <Icon>{t.icon}</Icon>, count: rowsFor(t.key).length }))}
+          kind={tab}
+          months={months}
+          them={who.them}
+          today={today}
+          count={rows.length}
+          onChange={change}
+          onKind={turn}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </section>
   );
 }

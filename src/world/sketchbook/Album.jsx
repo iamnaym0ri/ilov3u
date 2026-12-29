@@ -1,6 +1,7 @@
 // Our sketchbook, further in (round 3; the gallery before): /world/play?gallery=1. Everything the two of them drew, a
 // page of the book for each month, big and small like a scrapbook; what games gave lies in a strip at the foot of its
-// month. ?doodle=<id> opens one big, out of its place. ?whose=partner (an older link) shows theirs only.
+// month. ?doodle=<id> opens one big, out of its place. ?whose=partner (an older link) shows theirs only. "select" (round 7)
+// lets several be picked, or all there are, and taken out together (Choosing.jsx).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import { useArtworks, useKeepDoodle } from "../play/gallery/useArtworks.js";
 import { keepOnly } from "../play/gallery/thumbs.js";
 import { BookArt, PencilArt } from "./art.jsx";
 import { By, HeartArt, PencilMark } from "./marks.jsx";
+import { ChoosingBar, Tick, useChoosing } from "./Choosing.jsx";
 import { dayOf, isFromGame, usePieces } from "./pieces.js";
 import { rowsOf, tiltOf } from "./rows.js";
 import Sheet, { sheetRatio } from "./Sheet.jsx";
@@ -83,6 +85,7 @@ export default function Album() {
     return () => watcher.disconnect();
   }, [whole, ready, more, pieces.length]);
 
+  const choosing = useChoosing({ pieces: shown, whole, more });
   const width = useWidth(root);
   const [come, setCome] = useState(false);
   useEffect(() => {
@@ -94,7 +97,7 @@ export default function Album() {
     if (params.has("whose")) setParams((next) => (next.delete("whose"), next), { replace: true });
   };
   return (
-    <div className="app-screen scrapbook" data-in={come ? "" : undefined}>
+    <div className="app-screen scrapbook" data-in={come ? "" : undefined} data-choosing={choosing.on ? "" : undefined}>
       <header className="app-section__head" inert={desk.busy}>
         <button type="button" className="app-screen__back" onClick={back}>
           play
@@ -120,11 +123,15 @@ export default function Album() {
         {desk.landed && (
           <p key={desk.landed.id} className="scrapbook__landed" role="status"><b>{desk.landed.title}</b> {desk.landed.words}</p>
         )}
-        {withNews.length > 0 && show !== "theirs" && (
+        {choosing.said && <p className="scrapbook__landed" role="status">{choosing.said}</p>}
+        {withNews.length > 0 && show !== "theirs" && !choosing.on && (
           <button type="button" className="scrapbook__news" onClick={() => desk.look(withNews[0].id)}>
             <LetterIcon size={20} />
             <span>{withNews.length === 1 ? `${names.signature} left you a note` : `${names.signature} left you notes on ${withNews.length} drawings`}</span>
           </button>
+        )}
+        {shown.length > 0 && !failed && (
+          <button type="button" className="scrapbook__select" aria-pressed={choosing.on} onClick={choosing.turn}>{choosing.on ? "done" : "select"}</button>
         )}
         {failed ? (
           <section className="scrapbook__empty">
@@ -134,10 +141,11 @@ export default function Album() {
         ) : ready && !shown.length ? (
           <Empty words={show === "theirs" ? [`nothing from ${name} yet`, "draw them something. it’s hard not to answer."] : ["the first page is still white", "what you two draw gathers here, month by month."]} onDraw={() => desk.draw({ place: "page" })} />
         ) : (
-          width > 0 && months.map((month) => <Month key={month.key} month={month} width={width} name={name} up={desk.up} onLook={desk.look} />)
+          width > 0 && months.map((month) => <Month key={month.key} month={month} width={width} name={name} up={desk.up} choosing={choosing} onLook={desk.look} />)
         )}
         <span ref={end} className="scrapbook__end" aria-hidden="true" />
       </div>
+      <ChoosingBar choosing={choosing} name={name} />
       {desk.inFront}
       <AddSheet open={adding} onClose={() => setAdding(false)} />
     </div>
@@ -157,7 +165,7 @@ function useWidth(ref) {
 }
 
 const PAD = 18; // the page's margin, at each side
-function Month({ month, width, name, up, onLook }) {
+function Month({ month, width, name, up, choosing, onLook }) {
   const screens = useScreens().data;
   const clock = usePartnerClock();
   const inner = width - PAD * 2;
@@ -171,10 +179,11 @@ function Month({ month, width, name, up, onLook }) {
             {row.items.map((i) => {
               const piece = month.drawn[i];
               return (
-                <button key={piece.id} type="button" className="scrapbook__piece" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} style={{ width: row.high * sheetRatio(piece), "--tilt": `${tiltOf(piece.id)}deg` }} onClick={(event) => onLook(piece.id, event.currentTarget)} aria-label={`${wordsOf(piece, name)}, ${dayOf(piece.at)}${piece.reaction ? `, ${piece.mine ? `${name} loves it` : "you love it"}` : ""}. open it`}>
+                <button key={piece.id} type="button" className="scrapbook__piece" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} style={{ width: row.high * sheetRatio(piece), "--tilt": `${tiltOf(piece.id)}deg` }} {...choosing.touch(piece, onLook)} aria-label={`${wordsOf(piece, name)}, ${dayOf(piece.at)}${piece.reaction ? `, ${piece.mine ? `${name} loves it` : "you love it"}` : ""}${choosing.on ? "" : ". open it"}`}>
                   <Near ratio={sheetRatio(piece)}>
                     <Sheet piece={piece} screen={piece.kind === "phone" ? screens?.[piece.mine ? "theirs" : "mine"][piece.drawing.on] : null} tz={piece.mine ? clock.tz : undefined} />
                   </Near>
+                  <Tick choosing={choosing} piece={piece} />
                   {piece.reaction && <i className="scrapbook__heart" aria-hidden="true">{piece.reaction === "heart" ? <HeartArt /> : piece.reaction}</i>}
                   {piece.mine && piece.notes.length > 0 && <i className="scrapbook__note" data-new={piece.notes.some((note) => !note.seenAt) ? "" : undefined} aria-hidden="true"><LetterIcon size={17} /></i>}
                   <span className="scrapbook__by" aria-hidden="true"><By who={piece.mine ? "you" : name} at={piece.at} /></span>
@@ -189,7 +198,8 @@ function Month({ month, width, name, up, onLook }) {
             <ul>
               {month.games.map((piece) => (
                 <li key={piece.id}>
-                  <button type="button" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} onClick={(event) => onLook(piece.id, event.currentTarget)} aria-label={`${wordsOf(piece, name)}. open it`}>
+                  <button type="button" data-piece={piece.id} data-up={up === piece.id ? "" : undefined} {...choosing.touch(piece, onLook)} aria-label={`${wordsOf(piece, name)}${choosing.on ? "" : ". open it"}`}>
+                    <Tick choosing={choosing} piece={piece} />
                     <span className="piece"><ArtThumb art={piece.art} /></span>
                     <KindIcon kind={piece.kind} size={14} />
                   </button>

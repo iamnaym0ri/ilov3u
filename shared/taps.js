@@ -67,7 +67,7 @@ export const tapSound = (key) => `SignalsWidget-${tapByKey[key]?.sound ?? key}.c
  * has no "back" or "respond" words: answered, it's simply sent again. `sound` is one of the seven
  * signal sounds (SignalsWidget-<sound>.caf).
  */
-export function namedTap(id, { name = "", emoji = "", sound = "thinking" } = {}) {
+export function namedTap(id, { name = "", emoji = "", sound = "thinking", colour = null } = {}) {
   const label = String(name).trim().slice(0, 40) || "a little signal";
   const glyph = String(emoji).trim().slice(0, 16) || "♡";
   return {
@@ -77,6 +77,7 @@ export function namedTap(id, { name = "", emoji = "", sound = "thinking" } = {})
     label,
     named: true,
     sound,
+    ...(colour ? { colour } : {}),
     push: `{from} sent you ${label} ${glyph}`,
     note: "just for you",
     line: { theirs: `{from} sent you ${label}`, mine: `You sent {to} ${label}` },

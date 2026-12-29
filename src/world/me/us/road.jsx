@@ -1,6 +1,7 @@
 // The pieces the land by the road is made of (round 3): trees, houses, a lamp, a signpost. Each stands on 0 0 and is put
 // somewhere with `at`; coloured by the season and the light of one place, lamps and windows lit as it gets dark. The road
 // itself and what goes by on it are places.jsx (more pieces: country.jsx).
+import { useId } from "react";
 import { landAt, tone, under } from "./sky.js";
 import "./road.css";
 
@@ -24,6 +25,12 @@ export const GRASS = { spring: "#5f9a58", summer: "#4b8a58", autumn: "#a86f35", 
 /** The grounds of a season with the hour over them. */
 export const groundsOf = (season, light, p) => landAt(season, light).map((c) => under(c, p.over));
 
+/**
+ * The soft shade a thing stands in: only where the ground is seen from above, on the whole road (its pens say `foot`,
+ * roadLight.js). By the walk everything stands on the line of the ground itself.
+ */
+export const Foot = ({ p, w, x = 0, y = 1 }) => p.foot && <ellipse cx={x} cy={y} rx={w} ry={r(1.500 + w * 0.13)} fill={p.ink} opacity={p.lit > 0.5 ? 0.26 : 0.15} />;
+
 /** A pane that glows when it's dark: its light on what's round it, then the glass. */
 const Pane = ({ p, x, y, w, h, round = 1.5, glow = 1, n = 0 }) => (
   <>
@@ -40,6 +47,7 @@ export function BigTree({ p, season, swing = false, ...where }) {
   const bark = p.t("#9a6a4c");
   return (
     <g {...at(where.x, where.y, where.s, where.flip)}>
+      <Foot p={p} w={24} />
       <path d="M-5 1C-3.5-9-3.5-20-5-31L-15-42M4 1C3-9 3-20 5-30L17-41" fill="none" {...p.line} strokeWidth="5" />
       <path d="M-7 1C-4-6-4-20-6-32H6C4-20 4-6 8 1 4 2-3 2-7 1Z" fill={bark} {...p.line} />
       <path d="M-15-42-5-31M17-41 5-30" fill="none" stroke={bark} strokeWidth="3" strokeLinecap="round" />
@@ -72,6 +80,7 @@ export function FirTree({ p, season, ...where }) {
   const green = p.t(snow ? "#6f9c94" : "#4f8a68");
   return (
     <g {...at(where.x, where.y, where.s)}>
+      <Foot p={p} w={20} />
       <path d="M-2.5 1v-9h5v9Z" fill={p.t("#8a5d44")} {...p.thin} />
       <path d="M0-58C3-52 7-47 11-43L7-42C10-36 14-31 18-27L12-26C15-20 19-14 23-10 15-5-15-5-23-10-19-14-15-20-12-26L-18-27C-14-31-10-36-7-42L-11-43C-7-47-3-52 0-58Z" fill={green} {...p.line} />
       <path d="M-8-38c3 1.5 6 1.5 9 .5M-13-22c4 2 9 2 13 .5M-17-11c5 1.8 11 2 16 .8" fill="none" stroke={p.t(snow ? "#54807a" : "#3a7055")} strokeWidth="2.2" strokeLinecap="round" />
@@ -88,6 +97,7 @@ export function House({ p, season, kind, ...where }) {
   const wall = p.t(red ? "#fff1da" : "#fdf6ff");
   return (
     <g {...at(where.x, where.y, where.s)}>
+      <Foot p={p} w={31} />
       {red ? (
         <>
           <path d="M17-62v-17h9v26Z" fill={p.t("#c69a80")} {...p.line} />
@@ -126,10 +136,22 @@ export function House({ p, season, kind, ...where }) {
 }
 
 export function Lamp({ p, ...where }) {
+  const id = useId().replace(/[^a-z0-9]/gi, "");
   return (
     <g {...at(where.x, where.y, where.s)}>
-      {(p.lamp ?? p.lit > 0.25) && <path d="M-3-57-26 2C-10 6 10 6 26 2L3-57Z" fill="#ffdf8e" opacity={r(p.lit * 1.6) / 10} />}
-      {(p.lamp ?? p.lit > 0.25) && <circle cx="0" cy="-59" r="15" fill="#ffdf8e" opacity={r(p.lit * 3) / 10} />}
+      <Foot p={p} w={9} />
+      {(p.lamp ?? p.lit > 0.25) && (
+        <>
+          {/* Its light: brightest under the glass, gone at the edges, and a pool where it meets the ground. */}
+          <defs>
+            <linearGradient id={`${id}l`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-57" y2="4"><stop offset="0" stopColor="#ffe6a8" stopOpacity=".9" /><stop offset="1" stopColor="#ffdc90" stopOpacity=".2" /></linearGradient>
+            <radialGradient id={`${id}p`}><stop offset="0" stopColor="#fff0bd" stopOpacity=".95" /><stop offset=".5" stopColor="#ffe09a" stopOpacity=".55" /><stop offset="1" stopColor="#ffd37c" stopOpacity="0" /></radialGradient>
+          </defs>
+          {[[4.500, 25], [3.500, 18], [2.500, 11]].map(([a, b]) => <path key={b} d={`M${-a}-54L${-b} 3C${-b * 0.5} ${3.500 + b * 0.14} ${b * 0.5} ${3.500 + b * 0.14} ${b} 3L${a}-54Z`} fill={`url(#${id}l)`} opacity={r(p.lit * 12) / 100} />)}
+          <ellipse cx="0" cy="3" rx="34" ry="8" fill={`url(#${id}p)`} opacity={r(1 + p.lit * 5) / 10} />
+          <circle cx="0" cy="-59" r="17" fill={`url(#${id}p)`} opacity={r(2 + p.lit * 5) / 10} />
+        </>
+      )}
       <path d="M0 1V-52" {...p.line} strokeWidth="4.6" />
       <path d="M0 1V-52" stroke={p.t("#6d5a78")} strokeWidth="1.8" strokeLinecap="round" />
       <path d="M-5 1.5h10" {...p.line} strokeWidth="3" />
@@ -143,6 +165,7 @@ export function Bench({ p, ...where }) {
   const wood = p.t("#c98f5c");
   return (
     <g {...at(where.x, where.y, where.s)}>
+      <Foot p={p} w={24} />
       <path d="M-20 1v-14M20 1v-14M-22-26v14M22-26v14" {...p.line} strokeWidth="2.6" />
       <path d="M-25-27h50v5h-50ZM-25-20h50v5h-50Z" fill={wood} {...p.thin} />
       <path d="M-27-13h54v5h-54Z" fill={p.t("#dba873")} {...p.thin} />
@@ -152,9 +175,15 @@ export function Bench({ p, ...where }) {
 
 export function PhoneBox({ p, ...where }) {
   const red = p.t("#cf2b49");
+  const id = `${useId().replace(/[^a-z0-9]/gi, "")}b`;
   return (
     <g {...at(where.x, where.y, where.s)}>
-      {p.lit > 0.25 && <circle cx="0" cy="-34" r="34" fill="#ffd977" opacity={r(p.lit * 1.8) / 10} />}
+      {p.lit > 0.25 && (
+        <>
+          <defs><radialGradient id={id}><stop offset="0" stopColor="#ffd977" stopOpacity=".6" /><stop offset=".6" stopColor="#ffd977" stopOpacity=".26" /><stop offset="1" stopColor="#ffd977" stopOpacity="0" /></radialGradient></defs>
+          <circle cx="0" cy="-32" r="46" fill={`url(#${id})`} opacity={r(p.lit * 8) / 10} />
+        </>
+      )}
       <path d="M-15 1V-60C-15-68-9-71 0-71S15-68 15-60V1Z" fill={red} {...p.line} />
       <path d="M-18 1h36v-5h-36Z" fill={p.t("#a81e3b")} {...p.line} />
       <path d="M-11-51h22v43h-22Z" fill={p.lit > 0.3 ? "#ffe9a8" : p.t("#cfe5ee")} {...p.thin} />
@@ -210,6 +239,7 @@ export function OfTheSeason({ p, season, ...where }) {
   const t = p.t;
   return (
     <g {...at(where.x, where.y, where.s)}>
+      <Foot p={p} w={20} />
       {season === "winter" && (
         <>
           <path d="M-12 1C-19-7-13-20 0-20S19-7 12 1Z" fill={t("#fdfeff")} {...p.line} />
@@ -258,6 +288,7 @@ export function OfTheSeason({ p, season, ...where }) {
 
 export const Fence = ({ p, x, y, n }) => (
   <g transform={`translate(${x} ${y})`}>
+    <Foot p={p} w={(n - 1) * 6.500 + 7} x={(n - 1) * 6.500} y={1.500} />
     <path d={`M-4-14H${(n - 1) * 13 + 4}M-4-7H${(n - 1) * 13 + 4}`} {...p.line} strokeWidth="3.6" />
     <path d={`M-4-14H${(n - 1) * 13 + 4}M-4-7H${(n - 1) * 13 + 4}`} stroke={p.t("#fff3e2")} strokeWidth="1.2" strokeLinecap="round" />
     {Array.from({ length: n }, (_, i) => (
@@ -278,6 +309,7 @@ export const Bush = ({ p, season, x, y, s = 1 }) => {
   const [a, b] = LEAF[season === "spring" ? "summer" : season].map(p.t);
   return (
     <g {...at(x, y, s)}>
+      <Foot p={p} w={18} x={1} />
       <path d="M-16 1C-22-3-19-11-13-11-11-18-1-19 2-14 8-18 17-13 15-7 20-5 19 1 15 1Z" fill={a} {...p.line} />
       <path d="M-11-3c3 2 6 2 9 0M4-4c3 1.5 5 1.5 7 0" fill="none" stroke={b} strokeWidth="2.2" strokeLinecap="round" />
       {season === "spring" && <path d="M-8-10h.01M1-11h.01M9-9h.01" stroke={p.t("#f4738b")} strokeWidth="4" strokeLinecap="round" />}
@@ -285,8 +317,11 @@ export const Bush = ({ p, season, x, y, s = 1 }) => {
   );
 };
 
-export const Cottage = ({ p, x, y, s = 1, roof }) => (
+/** (`stack`: where its chimney is, if it has one.) */
+export const Cottage = ({ p, x, y, s = 1, roof, stack = null }) => (
   <g {...at(x, y, s)}>
+    <Foot p={p} w={14} />
+    {stack != null && <path d={`M${stack - 2}-11V-21.500h4V-11Z`} fill={p.t("#b98a78")} {...p.thin} />}
     <path d="M-9 1v-11h18V1Z" fill={p.t("#fff1da")} {...p.thin} />
     <path d="M-12-9 0-19 12-9Z" fill={p.t(roof)} {...p.thin} />
     {p.lit > 0.25 && <circle cx="-3.5" cy="-5" r="6" fill="#ffd36b" opacity={r(p.lit * 3) / 10} />}

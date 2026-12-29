@@ -8,11 +8,11 @@ import { Icon } from "../../shared/WorldPrimitives.jsx";
 import EnvelopeArt, { lookOf } from "./Envelope.jsx";
 import { JarMini } from "./Jar.jsx";
 import LetterScene from "./LetterScene.jsx";
-import { JarPaper, LetterPaper, MessagePaper, NOTE_DATA, NoteBack, NotePaper, SealedWords, jarPaperOf } from "./Papers.jsx";
-import { NoteSlip } from "./home/Notes.jsx";
+import { JarPaper, LetterPaper, MessagePaper, SealedWords, jarPaperOf } from "./Papers.jsx";
+import NoteFlight from "./NoteFlight.jsx";
 import { pairOf, useMailPeople } from "./people.js";
 import { FoldCard, SweptPaper, rectOf, reducedMotion, useLeaving, wayHere } from "./Reveal.jsx";
-import { CARRY, LEAVE, MOVE, again, during, lift, mix, putBack, sampled, together } from "./flight.js";
+import { ajar, atRest, course, gateway, homeOf, lift, putBack, resting, sampled, together } from "./flight.js";
 import { useDeleteLetter, useDeleteNote, useOpenLetter, useReactToLetter } from "./useMail.js";
 import { DELETE_LINE } from "./mailItems.js";
 import SaveMemory from "../chat/SaveMemory.jsx";
@@ -22,9 +22,6 @@ import SaveMemory from "../chat/SaveMemory.jsx";
 // under it: the reader's reaction, and for the jar "another one". On a note or letter this person
 // sent, the partner's reaction shows (only the partner changes it); their own letters carry the
 // pencil and their own notes a delete. All three can be kept in our memories (chat/SaveMemory.jsx).
-
-// The writer sees their own sealed letter open the way their partner will, once per visit.
-const openedHere = new Set();
 
 /** What goes under a paper: hidden (but holding its space) until the paper has opened. */
 function After({ shown, children }) {
@@ -104,7 +101,7 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   const remove = useDeleteNote();
   const marked = useRef(false);
   const [shown, setShown] = useState(false);
-  // Still folded in its row when it was tapped: it opens; read before, the open sheet just comes up.
+  // Still folded where it lay when it was tapped: it opens on the way.
   const [folded] = useState(() => !sent && !note.openedAt);
   // A note to this person counts as read; one they sent stays as their partner left it.
   useEffect(() => {
@@ -115,12 +112,7 @@ export function NoteReveal({ note, sent = false, signature, origin, onClose, onD
   return (
     <>
       <div className="mail-reveal__cards">
-        <FoldCard
-          folded={folded}
-          origin={origin}
-          {...(note.look === 2 ? { className: "reveal-card--cut", back: <NoteBack note={note} /> } : { className: "note-art", stock: { "data-note": NOTE_DATA[note.colour] ?? "butter" } })}
-          lying={origin && <NoteSlip note={note} folded={folded} flip={sent} />}
-          onShown={() => setShown(true)} paper={() => <NotePaper note={note} signature={signature} />} />
+        <NoteFlight note={note} signature={signature} origin={origin} folded={folded} onShown={() => setShown(true)} />
       </div>
       <After shown={shown}>
         <ReactionBar
@@ -185,46 +177,57 @@ function SealedLetter({ letter, mine, signature, origin, onShown }) {
   const words = useRef(null);
   const moving = useRef(null);
   const [no, setNo] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  const travel = (ms, way, here) => {
-    const node = env.current;
-    return together([
-      node.animate(
-        sampled(ms, (t) => {
-          const p = here(t);
-          const up = way.far ? 0 : Math.sin(Math.PI * p) * Math.min(46, Math.abs(way.dy) * 0.12 + 12);
-          return { transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up).toFixed(2)}px, 0) scale(${mix(way.k, 1, p).toFixed(4)})`, opacity: way.far ? during(p, 0, 0.5) : 1 };
-        }),
-        { duration: ms, fill: "both", easing: "linear" },
-      ),
+  const leaving = useRef(false);
+  const rest = useRef(null); // where it lies here
+  /** Off to `to` from where it is, with the speed it has (flight.js course): its middle, its size, and how far the window is. */
+  const fly = (to, ms, from = null, pull = null) => {
+    const before = moving.current;
+    const now = from ? resting(from) : before.now();
+    if (pull) now.y.v += pull.v;
+    const { is, state } = course(now, to, ms);
+    const run = together([
+      env.current.animate(sampled(ms, (t) => ({ transform: `translate3d(${is("x", t).toFixed(2)}px, ${is("y", t).toFixed(2)}px, 0) scale(${is("k", t).toFixed(5)})`, opacity: Math.min(1, Math.max(0, is("o", t))) }), 14), { duration: ms, fill: "both", easing: "linear" }),
+      ...gateway(env.current, ms, (t) => is("s", t), 14),
     ]);
+    before?.run.drop();
+    if (before) run.goOn();
+    moving.current = { run, now: () => state(Number(run.all[0].currentTime) || 0) };
+    return run.finished;
   };
+  const REST = { x: 0, y: 0, k: 1, o: 1, s: 0 };
+  /** Where it lies in the list, seen from where it lies here. */
+  const placeOf = (way, el) => ({ x: way.dx, y: way.dy, k: way.k, o: way.far ? 0 : 1, s: el ? ajar(el) : 0 });
   useLayoutEffect(() => {
     if (reducedMotion()) {
       onShown?.();
       return undefined;
     }
     lift(origin);
-    const run = travel(480, wayHere(env.current.getBoundingClientRect(), origin), (t) => during(t, 0, 480, CARRY));
-    [...words.current.children].forEach((node, i) => run.all.push(node.animate([{ opacity: 0, transform: "translate3d(0, 10px, 0)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 260 + i * 48, fill: "both", easing: "cubic-bezier(0.22, 1, 0.36, 1)" })));
-    moving.current = run;
-    const timer = setTimeout(() => onShown?.(), 520);
+    rest.current = atRest(env.current);
+    fly(REST, 560, placeOf(wayHere(rest.current, origin), origin?.el));
+    [...words.current.children].forEach((node, i) => node.animate([{ opacity: 0, transform: "translate3d(0, 10px, 0)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 200 + i * 48, fill: "both", easing: "cubic-bezier(0.22, 1, 0.36, 1)" }));
+    const timer = setTimeout(() => onShown?.(), 380);
     return () => {
       clearTimeout(timer);
       putBack(origin);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useLeaving(() => {
-    if (leaving) return 0;
-    setLeaving(true);
-    moving.current?.drop();
-    const to = again(origin);
-    const way = wayHere(env.current.getBoundingClientRect(), to);
-    if (way.far) way.dy = 50;
-    travel(380, way, (t) => 1 - during(t, 40, 380, way.far ? LEAVE : MOVE));
-    words.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "both", easing: "ease-in" });
-    setTimeout(() => putBack(origin), 350);
-    return 390;
+  useLeaving((pull) => {
+    if (leaving.current) return 0;
+    leaving.current = true;
+    const to = homeOf(origin, env.current);
+    const way = wayHere({ ...rest.current, top: rest.current.top + (pull?.y ?? 0) }, to);
+    if (way.far) way.dy = 60;
+    fly(placeOf(way, to?.el), 520, null, pull)
+      .then(() => {
+        // There, the one in the list takes over, in the same frame.
+        if (env.current) env.current.style.visibility = "hidden";
+        putBack(origin);
+      })
+      .catch(() => {});
+    const seen = getComputedStyle(words.current).opacity;
+    words.current.animate([{ opacity: seen }, { opacity: 0 }], { duration: 160, fill: "both", easing: "ease-in" });
+    return { ms: 570, clear: [0, 300], held: true };
   });
   return (
     <div className="sealed">
@@ -255,8 +258,8 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
   const open = useOpenLetter();
   const react = useReactToLetter();
   const mine = letter.from === "me";
-  // A sealed letter breaks its wax the first time (for its writer, once per visit).
-  const first = () => !letter.openedAt && !(mine && openedHere.has(letter.id));
+  // It opens the way it lies in the list: closed as long as its reader hasn't opened it (for its writer too), or open.
+  const first = () => !letter.openedAt;
   const [stage, setStage] = useState(() => (letter.locked ? { phase: "sealed", origin } : { phase: "letter", sealed: first(), origin }));
   const [shown, setShown] = useState(false);
   // Its time came while it was open, sealed (the phone caught up after the link opened it): the
@@ -266,13 +269,13 @@ export function LetterReveal({ letter, signature, origin, onEdit, onDeleted }) {
     setShown(false);
     setStage({ phase: "letter", sealed: first(), origin: null });
   }, [letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // It counts as opened once the letter is out of its envelope: closed before that, the wax is whole again and it still waits.
   const marked = useRef(false);
   useEffect(() => {
-    if (letter.locked || marked.current) return;
+    if (!shown || letter.locked || mine || marked.current || letter.openedAt) return;
     marked.current = true;
-    if (mine) openedHere.add(letter.id);
-    else if (!letter.openedAt) open.mutate(letter.id);
-  }, [letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
+    open.mutate(letter.id);
+  }, [shown, letter.id, letter.locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = mine;
   const reactable = !letter.locked;

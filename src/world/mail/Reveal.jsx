@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CARRY, LEAVE, MOVE, again, bezier, during, lift, mix, putBack, rectOf, reducedMotion, sampled, together } from "./flight.js";
+import { CARRY, LEAVE, MOVE, again, atRest, bezier, during, glide, lift, mix, putBack, rectOf, reducedMotion, sampled, thrown, together } from "./flight.js";
 
 export { rectOf, reducedMotion } from "./flight.js";
 
@@ -26,14 +26,18 @@ const EXIT_MS = 220;
 const SWIPE_CLOSE = 110;
 const Leaving = createContext(null);
 
-/** `leave()` starts the way home and says how long it takes (ms). The newest one mounted is asked. */
+/**
+ * `leave(pull)` starts the way home and says how long it takes: ms, or `{ ms, clear, held }` with when the veil lifts
+ * (`[delay, duration]`). `pull`: how far down a finger has the stage, and how fast; it finds its way back, unless the
+ * paper takes that along itself (`held`). The newest one mounted is asked.
+ */
 export function useLeaving(leave) {
   const stage = useContext(Leaving);
   const latest = useRef(leave);
   latest.current = leave;
   useEffect(() => {
     if (!stage) return undefined;
-    const ask = () => latest.current?.();
+    const ask = (pull) => latest.current?.(pull);
     stage.add(ask);
     return () => stage.delete(ask);
   }, [stage]);
@@ -50,30 +54,53 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
   const root = useRef(null);
   const stage = useRef(null);
   const veil = useRef(null);
+  const cross = useRef(null);
+  const pulled = useRef(null); // { y, v }: how far down a finger has it, and how fast
+  const going = useRef([]); // the stage's own part of the way home
   const leaving = useRef(null);
   leaving.current ??= new Set();
   const close = useRef(onClose);
   close.current = onClose;
-  if (open) last.current = children;
+  // (Its kind too: it says how wide the papers are, and they mustn't change on their way home.)
+  const lastKind = useRef(kind);
+  if (open) {
+    last.current = children;
+    lastKind.current = kind;
+  }
 
   useEffect(() => {
     if (open) {
       setMounted(true);
       setExit(false);
-      // Opened again before the last one had gone: no leftover drag.
+      // Opened again before the last one had gone: no leftover drag, no veil half lifted.
+      for (const motion of going.current.splice(0)) motion.cancel();
+      pulled.current = null;
       if (stage.current) stage.current.style.transform = "";
       if (veil.current) veil.current.style.opacity = "";
       return undefined;
     }
     if (!mounted) return undefined;
     const calm = reducedMotion();
-    const ms = calm ? 160 : Math.max(EXIT_MS, ...[...leaving.current].map((ask) => ask() ?? 0));
-    // A finger that had pulled the paper down lets it go: it finds its way home from there.
-    if (stage.current?.style.transform) {
-      stage.current.style.transition = `transform ${Math.round(ms * 0.8)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      stage.current.style.transform = "translate3d(0, 0, 0)";
+    // A finger that had pulled it down lets it go: it finds its way home from there, with the speed it had.
+    const pull = pulled.current;
+    pulled.current = null;
+    if (stage.current) stage.current.style.transition = "none";
+    const said = calm ? [] : [...leaving.current].map((ask) => ask(pull) ?? 0).map((answer) => (typeof answer === "number" ? { ms: answer } : answer));
+    const ms = calm ? 160 : Math.max(EXIT_MS, ...said.map((answer) => answer.ms));
+    if (!calm) {
+      const [delay, duration] = said.find((answer) => answer.clear)?.clear ?? [ms * 0.36, ms * 0.6];
+      // Closed before it was all there, the veil and the x go from where they are.
+      const away = (node, timing) => node && going.current.push(node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { easing: "ease-in-out", fill: "both", ...timing }));
+      away(veil.current, { delay, duration });
+      away(cross.current, { duration: 140 });
+      if (pull && stage.current && !said.some((answer) => answer.held)) {
+        stage.current.style.transform = "";
+        const back = glide(pull.y, 0, 420, { v: pull.v });
+        const down = stage.current.animate(sampled(420, (t) => ({ transform: `translate3d(0, ${back(t).at.toFixed(2)}px, 0)` }), 14), { duration: 420, easing: "linear" });
+        down.currentTime = 1000 / 60; // (or it would stand still for a frame)
+        going.current.push(down);
+      }
     }
-    root.current?.style.setProperty("--exit", `${ms}ms`);
     setExit(true);
     const timer = setTimeout(() => {
       setMounted(false);
@@ -113,11 +140,12 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
     const element = root.current;
     if (!mounted || !element) return undefined;
     let start = null;
-    const setDrag = (y, animate) => {
+    const setDrag = (y, animate, v = 0) => {
       const node = stage.current;
       if (!node) return;
       node.style.transition = animate ? "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
       node.style.transform = y ? `translate3d(0, ${y}px, 0)` : "";
+      pulled.current = y ? { y, v } : null;
       if (veil.current) {
         veil.current.style.transition = animate ? "opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
         veil.current.style.opacity = y ? String(Math.max(0.35, 1 - y / 480)) : "";
@@ -129,7 +157,7 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
         return;
       }
       const scroller = event.target.closest?.(".reveal-scroll");
-      start = { y: event.touches[0].clientY, t: performance.now(), scroller, dragging: false, last: 0 };
+      start = { y: event.touches[0].clientY, t: performance.now(), scroller, dragging: false, last: 0, at: performance.now(), v: 0 };
     };
     const move = (event) => {
       if (!start) return;
@@ -146,16 +174,23 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
         }
       }
       if (event.cancelable) event.preventDefault();
+      const now = performance.now();
+      start.v = mix(start.v, (dy - start.last) / Math.max(1, now - start.at), 0.6);
       start.last = dy;
-      setDrag(dy > 0 ? dy : dy / 4, false);
+      start.at = now;
+      setDrag(dy > 0 ? dy : dy / 4, false, dy > 0 ? start.v : 0);
     };
     const up = () => {
       if (!start) return;
-      const { dragging, last: dy, t } = start;
+      const { dragging, last: dy, t, at } = start;
       start = null;
       if (!dragging) return;
       const speed = dy / Math.max(1, performance.now() - t);
-      if (dy > SWIPE_CLOSE || (dy > 36 && speed > 0.55)) close.current?.();
+      if (dy > SWIPE_CLOSE || (dy > 36 && speed > 0.55)) {
+        // (A finger that rested before it let go had no speed left.)
+        if (pulled.current && performance.now() - at > 90) pulled.current.v = 0;
+        close.current?.();
+      }
       else setDrag(0, true);
     };
     element.addEventListener("touchstart", down, { passive: true });
@@ -175,7 +210,7 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
     <div
       ref={root}
       className="mail-reveal"
-      data-kind={kind}
+      data-kind={open ? kind : lastKind.current}
       data-exit={exit || undefined}
       role="dialog"
       aria-modal="true"
@@ -190,11 +225,16 @@ export function RevealLayer({ open, onClose, label, kind = "note", children }) {
     >
       <div ref={veil} className="mail-reveal__veil" aria-hidden="true" />
       <Leaving.Provider value={leaving.current}>
-        <div ref={stage} className="mail-reveal__stage">
-          {open ? children : last.current}
+        {/* (What sets out from half under a bar comes out from under it: NoteFlight.jsx opens this window.) */}
+        <div className="nt-gate">
+          <div className="nt-gate__in">
+            <div ref={stage} className="mail-reveal__stage">
+              {open ? children : last.current}
+            </div>
+          </div>
         </div>
       </Leaving.Provider>
-      <button type="button" className="mail-reveal__close" onClick={() => onClose?.()} aria-label="Close">
+      <button ref={cross} type="button" className="mail-reveal__close" onClick={() => onClose?.()} aria-label="Close">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
         </svg>
@@ -224,16 +264,13 @@ const LAND = bezier(0.12, 0.5, 0.3, 1);
  * comes up (a note read before, a quiet message). It goes home the same way: folded again when
  * `foldBack`, else the open sheet. `origin`: flight.js rectOf, or null to come from below (`home`, when it
  * goes back somewhere else than it came from). `stock`: the paper's own data attribute, for its back.
- * `onShown` fires as it lands, for what goes under it to fade in; `onHome` as it's back where it lay. `back`: what its
- * other side looks like, when it isn't a plain square. `lying`: how it lay in the list, if that isn't how it looks
- * open: it sets out as that and becomes itself on the way (and the other way round going home).
+ * `onShown` fires as it lands, for what goes under it to fade in; `onHome` as it's back where it lay.
  */
-export function FoldCard({ paper, origin = null, home = origin, folded = true, foldBack = false, onShown, onHome, className = "", stock = null, seal = null, back: behind = null, lying = null }) {
+export function FoldCard({ paper, origin = null, home = origin, folded = true, foldBack = false, onShown, onHome, className = "", stock = null, seal = null }) {
   const [phase, setPhase] = useState(() => (reducedMotion() ? "open" : folded ? "folded" : "flying"));
   const box = useRef(null);
   const face = useRef(null);
   const back = useRef(null);
-  const slip = useRef(null);
   const turned = useRef(false); // closed on its way: it's going back, and must never arrive
   const moving = useRef(null);
   const shown = useRef(onShown);
@@ -243,6 +280,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
   const parts = (ms, way, here, flat, fade) => {
     const card = box.current;
     const h = card.offsetHeight;
+    const still = thrown(way.v);
     const animations = [
       card.animate(
         sampled(ms, (t) => {
@@ -252,18 +290,9 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
           const half = (1 - flat(t)) * h * 0.25;
           const k = mix(way.k, 1, p);
           return {
-            transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up - half * k).toFixed(2)}px, 0) scale(${k.toFixed(4)}) rotate(${(-7 * (1 - p) * (way.far ? 0 : 1)).toFixed(2)}deg)`,
-            opacity: slip.current ? Math.min(fade(t), during(here(t), 0.1, 0.5)) : fade(t),
+            transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up - half * k + still(t)).toFixed(2)}px, 0) scale(${k.toFixed(4)}) rotate(${(-7 * (1 - p) * (way.far ? 0 : 1)).toFixed(2)}deg)`,
+            opacity: fade(t),
           };
-        }),
-        { duration: ms, fill: "both", easing: "linear" },
-      ),
-      // How it lay, on top of it: the same way, at its own size, gone by the middle.
-      slip.current?.animate(
-        sampled(ms, (t) => {
-          const p = here(t);
-          const up = way.far ? 0 : Math.sin(Math.PI * p) * Math.min(46, Math.abs(way.dy) * 0.12 + 14);
-          return { transform: `translate3d(${(way.dx * (1 - p)).toFixed(2)}px, ${(way.dy * (1 - p) - up).toFixed(2)}px, 0) scale(${mix(way.k, 1, p).toFixed(4)}) rotate(${(-7 * p * (1 - p) * 2).toFixed(2)}deg)`, opacity: 1 - during(p, 0.22, 0.6) };
         }),
         { duration: ms, fill: "both", easing: "linear" },
       ),
@@ -285,8 +314,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
       return undefined;
     }
     if (phase !== "folded" && phase !== "flying") return undefined;
-    const rect = box.current.getBoundingClientRect();
-    const way = wayHere(rect, origin);
+    const way = wayHere(atRest(box.current), origin);
     lift(origin);
     const ms = phase === "folded" ? UNFOLD + SWING : FLY;
     const flat = phase === "folded" ? (t) => mix(during(t, UNFOLD, UNFOLD + SWING * 0.45, PUSH) * 0.5, 1, during(t, UNFOLD + SWING * 0.45, UNFOLD + SWING, LAND)) : () => 1;
@@ -314,7 +342,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
 
   // The way home.
   const [homeward, setHomeward] = useState(null);
-  useLeaving(() => {
+  useLeaving((pull) => {
     if (phase === "home") return 0;
     if (phase !== "open" && moving.current) {
       turned.current = true;
@@ -325,17 +353,19 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
     const to = again(home);
     const ms = foldBack ? 520 : 340;
     setPhase("home");
-    setHomeward({ to, ms });
-    return ms + 30;
+    setHomeward({ to, ms, v: pull?.v });
+    return { ms: ms + 30, held: true };
   });
   useLayoutEffect(() => {
     if (!homeward) return undefined;
-    const { to, ms } = homeward;
-    const way = wayHere(box.current.getBoundingClientRect(), to);
+    const { to, ms, v } = homeward;
+    // (From where a finger may have pulled it: the stage stays there.)
+    const way = { ...wayHere(box.current.getBoundingClientRect(), to), v };
     if (way.far) way.dy = 60;
     const start = foldBack ? 130 : 0;
     const flat = foldBack ? (t) => 1 - mix(during(t, 0, 170, PUSH) * 0.5, 1, during(t, 170, 330, LAND)) : () => 1;
     const run = parts(ms, way, (t) => 1 - during(t, start, ms, way.far ? LEAVE : MOVE), flat, (t) => (way.far ? 1 - during(t, 60, ms) : 1 - during(t, ms - 70, ms)));
+    if (v) run.goOn();
     const landed = setTimeout(() => {
       putBack(origin);
       onHome?.();
@@ -347,7 +377,7 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
   }, [homeward]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hinged = phase === "folded" || (phase === "home" && foldBack);
-  const card = (
+  return (
     <div ref={box} className={`reveal-card ${className}`.trim()} {...stock} data-phase={phase} data-hinged={hinged || undefined} onClick={phase === "folded" || phase === "flying" ? () => moving.current?.hurry(2.6) : undefined}>
       <div className="reveal-card__base">{paper()}</div>
       {hinged && (
@@ -358,7 +388,6 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
           <div ref={back} className="reveal-fold__back">
             {seal ?? (
               <>
-                {behind}
                 <svg className="reveal-fold__heart" viewBox="-12 -12 24 24" width="46" height="46" aria-hidden="true">
                   <path d="M0 8.4C-7.6 3.4-9.6-1.4-7.7-4.6-5.7-7.7-1.6-6.9 0-3.7 1.6-6.9 5.7-7.7 7.7-4.6 9.6-1.4 7.6 3.4 0 8.4Z" fill="var(--mat-ruby)" />
                 </svg>
@@ -366,17 +395,6 @@ export function FoldCard({ paper, origin = null, home = origin, folded = true, f
             )}
           </div>
         </div>
-      )}
-    </div>
-  );
-  if (!lying) return card;
-  return (
-    <div className="reveal-lying">
-      {card}
-      {phase !== "open" && (
-        <span ref={slip} className="reveal-lying__slip" aria-hidden="true" inert>
-          {lying}
-        </span>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ const Blossom = ({ x, y, s = 1, r = 0 }) => (
 export const TALES = {
   elf: {
     gait: "two",
-    stride: 24,
+    stride: 30,
     label: "elf",
     legs: [
       { k: "bf", x: 60, foot: "curl", fill: "#74452b", toe: "#74452b" },
@@ -288,7 +288,7 @@ export const TALES = {
 
   unicorn: {
     gait: "four",
-    stride: 30,
+    stride: 35,
     label: "unicorn",
     legs: [
       { k: "bf", x: 37, top: 63, w: 8, fill: "#ded4ee", toe: "#d59a2c" },
@@ -348,7 +348,7 @@ export const TALES = {
 
   phoenix: {
     gait: "two",
-    stride: 17,
+    stride: 21,
     label: "phoenix chick",
     legs: [{ k: "bf", x: 56, web: true, fill: "#a34a24" }, { k: "bn", x: 43, web: true, fill: "#c9612f" }],
     tail: {
@@ -393,7 +393,7 @@ export const TALES = {
 
   yeti: {
     gait: "two",
-    stride: 22,
+    stride: 29,
     label: "tiny yeti",
     legs: [
       { k: "bf", x: 60, foot: "big", fill: "#6f93c6", toe: "#6f93c6" },
@@ -506,7 +506,7 @@ export const TALES = {
 
   imp: {
     gait: "two",
-    stride: 22,
+    stride: 28,
     label: "little imp",
     legs: [
       { k: "bf", x: 60, foot: "bare", fill: "#b83a45", toe: "#b83a45" },

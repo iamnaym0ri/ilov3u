@@ -1,0 +1,48 @@
+/* One of their own signals, made (SignalMaker.jsx). */
+.sgm { --sgm-paper: var(--chat-menu); display: grid; gap: 12px; min-width: 0; padding: 6px 14px 14px; }
+.sgm__top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.sgm__picture { --px: 62px; }
+.sgm__picture .sigp__thing { animation: sgm-new 320ms var(--chat-spring); }
+@keyframes sgm-new { from { transform: scale(.5); } }
+.sgm__name { display: grid; gap: 5px; min-width: 0; color: var(--chat-meta); font: 600 13px/1.2 var(--font-ui); }
+.sgm__name input { box-sizing: border-box; width: 100%; height: 46px; padding: 0 14px; border: 1.5px solid var(--chat-line); border-radius: 16px; background: var(--chat-theirs); color: var(--chat-theirs-ink); font: 600 17px/1 var(--font-ui); }
+.sgm__name input:focus { outline: 0; border-color: var(--sig-create); }
+.sgm__name input::placeholder { color: var(--chat-meta); opacity: .75; font-weight: 500; }
+
+.sgm__emoji { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.sgm__emoji > button, .sgm__own { height: 46px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--chat-menu-ink) 6%, transparent); color: inherit; }
+.sgm__emoji > button { padding: 0; font: 25px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 140ms var(--chat-ease); }
+.sgm__emoji > button:active { transform: scale(.92); }
+.sgm__emoji > [aria-pressed="true"], .sgm__own[data-on] { background: color-mix(in srgb, var(--sig) 20%, transparent); box-shadow: inset 0 0 0 2px var(--sig); }
+.sgm__own { position: relative; grid-column: span 2; display: flex; }
+.sgm__own label { flex: 1; display: grid; place-items: center; cursor: pointer; font: 25px/1 var(--font-ui); }
+.sgm__own input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 15px; background: none; color: transparent; caret-color: var(--sig-create); font-size: 17px; text-align: center; }
+.sgm__own input:focus { outline: 2px solid var(--sig-create); outline-offset: -2px; }
+.sgm__own input:focus + svg { opacity: .25; }
+.sgm__own label > :not(input) { pointer-events: none; }
+.sgm__clear { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 46px; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--chat-menu-ink) 60%, var(--chat-menu)); }
+.sgm__own[data-on] label { padding-right: 34px; }
+.sgm__hint { margin: -6px 0; color: var(--chat-meta); font: 600 13px/1.35 var(--font-ui); }
+.sgm__hint:not([data-on]) { display: none; }
+
+.sgm__colours { display: flex; justify-content: space-between; }
+.sgm__colours button { position: relative; flex: 1; max-width: 44px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sgm__colours button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%; background: var(--c); transition: transform 180ms var(--chat-spring); }
+.sgm__colours button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; box-sizing: border-box; border: 2.5px solid var(--c); border-radius: 50%; opacity: 0; transform: scale(.7); transition: transform 180ms var(--chat-spring), opacity 120ms; }
+.sgm__colours :is([aria-checked="true"], [data-on])::after { opacity: 1; transform: none; }
+.sgm__colours :is([aria-checked="true"], [data-on])::before { transform: scale(.9); }
+.sgm__colours .sgm__rainbow::before { background: conic-gradient(#f04a4a, #f0c24a, #58c95e, #3fc6cf, #5b7bf0, #d95bea, #f04a4a); }
+.sgm__colours .sgm__rainbow[data-on]::before { background: radial-gradient(circle, var(--c) 0 44%, transparent 46%), conic-gradient(#f04a4a, #f0c24a, #58c95e, #3fc6cf, #5b7bf0, #d95bea, #f04a4a); }
+.sgm-any { display: grid; gap: 12px; animation: sgm-any 220ms var(--chat-ease); }
+@keyframes sgm-any { from { opacity: 0; transform: translateY(-6px); } }
+.sgm-strip { position: relative; height: 30px; border-radius: 15px; touch-action: none; cursor: pointer; }
+.sgm-strip::after { content: ""; position: absolute; inset: -7px 0; }
+.sgm-strip i { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px rgb(40 10 20 / .35); pointer-events: none; }
+.sgm__error { margin: 0; color: var(--sig-create); font: 600 14px/1.35 var(--font-ui); }
+.sgm__save { height: 46px; border: 0; border-radius: 999px; background: var(--sig-create); color: #fff6ee; font: 700 16px/1 var(--font-ui); box-shadow: 0 2.5px 0 #8f1531; cursor: pointer; transition: transform 140ms var(--chat-ease), box-shadow 140ms, opacity 200ms; }
+.sgm__save:active { transform: translateY(2.5px); box-shadow: none; }
+.sgm__save:disabled { opacity: .45; }
+/* little room (a small phone with its keyboard up): it scrolls inside */
+@media (max-height: 700px) { .sgm { gap: 9px; padding-bottom: 11px; } .sgm__picture { --px: 52px; } .sgm__emoji > button, .sgm__own { height: 42px; } .sgm__clear { height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .sgm-any, .sgm__picture .sigp__thing { animation: none !important; } }
+:root[data-little-motion="off"] :is(.sgm-any, .sgm__picture .sigp__thing) { animation: none !important; }

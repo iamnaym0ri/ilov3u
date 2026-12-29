@@ -43,6 +43,8 @@ html.mail-reveal-open body { overflow: hidden; }
   pointer-events: none;
 }
 .mail-reveal__stage > * { pointer-events: auto; }
+/* (On its way a note passes over the buttons, never under them.) */
+.mail-reveal[data-kind="note"] .mail-reveal__cards { z-index: 1; }
 
 .mail-reveal__close {
   position: absolute;
@@ -141,9 +143,6 @@ html.mail-reveal-open body { overflow: hidden; }
 .note-back { position: absolute; left: 0; right: 0; bottom: 0; height: 200%; transform: scaleY(-1); }
 .note-back svg { display: block; width: 100%; height: 100%; }
 .reveal-fold__back .reveal-fold__heart { position: relative; }
-/* what lay in the list and what opens, one on the other */
-.reveal-lying { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
-.reveal-lying__slip { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; pointer-events: none; transform-origin: 50% 50%; }
 
 /* ---------- a letter and its envelope ---------- */
 .letter-scene { position: relative; transform-origin: 50% 50%; pointer-events: none; }
@@ -154,7 +153,7 @@ html.mail-reveal-open body { overflow: hidden; }
 .letter-scene__part { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .letter-scene__flap-in, .letter-scene__flap-out { transform-origin: 50% 21.333%; }
 .letter-scene__wax { transform-origin: 50% 64.667%; }
-.letter-scene__wax--l { clip-path: polygon(30% 40%, 51% 40%, 48.4% 52%, 50.8% 58%, 48.8% 64%, 51.4% 70%, 49% 90%, 30% 90%); }
+.letter-scene__wax--l { clip-path: polygon(30% 40%, 52.2% 40%, 49.6% 52%, 52% 58%, 50% 64%, 52.6% 70%, 50.2% 90%, 30% 90%); }
 .letter-scene__wax--r { clip-path: polygon(51% 40%, 70% 40%, 70% 90%, 49% 90%, 51.4% 70%, 48.8% 64%, 50.8% 58%, 48.4% 52%); }
 .letter-scene__tag { transform-origin: 60% 68%; }
 .letter-scene__window { position: relative; }
@@ -247,16 +246,15 @@ html.mail-reveal-open body { overflow: hidden; }
 .jar-paper__foot { margin: 16px 0 0; padding-top: 12px; border-top: 1.5px dotted var(--jl); opacity: 0.8; font: 500 12.5px/1.4 var(--font-ui); }
 
 /* a little note, on its sticky-note paper with one corner turned up */
-.reveal-card.note-art { display: flex; --edge: var(--nl); --fold: var(--n2); }
-.note-sheet.note-art { --rule: 30px; display: flex; overflow: visible; border: 0; border-radius: 10px; background: linear-gradient(-45deg, transparent 27px, var(--n) 27.6px); box-shadow: none; color: color-mix(in oklab, var(--ni) 40%, var(--text)); }
+.note-sheet.note-art { --rule: 30px; position: relative; display: block; border-radius: 10px; background: linear-gradient(-45deg, transparent 27px, var(--n) 27.6px); color: color-mix(in oklab, var(--ni) 40%, var(--text)); overflow-wrap: anywhere; }
 /* the outline stops where the corner turns up; the corner draws its own */
 .note-sheet::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--nl); border-radius: 10px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 38px), calc(100% - 38px) 100%, 0 100%); pointer-events: none; }
 .note-sheet__corner { position: absolute; right: 0; bottom: 0; width: 39px; height: 39px; pointer-events: none; }
 .note-sheet__corner svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.note-sheet__scroll { padding: 22px 24px 18px; }
+.note-sheet__words { padding: 22px 24px 18px; }
 .note-sheet__meta { margin: 0; opacity: 0.8; font: 600 12.5px/1.4 var(--font-ui); }
 .note-sheet__title { margin: 6px 0 8px; font: 800 21px/1.2 var(--font-ui); letter-spacing: -0.01em; text-wrap: balance; }
-.note-sheet__body { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--nl) 45%, transparent) calc(var(--rule) - 1px) var(--rule)); }
+.note-sheet__body { --nt-line: color-mix(in srgb, var(--nl) 45%, transparent); background: var(--nt-lines); }
 .note-sheet__body p { margin: 0 0 var(--rule); font: 500 17px/var(--rule) var(--font-ui); white-space: pre-line; }
 .note-sheet__body p:last-child { margin-bottom: 0; }
 .note-sheet__sign { margin: 10px 34px 0 0; opacity: 0.85; font: 600 15.5px/var(--rule) var(--font-ui); text-align: right; }
@@ -318,8 +316,6 @@ html.mail-reveal-open body { overflow: hidden; }
 
 /* ---------- motion ---------- */
 .mail-reveal[data-exit] { pointer-events: none; }
-.mail-reveal[data-exit] .mail-reveal__veil { animation: reveal-fade-out calc(var(--exit, 220ms) * 0.6) ease-in calc(var(--exit, 220ms) * 0.36) both; }
-.mail-reveal[data-exit] .mail-reveal__close { animation: reveal-fade-out 140ms ease-in both; }
 @media (prefers-reduced-motion: no-preference) {
   .sealed__shake[data-no] { animation: reveal-no 520ms linear both; }
   .jar-finding__note { animation: reveal-bob 900ms ease-in-out infinite alternate; }
@@ -328,10 +324,9 @@ html.mail-reveal-open body { overflow: hidden; }
   .mail-reveal__veil, .mail-reveal__close { animation-duration: 160ms; animation-delay: 0ms; }
   .reveal-card, .sealed { animation: reveal-fade-in 180ms ease-out both; }
   .mail-reveal__after { transform: none; transition: opacity 180ms ease-out; }
-  .mail-reveal[data-exit] .mail-reveal__stage { animation: reveal-fade-out 160ms ease-in both; }
-  .mail-reveal[data-exit] .mail-reveal__veil { animation: reveal-fade-out 160ms ease-in both; }
+  .mail-reveal[data-exit] :is(.mail-reveal__stage, .mail-reveal__veil, .mail-reveal__close) { animation: reveal-fade-out 160ms ease-in both; }
 }
-html[data-little-motion="off"] .mail-reveal[data-exit] :is(.mail-reveal__stage, .mail-reveal__veil) { animation: reveal-fade-out 160ms ease-in both; }
+html[data-little-motion="off"] .mail-reveal[data-exit] :is(.mail-reveal__stage, .mail-reveal__veil, .mail-reveal__close) { animation: reveal-fade-out 160ms ease-in both; }
 
 @keyframes reveal-veil-in { from { opacity: 0; } }
 @keyframes reveal-fade-in { from { opacity: 0; } }

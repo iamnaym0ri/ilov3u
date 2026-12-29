@@ -302,6 +302,15 @@ pub fn present_rotating(kind: Option<&str>, body: &Value, view_once: bool, from:
             thread: Some("screens".into()),
             picture: None,
         },
+        // Round 7: an answer to the day's question. Never a word of it: it opens once both have answered.
+        Some("day_answer") => Presentation {
+            title: Some("today's question ♡".into()),
+            body: format!("{from} answered. your answer opens both"),
+            sound: Some("letter.caf".into()),
+            category: None,
+            thread: Some("question".into()),
+            picture: None,
+        },
         // A change to the shrine, told to the partner (the parts themselves ask for no push): the
         // NOTIFICATIONS.md section 1 line for its type, or for a batch of them.
         Some("shrine_notice") => shrine_presentation(body, from, rotation),
@@ -976,6 +985,9 @@ mod tests {
         assert_eq!(chat.body, "something new ♡");
         assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", false).body, "Sam would love to draw on your wallpaper ♡");
         assert_eq!(present(Some("screen_wish"), &json!({}), "Sam", true), Presentation::fallback());
+        let answer = present(Some("day_answer"), &json!({ "day": "2026-12-30", "question": "q-012", "text": "the lake" }), "Sam", false);
+        assert!(answer.body == "Sam answered. your answer opens both" && !format!("{answer:?}").contains("lake"));
+        assert_eq!(present(Some("day_answer"), &json!({ "text": "the lake" }), "Sam", true), Presentation::fallback());
         assert_eq!(present(Some("mystery"), &json!({}), "Sam", false), Presentation::fallback());
         let note = present(Some("note"), &json!({ "text": "x".repeat(1000) }), "Sam", false);
         assert_eq!(note.picture.as_deref(), Some("envelope"));

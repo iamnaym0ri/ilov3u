@@ -1,0 +1,35 @@
+/* A little note lying in the list (NoteSmall.jsx), folded or not (Fold.jsx), and on its way to the middle of the screen
+   (NoteFlight.jsx). It's laid out as wide as it is open (--nt-w) and drawn --nt-k of that. */
+.nt-small, .nt-card { --nt-edge: 0.7px; }
+:root { --nt-lw: min(404px, 100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); --nt-w: min(364px, 100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); --nt-k: 0.62; }
+.nt-small { position: relative; display: block; width: calc(var(--nt-w) * var(--nt-k)); height: calc(var(--nt-h, 210) * 1px * var(--nt-k)); rotate: var(--nt-r, 0deg); }
+.nt-small__sheet { position: absolute; left: 0; top: 0; display: block; width: var(--nt-w); transform-origin: 0 0; transform: scale(var(--nt-k)); pointer-events: none; }
+.nt-small__front { display: block; }
+.nt-small .page-scroll { max-height: calc(var(--nt-w) * 1.1); }
+.nt-small .page-scroll[data-more="1"] { overflow: hidden; }
+
+.nt-flap, .nt-bare { position: absolute; left: 0; display: block; width: 100%; overflow: visible; pointer-events: none; }
+.nt-flap { transform-origin: 50% 100%; }
+.nt-bare { top: 0; }
+.nt-flap__words { font: var(--fst, normal) var(--fwt, 700) calc(var(--fs, 20) * 1.3px) / 1 var(--hand); fill: var(--ni); }
+
+/* ---------- a letter in its envelope (LetterSmall.jsx), all in the envelope's own 200 by 150 ---------- */
+.nt-letter-place { display: block; }
+.nt-letter { position: relative; display: block; width: 100%; aspect-ratio: 200 / 150; pointer-events: none; }
+.nt-letter__part { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.nt-letter__window { position: absolute; left: -10%; right: -10%; top: -30%; bottom: calc(4% / 1.5); overflow: hidden; }
+.nt-letter__sheet { position: absolute; left: 50%; top: calc((var(--nt-peek) + 45) / 191 * 100%); display: block; width: var(--nt-lw); margin-left: calc(var(--nt-lw) / -2); transform-origin: 50% 0; transform: scale(var(--nt-lk, 0.36)); }
+.nt-letter .page-scroll { overflow: visible; }
+.nt-letter__for { font: var(--fst, normal) var(--fwt, 700) calc(var(--fs, 22) * 0.74px) / 1 var(--hand); fill: var(--pm); }
+
+/* ---------- on its way ---------- */
+.nt-gate, .nt-gate__in { position: absolute; inset: 0; pointer-events: none; }
+.nt-gate[data-ajar] { overflow: hidden; }
+.nt-card { transform-origin: 50% 0; }
+.nt-card__sight, .nt-card__in, .nt-card__front { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.nt-card__fold, .nt-card__face { position: absolute; inset: 0; }
+.nt-card[data-air] .page-scroll[data-more="1"] { overflow: hidden; }
+/* A long one: all that may show of it lies still under a window, and the window's soft end moves (NoteFlight.jsx). */
+.nt-card[data-air="cut"] .nt-card__sight { position: absolute; top: -60px; left: -60px; right: -60px; box-sizing: border-box; height: calc(var(--nt-most) + 60px); padding: 60px 60px 0; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); }
+.nt-card[data-air="cut"] :is(.nt-card__in, .nt-card__front, .reveal-paper) { flex: none; max-height: none; }
+.nt-card[data-air="cut"] .page-scroll { flex: none; height: var(--nt-most); -webkit-mask-image: none; mask-image: none; }

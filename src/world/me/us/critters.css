@@ -30,20 +30,20 @@
 @keyframes cr-sprig { 0%, 62%, 100% { transform: none; } 66%, 76%, 86% { transform: rotate(-7deg); } 71%, 81%, 91% { transform: rotate(4deg); } }
 
 /* ---------- one habit each ---------- */
-.cr[data-kind="midnight"] .cr__swish { animation: cr-hook 5.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="bunny"] .cr__snout { animation: cr-sniff 4s ease-in-out var(--own) infinite; }
-.cr[data-kind="bear"] .cr__nod { animation: cr-scent 7s ease-in-out var(--own) infinite; }
-.cr[data-kind="fox"] .cr__swish { animation: cr-brush 6s ease-in-out var(--own) infinite; }
-.cr[data-kind="penguin"] .cr__flap { animation: cr-flap 6s ease-in-out var(--own) infinite; }
-.cr[data-kind="penguin"] .cr__arm--far .cr__flap { animation-name: cr-flap-far; }
-.cr[data-kind="duck"] .cr__breath { animation: cr-shimmy 6.5s ease-in-out var(--own) infinite; }
-.cr[data-kind="panda"] .cr__snout { animation: cr-chew 5s ease-in-out var(--own) infinite; }
-.cr[data-kind="axolotl"] .cr__ear--b { animation: cr-gill 2.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="axolotl"] .cr__ear:not(.cr__ear--b) { animation: cr-gill-far 2.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="axolotl"] .cr__swish { animation-duration: 3.4s; }
-.cr[data-kind="ghost"] .cr__swish { animation: cr-trail 3.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="onigiri"] .cr__breath { animation: cr-rock 5s ease-in-out var(--own) infinite; }
-.cr[data-kind="capybara"] .cr__eyes { animation-duration: 9s; }
+:where(.cr[data-kind="midnight"]) .cr__swish { animation: cr-hook 5.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="bunny"]) .cr__snout { animation: cr-sniff 4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="bear"]) .cr__nod { animation: cr-scent 7s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="fox"]) .cr__swish { animation: cr-brush 6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="penguin"]) .cr__flap { animation: cr-flap 6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="penguin"]) .cr__arm--far .cr__flap { animation-name: cr-flap-far; }
+:where(.cr[data-kind="duck"]) .cr__breath { animation: cr-shimmy 6.5s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="panda"]) .cr__snout { animation: cr-chew 5s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="axolotl"]) .cr__ear--b { animation: cr-gill 2.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="axolotl"]) .cr__ear:not(.cr__ear--b) { animation: cr-gill-far 2.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="axolotl"]) .cr__swish { animation-duration: 3.4s; }
+:where(.cr[data-kind="ghost"]) .cr__swish { animation: cr-trail 3.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="onigiri"]) .cr__breath { animation: cr-rock 5s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="capybara"]) .cr__eyes { animation-duration: 9s; }
 @keyframes cr-hook { 0%, 55%, 100% { transform: none; } 62% { transform: rotate(9deg); } 70% { transform: rotate(-5deg); } 80% { transform: rotate(4deg); } }
 @keyframes cr-sniff { 0%, 50%, 58%, 66%, 74%, 100% { transform: none; } 54%, 62%, 70% { transform: translateY(-1.2px) scale(1.06, .94); } }
 @keyframes cr-scent { 0%, 58%, 100% { transform: none; } 64% { transform: rotate(-6deg) translateY(-1px); } 68% { transform: rotate(-4.5deg); } 72% { transform: rotate(-6.5deg) translateY(-1px); } 76% { transform: rotate(-5deg); } 86% { transform: translateY(1px); } }
@@ -58,10 +58,10 @@
 @keyframes cr-rock { 0%, 58%, 100% { transform: none; } 64%, 80% { transform: rotate(-5deg); } 72%, 88% { transform: rotate(5deg); } 94% { transform: rotate(-1.5deg); } }
 
 /* the elf hears something, and both ears go up after it */
-.cr[data-kind="elf"] .cr__nod { animation: cr-listen 7.4s ease-in-out var(--own) infinite; }
-.cr[data-kind="elf"] .cr__ear--b { animation: cr-prick 7.4s ease-in-out var(--own) infinite; }
-.cr[data-kind="elf"] .cr__ear:not(.cr__ear--b) { animation: cr-prick-far 7.4s ease-in-out calc(var(--own) + .07s) infinite; }
-.cr[data-kind="elf"] .cr__hat { animation: cr-nightcap 7.4s ease-in-out calc(var(--own) + .12s) infinite; }
+:where(.cr[data-kind="elf"]) .cr__nod { animation: cr-listen 7.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="elf"]) .cr__ear--b { animation: cr-prick 7.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="elf"]) .cr__ear:not(.cr__ear--b) { animation: cr-prick-far 7.4s ease-in-out calc(var(--own) + .07s) infinite; }
+:where(.cr[data-kind="elf"]) .cr__hat { animation: cr-nightcap 7.4s ease-in-out calc(var(--own) + .12s) infinite; }
 @keyframes cr-listen { 0%, 56%, 100% { transform: none; } 61%, 74% { transform: rotate(-7deg) translateY(-.6px); } 80% { transform: rotate(3deg); } 86% { transform: rotate(-1deg); } }
 @keyframes cr-prick { 0%, 55%, 100% { transform: none; } 59% { transform: rotate(17deg); } 63%, 67% { transform: rotate(10deg); } 65%, 72% { transform: rotate(15deg); } 80% { transform: rotate(-5deg); } }
 @keyframes cr-prick-far { 0%, 55%, 100% { transform: none; } 59% { transform: rotate(-15deg); } 63%, 67% { transform: rotate(-9deg); } 65%, 72% { transform: rotate(-13deg); } 80% { transform: rotate(5deg); } }
@@ -72,7 +72,7 @@
 .cr__live--wing-far { animation: cr-wing-far 2.4s ease-in-out var(--own) infinite; }
 @keyframes cr-wing { 0%, 100% { transform: none; } 50% { transform: rotate(-7deg) scaleX(.86); } }
 @keyframes cr-wing-far { 0%, 100% { transform: none; } 50% { transform: rotate(7deg) scaleX(.86); } }
-.cr:is([data-kind="dragon"], [data-kind="imp"]) :is(.cr__live--wing, .cr__live--wing-far) { animation-duration: 5s; }
+:where(.cr:is([data-kind="dragon"], [data-kind="imp"])) :is(.cr__live--wing, .cr__live--wing-far) { animation-duration: 5s; }
 /* the fairy loses a little of its dust */
 .cr__dust path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cr-dust 5.6s ease-in infinite; }
 .cr__dust path:nth-child(2) { animation-delay: .5s; }
@@ -84,27 +84,27 @@
 /* the mermaid's own wave */
 .cr__live--wave { animation: cr-wave 4.6s ease-in-out infinite; }
 .cr__live--foam { animation: cr-foam 4.6s ease-in-out infinite; }
-.cr[data-kind="mermaid"] .cr__swish { animation: cr-fluke 4.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="mermaid"]) .cr__swish { animation: cr-fluke 4.6s ease-in-out var(--own) infinite; }
 @keyframes cr-wave { 0%, 100% { transform: translateX(-1.6px) scaleY(.96); } 50% { transform: translateX(1.6px) scaleY(1.07); } }
 @keyframes cr-foam { 0%, 100% { transform: translateX(2px) scaleY(1.05); } 50% { transform: translateX(-2px) scaleY(.92); } }
 @keyframes cr-fluke { 0%, 100% { transform: rotate(-2deg); } 34% { transform: rotate(5deg); } 52% { transform: rotate(1deg); } 68% { transform: rotate(6deg); } }
 /* the dragon: hic! (and a spark) */
-.cr[data-kind="dragon"] .cr__breath { animation: cr-hic 7.2s ease-in-out var(--own) infinite; }
-.cr[data-kind="dragon"] .cr__nod { animation: cr-hic-head 7.2s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="dragon"]) .cr__breath { animation: cr-hic 7.2s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="dragon"]) .cr__nod { animation: cr-hic-head 7.2s ease-in-out var(--own) infinite; }
 .cr__live--spark { opacity: 0; animation: cr-spark 7.2s ease-out var(--own) infinite; }
 @keyframes cr-hic { 0%, 56%, 100% { transform: none; } 28% { transform: scale(1.008, .98); } 64% { transform: scale(1.03, .955); } 66.5% { transform: translateY(-3px) scale(.97, 1.045); } 70% { transform: scale(1.02, .98); } 74% { transform: none; } }
 @keyframes cr-hic-head { 0%, 56%, 100% { transform: none; } 28% { transform: translateY(1px); } 64% { transform: translateY(2px) rotate(3deg); } 66.5% { transform: translateY(-2.5px) rotate(-6deg); } 72%, 84% { transform: rotate(2deg); } }
 @keyframes cr-spark { 0%, 65% { opacity: 0; transform: scale(.2); } 67.5% { opacity: 1; transform: scale(1.12) rotate(-6deg); } 70% { opacity: 1; transform: scale(.94) rotate(5deg); } 73% { opacity: 1; transform: translate(2px, -2px) scale(.9); } 79%, 100% { opacity: 0; transform: translate(6px, -9px) scale(.35); } }
 /* the unicorn throws its mane back, and its horn catches the light */
-.cr[data-kind="unicorn"] .cr__nod { animation: cr-toss 7.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="unicorn"] .cr__ear--b { animation: cr-mane 7.6s ease-in-out var(--own) infinite; }
-.cr[data-kind="unicorn"] .cr__swish { animation: cr-brush 6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="unicorn"]) .cr__nod { animation: cr-toss 7.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="unicorn"]) .cr__ear--b { animation: cr-mane 7.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="unicorn"]) .cr__swish { animation: cr-brush 6s ease-in-out var(--own) infinite; }
 .cr__live--glint { opacity: 0; animation: cr-glint 7.6s ease-in-out var(--own) infinite; }
 @keyframes cr-toss { 0%, 55%, 100% { transform: none; } 60% { transform: rotate(5deg) translateY(1px); } 66% { transform: rotate(-9deg) translateY(-1px); } 74% { transform: rotate(3deg); } 80% { transform: none; } }
 @keyframes cr-mane { 0%, 57%, 100% { transform: rotate(0deg); } 25% { transform: rotate(2.5deg); } 63% { transform: rotate(-8deg); } 71% { transform: rotate(9deg); } 79% { transform: rotate(-4deg); } 88% { transform: rotate(1deg); } }
 @keyframes cr-glint { 0%, 73%, 100% { opacity: 0; transform: scale(.2) rotate(-30deg); } 77% { opacity: 1; transform: scale(1.2); } 80% { opacity: 1; transform: scale(.9) rotate(20deg); } 86% { opacity: 0; transform: scale(.2) rotate(50deg); } }
 /* the phoenix chick: it burns a little brighter now and then */
-.cr[data-kind="phoenix"] .cr__breath { animation: cr-glow 5.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="phoenix"]) .cr__breath { animation: cr-glow 5.8s ease-in-out var(--own) infinite; }
 .cr__live--crest { animation: cr-lick 1.9s ease-in-out infinite; }
 .cr__live--plume { animation: cr-plume 5.8s ease-in-out var(--own) infinite; }
 .cr__embers path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cr-ember 5.8s ease-out var(--own) infinite; }
@@ -116,14 +116,14 @@
 @keyframes cr-ember { 0%, 60% { opacity: 0; translate: 6px 14px; scale: .3; } 66% { opacity: 1; scale: 1.35; } 80% { opacity: 1; translate: -1px -5px; scale: 1.1; } 90%, 100% { opacity: 0; translate: -3px -11px; scale: .4; } }
 /* the yeti: a flake lands on its head, and it shivers for joy */
 .cr__live--flake { opacity: 0; animation: cr-flake 8s linear var(--own) infinite; }
-.cr[data-kind="yeti"] .cr__nod { animation: cr-lookup 8s ease-in-out var(--own) infinite; }
-.cr[data-kind="yeti"] .cr__breath { animation: cr-brr 8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="yeti"]) .cr__nod { animation: cr-lookup 8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="yeti"]) .cr__breath { animation: cr-brr 8s ease-in-out var(--own) infinite; }
 @keyframes cr-flake { 0%, 44% { opacity: 0; transform: translate(9px, -20px); } 48% { opacity: 1; } 54% { transform: translate(-3px, -11px) rotate(40deg); } 61%, 68% { opacity: 1; transform: translate(0, -1px) rotate(90deg); } 73%, 100% { opacity: 0; transform: translate(0, 2px) scale(.3) rotate(90deg); } }
 @keyframes cr-lookup { 0%, 45%, 100% { transform: none; } 52%, 60% { transform: rotate(-6deg) translateY(-1px); } 66% { transform: translateY(1px); } }
 @keyframes cr-brr { 0%, 67%, 100% { transform: none; } 30% { transform: scale(1.008, .98); } 69%, 72%, 75%, 78% { transform: translateX(-.9px) scale(1.012, .985); } 70.5%, 73.5%, 76.5%, 79.5% { transform: translateX(.9px) scale(1.012, .985); } 83% { transform: none; } }
 /* the imp has an idea */
-.cr[data-kind="imp"] .cr__swish { animation: cr-idea 5.8s ease-in-out var(--own) infinite; }
-.cr[data-kind="imp"] .cr__nod { animation: cr-scheme 5.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="imp"]) .cr__swish { animation: cr-idea 5.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="imp"]) .cr__nod { animation: cr-scheme 5.8s ease-in-out var(--own) infinite; }
 .cr__brow { animation: cr-brow 5.8s ease-in-out var(--own) infinite; }
 @keyframes cr-idea { 0%, 50%, 100% { transform: rotate(0deg); } 24% { transform: rotate(5deg); } 57% { transform: rotate(17deg); } 63% { transform: rotate(-7deg); } 69% { transform: rotate(13deg); } 76% { transform: rotate(-3deg); } }
 @keyframes cr-scheme { 0%, 54%, 100% { transform: none; } 27% { transform: translateY(1px); } 60%, 76% { transform: rotate(5deg) translate(.6px, .8px); } 82% { transform: rotate(-1deg); } }
@@ -135,7 +135,7 @@
 @keyframes cr-pearl { 0%, 44%, 100% { transform: none; } 52% { transform: translateY(-5.5px) rotate(5deg); } 60% { transform: translateY(.6px); } 67% { transform: translateY(-2.4px) rotate(-3deg); } 74% { transform: none; } }
 @keyframes cr-straw { 0%, 44%, 100% { transform: none; } 53% { transform: rotate(5deg); } 62% { transform: rotate(-3deg); } 70% { transform: rotate(1deg); } }
 /* the dumpling is still warm */
-.cr[data-kind="dumpling"] .cr__breath { animation: cr-plump 5.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="dumpling"]) .cr__breath { animation: cr-plump 5.4s ease-in-out var(--own) infinite; }
 .cr__steam path { opacity: 0; animation: cr-steam 5.4s ease-in-out var(--own) infinite; }
 .cr__steam path:nth-child(n + 3) { animation-delay: calc(var(--own) + .9s); }
 @keyframes cr-plump { 0%, 52%, 100% { transform: none; } 26% { transform: scale(1.01, .975); } 58% { transform: scale(1.03, .94); } 65% { transform: scale(.985, 1.03); } 72% { transform: scale(1.012, .985); } }
@@ -144,7 +144,7 @@
 .cr__rain path { transform-box: fill-box; transform-origin: 50% 0; opacity: 0; animation: cr-rain 5.2s ease-in var(--own) infinite; }
 .cr__rain path:nth-child(2) { animation-delay: calc(var(--own) + .42s); }
 .cr__rain path:nth-child(3) { animation-delay: calc(var(--own) + .2s); }
-.cr[data-kind="cloud"] .cr__breath { animation: cr-puff 5.2s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="cloud"]) .cr__breath { animation: cr-puff 5.2s ease-in-out var(--own) infinite; }
 @keyframes cr-rain { 0%, 42% { opacity: 0; transform: translateY(-9px) scale(.5); } 47% { opacity: 1; transform: translateY(-7px); } 60% { opacity: 1; transform: translateY(0); } 63%, 100% { opacity: 0; transform: translateY(1px) scale(1.2, .4); } }
 @keyframes cr-puff { 0%, 36%, 100% { transform: none; } 18% { transform: scale(1.012, .985); } 43% { transform: scale(1.03, .95); } 50% { transform: scale(.985, 1.02); } 60% { transform: none; } }
 .cr__bit--bow { opacity: 0; transition: opacity 260ms ease; }
@@ -159,139 +159,250 @@
 @keyframes cr-flicker { 0%, 100% { transform: none; } 30% { transform: scale(.86, 1.12); } 60% { transform: scale(1.06, .9); } }
 @keyframes cr-bug { 0%, 40%, 100% { transform: rotate(0deg); } 43%, 47%, 51% { transform: rotate(3.4deg); } 45%, 49% { transform: rotate(2.4deg); } 56%, 76% { transform: rotate(13deg); } 84% { transform: rotate(6deg); } 92% { transform: none; } }
 
-/* ---------- walking ----------
-   `--step` is one round of steps. A standing foot goes back at one even speed, by exactly the ground it stands on
-   (cast.jsx `stride`): four feet lean from the hip, two shuffle, hoppers stand still on the ground and leap. It leaves
-   the ground still going back with it, and comes down already going back: it never rubs over it (round 5). */
-[data-pose="walk"] :is(.cr__breath, .cr__nod, .cr__snout, .cr__ear, .cr__flap, .cr__hat, .cr__brow) { animation: none; }
+/* the ones who came in round 7 */
+:where(.cr[data-kind="redpanda"]) .cr__swish { animation: cr-brush 6.4s ease-in-out var(--own) infinite; }
+.cr__tongue { opacity: 0; transform: scaleY(.2); animation: cr2-blep 9s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="raccoon"]) .cr__arm--near .cr__flap { animation: cr2-nibble 8.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="raccoon"]) .cr__snout { animation: cr2-munch 8.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="squirrel"]) .cr__swish { animation: cr2-flick 5.6s ease-in-out var(--own) infinite; }
+:where(.cr:is([data-kind="squirrel"], [data-kind="hedgehog"])) .cr__snout { animation: cr-sniff 4.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="owl"]) .cr__breath { animation: cr2-fluff 7.4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="fawn"]) .cr__swish { animation: cr2-wag 6.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="bee"]) .cr__live--wing { animation: cr2-buzz 3.6s linear var(--own) infinite; }
+:where(.cr[data-kind="bee"]) .cr__live--wing-far { animation: cr2-buzz-far 3.6s linear var(--own) infinite; }
+:where(.cr[data-kind="otter"]) .cr__arm--near .cr__flap { animation: cr2-pat 6.2s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="seal"]) .cr__swish { animation: cr2-clap 6.4s ease-in-out var(--own) infinite; }
+.cr__live--limb { animation: cr2-limb 5.2s ease-in-out var(--own) infinite; }
+.cr__live--limb-far { animation: cr2-limb-far 5.2s ease-in-out calc(var(--own) + 1.1s) infinite; }
+:where(.cr[data-kind="turtle"]) .cr__nod { animation: cr2-peer 7.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="turtle"]) .cr__eyes { animation-duration: 8s; }
+.cr__live--spout { animation: cr2-spout 6.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="whale"]) .cr__swish { animation: cr-fluke 4.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="jellyfish"]) .cr__breath { animation: cr2-pulse 4s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="jellyfish"]) .cr__swish { animation: cr2-stream 4s ease-in-out calc(var(--own) + .35s) infinite; }
+:where(.cr[data-kind="crab"]) .cr__arm--near .cr__flap { animation: cr2-snap 5.8s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="crab"]) .cr__arm--far .cr__flap { animation: cr2-snap-far 5.8s ease-in-out calc(var(--own) + .5s) infinite; }
+:where(.cr[data-kind="toast"]) .cr__hat { animation: cr2-slip 7.6s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="pudding"]) .cr__breath { animation: cr2-jelly 5.6s ease-in-out var(--own) infinite; }
+.cr2-twinkle path { transform-box: fill-box; transform-origin: center; animation: cr2-twinkle 4.6s ease-in-out var(--own) infinite; }
+.cr2-twinkle g + g path { animation-delay: calc(var(--own) + 2.1s); }
+:where(.cr[data-kind="star"]) .cr__swish { animation: cr-trail 3.8s ease-in-out var(--own) infinite; }
+.cr__live--thread { animation: cr-lamp 4.4s ease-in-out infinite; }
+:where(.cr[data-kind="moon"]) .cr__eyes { animation: cr2-drowsy 7s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="cactus"]) .cr__hat { animation: cr2-bloom 7s ease-in-out var(--own) infinite; }
+:where(.cr[data-kind="snowman"]) .cr__hat { animation: cr2-brim 7.8s ease-in-out var(--own) infinite; }
+@keyframes cr2-buzz { 0%, 44%, 100% { transform: none; } 2% { transform: rotate(-9deg) scaleX(.82); } 4% { transform: rotate(5deg); } 6% { transform: rotate(-9deg) scaleX(.82); } 8% { transform: rotate(5deg); } 10% { transform: rotate(-9deg) scaleX(.82); } 12% { transform: rotate(5deg); } 14% { transform: rotate(-9deg) scaleX(.82); } 16% { transform: rotate(5deg); } 18% { transform: rotate(-9deg) scaleX(.82); } 20% { transform: rotate(5deg); } 22% { transform: rotate(-9deg) scaleX(.82); } 24% { transform: rotate(5deg); } 26% { transform: rotate(-9deg) scaleX(.82); } 28% { transform: rotate(5deg); } 30% { transform: rotate(-9deg) scaleX(.82); } 32% { transform: rotate(5deg); } 34% { transform: rotate(-9deg) scaleX(.82); } 36% { transform: rotate(5deg); } 38% { transform: rotate(-9deg) scaleX(.82); } 40% { transform: rotate(5deg); } }
+@keyframes cr2-buzz-far { 0%, 44%, 100% { transform: none; } 2% { transform: rotate(9deg) scaleX(.82); } 4% { transform: rotate(-5deg); } 6% { transform: rotate(9deg) scaleX(.82); } 8% { transform: rotate(-5deg); } 10% { transform: rotate(9deg) scaleX(.82); } 12% { transform: rotate(-5deg); } 14% { transform: rotate(9deg) scaleX(.82); } 16% { transform: rotate(-5deg); } 18% { transform: rotate(9deg) scaleX(.82); } 20% { transform: rotate(-5deg); } 22% { transform: rotate(9deg) scaleX(.82); } 24% { transform: rotate(-5deg); } 26% { transform: rotate(9deg) scaleX(.82); } 28% { transform: rotate(-5deg); } 30% { transform: rotate(9deg) scaleX(.82); } 32% { transform: rotate(-5deg); } 34% { transform: rotate(9deg) scaleX(.82); } 36% { transform: rotate(-5deg); } 38% { transform: rotate(9deg) scaleX(.82); } 40% { transform: rotate(-5deg); } }
+@keyframes cr2-blep { 0%, 52%, 82%, 100% { opacity: 0; transform: scaleY(.2); } 54%, 80% { opacity: 1; transform: none; } }
+@keyframes cr2-nibble { 0%, 48%, 92%, 100% { transform: none; } 56% { transform: translate(1.5px, -10px) rotate(-10deg); } 60%, 66%, 72%, 78% { transform: translate(1.5px, -10.6px) rotate(-12deg); } 63%, 69%, 75% { transform: translate(1.5px, -9.4px) rotate(-9deg); } 86% { transform: translateY(.6px) rotate(1deg); } }
+@keyframes cr2-munch { 0%, 58%, 90%, 100% { transform: none; } 61%, 67%, 73%, 79%, 85% { transform: scale(1.05, .9); } 64%, 70%, 76%, 82% { transform: scale(.98, 1.04); } }
+@keyframes cr2-flick { 0%, 100% { transform: rotate(-1.5deg); } 40% { transform: rotate(2.5deg); } 58% { transform: rotate(1deg); } 62% { transform: rotate(-9deg); } 66% { transform: rotate(5deg); } 70% { transform: rotate(-7deg); } 75% { transform: rotate(3deg); } 82% { transform: rotate(-1deg); } }
+@keyframes cr2-fluff { 0%, 50%, 100% { transform: none; } 25% { transform: scale(1.008, .978); } 56% { transform: scale(.985, 1.01); } 61%, 65%, 69% { transform: scale(1.055, .985) rotate(1.2deg); } 63%, 67%, 71% { transform: scale(1.055, .985) rotate(-1.2deg); } 78% { transform: scale(1.03, .975); } 88% { transform: none; } }
+@keyframes cr2-wag { 0%, 56%, 80%, 100% { transform: none; } 59%, 65%, 71% { transform: rotate(13deg); } 62%, 68%, 74% { transform: rotate(-7deg); } }
+@keyframes cr2-pat { 0%, 54%, 76%, 100% { transform: none; } 58%, 67% { transform: scale(1.07) translate(-.4px, -.8px); } 62%, 71% { transform: scale(.99); } }
+@keyframes cr2-clap { 0%, 52%, 76%, 100% { transform: none; } 57%, 66% { transform: rotate(-13deg); } 61%, 70% { transform: rotate(7deg); } }
+@keyframes cr2-limb { 0%, 100% { transform: rotate(-3deg); } 45% { transform: rotate(8deg) scaleY(.96); } 70% { transform: rotate(4deg); } }
+@keyframes cr2-limb-far { 0%, 100% { transform: rotate(3deg); } 45% { transform: rotate(-8deg) scaleY(.96); } 70% { transform: rotate(-4deg); } }
+@keyframes cr2-peer { 0%, 50%, 84%, 100% { transform: none; } 25% { transform: translateY(1px); } 58%, 76% { transform: translate(1.5px, -4px) rotate(-4deg); } }
+@keyframes cr2-spout { 0%, 34%, 100% { opacity: 0; transform: scale(.7, .1); } 38% { opacity: 1; transform: scale(.8, .3); } 45% { transform: scale(1.04, 1.14); } 52%, 66% { transform: scale(1, .97); } 59%, 73% { opacity: 1; transform: scale(1.02, 1.04); } 82% { opacity: 1; transform: scale(.86, .3); } 85% { opacity: 0; transform: scale(.7, .1); } }
+@keyframes cr2-pulse { 0%, 100% { transform: scale(1.02, .975); } 34% { transform: scale(.955, 1.04) translateY(-1.5px); } 62% { transform: scale(1, 1) translateY(-1px); } }
+@keyframes cr2-stream { 0%, 100% { transform: scaleY(.94) skewX(-2deg); } 38% { transform: scaleY(1.07); } 70% { transform: scaleY(1) skewX(3deg); } }
+@keyframes cr2-snap { 0%, 54%, 80%, 100% { transform: none; } 58%, 66%, 74% { transform: rotate(9deg); } 62%, 70% { transform: rotate(-4deg); } }
+@keyframes cr2-snap-far { 0%, 54%, 80%, 100% { transform: none; } 58%, 66%, 74% { transform: rotate(-9deg); } 62%, 70% { transform: rotate(4deg); } }
+@keyframes cr2-slip { 0%, 92%, 100% { transform: none; } 30% { transform: translate(-1px, .2px) rotate(-.6deg); } 62%, 72% { transform: translate(-4px, .8px) rotate(-3deg); } 78% { transform: translate(1px, -3.5px) rotate(2deg); } 84% { transform: translateY(.6px); } }
+@keyframes cr2-jelly { 0%, 54%, 100% { transform: none; } 27% { transform: scale(1.008, .978); } 58% { transform: skewX(4.5deg) scale(1.02, .97); } 64% { transform: skewX(-4deg) scale(.99, 1.02); } 70% { transform: skewX(2.8deg) scale(1.01, .985); } 76% { transform: skewX(-1.7deg); } 83% { transform: skewX(.8deg); } }
+@keyframes cr2-twinkle { 0%, 44%, 100% { opacity: .55; scale: .62; } 54% { opacity: 1; scale: 1.15; } 64% { opacity: 1; scale: .95; } 74% { opacity: .9; scale: 1.05; } }
+@keyframes cr2-drowsy { 0%, 42%, 100% { transform: none; } 52%, 60% { transform: scaleY(.42); } 64%, 68% { transform: scaleY(.1); } 73% { transform: scaleY(1.06); } }
+@keyframes cr2-bloom { 0%, 52%, 100% { transform: none; } 58% { transform: scale(.88, .84); } 66%, 78% { transform: scale(1.14, 1.12) rotate(4deg); } 88% { transform: scale(1); } }
+@keyframes cr2-brim { 0%, 90%, 100% { transform: none; } 34% { transform: translateY(1.5px) rotate(-1deg); } 58%, 66% { transform: translateY(5.5px) rotate(-3deg); } 74% { transform: translateY(-2.5px) rotate(3deg); } 81% { transform: translateY(.6px); } }
+
+/* ---------- walking (round 7: made anew) ----------
+   `--step` is one round of steps, `--cr2-lead` how far on in it somebody began. A standing foot goes back at one even speed, by
+   exactly the ground it stands on (cast.jsx `stride`): it never rubs over it. It leaves the ground heel first, hangs, reaches
+   ahead with the toes up, and is put down flat. Everything else answers the feet: the back rises over the leg that carries, the
+   head stays nearly level, and head, ears and tail come after, each a beat later than the one before it.
+   What a kind says of its walk (`own` in the cast): --cr2-roll from side to side, --cr2-bob up and down, --cr2-lean ahead,
+   --cr2-swing its arms, --cr2-back how much its back works. */
+.cr { --cr2-roll: 3.2deg; --cr2-bob: 1.9px; --cr2-lean: 2deg; --cr2-swing: 17deg; --cr2-back: 1; }
+[data-pose="walk"] :is(.cr__nod, .cr__snout, .cr__ear, .cr__flap, .cr__hat, .cr__brow, .cr__sprig) { animation: none; }
 [data-pose="walk"] :is(.cr__live--spark, .cr__live--glint, .cr__live--flake, .cr__steam path) { animation: none; }
-[data-pose="walk"][data-gait="four"] .cr__leg { animation: cw-leg var(--step) linear infinite; }
-[data-pose="walk"][data-gait="four"] .cr__leg--fn { animation-delay: calc(var(--step) * -.75); }
-[data-pose="walk"][data-gait="four"] .cr__leg--bf { animation-delay: calc(var(--step) * -.5); }
-[data-pose="walk"][data-gait="four"] .cr__leg--ff { animation-delay: calc(var(--step) * -.25); }
-[data-pose="walk"][data-gait="four"] .cr__torso { animation: cw-torso var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="four"] .cr__head { animation: cw-head calc(var(--step) / 2) ease-in-out infinite; }
-[data-pose="walk"][data-gait="four"] .cr__tail { animation: cw-tail var(--step) ease-in-out infinite; }
-[data-pose="walk"] .cr__ear--b { animation: cw-ear calc(var(--step) / 2) ease-in-out infinite; }
+
+/* four feet, four beats: near back, near front, far back, far front */
+[data-pose="walk"][data-gait="four"] .cr__breath { animation: none; }
+[data-pose="walk"][data-gait="four"] .cr__leg { animation: cw-leg var(--step) linear calc(var(--step) * (var(--cr2-beat, 0) - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="four"] .cr2-paw { animation: cr2-w-paw var(--step) linear calc(var(--step) * (var(--cr2-beat, 0) - var(--cr2-lead, 0) - 1)) infinite; }
+.cr__leg--fn { --cr2-beat: .25; }
+.cr__leg--bf { --cr2-beat: .5; }
+.cr__leg--ff { --cr2-beat: .75; }
+[data-pose="walk"][data-gait="four"] .cr__torso { animation: cw-torso calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.06 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="four"] .cr__head { animation: cw-head calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.12 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__ear { animation: cw-ear calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.2 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__ear--b { animation-delay: calc(var(--step) * (.17 - var(--cr2-lead, 0) - 1)); }
+[data-pose="walk"] .cr__tail { animation: cw-tail var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.16 - var(--cr2-lead, 0) - 1)) infinite; }
 @keyframes cw-leg {
-  0% { transform: translateY(0) skewX(var(--a)); }
-  15.5% { transform: translateY(0) skewX(calc(var(--a) * .52)); }
-  46.5% { transform: translateY(0) skewX(calc(var(--a) * -.52)); }
-  62% { transform: translateY(0) skewX(calc(var(--a) * -1)); }
-  65.5% { transform: translateY(-1.9px) skewX(calc(var(--a) * -1.07)); }
-  74% { transform: translateY(-4.6px) skewX(calc(var(--a) * -.62)); }
-  87% { transform: translateY(-4.1px) skewX(calc(var(--a) * .82)); }
-  95.5% { transform: translateY(-1.8px) skewX(calc(var(--a) * 1.12)); }
-  100% { transform: translateY(0) skewX(var(--a)); }
+  0% { transform: skewX(var(--a)); }
+  15.5% { transform: skewX(calc(var(--a) * .52)); }
+  46.5% { transform: skewX(calc(var(--a) * -.52)); }
+  56% { transform: skewX(calc(var(--a) * -.82)) scaleY(.985); }
+  62% { transform: skewX(calc(var(--a) * -1.03)) scaleY(.93); }
+  68% { transform: skewX(calc(var(--a) * -1.02)) scaleY(.83); }
+  76% { transform: skewX(calc(var(--a) * -.42)) scaleY(.75); }
+  84% { transform: skewX(calc(var(--a) * .5)) scaleY(.77); }
+  91% { transform: skewX(calc(var(--a) * 1.06)) scaleY(.86); }
+  96% { transform: skewX(calc(var(--a) * 1.16)) scaleY(.95); }
+  100% { transform: skewX(var(--a)); }
 }
-@keyframes cw-torso { 0%, 50%, 100% { transform: translateY(.8px) rotate(.4deg); } 25% { transform: translateY(-1.2px) rotate(-1deg); } 75% { transform: translateY(-1.2px) rotate(1.2deg); } }
-@keyframes cw-head { 0%, 100% { transform: translate(-.4px, 1.2px); } 50% { transform: translate(.8px, -1.3px) rotate(1deg); } }
-@keyframes cw-tail { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
-@keyframes cw-ear { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(-4deg); } }
+@keyframes cr2-w-paw {
+  0%, 54% { transform: none; }
+  62% { transform: rotate(16deg); }
+  69% { transform: rotate(40deg); }
+  78% { transform: rotate(34deg); }
+  88% { transform: rotate(2deg); }
+  95% { transform: rotate(-11deg); }
+  100% { transform: none; }
+}
+/* The back: shoulders up as a front leg passes under them, hips up as a back one does; it gathers and stretches a little. */
+@keyframes cw-torso {
+  0%, 100% { transform: translateY(calc(var(--cr2-back) * .5px)) rotate(calc(var(--cr2-back) * -1.7deg)) scaleX(calc(1 + var(--cr2-back) * .012)); }
+  50% { transform: translateY(calc(var(--cr2-back) * -1px)) rotate(calc(var(--cr2-back) * 1.1deg)) scaleX(calc(1 - var(--cr2-back) * .012)); }
+}
+@keyframes cw-head { 0%, 100% { transform: translate(.6px, calc(var(--cr2-back) * -.75px)) rotate(-.5deg); } 50% { transform: translate(-.5px, calc(var(--cr2-back) * .85px)) rotate(1deg); } }
+@keyframes cw-tail { 0%, 100% { transform: rotate(-6deg) skewX(-3deg); } 50% { transform: rotate(6deg) skewX(3deg); } }
+@keyframes cw-ear { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-5deg); } }
 /* A bear and a panda carry their weight: it rolls over each foot, and the head hangs and swings. */
-[data-pose="walk"]:is([data-kind="bear"], [data-kind="panda"]) .cr__torso { animation-name: cw-roll; }
-[data-pose="walk"]:is([data-kind="bear"], [data-kind="panda"]) .cr__head { animation: cw-heavy var(--step) ease-in-out infinite; }
+.cr:is([data-kind="bear"], [data-kind="panda"]) { --cr2-back: 1.5; }
+[data-pose="walk"]:is([data-kind="bear"], [data-kind="panda"]) .cr__head { animation: cw-heavy var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.1 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr:is([data-kind="capybara"], [data-kind="axolotl"]) { --cr2-back: .7; }
 [data-pose="walk"][data-kind="capybara"] .cr__head { animation-name: cw-level; }
-[data-pose="walk"]:is([data-kind="capybara"], [data-kind="mushroom"]) .cr__hat { animation: cw-hat var(--step) ease-in-out infinite; }
-@keyframes cw-roll { 0%, 100% { transform: translateY(1.2px) rotate(-2deg); } 25%, 75% { transform: translateY(-1.4px); } 50% { transform: translateY(1.2px) rotate(2.2deg); } }
-@keyframes cw-heavy { 0%, 100% { transform: translate(1px, 3px) rotate(3.5deg); } 25%, 75% { transform: translate(0, 1px) rotate(1deg); } 50% { transform: translate(-1px, 3px) rotate(-2.5deg); } }
-@keyframes cw-level { 0%, 100% { transform: translateY(.6px); } 50% { transform: translateY(-.6px); } }
+[data-pose="walk"]:is([data-kind="capybara"], [data-kind="mushroom"]) .cr__hat { animation: cw-hat var(--step) ease-in-out calc(var(--step) * (.2 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cw-heavy { 0%, 100% { transform: translate(1px, 3px) rotate(3.2deg); } 25%, 75% { transform: translate(0, 1px) rotate(1deg); } 50% { transform: translate(-1px, 3px) rotate(-2.4deg); } }
+@keyframes cw-level { 0%, 100% { transform: translateY(-.4px); } 50% { transform: translateY(.4px); } }
 @keyframes cw-hat { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 /* The unicorn steps out proudly: its head goes with every step, its mane a little after. */
-[data-pose="walk"][data-kind="unicorn"] .cr__head { animation: cw-proud calc(var(--step) / 2) ease-in-out infinite; }
-[data-pose="walk"][data-kind="unicorn"] .cr__torso { animation-name: cw-trot; }
-[data-pose="walk"][data-kind="unicorn"] .cr__ear--b { animation: cw-mane calc(var(--step) / 2) ease-in-out infinite; }
-@keyframes cw-proud { 0%, 100% { transform: translate(-.6px, 1.6px) rotate(2.4deg); } 50% { transform: translate(.8px, -2.2px) rotate(-3deg); } }
-@keyframes cw-trot { 0%, 50%, 100% { transform: translateY(1px); } 25%, 75% { transform: translateY(-2px) rotate(-.6deg); } }
-@keyframes cw-mane { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+[data-pose="walk"][data-kind="unicorn"] .cr__head { animation-name: cw-proud; }
+[data-pose="walk"][data-kind="unicorn"] .cr__ear--b { animation-name: cw-mane; }
+@keyframes cw-proud { 0%, 100% { transform: translate(.8px, -2.2px) rotate(-3deg); } 50% { transform: translate(-.6px, 1.4px) rotate(2.4deg); } }
+@keyframes cw-mane { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 
-/* two feet: a waddle */
-[data-pose="walk"][data-gait="two"] .cr__leg { animation: cw-foot var(--step) linear infinite; }
-[data-pose="walk"][data-gait="two"] .cr__leg--bf { animation-delay: calc(var(--step) * -.5); }
-[data-pose="walk"][data-gait="two"] .cr__torso { animation: cw-waddle var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="two"] .cr__head { animation: cw-peck var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="two"] .cr__arm--near { animation: cw-arm var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="two"] .cr__arm--far { animation: cw-arm var(--step) ease-in-out calc(var(--step) * -.5) infinite; }
+/* two feet: a heel, the weight comes down on it, the body rides up over it, and off the toes. The body lies over the foot that
+   carries it (its own round), and gives in the knees with every step (twice as fast). */
+[data-pose="walk"][data-gait="two"] .cr__leg { animation: cw-foot var(--step) linear calc(var(--step) * (var(--cr2-beat, 0) - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="two"] .cr__torso { animation: cw-waddle var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.24 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="two"] .cr__breath { animation: cr2-w-bob calc(var(--step) / 2) linear calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="two"] .cr__head { animation: cw-peck var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.31 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="two"][data-whole] .cr__head { animation-name: cr2-w-face; }
+[data-pose="walk"][data-gait="two"] .cr__arm--near { animation: cw-arm var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.03 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="two"] .cr__arm--far { animation: cw-arm var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.53 - var(--cr2-lead, 0) - 1)) infinite; }
 @keyframes cw-foot {
-  0% { transform: translate(var(--s), 0); }
-  60% { transform: translate(calc(var(--s) * -1), 0); }
-  63.5% { transform: translate(calc(var(--s) * -1.1), -1.9px); }
-  72% { transform: translate(calc(var(--s) * -.62), -4.4px); }
-  86% { transform: translate(calc(var(--s) * .8), -4.2px); }
-  95.5% { transform: translate(calc(var(--s) * 1.14), -1.8px); }
-  100% { transform: translate(var(--s), 0); }
+  0% { transform: translate(var(--s), -1.6px) rotate(-14deg); }
+  7% { transform: translate(calc(var(--s) * .767), 0); }
+  43% { transform: translate(calc(var(--s) * -.433), 0); }
+  54% { transform: translate(calc(var(--s) * -.8), -1.2px) rotate(9deg); }
+  61% { transform: translate(calc(var(--s) * -1.03), -3px) rotate(24deg); }
+  67% { transform: translate(calc(var(--s) * -1.05), -4.8px) rotate(31deg); }
+  76% { transform: translate(calc(var(--s) * -.35), -5.6px) rotate(19deg); }
+  86% { transform: translate(calc(var(--s) * .62), -4.6px) rotate(-4deg); }
+  94% { transform: translate(calc(var(--s) * 1.1), -3px) rotate(-16deg); }
+  100% { transform: translate(var(--s), -1.6px) rotate(-14deg); }
 }
-@keyframes cw-waddle { 0%, 100% { transform: rotate(4.5deg); } 25%, 75% { transform: translateY(-1.8px); } 50% { transform: rotate(-4.5deg); } }
-@keyframes cw-peck { 0%, 50%, 100% { transform: translateX(-.8px); } 25%, 75% { transform: translateX(1.6px); } }
-@keyframes cw-arm { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-16deg); } }
-/* The elf walks with a spring in its step, and its cap swings after it; the imp creeps along on its toes. */
-[data-pose="walk"]:is([data-kind="elf"], [data-kind="imp"]) .cr__torso { animation-name: cw-stroll; }
-[data-pose="walk"]:is([data-kind="elf"], [data-kind="imp"]) .cr__head { animation-name: cw-nod; }
-[data-pose="walk"][data-kind="elf"] .cr__hat { animation: cw-cap calc(var(--step) / 2) ease-in-out infinite; }
-[data-pose="walk"]:is([data-kind="elf"], [data-kind="imp"]) .cr__arm { animation-name: cw-swing; }
-[data-pose="walk"][data-kind="imp"] .cr__tail { animation: cw-tail calc(var(--step) / 2) ease-in-out infinite; }
-@keyframes cw-stroll { 0%, 100% { transform: translateY(.8px) rotate(2.2deg); } 25%, 75% { transform: translateY(-2.6px) rotate(.4deg); } 50% { transform: translateY(.8px) rotate(-1.4deg); } }
-@keyframes cw-nod { 0%, 50%, 100% { transform: rotate(-1.6deg); } 25%, 75% { transform: translateY(-.6px) rotate(1.6deg); } }
-@keyframes cw-cap { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(3.4deg); } }
-@keyframes cw-swing { 0%, 100% { transform: rotate(26deg); } 50% { transform: rotate(-24deg); } }
-/* The yeti stamps. */
-[data-pose="walk"][data-kind="yeti"] .cr__torso { animation-name: cw-stamp; }
-[data-pose="walk"][data-kind="yeti"] .cr__arm { animation-name: cw-swing; }
-@keyframes cw-stamp { 0%, 100% { transform: translateY(1px) rotate(6deg); } 12%, 62% { transform: translateY(1.6px) scale(1.02, .97); } 25%, 75% { transform: translateY(-2.4px); } 50% { transform: translateY(1px) rotate(-6deg); } }
-/* Tea goes to the other side; a dumpling wobbles. */
-[data-pose="walk"] .cr__live--tea { animation: cw-slosh var(--step) ease-in-out infinite; }
-[data-pose="walk"] .cr__live--pearl-a { animation: cw-pearl var(--step) ease-in-out infinite; }
-[data-pose="walk"] .cr__live--pearl-b { animation: cw-pearl var(--step) ease-in-out calc(var(--step) * -.5) infinite; }
-[data-pose="walk"] .cr__live--straw { animation: cw-cap var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-kind="dumpling"] .cr__torso { animation-name: cw-wobble; }
-@keyframes cw-slosh { 0%, 100% { transform: skewY(-3.4deg); } 50% { transform: skewY(3.4deg); } }
+@keyframes cw-waddle { 0%, 100% { transform: translateX(-.9px) rotate(calc(var(--cr2-lean) - var(--cr2-roll))); } 50% { transform: translateX(.9px) rotate(calc(var(--cr2-lean) + var(--cr2-roll))); } }
+@keyframes cr2-w-bob {
+  0% { transform: translateY(.1px); animation-timing-function: cubic-bezier(.3, .4, .6, 1); }
+  17% { transform: translateY(calc(var(--cr2-bob) * .5)) scale(1.022, .966); animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  72% { transform: translateY(calc(var(--cr2-bob) * -1.1)) scale(.988, 1.02); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  100% { transform: translateY(.1px); }
+}
+@keyframes cw-peck { 0%, 100% { transform: translateX(.5px) rotate(calc(var(--cr2-roll) * .72 - var(--cr2-lean) * .6)); } 50% { transform: translateX(-.5px) rotate(calc(var(--cr2-roll) * -.72 - var(--cr2-lean) * .6)); } }
+@keyframes cr2-w-face { 0%, 100% { transform: translate(1.1px, .3px) rotate(calc(var(--cr2-roll) * .34)); } 50% { transform: translate(-.5px, -.3px) rotate(calc(var(--cr2-roll) * -.34)); } }
+@keyframes cw-arm { 0%, 100% { transform: rotate(var(--cr2-swing)); } 50% { transform: rotate(calc(var(--cr2-swing) * -1.05)); } }
+/* The elf walks with a spring in its step, and its cap swings after it; the imp creeps along on its toes; the yeti stamps; a dumpling
+   wobbles. */
+.cr:is([data-kind="elf"], [data-kind="imp"]) { --cr2-roll: 1.8deg; --cr2-bob: 2.8px; --cr2-swing: 27deg; --cr2-lean: 2.6deg; }
+.cr[data-kind="yeti"] { --cr2-roll: 5.4deg; --cr2-bob: 2.9px; --cr2-swing: 25deg; }
+.cr[data-kind="dumpling"] { --cr2-roll: 4.6deg; --cr2-bob: 2.5px; }
+[data-pose="walk"][data-kind="elf"] .cr__hat { animation: cw-cap calc(var(--step) / 2) ease-in-out calc(var(--step) * (.16 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-kind="imp"] .cr__tail { animation-duration: calc(var(--step) / 2); }
+@keyframes cw-cap { 0%, 100% { transform: rotate(3.4deg); } 50% { transform: rotate(-5deg); } }
+/* Tea goes to the other side. */
+[data-pose="walk"] .cr__live--tea { animation: cw-slosh var(--step) ease-in-out calc(var(--step) * (.36 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__live--pearl-a { animation: cw-pearl var(--step) ease-in-out calc(var(--step) * (.3 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__live--pearl-b { animation: cw-pearl var(--step) ease-in-out calc(var(--step) * (.8 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__live--straw { animation: cw-cap var(--step) ease-in-out calc(var(--step) * (.3 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cw-slosh { 0%, 100% { transform: skewY(3.4deg); } 50% { transform: skewY(-3.4deg); } }
 @keyframes cw-pearl { 0%, 100% { transform: translate(-1.2px, 0); } 25% { transform: translate(0, -4px); } 50% { transform: translate(1.2px, 0); } 75% { transform: translate(0, -1.5px); } }
-@keyframes cw-wobble { 0%, 100% { transform: rotate(5deg) scale(1.02, .98); } 25%, 75% { transform: translateY(-2.4px) scale(.98, 1.03); } 50% { transform: rotate(-5deg) scale(1.02, .98); } }
 /* The phoenix chick's flames blow back. */
 [data-pose="walk"] .cr__live--crest { animation: cw-crest calc(var(--step) / 2) ease-in-out infinite; }
 [data-pose="walk"] .cr__live--plume { animation: cw-tail var(--step) ease-in-out infinite; }
 @keyframes cw-crest { 0%, 100% { transform: skewX(6deg); } 50% { transform: skewX(12deg) scaleY(.96); } }
 
-/* hoppers: 42 % of the round they sit on the ground and go with it; then they leap ahead */
-[data-pose="walk"][data-gait="hop"] .cr__all { animation: cw-hop var(--step) linear infinite; }
-[data-pose="walk"][data-gait="hop"] :is(.cr__torso, .cr__tail) { animation: cw-hop-torso var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="hop"] .cr__head { animation: cw-hop-head var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="hop"] :is(.cr__leg--bn, .cr__leg--bf) { animation: cw-hop-back var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-gait="hop"] :is(.cr__leg--fn, .cr__leg--ff) { animation: cw-hop-front var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-kind="bunny"] .cr__ear { animation: cw-hop-ear var(--step) ease-in-out infinite; }
+/* hoppers: 46 % of the round they are on the ground and go with it: they land in the front feet, give, gather with the ears laid
+   back, and push off. Then all of them goes up nose first, hangs a moment, and tips over to come down. */
+[data-pose="walk"][data-gait="hop"] .cr__all { animation: cw-hop var(--step) linear calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="hop"] .cr__breath { animation: none; }
+[data-pose="walk"][data-gait="hop"] :is(.cr__torso, .cr__head, .cr__tail, .cr__ear, .cr__leg, .cr__live--wing, .cr__live--wing-far) { animation: cw-hop-torso var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"][data-gait="hop"] .cr__head { animation-name: cw-hop-head; }
+[data-pose="walk"][data-gait="hop"] .cr__tail { animation-name: cr2-w-scut; }
+[data-pose="walk"][data-gait="hop"] .cr__ear { animation-name: cw-hop-ear; animation-delay: calc(var(--step) * (.03 - var(--cr2-lead, 0) - 1)); }
+[data-pose="walk"][data-gait="hop"] .cr__ear--b { animation-delay: calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)); }
+[data-pose="walk"][data-gait="hop"] :is(.cr__leg--bn, .cr__leg--bf) { animation-name: cw-hop-back; }
+[data-pose="walk"][data-gait="hop"] :is(.cr__leg--fn, .cr__leg--ff) { animation-name: cw-hop-front; }
 @keyframes cw-hop {
   0% { transform: translate(var(--goes), 0); }
-  42% { transform: translate(calc(var(--goes) * -1), 0); animation-timing-function: cubic-bezier(.3, .5, .6, 1); }
-  70% { transform: translate(calc(var(--goes) * .15), -11px); animation-timing-function: cubic-bezier(.4, 0, .7, .6); }
+  46% { transform: translate(calc(var(--goes) * -1), 0); }
+  50.32% { transform: translate(calc(var(--goes) * -0.9), -4.45px) rotate(-6.2deg); }
+  55.72% { transform: translate(calc(var(--goes) * -0.73), -8.55px) rotate(-10.72deg); }
+  63.28% { transform: translate(calc(var(--goes) * -0.44), -11.88px) rotate(-7.48deg); }
+  70.84% { transform: translate(calc(var(--goes) * -0.1), -12.97px) rotate(0deg); }
+  77.32% { transform: translate(calc(var(--goes) * 0.2), -12.84px) rotate(3.37deg); }
+  83.8% { transform: translate(calc(var(--goes) * 0.48), -11.56px) rotate(6.66deg); }
+  90.28% { transform: translate(calc(var(--goes) * 0.73), -8.55px) rotate(6.33deg); }
+  95.68% { transform: translate(calc(var(--goes) * 0.9), -4.45px) rotate(3.37deg); }
   100% { transform: translate(var(--goes), 0); }
 }
-@keyframes cw-hop-torso { 0%, 100% { transform: translateY(1px) rotate(3deg); } 10% { transform: translateY(3.5px) scale(1.03, .95); } 24% { transform: none; } 38% { transform: translateY(3px) rotate(1deg) scale(1.02, .96); } 54% { transform: rotate(-9deg) scale(1.03, .98); } 76% { transform: rotate(2deg); } }
-@keyframes cw-hop-head { 0%, 100% { transform: translate(1px, 1px) rotate(3deg); } 10% { transform: translateY(4.5px); } 24% { transform: none; } 38% { transform: translate(-1px, 3.5px); } 54% { transform: translate(-1px, -5px) rotate(-5deg); } 76% { transform: translate(1px, -1px) rotate(2deg); } }
-@keyframes cw-hop-back { 0%, 42%, 100% { transform: none; } 54% { transform: rotate(38deg) translateX(-3px); } 74% { transform: rotate(-6deg) translateX(3px); } 88% { transform: rotate(-10deg) translateX(4px); } }
-@keyframes cw-hop-front { 0%, 40%, 100% { transform: none; } 56% { transform: translate(3px, -4px) skewX(22deg); } 80% { transform: translate(3px, -1px) skewX(16deg); } }
-@keyframes cw-hop-ear { 0%, 22%, 100% { transform: none; } 10% { transform: rotate(7deg); } 40% { transform: rotate(-3deg); } 58% { transform: rotate(-20deg); } 84% { transform: rotate(-6deg); } }
+@keyframes cw-hop-torso { 0%, 100% { transform: translateY(.6px) rotate(3deg); } 8% { transform: translate(.6px, 3.4px) rotate(2deg) scale(1.04, .93); } 20% { transform: translateY(-.6px) scale(.992, 1.012); } 36% { transform: translate(-1.6px, 3.6px) rotate(-1deg) scale(1.03, .93); } 47% { transform: translate(1.4px, -.6px) rotate(-3deg) scale(1.06, .975); } 70% { transform: rotate(1deg) scale(.975, 1.02); } 90% { transform: rotate(2deg) scale(1.01, 1); } }
+@keyframes cw-hop-head { 0%, 100% { transform: translate(1px, .4px) rotate(2deg); } 10% { transform: translate(1px, 5px) rotate(5deg); } 23% { transform: translateY(-1px) rotate(-1deg); } 37% { transform: translate(-1.8px, 4.4px) rotate(3deg); } 50% { transform: translate(1.6px, -3px) rotate(-3deg); } 74% { transform: translateY(-1px) rotate(1deg); } }
+@keyframes cw-hop-back { 0%, 44%, 100% { transform: none; } 51% { transform: translate(-2px, 0) rotate(30deg); } 58% { transform: translate(-3px, -1px) rotate(40deg); } 74% { transform: translate(1px, -1px) rotate(4deg); } 88% { transform: translate(5px, -.6px) rotate(-12deg); } }
+@keyframes cw-hop-front { 0%, 42%, 100% { transform: none; } 53% { transform: translate(2px, -5px) skewX(30deg); } 68% { transform: translate(2px, -4.5px) skewX(8deg); } 88% { transform: translate(2px, 0) skewX(20deg); } }
+@keyframes cw-hop-ear { 0%, 100% { transform: rotate(-3deg); } 13% { transform: rotate(15deg); } 25% { transform: rotate(-4deg); } 38% { transform: rotate(-16deg); } 54% { transform: rotate(-30deg); } 74% { transform: rotate(-5deg); } 90% { transform: rotate(4deg); } }
+@keyframes cr2-w-scut { 0%, 100% { transform: translateY(.6px) rotate(3deg); } 10% { transform: translateY(3.6px) rotate(9deg); } 24% { transform: translateY(-.6px); } 38% { transform: translateY(3.4px) rotate(4deg); } 54% { transform: translate(-1px, .6px) rotate(-14deg); } 78% { transform: rotate(6deg); } }
+/* The seal pup has no back feet: it gathers, throws its chest ahead with both flippers, and slides in on its belly. */
+[data-pose="walk"][data-kind="seal"] .cr__all { animation-name: cr2-w-lollop; }
+[data-pose="walk"][data-gait="hop"][data-kind="seal"] .cr__torso { animation-name: cr2-w-belly; }
+[data-pose="walk"][data-gait="hop"][data-kind="seal"] .cr__head { animation-name: cr2-w-chin; }
+[data-pose="walk"][data-gait="hop"][data-kind="seal"] :is(.cr__leg--fn, .cr__leg--ff) { animation-name: cr2-w-paddle; }
+@keyframes cr2-w-lollop { 0% { transform: translate(var(--goes), 0); } 46% { transform: translate(calc(var(--goes) * -1), 0); } 56% { transform: translate(calc(var(--goes) * -.7), -2.4px) rotate(-5deg); } 70% { transform: translate(calc(var(--goes) * -.12), -4px) rotate(-2deg); } 86% { transform: translate(calc(var(--goes) * .55), -2.6px) rotate(3deg); } 100% { transform: translate(var(--goes), 0); } }
+@keyframes cr2-w-belly { 0%, 100% { transform: scale(1.02, .98); } 12% { transform: scale(1.06, .91); } 30% { transform: scale(.95, 1.03) rotate(-2deg); } 44% { transform: scale(.94, 1.05) rotate(-5deg); } 62% { transform: scale(1.05, .98) rotate(-4deg); } 84% { transform: scale(1.03, 1); } }
+@keyframes cr2-w-chin { 0%, 100% { transform: translate(.6px, 0) rotate(2deg); } 14% { transform: translate(1px, 3.6px) rotate(5deg); } 32% { transform: translate(-1.6px, -1.4px) rotate(-3deg); } 46% { transform: translate(-1.6px, -3px) rotate(-6deg); } 66% { transform: translate(1.6px, -2px) rotate(-2deg); } }
+@keyframes cr2-w-paddle { 0%, 42%, 100% { transform: none; } 54% { transform: translateY(-1px) rotate(16deg); } 72% { transform: translateY(-2px) rotate(-22deg); } 90% { transform: translateY(-.6px) rotate(-16deg); } }
 /* The dragon's wings help: two beats on the way up, open on the way down. */
-[data-pose="walk"][data-kind="dragon"] :is(.cr__torso, .cr__head) { animation-name: cw-flutter; }
-[data-pose="walk"][data-kind="dragon"] .cr__head { animation-name: cw-flutter-head; }
-[data-pose="walk"][data-kind="dragon"] .cr__tail { animation: cw-flutter-tail var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-kind="dragon"] .cr__leg { animation-name: cw-dangle; }
-[data-pose="walk"][data-kind="dragon"] .cr__live--wing { animation: cw-beat var(--step) ease-in-out infinite; }
-[data-pose="walk"][data-kind="dragon"] .cr__live--wing-far { animation: cw-beat-far var(--step) ease-in-out infinite; }
-@keyframes cw-flutter { 0%, 100% { transform: translateY(.6px) rotate(2deg); } 10% { transform: scale(1.05, .93); } 24% { transform: none; } 38% { transform: rotate(4deg) scale(1.05, .92); } 54% { transform: rotate(3deg) scale(.97, 1.05); } 76% { transform: rotate(-3deg); } }
-@keyframes cw-flutter-head { 0%, 100% { transform: rotate(-2deg); } 10% { transform: translateY(1.6px) rotate(2deg); } 38% { transform: translateY(1.4px) rotate(3deg); } 56% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
-@keyframes cw-flutter-tail { 0%, 30%, 100% { transform: none; } 56% { transform: rotate(-12deg); } 80% { transform: rotate(9deg); } }
-@keyframes cw-dangle { 0%, 42%, 100% { transform: none; } 54% { transform: translate(-3px, 1px) rotate(24deg); } 76% { transform: translate(1px, 0) rotate(-10deg); } }
-@keyframes cw-beat { 0%, 24%, 100% { transform: none; } 38% { transform: rotate(22deg) scaleX(.9); } 47% { transform: rotate(-26deg) scale(1.05, .8); } 56% { transform: rotate(20deg); } 65% { transform: rotate(-22deg) scale(1.05, .82); } 80% { transform: rotate(10deg) scale(1.06); } }
-@keyframes cw-beat-far { 0%, 24%, 100% { transform: none; } 38% { transform: rotate(-22deg) scaleX(.9); } 47% { transform: rotate(26deg) scale(1.05, .8); } 56% { transform: rotate(-20deg); } 65% { transform: rotate(22deg) scale(1.05, .82); } 80% { transform: rotate(-10deg) scale(1.06); } }
+[data-pose="walk"][data-kind="dragon"] .cr__torso { animation-name: cw-flutter; }
+[data-pose="walk"][data-gait="hop"][data-kind="dragon"] .cr__head { animation-name: cw-flutter-head; }
+[data-pose="walk"][data-gait="hop"][data-kind="dragon"] .cr__tail { animation-name: cw-flutter-tail; }
+[data-pose="walk"][data-gait="hop"][data-kind="dragon"] .cr__leg { animation-name: cw-dangle; }
+[data-pose="walk"][data-gait="hop"][data-kind="dragon"] .cr__live--wing { animation-name: cw-beat; }
+[data-pose="walk"][data-gait="hop"][data-kind="dragon"] .cr__live--wing-far { animation-name: cw-beat-far; }
+@keyframes cw-flutter { 0%, 100% { transform: translateY(.6px) rotate(2deg); } 9% { transform: scale(1.06, .915); } 23% { transform: scale(.99, 1.015); } 38% { transform: rotate(-2deg) scale(1.055, .91); } 51% { transform: rotate(3deg) scale(.965, 1.055); } 78% { transform: rotate(-2deg); } }
+@keyframes cw-flutter-head { 0%, 100% { transform: rotate(-2deg); } 12% { transform: translateY(1.8px) rotate(4deg); } 26% { transform: rotate(-1deg); } 40% { transform: translateY(1.6px) rotate(3deg); } 56% { transform: rotate(-6deg); } 82% { transform: rotate(3deg); } }
+@keyframes cw-flutter-tail { 0%, 100% { transform: rotate(4deg); } 14% { transform: rotate(-5deg); } 32% { transform: none; } 58% { transform: rotate(-13deg); } 84% { transform: rotate(10deg); } }
+@keyframes cw-dangle { 0%, 45%, 100% { transform: none; } 54% { transform: translate(-3px, 1px) rotate(26deg); } 72% { transform: translate(-1px, .6px) rotate(10deg); } 90% { transform: translate(2px, 0) rotate(-12deg); } }
+@keyframes cw-beat { 0%, 24%, 100% { transform: none; } 38% { transform: rotate(24deg) scaleX(.9); } 49% { transform: rotate(-28deg) scale(1.05, .8); } 58% { transform: rotate(20deg); } 67% { transform: rotate(-22deg) scale(1.05, .82); } 82% { transform: rotate(10deg) scale(1.06); } }
+@keyframes cw-beat-far { 0%, 24%, 100% { transform: none; } 38% { transform: rotate(-24deg) scaleX(.9); } 49% { transform: rotate(28deg) scale(1.05, .8); } 58% { transform: rotate(-20deg); } 67% { transform: rotate(22deg) scale(1.05, .82); } 82% { transform: rotate(-10deg) scale(1.06); } }
 
-/* some float: they hang in the air, and come down to sit */
+/* Some float: they hang in the air, and come down to sit. On their way each pull carries them on and up, and lets them sink again;
+   the body lies into the pull, what trails behind it opens late. */
 [data-gait="float"] .cr__all { animation: cr-float 4s ease-in-out infinite; }
-[data-gait="float"][data-pose="walk"] .cr__torso { transform: rotate(5deg); }
-[data-gait="float"][data-pose="walk"] .cr__swish { animation-duration: 1.4s; }
+[data-gait="float"][data-pose="walk"] .cr__all { animation: cr2-w-sail var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-gait="float"][data-pose="walk"] .cr__torso { animation: cr2-w-pull var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-gait="float"][data-pose="walk"] .cr__breath { animation: none; }
+[data-gait="float"][data-pose="walk"] .cr__tail { animation: cr2-w-trail var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.1 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-gait="float"][data-pose="walk"] :is(.cr__arm--near, .cr__arm--far) { animation: cr2-w-drag var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.12 - var(--cr2-lead, 0) - 1)) infinite; }
 @keyframes cr-float { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(-7.5px); } }
+@keyframes cr2-w-sail { 0%, 100% { transform: translate(-2.4px, -2.4px); } 36% { transform: translate(2.6px, -8.6px); } 64% { transform: translate(1.4px, -7px); } }
+@keyframes cr2-w-pull { 0%, 100% { transform: rotate(3deg) scale(1.02, .975); } 26% { transform: rotate(9deg) scale(.975, 1.03); } 60% { transform: rotate(4.5deg); } }
+@keyframes cr2-w-trail { 0%, 100% { transform: rotate(7deg); } 30% { transform: rotate(-9deg) scaleX(1.08); } 62% { transform: rotate(-2deg) scaleX(1.02); } }
+@keyframes cr2-w-drag { 0%, 100% { transform: rotate(-5deg); } 32% { transform: rotate(13deg); } 66% { transform: rotate(4deg); } }
 /* the fairy flits: up in a rush, a moment in the air, and down a little */
-[data-kind="fairy"][data-pose="walk"] .cr__all { animation: cw-flit var(--step) ease-in-out infinite; }
-[data-kind="fairy"][data-pose="walk"] .cr__torso { transform: rotate(9deg); }
+[data-gait="float"][data-kind="fairy"][data-pose="walk"] .cr__all { animation-name: cw-flit; }
 [data-kind="fairy"]:is([data-pose="walk"], [data-pose="happy"], [data-pose="wave"]) .cr__live--wing { animation-duration: .26s; }
 [data-kind="fairy"]:is([data-pose="walk"], [data-pose="happy"], [data-pose="wave"]) .cr__live--wing-far { animation-duration: .26s; }
 [data-kind="fairy"]:is([data-pose="walk"], [data-pose="happy"]) .cr__dust path { animation-duration: 1.7s; animation-delay: calc(var(--n, 0) * -.56s); }
@@ -300,28 +411,59 @@
 [data-pose="walk"] .cr__bit--legs { transform: rotate(14deg); }
 @keyframes cw-flit { 0%, 100% { transform: translate(-3px, -2px); } 18% { transform: translate(5px, -11px) rotate(3deg); } 34%, 46% { transform: translate(4px, -10px); } 62% { transform: translate(-1px, -3px) rotate(-2deg); } 80% { transform: translate(1px, -6px); } }
 /* the angel glides on slow, wide strokes */
-[data-kind="angel"][data-pose="walk"] .cr__all { animation: cw-glide var(--step) ease-in-out infinite; }
-[data-kind="angel"][data-pose="walk"] .cr__live--wing { animation: cw-stroke var(--step) ease-in-out infinite; }
-[data-kind="angel"][data-pose="walk"] .cr__live--wing-far { animation: cw-stroke-far var(--step) ease-in-out infinite; }
-@keyframes cw-glide { 0%, 100% { transform: translateY(-3px); } 42% { transform: translateY(-9px); } }
+[data-gait="float"][data-kind="angel"][data-pose="walk"] .cr__all { animation-name: cw-glide; }
+[data-kind="angel"][data-pose="walk"] .cr__live--wing { animation: cw-stroke var(--step) ease-in-out calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-kind="angel"][data-pose="walk"] .cr__live--wing-far { animation: cw-stroke-far var(--step) ease-in-out calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cw-glide { 0%, 100% { transform: translate(-1px, -3px); } 42% { transform: translate(1.4px, -9.5px); } }
 @keyframes cw-stroke { 0%, 100% { transform: rotate(16deg) scaleX(.95); } 38% { transform: rotate(-22deg) scale(1.04, .9); } }
 @keyframes cw-stroke-far { 0%, 100% { transform: rotate(-16deg) scaleX(.95); } 38% { transform: rotate(22deg) scale(1.04, .9); } }
 /* the mermaid rides it: down into the hollow, up on the crest */
-[data-kind="mermaid"][data-pose="walk"] .cr__all { animation: cw-ride var(--step) ease-in-out infinite; }
-[data-kind="mermaid"][data-pose="walk"] .cr__torso { transform: none; }
-[data-kind="mermaid"][data-pose="walk"] .cr__live--wave { animation: cw-crash var(--step) ease-in-out infinite; }
-[data-kind="mermaid"][data-pose="walk"] .cr__live--foam { animation: cw-crash var(--step) ease-in-out calc(var(--step) * -.32) infinite; }
+[data-gait="float"]:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="walk"] .cr__all { animation-name: cw-ride; }
+[data-gait="float"]:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="walk"] .cr__torso { animation: none; transform: none; }
+:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="walk"] .cr__live--wave { animation: cw-crash var(--step) ease-in-out infinite; }
+:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="walk"] .cr__live--foam { animation: cw-crash var(--step) ease-in-out calc(var(--step) * -.32) infinite; }
 @keyframes cw-ride { 0%, 100% { transform: translate(-2px, 0) rotate(-4deg); } 50% { transform: translate(2px, -6px) rotate(5deg); } }
 @keyframes cw-crash { 0%, 100% { transform: translateX(-2.5px) scaleY(.9); } 50% { transform: translateX(2.5px) scaleY(1.2); } }
 /* the cloud lets the wind take it */
-[data-kind="cloud"][data-pose="walk"] .cr__all { animation: cw-drift var(--step) ease-in-out infinite; }
-[data-kind="cloud"][data-pose="walk"] .cr__torso { transform: skewX(-5deg); }
+[data-gait="float"][data-kind="cloud"][data-pose="walk"] .cr__torso { animation-name: cr2-w-puff; }
 [data-kind="cloud"][data-pose="walk"] .cr__rain path { animation: none; }
-@keyframes cw-drift { 0%, 100% { transform: translate(-2px, -2px); } 50% { transform: translate(2.5px, -6.5px) scale(1.02, .985); } }
-[data-kind="ghost"][data-pose="walk"] .cr__bit--lamp { transform: rotate(9deg); }
+@keyframes cr2-w-puff { 0%, 100% { transform: skewX(-1deg) scale(.985, 1.02); } 30% { transform: skewX(-8deg) scale(1.03, .975); } 66% { transform: skewX(-4deg); } }
+[data-kind="ghost"][data-pose="walk"] .cr__bit--lamp { animation: cw-hat var(--step) ease-in-out calc(var(--step) * (.2 - var(--cr2-lead, 0) - 1)) infinite; }
+
+/* the jellyfish closes like an umbrella and shoots up on it; the bee hums along in small loops; the star flies ahead of its tail */
+[data-gait="float"][data-kind="jellyfish"][data-pose="walk"] .cr__torso { animation-name: cr2-w-bell; }
+[data-gait="float"][data-kind="jellyfish"][data-pose="walk"] .cr__tail { animation-name: cr2-w-stream; }
+@keyframes cr2-w-bell { 0%, 100% { transform: rotate(3deg) scale(1.06, .93); } 24% { transform: rotate(8deg) scale(.9, 1.09); } 56% { transform: rotate(5deg) scale(.98, 1.01); } }
+@keyframes cr2-w-stream { 0%, 100% { transform: rotate(5deg) scaleY(.88); } 34% { transform: rotate(-7deg) scaleY(1.14); } 66% { transform: rotate(3deg) scaleY(1.02); } }
+[data-gait="float"][data-kind="bee"][data-pose="walk"] .cr__all { animation-name: cw-flit; }
+[data-kind="bee"]:is([data-pose="walk"], [data-pose="happy"], [data-pose="wave"]) .cr__live--wing { animation: cr-wing .2s ease-in-out infinite; }
+[data-kind="bee"]:is([data-pose="walk"], [data-pose="happy"], [data-pose="wave"]) .cr__live--wing-far { animation: cr-wing-far .2s ease-in-out infinite; }
+[data-pose="walk"] .cr__live--thread { animation: cw-hat var(--step) ease-in-out calc(var(--step) * (.2 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__live--limb { animation: cr2-w-limb var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.1 - var(--cr2-lead, 0) - 1)) infinite; }
+[data-pose="walk"] .cr__live--limb-far { animation: cr2-w-limb var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.6 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cr2-w-limb { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(8deg); } }
+[data-pose="walk"] .cr__live--spout { animation: cw-hat var(--step) ease-in-out calc(var(--step) * (.3 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="octopus"] { --cr2-roll: 3.8deg; --cr2-bob: 2.4px; --hi: 52deg; --lo: 24deg; }
+.cr[data-kind="crab"] { --cr2-roll: 4deg; --cr2-lean: 0deg; --cr2-swing: 7deg; --hi: 14deg; --lo: -8deg; }
+.cr[data-kind="cactus"] { --cr2-swing: 5deg; --cr2-roll: 4.4deg; --hi: 34deg; --lo: 8deg; }
+.cr[data-kind="owl"] { --hi: 116deg; --lo: 88deg; --cr2-roll: 4.4deg; }
+.cr[data-kind="star"] { --hi: 15deg; --lo: -5deg; }
+[data-gait="float"][data-kind="star"][data-pose="walk"] .cr__arm--near { animation: none; }
+.cr[data-kind="jellyfish"] { --hi: 122deg; --lo: 94deg; }
+.cr:is([data-kind="strawberry"], [data-kind="toast"], [data-kind="pudding"], [data-kind="moon"]) { --hi: 62deg; --lo: 32deg; }
+.cr:is([data-kind="snowman"], [data-kind="whale"]) { --hi: 46deg; --lo: 18deg; }
+.cr[data-kind="toast"] { --cr2-roll: 4deg; --cr2-lean: 1deg; }
+.cr:is([data-kind="otter"], [data-kind="raccoon"]) { --cr2-swing: 9deg; --cr2-roll: 3.8deg; --hi: 78deg; }
+.cr:is([data-kind="turtle"], [data-kind="hedgehog"]) { --cr2-back: .8; }
 
 /* ---------- sitting ---------- */
-.cr__leg, .cr__haunch, .cr__paws, .cr__lap, .cr__bit--legs { transition: opacity 160ms linear; }
+/* What stands and what sits are two drawings of the same foot: the one gives way to the other as the body comes down on it. */
+.cr__leg, .cr__haunch, .cr__paws, .cr__lap, .cr__bit--legs { transition: opacity 90ms linear 60ms; }
+.cr__haunch, .cr__lap { transform: translateY(-3px) scale(.94, .84); transform-origin: 50px 86px; transition: opacity 90ms linear 60ms, transform 200ms ease-out; }
+:is([data-pose="sit"], [data-pose="wave"], [data-pose="sleep"]) .cr__haunch, :is([data-pose="sit"], [data-pose="sleep"]) .cr__lap { transform: none; transition-delay: 190ms, 180ms; }
+:is([data-pose="sit"], [data-pose="wave"], [data-pose="sleep"]) :is(.cr__leg, .cr__bit--legs) { transition-delay: 220ms; }
+[data-pose="sleep"]:is([data-gait="four"], [data-gait="hop"]:not([data-upright])) .cr__paws { transition-delay: 820ms; }
+[data-pose="sleep"]:is([data-gait="four"], [data-gait="hop"]:not([data-upright])) :is(.cr__leg--fn, .cr__leg--ff) { transition-delay: 850ms; }
 .cr__haunch, .cr__paws, .cr__lap { opacity: 0; }
 :is([data-pose="sit"], [data-pose="wave"], [data-pose="sleep"]) .cr__haunch, [data-pose="sleep"] .cr__paws, :is([data-pose="sit"], [data-pose="sleep"]) .cr__lap { opacity: 1; }
 :is([data-pose="sit"], [data-pose="wave"])[data-gait="four"] :is(.cr__leg--bn, .cr__leg--bf), [data-pose="sleep"][data-gait="four"] .cr__leg { opacity: 0; }
@@ -336,8 +478,8 @@
 :is([data-pose="sit"], [data-pose="wave"])[data-low] .cr__head { transform: translate(-3px, -3px) rotate(-6deg); }
 :is([data-pose="sit"], [data-pose="wave"])[data-low] :is(.cr__leg--fn, .cr__leg--ff) { transform: translate(-1px, 0); }
 :is([data-pose="sit"], [data-pose="wave"])[data-low] .cr__tail { transform: translateY(3px) rotate(-6deg); }
-:is([data-pose="sit"], [data-pose="wave"])[data-kind="bunny"] .cr__torso { transform: rotate(-7deg); }
-:is([data-pose="sit"], [data-pose="wave"])[data-kind="bunny"] .cr__head { transform: translate(-3px, -4px); }
+:is([data-pose="sit"], [data-pose="wave"])[data-gait="hop"]:not([data-upright]) .cr__torso { transform: rotate(-7deg); }
+:is([data-pose="sit"], [data-pose="wave"])[data-gait="hop"]:not([data-upright]) .cr__head { transform: translate(-3px, -4px); }
 :is([data-pose="sit"], [data-pose="sleep"]):is([data-gait="two"], [data-upright]) .cr__torso { transform: translateY(var(--down, 3px)); }
 /* who floats comes down first */
 [data-gait="float"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__all { animation: none; transform: translateY(var(--down, 6px)); }
@@ -347,25 +489,30 @@
 [data-kind="cloud"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__torso { transform: scale(1.03, .95); }
 [data-kind="cloud"]:is([data-pose="sit"], [data-pose="sleep"], [data-pose="happy"]) .cr__rain { opacity: 0; }
 .cr__rain, .cr__steam { transition: opacity 160ms linear; }
-[data-kind="mermaid"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__bit:is(.cr__bit--wave, .cr__bit--foam) { transform: scaleY(.72); }
+:is([data-kind="mermaid"], [data-kind="whale"]):is([data-pose="sit"], [data-pose="sleep"]) .cr__bit:is(.cr__bit--wave, .cr__bit--foam) { transform: scaleY(.72); }
 :is([data-pose="sit"], [data-pose="sleep"]) .cr__bit--wing { transform: rotate(12deg) scale(.9, .86); }
 :is([data-pose="sit"], [data-pose="sleep"]) .cr__bit--wing-far { transform: rotate(-12deg) scale(.9, .86); }
 
 /* ---------- a paw goes up ---------- */
 [data-pose="wave"][data-gait="four"] .cr__leg--fn { animation: cr-paw 1.5s ease-in-out infinite; }
 [data-pose="wave"][data-low] .cr__leg--fn { animation-name: cr-paw-low; }
-[data-pose="wave"][data-kind="bunny"] .cr__leg--fn { animation: cr-paw-hop 1.5s ease-in-out infinite; }
+[data-pose="wave"][data-gait="hop"]:not([data-upright]) .cr__leg--fn { animation: cr-paw-hop 1.5s ease-in-out infinite; }
 [data-pose="wave"][data-kind="unicorn"] .cr__leg--fn { animation-name: cr-hoof; }
 [data-pose="wave"] .cr__arm--near { animation: cr-arm 1.5s ease-in-out infinite; }
 /* (A hand goes up beside the face, never in front of it; who has high shoulders and long arms gets further.) */
 .cr:is([data-kind="penguin"], [data-kind="yeti"]) { --hi: 122deg; --lo: 92deg; }
 .cr[data-kind="duck"] { --hi: 52deg; --lo: 26deg; }
 [data-pose="wave"] .cr__arm--far { transform: rotate(-14deg); }
+/* (The wrist goes with it, a little late; the head lies over, away from the hand.) */
+[data-pose="wave"][data-gait="four"] .cr__leg--fn .cr2-paw { animation: cr2-wrist 1.5s ease-in-out .06s infinite; }
+@keyframes cr2-wrist { 0%, 50%, 100% { transform: rotate(-16deg); } 25%, 75% { transform: rotate(24deg); } }
+[data-pose="wave"]:is([data-gait="two"], [data-gait="float"], [data-upright]) .cr__torso { transform: rotate(2.4deg); }
+[data-pose="wave"]:is([data-gait="two"], [data-gait="float"], [data-upright]):not([data-whole]) .cr__head { transform: rotate(3.4deg); }
 .cr[data-pose="wave"] .cr__arm .cr__flap { animation: none; }
 @keyframes cr-paw { 0%, 100% { transform: translate(11px, -6px) rotate(-126deg); } 25%, 75% { transform: translate(11px, -6px) rotate(-100deg); } 50% { transform: translate(11px, -6px) rotate(-132deg); } }
 @keyframes cr-paw-hop { 0%, 100% { transform: translate(17px, -5px) rotate(-122deg); } 25%, 75% { transform: translate(17px, -5px) rotate(-96deg); } 50% { transform: translate(17px, -5px) rotate(-128deg); } }
 @keyframes cr-paw-low { 0%, 100% { transform: translate(22px, -8px) rotate(-122deg); } 25%, 75% { transform: translate(22px, -8px) rotate(-92deg); } 50% { transform: translate(22px, -8px) rotate(-128deg); } }
-@keyframes cr-hoof { 0%, 100% { transform: translate(13px, 0) rotate(-84deg); } 25%, 75% { transform: translate(13px, 0) rotate(-62deg); } 50% { transform: translate(13px, 0) rotate(-92deg); } }
+@keyframes cr-hoof { 0%, 50%, 100% { transform: translate(5px, -3px) rotate(-104deg); } 25%, 75% { transform: translate(5px, -3px) rotate(-80deg); } }
 @keyframes cr-arm { 0%, 50%, 100% { transform: rotate(var(--hi, 82deg)); } 25%, 75% { transform: rotate(var(--lo, 52deg)); } }
 
 /* ---------- sleeping: curled up small, slow breath ---------- */
@@ -379,14 +526,14 @@
 [data-pose="sleep"][data-low] .cr__torso { transform: translateY(5px); }
 [data-pose="sleep"][data-low] .cr__head { transform: translate(0, 7px) rotate(4deg); }
 [data-pose="sleep"][data-low] .cr__tail { transform: translateY(5px) rotate(-8deg); }
-[data-pose="sleep"][data-kind="bunny"] .cr__torso { transform: translateY(4px) scale(1.03, .94); }
-[data-pose="sleep"][data-kind="bunny"] .cr__head { transform: translate(0, 15px) rotate(5deg); }
-[data-pose="sleep"][data-kind="bunny"] :is(.cr__leg--fn, .cr__leg--ff) { opacity: 0; }
-[data-pose="sleep"][data-kind="bunny"] .cr__tail { transform: translateY(5px); }
+[data-pose="sleep"][data-gait="hop"]:not([data-upright]) .cr__torso { transform: translateY(4px) scale(1.03, .94); }
+[data-pose="sleep"][data-gait="hop"]:not([data-upright]) .cr__head { transform: translate(0, 15px) rotate(5deg); }
+[data-pose="sleep"][data-gait="hop"]:not([data-upright]) :is(.cr__leg--fn, .cr__leg--ff) { opacity: 0; }
+[data-pose="sleep"][data-gait="hop"]:not([data-upright]) .cr__tail { transform: translateY(5px); }
 [data-pose="sleep"]:is([data-gait="two"], [data-gait="float"], [data-upright]) .cr__head { transform: translateY(3px) rotate(7deg); }
 /* (Whose face is on their body leans over with all of it.) */
-[data-pose="sleep"]:is([data-kind="penguin"], [data-kind="phoenix"], [data-kind="mushroom"], [data-kind="ghost"], [data-kind="onigiri"], [data-kind="boba"], [data-kind="dumpling"], [data-kind="cloud"]) .cr__head { transform: none; }
-[data-pose="sleep"]:is([data-kind="penguin"], [data-kind="phoenix"], [data-kind="mushroom"], [data-kind="onigiri"], [data-kind="boba"], [data-kind="dumpling"]) .cr__torso { transform: translateY(var(--down, 3px)) rotate(3deg); }
+.cr[data-pose="sleep"][data-whole] .cr__head { transform: none; }
+[data-pose="sleep"][data-whole]:is([data-gait="two"], [data-upright]) .cr__torso { transform: translateY(var(--down, 3px)) rotate(3deg); }
 .cr[data-pose="sleep"] .cr__breath { animation: cr-sleep 5s ease-in-out infinite; }
 .cr[data-pose="sleep"] .cr__nod { animation: cr-nod 5s ease-in-out .2s infinite; }
 .cr[data-pose="sleep"] :is(.cr__swish, .cr__snout, .cr__sprig, .cr__hat, .cr__flap) { animation-play-state: paused; }
@@ -397,23 +544,75 @@
 @keyframes cr-sleep { 0%, 100% { transform: scale(1, .99); } 50% { transform: scale(1.02, .945); } }
 @keyframes cr-zzz { 0% { opacity: 0; transform: translate(-5px, 7px); } 22% { opacity: .95; } 64%, 100% { opacity: 0; transform: translate(6px, -9px); } }
 
-/* ---------- glad: a hop, then a breath ---------- */
-[data-pose="happy"]:not([data-gait="float"]) .cr__all { animation: cr-glad 1.6s cubic-bezier(.3, 0, .4, 1) infinite; }
+/* the seal lies as it always does, with its chin on its flippers when it's asleep */
+:is([data-pose="sit"], [data-pose="wave"])[data-gait="hop"][data-kind="seal"] .cr__torso { transform: scale(1.02, .97); }
+:is([data-pose="sit"], [data-pose="wave"])[data-gait="hop"][data-kind="seal"] .cr__head { transform: translate(-1px, 2px) rotate(-3deg); }
+.cr[data-pose="wave"][data-kind="seal"] .cr__leg--fn { animation-name: cr2-flipper; }
+@keyframes cr2-flipper { 0%, 50%, 100% { transform: translate(16px, -5px) rotate(-82deg); } 25%, 75% { transform: translate(16px, -5px) rotate(-52deg); } }
+.cr[data-pose="sleep"][data-gait="hop"][data-kind="seal"] .cr__torso { transform: scale(1.04, .9); }
+.cr[data-pose="sleep"][data-gait="hop"][data-kind="seal"] .cr__head { transform: translate(1px, 22px) rotate(6deg); }
+.cr[data-pose="sleep"][data-kind="seal"] :is(.cr__leg--fn, .cr__leg--ff) { opacity: 1; }
+[data-pose="wave"][data-gait="four"][data-kind="fawn"] .cr__leg--fn { animation-name: cr-hoof; }
+[data-pose="wave"][data-low][data-kind="turtle"] .cr__leg--fn { animation-name: cr2-stub; }
+@keyframes cr2-stub { 0%, 50%, 100% { transform: translate(17px, -5px) rotate(-112deg); } 25%, 75% { transform: translate(17px, -5px) rotate(-84deg); } }
+:is([data-pose="sleep"], [data-pose="happy"]) .cr__tongue { animation: none; }
+/* Their one hand is busy (a heart, a cookie): the other one waves. */
+.cr[data-pose="wave"]:is([data-kind="otter"], [data-kind="raccoon"]) .cr__arm--near { animation: none; }
+.cr[data-pose="wave"]:is([data-kind="otter"], [data-kind="raccoon"]) .cr__arm--far { animation: cr2-other-hand 1.5s ease-in-out infinite; }
+.cr[data-pose="happy"]:is([data-kind="otter"], [data-kind="raccoon"]) .cr__arm--near { animation: cr2-hold-up 1.6s ease-in-out infinite; }
+.cr[data-pose="happy"] .cr__arm .cr__flap { animation: none; }
+@keyframes cr2-other-hand { 0%, 50%, 100% { transform: translate(7px, -2px) rotate(-86deg); } 25%, 75% { transform: translate(7px, -2px) rotate(-60deg); } }
+@keyframes cr2-hold-up { 0%, 62%, 100% { transform: none; } 11% { transform: translateY(1.5px); } 24%, 34% { transform: translateY(-5px) rotate(-7deg); } 50% { transform: translateY(1.4px); } }
+/* An octopus and a crab have no soles to show: they let themselves down among their own legs. */
+.cr:is([data-kind="octopus"], [data-kind="crab"]):is([data-pose="sit"], [data-pose="sleep"]) .cr__leg { opacity: 1; }
+.cr[data-kind="crab"] { --down: 4.5px; }
+[data-pose="sleep"] .cr__live--spout, .cr[data-pose="sleep"] .cr2-twinkle path { animation: none; opacity: 0; transition: opacity 400ms linear; }
+.cr[data-pose="sleep"] :is(.cr__live--limb, .cr__live--limb-far, .cr__live--thread) { animation-duration: 9s; }
+
+/* ---------- glad: down in the knees, up, a moment in the air, down soft, and one small hop after it ---------- */
+[data-pose="happy"]:not([data-gait="float"]) .cr__all { animation: cr-glad 1.6s linear infinite; }
 .cr[data-pose="happy"] .cr__breath { animation: none; }
 .cr[data-pose="happy"] .cr__swish { animation-duration: 1.6s; }
+[data-pose="happy"] .cr__head { animation: cr2-glad-head 1.6s cubic-bezier(.37, 0, .63, 1) infinite; }
+[data-pose="happy"][data-whole] .cr__head { animation: none; }
+[data-pose="happy"] .cr__ear { animation: cr2-glad-ear 1.6s cubic-bezier(.37, 0, .63, 1) .03s infinite; }
+[data-pose="happy"] .cr__ear--b { animation-delay: 0s; }
+[data-pose="happy"] .cr__tail { animation: cr2-glad-tail 1.6s cubic-bezier(.37, 0, .63, 1) infinite; }
 [data-pose="happy"] .cr__arm--near { animation: cr-cheer 1.6s ease-in-out infinite; }
 [data-pose="happy"] .cr__arm--far { animation: cr-cheer-far 1.6s ease-in-out infinite; }
-[data-pose="happy"][data-gait="four"] .cr__leg--fn { animation: cr-prance 1.6s ease-in-out infinite; }
+[data-pose="happy"][data-gait="four"] .cr__leg { animation: cr2-glad-leg 1.6s ease-in-out infinite; }
+[data-pose="happy"][data-gait="four"] .cr__leg--fn { animation-name: cr-prance; }
 [data-pose="happy"][data-gait="four"] .cr__leg--ff { animation: cr-prance 1.6s ease-in-out 40ms infinite; }
-@keyframes cr-glad { 0%, 56%, 100% { transform: none; } 9% { transform: scale(1.05, .93); } 27% { transform: translateY(-13px) scale(.98, 1.03); } 45% { transform: scale(1.04, .95); } }
-@keyframes cr-cheer { 0%, 56%, 100% { transform: none; } 27% { transform: rotate(var(--hi, 82deg)); } }
-@keyframes cr-cheer-far { 0%, 56%, 100% { transform: none; } 27% { transform: rotate(calc(var(--hi, 82deg) * -1)); } }
-@keyframes cr-prance { 0%, 50%, 100% { transform: none; } 27% { transform: translateY(-3px) skewX(20deg); } }
+[data-pose="happy"][data-gait="four"] .cr2-paw { animation: cr2-glad-paw 1.6s ease-in-out infinite; }
+@keyframes cr-glad {
+  0%, 66%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  10% { transform: scale(1.06, .89); animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
+  15% { transform: translateY(-1px) scale(.97, 1.05); animation-timing-function: cubic-bezier(.15, .6, .4, 1); }
+  26% { transform: translateY(-14px) scale(.98, 1.03) rotate(-2.5deg); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  30% { transform: translateY(-14px) rotate(-.5deg); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  42% { transform: translateY(-.5px) scale(.985, 1.025) rotate(1deg); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  46.5% { transform: scale(1.055, .905); animation-timing-function: cubic-bezier(.4, 0, .5, .8); }
+  52% { transform: translateY(-2.6px) scale(.99, 1.015); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  58% { transform: scale(1.018, .972); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+}
+@keyframes cr2-glad-head { 0%, 70%, 100% { transform: none; } 12% { transform: translateY(2.4px) rotate(3deg); } 25% { transform: translateY(-2px) rotate(-6deg); } 36% { transform: translateY(-1px) rotate(-3deg); } 48% { transform: translateY(3px) rotate(4deg); } 56% { transform: translateY(-.8px) rotate(-1.5deg); } }
+@keyframes cr2-glad-ear { 0%, 74%, 100% { transform: none; } 12% { transform: rotate(-6deg); } 20% { transform: rotate(-13deg); } 34% { transform: rotate(7deg); } 42% { transform: rotate(9deg); } 51% { transform: rotate(-12deg); } 60% { transform: rotate(6deg); } }
+@keyframes cr2-glad-tail { 0%, 74%, 100% { transform: none; } 13% { transform: rotate(-9deg); } 25% { transform: rotate(6deg); } 40% { transform: rotate(16deg); } 52% { transform: rotate(-8deg); } 62% { transform: rotate(4deg); } }
+@keyframes cr2-glad-leg { 0%, 13%, 45%, 100% { transform: none; } 21% { transform: translate(-1.5px, .5px) skewX(-10deg); } 32% { transform: translate(0, -1px) skewX(4deg) scaleY(.88); } }
+[data-pose="happy"][data-gait="two"] .cr__leg { animation: cr2-glad-foot 1.6s ease-in-out infinite; }
+[data-pose="happy"][data-gait="hop"] :is(.cr__leg--bn, .cr__leg--bf) { animation: cr2-glad-kick 1.6s ease-in-out infinite; }
+[data-pose="happy"][data-gait="hop"] :is(.cr__leg--fn, .cr__leg--ff) { animation: cr-prance 1.6s ease-in-out infinite; }
+@keyframes cr2-glad-foot { 0%, 14%, 44%, 100% { transform: none; } 21% { transform: translate(-1px, -.5px) rotate(26deg); } 32% { transform: translate(0, -1px) rotate(12deg); } 40% { transform: rotate(-8deg) translateY(-1px); } }
+@keyframes cr2-glad-kick { 0%, 13%, 45%, 100% { transform: none; } 22% { transform: translate(-1px, 0) rotate(24deg); } 34% { transform: rotate(4deg); } }
+@keyframes cr2-glad-paw { 0%, 14%, 44%, 100% { transform: none; } 20% { transform: rotate(26deg); } 32% { transform: rotate(18deg); } 40% { transform: rotate(-6deg); } }
+@keyframes cr-cheer { 0%, 62%, 100% { transform: none; } 11% { transform: rotate(-12deg); } 24% { transform: rotate(calc(var(--hi, 82deg) * 1.05)); } 34% { transform: rotate(var(--hi, 82deg)); } 50% { transform: rotate(-7deg); } }
+@keyframes cr-cheer-far { 0%, 62%, 100% { transform: none; } 11% { transform: rotate(12deg); } 24% { transform: rotate(calc(var(--hi, 82deg) * -1.05)); } 34% { transform: rotate(calc(var(--hi, 82deg) * -1)); } 50% { transform: rotate(7deg); } }
+@keyframes cr-prance { 0%, 12%, 46%, 100% { transform: none; } 23% { transform: translateY(-2px) skewX(26deg) scaleY(.86); } 33% { transform: translateY(-1px) skewX(18deg) scaleY(.9); } }
 /* and each its own */
 [data-pose="happy"][data-gait="float"] .cr__all { animation: cr-soar 1.9s ease-in-out infinite; }
 [data-kind="fairy"][data-pose="happy"] .cr__all { animation: cr-loop 1.9s linear infinite; }
-[data-kind="mermaid"][data-pose="happy"] .cr__all { animation: cr-leap 1.9s cubic-bezier(.3, 0, .4, 1) infinite; }
-[data-kind="mermaid"][data-pose="happy"] :is(.cr__live--wave, .cr__live--foam) { animation: cr-splash 1.9s ease-in-out infinite; }
+:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="happy"] .cr__all { animation: cr-leap 1.9s cubic-bezier(.3, 0, .4, 1) infinite; }
+:is([data-kind="mermaid"], [data-kind="whale"])[data-pose="happy"] :is(.cr__live--wave, .cr__live--foam) { animation: cr-splash 1.9s ease-in-out infinite; }
 [data-kind="angel"][data-pose="happy"] .cr__live--halo { animation: cr-halo-up 1.9s ease-in-out infinite; }
 [data-kind="angel"][data-pose="happy"] :is(.cr__live--wing, .cr__live--wing-far) { animation-duration: .95s; }
 [data-kind="elf"][data-pose="happy"] .cr__hat { animation: cr-hat-off 1.6s cubic-bezier(.3, 0, .4, 1) infinite; }
