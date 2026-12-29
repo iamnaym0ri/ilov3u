@@ -18,10 +18,15 @@
 .wg-tile { overflow: hidden; }
 .wg-glint { left: 16%; top: -30%; width: calc(var(--wg-u) * 9); height: 160%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); transform: rotate(22deg); }
 .wg-face[data-dark] .wg-glint { opacity: .3; }
-.wg-tile[data-state="sending"] { transform: scale(.95); }
-.wg-tile[data-state="sending"] .wg-thing { opacity: .55; }
-.wg-tile[data-state="sent"] { box-shadow: inset 0 0 0 calc(var(--wg-u) * 1.6) color-mix(in srgb, var(--wg-sig) 78%, transparent), 0 calc(var(--wg-u) * 2) calc(var(--wg-u) * 5) color-mix(in srgb, var(--wg-sig) 20%, transparent); }
-.wg-tile[data-state="failed"] .wg-thing { opacity: .4; }
+/* pressed, and until the server has it: in, and a little brighter */
+.wg-tile[data-state="sending"] { transform: scale(.94); }
+.wg-tile[data-state="sending"]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(255 255 255 / .35); }
+.wg-face:is([data-dark], [data-mono]) .wg-tile[data-state="sending"]::before { background: rgb(255 255 255 / .1); }
+.wg-tile[data-state="sending"] :is(.wg-thing, .wg-word) { position: relative; }
+.wg-tile[data-state="sending"] .wg-word { opacity: .7; }
+.wg-ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 calc(var(--wg-u) * 1.6) color-mix(in srgb, var(--wg-sig) 78%, transparent); }
+.wg-face[data-mono] .wg-ring { box-shadow: inset 0 0 0 calc(var(--wg-u) * 1.6) rgb(255 255 255 / .8); }
+.wg-tile[data-state="failed"] .wg-thing { opacity: .5; }
 .wg-signals[data-off] .wg-tile { opacity: .45; }
 
 .wg-count { display: grid; align-content: center; justify-items: center; color: #8f1c36; line-height: 1; transform: rotate(-7deg); }

@@ -77,6 +77,8 @@ final class NotificationService: UNNotificationServiceExtension {
         var doodle: String?
         /// request 586: a drawing that goes on this person's screen: its buttons wipe it off or draw back.
         var screen = false
+        /// A signal the two of them made: the core gives it no category, so without one of its own it had no card.
+        var ownSignal = false
     }
 
     /// The core's work for a content push, in budget (20 s of the extension's 30), or nil. `quiet`: it's
@@ -94,6 +96,10 @@ final class NotificationService: UNNotificationServiceExtension {
         DrawnCards.forget { LoveNotes.gone($0, host: host) }
         guard let outcome = handled.outcome, outcome.opened else { return opened }
         opened.badge = try? host.core.badge(day: RustCore.today())
+        if outcome.kind == "signal", !outcome.locked, (outcome.category ?? "").isEmpty, let itemId = outcome.itemId,
+           let item = try? host.core.openItem(id: itemId) {
+            opened.ownSignal = isOwnSignal(item.body)
+        }
         if outcome.category == "SHRINE" || PartnerAvatar.shows(kind: outcome.kind, opened: outcome.opened, locked: outcome.locked, hiddenChat: outcome.kind == "chat" && ChatPreviews.hidden) {
             opened.partner = RustCore.snapshot(host)?.partnerName?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -130,6 +136,13 @@ final class NotificationService: UNNotificationServiceExtension {
         return opened
     }
 
+    /// One the two of them made carries its own name. An answer (`answers`) and a comfort have no card, as before.
+    static func isOwnSignal(_ body: String?) -> Bool {
+        guard let data = body?.data(using: .utf8), let words = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              words["answers"] == nil, words["comfort"] == nil, let name = words["name"] as? String else { return false }
+        return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// The kinds a card opens (NotificationContent): with locked notifications, their LOCKED card.
     static let cardKinds: Set<String> = ["note", "letter", "jar", "signal"]
 
@@ -148,6 +161,8 @@ final class NotificationService: UNNotificationServiceExtension {
         case "screen_wish": return "/world/me/drawings?give=1"
         // 2k: partner B's feeling note opens Us, where their tag is.
         case "feeling_note": return "/world/me"
+        // Today's question, answered by the partner: the question itself (their answer stays closed until this person's own).
+        case "day_answer": return "/world/me?question=1"
         // lists/72: a shrine notice is about this person's own shrine (the one made for them).
         case "shrine_notice": return "/world?whose=mine"
         // request 522: a coupon was used: the shrine it was given on, the partner's.
@@ -188,7 +203,7 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         content.body = opened.words ?? outcome.body
         if let sound = outcome.sound { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound)) }
-        if let category = opened.screen ? "SCREEN_DRAWING" : opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
+        if let category = opened.screen ? "SCREEN_DRAWING" : opened.ownSignal ? "TAP_OWN" : opened.ledge?.category ?? outcome.category { content.categoryIdentifier = category }
         if let thread = outcome.thread { content.threadIdentifier = thread }
         // What the app's handlers read (Notifications.swift): which item, which kind, which signal.
         var info = content.userInfo

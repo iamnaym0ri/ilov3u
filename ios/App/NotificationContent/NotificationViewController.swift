@@ -4,21 +4,18 @@ import UserNotifications
 import UserNotificationsUI
 import WidgetKit
 
-/// ilov3u's notification content extension: what a little note, a letter, the note jar or a signal
-/// shows when its notification is pressed and held. Each card reads its item from the core's store
-/// on this phone (NoteCardView.swift, Ilov3uKit CardItem).
+/// ilov3u's notification content extension: what a little note, a letter, the note jar or a signal shows when its notification is
+/// pressed and held. Each card reads its item from the core's store on this phone (NoteCardView.swift, Ilov3uKit CardItem).
 ///
-/// - A little note arrives sealed in its envelope (Letter/), a letter in its wax-sealed one
-///   (FormalLetter/). "Open note 💌" (or a tap on the envelope) opens it right here and it comes to
-///   rest on top; its opened mark goes, as in the app. A long letter is fetched as the card shows.
-/// - The jar's push and the evening reminder get "Pull one ✨": the core draws a note from this
-///   person's jar right here (Jar/), the same draw as in the app.
-/// - A signal: the signal and "reply with", the other six, answered right here
-///   (SignalReplyCard); its buttons (the answer in kind and one more, NOTIFICATIONS.md section 2.4)
-///   go on to the app's own delegate.
-/// - Locked notifications: "something new ♡" and nothing else until Face ID (LockedCard).
-/// Target membership: NotificationContent (NoteCardView, Letter/, Jar/ and their fonts, via
-/// ios/scripts/targets.rb), plus ../Shared/Shared.swift and Core.swift.
+/// - A little note arrives in its envelope, a letter under its seal. "Open note 💌" (or a tap on it) opens it right here; its opened mark
+///   goes, as in the app. A long letter is fetched as the card shows; one that opens later only says when.
+/// - The jar's push and the evening reminder get "Pull one ✨": the core draws a note from this person's jar right here, the same draw as in
+///   the app.
+/// - A signal is answered right here, with its tiles or with its buttons (the answer in kind and one more, NOTIFICATIONS.md section 2.4):
+///   either way the card says when it went. (Without the card, from the lock screen, those buttons still go to the app's own delegate.)
+/// - Locked notifications: "something new ♡" and nothing else until Face ID.
+/// Target membership: NotificationContent (this folder with Cards/, its pictures, scenes and fonts, via ios/scripts/targets.rb), plus
+/// ../Shared/Shared.swift, Core.swift and AppSignals.swift.
 final class NotificationViewController: UIViewController, UNNotificationContentExtension {
     private let model = NoteCardModel()
 
@@ -33,7 +30,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         // The card measures itself and the notification follows, so nothing is cut off as it opens.
         model.reportHeight = { [weak self] height in
             guard let self else { return }
-            let target = CGSize(width: self.view.bounds.width, height: min(height.rounded(.up), 720))
+            let target = CGSize(width: self.view.bounds.width, height: min(height.rounded(.up), self.room))
             if abs(target.height - self.preferredContentSize.height) > 1 { self.preferredContentSize = target }
         }
         let host = UIHostingController(rootView: NoteCardView(model: model))
@@ -48,6 +45,28 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         host.didMove(toParent: self)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) { (self: NotificationViewController, _: UITraitCollection) in
+            self.fitCard()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        fitCard()
+    }
+
+    /// The most a card may be high: the phone's screen, less the notification's own line above it and its buttons below.
+    private var room: CGFloat {
+        let screen = (view.window?.windowScene?.screen ?? UIScreen.main).bounds.height
+        return min(720, max(360, screen - 250))
+    }
+
+    /// The card is laid out for this width, day or night, and how large this person reads (up to a third larger: then a note is cut sooner,
+    /// and says where the rest is).
+    private func fitCard() {
+        guard view.bounds.width > 0 else { return }
+        let reads = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: traitCollection) / 100
+        model.fits(CardFit(wide: view.bounds.width, room: room, dark: traitCollection.userInterfaceStyle == .dark, grow: min(max(reads, 1), 1.3)))
     }
 
     func didReceive(_ notification: UNNotification) {
@@ -63,15 +82,15 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         case NotificationActions.pull:
             model.pull()
             completion(.doNotDismiss)
-        case NotificationActions.heart where model.kind == .signal:
-            // On a signal, the app answers it (Notifications.swift: "… responded with a heart").
-            completion(.dismissAndForwardAction)
-        case NotificationActions.heart:
-            model.sendHeart(notificationId: response.notification.request.identifier)
-            completion(.doNotDismiss)
         default:
-            // "Open in app" (and anything else): the app's own delegate takes it from here.
-            completion(.dismissAndForwardAction)
+            if model.kind == .signal, let key = NotificationActions.signal(response.actionIdentifier) {
+                // "hug back 🤗": answered here, so the card can say that it went.
+                model.sendSignal(key)
+                completion(.doNotDismiss)
+            } else {
+                // "Open in app" (and anything else): the app's own delegate takes it from here.
+                completion(.dismissAndForwardAction)
+            }
         }
     }
 }
@@ -80,8 +99,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 enum NotificationActions {
     static let openHere = "OPEN_HERE"
     static let pull = "PULL"
-    static let heart = "HEART"
     static let openApp = "OPEN_APP"
+
+    /// The signal an answer's button sends: BACK_hug, SEND_love.
+    static func signal(_ id: String) -> String? {
+        ["BACK_", "SEND_"].first { id.hasPrefix($0) }.map { String(id.dropFirst($0.count)) }
+    }
 }
 
 #if DEBUG

@@ -368,7 +368,7 @@ test("lists/101: a candle's and an offering's notification carry 'light one back
   assert.match(core, /static let ledgeCategories: \[String: String\] = \["candle": "SHRINE_CANDLE", "offering": "SHRINE_OFFERING"\]/);
   assert.match(nse, /outcome\.kind == "shrine_notice", !outcome\.locked,[\s\S]*?RustCore\.shrineNotice\(itemId, host: host\)[\s\S]*?RustCore\.ledgeCategory\(noticeType: notice\.type, opened: outcome\.opened, locked: outcome\.locked\)/);
   assert.match(nse, /content\.categoryIdentifier = category/);
-  assert.match(nse, /if let category = opened\.screen \? "SCREEN_DRAWING" : opened\.ledge\?\.category \?\? outcome\.category/);
+  assert.match(nse, /if let category = opened\.screen \? "SCREEN_DRAWING" : opened\.ownSignal \? "TAP_OWN" : opened\.ledge\?\.category \?\? outcome\.category/);
   assert.match(nse, /if let ref = opened\.ledge\?\.ref \{ info\["ref"\] = ref \}/);
   // Both categories keep the shrine's hidden line and title; no button unlocks the phone.
   assert.match(app, /category\("SHRINE_CANDLE", \[lightBack, thank\], hidden: "did something in your shrine ✧", showTitle: true\)/);

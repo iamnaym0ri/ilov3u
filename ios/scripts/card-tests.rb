@@ -1,6 +1,6 @@
 # Makes ios/CardTests/CardTests.xcodeproj: a host app (CardHost) that compiles the notification
-# cards exactly as the content extension does (NotificationContent: NoteCardView, Letter/,
-# FormalLetter/, Jar/ and their fonts, with Shared/Shared.swift, AppSignals.swift and Core.swift),
+# cards exactly as the content extension does (NotificationContent: NoteCardView, Cards/ with its
+# scenes, pictures and fonts, with Shared/Shared.swift, AppSignals.swift and Core.swift),
 # plus Siri's intent (Shared/Intents.swift), the Con widget's model (Widgets/Con/ConWidgetModel.swift)
 # and the Signals widget's named signals (Widgets/Signals/SignalsWidgetNamed.swift), the partner's
 # picture for Communication Notifications (Shared/PartnerAvatar.swift, N1),
@@ -32,12 +32,12 @@ tests.add_dependency(host)
 host_group = project.main_group.new_group("Host", "Host")
 host.add_file_references([host_group.new_file("CardHostApp.swift")])
 tests_group = project.main_group.new_group("Tests", "Tests")
-tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift"), tests_group.new_file("DrawnCardTests.swift"), tests_group.new_file("PhoneDoorsTests.swift")])
+tests.add_file_references([tests_group.new_file("CardRenderTests.swift"), tests_group.new_file("IntentAndWidgetTests.swift"), tests_group.new_file("PartnerAvatarTests.swift"), tests_group.new_file("WidgetSignalsTests.swift"), tests_group.new_file("PetRemindersTests.swift"), tests_group.new_file("DrawnCardTests.swift"), tests_group.new_file("PhoneDoorsTests.swift")])
 
 # The cards, from the app's own folders (paths relative to this project).
 cards = project.main_group.new_group("NotificationContent", "../App/NotificationContent")
 %w[NoteCardView.swift NotificationViewController.swift].each { |name| host.add_file_references([cards.new_file(name)]) }
-%w[Letter FormalLetter Jar].each do |card|
+%w[Cards].each do |card|
   group = cards.new_group(card, card)
   dir = File.join(CONTENT, card)
   Dir.glob("**/*", base: dir).sort.each do |name|
@@ -45,13 +45,13 @@ cards = project.main_group.new_group("NotificationContent", "../App/Notification
     next if File.directory?(path)
     if name.end_with?(".swift")
       host.add_file_references([group.new_file(name)])
-    elsif name.end_with?(".ttf", ".otf")
+    elsif name.end_with?(".ttf", ".otf", ".json", ".png")
       host.resources_build_phase.add_file_reference(group.new_file(name), true)
     end
   end
 end
 shared = project.main_group.new_group("Shared", "../App/Shared")
-%w[Shared.swift AppSignals.swift Core.swift Intents.swift PartnerAvatar.swift LoveNote.swift DrawnCard.swift DrawnActivity.swift ScreenPhoto.swift LiveStart.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
+%w[Shared.swift AppSignals.swift WidgetSignals.swift Core.swift Intents.swift PartnerAvatar.swift LoveNote.swift DrawnCard.swift DrawnActivity.swift ScreenPhoto.swift LiveStart.swift].each { |name| host.add_file_references([shared.new_file(name)]) }
 con = project.main_group.new_group("Con", "../App/Widgets/Con")
 host.add_file_references([con.new_file("ConWidgetModel.swift")])
 # The Signals widget's named signals (phase 5a): the model only, fed from a core snapshot.
@@ -64,7 +64,7 @@ host.add_file_references([project.main_group.new_group("Widgets", "../App/Widget
 host.add_file_references([project.main_group.new_group("NotificationService", "../App/NotificationService").new_file("NotificationService.swift")])
 # The doors, the weather's words and the mornings (request 542): the pure halves.
 app_files = project.main_group.new_group("AppFiles", "../App/App")
-%w[DoorRules.swift Mornings.swift].each { |name| host.add_file_references([app_files.new_file(name)]) }
+%w[DoorRules.swift Mornings.swift PetReminders.swift].each { |name| host.add_file_references([app_files.new_file(name)]) }
 
 core = project.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)
 core.relative_path = "../Core"

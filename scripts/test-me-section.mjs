@@ -123,8 +123,7 @@ await test("The widgets screen reads this phone's core snapshot, and tries a sig
   const screen = await readFile(new URL("../src/world/me/WidgetsScreen.jsx", import.meta.url), "utf8");
   assert.match(screen, /core\.widgetSnapshot\(\)/, "the core's snapshot, the one the widgets read");
   assert.doesNotMatch(screen, /api\("\/me\/widgets"\)|api\("\/widget/, "no plain widget route");
-  assert.match(screen, /useSpaceValue\(TOGETHER\)/, "together since, sealed");
-  assert.match(screen, /useSpaceValue\(MEETING\)/, "the next meeting, sealed");
+  assert.doesNotMatch(screen, /useSpaceValue/, "together since and the next meeting are set on the Us page (round 7)");
   assert.match(screen, /api\("\/app\/test\/try", \{ method: "POST", body \}\)/);
   assert.match(screen, /tryOne\.mutate\(\{ kind: "tap", tap: tap\.key \}\)/, "try a signal");
   assert.match(screen, /testing\.isSuccess && \(/, "the test rows show only when /app/test answers (development)");

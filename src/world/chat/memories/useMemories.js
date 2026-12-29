@@ -15,7 +15,7 @@ import { shelfOf } from "./shelf.js";
 export { picturesOf, piecesOf, shelfOf, sortOf } from "./shelf.js";
 
 export const SHELVES = [
-  { key: "messages", label: "messages", icon: "message", empty: "hold a message in the chat and tap “save to our memories” ✿" },
+  { key: "messages", label: "messages", icon: "message", empty: "hold a message in the chat and tap “keep in our memories” ✿" },
   { key: "pictures", label: "pictures", icon: "picture", empty: "photos, videos, GIFs and stickers you save from the chat live here" },
   { key: "voice", label: "voice notes", icon: "voice", empty: "save a voice note from the chat to hear it again any time ♡" },
   { key: "letters", label: "letters & notes", icon: "letter", empty: "letters, little notes and jar notes you keep live here ♡" },

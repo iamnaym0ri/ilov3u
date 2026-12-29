@@ -86,7 +86,7 @@ test("A tap goes where the notification's does (NotificationService.swift naviga
   const swift = await readFile(new URL("../ios/App/NotificationService/NotificationService.swift", import.meta.url), "utf8");
   const body = swift.slice(swift.indexOf("static func navigate(kind:"), swift.indexOf("static func present("));
   const cases = [...body.matchAll(/case ((?:"\w+"(?:, )?)+): return (?:itemId\.map \{ )?"([^"]+)"/g)];
-  assert.equal(cases.length, 9);
+  assert.equal(cases.length, 10);
   for (const [, kinds, to] of cases) for (const [, kind] of kinds.matchAll(/"(\w+)"/g)) assert.equal(navigateOf(kind, "ID"), to.replace("\\($0.lowercased(", "id").replace("\\($0)", "ID").replace(/id\)+$/, "id"), kind);
 });
 

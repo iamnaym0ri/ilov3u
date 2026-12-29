@@ -65,18 +65,19 @@ export function meetingBody(local, { place = "", zone = Intl.DateTimeFormat().re
 /**
  * The meet card's meeting (phase 5c; the rules the old PUT /write/hub/meet kept): `atMs` still to
  * come, `sinceMs` (the last time together, optional) already past and before it. The countdown's
- * bar starts at `since`, else where it started before when the moment is the same, else now. A
- * place set on the widgets screen stays. null when a rule isn't met.
+ * bar starts at `since`, else where it started before when the moment is the same, else now.
+ * `place`: where (up to 80); left out, the one it had stays. null when a rule isn't met.
  *
  *   meeting   { at, zone, since?, start, place?, setAt }
  */
-export function countdownBody({ atMs, zone, sinceMs = null, previous = null, now = Date.now() } = {}) {
+export function countdownBody({ atMs, zone, sinceMs = null, place, previous = null, now = Date.now() } = {}) {
   if (!Number.isFinite(atMs) || atMs <= now || typeof zone !== "string" || !zone) return null;
   if (sinceMs != null && (!Number.isFinite(sinceMs) || sinceMs >= now || sinceMs >= atMs)) return null;
   const at = new Date(atMs).toISOString();
   const since = sinceMs != null ? new Date(sinceMs).toISOString() : null;
   const start = since ?? (previous?.at === at && previous?.start ? previous.start : new Date(now).toISOString());
-  return { at, zone, ...(since ? { since } : {}), start, ...(previous?.place ? { place: previous.place } : {}), setAt: seconds(now) };
+  const where = typeof place === "string" ? place.trim().slice(0, 80) : previous?.place;
+  return { at, zone, ...(since ? { since } : {}), start, ...(where ? { place: where } : {}), setAt: seconds(now) };
 }
 
 /** Takes the value away for both phones. */

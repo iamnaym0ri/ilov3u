@@ -1,7 +1,7 @@
 // The iPhone widgets' two faces (#417: Parisienne is nobody's default in ilov3u, so the widgets
 // carry no Parisienne at all):
 // - Allura, where a name is written ("for <name>", "from <name>", a signature): the same file the
-//   formal letter's notification card ships (ios/App/NotificationContent/FormalLetter/Fonts), byte
+//   notifications' letter card ships (ios/App/NotificationContent/Cards/Fonts), byte
 //   for byte, with its OFL beside it.
 // - our rounded font, M PLUS Rounded 1c Bold, everywhere else a script used to be: the latin subset
 //   the app's own web font comes from (@fontsource/m-plus-rounded-1c, OFL), its WOFF unpacked to the
@@ -19,7 +19,7 @@ import { inflateSync } from "node:zlib";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const SOURCES = {
-  allura: { font: "ios/App/NotificationContent/FormalLetter/Fonts/FormalLetter-Allura-Regular.ttf", licence: "ios/App/NotificationContent/FormalLetter/Fonts/FormalLetter-Allura-OFL.txt" },
+  allura: { font: "ios/App/NotificationContent/Cards/Fonts/FormalLetter-Allura-Regular.ttf", licence: "ios/App/NotificationContent/Cards/Fonts/FormalLetter-Allura-OFL.txt" },
   rounded: { woff: "node_modules/@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-700-normal.woff", licence: "node_modules/@fontsource/m-plus-rounded-1c/LICENSE" },
 };
 

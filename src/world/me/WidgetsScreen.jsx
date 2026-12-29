@@ -3,25 +3,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { fromStore } from "../../lib/fromStore.js";
-import { itemsKey, useCoreItems } from "../../lib/coreItems.js";
 import { haptic, isNativeApp, refreshWidgets } from "../../lib/native.js";
+import { placesOf, widgetSignals, widgetSignalsKey } from "../../lib/widgetSignals.js";
 import { SIGNALS as TAPS } from "../../../shared/taps.js";
 import { BRAND } from "../../../shared/brand.js";
-import { EditField, EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { localDay } from "../mail/mailItems.js";
 import { Group, Note, Row, Screen } from "./parts.jsx";
-import { WIDGET_KINDS, MEETING, TOGETHER, clearedBody, daysTogether, daysUntil, localInput, meetingBody, ownItem, togetherBody, tomorrowEvening } from "./widgetValues.js";
+import { colourOf } from "../chat/signalArt.jsx";
 import { SignalIcon } from "../chat/signals.jsx";
-import Jar from "../mail/Jar.jsx";
-import { NoteArt } from "../mail/stationery.jsx";
+import { usePageScheme } from "../../shrine/stage/useScene.js";
+import { StepArt } from "./widgets/StepArt.jsx";
+import { JarFace, SignalsFace } from "./widgets/WidgetFaces.jsx";
+import "./widgets/widgetsPage.css";
 
-// The Home Screen widgets, the same for both of us: what my phone's widgets show right now (the
-// core's widget snapshot on this phone, the same one the widgets read; phase 4b, no plain route),
-// "together since" and "next meeting" for the Con widget (sealed items either of us can set:
-// widgetValues.js), and how to add them. On the website there's no core: the widgets live on the
-// phone. In development, I can also send a signal to my own phone to try it (POST /api/app/test/try,
-// which turns this install's test mode on, server/lib/appTestMode.js); in production those routes
-// answer 404 and the test rows stay hidden.
+// The three Home Screen widgets, the same for both of us (round 7): how they look (drawn as the iPhone draws them, with
+// what this phone's store says: the core's widget snapshot, the same one the widgets read), and how to add them in
+// three steps. "Together since" and "next meeting" are set on the Us page. In development, I can also send
+// a signal to my own phone to try it (POST /api/app/test/try, which turns this install's test mode on,
+// server/lib/appTestMode.js); in production those routes answer 404 and the test rows stay hidden.
 
 const appTestKey = ["app", "test"];
 const widgetKey = ["core", "widget"];
@@ -44,7 +43,7 @@ function tryOutcome(result) {
   return `sent to ${app.sent} of ${app.targets} of your app phones${app.error ? ` · ${app.error}` : ""} ♡`;
 }
 
-/** The core's widget snapshot and the jar's count, on this phone (nothing on the website). */
+/** The core's widget snapshot and the jar's numbers, on this phone (nothing on the website). */
 function useWidgetSnapshot() {
   const enabled = coreAvailable();
   return useQuery({
@@ -54,157 +53,30 @@ function useWidgetSnapshot() {
     queryFn: async () => {
       const core = defaultCore();
       const [snapshot, jar] = await Promise.all([core.widgetSnapshot(), core.jarSummary(localDay()).catch(() => null)]);
-      return { ...(snapshot ?? {}), jarFresh: jar?.fresh ?? 0 };
+      return { ...(snapshot ?? {}), jarFresh: jar?.fresh ?? 0, jarTotal: jar?.total ?? null };
     },
   });
 }
 
-/** Saves "together since" or "next meeting": a new version of my own item, or my first one. */
-function useSpaceValue(kind) {
-  const queryClient = useQueryClient();
-  const items = useCoreItems({ kinds: WIDGET_KINDS });
-  return useMutation({
-    mutationFn: async (body) => {
-      const core = defaultCore();
-      const mine = ownItem(items.data ?? (await core.items({ kinds: [kind] })), kind);
-      if (mine) await core.edit(mine.id, body);
-      else await core.send(kind, body);
-    },
-    onSuccess: async () => {
-      haptic("success");
-      await Promise.all([queryClient.invalidateQueries({ queryKey: widgetKey }), queryClient.invalidateQueries({ queryKey: itemsKey })]);
-      await refreshWidgets({ force: true });
-    },
-  });
-}
+/** One widget as it looks on the Home Screen. */
+const Widget = ({ name, what, children }) => (
+  <figure className="wg-demo">
+    <span className="wg-demo__face" aria-hidden="true">
+      {children}
+    </span>
+    <figcaption>
+      <b>{name}</b> {what}
+    </figcaption>
+  </figure>
+);
 
-function TogetherSheet({ open, onClose, since, story }) {
-  const save = useSpaceValue(TOGETHER);
-  const [day, setDay] = useState(since ?? "");
-  const today = localDay();
-  return (
-    <EditSheet
-      open={open}
-      title="together since"
-      subtitle="both of your widgets count the days from it"
-      onClose={onClose}
-      dirty={(day || null) !== (since ?? null)}
-      saveDisabled={!togetherBody(day)?.since}
-      saving={save.isPending}
-      error={save.error?.message ?? null}
-      onSave={() => save.mutateAsync(togetherBody(day, { story }))}
-      onDelete={since ? () => save.mutateAsync(story ? togetherBody(null, { story }) : clearedBody()) : undefined}
-      deleteLabel="Take it off both widgets"
-    >
-      <EditField label="the day it all started" hint="either of you can set it. sealed on this phone, like everything else.">
-        <input type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
-      </EditField>
-    </EditSheet>
-  );
-}
-
-function MeetingSheet({ open, onClose, meeting }) {
-  const save = useSpaceValue(MEETING);
-  // A first meeting starts from tomorrow evening, to change from there.
-  const [when, setWhen] = useState(localInput(meeting?.at) || localInput(tomorrowEvening()));
-  const [place, setPlace] = useState(meeting?.place ?? "");
-  return (
-    <EditSheet
-      open={open}
-      title="next meeting"
-      subtitle="the Con widget counts down to it on both phones"
-      onClose={onClose}
-      dirty={when !== localInput(meeting?.at) || place !== (meeting?.place ?? "")}
-      saveDisabled={!meetingBody(when, { place })}
-      saving={save.isPending}
-      error={save.error?.message ?? null}
-      onSave={() => save.mutateAsync(meetingBody(when, { place }))}
-      onDelete={meeting ? () => save.mutateAsync(clearedBody()) : undefined}
-      deleteLabel="Take it off both widgets"
-    >
-      <EditField label="when" hint="in this phone’s time zone.">
-        <input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} />
-      </EditField>
-      <EditField label="where (optional)">
-        <input type="text" value={place} maxLength={80} onChange={(event) => setPlace(event.target.value)} />
-      </EditField>
-    </EditSheet>
-  );
-}
-
-/* ---------- widgets ---------- */
-
-function NotePreview({ note }) {
-  return (
-    <div className="me-widget me-widget--sticky">
-      <small>little note</small>
-      <NoteArt className="me-widget__note" colour="butter" folded={Boolean(note) && !note.opened} size={40} />
-      {note ? (
-        <>
-          <strong>{note.title || "a little note"}</strong>
-          <p>{note.text}</p>
-          <em>{note.opened ? (note.reaction ? "they loved it ♡" : "they opened it") : "not opened yet"}</em>
-        </>
-      ) : (
-        <p className="me-widget__empty">no notes yet</p>
-      )}
-    </div>
-  );
-}
-
-function JarPreview({ fresh }) {
-  return (
-    <div className="me-widget me-widget--pull">
-      <small>note jar</small>
-      <span className="me-widget__jar" aria-hidden="true">
-        <Jar total={Math.max(5, fresh)} fresh={fresh} />
-      </span>
-      <strong>{fresh > 0 ? `${fresh} new ${fresh === 1 ? "note" : "notes"}` : "pull a note"}</strong>
-    </div>
-  );
-}
-
-function ConPreview({ meeting, together }) {
-  const days = daysUntil(meeting?.at);
-  const since = daysTogether(together?.since);
-  return (
-    <div className="me-widget me-widget--ticket">
-      <small>next meeting</small>
-      {days != null ? (
-        <>
-          <strong>{days > 0 ? `in ${days} ${days === 1 ? "day" : "days"}` : "today!!"}</strong>
-          {meeting.place && <p>{meeting.place}</p>}
-        </>
-      ) : (
-        <p className="me-widget__empty">nothing set yet</p>
-      )}
-      {since != null && <em>together {since === 1 ? "from today" : `${since.toLocaleString("en-GB")} days`} ♡</em>}
-    </div>
-  );
-}
-
-function SignalsPreview({ taps = TAPS }) {
-  return (
-    <div className="me-widget me-widget--taps">
-      <small>thinking of you</small>
-      <div className="me-widget__signals">
-        {taps.slice(0, 4).map((tap) => (
-          <span key={tap.key}>
-            <SignalIcon signal={tap.key} size={22} className="me-widget__signal" />
-            {tap.label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const HOW_TO_ADD = `touch and hold an empty spot on your Home Screen, tap Edit → Add Widget, and search for ${BRAND.name}. there’s a little note, the note jar, thinking of you and the next meeting.`;
+const STEPS = ["touch and hold an empty spot on your home screen", "tap edit at the top, then add widget", `look for ${BRAND.name} and pick the one you like`];
 
 export function WidgetsScreen() {
   const queryClient = useQueryClient();
   const native = coreAvailable();
   const snapshot = useWidgetSnapshot();
+  const dark = usePageScheme() === "dark";
   // Development only: a 404 here hides the test rows.
   const testing = useQuery({ queryKey: appTestKey, queryFn: () => api("/app/test"), retry: false, staleTime: 30_000 });
   const testOff = useMutation({
@@ -213,35 +85,48 @@ export function WidgetsScreen() {
   });
   const tryOne = useTry();
   const [refreshed, setRefreshed] = useState(false);
-  const [editing, setEditing] = useState(null);
+  // which signals were chosen for them (in chat, under signals); null in an app from before that
+  const chosen = useQuery({ queryKey: widgetSignalsKey, queryFn: widgetSignals, staleTime: 60_000, retry: false, meta: { persist: false } }).data;
   const data = snapshot.data;
   const locked = Boolean(data?.locked);
-  const since = daysTogether(data?.together?.since);
-  const until = daysUntil(data?.meeting?.at);
+  const ours = Object.fromEntries((locked ? [] : (data?.signals ?? [])).filter((s) => s.name).map((s) => [s.id, { id: s.id, word: s.name, emoji: s.emoji || "♡", colour: colourOf(s) }]));
+  const tiles = (size, count) => placesOf(chosen?.[size], count, Object.keys(ours)).map((id) => ours[id] ?? id);
+  const to = `to ${data?.partnerName || "your partner"}`;
+  const total = locked ? 6 : (data?.jarTotal ?? 6);
+  const jar = { dark, total, fresh: locked ? 0 : (data?.jarFresh ?? 0), calm: locked || total === 0, line: locked ? "something in the jar" : total === 0 ? "waiting for new notes" : "pull a note" };
 
   return (
-    <Screen title="home screen widgets" short="widgets" subtitle="what your widgets show right now, read from this phone, the same for both of you.">
-      {native ? (
-        <div className="me-widgets" aria-label="Widget previews">
-          <NotePreview note={locked ? null : data?.latestNote} />
-          <JarPreview fresh={locked ? 0 : (data?.jarFresh ?? 0)} />
-          <SignalsPreview />
-          <ConPreview meeting={data?.meeting} together={data?.together} />
-        </div>
-      ) : (
-        <Note>the widgets live on your phone: open the {BRAND.name} app to see them and set them up.</Note>
-      )}
-      {locked && <Note>notifications are locked, so the widgets show no words and no dates.</Note>}
+    <Screen title="home screen widgets" short="widgets" subtitle="a signal or a note from the jar, one tap away, without opening the app.">
+      <div className="wg-demos">
+        <Widget name="little signals" what="one tap sends it">
+          <SignalsFace signals={tiles("four", 4)} line={to} dark={dark} />
+        </Widget>
+        <Widget name="note jar" what="press it for a note">
+          <JarFace {...jar} />
+        </Widget>
+        <Widget name="little signals" what="the wide one, with six">
+          <SignalsFace w={338} signals={tiles("six", 6)} line={to} dark={dark} />
+        </Widget>
+        <Widget name="note jar" what="the wide one keeps the last note">
+          <JarFace w={338} {...jar} blank={locked ? "notifications are locked, so its words stay in the app" : "the next one you pull stays here for you"} />
+        </Widget>
+      </div>
+      {!native && <Note>the widgets live on your phone: open the {BRAND.name} app there to add them.</Note>}
+      {locked && <Note>notifications are locked, so the widgets show no words of a note.</Note>}
       {snapshot.error && <Note tone="error">{snapshot.error.message}</Note>}
 
-      {native && !locked && (
-        <Group title="for the next meeting widget" note="either of you can set these. they’re sealed on this phone, like a note; the server can’t read them.">
-          <Row onClick={() => setEditing(TOGETHER)} icon="heart" tone="pink" label="together since" detail={since != null ? (since === 1 ? "from today" : `${since.toLocaleString("en-GB")} days`) : "not set"} />
-          <Row onClick={() => setEditing(MEETING)} icon="calendar" tone="sky" label="next meeting" detail={until != null ? (until > 0 ? `in ${until} ${until === 1 ? "day" : "days"}` : "today") : "not set"} />
-        </Group>
-      )}
-      {editing === TOGETHER && <TogetherSheet open onClose={() => setEditing(null)} since={data?.together?.since ?? null} story={data?.together?.story} />}
-      {editing === MEETING && <MeetingSheet open onClose={() => setEditing(null)} meeting={data?.meeting ?? null} />}
+      <section className="me-group wg-how" aria-label="how to add them">
+        <h2 className="app-group-title">how to add them</h2>
+        <ol className="wg-steps">
+          {STEPS.map((words, step) => (
+            <li key={words} className="wg-step">
+              <StepArt step={step} />
+              <p>{words}</p>
+            </li>
+          ))}
+        </ol>
+        {(chosen || !native) && <p className="me-group__note">you choose which signals stand on them in chat, under signals. your own ones can go there too.</p>}
+      </section>
 
       {testing.isSuccess && (
         <>
@@ -269,19 +154,21 @@ export function WidgetsScreen() {
           )}
         </>
       )}
-      <Group note={HOW_TO_ADD}>
-        <Row
-          onClick={async () => {
-            await refreshWidgets({ force: true });
-            if (native) snapshot.refetch();
-            setRefreshed(true);
-          }}
-          icon="again"
-          tone="mint"
-          label={isNativeApp() ? "refresh the widgets on my phone" : "refresh"}
-          detail={refreshed ? "done ♡" : null}
-        />
-      </Group>
+      {native && (
+        <Group note="they keep up by themselves. this is for when one looks behind.">
+          <Row
+            onClick={async () => {
+              await refreshWidgets({ force: true });
+              snapshot.refetch();
+              setRefreshed(true);
+            }}
+            icon="again"
+            tone="mint"
+            label={isNativeApp() ? "refresh the widgets on my phone" : "refresh"}
+            detail={refreshed ? "done ♡" : null}
+          />
+        </Group>
+      )}
     </Screen>
   );
 }

@@ -1,0 +1,15 @@
+/* The page about the Home Screen widgets (WidgetsScreen.jsx): the three as they look, and how to add them. */
+.wg-demos { display: grid; grid-template-columns: repeat(2, 158px); justify-content: center; gap: 18px 22px; }
+.wg-demo { margin: 0; }
+.wg-demo:nth-child(n + 3) { grid-column: 1 / -1; }
+.wg-demo__face { display: block; width: fit-content; overflow: hidden; border-radius: 24px; box-shadow: 0 0 0 1px var(--border), 0 8px 20px -14px rgb(70 21 42 / .4); }
+.wg-demo figcaption { margin-top: 8px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); text-align: center; }
+.wg-demo figcaption b { color: var(--text); font-weight: 700; }
+.wg-demo:nth-child(-n + 2) figcaption b { display: block; }
+.wg-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wg-step { min-width: 0; }
+.wg-step__art { display: block; width: 100%; border-radius: 18px; background: #fde6e0; }
+.wg-step p { margin: 8px 2px 0; color: var(--text); font: 500 13px/1.35 var(--font-ui); text-align: center; text-wrap: balance; }
+:root[data-scheme="dark"] .wg-step__art { background: #4a2c34; }
+.wg-how .app-group-title { margin-bottom: 10px; }
+.wg-how .me-group__note { margin-top: 14px; }

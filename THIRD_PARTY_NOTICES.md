@@ -21,7 +21,7 @@ commercial use.
 | Jacquard 24 | `@fontsource/jacquard-24` | Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard) |
 | M PLUS Rounded 1c | `@fontsource/m-plus-rounded-1c` | Copyright 2016 The Rounded M+ Project Authors. |
 
-The iPhone app's extensions bundle TTF copies of Allura, Gaegu and Parisienne, and of Cormorant,
+The iPhone app's extensions bundle TTF copies of Allura, Gaegu and Parisienne,
 each with its OFL text beside it. Parisienne has a Reserved Font Name, so every copy of it is the
 unmodified upstream release, byte for byte, with the upstream `OFL.txt` beside it, also byte for
 byte. Both come from the google/fonts repository at commit
@@ -30,15 +30,13 @@ byte. Both come from the google/fonts repository at commit
 SHA-256 `bc9ee17f022e20bc700797e5f557d14bfa43af0c98d9e6c9c5c1ca4ec7aacd57`; `OFL.txt` beside it,
 SHA-256 `1dd84b611f4bed7f9ff9089e76a96337b187e6f283a4ab33bcb987f844f2c4db`). They're fetched by
 `scripts/make-ios-fonts.mjs` and checked by `scripts/test-fonts.mjs`. No modified or renamed
-Parisienne ships. The Allura and Cormorant copies are renamed in the font's name table. Gaegu has no Reserved Font Name; some copies
+Parisienne ships. The Allura copies are renamed in the font's name table. Gaegu has no Reserved Font Name; some copies
 are renamed anyway, to keep the extensions' fonts apart.
 
 | Font file | Family name inside | From | Where |
 |---|---|---|---|
-| `FormalLetter-Allura-Regular.ttf` | FormalLetter Allura | Allura | `ios/App/NotificationContent/FormalLetter/Fonts/` |
-| `FormalLetter-Cormorant-{Medium,MediumItalic,SemiBoldItalic}.ttf` | FormalLetter Cormorant | Cormorant, Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) | `ios/App/NotificationContent/FormalLetter/Fonts/` |
-| `Gaegu-{Regular,Bold}.ttf`, `Parisienne-Regular.ttf` | Gaegu, Parisienne (unmodified upstream file) | Gaegu, Parisienne | `ios/App/NotificationContent/Letter/Fonts/` |
-| `JarGaegu-Regular.ttf` | Gaegu | Gaegu | `ios/App/NotificationContent/Jar/` |
+| `FormalLetter-Allura-Regular.ttf` | FormalLetter Allura | Allura | `ios/App/NotificationContent/Cards/Fonts/` |
+| `Gaegu-{Regular,Bold}.ttf` | Gaegu | Gaegu | `ios/App/NotificationContent/Cards/Fonts/` |
 | `ConWidget-Gaegu-Bold.ttf` | ConWidget Gaegu | Gaegu | `ios/App/Widgets/Con/Fonts/` |
 | `NotesWidget-Hand-{Regular,Bold}.ttf`, `NotesWidget-Parisienne-Regular.ttf` | NotesWidget Hand, Parisienne (unmodified upstream file) | Gaegu, Parisienne | `ios/App/Widgets/Notes/Fonts/` |
 | `SignalsWidget-Gaegu-Bold.ttf`, `SignalsWidget-Parisienne-Regular.ttf` | Gaegu, Parisienne (unmodified upstream file, the same as the letter's) | Gaegu, Parisienne | `ios/App/Widgets/Signals/Fonts/` |

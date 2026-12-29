@@ -45,9 +45,11 @@
 				<string>TAP_MISS</string>
 				<string>TAP_LOVE</string>
 				<string>TAP_EAT</string>
+				<!-- A signal the two of them made. -->
+				<string>TAP_OWN</string>
 			</array>
 			<key>UNNotificationExtensionInitialContentSizeRatio</key>
-			<real>0.8</real>
+			<real>0.63</real>
 			<!-- The card shows the title and the note itself, so the system's copy is hidden. -->
 			<key>UNNotificationExtensionDefaultContentHidden</key>
 			<true/>

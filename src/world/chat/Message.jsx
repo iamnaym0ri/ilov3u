@@ -309,12 +309,15 @@ function Status({ message, readByThem, actions, canRetry }) {
         </button>
       </div>
     );
-  const uploading = mediaItems(message).some((item) => typeof item.progress === "number" && item.progress < 100);
+  const going = mediaItems(message);
+  const uploading = going.some((item) => typeof item.progress === "number" && item.progress < 100);
+  const films = going.filter((item) => item.type === "video").length;
+  const what = !films ? (going.length > 1 ? "photos" : "photo") : films === going.length ? (films > 1 ? "videos" : "video") : "photos and videos";
   // "sending…" comes in only when it takes longer than a moment (Chat.css [data-way]).
   if (message.pending || message.way === "sending")
     return (
       <div className="msg__status" data-way="sending">
-        {uploading ? "sending your photos…" : "sending…"}
+        {uploading ? `sending your ${what}…` : "sending…"}
       </div>
     );
   return <div className="msg__status">{readByThem ? "read ♡" : "sent <3"}</div>;

@@ -11,7 +11,7 @@ export const NEUTRAL = "something new ♡";
 /** Older than this, it isn't arriving: the phone is catching up. */
 export const FRESH_MS = 20_000;
 /** The kinds that ask for a notification; "" is one not opened yet. Not the jar's: it never calls (request 519). */
-export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened", "screen_wish"]);
+export const NEWS_KINDS = new Set(["", "chat", "signal", "feeling_note", "note", "letter", "meeting", "shrine_notice", "opened", "screen_wish", "day_answer"]);
 /** Whose line is the title, when it isn't the partner's name: "{name} sent you a big hug 🤗". */
 const TITLE_SAYS = new Set(["signal", "meeting", "letter", "jar", "opened"]);
 const AT_ONCE = 12;
@@ -36,6 +36,8 @@ export function navigateOf(kind, id) {
       return "/world/me";
     case "shrine_notice":
       return "/world?whose=mine";
+    case "day_answer":
+      return "/world/me?question=1";
     case "screen_wish":
       return "/world/me/drawings?give=1";
     case "coupon":

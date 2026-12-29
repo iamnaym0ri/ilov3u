@@ -1,121 +1,154 @@
 import Foundation
-import WidgetKit
-#if canImport(Ilov3uKit)
 import Ilov3uKit
-#endif
+import WidgetKit
 
-// What happens when partner A taps a signal: the core in the widget's own process seals it and
-// sends it with the phone's extension key (ENCRYPTION.md §6; its key message asks the server for the
-// partner's content push), then the outcome is remembered in the App Group for the timeline the
-// system reloads straight after. There is no plain route any more (phase 4b): a phone whose space
-// isn't joined yet shows "open the app".
+// What happens when a signal is pressed: the core in the widget's own process seals it and sends it with the phone's
+// extension key (ENCRYPTION.md §6), and how it went is remembered in the App Group for the timeline the system reloads
+// straight after. Every signal has its own moment, with its own beginning and end: a reload in the middle of it (a push, the other
+// size, a second signal) draws the same thing again.
 
-/// The last thing a tap did, as the widget shows it for a little while.
+/// One press, as the widget shows it for a little while.
 struct SignalsWidgetMoment: Codable, Hashable {
-    enum Outcome: String, Codable { case sent, test, failed }
-    enum Problem: String, Codable { case offline, notSetUp, locked, slowDown, server }
+    enum State: String, Codable { case sending, sent, failed }
 
-    var signal: SignalsWidgetSignal
+    /// The signal's key, or an own signal's id.
+    var id: String
     var at: Date
-    var outcome: Outcome
-    var problem: Problem?
-    /// The server's own words, when it gave some (only shown for `slowDown`).
-    var message: String?
+    var state: State
+    /// The item that carries it, once it waits in the store. A second try sends this one, never another.
+    var item: String?
+    /// The item is from an earlier press, whose "tap again" was over when this one began.
+    var isEarlier = false
 
-    var isSent: Bool { outcome != .failed }
-
-    /// How long the widget keeps showing it.
-    var lasts: TimeInterval { isSent ? SignalsWidgetMoment.sentFor : SignalsWidgetMoment.failedFor }
-    var endsAt: Date { at.addingTimeInterval(lasts) }
-
-    static let sentFor: TimeInterval = 60
+    static let sendingFor: TimeInterval = 30
+    /// About six seconds on the screen: the reload takes a moment.
+    static let sentFor: TimeInterval = 7
     static let failedFor: TimeInterval = 10 * 60
+
+    /// What it looks like at a time. A press that never came to an end (the system stopped the widget) didn't go, as far as anyone knows.
+    func shown(at now: Date) -> State? {
+        let age = now.timeIntervalSince(at)
+        guard age > -5 else { return nil }
+        switch state {
+        case .sending: return age < Self.sendingFor ? .sending : (age < Self.failedFor ? .failed : nil)
+        case .sent: return age < Self.sentFor ? .sent : nil
+        case .failed: return age < Self.failedFor ? .failed : nil
+        }
+    }
+
+    /// When that changes.
+    var changes: [Date] {
+        switch state {
+        case .sending: return [at.addingTimeInterval(Self.sendingFor), at.addingTimeInterval(Self.failedFor)]
+        case .sent: return [at.addingTimeInterval(Self.sentFor)]
+        case .failed: return [at.addingTimeInterval(Self.failedFor)]
+        }
+    }
 }
 
 enum SignalsWidgetMemory {
-    private static let key = "signalsWidget.moment"
+    private static let lock = NSLock()
 
-    static func remember(_ moment: SignalsWidgetMoment) {
-        guard let data = try? JSONEncoder().encode(moment) else { return }
-        AppGroup.defaults?.set(data, forKey: key)
+    static func moments() -> [SignalsWidgetMoment] {
+        guard let data = AppGroup.defaults?.data(forKey: WidgetSignals.momentsKey) else { return [] }
+        return (try? JSONDecoder().decode([SignalsWidgetMoment].self, from: data)) ?? []
     }
 
-    /// The moment to show now, if one is still showing. A tap sent from elsewhere (a notification's
-    /// "Send one back", Siri, the old intent) counts too: LocalStore.markTapSent records those.
-    static func moment(now: Date = Date()) -> SignalsWidgetMoment? {
-        var latest: SignalsWidgetMoment?
-        if let data = AppGroup.defaults?.data(forKey: key),
-           let mine = try? JSONDecoder().decode(SignalsWidgetMoment.self, from: data) {
-            latest = mine
-        }
-        if let at = LocalStore.lastTapDate(),
-           let kind = AppGroup.defaults?.string(forKey: AppGroup.lastTapKind),
-           let signal = SignalsWidgetSignal(key: kind),
-           at > (latest?.at ?? .distantPast).addingTimeInterval(1) {
-            latest = SignalsWidgetMoment(signal: signal, at: at, outcome: .sent)
-        }
-        guard let moment = latest else { return nil }
-        let age = now.timeIntervalSince(moment.at)
-        return age >= -5 && age < moment.lasts ? moment : nil
+    private static func keep(_ moments: [SignalsWidgetMoment]) {
+        guard let data = try? JSONEncoder().encode(moments) else { return }
+        AppGroup.defaults?.set(data, forKey: WidgetSignals.momentsKey)
     }
-}
 
-enum SignalsWidgetSendError: Error {
-    case problem(SignalsWidgetMoment.Problem, String?)
+    /// A press begins. Nil when the same signal is on its way already, or went a moment ago: a double tap is one signal. If the
+    /// one before it didn't go, its item comes along.
+    static func begin(_ id: String, now: Date = Date()) -> SignalsWidgetMoment? {
+        lock.lock(); defer { lock.unlock() }
+        let all = moments(), last = all.first { $0.id == id }
+        switch last?.shown(at: now) {
+        case .sending: return nil
+        case .sent where now.timeIntervalSince(last?.at ?? now) < 3: return nil
+        default: break
+        }
+        var press = SignalsWidgetMoment(id: id, at: now, state: .sending)
+        if let last, last.state != .sent {
+            press.item = last.item
+            press.isEarlier = last.isEarlier || last.shown(at: now) != .failed
+        }
+        // One that didn't go is remembered for as long as its item waits, however long ago that was.
+        keep(all.filter { $0.id != id && ($0.shown(at: now) != nil || ($0.state != .sent && $0.item != nil)) } + [press])
+        return press
+    }
+
+    private static func change(_ id: String, _ change: (inout SignalsWidgetMoment) -> Void) {
+        lock.lock(); defer { lock.unlock() }
+        var all = moments()
+        guard let i = all.firstIndex(where: { $0.id == id }) else { return }
+        change(&all[i])
+        keep(all)
+    }
+
+    static func carry(_ id: String, item: String) {
+        change(id) { moment in
+            moment.item = item
+            moment.isEarlier = false
+        }
+    }
+
+    static func finish(_ id: String, sent: Bool, now: Date = Date()) {
+        change(id) { moment in
+            moment.at = now
+            moment.state = sent ? .sent : .failed
+        }
+    }
+
+    /// The app has sent what a widget couldn't: those that "didn't go" and whose item no longer waits are over.
+    static func settle(waiting: Set<String>, now: Date) {
+        lock.lock(); defer { lock.unlock() }
+        let all = moments()
+        let left = all.filter { moment in
+            guard moment.state != .sent, moment.shown(at: now) != .sending, let item = moment.item else { return true }
+            return waiting.contains(item)
+        }
+        if left.count != all.count { keep(left) }
+    }
 }
 
 enum SignalsWidgetSender {
-    struct Answer { var test = false }
+    /// Sends one signal and remembers how it went. Never throws: the widget shows it.
+    static func send(_ id: String) async {
+        guard let press = SignalsWidgetMemory.begin(id) else { return }
+        // Another signal doesn't wait for this one.
+        let went = await WidgetStore.run { deliver(press) }
+        SignalsWidgetMemory.finish(id, sent: went)
+        if went, SignalsWidgetSignal(rawValue: id) != nil { LocalStore.markTapSent(id) }
+        // Nothing else happens before the widget may say so: the timeline that follows reads the store that is open already.
+        // The system reloads the widget that was pressed; a second one, of the other size, wouldn't know.
+        WidgetCenter.shared.reloadTimelines(ofKind: SignalsWidget.kind)
+    }
 
-    /// The network call. The lab swaps in a stub, so nothing it does can reach ilov3u.
-    nonisolated(unsafe) static var transport: (SignalsWidgetSignal, String) async throws -> Answer = live
-
-    static func live(_ signal: SignalsWidgetSignal, clientId: String) async throws -> Answer {
-        #if canImport(Ilov3uKit)
-        guard let host = RustCore.extensionHost(), RustCore.joined(host) else { throw SignalsWidgetSendError.problem(.notSetUp, nil) }
+    /// True only when the server has it: nothing of it waits in the store any more.
+    private static func deliver(_ press: SignalsWidgetMoment) -> Bool {
+        guard let host = WidgetStore.host(), RustCore.joined(host) else { return false }
         do {
-            try RustCore.sendSignal(signal.key, host: host)
-            return Answer()
-        } catch CoreHostError.answered(let status) {
-            switch status {
-            case 0: throw SignalsWidgetSendError.problem(.offline, nil)
-            case 401, 403: throw SignalsWidgetSendError.problem(.locked, nil)
-            case 429: throw SignalsWidgetSendError.problem(.slowDown, nil)
-            default: throw SignalsWidgetSendError.problem(.server, nil)
+            let item: String
+            if let old = press.item, try waits(old, host) {
+                try host.core.sendAgain(id: old)
+                item = old
+            } else if press.item != nil, !press.isEarlier {
+                // "tap again" was still there, and the app had sent it meanwhile
+                return true
+            } else {
+                item = try RustCore.queueSignal(press.id, host: host)
+                SignalsWidgetMemory.carry(press.id, item: item)
             }
+            _ = try? host.sendQueued(itemId: item, timeout: 12)
+            return try !waits(item, host)
         } catch {
-            throw SignalsWidgetSendError.problem(.server, nil)
+            return false
         }
-        #else
-        throw SignalsWidgetSendError.problem(.notSetUp, nil)
-        #endif
     }
 
-    /// Sends one signal and remembers how it went. Never throws: the widget shows the outcome.
-    @discardableResult
-    static func send(_ signal: SignalsWidgetSignal, now: Date = Date()) async -> SignalsWidgetMoment {
-        var moment = SignalsWidgetMoment(signal: signal, at: now, outcome: .failed)
-        if !AppAPI.isSetUp && !isLab {
-            moment.problem = .notSetUp
-        } else {
-            // A fresh id per press: each tap is its own little message (the server dedupes retries of one).
-            let clientId = AppAPI.clientId("w", UUID().uuidString, signal.key)
-            do {
-                let answer = try await transport(signal, clientId)
-                moment.outcome = answer.test ? .test : .sent
-                moment.at = Date()
-                LocalStore.markTapSent(signal.key, at: moment.at)
-            } catch SignalsWidgetSendError.problem(let problem, let message) {
-                moment.problem = problem
-                moment.message = message.map { String($0.prefix(80)) }
-            } catch {
-                moment.problem = .server
-            }
-        }
-        SignalsWidgetMemory.remember(moment)
-        return moment
+    private static func waits(_ item: String, _ host: CoreHost) throws -> Bool {
+        try host.core.sending().contains { $0.id == item }
     }
-
-    /// True in the render lab and the lab's own widget (stubbed network, no device key).
-    nonisolated(unsafe) static var isLab = false
 }

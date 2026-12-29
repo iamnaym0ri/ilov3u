@@ -17,7 +17,7 @@
 #   Widgets         widget extension (love.ilov3u.app.widgets): Notes, Jar, Signals, Con, Stats
 #   NotificationService   notification service extension (love.ilov3u.app.notifications)
 #   NotificationContent   notification content extension (love.ilov3u.app.notecard):
-#                         Letter, FormalLetter, Jar and the signal reply card
+#                         the note, letter, jar and signal cards (Cards/)
 #   Core            the ios/Core Swift package (the Rust core: Ilov3uCore.xcframework + Ilov3uKit):
 #                   App, Widgets and both notification extensions link Ilov3uKit and compile
 #                   Shared/Core.swift; build the framework first (core/scripts/build-xcframework.sh).
@@ -74,7 +74,7 @@ end
 
 # --- App target -------------------------------------------------------------------------------
 app_group = main_group.children.find { |g| g.display_name == "App" && g.isa == "PBXGroup" }
-%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift DoorRules.swift AskingPhone.swift Mornings.swift WeatherPlugin.swift].each do |name|
+%w[MainViewController.swift Notifications.swift AppShortcuts.swift ChatPlugin.swift CorePlugin.swift MediaScheme.swift AuthPlugin.swift ToolsPlugin.swift MusicPlugin.swift ShrineSharePlugin.swift LocationPlugin.swift RegionPlugin.swift CheckInIntent.swift DrawnOnScreen.swift DoorRules.swift AskingPhone.swift Mornings.swift PetReminders.swift WeatherPlugin.swift].each do |name|
   add_source(app, file_in(app_group, name))
 end
 add_resource(app, file_in(app_group, "PrivacyInfo.xcprivacy"))
@@ -105,6 +105,9 @@ shared_refs.each { |ref| add_source(app, ref) }
 prune_missing(shared)
 app_signals = file_in(shared, "AppSignals.swift")
 add_source(app, app_signals)
+# Which signals the little signals widget shows: the app saves it, the widget reads it.
+widget_signals = file_in(shared, "WidgetSignals.swift")
+add_source(app, widget_signals)
 
 # --- Extension targets ------------------------------------------------------------------------
 def extension_target(project, name, bundle_id)
@@ -137,24 +140,26 @@ end
 
 widgets = extension_target(project, "Widgets", "#{APP_ID}.widgets")
 widgets_group = subgroup(main_group, "Widgets")
-%w[WidgetsMain.swift WidgetProvider.swift WidgetViews.swift WidgetTheme.swift].each do |name|
+SCANNED << widgets_group
+%w[WidgetsMain.swift WidgetStore.swift WidgetViews.swift WidgetTheme.swift].each do |name|
   add_source(widgets, file_in(widgets_group, name))
 end
 add_resource(widgets, file_in(widgets_group, "PrivacyInfo.xcprivacy"))
-# The note jar's pictures (brand/jar, made by scripts/make-ios-assets.mjs --only jar).
-jar_group = subgroup(widgets_group, "Jar")
-SCANNED << jar_group
-Dir.children(File.join(IOS, "App", "Widgets", "Jar")).sort.grep(/\.png\z/).each { |file| add_resource(widgets, file_in(jar_group, file)) }
+# The widgets' pictures (wg-*.png, made from the web app's own drawings).
+pictures_group = subgroup(widgets_group, "Pictures")
+SCANNED << pictures_group
+Dir.children(File.join(IOS, "App", "Widgets", "Pictures")).sort.grep(/\.png\z/).each { |file| add_resource(widgets, file_in(pictures_group, file)) }
 file_in(widgets_group, "Widgets-Info.plist")
 file_in(widgets_group, "Widgets.entitlements")
 shared_refs.each { |ref| add_source(widgets, ref) }
 add_source(widgets, app_signals)
+add_source(widgets, widget_signals)
 
 # Each widget lives in its own folder (Notes/ the little note, Con/ the next event, Signals/ thinking
-# of you, Stats/ our stats; the note jar's is in WidgetsMain.swift): every top-level .swift file compiles into the widget
+# of you, Stats/ our stats, Jar/ the note jar): every top-level .swift file compiles into the widget
 # extension, and its Fonts/ (OFL, with their licences) go in as resources.
 widget_groups = {}
-%w[Notes Con Signals Stats LoveNote].each do |name|
+%w[Notes Con Signals Stats LoveNote Jar].each do |name|
   dir = File.join(IOS, "App", "Widgets", name)
   next unless File.directory?(dir)
   group = widget_groups[name] = subgroup(widgets_group, name)
@@ -201,11 +206,11 @@ project.files.select { |f| f.path.to_s.end_with?("UserNotificationsUI.framework"
   ref.path = "System/Library/Frameworks/UserNotificationsUI.framework"
 end
 
-# The cards, each in its own folder: Letter/ (the little note's envelope), Jar/ (the note jar) and
-# FormalLetter/ (a letter's wax-sealed envelope). Every .swift file compiles into the extension; the
-# fonts (OFL) and their licences go in as resources at the bundle root.
+# The cards (round 7): Cards/ has their code, their motion (scenes.json), their papers (papers.json), and in its folders
+# the pictures (cd-*.png) and two fonts (OFL) with their licences. Every .swift file compiles into the extension;
+# everything else goes in as a resource at the bundle root.
 content_dir = File.join(IOS, "App", "NotificationContent")
-%w[Letter Jar FormalLetter].each do |card|
+%w[Cards].each do |card|
   dir = File.join(content_dir, card)
   next unless File.directory?(dir)
   group = subgroup(content_group, card)
@@ -213,15 +218,26 @@ content_dir = File.join(IOS, "App", "NotificationContent")
   Dir.children(dir).sort.each do |name|
     path = File.join(dir, name)
     if File.directory?(path)
-      fonts = subgroup(group, name)
-      SCANNED << fonts
-      Dir.children(path).sort.grep(/\.(ttf|otf|txt)\z/).each { |font| add_resource(content, file_in(fonts, font)) }
+      files = subgroup(group, name)
+      SCANNED << files
+      Dir.children(path).sort.grep(/\.(ttf|otf|txt|png)\z/).each { |file| add_resource(content, file_in(files, file)) }
     elsif name.end_with?(".swift")
       add_source(content, file_in(group, name))
-    elsif name.match?(/\.(ttf|otf|txt)\z/)
+    elsif name.match?(/\.(ttf|otf|txt|json)\z/)
       add_resource(content, file_in(group, name))
     end
   end
+end
+
+# Until round 7 each card had a folder of its own: those files leave the project.
+%w[Letter Jar FormalLetter].each do |old|
+  group = content_group.children.find { |g| g.isa == "PBXGroup" && g.display_name == old }
+  next if group.nil? || File.directory?(File.join(content_dir, old))
+  group.recursive_children.select { |child| child.isa == "PBXFileReference" }.each do |ref|
+    ref.build_files.each(&:remove_from_project)
+    ref.remove_from_project
+  end
+  group.remove_from_project
 end
 
 # Files that left a target: the notes widget's mailbox is the widget's own since phase 4a (notes

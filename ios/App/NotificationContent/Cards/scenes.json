@@ -1,0 +1,140 @@
+{
+  "about": "The notification cards' motion, played alike by ScenePlayer.swift and by the web app's lab (lab/cards.html). Everything is measured on a card 364 wide. A track is a list of [second, value, way there]; a value is a number, or [a, b, c, d] for a + b * the page's height + c * how flat it is folded + d * the height of the page before it. x, y move, rotate turns (degrees), scale, scaleX, scaleY grow it round its pivot. in: it moves with that group. on: once `sits` is 1 its feet stand on that layer, at one of the page's two perches. alive: the one small thing that still moves at rest; wait: what moves while the words are on their way.",
+  "wide": 364,
+  "ways": {
+    "line": [0, 0, 1, 1], "in": [0.5, 0, 0.9, 0.5], "out": [0.16, 0.7, 0.3, 1], "soft": [0.45, 0, 0.16, 1], "glide": [0.36, 0, 0.12, 1], "pop": [0.34, 1.5, 0.6, 1], "rise": [0.42, 0, 0.6, 1], "come": [0.4, 0, 0.2, 1], "even": [0.45, 0, 0.55, 1]
+  },
+  "acts": {
+    "beat": { "scale": [[0.1, 0], [0.37, 1.28, "even"], [0.5, 0.94, "even"], [0.64, 1.14, "even"], [0.9, 1, "even"]] },
+    "hug": { "scaleX": [[0.1, 0], [0.37, 1.18, "even"], [0.55, 0.84, "even"], [0.64, 0.84], [0.9, 1, "even"]], "scaleY": [[0.1, 0], [0.37, 1.18, "even"], [0.55, 1.08, "even"], [0.64, 1.08], [0.9, 1, "even"]] },
+    "kiss": { "scale": [[0.1, 0], [0.32, 1, "even"], [0.47, 0.84, "even"], [0.63, 1.25, "even"], [0.9, 1, "even"]], "rotate": [[0.32, 0], [0.47, 9, "even"], [0.63, -9, "even"], [0.9, 0, "even"]] },
+    "miss": { "scale": [[0.1, 0], [0.39, 1.1, "even"], [0.61, 0.95, "even"], [0.9, 1, "even"]], "rotate": [[0.39, 0], [0.61, -9, "even"], [0.9, 0, "even"]] },
+    "nod": { "y": [[0.1, 50], [0.58, -2, "even"], [0.9, 0, "even"]], "rotate": [[0.1, 30], [0.58, -10, "even"], [0.9, 0, "even"]] },
+    "hop": { "y": [[0.1, -66], [0.39, 0, "in"], [0.47, 0], [0.61, -7, "out"], [0.74, 0, "in"]], "scaleX": [[0.39, 1], [0.47, 1.14, "out"], [0.61, 1, "even"], [0.74, 1.04, "even"], [0.9, 1, "even"]], "scaleY": [[0.39, 1], [0.47, 0.85, "out"], [0.61, 1, "even"], [0.74, 0.95, "even"], [0.9, 1, "even"]] },
+    "sway": { "scale": [[0.1, 0], [0.4, 1.12, "even"], [0.62, 0.97, "even"], [0.9, 1, "even"]], "rotate": [[0.1, -10], [0.4, 7, "even"], [0.62, -4, "even"], [0.9, 0, "even"]] }
+  },
+  "scenes": {
+    "note": {
+      "shut": 216, "open": [57, 1], "fold": [0.44, 92], "page": [12, 340, 30], "least": 196, "words": 0.62, "done": 1.4,
+      "layers": [
+        { "id": "floor", "y": [[0.16, 0], [0.86, [-133, 1], "glide"]] },
+        { "id": "env", "in": "floor", "pivot": [182, 162], "scaleY": [[0, 1], [0.1, 0.965, "out"], [0.26, 1, "out"]], "scale": [[0.8, 1], [1.4, 0.62, "come"]], "opacity": [[1.16, 1], [1.3, 0, "line"]] },
+        { "id": "shelf", "in": "floor", "pic": "shelf", "box": [0, 160, 364, 24], "wide": true, "z": 0 },
+        { "id": "back", "in": "env", "pic": "note-back", "box": [92, 57.6, 180, 108], "z": 1 },
+        { "id": "lining", "in": "env", "pic": "note-lining", "box": [92, -5.4, 180, 66.6], "pivot": [182, 59.4], "z": 2, "scaleY": [[0.29, 0], [0.46, 1, "pop"]] },
+        { "id": "page", "in": "floor", "slot": "page", "box": [12, [163, -1], 340, [0, 1]], "pivot": [182, 163], "z": [[0, 3], [0.8, 9]],
+          "y": [[0.3, -6], [0.8, -111, "rise"], [1.4, 0, "come"]], "scaleX": [[0.8, 0.44], [1.4, 1, "come"]], "scaleY": [[0.8, [0, 0, 1]], [1.4, 1, "come"]] },
+        { "id": "pocket", "in": "env", "pic": "note-pocket", "box": [92, 57.6, 180, 108], "z": 4 },
+        { "id": "flap", "in": "env", "pic": "note-flap", "box": [92, 57.6, 180, 66.6], "pivot": [182, 59.4], "z": 5, "scaleY": [[0.15, 1], [0.29, 0, "in"]] },
+        { "id": "sticker", "in": "env", "pic": "sticker!", "box": [162, 100, 40, 38], "z": 6, "scale": [[0, 1], [0.09, 0.9, "out"], [0.26, 1.35, "out"]], "y": [[0.09, 0], [0.3, -16, "out"]], "rotate": [[0.09, 0], [0.3, -14, "out"]], "opacity": [[0.14, 1], [0.28, 0, "line"]] },
+        { "id": "you", "in": "env", "pic": "bird-you", "box": [101.8, 32.6, 41.2, 28], "foot": [124, 60], "z": 10, "on": "page", "perch": 0, "sits": [[0.5, 0], [0.6, 1, "line"]], "hop": [[0.02, 0], [0.12, -5, "out"], [0.24, 0, "in"]] },
+        { "id": "them", "in": "env", "pic": "bird-them", "box": [221, 32.6, 41.2, 28], "foot": [240, 60], "z": 10, "on": "page", "perch": 1, "sits": [[0.5, 0], [0.6, 1, "line"]], "hop": [[0.06, 0], [0.16, -5, "out"], [0.28, 0, "in"]] },
+        { "id": "title", "slot": "title", "box": [16, 8, 332, 24], "z": 11, "opacity": [[0, 1], [0.16, 0, "line"]] },
+        { "id": "hint", "slot": "hint", "box": [16, 190, 332, 20], "z": 11, "opacity": [[0, 1], [0.12, 0, "line"]] }
+      ],
+      "alive": { "layer": "them", "every": 3.6, "rotate": [[0, 0], [0.14, -9, "out"], [0.3, 0, "soft"], [0.42, -7, "out"], [0.6, 0, "soft"]] },
+      "wait": { "layer": "env", "every": 1.8, "rotate": [[0, 0], [0.12, -1.5, "out"], [0.3, 1.2, "soft"], [0.46, -0.6, "soft"], [0.62, 0, "soft"]] }
+    },
+    "letter": {
+      "shut": 238, "open": [57, 1], "fold": [0.5, 112], "page": [12, 340, 30], "least": 256, "words": 0.8, "done": 1.7,
+      "layers": [
+        { "id": "floor", "y": [[0.18, 0], [0.98, [-155, 1], "glide"]] },
+        { "id": "env", "in": "floor", "pivot": [182, 184], "scaleY": [[0, 1], [0.1, 0.97, "out"], [0.28, 1, "out"]], "scale": [[1.04, 1], [1.7, 0.62, "come"]], "opacity": [[1.42, 1], [1.58, 0, "line"]] },
+        { "id": "shelf", "in": "floor", "pic": "shelf", "box": [0, 182, 364, 24], "wide": true, "z": 0 },
+        { "id": "back", "in": "env", "pic": "letter-back", "box": [72, 56.4, 220, 132], "z": 1 },
+        { "id": "lining", "in": "env", "pic": "letter-lining", "box": [72, -20.6, 220, 81.4], "pivot": [182, 58.6], "z": 2, "scaleY": [[0.48, 0], [0.68, 1, "pop"]] },
+        { "id": "page", "in": "floor", "slot": "page", "box": [12, [185, -1], 340, [0, 1]], "pivot": [182, 185], "z": [[0, 3], [1.04, 9]],
+          "y": [[0.48, -6], [1.04, -134, "rise"], [1.7, 0, "come"]], "scaleX": [[1.04, 0.5], [1.7, 1, "come"]], "scaleY": [[1.04, [0, 0, 1]], [1.7, 1, "come"]] },
+        { "id": "pocket", "in": "env", "pic": "letter-pocket", "box": [72, 56.4, 220, 132], "z": 4 },
+        { "id": "flap", "in": "env", "pic": "letter-flap", "box": [72, 56.4, 220, 81.4], "pivot": [182, 58.6], "z": 5, "scaleY": [[0.32, 1], [0.48, 0, "in"]] },
+        { "id": "half-a", "in": "env", "pic": "seal", "box": [154, 104, 56, 57], "z": 6, "cut": [[0, 0], [0.54, 0], [0.46, 0.2], [0.57, 0.4], [0.45, 0.58], [0.55, 0.78], [0.49, 1], [0, 1]],
+          "scale": [[0, 1], [0.1, 0.93, "out"], [0.18, 1.04, "out"], [0.3, 1, "out"]], "x": [[0.12, 0], [0.24, -5, "out"], [0.62, -26, "line"]], "y": [[0.24, 0], [0.62, 46, "in"]], "rotate": [[0.12, 0], [0.24, -9, "out"], [0.62, -52, "line"]], "opacity": [[0.44, 1], [0.62, 0, "line"]] },
+        { "id": "half-b", "in": "env", "pic": "seal", "box": [154, 104, 56, 57], "z": 6, "cut": [[0.54, 0], [1, 0], [1, 1], [0.49, 1], [0.55, 0.78], [0.45, 0.58], [0.57, 0.4], [0.46, 0.2]],
+          "scale": [[0, 1], [0.1, 0.93, "out"], [0.18, 1.04, "out"], [0.3, 1, "out"]], "x": [[0.12, 0], [0.24, 5, "out"], [0.62, 28, "line"]], "y": [[0.26, 0], [0.64, 46, "in"]], "rotate": [[0.12, 0], [0.24, 8, "out"], [0.64, 46, "line"]], "opacity": [[0.46, 1], [0.64, 0, "line"]] },
+        { "id": "you", "in": "env", "pic": "bird-you", "box": [87.8, 31.8, 41.2, 28], "foot": [110, 59.2], "z": 10, "on": "page", "perch": 0, "sits": [[0.66, 0], [0.8, 1, "line"]], "hop": [[0.1, 0], [0.2, -5, "out"], [0.32, 0, "in"]] },
+        { "id": "them", "in": "env", "pic": "bird-them", "box": [235, 31.8, 41.2, 28], "foot": [254, 59.2], "z": 10, "on": "page", "perch": 1, "sits": [[0.66, 0], [0.8, 1, "line"]], "hop": [[0.14, 0], [0.24, -5, "out"], [0.36, 0, "in"]] },
+        { "id": "title", "slot": "title", "box": [16, 8, 332, 24], "z": 11, "opacity": [[0, 1], [0.18, 0, "line"]] },
+        { "id": "hint", "slot": "hint", "box": [16, 212, 332, 20], "z": 11, "opacity": [[0, 1], [0.12, 0, "line"]] }
+      ],
+      "alive": { "layer": "them", "every": 3.6, "rotate": [[0, 0], [0.14, -9, "out"], [0.3, 0, "soft"], [0.42, -7, "out"], [0.6, 0, "soft"]] },
+      "wait": { "layer": "env", "every": 1.8, "rotate": [[0, 0], [0.12, -1.5, "out"], [0.3, 1.2, "soft"], [0.46, -0.6, "soft"], [0.62, 0, "soft"]] }
+    },
+    "later": {
+      "shut": 238, "open": 238, "done": 0.5,
+      "layers": [
+        { "id": "env", "pivot": [182, 184], "rotate": [[0, 0], [0.09, -1.6, "out"], [0.2, 1.4, "soft"], [0.31, -0.9, "soft"], [0.42, 0.4, "soft"], [0.5, 0, "soft"]] },
+        { "id": "shelf", "pic": "shelf", "box": [0, 182, 364, 24], "wide": true, "z": 0 },
+        { "id": "back", "in": "env", "pic": "letter-back", "box": [72, 56.4, 220, 132], "z": 1 },
+        { "id": "pocket", "in": "env", "pic": "letter-pocket", "box": [72, 56.4, 220, 132], "z": 4 },
+        { "id": "flap", "in": "env", "pic": "letter-flap", "box": [72, 56.4, 220, 81.4], "z": 5 },
+        { "id": "string", "in": "env", "pic": "string!", "box": [72, 56.4, 220, 132], "z": 6 },
+        { "id": "seal", "in": "env", "pic": "seal-date!", "box": [154, 98, 56, 57], "z": 7 },
+        { "id": "day", "in": "env", "slot": "day", "box": [154, 98, 56, 55], "z": 8 },
+        { "id": "you", "in": "env", "pic": "bird-you", "box": [87.8, 31.8, 41.2, 28], "foot": [110, 59.2], "z": 10 },
+        { "id": "them", "in": "env", "pic": "bird-them", "box": [235, 31.8, 41.2, 28], "foot": [254, 59.2], "z": 10 },
+        { "id": "title", "slot": "title", "box": [16, 8, 332, 24], "z": 11 },
+        { "id": "hint", "slot": "hint", "box": [16, 212, 332, 20], "z": 11 }
+      ],
+      "alive": { "layer": "them", "every": 3.6, "rotate": [[0, 0], [0.14, -9, "out"], [0.3, 0, "soft"], [0.42, -7, "out"], [0.6, 0, "soft"]] }
+    },
+    "jar": {
+      "shut": 228, "open": [57, 1], "fold": [0.2, 30], "page": [116, 236, 30], "least": 171, "words": 0.9, "done": 1.45,
+      "layers": [
+        { "id": "floor", "y": [[0.2, 0], [0.92, [-145, 1], "glide"]] },
+        { "id": "jar", "in": "floor", "pivot": [182, 174], "x": [[0.42, 0], [1.1, -122, "soft"]], "scaleY": [[0, 1], [0.1, 0.96, "out"], [0.22, 1.03, "out"], [0.36, 1, "soft"]], "scaleX": [[0, 1], [0.1, 1.03, "out"], [0.22, 0.98, "out"], [0.36, 1, "soft"]] },
+        { "id": "shelf", "in": "floor", "pic": "shelf", "box": [0, 172, 364, 24], "wide": true, "z": 0 },
+        { "id": "body", "in": "jar", "pic": "jar", "box": [135, 87.6, 94.1, 93.4], "z": 4 },
+        { "id": "lid", "in": "jar", "pic": "lid", "box": [135, 57, 94.1, 39.9], "pivot": [146, 92], "z": 5, "rotate": [[0.12, 0], [0.34, -36, "pop"], [0.84, -36], [1.1, 0, "in"]] },
+        { "id": "tag", "in": "jar", "pic": "tag", "box": [146.4, 93.3, 82.7, 58.4], "z": 6 },
+        { "id": "count", "in": "jar", "slot": "count", "box": [193.4, 119.7, 31.4, 27.1], "z": 7, "rotate": -7 },
+        { "id": "page", "in": "floor", "slot": "page", "box": [116, [175, -1], 236, [0, 1]], "pivot": [234, 175], "z": [[0, 3], [0.6, 9]],
+          "x": [[0.44, -46], [1.24, 0, "come"]], "y": [[0.2, -36], [0.64, -108, "rise"], [1.24, 0, "come"]], "rotate": [[0.24, -6], [0.7, 5, "soft"], [1.2, 0, "soft"]],
+          "scaleX": [[0.6, 0.2], [1.24, 1, "come"]], "scaleY": [[0.6, [0, 0, 1]], [1.24, 1, "come"]], "opacity": [[0.18, 0], [0.26, 1, "line"]] },
+        { "id": "you", "in": "floor", "pic": "bird-you", "box": [35.8, 146.6, 41.2, 28], "foot": [58, 174], "z": 10, "y": [[0.52, 0], [0.98, -108, "out"]], "x": [[0.52, 0], [0.98, -20, "soft"]], "hop": [[0.62, 0], [0.86, -14, "out"], [1.12, 0, "in"]] },
+        { "id": "them", "in": "floor", "pic": "bird-them", "box": [287, 146.6, 41.2, 28], "foot": [306, 174], "z": 10, "on": "page", "perch": 1, "sits": [[0.76, 0], [1.2, 1, "come"]], "hop": [[0.76, 0], [0.92, -12, "out"], [1.14, 0, "soft"]] },
+        { "id": "title", "slot": "title", "box": [16, 8, 332, 24], "z": 11, "opacity": [[0, 1], [0.16, 0, "line"]] },
+        { "id": "hint", "slot": "hint", "box": [16, 202, 332, 20], "z": 11, "opacity": [[0, 1], [0.12, 0, "line"]] }
+      ],
+      "alive": { "layer": "them", "every": 3.6, "rotate": [[0, 0], [0.14, -9, "out"], [0.3, 0, "soft"], [0.42, -7, "out"], [0.6, 0, "soft"]] },
+      "wait": { "layer": "jar", "every": 0.8, "rotate": [[0, 0], [0.12, -3, "out"], [0.28, 2.6, "soft"], [0.42, -1.4, "soft"], [0.56, 0, "soft"]] }
+    },
+    "again": {
+      "shut": 228, "open": [57, 1], "fold": [0.2, 30], "page": [116, 236, 30], "least": 171, "words": 1.0, "done": 1.6,
+      "layers": [
+        { "id": "floor", "y": [[0.24, [-145, 0, 0, 1]], [1.0, [-145, 1], "glide"]] },
+        { "id": "jar", "in": "floor", "pivot": [182, 174], "x": -122, "scaleY": [[0.44, 1], [0.54, 0.965, "out"], [0.68, 1.02, "out"], [0.84, 1, "soft"]] },
+        { "id": "shelf", "in": "floor", "pic": "shelf", "box": [0, 172, 364, 24], "wide": true, "z": 0 },
+        { "id": "body", "in": "jar", "pic": "jar", "box": [135, 87.6, 94.1, 93.4], "z": 4 },
+        { "id": "lid", "in": "jar", "pic": "lid", "box": [135, 57, 94.1, 39.9], "pivot": [146, 92], "z": 5, "rotate": [[0.02, 0], [0.22, -24, "pop"], [1.02, -24], [1.26, 0, "in"]] },
+        { "id": "tag", "in": "jar", "pic": "tag", "box": [146.4, 93.3, 82.7, 58.4], "z": 6 },
+        { "id": "count", "in": "jar", "slot": "count", "box": [193.4, 119.7, 31.4, 27.1], "z": 7, "rotate": -7 },
+        { "id": "old", "in": "floor", "slot": "before", "box": [116, [175, 0, 0, -1], 236, [0, 0, 0, 1]], "pivot": [234, 175], "z": [[0, 9], [0.4, 3]],
+          "x": [[0.06, 0], [0.42, -170, "soft"]], "y": [[0.06, 0], [0.38, -90, "rise"], [0.54, -40, "in"]], "rotate": [[0.06, 0], [0.4, -6, "soft"]],
+          "scaleX": [[0.06, 1], [0.4, 0.2, "come"]], "scaleY": [[0.06, 1], [0.4, 0.15, "come"]], "opacity": [[0.5, 1], [0.56, 0, "line"]] },
+        { "id": "page", "in": "floor", "slot": "page", "box": [116, [175, -1], 236, [0, 1]], "pivot": [234, 175], "z": [[0, 3], [0.88, 9]],
+          "x": [[0.72, -172], [1.46, 0, "come"]], "y": [[0.54, -36], [0.9, -108, "rise"], [1.46, 0, "come"]], "rotate": [[0.54, -6], [0.94, 5, "soft"], [1.44, 0, "soft"]],
+          "scaleX": [[0.86, 0.2], [1.46, 1, "come"]], "scaleY": [[0.86, [0, 0, 1]], [1.46, 1, "come"]], "opacity": [[0.52, 0], [0.58, 1, "line"]] },
+        { "id": "you", "in": "lid", "pic": "bird-you", "box": [137.8, 38.6, 41.2, 28], "foot": [160, 66], "z": 10 },
+        { "id": "them", "in": "floor", "pic": "bird-them", "box": [287, 146.6, 41.2, 28], "foot": [306, 174], "z": 10, "on": "old", "perch": 1, "sits": [[0.04, 1], [0.34, 0, "soft"]], "hop": [[0.02, 0], [0.16, -14, "out"], [0.36, 0, "in"]], "opacity": [[0, 1], [0.7, 0]] },
+        { "id": "them-too", "in": "floor", "pic": "bird-them", "box": [287, 146.6, 41.2, 28], "foot": [306, 174], "z": 10, "on": "page", "perch": 1, "sits": [[0.98, 0], [1.42, 1, "come"]], "hop": [[0.98, 0], [1.14, -12, "out"], [1.36, 0, "soft"]], "opacity": [[0, 0], [0.7, 1]] }
+      ],
+      "alive": { "layer": "them-too", "every": 3.6, "rotate": [[0, 0], [0.14, -9, "out"], [0.3, 0, "soft"], [0.42, -7, "out"], [0.6, 0, "soft"]] },
+      "wait": { "layer": "jar", "every": 0.8, "rotate": [[0, 0], [0.12, -3, "out"], [0.28, 2.6, "soft"], [0.42, -1.4, "soft"], [0.56, 0, "soft"]] }
+    },
+    "signal": {
+      "shut": 306, "open": 306, "words": 0, "done": 1.0, "sent": [1.1, 1.85],
+      "layers": [
+        { "id": "title", "slot": "title", "box": [14, 10, 336, 26], "z": 1 },
+        { "id": "tile", "slot": "tile", "box": [134, 42, 96, 80], "z": 1, "scale": [[0, 0.82], [0.34, 1, "pop"]] },
+        { "id": "thing", "in": "tile", "slot": "thing", "box": [154, 54, 56, 56], "z": 2, "act": true },
+        { "id": "line", "slot": "line", "box": [104, 127, 156, 20], "z": 1 },
+        { "id": "thread", "pic": "thread", "box": [84, 149, 196, 14], "z": 3 },
+        { "id": "bead", "pic": "bead!", "box": [240.9, 151, 15.2, 14], "z": 4, "x": [[0.12, 0], [0.76, -133, "even"], [1.12, -133], [1.6, 0, "even"]], "y": [[0.12, 0], [0.44, 4, "out"], [0.76, 0, "in"], [1.12, 0], [1.36, 4, "out"], [1.6, 0, "in"]], "scale": [[0.66, 1], [0.78, 1.25, "out"], [0.96, 1, "soft"], [1.54, 1], [1.64, 1.25, "out"], [1.84, 1, "soft"]] },
+        { "id": "reply", "slot": "reply", "box": [14, 168, 336, 124], "z": 2 },
+        { "id": "you", "pic": "bird-you", "box": [44.8, 141.6, 41.2, 28], "foot": [67, 169], "z": 5, "hop": [[0.7, 0], [0.8, -7, "out"], [0.94, 0, "in"], [1.1, 0], [1.16, -3, "out"], [1.24, 0, "in"]] },
+        { "id": "them", "pic": "bird-them", "box": [278, 141.6, 41.2, 28], "foot": [297, 169], "z": 5, "hop": [[0.04, 0], [0.1, -3, "out"], [0.18, 0, "in"], [1.54, 0], [1.64, -8, "out"], [1.78, 0, "in"]] }
+      ],
+      "alive": { "layer": "you", "every": 3.6, "rotate": [[0, 0], [0.14, 9, "out"], [0.3, 0, "soft"], [0.42, 7, "out"], [0.6, 0, "soft"]] }
+    }
+  }
+}

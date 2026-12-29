@@ -30,6 +30,7 @@ import "./Reveal.css";
 //   /world/mail?note=<id>          opens that little note
 //   /world/mail?item=<id>          a notification's item: its letter or note, or the jar for a jar note
 //   /world/mail?jar=1, #note-jar   the section, with the jar saying hello at the top
+//   /world/mail?jar=1&item=<id>    a jar note that came out on the Home Screen's jar, to read on
 //   /world/mail?jar=pull           a note pulled straight away (for a "pull a note" shortcut)
 //   /world/mail?notes=all          every little note (a pushed screen)
 //   /world/mail?compose=note|letter|jar   a writing sheet, opened on arrival
@@ -154,7 +155,7 @@ export default function MailSection() {
     const isNote = (id) => [...mail.notes, ...mail.sent].some((item) => item.id === id);
     const letterId = params.get("letter") ?? (itemId && isLetter(itemId) ? itemId : null);
     const noteId = params.get("note") ?? (itemId && isNote(itemId) ? itemId : null);
-    if (itemId && !letterId && !noteId) {
+    if (itemId && !letterId && !noteId && params.get("jar") !== "1") {
       // Not a letter or note here yet: wait for a sync already running (the app coming forward from
       // a notification starts one), then ask once more; after that it's the jar's (or gone).
       if (mail.fetching) return;
@@ -192,6 +193,9 @@ export default function MailSection() {
     } else if (pullNow) {
       jar.pull(null);
       setReveal({ kind: "jar" });
+    } else if (itemId && params.get("jar") === "1") {
+      setReveal(null);
+      jar.show(itemId).then((there) => (there ? setReveal({ kind: "jar" }) : setJarAct({ name: "no" })));
     } else {
       // The jar (a jar note's notification, a jar link): whatever was open closes, so it shows.
       setReveal(null);

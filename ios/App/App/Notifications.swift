@@ -155,6 +155,9 @@ enum AppNotificationCategories {
                      hidden: "a little tap ♡")
         }
 
+        // One they made (the extension gives it this category): no buttons under it, its card answers it.
+        let ownSignal = category("TAP_OWN", [], hidden: "a little tap ♡")
+
         // A feeling note from the partner (the core words it: notify.rs, feelings.rs). One that needs
         // care carries its comfort, FEEL_<KEY>: one button that seals and sends the signal from the
         // lock screen, without unlocking (no .foreground, no .authenticationRequired; SPEC section 7).
@@ -166,6 +169,7 @@ enum AppNotificationCategories {
         }
 
         UNUserNotificationCenter.current().setNotificationCategories(Set(chats + signals + feelings + [
+            ownSignal,
             // A drawing on their screen, not a chat message: off the screen again without unlocking, or answered on the canvas.
             category(Self.screenDrawing, [
                 UNNotificationAction(identifier: Self.wipeOff, title: "wipe it off ♡", options: [], icon: UNNotificationActionIcon(systemImageName: "sparkles")),

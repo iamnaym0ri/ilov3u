@@ -38,7 +38,7 @@ final class PartnerAvatarTests: XCTestCase {
     // MARK: which pushes
 
     func testOnlyThePartnersOpenedPushesGetThePicture() {
-        for kind in ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice", "opened", "meeting", "screen_wish"] {
+        for kind in ["chat", "feeling_note", "signal", "note", "letter", "shrine_notice", "opened", "meeting", "screen_wish", "day_answer"] {
             XCTAssertTrue(PartnerAvatar.shows(kind: kind, opened: true, locked: false, hiddenChat: false), kind)
             XCTAssertFalse(PartnerAvatar.shows(kind: kind, opened: true, locked: true, hiddenChat: false), "\(kind) locked")
             XCTAssertFalse(PartnerAvatar.shows(kind: kind, opened: false, locked: false, hiddenChat: false), "\(kind) not opened")

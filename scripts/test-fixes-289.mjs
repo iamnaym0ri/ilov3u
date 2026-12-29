@@ -251,5 +251,5 @@ test("the signals in the shrine's glance card and the widgets screen are drawn, 
   assert.doesNotMatch(glance, /📷|🎙️|🎵|①|✦/u);
   const widgets = read("src/world/me/WidgetsScreen.jsx");
   assert.doesNotMatch(widgets, /tap\.emoji/);
-  assert.equal((widgets.match(/<SignalIcon signal=\{tap\.key\}/g) ?? []).length, 2);
+  assert.equal((widgets.match(/<SignalIcon signal=\{tap\.key\}/g) ?? []).length, 1, "the test rows; the widgets themselves are drawn by WidgetFaces (round 7)");
 });

@@ -3,6 +3,7 @@ import Capacitor
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import UIKit
+import WidgetKit
 
 /// Small native tools for the page (src/lib/tools.js), registered in MainViewController, so the app
 /// needs no QR or sharing library:
@@ -15,18 +16,43 @@ import UIKit
 /// - pushEnvironment(): { env } "development" or "production", the build's aps-environment (the same
 ///   ILOV3U_APS_ENVIRONMENT setting, through Info.plist's Ilov3uPushEnvironment), so the server
 ///   sends this phone's notifications through the APNs host its token belongs to (phase 6a);
-/// - allows(), ask({ what }), openSettings({ what }): what the phone lets ilov3u do (AskingPhone.swift).
+/// - allows(), ask({ what }), openSettings({ what }): what the phone lets ilov3u do (AskingPhone.swift);
+/// - widgetSignals(), setWidgetSignals({ four, six }): which signals the little signals widget shows, small and
+///   medium (Shared/WidgetSignals.swift). Both answer { four, six }, ids only; an empty list: nothing chosen;
+/// - petReminders({ list: [{ at, title, body }] }) -> { planned }: the pet's local reminders, `at` in ms
+///   (PetReminders.swift). The list replaces the one before; an empty one takes them back.
 @objc(ToolsPlugin)
 public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ToolsPlugin"
     public let jsName = "AppTools"
-    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment", "allows", "ask", "openSettings"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["qrImage", "scanQr", "share", "pushEnvironment", "allows", "ask", "openSettings", "widgetSignals", "setWidgetSignals", "petReminders"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // MARK: push
 
     @objc func pushEnvironment(_ call: CAPPluginCall) {
         let env = Bundle.main.object(forInfoDictionaryKey: "Ilov3uPushEnvironment") as? String
         call.resolve(["env": env == "production" ? "production" : "development"])
+    }
+
+    // MARK: the pet
+
+    @objc func petReminders(_ call: CAPPluginCall) {
+        let list = (call.getArray("list") ?? []).compactMap { $0 as? [String: Any] }
+        Task { call.resolve(["planned": await PetReminders.set(list)]) }
+    }
+
+    // MARK: the little signals widget
+
+    @objc func widgetSignals(_ call: CAPPluginCall) {
+        let kept = WidgetSignals.saved()
+        call.resolve(["four": kept.four, "six": kept.six])
+    }
+
+    /// A list left out stays as it was.
+    @objc func setWidgetSignals(_ call: CAPPluginCall) {
+        let kept = WidgetSignals.save(four: call.getArray("four"), six: call.getArray("six"))
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetSignals.kind)
+        call.resolve(["four": kept.four, "six": kept.six])
     }
 
     // MARK: QR codes

@@ -68,7 +68,7 @@ const Icon = ({ children, size = 23 }) => (
   </svg>
 );
 const EMPTY = {
-  all: ["nothing kept yet", "hold anything in the chat, a photo, a message, a voice note, and tap “save to our memories”. it lands here for both of you."],
+  all: ["nothing kept yet", "hold anything in the chat, a photo, a message, a voice note, and tap “keep in our memories”. it lands here for both of you."],
   photo: ["no photos yet", "hold a photo in the chat and keep it."],
   video: ["no videos yet", "hold a video in the chat and keep it."],
   words: ["no words yet", "keep a message, a letter or a little note you never want to lose."],

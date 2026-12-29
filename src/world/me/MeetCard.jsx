@@ -127,12 +127,14 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
   const [zone, setZone] = useState(meeting?.zone ?? mine);
   const [at, setAt] = useState("");
   const [since, setSince] = useState("");
+  const [place, setPlace] = useState("");
   useEffect(() => {
     if (!open) return;
     const z = meeting?.zone && zones[meeting.zone] ? meeting.zone : mine;
     setZone(z);
     setAt(meeting ? formatLocal(Date.parse(meeting.at), z) : "");
     setSince(meeting?.since ? formatLocal(Date.parse(meeting.since), z) : "");
+    setPlace(meeting?.place ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, meeting, mine]);
   const save = useSaveSpaceValue(MEETING);
@@ -145,14 +147,14 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
   const ahead = sinceInstant != null && sinceInstant >= Date.now();
   const original = meeting ? [meeting.zone, formatLocal(Date.parse(meeting.at), meeting.zone), meeting.since ? formatLocal(Date.parse(meeting.since), meeting.zone) : ""].join("|") : "||";
   // Saving the same moment again (or moving only "the last time") keeps where the bar starts.
-  const body = () => countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting });
+  const body = () => countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, place, previous: meeting });
   return (
     <EditSheet
       open={open}
       title="our next meeting"
       subtitle="it counts down on both your phones"
       onClose={onClose}
-      dirty={[zone, at, since].join("|") !== original && Boolean(at || since)}
+      dirty={([zone, at, since].join("|") !== original && Boolean(at || since)) || place.trim() !== (meeting?.place ?? "")}
       saveDisabled={!countdownBody({ atMs: atInstant, zone, sinceMs: sinceInstant, previous: meeting })}
       saving={save.isPending}
       error={save.error?.message ?? null}
@@ -177,6 +179,9 @@ export function MeetSheet({ open, onClose, meeting, mine, theirs, distance = nul
         hint={gone ? "that’s already been. pick a day and time still to come." : atInstant ? (other !== zone ? `that’s ${when(atInstant, zone)} on ${zones[zone]}, ${when(atInstant, other)} on ${zones[other]}` : `that’s ${when(atInstant, zone)}`) : `on ${zones[zone]}`}
       >
         <input type="datetime-local" value={at} min={nowLocal} aria-invalid={gone || undefined} onChange={(event) => setAt(event.target.value)} />
+      </EditField>
+      <EditField label="where (optional)">
+        <input type="text" value={place} maxLength={80} onChange={(event) => setPlace(event.target.value)} />
       </EditField>
       <EditField label="the last time we were together (optional)" hint={ahead ? "that hasn’t happened yet. pick a day that’s been, or leave it empty." : "the bar fills from here. leave it empty and it fills from today."}>
         <input type="datetime-local" value={since} max={nowLocal} aria-invalid={ahead || undefined} onChange={(event) => setSince(event.target.value)} />

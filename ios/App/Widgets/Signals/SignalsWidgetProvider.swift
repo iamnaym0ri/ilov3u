@@ -1,106 +1,99 @@
+import Foundation
+import Ilov3uKit
 import WidgetKit
 
-// The widget's timeline. It needs nothing from the network: the seven are fixed, partner B's name and
-// the space's named signals (phase 5a) come from the core's store on this phone, and the only thing
-// that changes on its own is the moment after a tap.
-// So a reload after a button press is instant, and the "sent ♡" moment appears as soon as the request
-// has gone. After a send there are two entries: the moment now, and the plain widget once it's over.
+// The widget's timeline, all from this phone: the partner's name, the signals the two of them made and the partner's latest
+// signal from the core's store, and how the last presses went (the App Group). The store is opened once per timeline. What
+// ends by itself ("sent", "tap again", "mochi: a hug") has an entry at the moment it ends.
 
 struct SignalsWidgetEntry: TimelineEntry {
     var date: Date
-    /// Partner A's picks, in order (always four, no repeats); the layouts take what they need.
-    var signals: [SignalsWidgetSignal]
-    var smallStyle: SignalsWidgetSmallStyle
-    /// "partner B" on partner A's phone, "partner A" on partner B's.
-    var otherName: String
-    var isSetUp: Bool
-    var moment: SignalsWidgetMoment?
-    /// The partner's latest signal, opened by this phone's notification extension through the core
-    /// (ENCRYPTION.md §6): the header shows it for a while when there's no moment of one's own.
-    var received: SignalsWidgetReceived? = nil
-    /// The space's named signals (phase 5a), newest few, from the store; none while locked.
-    var named: [SignalsWidgetNamed] = []
-    var namedMoment: SignalsWidgetNamedMoment? = nil
+    var tiles: [SignalsWidgetItem]
+    /// The partner's name, when the store says it.
+    var name: String?
+    /// False until the app has been opened once on this phone and the two of them are joined.
+    var isSetUp = true
+    var moments: [SignalsWidgetMoment] = []
+    /// Theirs, for six hours: "a hug".
+    var received: String?
 
-    static func sample(_ date: Date = Date(), smallStyle: SignalsWidgetSmallStyle = .four,
-                       signals: [SignalsWidgetSignal] = SignalsWidgetSignal.defaults,
-                       moment: SignalsWidgetMoment? = nil, isSetUp: Bool = true, otherName: String = "partner B") -> SignalsWidgetEntry {
-        SignalsWidgetEntry(date: date, signals: signals.signalsWidgetUnique(4), smallStyle: smallStyle,
-                           otherName: otherName, isSetUp: isSetUp, moment: moment)
-    }
+    func state(of tile: SignalsWidgetItem) -> SignalsWidgetMoment.State? { moments.last { $0.id == tile.id }?.shown(at: date) }
 }
 
-struct SignalsWidgetProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> SignalsWidgetEntry {
-        .sample()
-    }
-
-    func snapshot(for configuration: SignalsWidgetConfigurationIntent, in context: Context) async -> SignalsWidgetEntry {
-        // The gallery always shows the widget as partner A will see it once it's set up.
-        if context.isPreview {
-            return .sample(smallStyle: configuration.smallStyle, signals: configuration.signals, otherName: Self.otherName())
-        }
-        return entry(for: configuration, at: Date(), moment: SignalsWidgetMemory.moment())
-    }
-
-    func timeline(for configuration: SignalsWidgetConfigurationIntent, in context: Context) async -> Timeline<SignalsWidgetEntry> {
-        let now = Date()
-        var entries = [entry(for: configuration, at: now, moment: SignalsWidgetMemory.moment(now: now))]
-        if let moment = entries[0].moment {
-            entries.append(entry(for: configuration, at: max(now, moment.endsAt), moment: nil))
-        }
-        if let named = entries[0].namedMoment {
-            var plain = entry(for: configuration, at: max(now, named.endsAt), moment: nil)
-            plain.namedMoment = nil
-            entries.append(plain)
-            entries.sort { $0.date < $1.date }
-        }
-        // Nothing changes on its own. The app reloads every widget when it hands over the key, and a
-        // button press always reloads; the daily refresh just keeps the name fresh.
-        let next = AppAPI.isSetUp ? now.addingTimeInterval(24 * 3600) : now.addingTimeInterval(30 * 60)
-        return Timeline(entries: entries, policy: .after(next))
-    }
-
-    private func entry(for configuration: SignalsWidgetConfigurationIntent, at date: Date, moment: SignalsWidgetMoment?) -> SignalsWidgetEntry {
-        SignalsWidgetEntry(date: date, signals: configuration.signals, smallStyle: configuration.smallStyle,
-                           otherName: Self.otherName(), isSetUp: AppAPI.isSetUp, moment: moment, received: Self.received(now: date),
-                           named: Self.named(), namedMoment: SignalsWidgetNamedMoment.current(now: date))
-    }
-
-    /// The space's named signals from the store on this phone (the core's snapshot).
-    static func named() -> [SignalsWidgetNamed] {
-        #if canImport(Ilov3uKit)
-        return SignalsWidgetNamed.shownOf(SignalsWidgetNamed.catalogue(RustCore.snapshot()))
-        #else
-        return []
-        #endif
-    }
-
-    static func otherName() -> String {
-        #if canImport(Ilov3uKit)
-        if let name = RustCore.snapshot()?.partnerName, !name.isEmpty { return name }
-        #endif
-        return "your partner"
-    }
-
-    /// The partner's last signal from the core's snapshot, if it came in the last six hours (nothing
-    /// when notifications are locked: the snapshot carries no kind then).
-    static func received(now: Date) -> SignalsWidgetReceived? {
-        #if canImport(Ilov3uKit)
-        guard let latest = RustCore.snapshot()?.fromPartner, let key = latest.signal,
-              let signal = SignalsWidgetSignal(key: key), let at = latest.at else { return nil }
-        let date = Date(timeIntervalSince1970: at)
-        guard now.timeIntervalSince(date) < SignalsWidgetReceived.shownFor else { return nil }
-        return SignalsWidgetReceived(signal: signal, at: date)
-        #else
-        return nil
-        #endif
-    }
-}
-
-struct SignalsWidgetReceived: Hashable {
-    var signal: SignalsWidgetSignal
-    var at: Date
+/// What the store says, read once.
+struct SignalsWidgetFacts {
+    var name: String?
+    var isSetUp = false
+    var catalogue: [SignalsWidgetNamed] = []
+    var received: (said: String, until: Date)?
+    /// Items of this phone still on their way; nil when the store can't say.
+    var waiting: Set<String>?
 
     static let shownFor: TimeInterval = 6 * 3600
+
+    static func read(now: Date = Date()) -> SignalsWidgetFacts {
+        var facts = SignalsWidgetFacts()
+        facts.isSetUp = AppAPI.isSetUp
+        guard facts.isSetUp, let host = WidgetStore.host() else { return facts }
+        // A store that can't be read just now (the phone was only just turned on) isn't the same as not being joined.
+        if let status = try? host.core.status(), !status.joined { facts.isSetUp = false }
+        facts.waiting = (try? host.core.sending()).map { Set($0.map(\.id)) }
+        guard let snapshot = RustCore.snapshot(host) else { return facts }
+        facts.name = snapshot.partnerName.flatMap { $0.isEmpty ? nil : $0 }
+        facts.catalogue = SignalsWidgetNamed.catalogue(snapshot)
+        if snapshot.locked != true { facts.received = latest(host, now: now) }
+        return facts
+    }
+
+    /// Their latest signal, also when a message came after it. Nothing while notifications are locked.
+    private static func latest(_ host: CoreHost, now: Date) -> (said: String, until: Date)? {
+        guard let items = try? host.core.itemsWhere(kinds: ["signal"], since: nil, limit: 40, before: nil),
+              let item = items.filter({ !$0.mine && $0.state == "open" }).max(by: { $0.place < $1.place }) else { return nil }
+        let until = Date(timeIntervalSince1970: TimeInterval(item.createdAt)).addingTimeInterval(shownFor)
+        guard until > now, let text = item.body,
+              let body = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              let key = body["signal"] as? String else { return nil }
+        guard let said = SignalsWidgetSignal(rawValue: key)?.said ?? body["name"] as? String, !said.isEmpty else { return nil }
+        return (said, until)
+    }
+}
+
+struct SignalsWidgetProvider: TimelineProvider {
+    func placeholder(in context: Context) -> SignalsWidgetEntry {
+        SignalsWidgetEntry(date: Date(), tiles: SignalsWidgetItem.tiles([], count: Self.count(context), catalogue: []))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (SignalsWidgetEntry) -> Void) {
+        var entry = Self.entry(context, facts: SignalsWidgetFacts.read(), moments: [], at: Date())
+        // The gallery always shows it as it will look.
+        if context.isPreview {
+            entry.isSetUp = true
+            entry.received = nil
+        }
+        completion(entry)
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<SignalsWidgetEntry>) -> Void) {
+        let now = Date()
+        let facts = SignalsWidgetFacts.read(now: now)
+        if let waiting = facts.waiting { SignalsWidgetMemory.settle(waiting: waiting, now: now) }
+        let moments = SignalsWidgetMemory.moments().sorted { $0.at < $1.at }
+        var dates = moments.flatMap(\.changes)
+        if let received = facts.received { dates.append(received.until) }
+        let entries = ([now] + Set(dates).filter { $0 > now }.sorted()).map { Self.entry(context, facts: facts, moments: moments, at: $0) }
+        // The app and every push reload it; this is for a name or a signal that came without either, and for a press that
+        // never came to an end.
+        var next = now.addingTimeInterval(facts.isSetUp ? 3 * 3600 : 15 * 60)
+        for moment in moments where moment.shown(at: now) == .sending { next = min(next, moment.changes[0].addingTimeInterval(1)) }
+        completion(Timeline(entries: entries, policy: .after(next)))
+    }
+
+    private static func count(_ context: Context) -> Int { context.family == .systemMedium ? 6 : 4 }
+
+    private static func entry(_ context: Context, facts: SignalsWidgetFacts, moments: [SignalsWidgetMoment], at date: Date) -> SignalsWidgetEntry {
+        let count = Self.count(context), chosen = WidgetSignals.saved()
+        return SignalsWidgetEntry(date: date, tiles: SignalsWidgetItem.tiles(count == 6 ? chosen.six : chosen.four, count: count, catalogue: facts.catalogue),
+                                  name: facts.name, isSetUp: facts.isSetUp, moments: moments,
+                                  received: facts.received.flatMap { $0.until > date ? $0.said : nil })
+    }
 }

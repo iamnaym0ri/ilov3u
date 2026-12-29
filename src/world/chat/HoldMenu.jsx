@@ -1,6 +1,6 @@
 // Holding a message: the chat blurs away, the message lifts out of it, quick reactions
 // sit above it and its menu below: reply, edit (your own words and captions), copy, save a photo or
-// video to your phone, save to our memories, delete (yours; asks once more) or hide for me (theirs:
+// video to your phone, keep in our memories, delete (yours; asks once more) or hide for me (theirs:
 // gone from this person's phones only). Tap anywhere else to put it back.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatIcon } from "./parts.jsx";

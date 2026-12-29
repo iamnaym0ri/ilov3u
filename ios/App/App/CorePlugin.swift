@@ -314,6 +314,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             LoveNotes.forget()
             DrawnOnScreen.wipe()
             Mornings.forget()
+            PetReminders.forget()
+            WidgetSignals.forget()
             call.resolve()
         }
     }
@@ -821,6 +823,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             LoveNotes.forget()
             DrawnOnScreen.wipe()
             Mornings.forget()
+            PetReminders.forget()
+            WidgetSignals.forget()
             call.resolve()
         }
     }
@@ -861,6 +865,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             LoveNotes.forget()
             DrawnOnScreen.wipe()
             Mornings.forget()
+            PetReminders.forget()
+            WidgetSignals.forget()
             return [:]
         }
     }
@@ -875,6 +881,8 @@ public class CorePlugin: CAPPlugin, CAPBridgedPlugin {
             LoveNotes.forget()
             DrawnOnScreen.wipe()
             Mornings.forget()
+            PetReminders.forget()
+            WidgetSignals.forget()
             return CorePlugin.status(try host.core.status())
         }
     }

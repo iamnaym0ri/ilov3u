@@ -23,7 +23,7 @@ test("the capability is on the app's App ID only", async () => {
 test("the partner's own pushes are the ones with their picture (the jar and surprises keep the icon)", async () => {
   const avatar = await read("ios/App/Shared/PartnerAvatar.swift");
   const kinds = JSON.parse(avatar.match(/static let partnerKinds: Set<String> = (\[[^\]]*\])/)[1]);
-  assert.deepEqual(kinds.sort(), ["chat", "feeling_note", "letter", "meeting", "note", "opened", "screen_wish", "shrine_notice", "signal"]);
+  assert.deepEqual(kinds.sort(), ["chat", "day_answer", "feeling_note", "letter", "meeting", "note", "opened", "screen_wish", "shrine_notice", "signal"]);
   assert.ok(!kinds.includes("jar"));
 });
 

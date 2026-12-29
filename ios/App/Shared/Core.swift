@@ -61,6 +61,8 @@ struct CoreSnapshot: Decodable {
         var name: String?
         var emoji: String?
         var sound: String?
+        /// Its own colour, "#rrggbb"; older ones have none and take their sound's.
+        var colour: String?
         var mine: Bool?
     }
     var signals: [NamedSignal]?
@@ -158,17 +160,31 @@ enum RustCore {
     }
 
     /// A signal the two of them named (a `signal_kind` item's id), from the widget: its words travel
-    /// inside the item (name, emoji, sound), read from the store, so the partner's phone words it
+    /// inside the item (name, emoji, sound, colour), read from the store, so the partner's phone words it
     /// even before it has the catalogue item. Throws when there's no such signal or it didn't go.
     static func sendNamedSignal(_ id: String, host: CoreHost) throws {
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: try namedSignal(id, host: host)), as: UTF8.self)
+        try host.sendFromExtension(kind: "signal", json: json)
+    }
+
+    /// A signal from the widget (one of the seven's key, or the id of one the two of them named), sealed and waiting in the store. Returns its
+    /// item: `CoreHost.sendQueued` sends it, and a second try sends the very same one, so it can't arrive twice.
+    static func queueSignal(_ id: String, host: CoreHost) throws -> String {
+        let isTap = AppSignals.all[id] != nil
+        let body: [String: Any] = isTap ? ["signal": id] : try namedSignal(id, host: host)
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        return try host.core.send(kind: "signal", json: json, media: nil, visibleAt: nil, viewOnce: false)
+    }
+
+    private static func namedSignal(_ id: String, host: CoreHost) throws -> [String: Any] {
         guard let item = try host.core.openItem(id: id), item.kind == "signal_kind", item.state == "open",
               let data = item.body?.data(using: .utf8),
               let words = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let name = words["name"] as? String, !name.isEmpty else { throw CoreHostError.badInput("no such signal") }
         var body: [String: Any] = ["signal": id, "name": name, "sound": words["sound"] as? String ?? "thinking"]
         if let emoji = words["emoji"] as? String { body["emoji"] = emoji }
-        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
-        try host.sendFromExtension(kind: "signal", json: json)
+        if let colour = words["colour"] as? String { body["colour"] = colour }
+        return body
     }
 
     /// A notification's Reply, through the core in the app's background: a text message
@@ -177,7 +193,8 @@ enum RustCore {
     /// and sent from here like a reply.
     static func react(_ itemId: String, reaction: String, host: CoreHost) throws {
         guard let id = try host.core.react(parent: itemId, reaction: reaction) else { return }
-        guard try host.sendQueued(itemId: id).contains("/mls/messages") else { throw CoreHostError.stalled }
+        // Items go to /mls/send; this waited for the old path, so every heart counted as failed.
+        guard try host.sendQueued(itemId: id).contains("/mls/send") else { throw CoreHostError.stalled }
     }
 
     /// lists/101 "light one back 🕯" from a candle's notification: a cream candle in the partner's

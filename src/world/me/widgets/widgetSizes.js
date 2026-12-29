@@ -19,6 +19,15 @@ export const onThread = ({ a, b, sag }, t) => ({ x: a.x + (b.x - a.x) * t, y: a.
 /** Where the heart is: in the middle, over to them once yours has gone, by you while theirs is new. */
 export const HEART_AT = { idle: 0.5, sent: 0.84, received: 0.16 };
 
+/** One size for the lines that take turns above the thread ("to mochi", "sent to mochi"): as large as the longest of them fits, three quarters at least. */
+export function lineSize(lines, size, width) {
+  const pen = (lineSize.pen ??= globalThis.document?.createElement("canvas").getContext("2d"));
+  if (!pen) return size;
+  pen.font = `700 ${size}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-ui") || "sans-serif"}`;
+  const longest = Math.max(1, ...lines.map((line) => pen.measureText(line).width));
+  return size * Math.max(0.75, Math.min(1, (width * 0.98) / longest));
+}
+
 /** The jar on its shelf; with a note, its paper stands on the shelf too (small: in front of the jar). */
 export function jarPlaces(w, h, medium) {
   const u = h / UNIT, shelf = 113 * u, jarH = 105 * u, jar = { w: (jarH * 132) / 174, h: jarH };

@@ -129,7 +129,7 @@ export default function StatsScreen() {
             <dl className="me-stats__us">
               <div>
                 <dt>days together</dt>
-                <dd>{data.daysTogether == null ? "set “together since” on your widgets ♡" : number(data.daysTogether)}</dd>
+                <dd>{data.daysTogether == null ? "set “together since” in us ♡" : number(data.daysTogether)}</dd>
               </div>
               <div>
                 <dt>days in a row you both sent something</dt>

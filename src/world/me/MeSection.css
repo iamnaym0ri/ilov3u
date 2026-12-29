@@ -307,41 +307,6 @@ html.app-shell .me-field { gap: 10px; padding-block: 0; }
 .me-dot { flex: none; width: 10px; height: 10px; margin: 0 11px; border-radius: 50%; background: var(--mist-300, #c6c2cd); }
 .me-dot--ok { background: #5fb08f; box-shadow: 0 0 0 3px #dcf1ea; }
 
-/* ---------- widget previews ---------- */
-.me-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.me-widget {
-  position: relative;
-  aspect-ratio: 1;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 16px;
-  overflow: hidden;
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
-  color: var(--text);
-}
-.me-widget small { color: var(--text-muted); font: 600 12px/1.2 var(--font-ui); }
-.me-widget strong { font: 700 20px/1.15 var(--font-hand); overflow-wrap: anywhere; }
-.me-widget p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; margin: 0; overflow: hidden; color: var(--text-muted); font: 500 13px/1.4 var(--font-ui); }
-.me-widget em { margin-top: auto; color: var(--primary-ink); font: 700 12px/1.2 var(--font-ui); font-style: normal; }
-.me-widget__empty { color: var(--text-muted); }
-.me-widget--ticket { grid-template-rows: auto auto 1fr auto; height: 100%; }
-.me-widget__note { justify-self: start; margin: 4px 0 2px -4px; }
-.me-widget--pull { grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; }
-.me-widget--pull small { justify-self: start; }
-.me-widget__jar { align-self: center; width: 84px; }
-.me-widget__signals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.me-widget__signals span { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 6px 2px; border-radius: 14px; background: var(--surface-sunken); color: var(--text-muted); font: 600 10.5px/1.15 var(--font-ui); text-align: center; }
-/* The widget mock's signals: their drawn pictures, as in the chat (request 289). */
-.me-widget__signal { display: block; }
-.me-widget--ticket { background: var(--mat-kraft); box-shadow: 0 0 0 1px var(--mat-kraft-edge); color: var(--mat-kraft-ink); }
-.me-widget--ticket small, .me-widget--ticket p, .me-widget--ticket em { color: inherit; }
-.me-widget--ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: 48px; border-top: 1.5px dashed var(--mat-kraft-line); opacity: 0.6; }
-
 /* ---------- the website's settings pieces, dressed for the app ---------- */
 html.app-shell .me-screen--legacy .settings-card {
   padding: 16px;

@@ -113,10 +113,24 @@ export function useJar() {
     [entry, patch, queryClient, refresh],
   );
 
+  /** A note that came out already, once more: "read on" from the Home Screen's jar. Nothing is drawn or counted. False when it's gone. */
+  const show = useCallback(
+    async (id) => {
+      const item = await defaultCore().open(id).catch(() => null);
+      if (!item?.body || item.kind !== "jar" || item.mine) return false;
+      if (!alive.current) return true;
+      const signature = nameOf(signOf(queryClient.getQueryData(namesKey)));
+      const reaction = marksOf(queryClient.getQueryData(itemsKey) ?? []).get(id)?.mine.reaction ?? null;
+      setEntry({ key: newId(), origin: null, note: jarNoteOf(item, signature), fresh: false, revisited: false, status: "kept", record: { noteId: id }, reaction, error: null });
+      return true;
+    },
+    [queryClient],
+  );
+
   const close = useCallback(() => {
     setEntry(null);
     queryClient.invalidateQueries({ queryKey: jarKey });
   }, [queryClient]);
 
-  return { summary, entry, pull, react, close };
+  return { summary, entry, pull, show, react, close };
 }
