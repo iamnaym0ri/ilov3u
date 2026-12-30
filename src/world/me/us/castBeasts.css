@@ -1,0 +1,442 @@
+/* The magic beasts (castBeasts.jsx). How they breathe, walk, sit, wave, sleep and are glad, where they do it their own way; all
+   the rest is critters.css. Same rules: the outer group of a part holds the pose, the inner one its small life, and only transform
+   and opacity move. The small life never changes its pace between two poses, so nothing jumps.
+   Magic that comes and goes is a `cb-spark`: gone in lists, under 60 points, and with little motion. */
+.cb-spark { opacity: 0; }
+
+/* ---------- the baby dragon ---------- */
+/* Its tail goes in a slow S (the fin after the tail), the wings open and close with its breath, and something glows in its throat. */
+.cb-tail { animation: cb-d-tail 5.2s ease-in-out var(--own) infinite; }
+.cb-tip__in { animation: cb-d-tip 5.2s ease-in-out calc(var(--own) + .55s) infinite; }
+.cb-wing__in { animation: cb-d-wing 6.4s ease-in-out var(--own) infinite; }
+.cb-wing__in--far { animation-delay: calc(var(--own) + .22s); }
+.cb-ember { animation: cb-d-ember 3.2s ease-in-out calc(var(--own) + .3s) infinite; }
+@keyframes cb-d-tail { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(4deg); } }
+@keyframes cb-d-tip { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(11deg); } }
+@keyframes cb-d-wing { 0%, 100% { transform: rotate(1.5deg); } 42% { transform: rotate(-6deg) scaleX(.95); } 60% { transform: rotate(-5deg) scaleX(.96); } }
+@keyframes cb-d-ember { 0%, 100% { opacity: .25; transform: scale(.86); } 50% { opacity: .95; transform: scale(1.06); } }
+
+.cr[data-kind="dragon"]:is([data-pose="walk"], [data-pose="happy"]) :is(.cb-tail, .cb-tip__in, .cb-wing__in, .cb-ember, .cr__ear) { animation: none; }
+.cr[data-kind="dragon"][data-pose="happy"] :is(.cr2-paw, .cr__eyes) { animation: none; }
+.cr[data-kind="dragon"][data-pose="walk"] .cb-tip { animation: cb-w-tip var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.3 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="dragon"][data-pose="walk"] .cb-wing--near { animation: cb-w-wing calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.1 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cb-w-tip { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+@keyframes cb-w-wing { 0%, 100% { transform: rotate(-3deg) scaleY(.98); } 50% { transform: rotate(3.5deg) scaleY(1.015); } }
+
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cr__torso { transform: translate(3px, 7px) rotate(-22deg); }
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cr__head { transform: translate(-9px, -5px); }
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cr__leg--fn { transform: translate(-1px, 0); }
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cr__leg--ff { transform: translate(-2px, 0); }
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cr__tail { transform: translate(4px, 4px) rotate(-3deg); }
+.cr[data-kind="dragon"]:is([data-pose="sit"], [data-pose="wave"]) .cb-wing { transform: rotate(14deg) scale(.94); }
+.cr[data-kind="dragon"][data-pose="wave"] .cr__head { transform: translate(-12px, -5px) rotate(-4deg); }
+.cr[data-kind="dragon"][data-pose="wave"] .cr__leg--fn .cr2-paw { animation-delay: 0s; }
+.cr[data-kind="dragon"][data-pose="wave"] .cr__leg--fn { animation: cb-d-paw 1.5s ease-in-out infinite; }
+@keyframes cb-d-paw { 0%, 50%, 100% { transform: translate(14px, -7px) rotate(-122deg); } 25%, 75% { transform: translate(14px, -7px) rotate(-94deg); } }
+
+.cr[data-kind="dragon"][data-pose="sleep"] .cr__torso { transform: translate(2px, 11px); }
+.cr[data-kind="dragon"][data-pose="sleep"] .cr__head { transform: translate(6px, 27px) rotate(6deg); }
+.cr[data-kind="dragon"][data-pose="sleep"] .cr__tail { transform: translate(4px, 5px) rotate(-4deg); }
+.cr[data-kind="dragon"][data-pose="sleep"] .cb-tip { transform: rotate(32deg); }
+.cr[data-kind="dragon"][data-pose="sleep"] .cb-wing--near { transform: rotate(-22deg) scale(.86, .62); }
+.cr[data-kind="dragon"][data-pose="sleep"] .cb-wing--far { transform: rotate(-26deg) scale(.7, .5); }
+
+/* Glad: up on two beats of its wings, and at the top a puff of flame that turns into a heart. */
+.cr[data-kind="dragon"][data-pose="happy"] .cr__all { animation: cb-d-glad 1.9s linear infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cr__head { animation: cb-d-glad-head 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cb-wing { animation: cb-d-glad-wing 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cb-wing--far { animation-delay: .04s; }
+.cr[data-kind="dragon"][data-pose="happy"] .cr__leg { animation-duration: 1.9s; }
+.cr[data-kind="dragon"][data-pose="happy"] .cr__tail { animation: cb-d-glad-tail 1.9s cubic-bezier(.37, 0, .63, 1) .03s infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cb-tip { animation: cb-d-glad-tip 1.9s cubic-bezier(.37, 0, .63, 1) .12s infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cb-puff { animation: cb-d-puff 1.9s linear infinite; }
+.cr[data-kind="dragon"][data-pose="happy"] .cb-puff-heart { animation: cb-d-heart 1.9s linear infinite; }
+@keyframes cb-d-glad {
+  0%, 82%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  9% { transform: scale(1.055, .89); animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
+  13.5% { transform: translateY(-1px) scale(.97, 1.05); animation-timing-function: cubic-bezier(.15, .6, .4, 1); }
+  26% { transform: translateY(-13px) rotate(-5deg) scale(.985, 1.02); animation-timing-function: ease-in-out; }
+  33% { transform: translateY(-11.5px) rotate(-3deg); animation-timing-function: ease-in-out; }
+  43% { transform: translateY(-15px) rotate(-1deg); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  57% { transform: translateY(-.5px) rotate(1deg) scale(.985, 1.025); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  61.5% { transform: scale(1.055, .905); animation-timing-function: cubic-bezier(.4, 0, .5, .8); }
+  67.5% { transform: translateY(-2.4px) scale(.99, 1.015); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  74% { transform: scale(1.018, .972); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+}
+@keyframes cb-d-glad-head { 0%, 84%, 100% { transform: none; } 10% { transform: translateY(2.4px) rotate(4deg); } 24% { transform: translate(-1.5px, -2.5px) rotate(-11deg); } 31% { transform: translate(2px, 0) rotate(3deg); } 42% { transform: translate(1px, -.6px) rotate(-1deg); } 62% { transform: translateY(3px) rotate(5deg); } 72% { transform: translateY(-.8px) rotate(-2deg); } }
+@keyframes cb-d-glad-wing { 0%, 90%, 100% { transform: none; } 8% { transform: rotate(15deg) scaleY(1.03); } 17% { transform: rotate(-34deg) scale(1.02, .84); } 26% { transform: rotate(12deg) scaleY(1.04); } 34% { transform: rotate(-32deg) scale(1.02, .85); } 43% { transform: rotate(10deg) scaleY(1.03); } 56% { transform: rotate(-9deg); } 64% { transform: rotate(-20deg) scaleY(.95); } 76% { transform: rotate(6deg); } }
+@keyframes cb-d-glad-tail { 0%, 86%, 100% { transform: none; } 11% { transform: rotate(-7deg); } 24% { transform: rotate(-16deg); } 44% { transform: rotate(9deg); } 58% { transform: rotate(12deg); } 67% { transform: rotate(-5deg); } 77% { transform: rotate(3deg); } }
+@keyframes cb-d-glad-tip { 0%, 88%, 100% { transform: none; } 12% { transform: rotate(10deg); } 26% { transform: rotate(-24deg); } 46% { transform: rotate(16deg); } 60% { transform: rotate(24deg); } 70% { transform: rotate(-12deg); } 80% { transform: rotate(5deg); } }
+@keyframes cb-d-puff { 0%, 28% { opacity: 0; transform: scale(.15); } 30% { opacity: 1; transform: scale(.45); } 35% { opacity: 1; transform: scale(1.22) rotate(-4deg); } 40% { opacity: 1; transform: translateX(1px) scale(1.02, 1.12) rotate(5deg); } 47% { opacity: 1; transform: translate(3px, -3px) scale(.8); } 52%, 100% { opacity: 0; transform: translate(5px, -6px) scale(.35); } }
+@keyframes cb-d-heart { 0%, 45% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(.55) rotate(-8deg); } 54% { opacity: 1; transform: translateY(-2px) scale(1.22) rotate(5deg); } 60% { opacity: 1; transform: translateY(-4px) scale(.96) rotate(-3deg); } 84% { opacity: 1; transform: translate(2px, -13px) scale(1) rotate(4deg); } 96%, 100% { opacity: 0; transform: translate(3px, -18px) scale(.7) rotate(7deg); } }
+
+/* ---------- the unicorn ---------- */
+/* Mane and tail are silk: every lock swings a beat later than the one before it. The light climbs its horn, and now and then a star
+   stands on the tip. */
+.cb-lock { animation: cb-u-silk 5.6s ease-in-out var(--own) infinite; }
+.cb-lock--2 { animation-delay: calc(var(--own) + .5s); }
+.cb-lock--3 { animation-delay: calc(var(--own) + 1s); }
+.cb-lock--4 { animation-delay: calc(var(--own) + 1.4s); }
+.cb-lock--5 { animation-name: cb-u-fringe; animation-delay: calc(var(--own) + .3s); }
+.cb-lock--t1 { animation-name: cb-u-tail; animation-delay: calc(var(--own) + .2s); }
+.cb-lock--t2 { animation-name: cb-u-tail; animation-delay: calc(var(--own) + .8s); }
+.cb-lock--t3 { animation-name: cb-u-tail; animation-delay: calc(var(--own) + 1.4s); }
+@keyframes cb-u-silk { 0%, 100% { transform: rotate(-3.5deg) skewY(-1deg); } 50% { transform: rotate(5deg) skewY(2deg); } }
+@keyframes cb-u-fringe { 0%, 100% { transform: rotate(1.5deg); } 50% { transform: rotate(-3deg); } }
+@keyframes cb-u-tail { 0%, 100% { transform: rotate(-4deg) skewX(-2deg); } 50% { transform: rotate(6deg) skewX(3deg); } }
+.cb-horn-light { animation: cb-u-light 4.2s ease-in-out var(--own) infinite; }
+@keyframes cb-u-light { 0%, 100% { opacity: .35; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.08); } }
+.cb-star { animation: cb-u-star 8.4s linear var(--own) infinite; }
+@keyframes cb-u-star { 0%, 74% { opacity: 0; transform: scale(.1) rotate(-50deg); } 77% { opacity: 1; transform: scale(1.25) rotate(-8deg); } 79.5% { opacity: 1; transform: scale(.85) rotate(4deg); } 82% { opacity: 1; transform: scale(1.05) rotate(14deg); } 88%, 100% { opacity: 0; transform: scale(.1) rotate(48deg); } }
+
+/* A high, proud step: the knee comes up, the hoof hangs, reaches out and is set down. */
+.cb-breath { animation: cr-breath 3.2s ease-in-out var(--own) infinite; }
+.cr[data-kind="unicorn"]:is([data-pose="walk"], [data-pose="happy"]) .cb-breath, .cr[data-kind="unicorn"][data-pose] .cb-neck__in { animation: none; }
+.cr[data-kind="unicorn"][data-pose="sleep"] .cb-breath { animation: cr-sleep 5s ease-in-out infinite; }
+.cr[data-kind="unicorn"][data-pose="walk"] .cr__leg { animation-name: cb-w-leg; }
+.cr[data-kind="unicorn"][data-pose="walk"] .cb-shank { animation: cb-w-shank var(--step) linear calc(var(--step) * (var(--cr2-beat, 0) - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="unicorn"][data-pose="walk"] .cb-neck { animation: cb-w-neck calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.12 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="unicorn"][data-pose="walk"] :is(.cr__head, .cr__ear, .cb-lock, .cb-horn-light, .cb-star) { animation: none; }
+.cr[data-kind="unicorn"][data-pose="walk"] .cb-lock--1 { animation: cb-w-mane calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.24 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="unicorn"][data-pose="walk"] .cb-glim { animation: cb-w-glim var(--step) linear calc(var(--step) * (0 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cb-w-leg {
+  0% { transform: skewX(var(--a)); }
+  15.5% { transform: skewX(calc(var(--a) * .52)); }
+  46.5% { transform: skewX(calc(var(--a) * -.52)); }
+  56% { transform: skewX(calc(var(--a) * -.82)); }
+  61% { transform: skewX(calc(var(--a) * -.99)) scaleY(.995); }
+  64% { transform: skewX(calc(var(--a) * -1)) scaleY(.955); }
+  69% { transform: skewX(calc(var(--a) * -.74)) scaleY(.89); }
+  77% { transform: skewX(calc(var(--a) * .35)) scaleY(.82); }
+  84% { transform: skewX(calc(var(--a) * 1.1)) scaleY(.83); }
+  91% { transform: skewX(calc(var(--a) * 1.3)) scaleY(.91); }
+  95% { transform: skewX(calc(var(--a) * 1.2)) scaleY(.95); }
+  98.5% { transform: skewX(calc(var(--a) * 1.05)) scaleY(.982); }
+  100% { transform: skewX(var(--a)); }
+}
+@keyframes cb-w-shank { 0%, 59.5%, 100% { transform: none; } 63% { transform: rotate(10deg); } 70% { transform: rotate(52deg); } 78% { transform: rotate(66deg); } 86% { transform: rotate(34deg); } 92% { transform: rotate(4deg); } 96% { transform: rotate(-6deg); } }
+@keyframes cb-w-neck { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3.2deg); } }
+@keyframes cb-w-mane { 0%, 100% { transform: rotate(-3deg) skewY(-2deg); } 50% { transform: rotate(9deg) skewY(4deg); } }
+@keyframes cb-w-glim { 0%, 60% { opacity: 0; transform: translateX(4px) scale(.7); } 68% { opacity: 1; transform: none; } 80% { opacity: .9; } 98%, 100% { opacity: 0; transform: translateX(-12px); } }
+
+/* It lies down with its legs folded under it, and keeps its neck up. */
+.cr[data-kind="unicorn"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__torso { transform: translateY(16px); }
+.cr[data-kind="unicorn"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__tail { transform: translate(1px, 17px) rotate(34deg); }
+.cr[data-kind="unicorn"][data-pose="sit"] .cr__leg { opacity: 0; }
+.cr[data-kind="unicorn"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__leg { transform: translateY(14px) scaleY(.4); }
+.cr[data-kind="unicorn"] .cr__haunch { transition: opacity 90ms linear 150ms, transform 200ms ease-out 150ms; }
+.cr[data-kind="unicorn"][data-pose="sit"] .cr__haunch { transition-delay: 230ms, 220ms; }
+.cr[data-kind="unicorn"][data-pose="sit"] .cr__leg { transition-delay: 310ms; }
+.cr[data-kind="unicorn"][data-pose="sleep"] .cr__haunch { transition-delay: 800ms, 780ms; }
+.cr[data-kind="unicorn"][data-pose="sleep"] .cr__leg { transition-delay: 890ms; }
+.cr[data-kind="unicorn"][data-pose="wave"] .cr__haunch { opacity: 0; }
+.cr[data-kind="unicorn"][data-pose="wave"] .cr__leg { opacity: 1; }
+.cr[data-kind="unicorn"][data-pose="wave"] :is(.cr__torso, .cr__tail, .cr__leg--ff) { transform: none; }
+.cr[data-kind="unicorn"]:is([data-pose="sit"], [data-pose="wave"], [data-pose="sleep"], [data-pose="happy"]) .cr__head { animation: none; transform: none; }
+
+/* A bow, and a hoof that scrapes the air. */
+.cr[data-kind="unicorn"][data-pose="wave"] :is(.cr__ear, .cb-lock--t3) { animation: none; }
+.cr[data-kind="unicorn"][data-pose="wave"] .cb-neck { transform: rotate(5deg); }
+.cr[data-kind="unicorn"][data-pose="wave"] .cr__head { transform: rotate(7deg); }
+.cr[data-kind="unicorn"][data-pose="wave"] .cr__leg--fn { animation: cb-u-paw 1.5s ease-in-out infinite; }
+.cr[data-kind="unicorn"][data-pose="wave"] .cr__leg--fn .cb-shank { animation: cb-u-hoof 1.5s ease-in-out -1.45s infinite; }
+@keyframes cb-u-paw { 0%, 50%, 100% { transform: rotate(-74deg); } 25%, 75% { transform: rotate(-52deg); } }
+@keyframes cb-u-hoof { 0%, 50%, 100% { transform: rotate(38deg); } 25%, 75% { transform: rotate(96deg); } }
+
+.cr[data-kind="unicorn"][data-pose="sleep"] .cb-neck { transform: rotate(47deg); }
+.cr[data-kind="unicorn"][data-pose="sleep"] .cr__head { transform: rotate(-16deg); }
+.cr[data-kind="unicorn"][data-pose="sleep"] .cr__paws { opacity: 0; }
+
+/* Glad: it rears on its back legs, both front hooves paw the air, a star bursts on its horn, and it comes down on all four. */
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__all { animation: none; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__torso { animation: cb-u-rear 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cb-neck { animation: cb-u-rear-neck 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__tail { animation: cb-u-rear-tail 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__leg { animation: none; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__leg--fn { animation: cb-u-rear-near 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__leg--ff { animation: cb-u-rear-far 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__leg--fn .cb-shank { animation: cb-u-kick 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cr__leg--ff .cb-shank { animation: cb-u-kick-far 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] :is(.cb-lock--1, .cb-lock--2, .cb-lock--3, .cb-lock--t1) { animation: cb-u-rear-lock 1.9s cubic-bezier(.37, 0, .63, 1) .04s infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cb-lock--2 { animation-delay: .08s; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cb-lock--3 { animation-delay: .12s; }
+.cr[data-kind="unicorn"][data-pose="happy"] .cb-star { animation: cb-u-burst 1.9s linear infinite; }
+.cr[data-kind="unicorn"][data-pose="happy"] :is(.cb-lock--4, .cb-lock--5, .cb-lock--t2, .cb-lock--t3, .cr__ear, .cr__eyes, .cb-horn-light) { animation: none; }
+@keyframes cb-u-rear { 0%, 84%, 100% { transform: none; } 10% { transform: translateY(2.5px) rotate(4deg); } 29% { transform: rotate(-27deg); } 40% { transform: rotate(-30deg); } 49% { transform: rotate(-26deg); } 62% { transform: translateY(2px) rotate(4deg); } 73% { transform: translateY(-.6px) rotate(-1.5deg); } }
+@keyframes cb-u-rear-neck { 0%, 86%, 100% { transform: none; } 11% { transform: rotate(10deg); } 27% { transform: rotate(-3deg); } 41% { transform: rotate(9deg); } 50% { transform: rotate(6deg); } 64% { transform: rotate(9deg); } 75% { transform: rotate(-3deg); } }
+@keyframes cb-u-rear-tail { 0%, 88%, 100% { transform: none; } 11% { transform: translate(1px, 2px) rotate(-9deg); } 29% { transform: translate(-6.7px, 4px) rotate(20deg); } 40% { transform: translate(-7.3px, 4.6px) rotate(15deg); } 49% { transform: translate(-6px, 4px) rotate(9deg); } 64% { transform: translate(1px, 2px) rotate(-14deg); } 76% { transform: rotate(5deg); } }
+@keyframes cb-u-rear-near { 0%, 73%, 100% { transform: none; } 10% { transform: translate(.4px, 4.5px) scaleY(.81); } 17% { transform: translate(-1.5px, -2.5px) rotate(-16deg); } 28% { transform: translate(-5.8px, -12.1px) rotate(-76deg); } 36% { transform: translate(-6.5px, -13px) rotate(-44deg); } 44% { transform: translate(-6.5px, -12.8px) rotate(-74deg); } 52% { transform: translate(-4.6px, -9.5px) rotate(-34deg); } 60% { transform: translate(-.6px, -1px) rotate(-6deg); } 63.5% { transform: translate(.4px, 4px) scaleY(.83); } }
+@keyframes cb-u-rear-far { 0%, 73%, 100% { transform: none; } 10% { transform: translate(.4px, 5px) scaleY(.79); } 17% { transform: translate(-1.5px, -3px) rotate(-12deg); } 28% { transform: translate(-6.6px, -15.5px) rotate(-48deg); } 36% { transform: translate(-7.5px, -16.5px) rotate(-80deg); } 44% { transform: translate(-7.3px, -16.2px) rotate(-46deg); } 52% { transform: translate(-5px, -11.5px) rotate(-40deg); } 60% { transform: translate(-.7px, -1.4px) rotate(-6deg); } 63.5% { transform: translate(.4px, 4.5px) scaleY(.81); } }
+@keyframes cb-u-kick { 0%, 12%, 62%, 100% { transform: none; } 27% { transform: rotate(88deg); } 36% { transform: rotate(34deg); } 44% { transform: rotate(92deg); } 54% { transform: rotate(22deg); } }
+@keyframes cb-u-kick-far { 0%, 12%, 62%, 100% { transform: none; } 27% { transform: rotate(40deg); } 36% { transform: rotate(94deg); } 44% { transform: rotate(38deg); } 52% { transform: rotate(56deg); } }
+@keyframes cb-u-rear-lock { 0%, 90%, 100% { transform: rotate(0deg); } 12% { transform: rotate(9deg); } 26% { transform: rotate(-19deg) skewY(-3deg); } 42% { transform: rotate(6deg); } 55% { transform: rotate(17deg) skewY(4deg); } 67% { transform: rotate(-11deg); } 79% { transform: rotate(4deg); } }
+@keyframes cb-u-burst { 0%, 24% { opacity: 0; transform: scale(.1) rotate(-50deg); } 29% { opacity: 1; transform: scale(2.1) rotate(-10deg); } 34% { opacity: 1; transform: scale(1.3) rotate(6deg); } 43% { opacity: 1; transform: scale(1.9) rotate(24deg); } 58%, 100% { opacity: 0; transform: scale(.1) rotate(70deg); } }
+
+/* ---------- the phoenix ---------- */
+/* Its plumes burn like slow flames, one after the other; sparks come off their tips. */
+.cb-plume { animation: cb-p-plume 4.4s ease-in-out calc(var(--own) + .1s) infinite; }
+.cb-plume--2 { animation-delay: calc(var(--own) + .65s); }
+.cb-plume--3 { animation-delay: calc(var(--own) + 1.2s); }
+.cb-crown__in { animation: cb-p-crown 2.9s ease-in-out calc(var(--own) + .1s) infinite; }
+.cb-crown__in--2 { animation-delay: calc(var(--own) + .4s); }
+.cb-crown__in--3 { animation-delay: calc(var(--own) + .7s); }
+@keyframes cb-p-plume { 0%, 100% { transform: rotate(-2.5deg) skewX(-1.5deg); } 28% { transform: rotate(1.5deg) skewX(2deg) scale(1.02); } 50% { transform: rotate(4deg); } 76% { transform: rotate(0deg) skewX(-3deg) scale(1.015); } }
+@keyframes cb-p-crown { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4.5deg) scale(1.03); } }
+.cb-mote { opacity: 0; animation: cb-p-mote 3.4s linear infinite; }
+.cb-mote--2 { animation-duration: 4.1s; animation-delay: -1.7s; }
+.cb-mote--3 { animation-duration: 4.7s; animation-delay: -3.1s; }
+@keyframes cb-p-mote { 0% { opacity: 0; transform: translateY(5px) scale(.3); } 14% { opacity: 1; transform: translate(-.8px, 1px) scale(1.1); } 32% { opacity: 1; transform: translate(1.6px, -5px) scale(.95); } 52% { opacity: .9; transform: translate(-1.2px, -11px) scale(.75); } 72% { opacity: 0; transform: translate(1px, -17px) scale(.35); } 100% { opacity: 0; transform: translateY(5px) scale(.3); } }
+.cb-ash, .cb-coal { opacity: 0; transition: opacity 260ms linear; }
+
+/* It walks like a heron: a long leg goes far out, is set down, and carries. */
+.cr[data-kind="phoenix"] { --cr2-roll: 2.4deg; --cr2-bob: 1.5px; --cr2-lean: 1.5deg; --cr2-swing: 4deg; --hi: 104deg; --lo: 78deg; }
+.cr[data-kind="phoenix"][data-pose="walk"] .cr__leg { animation-name: cb-w-stalk; }
+.cr[data-kind="phoenix"][data-pose="walk"] :is(.cb-crown__in, .cb-mote--3, .cr__ear) { animation: none; }
+.cr[data-kind="phoenix"][data-pose="walk"] .cb-crown { animation: cb-w-crown calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.16 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cb-w-stalk {
+  0% { transform: skewX(var(--a)); }
+  15% { transform: skewX(calc(var(--a) * .515)); }
+  45% { transform: skewX(calc(var(--a) * -.515)); }
+  60% { transform: skewX(calc(var(--a) * -1)); }
+  67% { transform: skewX(calc(var(--a) * -.95)) scaleY(.86); }
+  76% { transform: skewX(calc(var(--a) * -.1)) scaleY(.68); }
+  86% { transform: skewX(calc(var(--a) * 1)) scaleY(.76); }
+  94% { transform: skewX(calc(var(--a) * 1.16)) scaleY(.93); }
+  100% { transform: skewX(var(--a)); }
+}
+@keyframes cb-w-crown { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(3deg); } }
+
+.cr[data-kind="phoenix"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__tail { transform: translateY(-3px) rotate(4deg); }
+/* A wing goes up, and its feathers open like a hand. */
+.cr[data-kind="phoenix"][data-pose="wave"] .cb-feather--1 { transform: rotate(-16deg); }
+.cr[data-kind="phoenix"][data-pose="wave"] .cb-feather--2 { transform: rotate(-3deg); }
+.cr[data-kind="phoenix"][data-pose="wave"] .cb-feather--3 { transform: rotate(12deg); }
+.cr[data-kind="phoenix"][data-pose="wave"] .cr__tail { transform: rotate(-9deg); }
+
+/* Asleep it burns down to embers that glow with its breath. */
+.cr[data-kind="phoenix"][data-pose="sit"] .cr__arm--near { transform: rotate(9deg); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cr__arm--near { transform: rotate(16deg); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cr__torso { transform: translateY(8px) rotate(-3deg); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cr__head { transform: translate(-9px, 12px) rotate(24deg); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cr__tail { transform: translate(3px, -4px) rotate(6deg) scale(.92); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cb-crown { transform: rotate(-26deg) scale(.86); }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cb-ash { opacity: .68; transition: opacity 1500ms linear 500ms; }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cr__head .cb-ash { opacity: .2; }
+.cr[data-kind="phoenix"][data-pose="sleep"] .cb-coal { opacity: .5; transition: opacity 1500ms linear 500ms; animation: cb-p-coal 5s ease-in-out 2s infinite; }
+@keyframes cb-p-coal { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+/* Glad: it flares up. Wings and tail open, a flame goes up behind it, and it hangs in the air for a moment. */
+.cr[data-kind="phoenix"][data-pose="happy"] .cr__all { animation: cb-p-glad 1.9s linear infinite; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cr__leg { animation-duration: 1.9s; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cr__head { animation-duration: 1.9s; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cr__tail { animation: none; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cr__arm--near { animation: cb-p-wing 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cb-plume { animation: cb-p-fan-1 1.9s cubic-bezier(.37, 0, .63, 1) .02s infinite; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cb-plume--2 { animation-name: cb-p-fan-2; animation-delay: .06s; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cb-plume--3 { animation-name: cb-p-fan-3; animation-delay: .1s; }
+.cr[data-kind="phoenix"][data-pose="happy"] :is(.cb-crown__in, .cr__ear, .cr__eyes) { animation: none; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cb-crown { animation: cb-p-crest 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="phoenix"][data-pose="happy"] .cb-flare { animation: cb-p-flare 1.9s linear infinite; }
+@keyframes cb-p-glad {
+  0%, 84%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  10% { transform: scale(1.06, .88); animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
+  14.5% { transform: translateY(-1px) scale(.97, 1.05); animation-timing-function: cubic-bezier(.15, .6, .4, 1); }
+  29% { transform: translateY(-13px) rotate(-4deg) scale(1.01, 1.02); animation-timing-function: ease-in-out; }
+  46% { transform: translateY(-14.5px) rotate(-1.5deg) scale(1.01, 1.01); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  59% { transform: translateY(-.5px) rotate(1deg) scale(.985, 1.025); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  63.5% { transform: scale(1.055, .905); animation-timing-function: cubic-bezier(.4, 0, .5, .8); }
+  69.5% { transform: translateY(-2.2px) scale(.99, 1.015); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  76% { transform: scale(1.018, .972); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+}
+@keyframes cb-p-wing { 0%, 88%, 100% { transform: none; } 9% { transform: rotate(-9deg); } 22% { transform: rotate(108deg) scale(1.06); } 31% { transform: rotate(72deg) scale(1.03); } 41% { transform: rotate(104deg) scale(1.06); } 52% { transform: rotate(58deg); } 63% { transform: rotate(16deg); } 72% { transform: rotate(-6deg); } }
+@keyframes cb-p-fan-1 { 0%, 90%, 100% { transform: none; } 10% { transform: rotate(-9deg) scale(.95); } 27% { transform: rotate(22deg) scale(1.1); } 46% { transform: rotate(18deg) scale(1.07); } 63% { transform: rotate(-6deg) scale(.98); } 75% { transform: rotate(3deg); } }
+@keyframes cb-p-fan-2 { 0%, 90%, 100% { transform: none; } 10% { transform: rotate(-7deg) scale(.95); } 27% { transform: rotate(7deg) scale(1.12); } 46% { transform: rotate(4deg) scale(1.08); } 63% { transform: rotate(-7deg) scale(.98); } 75% { transform: rotate(3deg); } }
+@keyframes cb-p-fan-3 { 0%, 90%, 100% { transform: none; } 10% { transform: rotate(-4deg) scale(.95); } 27% { transform: rotate(-11deg) scale(1.1); } 46% { transform: rotate(-13deg) scale(1.07); } 63% { transform: rotate(-1deg) scale(.98); } 75% { transform: rotate(3deg); } }
+@keyframes cb-p-crest { 0%, 88%, 100% { transform: none; } 10% { transform: rotate(-13deg) scale(.92); } 26% { transform: rotate(13deg) scale(1.14); } 46% { transform: rotate(8deg) scale(1.08); } 64% { transform: rotate(-11deg); } 75% { transform: rotate(5deg); } }
+@keyframes cb-p-flare { 0%, 14% { opacity: 0; transform: scale(.35, .2); } 20% { opacity: .8; transform: scale(.8, .7); } 28% { opacity: .95; transform: scale(1.04, 1.08) skewX(-3deg); } 36% { opacity: .9; transform: scale(.98, .99) skewX(4deg); } 45% { opacity: .85; transform: scale(1.02, 1.06) skewX(-3deg); } 58% { opacity: .35; transform: scale(.96, 1.14) skewX(2deg); } 66%, 100% { opacity: 0; transform: scale(.9, 1.2); } }
+
+/* ---------- the yeti ---------- */
+/* Thick fur that sinks and lifts with a slow breath, arms that hang and sway, and three flakes that go round it. */
+.cb-fur--mantle { animation: cb-y-fur 4.2s ease-in-out calc(var(--own) + .35s) infinite; }
+@keyframes cb-y-fur { 0%, 100% { transform: none; } 50% { transform: translateY(-1.1px) scale(1.022, 1.01); } }
+.cr[data-kind="yeti"] .cr__breath { animation-duration: 4.2s; }
+.cr[data-kind="yeti"] .cr__ear, .cr[data-kind="yeti"][data-pose="walk"] :is(.cr__head, .cb-frost) { animation: none; }
+.cb-orbit { opacity: 0; animation: cb-y-round 12s linear infinite, cb-y-far 12s steps(1, end) infinite; }
+.cb-orbit--near { animation-name: cb-y-round, cb-y-near; }
+.cb-orbit--2 { animation-delay: -4.3s; }
+.cb-orbit--3 { animation-delay: -7.7s; }
+@keyframes cb-y-near { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes cb-y-far { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes cb-y-round { 0% { transform: translate(52.3px, -8.3px) scale(1.00) rotate(0deg); } 4.2% { transform: translate(51.2px, -4.2px) scale(1.05) rotate(7.5deg); } 8.3% { transform: translate(46.5px, 0.2px) scale(1.1) rotate(15deg); } 12.5% { transform: translate(38.7px, 4.6px) scale(1.14) rotate(22.5deg); } 16.7% { transform: translate(28.2px, 8.7px) scale(1.17) rotate(30deg); } 20.8% { transform: translate(15.8px, 12.2px) scale(1.19) rotate(37.5deg); } 25% { transform: translate(2.3px, 14.8px) scale(1.2) rotate(45deg); } 29.2% { transform: translate(-11.3px, 16.5px) scale(1.19) rotate(52.5deg); } 33.3% { transform: translate(-24.1px, 17px) scale(1.17) rotate(60deg); } 37.5% { transform: translate(-35.4px, 16.3px) scale(1.14) rotate(67.5deg); } 41.7% { transform: translate(-44.2px, 14.6px) scale(1.1) rotate(75deg); } 45.8% { transform: translate(-50px, 11.8px) scale(1.05) rotate(82.5deg); } 50% { transform: translate(-52.3px, 8.3px) scale(1.00) rotate(90deg); } 54.2% { transform: translate(-51.2px, 4.2px) scale(0.95) rotate(97.5deg); } 58.3% { transform: translate(-46.5px, -.2px) scale(0.9) rotate(105deg); } 62.5% { transform: translate(-38.7px, -4.6px) scale(0.86) rotate(112.5deg); } 66.7% { transform: translate(-28.2px, -8.7px) scale(0.83) rotate(120deg); } 70.8% { transform: translate(-15.8px, -12.2px) scale(0.81) rotate(127.5deg); } 75% { transform: translate(-2.3px, -14.8px) scale(0.8) rotate(135deg); } 79.2% { transform: translate(11.3px, -16.5px) scale(0.81) rotate(142.5deg); } 83.3% { transform: translate(24.1px, -17px) scale(0.83) rotate(150deg); } 87.5% { transform: translate(35.4px, -16.3px) scale(0.86) rotate(157.5deg); } 91.7% { transform: translate(44.2px, -14.6px) scale(0.9) rotate(165deg); } 95.8% { transform: translate(50px, -11.8px) scale(0.95) rotate(172.5deg); } 100% { transform: translate(52.3px, -8.3px) scale(1.00) rotate(180deg); } }
+.cb-frost { animation: cb-y-frost 8.4s linear var(--own) infinite; }
+@keyframes cb-y-frost { 0%, 60% { opacity: 0; transform: translate(-2px, 1px) scale(.2); } 64% { opacity: 1; transform: scale(.7); } 70% { opacity: 1; transform: translate(3px, -.6px) scale(1.04); } 80% { opacity: .8; transform: translate(7px, -2.5px) scale(1.12); } 90%, 100% { opacity: 0; transform: translate(11px, -5px) scale(1.2); } }
+
+.cr[data-kind="yeti"] { --cr2-roll: 5.2deg; --cr2-bob: 2.8px; --cr2-swing: 22deg; --hi: 126deg; --lo: 98deg; }
+.cr[data-kind="yeti"][data-pose="walk"] .cb-fur--mantle { animation: cb-w-fur calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.14 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cb-w-fur { 0%, 100% { transform: translateY(1.2px) scale(1.012, .985); } 50% { transform: translateY(-1.6px) scale(.995, 1.02); } }
+.cr[data-kind="yeti"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__torso { transform: scale(1.03, .94); }
+.cr[data-kind="yeti"][data-pose="sit"] .cr__arm--near { transform: rotate(-8deg); }
+.cr[data-kind="yeti"][data-pose="sit"] .cr__arm--far { transform: rotate(8deg); }
+.cr[data-kind="yeti"][data-pose="sleep"] .cr__arm--near { transform: rotate(-12deg); }
+.cr[data-kind="yeti"][data-pose="sleep"] .cr__arm--far { transform: rotate(12deg); }
+
+/* Glad: it scoops up both hands full of snow and throws it at the sky. */
+.cr[data-kind="yeti"][data-pose="happy"] .cr__all { animation: cb-y-glad 1.9s linear infinite; }
+.cr[data-kind="yeti"][data-pose="happy"] .cr__head { animation: cb-y-glad-head 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="yeti"][data-pose="happy"] .cr__arm--near { animation: cb-y-throw 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="yeti"][data-pose="happy"] .cr__arm--far { animation: cb-y-throw-far 1.9s cubic-bezier(.37, 0, .63, 1) .03s infinite; }
+.cr[data-kind="yeti"][data-pose="happy"] .cr__leg { animation-duration: 1.9s; }
+.cr[data-kind="yeti"][data-pose="happy"] :is(.cr__ear, .cr__eyes, .cb-fur, .cb-frost) { animation: none; }
+.cr[data-kind="yeti"][data-pose="happy"] .cb-snow { animation: cb-y-snow 1.9s linear infinite; }
+@keyframes cb-y-glad {
+  0%, 82%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  13% { transform: scale(1.075, .86); animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
+  18% { transform: translateY(-1px) scale(.965, 1.06); animation-timing-function: cubic-bezier(.15, .6, .4, 1); }
+  30% { transform: translateY(-9px) scale(.985, 1.03) rotate(-1.5deg); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  43% { transform: translateY(-.5px) scale(.985, 1.02); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  48% { transform: scale(1.07, .885); animation-timing-function: cubic-bezier(.4, 0, .5, .8); }
+  55% { transform: translateY(-1.8px) scale(.985, 1.02); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  63% { transform: scale(1.02, .97); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+}
+@keyframes cb-y-glad-head { 0%, 86%, 100% { transform: none; } 13% { transform: translateY(2.4px) rotate(5deg); } 29% { transform: translateY(-2px) rotate(-8deg); } 44% { transform: translateY(-1px) rotate(-6deg); } 50% { transform: translateY(1.6px) rotate(-3deg); } 68% { transform: translateY(-.6px) rotate(-5deg); } }
+@keyframes cb-y-throw { 0%, 90%, 100% { transform: none; } 12% { transform: rotate(-24deg); } 26% { transform: rotate(140deg); } 34% { transform: rotate(124deg); } 48% { transform: rotate(132deg); } 62% { transform: rotate(120deg); } 80% { transform: rotate(-6deg); } }
+@keyframes cb-y-throw-far { 0%, 90%, 100% { transform: none; } 12% { transform: rotate(24deg); } 26% { transform: rotate(-140deg); } 34% { transform: rotate(-124deg); } 48% { transform: rotate(-132deg); } 62% { transform: rotate(-120deg); } 80% { transform: rotate(6deg); } }
+@keyframes cb-y-snow { 0%, 22% { opacity: 0; transform: translateY(14px) scale(.35); } 27% { opacity: 1; transform: translateY(4px) scale(.7) rotate(-4deg); } 38% { opacity: 1; transform: translateY(-6px) scale(1.06) rotate(3deg); } 48% { opacity: 1; transform: translateY(-5px) scale(1.12) rotate(5deg); } 76% { opacity: 1; transform: translateY(12px) scale(1.18) rotate(-2deg); } 92%, 100% { opacity: 0; transform: translateY(24px) scale(1.2) rotate(-6deg); } }
+
+/* ---------- the little imp ---------- */
+/* The flame on its hand is never still, the wings fold and open, and the tail does what it likes: it looks about like a cat. */
+.cb-lick { animation: cb-i-lick 1.5s ease-in-out infinite; }
+@keyframes cb-i-lick { 0%, 100% { transform: skewX(-4deg) scale(.98, 1); } 22% { transform: skewX(5deg) scale(.92, 1.1); } 45% { transform: skewX(-2deg) scale(1.05, .92); } 70% { transform: skewX(6deg) scale(.95, 1.07); } }
+.cb-bat__in { animation: cb-i-bat 4.8s ease-in-out var(--own) infinite; }
+.cb-bat__in--far { animation-name: cb-i-bat-far; animation-delay: calc(var(--own) + .12s); }
+@keyframes cb-i-bat { 0%, 100% { transform: rotate(2deg); } 40% { transform: rotate(-7deg) scaleX(.93); } 58% { transform: rotate(-6deg) scaleX(.94); } }
+@keyframes cb-i-bat-far { 0%, 100% { transform: rotate(-2deg); } 40% { transform: rotate(7deg) scaleX(.93); } 58% { transform: rotate(6deg) scaleX(.94); } }
+.cb-whip { animation: cb-i-whip 7.2s ease-in-out var(--own) infinite; }
+.cb-whip__tip { animation: cb-i-tip 7.2s ease-in-out calc(var(--own) + .18s) infinite; }
+@keyframes cb-i-whip { 0%, 100% { transform: rotate(-2deg); } 18% { transform: rotate(4deg); } 34% { transform: rotate(0deg); } 47% { transform: rotate(7deg); } 58% { transform: rotate(5deg); } 74% { transform: rotate(-3deg); } }
+@keyframes cb-i-tip { 0%, 100% { transform: rotate(-10deg); } 14% { transform: rotate(14deg); } 24% { transform: rotate(9deg); } 36% { transform: rotate(-20deg); } 44% { transform: rotate(-17deg); } 52% { transform: rotate(22deg); } 58% { transform: rotate(8deg); } 64% { transform: rotate(20deg); } 82% { transform: rotate(-14deg); } }
+
+.cr[data-kind="imp"] { --cr2-roll: 2.2deg; --cr2-bob: 2.6px; --cr2-swing: 24deg; --cr2-lean: 3deg; --hi: 118deg; --lo: 88deg; }
+.cr[data-kind="imp"][data-pose="walk"] .cr__arm--far { animation-name: cb-w-carry; }
+.cr[data-kind="imp"][data-pose="walk"] .cb-bat { animation: cb-w-bat calc(var(--step) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.12 - var(--cr2-lead, 0) - 1)) infinite; }
+.cr[data-kind="imp"][data-pose="walk"] .cb-bat--far { animation-name: cb-w-bat-far; }
+.cr[data-kind="imp"][data-pose="walk"] :is(.cb-bat__in, .cr__ear) { animation-name: none; }
+@keyframes cb-w-carry { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes cb-w-bat { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-9deg) scaleX(.95); } }
+@keyframes cb-w-bat-far { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg) scaleX(.95); } }
+
+.cr[data-kind="imp"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__tail { transform: translateY(-2px) rotate(3deg); }
+.cr[data-kind="imp"][data-pose="wave"] .cr__arm--far { transform: rotate(5deg); }
+.cr[data-kind="imp"][data-pose="wave"] .cr__tail { transform: rotate(-14deg); }
+.cr[data-kind="imp"][data-pose="wave"] .cr__arm--near { animation-name: cb-i-wave; }
+@keyframes cb-i-wave { 0%, 50%, 100% { transform: translate(-5px, -1px) rotate(98deg) scale(1.16); } 25%, 75% { transform: translate(-5px, -1px) rotate(62deg) scale(1.16); } }
+.cr[data-kind="imp"][data-pose="sleep"] .cr__arm--far { transform: rotate(17deg); }
+.cr[data-kind="imp"][data-pose="sleep"] .cb-hell { transform: scale(.42); }
+.cr[data-kind="imp"][data-pose="sleep"] .cb-whip__end { transform: rotate(16deg); }
+.cr[data-kind="imp"][data-pose="sleep"] .cb-bat--near { transform: rotate(-20deg) scale(.86); }
+.cr[data-kind="imp"][data-pose="sleep"] .cb-bat--far { transform: rotate(20deg) scale(.86); }
+
+/* Glad: up on quick wings, kicking; the flame leaps off its hand and is a heart. */
+.cr[data-kind="imp"][data-pose="happy"] .cr__all { animation: cb-i-glad 1.9s linear infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cr__head { animation: cb-i-glad-head 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cr__leg { animation-duration: 1.9s; }
+.cr[data-kind="imp"][data-pose="happy"] :is(.cr__ear, .cr__tail) { animation: none; }
+.cr[data-kind="imp"][data-pose="happy"] .cb-bat { animation: cb-i-beat 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cb-bat--far { animation-name: cb-i-beat-far; }
+.cr[data-kind="imp"][data-pose="happy"] :is(.cb-bat__in, .cb-whip, .cb-whip__tip, .cr__eyes) { animation-name: none; }
+.cr[data-kind="imp"][data-pose="happy"] .cb-whip__end { animation: cb-i-wag 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cr__arm--near { animation: cb-i-cheer 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cr__arm--far { animation: cb-i-toss 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cb-hell { animation: cb-i-hell 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="imp"][data-pose="happy"] .cb-hell-heart { animation: cb-i-heart 1.9s linear infinite; }
+@keyframes cb-i-glad {
+  0%, 84%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  9% { transform: scale(1.06, .88); animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
+  13.5% { transform: translateY(-1px) scale(.965, 1.055); animation-timing-function: cubic-bezier(.15, .6, .4, 1); }
+  26% { transform: translate(-1px, -15px) rotate(-6deg) scale(.985, 1.02); animation-timing-function: ease-in-out; }
+  35% { transform: translateY(-12px) rotate(2deg); animation-timing-function: ease-in-out; }
+  46% { transform: translate(1px, -15.5px) rotate(5deg); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  60% { transform: translateY(-.5px) rotate(1deg) scale(.985, 1.025); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  64.5% { transform: scale(1.055, .9); animation-timing-function: cubic-bezier(.4, 0, .5, .8); }
+  70.5% { transform: translateY(-2.4px) scale(.99, 1.015); animation-timing-function: cubic-bezier(.5, 0, .8, .7); }
+  77% { transform: scale(1.018, .972); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+}
+@keyframes cb-i-glad-head { 0%, 88%, 100% { transform: none; } 10% { transform: translateY(2.2px) rotate(4deg); } 25% { transform: translateY(-1.4px) rotate(-7deg); } 44% { transform: rotate(4deg); } 64% { transform: translateY(2.4px) rotate(4deg); } 74% { transform: translateY(-.6px) rotate(-2deg); } }
+@keyframes cb-i-beat { 0%, 90%, 100% { transform: none; } 8% { transform: rotate(18deg); } 15% { transform: rotate(-26deg) scale(1.06, .9); } 22% { transform: rotate(20deg); } 29% { transform: rotate(-26deg) scale(1.06, .9); } 36% { transform: rotate(18deg); } 43% { transform: rotate(-24deg) scale(1.05, .92); } 52% { transform: rotate(14deg); } 64% { transform: rotate(20deg); } 77% { transform: rotate(-6deg); } }
+@keyframes cb-i-beat-far { 0%, 90%, 100% { transform: none; } 8% { transform: rotate(-18deg); } 15% { transform: rotate(26deg) scale(1.06, .9); } 22% { transform: rotate(-20deg); } 29% { transform: rotate(26deg) scale(1.06, .9); } 36% { transform: rotate(-18deg); } 43% { transform: rotate(24deg) scale(1.05, .92); } 52% { transform: rotate(-14deg); } 64% { transform: rotate(-20deg); } 77% { transform: rotate(6deg); } }
+@keyframes cb-i-wag { 0%, 92%, 100% { transform: none; } 11% { transform: rotate(-16deg); } 24% { transform: rotate(26deg); } 36% { transform: rotate(-18deg); } 48% { transform: rotate(24deg); } 62% { transform: rotate(-20deg); } 76% { transform: rotate(10deg); } }
+@keyframes cb-i-cheer { 0%, 84%, 100% { transform: none; } 10% { transform: rotate(-14deg); } 24% { transform: translate(-5px, -2px) rotate(118deg) scale(1.12); } 34% { transform: translate(-5px, -2px) rotate(92deg) scale(1.12); } 45% { transform: translate(-5px, -1px) rotate(114deg) scale(1.12); } 63% { transform: rotate(-9deg); } 74% { transform: rotate(4deg); } }
+@keyframes cb-i-toss { 0%, 84%, 100% { transform: none; } 10% { transform: rotate(13deg); } 22% { transform: rotate(-20deg); } 34% { transform: rotate(-8deg); } 62% { transform: rotate(-12deg); } 74% { transform: rotate(4deg); } }
+@keyframes cb-i-hell { 0%, 96%, 100% { transform: none; } 9% { transform: scale(1.12, .84); } 19% { transform: translateY(-3px) scale(.9, 1.3); } 26% { transform: translateY(-7px) scale(.01); } 74% { transform: scale(.01); } 86% { transform: scale(1.14, 1.2); } }
+@keyframes cb-i-heart { 0%, 21% { opacity: 0; transform: scale(.2); } 24% { opacity: 1; transform: translateY(-3px) scale(.6) rotate(-10deg); } 31% { opacity: 1; transform: translateY(-9px) scale(1.24) rotate(6deg); } 38% { opacity: 1; transform: translateY(-11px) scale(.95) rotate(-4deg); } 45% { opacity: 1; transform: translateY(-12px) scale(1.06) rotate(3deg); } 66% { opacity: 1; transform: translateY(-9px) scale(1) rotate(-3deg); } 80%, 100% { opacity: 0; transform: translateY(-19px) scale(.7) rotate(4deg); } }
+
+/* ---------- the small ghost ---------- */
+/* It hangs in the air like smoke; its lantern swings, the flame lights its face, and two foxfires stay near it. */
+.cb-smoke { animation: cb-g-smoke 4.6s ease-in-out var(--own) infinite; }
+.cb-smoke--2 { animation-delay: calc(var(--own) + .5s); }
+.cb-smoke--3 { animation-delay: calc(var(--own) + 1s); }
+@keyframes cb-g-smoke { 0%, 100% { transform: rotate(-4deg) scaleX(.97); } 30% { transform: rotate(2deg) skewX(4deg); } 50% { transform: rotate(6deg) scaleX(1.05); } 78% { transform: rotate(0deg) skewX(-4deg); } }
+.cb-lamp__in { animation: cb-g-lamp 3.6s ease-in-out var(--own) infinite; }
+@keyframes cb-g-lamp { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.cb-warm { animation: cb-g-warm 1.5s ease-in-out infinite; }
+@keyframes cb-g-warm { 0%, 100% { opacity: .82; } 22% { opacity: 1; } 45% { opacity: .7; } 70% { opacity: .95; } }
+.cb-fox__a { animation: cb-g-fox 7.2s ease-in-out infinite; }
+.cb-fox__b { animation: cb-g-fox-b 6.1s ease-in-out -2.3s infinite; }
+@keyframes cb-g-fox { 0%, 100% { transform: translate(0, 0) scale(1); } 16% { transform: translate(5px, -6px) scale(.94, 1.08); } 33% { transform: translate(9px, -14px) scale(.9); } 50% { transform: translate(3px, -20px) scale(.84, .92); } 66% { transform: translate(-5px, -15px) scale(.9); } 84% { transform: translate(-6px, -5px) scale(1.03, .96); } }
+@keyframes cb-g-fox-b { 0%, 100% { transform: translate(0, 0) scale(1); } 20% { transform: translate(5px, 5px) scale(1.08); } 40% { transform: translate(3px, 12px) scale(1.14, 1.06); } 60% { transform: translate(-5px, 9px) scale(1.06); } 80% { transform: translate(-6px, 1px) scale(.96, 1.05); } }
+
+.cr[data-kind="ghost"] { --hi: 112deg; --lo: 82deg; }
+.cr[data-kind="ghost"] .cr__arm--near { --hi: 96deg; --lo: 68deg; }
+.cr[data-kind="ghost"][data-pose="walk"] .cr__arm--far { animation: none; }
+.cr[data-kind="ghost"][data-pose="walk"] .cb-lamp { animation: cb-w-lamp var(--step) cubic-bezier(.37, 0, .63, 1) calc(var(--step) * (.18 - var(--cr2-lead, 0) - 1)) infinite; }
+@keyframes cb-w-lamp { 0%, 100% { transform: rotate(-4deg); } 34% { transform: rotate(13deg); } 66% { transform: rotate(4deg); } }
+.cr[data-kind="ghost"][data-pose="wave"] .cr__arm--far { transform: none; }
+.cr[data-kind="ghost"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__torso { transform: scale(1.04, .95); }
+.cr[data-kind="ghost"]:is([data-pose="sit"], [data-pose="sleep"]) .cr__tail { transform: translateY(-4px) rotate(8deg); }
+.cr[data-kind="ghost"]:is([data-pose="sit"], [data-pose="sleep"]) .cb-lamp { transform: translateY(-3px); }
+.cr[data-kind="ghost"][data-pose="sleep"] .cr__head { transform: translateY(3px) rotate(4deg); }
+.cr[data-kind="ghost"][data-pose="sleep"] .cr__arm--near { transform: rotate(14deg); }
+
+/* Glad: once round in the air, with the lantern flying out and the foxfires after it. */
+.cr[data-kind="ghost"][data-pose="happy"] .cr__all { animation: cb-g-glad 1.9s linear infinite; }
+.cr[data-kind="ghost"][data-pose="happy"] .cr__torso { animation: cb-g-swoop 1.9s linear infinite; }
+.cr[data-kind="ghost"][data-pose="happy"] .cr__tail { animation: cb-g-stream 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="ghost"][data-pose="happy"] .cb-lamp { animation: cb-g-fling 1.9s cubic-bezier(.37, 0, .63, 1) infinite; }
+.cr[data-kind="ghost"][data-pose="happy"] :is(.cr__arm--far, .cb-lamp__in, .cr__eyes) { animation: none; }
+@keyframes cb-g-glad { 0%, 100% { transform: translate(0, -4px); } 10% { transform: translate(-3px, 0) scale(1.04, .95); } 26% { transform: translate(-7px, -9px); } 42% { transform: translate(-1px, -17px); } 58% { transform: translate(7px, -13px); } 74% { transform: translate(6px, -5px); } 88% { transform: translate(2px, -2px); } }
+@keyframes cb-g-swoop { 0%, 100% { transform: none; } 10% { transform: rotate(5deg); } 26% { transform: rotate(-9deg); } 42% { transform: rotate(4deg); } 58% { transform: rotate(12deg); } 74% { transform: rotate(5deg); } 88% { transform: rotate(-2deg); } }
+@keyframes cb-g-stream { 0%, 100% { transform: none; } 14% { transform: rotate(9deg); } 32% { transform: rotate(-14deg) scaleX(1.06); } 50% { transform: rotate(-6deg) scaleX(1.1); } 66% { transform: rotate(12deg) scaleX(1.05); } 84% { transform: rotate(8deg); } }
+@keyframes cb-g-fling { 0%, 100% { transform: none; } 14% { transform: rotate(-16deg); } 32% { transform: rotate(34deg); } 48% { transform: rotate(12deg); } 64% { transform: rotate(-38deg); } 80% { transform: rotate(-10deg); } 91% { transform: rotate(9deg); } }
+
+/* ---------- lists, small ones, and little motion ---------- */
+.cr:is([data-still], [data-small]) :is(.cb-spark, .cb-mote, .cb-orbit) { display: none; }
+/* With little motion each is held in its best moment, its magic about it. */
+@media (prefers-reduced-motion: reduce) {
+  .cr[data-kind="dragon"]:is([data-pose="stand"], [data-pose="sit"]) .cb-wing { transform: rotate(7deg); }
+  .cr[data-kind="dragon"][data-pose="happy"] .cb-wing { transform: rotate(13deg) scaleY(1.03); }
+  .cr[data-kind="dragon"][data-pose="happy"] .cr__head { transform: rotate(-6deg); }
+  .cr[data-kind="dragon"][data-pose="happy"] .cb-puff-heart { opacity: 1; transform: translateY(-4px) scale(1.2) rotate(5deg); }
+  .cr[data-kind="unicorn"]:not([data-pose="sleep"]) .cb-star { opacity: 1; transform: rotate(6deg); }
+  .cr[data-kind="unicorn"][data-pose="happy"] .cb-star { transform: scale(1.7) rotate(-8deg); }
+  .cr[data-kind="phoenix"] .cb-mote { opacity: 1; }
+  .cr[data-kind="phoenix"] .cb-mote--2 { transform: translate(1.6px, -7px) scale(.9); }
+  .cr[data-kind="phoenix"] .cb-mote--3 { transform: translate(-1px, -4px) scale(.8); }
+  .cr[data-kind="phoenix"][data-pose="happy"] .cb-flare { opacity: .85; }
+  .cr[data-kind="phoenix"][data-pose="happy"] .cr__arm--near { transform: rotate(64deg) scale(1.03); }
+  .cr[data-kind="yeti"] .cb-orbit--near { opacity: 1; }
+  .cr[data-kind="yeti"] .cb-orbit--1 { transform: translate(46px, -6px) rotate(12deg); }
+  .cr[data-kind="yeti"] .cb-orbit--2 { transform: translate(-46px, 6px) rotate(40deg); }
+  .cr[data-kind="yeti"] .cb-orbit--3 { transform: translate(-40px, -24px) rotate(-14deg); }
+  .cr[data-kind="yeti"][data-pose="happy"] .cb-snow { opacity: 1; transform: translateY(-5px) scale(1.1); }
+  .cr[data-kind="yeti"][data-pose="happy"] .cr__arm--near { transform: rotate(130deg); }
+  .cr[data-kind="yeti"][data-pose="happy"] .cr__arm--far { transform: rotate(-130deg); }
+  .cr[data-kind="imp"][data-pose="happy"] .cb-hell { opacity: 0; }
+  .cr[data-kind="imp"][data-pose="happy"] .cb-hell-heart { opacity: 1; transform: translateY(-8px) scale(1.1) rotate(5deg); }
+  .cr[data-kind="imp"][data-pose="happy"] .cr__arm--near { transform: translate(-5px, -2px) rotate(112deg) scale(1.12); }
+  .cr:is([data-kind="phoenix"], [data-kind="yeti"], [data-kind="imp"], [data-kind="ghost"])[data-pose="wave"] .cr__arm--near { transform: rotate(var(--hi)); }
+  .cr[data-kind="imp"][data-pose="wave"] .cr__arm--near { transform: translate(-5px, -1px) rotate(90deg) scale(1.16); }
+  .cr[data-kind="dragon"][data-pose="wave"] .cr__leg--fn { transform: translate(14px, -7px) rotate(-122deg); }
+  .cr[data-kind="unicorn"][data-pose="wave"] .cr__leg--fn { transform: rotate(-74deg); }
+  .cr[data-kind="unicorn"][data-pose="wave"] .cr__leg--fn .cb-shank { transform: rotate(38deg); }
+  .cr[data-kind="ghost"][data-pose="happy"] .cr__torso { transform: translateY(-6px) rotate(5deg); }
+}

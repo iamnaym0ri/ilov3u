@@ -85,21 +85,25 @@ const FLOAT = {
 };
 
 const seat = (pose, sits) => (pose === "sleep" ? 2 : pose === "sit" || (sits && pose === "wave") ? 1 : 0);
-/** Which way it is from `was` to `pose` for this skeleton. */
-export function wayOf(was, pose, gait, upright) {
+/** Which way it is from `was` to `pose` for this skeleton. `sits`: it sits down to wave (the unicorn doesn't). */
+export function wayOf(was, pose, gait, upright, sits = !upright) {
   const own = gait === "float" ? FLOAT : upright ? UPRIGHT : { off: OFF, halt: HALT, down: DOWN, up: UP };
-  const [a, b] = [seat(was, !upright), seat(pose, !upright)];
+  const [a, b] = [seat(was, sits), seat(pose, sits)];
   if (b === 2) return DOZE;
   if (a === 2) return WAKE;
   if (b > a) return own.down;
-  if (b < a) return own.up;
+  if (b < a) return pose === "happy" && !sits && !upright ? { ...own.up, ms: 340 } : own.up; // (up on its feet before it rears)
   if (pose === "walk") return own.off;
   if (was === "walk") return own.halt;
   return pose === "happy" ? { ms: 180 } : PLAIN;
 }
 
 const ROLES = [["cr__all", "all"], ["cr__torso", "torso"], ["cr__head", "head"], ["cr__tail", "tail"], ["cr__ear", "ear"], ["cr__arm", "arm"], ["cr__leg", "leg"]];
-export const roleOf = (node) => ROLES.find(([name]) => node.classList.contains(name))?.[1] ?? "bit";
+/** (`data-role`: a part that goes like another one, a lock of hair like an ear; `data-late`: how late it is, in ms.) */
+export const roleOf = (node) => node.dataset.role ?? ROLES.find(([name]) => node.classList.contains(name))?.[1] ?? (QUIET.test(node.getAttribute("class")) ? "quiet" : "bit");
+const QUIET = /cr__(nod|breath|swish|eyes)|cf-(loose|iris|wave|foam)|-live/; // (the small life inside a part goes straight on: its part has the way there already)
+/** Big wings open a little with everything they do; a lock, a plume swings after it, and back. */
+const AFTER = { wing: [[0.34, 0.1, { turn: 6 }], [0.72, 1, { turn: -5 }]], lock: [[0.36, 0.1, { turn: 4 }], [0.74, 1, { turn: -4 }]] };
 const NEXT = { bn: 0, ff: 1, bf: 2, fn: 3 }; // the order feet are set down in
 
 /** The motion of one part from `from` to `to` (its transforms as text), or null when it has nothing to do. */
@@ -110,13 +114,17 @@ export function wayFor(node, role, way, from, to, was, pose) {
   const add = (stops) => {
     for (const [at, share, more] of stops) frames.push({ transform: write(tweak(between(a, b, share), more)), offset: at, easing: SOFT });
   };
-  let [ms, delay] = [way.ms, LATE[role] ?? 0];
+  let [ms, delay] = [way.ms, node.dataset.late == null ? (LATE[role] ?? 0) : pose === "happy" ? 0 : Number(node.dataset.late)];
   if (role === "leg") {
     const goes = Math.hypot(b[4] - a[4], (b[2] - a[2]) * 20);
     const up = a[5] < -1 || a[3] < 0.97; // it's in the air already
     if (same) return null;
+    const folds = Math.abs(b[3] - a[3]) > 0.3 && way.torso; // (a leg that folds under the body goes exactly as fast as the body comes down)
     ms = Math.min(300, 150 + goes * 12);
-    if (pose === "wave" && node.classList.contains("cr__leg--fn")) {
+    if (folds && !(pose === "wave" && node.classList.contains("cr__leg--fn"))) {
+      add(way.torso.map(([at, share]) => [at, share]));
+      [ms, delay] = [way.ms, 0];
+    } else if (pose === "wave" && node.classList.contains("cr__leg--fn")) {
       // (Up from the ground first, then round to the side of the face, a little too far, and back.)
       const turn = Math.atan2(b[1], b[0]) / RAD;
       for (const [at, m, more] of [[0.26, a, { x: 2, y: -2.6, turn: -24 }], [0.54, NONE, { x: b[4] * 0.8, y: b[5] - 1, turn: turn * 0.66 }], [0.8, b, { turn: -8 }]]) frames.push({ transform: write(tweak(m, more)), offset: at, easing: SOFT });
@@ -125,7 +133,7 @@ export function wayFor(node, role, way, from, to, was, pose) {
     else if (!up && goes > 0.8) {
       add([[0.5, 0.5, { y: -Math.min(3.4, 1.2 + goes * 0.3) }]]);
       delay = (NEXT[node.classList[1].slice(9)] ?? 0) * (way.ms > 500 ? 70 : 34);
-    } else if (up) frames[0].easing = FALL;
+    } else if (up) was === "wave" ? (ms = 420) : (frames[0].easing = FALL); // (a paw that waved is put down, not dropped)
   } else if (role === "all" && !way.all && a[5] < -1.5 && Math.abs(b[5]) < 1.5) {
     // Stopped in the middle of a leap: it comes down first, and gives in the knees.
     frames[0].easing = FALL;
@@ -134,11 +142,23 @@ export function wayFor(node, role, way, from, to, was, pose) {
   } else if (role === "arm") {
     if (same) return null;
     ms = 420;
-    if (pose === "wave" || was === "wave") add(ARM);
-  } else if (way[role]) add(way[role]);
+    if (pose === "wave" || (was === "wave" && pose !== "happy")) add(ARM);
+  } else if (way[role] ?? (pose !== "happy" && AFTER[role])) add(way[role] ?? AFTER[role]);
   else if (same) return null;
   // (Without a last one, the last frame is wherever the new pose has got to by then.)
   return { frames, options: { duration: ms, delay, fill: "backwards" } };
+}
+
+/** Big eyes (castFolk.jsx) aren't open the one moment and shut the next: the lid comes down first, or goes up (`now`: how they were just now). */
+export function lidsOf(svg, was, pose, now) {
+  const [from, to] = [was, pose].map((one) => one === "sleep" || one === "happy");
+  if (from === to) return [];
+  const time = { duration: 110 };
+  const low = "translateY(1.6px) scale(1.02, .34)";
+  const eyes = svg.querySelector(".cr__eyes").animate(to ? [{ transform: now }, { transform: low }] : [{ transform: low }, {}], time);
+  if (!to) return [eyes];
+  const as = (selector, opacity) => svg.querySelector(selector).animate([{ opacity }, { opacity }], time);
+  return [eyes, as(".cr__open", 1), as(pose === "sleep" ? ".cr__shut" : ".cr__glad", 0)];
 }
 
 // ---------- while they wait ----------
@@ -204,19 +224,22 @@ export const HABITS = { sniff: SNIFF, look: LOOK, yawn: YAWN, stretch: STRETCH, 
 const USUAL = { four: ["look", "yawn", "stretch", "shake"], two: ["look", "shift", "yawn"], hop: ["look", "shake", "yawn"], float: ["look", "sway", "yawn"] };
 /** What it could do now: `turn` counts on, so nothing comes twice in a row. */
 export function habitOf(kind, pose, turn) {
-  const list = (kind.idle ?? USUAL[kind.gait]).filter((name) => (name !== "stretch" || pose === "stand") && (name !== "shift" || pose === "stand") && (name !== "yawn" || kind.face.mouth || kind.face.smile));
+  const list = (kind.idle ?? USUAL[kind.gait]).filter((name) => (name.only ?? pose) === pose && (name !== "stretch" || pose === "stand") && (name !== "shift" || pose === "stand") && (name !== "yawn" || kind.face.mouth || kind.face.smile));
   return list.length ? list[turn % list.length] : null;
 }
 
-/** Does it once. Returns the motions, so whoever comes next can end them. */
+/** Does it once: one of those above, or one of a kind's own (castFolk.jsx, castBeasts.jsx). Its `parts` say where what goes: [selector,
+    its stops, how many ms late] (the last two in either order), a stop being [when, { x, y, turn, wide, tall, lean, o, go }]: `o` how much
+    of it is seen, `go` how it goes on from there. Returns the motions, so whoever comes next can end them. */
 export function doHabit(svg, name) {
-  const { bow, ...plain } = HABITS[name];
+  const { bow, ...plain } = HABITS[name] ?? name;
   const habit = bow && (svg.dataset.upright != null || ["two", "float"].includes(svg.dataset.gait)) ? { ...plain, ...bow } : plain;
   const runs = [];
   const go = (nodes, stops, late = 0) => {
     for (const node of nodes) {
-      const rest = read(getComputedStyle(node).transform);
-      runs.push(node.animate(stops.map(([at, more]) => ({ transform: write(tweak(rest, more)), offset: at, easing: SOFT })), { duration: habit.ms, delay: late, easing: "linear" }));
+      // (The small life inside a part and what comes and goes begin from nothing, not from the middle of a wing beat.)
+      const rest = QUIET.test(node.getAttribute("class")) || stops[0][1].o != null ? NONE : read(getComputedStyle(node).transform);
+      runs.push(node.animate(stops.map(([at, more]) => ({ transform: write(tweak(rest, more)), offset: at, easing: more.go ?? SOFT, ...(more.o != null && { opacity: more.o }) })), { duration: habit.ms, delay: late, easing: "linear" }));
     }
   };
   const all = (selector) => svg.querySelectorAll(selector);
@@ -225,12 +248,16 @@ export function doHabit(svg, name) {
     for (const node of all(selector)) runs.push(node.animate([{ opacity: off, offset: 0 }, { opacity: off, offset: a }, { opacity: on, offset: a + 0.02 }, { opacity: on, offset: b }, { opacity: off, offset: b + 0.02 }, { opacity: off, offset: 1 }], { duration: habit.ms }));
   };
   if (habit.torso) go(all(".cr__torso"), habit.torso);
-  if (habit.head) go(all(".cr__head"), habit.head);
+  // (On a long neck the head goes where the neck takes it.)
+  const neck = habit.head && all("[data-neck]");
+  if (neck?.length) go(neck, habit.head.map(([at, { y = 0, turn = 0 }]) => [at, { turn: y * 2.2 + turn * 0.7 }]));
+  else if (habit.head) go(all(".cr__head"), habit.head);
   if (habit.ear) go(all(".cr__ear"), habit.ear, 30);
   if (habit.tail) go(all(".cr__tail"), habit.tail, 40);
   if (habit.eyes) go(all(EYES), habit.eyes);
   if (habit.fore) go(all(".cr__leg--fn, .cr__leg--ff"), habit.fore);
   for (const leg of ["bn", "bf"]) if (habit[leg]) go(all(`.cr__leg--${leg}`), habit[leg]);
+  for (const [selector, ...rest] of habit.parts ?? []) go(all(selector), rest.find(Array.isArray), rest.find(Number.isFinite));
   const shut = habit.shut ?? (habit.yawns ? [0.2, 0.72] : null);
   if (shut) opaque(EYES, shut, false), opaque(".cr__shut", shut, true);
   if (habit.yawns) {
@@ -239,6 +266,12 @@ export function doHabit(svg, name) {
       const scale = (n, m = n) => `scale(${n}, ${m})`;
       runs.push(node.animate([{ opacity: 0, transform: scale(0.3), offset: 0 }, { opacity: 0, transform: scale(0.3), offset: 0.18 }, { opacity: 1, transform: scale(0.42), offset: 0.2, easing: SOFT }, { opacity: 1, transform: scale(0.94, 1.22), offset: 0.38, easing: SOFT }, { opacity: 1, transform: scale(0.98, 1.3), offset: 0.56, easing: SOFT }, { opacity: 1, transform: scale(0.4, 0.3), offset: 0.68 }, { opacity: 0, transform: scale(0.3), offset: 0.7 }, { opacity: 0, transform: scale(0.3), offset: 1 }], { duration: habit.ms }));
     }
+  }
+  // (A kind's own: what only breathes holds its breath for it, see castFolk.css.)
+  if (name.name && runs.length) {
+    svg.dataset.acts = name.name;
+    const done = () => delete svg.dataset.acts;
+    runs[0].finished.then(done, done);
   }
   return runs;
 }

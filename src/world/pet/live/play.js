@@ -88,6 +88,8 @@ export function* fetch(l) {
         if ((b.x < l.x ? -1 : 1) !== l.dir && Math.abs(b.x - l.x) > 30) l.turn(-l.dir);
         idle = 0;
       } else idle += 60;
+      // Well? Throw it!
+      if (idle % 4200 === 3000 && !rig.way.length) rig.doMove(idle > 7000 ? "bounce" : "bark");
       if (idle > 14000) return yield* enough(l);
       yield 60;
     }
@@ -116,30 +118,44 @@ export function* fetch(l) {
       caught = Math.abs(b.x - l.x) < 46 * u && b.y > l.room.floor - 40;
       if (!l.goal && Math.abs(b.vx) < 4 && Math.abs(b.x - l.x) < 60) caught = true;
     }
-    // It brakes on its back feet, and has it.
+    // It brakes on its back feet, its paws come down on the ball, its mouth after them, and it has it.
     l.goal = null;
     rig.s.lean.to = 0;
     rig.go("brake", { quick: true });
-    yield 110;
-    yield* l.face(b.x);
-    rig.go("pin", { quick: true });
-    yield 130;
+    b.held = "paws";
+    if (Math.abs(b.x - l.x) > 12) yield* l.face(b.x);
+    const at = [b.x, b.y, l.time];
+    for (let k = 0; k < 1; ) {
+      yield 15;
+      k = clamp((l.time - at[2]) / 0.36, 0, 1);
+      if (k > 0.2 && rig.end !== "pin") rig.go("pin", { quick: true });
+      // (It rolls to where its mouth comes down.)
+      const [mx, my] = rig.mouthAt();
+      const e = k * k * (3 - 2 * k);
+      const x = at[0] + (l.x + l.dir * mx * u - at[0]) * e;
+      b.spin += ((x - b.x) / R) * 57.3;
+      b.x = x;
+      b.y = Math.min(l.room.floor - R, at[1] + (l.y - my * u - at[1]) * clamp(k * 5 - 4, 0, 1));
+    }
     b.held = "pet";
     b.want = b.size = 0;
     delete l.toys.ball;
     l.holds = "ball";
     l.say("caught", { throws });
     rig.s.tag.v += 200;
-    yield 170;
+    yield 120;
     yield* l.pose("stand");
-    yield 60;
+    // Got you! (The first time, and every now and then.)
+    if (throws % 3 === 1) yield* l.move("shakeToy");
+    else yield 60;
     l.wag(1);
     yield* l.walk(from, { how: "trot", pace: 1.35 });
     // There you are.
     rig.go("bow");
     yield 300;
     l.holds = null;
-    Object.assign(b, { x: l.x + l.dir * 44 * u, y: l.y - 14, vx: l.dir * 26, vy: -40, held: null, want: 1, size: 1, thrown: 0 });
+    const [mx, my] = rig.mouthAt();
+    Object.assign(b, { x: l.x + l.dir * (mx + 1) * u, y: Math.min(l.y - R, l.y - my * u), vx: l.dir * 44, vy: -30, held: null, want: 1, size: 1, thrown: 0 });
     l.toys.ball = b;
     l.say("tick");
     yield 420;
@@ -169,6 +185,7 @@ export function* laser(l) {
   yield* l.pose("sit");
   const away = () => (d.x - l.x) * l.dir;
   while (true) {
+    rig.hunt = d.on;
     if (!d.on) {
       // Where did it go?
       seen += 1;
@@ -255,6 +272,7 @@ export function* feather(l) {
       continue;
     }
     lone = 0;
+    rig.hunt = true;
     l.watch(f.px, f.py);
     const dir = f.px < l.x ? -1 : 1;
     if (dir !== l.dir && Math.abs(f.px - l.x) > 16 * u) {
@@ -295,8 +313,10 @@ export function* feather(l) {
       yield* l.move("wiggle");
       if (!l.toys.feather) continue;
       l.jump(l.inside(l.toys.feather.px), clamp(high - 56 * u, 20, 130));
+      if (l.cat) (yield 70, rig.go("snatch", { quick: true }));
       yield () => l.vy > -60;
       if (l.toys.feather && Math.abs(l.toys.feather.px - l.x) < 40) (hit(), l.say("caught", { throws: ++catches }));
+      if (l.cat) (yield 110, l.air && rig.go("drop", { quick: true }));
       yield () => !l.air;
       yield 200;
       yield* l.pose("sit");
@@ -319,6 +339,7 @@ export function* enough(l) {
   delete t.feather;
   l.holds = null;
   l.rig.pant = false;
+  l.rig.hunt = false;
   l.goal = null;
   l.say("over");
   yield* l.pose("sit");

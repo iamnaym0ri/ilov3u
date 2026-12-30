@@ -232,6 +232,8 @@ html.mail-reveal-open body { overflow: hidden; }
 /* a note from the jar, on the little paper it was folded from (light in the dark too: jar.css) */
 .reveal-card[data-jar] { --edge: var(--jl); --fold: var(--j); }
 .jar-paper { --edge: var(--jl); --jar-ink: #46152a; background: var(--j2); color: var(--jar-ink); }
+/* In the dark the same slip by candlelight: it keeps its colour. */
+:root[data-scheme="dark"] .jar-paper { background: color-mix(in srgb, var(--j2) 86%, var(--bg)); }
 .jar-paper__scroll { padding: 24px 26px 20px; }
 .jar-paper__label { margin: 0; opacity: 0.7; font: 600 12.5px/1.4 var(--font-ui); }
 .jar-paper__hey { margin: 14px 0 4px; opacity: 0.75; font: 400 24px/1.1 var(--font-hand); }

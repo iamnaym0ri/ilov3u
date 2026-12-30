@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { defaultCore } from "../../../lib/core.js";
 import { itemsKey } from "../../../lib/coreItems.js";
@@ -8,12 +7,14 @@ import { haptic } from "../../../lib/native.js";
 import { tellTrouble } from "../../../lib/optimistic.js";
 import { useSavePageTitle } from "../../../lib/pageTitle.js";
 import { usePartnerClock } from "../../../lib/session.js";
+import { openThumb } from "../../../lib/thumb.js";
 import { phoneZone } from "../../../../shared/timeZone.js";
 import { comfortFor, comfortSignal } from "../../../../shared/feelings.js";
 import { SOON_DAYS, birthdayInfo } from "../../../../shared/birthday.js";
 import { phoneDay } from "../../../lib/days.js";
 import { TodayTag, todaySays } from "./Feeling.jsx";
 import { LockIcon, Photo } from "./Photo.jsx";
+import { TwoThumbs, WingedHeart } from "./partnerButtons.jsx";
 import DressUp from "./rings/DressUp.jsx";
 import NameTag from "./rings/NameTag.jsx";
 import { ringOf } from "./rings/list.js";
@@ -23,9 +24,9 @@ import "./sheets.css";
 
 // Their half, to read (C, K): the photo overlapping the sheet's top, their name, form of address and line,
 // their large today tag, "10:41 there" when their zone differs and "birthday in 23 days" within 30
-// days, then one button: the comfort signal when their feeling needs care ("send i love you"),
-// else "send a <3"; and "message". The signal is the same free heart signal as everywhere, sealed
-// on this phone (the server never learns which one it was).
+// days, then two buttons: the comfort signal when their feeling needs care ("send i love you"), else
+// "send a <3"; and "kiss", which opens the thumb kiss (round 8; "message" stood there before). The signal is the
+// same free heart signal as everywhere, sealed on this phone (the server never learns which one it was).
 //
 // It opens from their picture: the one on the page comes along and lands on the sheet's edge, and goes back
 // to its place when the sheet does. A swipe down lets it go, as with every sheet.
@@ -187,7 +188,6 @@ function useSwipeAway({ panel, shade, drag, on, onClose }) {
 }
 
 export default function PartnerSheet({ open, onClose, partner, name, today, onSent, me = null }) {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { tz } = usePartnerClock();
   const [sent, setSent] = useState(false);
@@ -225,7 +225,7 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
     const from = button.current.getBoundingClientRect();
     const to = photo.current.getBoundingClientRect();
     const box = panel.current.getBoundingClientRect();
-    const x0 = from.left + 34 - box.left, y0 = from.top + from.height / 2 - box.top, x1 = to.left + to.width / 2 - box.left, y1 = to.top + to.height * 0.62 - box.top;
+    const x0 = from.left + from.width / 2 - box.left, y0 = from.top + from.height * 0.36 - box.top, x1 = to.left + to.width / 2 - box.left, y1 = to.top + to.height * 0.62 - box.top;
     node.animate(
       sampled(560, (t) => {
         const p = during(t, 0, 540, CARRY);
@@ -264,6 +264,13 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
           tellTrouble({ words: "that didn’t reach them", retry: send });
         },
       );
+  };
+
+  // The sheet goes, and the place for the two thumbs comes up in its stead.
+  const kiss = () => {
+    haptic("light");
+    onClose?.();
+    openThumb();
   };
 
   return createPortal(
@@ -307,24 +314,14 @@ export default function PartnerSheet({ open, onClose, partner, name, today, onSe
           </p>
         )}
         <div className="us-psheet__buttons" data-rise="">
-          <button ref={button} type="button" className={`us-button us-button--primary${sent ? " is-sent" : ""}`} onClick={send} disabled={sent} aria-live="polite">
-            <span key={sent ? "sent" : "send"} className="us-button__words">
-              {sent ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12.5l4.2 4.2L19 7" />
-                </svg>
-              ) : (
-                <HeartIcon />
-              )}
-              <span>{sent ? <>sent <span aria-hidden="true">♡</span></> : (comfort?.button ?? "send a <3")}</span>
-            </span>
+          <button ref={button} type="button" className="us-do us-do--heart" data-sent={sent || undefined} onClick={send} disabled={sent} aria-live="polite">
+            <WingedHeart />
+            <span key={sent ? "sent" : "send"} className="us-do__words">{sent ? <>on its way <span aria-hidden="true">♡</span></> : (comfort?.button ?? "send a <3")}</span>
           </button>
-          <button type="button" className="us-button" onClick={() => navigate("/world/chat")}>
-            <span className="us-button__words">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 4.5c4.7 0 8 3 8 6.8s-3.3 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.6C4.8 14.7 4 13.1 4 11.3 4 7.5 7.3 4.5 12 4.5z" />
-              </svg>
-              message
+          <button type="button" className="us-do us-do--kiss" aria-haspopup="dialog" onClick={kiss}>
+            <TwoThumbs />
+            <span className="us-do__words">
+              {comfort?.signal === "kiss" ? "thumb kiss" : "kiss"} <span className="us-do__face" aria-hidden="true">(˘³˘)</span>
             </span>
           </button>
         </div>

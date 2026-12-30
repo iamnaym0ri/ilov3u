@@ -21,3 +21,12 @@
 :root[data-feeling] body:has(.chat[data-theme="lilac"]) .app-tabs {
   --tab-bar-bg: var(--bg);
 }
+/* Colours of their own stand on the first theme's light bars. In the dark app the day's dark ground stays out of
+   them, and the tab bar goes with them (ChatPage's useChatTone). */
+:root[data-scheme="dark"][data-feeling] :is(.chat, .chat-preview, .chat-themed)[data-theme="lilac"][data-custom] {
+  --chat-bar: #fff8f3;
+  --chat-field: #ffffff;
+}
+:root[data-scheme="dark"][data-chat-tone] body:has(.chat[data-custom]) .app-tabs { --tab-bar-bg: var(--chat-tabs); }
+/* Their own pink on those light bars is nearly nothing: what is drawn in it takes the bar's ink. */
+:root[data-scheme="dark"] .chat[data-custom] :is(.composer__plus, .composer__gif, .chat__e2e) { color: var(--chat-bar-ink); }

@@ -76,13 +76,23 @@
   100% { transform: translate3d(0, -26px, 0) scale(.8); opacity: 0; }
 }
 
+/* It's cared for as well as can be (glint.js). */
+.pt-glint { position: absolute; display: block; width: 16px; height: 16px; color: #ffc94d; opacity: 0; pointer-events: none; animation: pt-glint 1.500s cubic-bezier(.3, .7, .4, 1) both; }
+.pt-glint svg { display: block; fill: currentColor; stroke: #46152a; stroke-width: 2.200; paint-order: stroke; stroke-linejoin: round; overflow: visible; }
+@keyframes pt-glint {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  30% { transform: scale(var(--pt-s, 1)) rotate(0); opacity: 1; }
+  60% { transform: scale(calc(var(--pt-s, 1) * .86)) rotate(8deg); opacity: 1; }
+  100% { transform: translate3d(0, -8px, 0) scale(.2) rotate(24deg); opacity: 0; }
+}
+
 /* ---------- the red dot, the string ---------- */
 .pt-thing--dot {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 50%;
-  background: #ff2f45;
+  background: radial-gradient(circle, #fff 0 14%, #ff8590 34%, #ff2f45 64%);
   box-shadow: 0 0 0 3px #ff2f4540, 0 0 9px 4px #ff2f4538;
 }
 .pt-string {
@@ -90,9 +100,9 @@
   top: 0;
   left: 0;
   width: 100px;
-  height: 1.600px;
+  height: 1.800px;
   border-radius: 1px;
-  background: #46152a;
+  background: #b0607a;
   transform-origin: 0 50%;
 }
 

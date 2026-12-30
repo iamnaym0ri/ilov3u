@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { haptic } from "../../lib/native.js";
+import { wearText } from "../../lib/petWear.js";
 import { BREED_NAMES, NAME_MAX, cleanName } from "../../lib/pet.js";
 import PetStage, { PetPicture } from "./PetStage.jsx";
-import { Collars } from "./CareSheet.jsx";
+import Room from "./Room.jsx";
+import Wardrobe from "./Wardrobe.jsx";
 import { BREEDS } from "./body/breeds.js";
 import { useAdopt } from "./usePet.js";
+import { BREED_LINES } from "./words.js";
 
 const offered = (species) => Object.keys(BREED_NAMES[species]).filter((key) => BREEDS[key]);
 
@@ -17,7 +20,7 @@ export default function AdoptSheet({ taken, partner, onClose }) {
   const [breeds, setBreeds] = useState({ dog: offered("dog")[0], cat: offered("cat")[0] });
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
-  const [collar, setCollar] = useState("ruby");
+  const [collar, setCollar] = useState(wearText({ colour: "ruby", band: "plain", tag: "plate" }));
   const adopt = useAdopt();
   const breed = breeds[species];
   const words = BREED_NAMES[species][breed];
@@ -38,9 +41,9 @@ export default function AdoptSheet({ taken, partner, onClose }) {
   return (
     <EditSheet open={open && !(taken && !adopt.isPending && !adopt.isSuccess)} doneOnly title={naming ? "what’s its name?" : "who comes home with you?"} onClose={close}>
       <div className="pt-sheet">
-        <div className="pt-room">
-          <PetStage key={breed} breed={breed} name={its} collar={collar} tall={naming ? 150 : 176} scale={1.16} foot={22} enter="in" label={words} />
-        </div>
+        <Room collar={collar}>
+          <PetStage key={breed} breed={breed} name={its} collar={collar} tall={naming ? 168 : 186} scale={1.16} foot={22} enter="in" label={words} />
+        </Room>
         {!naming ? (
           <>
             <div className="pt-two pt-two--wide" role="group" aria-label="a dog or a cat">
@@ -50,10 +53,14 @@ export default function AdoptSheet({ taken, partner, onClose }) {
                 </button>
               ))}
             </div>
+            <p className="pt-who" aria-live="polite" key={breed}>
+              <b>{words}</b>
+              <span>{BREED_LINES[breed]}</span>
+            </p>
             <div className="pt-breeds" role="radiogroup" aria-label="which one" data-sheet-no-drag="">
               {offered(species).map((key) => (
                 <button key={key} type="button" role="radio" aria-checked={breed === key} className="pt-breed" onClick={() => (haptic("selection"), setBreeds({ ...breeds, [species]: key }))}>
-                  <PetPicture breed={key} width={78} tall={66} scale={0.72} turn={0.55} />
+                  <PetPicture breed={key} width={92} tall={80} scale={0.86} turn={0.55} />
                   {BREED_NAMES[species][key]}
                 </button>
               ))}
@@ -68,11 +75,8 @@ export default function AdoptSheet({ taken, partner, onClose }) {
               <span>name</span>
               <input value={name} maxLength={NAME_MAX * 2} placeholder={species === "dog" ? "biscuit" : "miso"} autoCapitalize="none" autoCorrect="off" enterKeyHint="done" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
             </label>
-            <div className="pt-row">
-              <span>collar</span>
-              <Collars value={collar} onPick={setCollar} />
-            </div>
-            <p className="pt-small">one pet for the two of you, and this is it, for good. you can change the name later, but never who it is.</p>
+            <Wardrobe value={collar} name={its} species={species} onPick={setCollar} />
+            <p className="pt-small">one pet for the two of you, and this is it, for good. its name and its collar can change later, but never who it is.</p>
             <button type="button" className="pt-go" disabled={!its || adopt.isPending} onClick={take}>
               {its ? `take ${its} home` : "take them home"}
             </button>

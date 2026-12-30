@@ -113,6 +113,8 @@
 .app-signin__apple:disabled {
   opacity: 0.6;
 }
+/* On a dark ground Apple's button is the white one. */
+:root[data-scheme="dark"] .app-signin__apple { background: #fff; color: #000; }
 .app-signin__choice {
   display: grid;
   gap: 2px;

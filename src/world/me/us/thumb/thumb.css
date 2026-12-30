@@ -1,14 +1,16 @@
 /* The thumb kiss: the place (ThumbPlace.jsx), the heart on the Us page (ThumbHeart.jsx) and the notice (ThumbNotice.jsx).
    Only transform and opacity move. Love red is this person's ink, lavender the other one's, as in the logo. */
 :root {
-  --tk-mine: #c32344; --tk-mine-skin: #fbe3e4; --tk-theirs: #8f69c4; --tk-theirs-skin: #ebe2f6;
-  --tk-paper: #fffdfb; --tk-paper-edge: #ecdad4;
-  --tk-tin: #dccbf3; --tk-tin-side: #b496dc; --tk-tin-in: #c8b2ea; --tk-tin-line: #8c66bf; --tk-cushion: #c02a4a; --tk-weave: #a91f3d; --tk-shine: #f0919f;
+  --tk-mine: #c8264a; --tk-mine-skin: #ffdfe3; --tk-theirs: #8a62c4; --tk-theirs-skin: #ebe0fa;
+  --tk-paper: #fffdfb; --tk-line: #46152a; --tk-lace: #ffd9e0; --tk-hole: #f39bb0; --tk-seam: #f6a9b9; --tk-print: #ffe9ec; --tk-shade: rgb(150 50 80 / .16);
+  --tk-tin: #d9c6f5; --tk-tin-side: #a583d6; --tk-tin-in: #7f5bb5; --tk-tin-glint: #fff; --tk-cushion: #e0395d; --tk-low: #c52349; --tk-seams: #b81c41; --tk-shine: #ffb3c1;
+  --tk-bow: #ec4a6c; --tk-bow-dark: #c02a4e; --tk-bow-light: #ff9db1;
 }
 :root[data-scheme="dark"] {
-  --tk-mine: #ff8fa3; --tk-mine-skin: #5e2c39; --tk-theirs: #cbaef1; --tk-theirs-skin: #4d3b60;
-  --tk-paper: #38232a; --tk-paper-edge: #583b42;
-  --tk-tin: #8a70b2; --tk-tin-side: #5b4681; --tk-tin-in: #6d5593; --tk-tin-line: #3a2950; --tk-cushion: #b12a47; --tk-weave: #941f39; --tk-shine: #ee8b9b;
+  --tk-mine: #ff8fa3; --tk-mine-skin: #672f3f; --tk-theirs: #cfb2f6; --tk-theirs-skin: #503e69;
+  --tk-paper: #3a242c; --tk-line: #1b080f; --tk-lace: #6d3a49; --tk-hole: #43212b; --tk-seam: #8d4d5f; --tk-print: #46292f; --tk-shade: rgb(0 0 0 / .32);
+  --tk-tin: #9a80c6; --tk-tin-side: #64498f; --tk-tin-in: #41295f; --tk-tin-glint: #d8c6f3; --tk-cushion: #c93355; --tk-low: #ab2243; --tk-seams: #981b3a; --tk-shine: #ff9db1;
+  --tk-bow: #dc4364; --tk-bow-dark: #a92446; --tk-bow-light: #ff9db1;
 }
 
 /* ---------- the prints ---------- */
@@ -16,9 +18,10 @@
 .tk-ink { width: 100%; height: 100%; --ink: var(--tk-mine); --skin: var(--tk-mine-skin); }
 .tk-print--theirs .tk-ink { --ink: var(--tk-theirs); --skin: var(--tk-theirs-skin); }
 .tk-ink__skin { fill: var(--skin); }
-.tk-ink__lines { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.tk-ink__lines { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.tk-ink__core { fill: var(--ink); }
 .tk-spot { width: 100%; height: 100%; }
-.tk-spot path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: .1 5.6; }
+.tk-spot path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5 7.4; }
 .tk-tiny__mine { fill: var(--tk-mine); }
 .tk-tiny__theirs { fill: var(--tk-theirs); }
 .tk-tiny__line { stroke: var(--tk-paper); stroke-width: 1.3; }
@@ -44,26 +47,56 @@
 
 .tk-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--p) * .24); }
 
-/* the card */
-.tk-card { position: relative; flex: none; width: calc(var(--p) * 3.16); height: calc(var(--p) * 2.3); border-radius: 22px; background: var(--tk-paper); box-shadow: 0 0 0 1px var(--tk-paper-edge), 0 1px 2px var(--shadow), 0 14px 26px -20px var(--shadow); }
+/* the card: lace, a bow on it, and their two little ones sitting on its edge */
+.tk-card { position: relative; flex: none; width: calc(var(--p) * 3.12); height: calc(var(--p) * 2.34); margin-top: calc(var(--p) * .5); }
+.tk-lace, .tk-bow { position: absolute; display: block; overflow: visible; }
+.tk-lace { inset: 0; width: 100%; height: 100%; }
+.tk-lace__shade { fill: var(--tk-shade); }
+.tk-lace__edge { fill: var(--tk-lace); stroke: var(--tk-line); stroke-width: 2.4; stroke-linejoin: round; }
+.tk-lace__holes { stroke: var(--tk-hole); stroke-width: 4.6; stroke-linecap: round; }
+.tk-lace__paper { fill: var(--tk-paper); }
+.tk-lace__seam { fill: none; stroke: var(--tk-seam); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 5.5 6; }
+.tk-lace__print { fill: var(--tk-print); }
+.tk-bow { left: 50%; top: calc(var(--p) * -.2); width: calc(var(--p) * .62); height: calc(var(--p) * .426); margin-left: calc(var(--p) * -.31); stroke-linejoin: round; stroke-linecap: round; }
+.tk-bow path, .tk-bow rect { stroke: var(--tk-line); stroke-width: 2.4; }
+.tk-bow__tail { fill: var(--tk-bow-dark); }
+.tk-bow__loop, .tk-bow__knot { fill: var(--tk-bow); }
+.tk-bow .tk-bow__fold { fill: none; stroke: var(--tk-bow-dark); stroke-width: 2; }
+.tk-bow .tk-bow__shine { fill: none; stroke: var(--tk-bow-light); stroke-width: 2.4; }
+.tk-pal { position: absolute; top: calc(var(--p) * -.555); width: calc(var(--p) * .66); height: calc(var(--p) * .66); transition: transform 700ms cubic-bezier(.3, 1.3, .5, 1); }
+.tk-pal .cr { width: 100% !important; height: 100%; }
+.tk-pal--mine { left: calc(var(--p) * .3); }
+.tk-pal--theirs { right: calc(var(--p) * .3); }
+.tk[data-phase="kiss"] .tk-pal--mine { transform: translate3d(calc(var(--p) * .16), 0, 0) rotate(4deg); }
+.tk[data-phase="kiss"] .tk-pal--theirs { transform: translate3d(calc(var(--p) * -.16), 0, 0) rotate(-4deg); }
+.tk-bits { position: absolute; left: 50%; top: 40%; width: 0; height: 0; }
+.tk-bit { position: absolute; left: -11px; top: -11px; width: 22px; max-width: none; height: 22px; overflow: visible; opacity: 0; }
+.tk-bit path { fill: var(--tk-bow); stroke: var(--tk-line); stroke-width: 2; stroke-linejoin: round; }
+.tk-bit[data-tone="1"] path { fill: #ff9db1; }
+.tk-bit[data-tone="2"] path { fill: #b893ea; }
 .tk-home, .tk-print { position: absolute; left: 50%; top: 45%; width: var(--p); height: calc(var(--p) * 1.32); margin: calc(var(--p) * -.66) 0 0 calc(var(--p) * -.5); }
-.tk-home { color: var(--border-strong); opacity: .75; transition: opacity 260ms ease; }
+.tk-home { color: var(--tk-mine); opacity: .42; transition: opacity 260ms ease; }
+.tk-home--theirs { color: var(--tk-theirs); }
 .tk-home[data-taken] { opacity: 0; }
 .tk[data-phase="after"] .tk-home, .tk[data-phase="kiss"] .tk-home, .tk[data-phase="coming"] .tk-home { opacity: 0; }
-.tk-home--mine { transform: translateX(-76%) rotate(-5deg); }
-.tk-home--theirs { transform: translateX(76%) rotate(5deg); }
-.tk-name { position: absolute; bottom: calc(var(--p) * .11); left: 50%; width: calc(var(--p) * 1.44); margin-left: calc(var(--p) * -.72); overflow: hidden; color: var(--text-muted); font: 650 13px/1.35 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
-.tk-name--mine { transform: translateX(calc(var(--p) * -.76)); }
-.tk-name--theirs { transform: translateX(calc(var(--p) * .76)); }
+.tk-home--mine { transform: translateX(-70%) rotate(-5deg); }
+.tk-home--theirs { transform: translateX(70%) rotate(5deg); }
+.tk-name { position: absolute; bottom: calc(var(--p) * .13); left: 50%; width: calc(var(--p) * 1.4); margin-left: calc(var(--p) * -.7); display: flex; justify-content: center; }
+.tk-name i { max-width: 100%; overflow: hidden; padding: 3px 11px 4px; border-radius: 12px; background: var(--tk-mine-skin); color: var(--tk-mine); font: 750 13px/1.3 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.tk-name--theirs i { background: var(--tk-theirs-skin); color: var(--tk-theirs); }
+.tk-name--mine { transform: translateX(calc(var(--p) * -.7)); }
+.tk-name--theirs { transform: translateX(calc(var(--p) * .7)); }
 
 /* A print comes up from its middle, and once the thumb is lifted it fades for just as long as it still counts. On their way
    to each other they lean in, softly to the end: a touch, not a bump. */
-.tk-print { --x: -76%; --lean: -5deg; transform: translate3d(var(--x), 0, 0) rotate(var(--lean)); opacity: 0; transition: transform var(--tk-way) cubic-bezier(.55, .02, .25, 1), opacity 1500ms cubic-bezier(.5, 0, .8, .6); pointer-events: none; }
-.tk-print--theirs { --x: 76%; --lean: 5deg; }
+.tk-print { --x: -70%; --lean: -5deg; transform: translate3d(var(--x), 0, 0) rotate(var(--lean)); opacity: 0; transition: transform var(--tk-way) cubic-bezier(.55, .02, .25, 1), opacity 1500ms cubic-bezier(.5, 0, .8, .6); pointer-events: none; }
+.tk-print--theirs { --x: 70%; --lean: 5deg; }
 .tk-print[data-shown] { opacity: 1; transition: transform var(--tk-way) cubic-bezier(.55, .02, .25, 1), opacity 160ms ease-out; }
 .tk-print[data-joined] { --x: -39%; --lean: -41deg; transform: translate3d(var(--x), 0, 0) rotate(var(--lean)) scale(1.13); }
 .tk-print--theirs[data-joined] { --x: 39%; --lean: 41deg; }
 .tk-print__beat { position: absolute; inset: 0; display: block; }
+.tk-ink__core { transform-box: fill-box; transform-origin: center; transition: opacity 500ms ease 900ms; opacity: 0; }
+.tk-print[data-shown] .tk-ink__core { opacity: 1; transition: opacity 160ms ease-out; }
 .tk-ink__lines { opacity: 0; transition: opacity 500ms ease 900ms; }
 .tk-print[data-shown] .tk-ink__lines { opacity: 1; transition: opacity 260ms ease-out; }
 .tk-print[data-shown] [data-band="1"] { transition-delay: 70ms; }
@@ -82,27 +115,30 @@
 .tk-wave i + i { background: var(--tk-theirs-skin); transform: translateX(39%) rotate(41deg) scale(1.13); }
 
 /* the words */
-.tk-words { display: flex; flex-direction: column; gap: 4px; min-height: 50px; margin: 0; }
-.tk-words b { font-size: 21px; font-weight: 750; line-height: 1.25; letter-spacing: -.01em; animation: tk-word var(--t-small) var(--go) both; }
+.tk-words { display: flex; flex-direction: column; gap: 4px; min-height: 60px; margin: 0; }
+.tk-words b { font: 700 30px/1.1 var(--font-hand); animation: tk-word var(--t-small) var(--go) both; }
 .tk-words span { color: var(--text-muted); font-size: 15px; font-weight: 550; line-height: 1.4; animation: tk-word var(--t-small) var(--go) both; }
 
 /* the ink pad */
-.tk-pad { position: relative; flex: none; width: calc(var(--p) * 1.72); height: calc(var(--p) * 2.1); transition: transform var(--t-small) var(--go); }
+.tk-pad { position: relative; flex: none; width: calc(var(--p) * 1.98); height: calc(var(--p) * 2); transition: transform var(--t-small) var(--go); }
 .tk-pad, .tk-words, .tk-foot { animation: tk-rise 420ms var(--go) 60ms both; }
 .tk[data-holding] .tk-pad { transform: scale(.985); }
 .tk-pad__art { display: block; width: 100%; height: 100%; overflow: visible; }
-.tk-tin { fill: var(--tk-tin); stroke: var(--tk-tin-line); stroke-width: 1.8; }
-.tk-tin-side { fill: var(--tk-tin-side); stroke: var(--tk-tin-line); stroke-width: 1.8; stroke-linejoin: round; }
+.tk-tin, .tk-tin-side { stroke: var(--tk-line); stroke-width: 3.4; stroke-linejoin: round; }
+.tk-tin { fill: var(--tk-tin); }
+.tk-tin-side { fill: var(--tk-tin-side); }
 .tk-tin-in { fill: var(--tk-tin-in); }
-.tk-tin-heart { fill: var(--tk-tin); }
-.tk-cushion { fill: var(--tk-cushion); stroke: var(--tk-tin-line); stroke-width: 1.8; }
-.tk-weave { fill: none; stroke: var(--tk-weave); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .1 9; }
-.tk-shine { fill: none; stroke: var(--tk-shine); stroke-width: 5; stroke-linecap: round; }
-.tk-pad__spot { position: absolute; left: 50%; top: 59.8%; width: 37%; height: 40%; transform: translate(-50%, -50%); color: #ffd3d8; transition: opacity 200ms ease; }
-.tk-pad__spot .tk-spot path { stroke-width: 2.6; stroke-dasharray: .1 7.4; }
+.tk-tin-glint { fill: none; stroke: var(--tk-tin-glint); stroke-width: 4; stroke-linecap: round; opacity: .85; }
+.tk-cushion { fill: var(--tk-cushion); }
+.tk-velvet__low { fill: var(--tk-low); }
+.tk-velvet__rim { fill: none; stroke: var(--tk-line); stroke-width: 3.4; stroke-linejoin: round; }
+.tk-seams { fill: none; stroke: var(--tk-seams); stroke-width: 2.4; opacity: .55; }
+.tk-shine { fill: none; stroke: var(--tk-shine); stroke-width: 8; stroke-linecap: round; }
+.tk-pad__spot { position: absolute; left: 50%; top: 46%; width: 29%; height: 38%; transform: translate(-50%, -50%); color: #ffd3d8; transition: opacity 200ms ease; }
+.tk-pad__spot .tk-spot path { stroke-width: 4; stroke-dasharray: 7 9; }
 .tk[data-holding] .tk-pad__spot { opacity: 0; }
 
-.tk-switch { position: absolute; left: 4%; top: 22%; width: 92%; height: 75.5%; padding: 0; border: 0; border-radius: 50%; background: none; color: transparent; font: 600 13px/1 var(--font-ui); pointer-events: none; }
+.tk-switch { position: absolute; left: 6%; top: 6%; width: 88%; height: 84%; padding: 0; border: 0; border-radius: 50%; background: none; color: transparent; font: 600 13px/1 var(--font-ui); pointer-events: none; }
 .tk-switch:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 5px; }
 
 /* the light around the thumb itself, wherever it lies */
@@ -142,7 +178,8 @@
 .tk-note__pill:active { scale: .98; }
 .tk-note__print { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--tk-theirs-skin); }
 .tk-note__print .tk-ink { position: absolute; left: 7px; top: 3.5px; width: 22px; height: 29px; --ink: var(--tk-theirs); --skin: transparent; }
-.tk-note__print .tk-ink__lines { opacity: 1; stroke-width: 5.4; }
+.tk-note__print :is(.tk-ink__lines, .tk-ink__core) { opacity: 1; }
+.tk-note__print .tk-ink__lines { stroke-width: 6; }
 .tk-note__print .tk-ink__lines[data-band="3"] { opacity: 0; }
 .tk-note__print::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--tk-theirs); opacity: 0; animation: tk-note-ring 2s ease-out 500ms infinite; }
 .tk-note__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

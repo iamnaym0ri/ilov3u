@@ -62,6 +62,11 @@ export const GAMES = Object.freeze([
     result: { picture: values(GAME_VALUES.stitchPictures) },
     rewards: [reward("first", "st-stitch-heart", "first picture stitched", { finished: 1 }), reward("all", "st-bow", "every picture stitched", { distinct: { field: "picture", count: GAME_VALUES.stitchPictures.length } })],
   }),
+  solo("red-thread", ["logic", "calm"], {
+    result: { level: [0, 1000], size: [4, 10], pulls: [0, 999] },
+    best: "level",
+    rewards: [reward("five", "st-red-thread", "red thread: five boards tied", { atLeast: { level: 5 } }), reward("eight", "st-bow", "red thread: a board of eight by eight", { equals: { size: 8 } })],
+  }),
   // The secret word is refereed on the server (lib/secretWord.js), which gives its stickers itself.
   solo("secret-word", ["words", "async"], {
     server: true,
@@ -82,6 +87,11 @@ export const GAMES = Object.freeze([
     result: { score: [0, 100000], floors: [0, 500], combo: [0, 500] },
     best: "score",
     rewards: [reward("tall", "st-mochi", "a tower 15 mochi tall", { atLeast: { floors: 15 } }), reward("combo", "st-star", "5 perfect drops in a row", { atLeast: { combo: 5 } })],
+  }),
+  solo("paper-plane", ["reflex", "quick"], {
+    result: { score: [0, 100000], letters: [0, 500] },
+    best: "score",
+    rewards: [reward("post", "st-paper-plane", "a letter flown all the way to the window", { atLeast: { letters: 1 } }), reward("stamps", "st-stamp", "60 stamps with one paper plane", { atLeast: { score: 60 } })],
   }),
   solo("petal-catch", ["reflex", "calm"], {
     result: { score: [0, 100000], caught: [0, 2000], streak: [0, 2000] },

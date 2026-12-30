@@ -2,9 +2,14 @@ import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 import { useSurprises } from "../../lib/surprises.js";
+import { useAccount, useNames, useSpaceLife } from "../../lib/account.js";
+import { useQuestionReady } from "../../lib/dayQuestion.js";
 import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
-import { useNames } from "../../lib/account.js";
+import { QUESTION_HOURS, setReminderPrefs, useReminderPrefs } from "../../lib/reminders.js";
+import { useSession } from "../../lib/session.js";
 import { APP_ICONS, appIconState, chooseAppIcon, haptic, isNativeApp } from "../../lib/native.js";
+import { usePet } from "../pet/usePet.js";
+import { QuietHours, messageOf } from "./AccountScreens.jsx";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
 import { Seg } from "../mail/soft.jsx";
 import { hourText } from "../../../shared/phoneUnits.js";
@@ -71,14 +76,14 @@ const UNAVAILABLE = {
   "not-configured": "notifications aren’t set up on the server yet.",
 };
 
-function HourSelect({ label, value, hours, onChange }) {
+function HourSelect({ label, value, hours, disabled = false, onChange }) {
   const id = useId();
   return (
     <li className="app-row me-row">
       <label className="app-row__text" htmlFor={id}>
         <span className="me-row__label">{label}</span>
       </label>
-      <select id={id} className="me-select" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+      <select id={id} className="me-select" value={value} disabled={disabled} onChange={(event) => onChange(Number(event.target.value))}>
         {hours.map((h) => (
           <option key={h} value={h}>
             {hourText(h)}
@@ -89,28 +94,111 @@ function HourSelect({ label, value, hours, onChange }) {
   );
 }
 
+/**
+ * What comes from the partner. Only the feeling notes ask this person first (their phone reads the switch before it sends
+ * one); the others have no switch, and the page says so instead of pretending.
+ */
+function FromPartner({ partner }) {
+  const prefs = usePrefs();
+  const setPrefs = useSetPrefs();
+  return (
+    <Group title={`from ${partner}`} note="what has no switch comes whenever notifications are on.">
+      <Row icon="chat" tone="pink" label="messages and signals" hint="each one, the moment it’s sent" />
+      <Row icon="letter" tone="lilac" label="notes and letters" hint={`when one comes, and once when ${partner} opens yours`} />
+      <Row icon="home" tone="sky" label="your shrine" hint={`when ${partner} leaves something there. once a visit, not for every little thing`} />
+      <SwitchRow
+        icon="heart"
+        tone="peach"
+        label="feeling notes"
+        hint={`when ${partner}’s feeling or battery changes, a minute after it settles`}
+        checked={prefs.data?.feelingNotes !== false}
+        disabled={!prefs.data || setPrefs.isPending}
+        onChange={(feelingNotes) => setPrefs.mutate({ feelingNotes })}
+      />
+      <Row icon="jar" tone="butter" label="the jar" hint="never when it’s filled. one soft word in the evening, if a note has waited a whole day" />
+    </Group>
+  );
+}
+
+/** What this phone says by itself (lib/reminders.js): the pet, and the day's question. */
+function PetReminders() {
+  const { ready, pet, name } = usePet();
+  const { pet: on } = useReminderPrefs();
+  if (!ready) return null;
+  return (
+    <Group title="your pet">
+      <SwitchRow
+        icon="paw"
+        tone="peach"
+        label={pet ? `when ${name} needs you` : "when your pet needs you"}
+        hint={pet ? "a meal, a cuddle, some company. only when it’s been a while, and never at night" : "once one lives with you two. only when it’s been a while, and never at night"}
+        checked={on}
+        onChange={(next) => setReminderPrefs({ pet: next })}
+      />
+    </Group>
+  );
+}
+
+function QuestionReminders({ partner }) {
+  const ready = useQuestionReady();
+  const { question, questionAt } = useReminderPrefs();
+  if (!ready) return null;
+  return (
+    <Group title="the daily question">
+      <SwitchRow icon="question" tone="mint" label="today’s question" hint="once a day, and only if you haven’t answered yet" checked={question} onChange={(next) => setReminderPrefs({ question: next })} />
+      {question && <HourSelect label="at" value={questionAt} hours={QUESTION_HOURS} onChange={(at) => setReminderPrefs({ questionAt: at })} />}
+      <Row icon="speech" tone="lilac" label={`${partner} answered`} hint="never what they wrote: that opens when you’ve both answered" />
+    </Group>
+  );
+}
+
+/** The day's planned surprises: the space's, so one switch for both of them (PUT /push/settings). */
+function LittleSurprises({ settings, saveSettings, partner }) {
+  const save = (patch) => saveSettings.mutate({ ...settings, ...patch });
+  const busy = saveSettings.isPending;
+  return (
+    <Group title="little surprises" note={`these are for both of you: what you change here, ${partner} gets too.`}>
+      <SwitchRow icon="sparkle" tone="butter" label="little surprises" hint="a nudge from us to write, draw or play something together" checked={settings.enabled} disabled={busy} onChange={(enabled) => save({ enabled })} />
+      {settings.enabled && (
+        <>
+          <li className="app-row me-row">
+            <span className="app-row__text">
+              <span className="me-row__label">how many a day</span>
+            </span>
+            <Seg className="me-count" label="surprises a day" value={settings.perDay} options={[1, 2, 3].map((n) => [n, n])} onChange={(perDay) => save({ perDay })} />
+          </li>
+          <HourSelect label="not before" value={settings.startHour} hours={hoursWith([7, 8, 9, 10, 11, 12], settings.startHour)} disabled={busy} onChange={(startHour) => save({ startHour })} />
+          <HourSelect label="not after" value={settings.endHour} hours={hoursWith([18, 19, 20, 21, 22, 23], settings.endHour)} disabled={busy} onChange={(endHour) => save({ endHour })} />
+        </>
+      )}
+    </Group>
+  );
+}
+/** The hours to pick from, with the one that's chosen among them. */
+const hoursWith = (hours, now) => (hours.includes(now) ? hours : [...hours, now].sort((a, b) => a - b));
+
+/**
+ * One page for all that comes, in the order it matters: this phone, the partner, the pet, the question, games, surprises,
+ * quiet hours. Off on this phone, only what counts everywhere stays: the quiet hours.
+ */
 export function NotificationsScreen() {
-  const surprises = useSurprises();
-  const { support, state, settings, ownsSettings, saveSettings, message, setMessage, busy } = surprises;
+  const { support, state, settings, ownsSettings, saveSettings, message, setMessage, busy, turnOn, turnOff } = useSurprises();
+  const [wrong, setWrong] = useState(null);
   const test = useMutation({
     mutationFn: () => api("/push/test", { method: "POST", body: {} }),
-    onSuccess: () => setMessage("sent ♡ it should arrive in a few seconds."),
-    onError: (error) => setMessage(error.message),
+    onSuccess: () => setMessage("sent ♡ it should be here in a few seconds."),
+    onError: (error) => setMessage(messageOf(error)),
   });
   const on = state === "on";
-  const save = (patch) => saveSettings.mutate({ ...settings, ...patch });
-  // The partner's phone reads this from this person's sealed status before it sends a feeling note
-  // (the Us v2 SPEC section 7; src/lib/feelingNotes.js).
-  const prefs = usePrefs({ enabled: on });
-  const setPrefs = useSetPrefs();
+  const session = useSession().data;
+  // Once somebody left, nothing new comes: only this phone and the quiet hours stay.
+  const closed = useSpaceLife().data?.space?.status === "closing" || session?.space?.readOnly === true;
+  const paired = Boolean(session?.partner) && !closed;
   const { partner } = useNames();
+  const locked = useAccount().data?.lockedNotifications === true;
 
   return (
-    <Screen
-      title="notifications"
-      short="notifications"
-      subtitle="little notes, letters, your partner’s taps and, now and then, the jar. every one also waits in the app, so nothing gets lost."
-    >
+    <Screen title="notifications" short="notifications" subtitle="what comes, and how often. all of it also waits in the app, so nothing gets lost.">
       {support !== "ok" ? (
         <div className="app-card">
           <p className="me-card-text">{UNAVAILABLE[support] ?? "notifications aren’t available here."}</p>
@@ -123,49 +211,34 @@ export function NotificationsScreen() {
           </p>
         </div>
       ) : (
-        <Group note={on && !ownsSettings ? "this is a test phone: it gets the test notes, never your partner’s. their hours stay theirs." : null}>
+        <Group title="on this phone">
           <SwitchRow
             icon="bell"
             tone="pink"
-            label="notifications on this phone"
-            hint={state === "checking" ? "checking…" : on ? "on ♡" : state === "denied" ? "off in your iPhone’s Settings. tap, and we go there" : "off"}
+            label="notifications"
+            hint={state === "checking" ? "one moment…" : on ? "on ♡" : state === "denied" ? "off in your iPhone’s Settings. tap, and we go there" : "off. nothing rings here"}
             checked={on}
             disabled={busy || state === "checking"}
-            onChange={(next) => (next ? surprises.turnOn() : surprises.turnOff())}
+            onChange={(next) => (next ? turnOn() : turnOff())}
           />
-          {on && (
-            <Row onClick={() => test.mutate()} icon="ring" tone="lilac" label={test.isPending ? "sending…" : "send me a test"} />
-          )}
+          {on && <Row to="/world/me/private" icon="lock" tone="lilac" label="what they say" hint={locked ? "only “something new ♡”" : "who it’s from, and what they wrote"} />}
+          {on && <Row onClick={() => test.mutate()} icon="ring" tone="sky" label={test.isPending ? "sending…" : "send me a test"} />}
         </Group>
       )}
+      <Note>{message}</Note>
 
-      {on && prefs.data && (
-        <Group note={`a little line when ${partner}’s feeling or social battery changes, with one way to answer when they need care.`}>
-          <SwitchRow
-            icon="heart"
-            tone="pink"
-            label={`feeling notes from ${partner}`}
-            checked={prefs.data.feelingNotes}
-            disabled={setPrefs.isPending}
-            onChange={(feelingNotes) => setPrefs.mutate({ feelingNotes })}
-          />
+      {on && paired && <FromPartner partner={partner} />}
+      {on && paired && <PetReminders />}
+      {on && paired && <QuestionReminders partner={partner} />}
+      {on && paired && (
+        <Group title="games">
+          <Row icon="game" tone="sky" label="your move" hint={`when it’s your turn, once more after three quiet days, and when ${partner} nudges you`} />
         </Group>
       )}
-
-      {on && ownsSettings && settings && (
-        <Group title="little surprises" note="surprises are the extra little finds. notes and letters from your partner always come straight away.">
-          <li className="app-row me-row">
-            <span className="app-row__text">
-              <span className="me-row__label">a day</span>
-            </span>
-            <Seg className="me-count" label="Surprises a day" value={settings.perDay} options={[1, 2, 3].map((n) => [n, n])} onChange={(perDay) => save({ perDay })} />
-          </li>
-          <HourSelect label="not before" value={settings.startHour} hours={[7, 8, 9, 10, 11, 12]} onChange={(startHour) => save({ startHour })} />
-          <HourSelect label="not after" value={settings.endHour} hours={[18, 19, 20, 21, 22, 23]} onChange={(endHour) => save({ endHour })} />
-        </Group>
-      )}
-      <Note tone={saveSettings.error ? "error" : "soft"}>{saveSettings.error?.message ?? message}</Note>
+      {on && paired && ownsSettings && settings && <LittleSurprises settings={settings} saveSettings={saveSettings} partner={partner} />}
+      {saveSettings.error && <Note tone="error">{messageOf(saveSettings.error)}</Note>}
+      <QuietHours onNote={setWrong} />
+      <Note tone="error">{wrong}</Note>
     </Screen>
   );
 }
-

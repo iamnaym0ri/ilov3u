@@ -23,6 +23,9 @@
     linear-gradient(180deg, #2f2b52 0%, #4a3a68 46%, #74506f 82%, #8f6070 100%);
   box-shadow: 0 16px 30px -14px color-mix(in srgb, var(--text) 55%, transparent);
 }
+:where(:root[data-scheme="dark"]) .hush {
+  box-shadow: 0 16px 30px -14px rgb(0 0 0 / .70);
+}
 /* The moon fills with every level: its shadow slides off, and it's full at the eighth. */
 .hush__moon {
   position: absolute;

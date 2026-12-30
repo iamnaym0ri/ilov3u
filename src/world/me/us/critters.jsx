@@ -6,7 +6,7 @@
 // Going from one to another is always a motion: every part starts from wherever it is at that moment.
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { CAST, INK, SHELVES, line } from "./cast.jsx";
-import { doHabit, habitOf, roleOf, wayFor, wayOf } from "./critterMoves.js";
+import { doHabit, habitOf, roleOf, wayFor, wayOf, lidsOf } from "./critterMoves.js";
 import { still as calm } from "../../../shared/edit/motion.js";
 
 export const CRITTERS = Object.freeze(Object.entries(CAST).map(([key, kind]) => ({ key, label: kind.label })));
@@ -44,6 +44,7 @@ const FEET = {
   big: (x) => `M${x - 6} 75L${x - 7.6} 81.4C${x - 8.4} 84.6 ${x - 6.4} 86 ${x - 3.4} 86H${x + 8.6}C${x + 13.6} 86 ${x + 13.4} 79.8 ${x + 8} 79.2L${x + 7} 75`,
   bare: (x) => `M${x - 4.2} 74L${x - 4.6} 81.2C${x - 5} 84.6 ${x - 3.4} 86 ${x - 0.8} 86H${x + 5.8}C${x + 10} 86 ${x + 10} 81 ${x + 5.8} 80.3 ${x + 4.6} 79.8 ${x + 4.2} 78.6 ${x + 4.2} 77L${x + 4.2} 74`,
   points: (x) => `M${x - 6.5} 73C${x - 12} 76.5 ${x - 12.5} 81.5 ${x - 9.5} 86 ${x - 7} 83.5 ${x - 6} 80.5 ${x - 2} 77M${x - 1} 74C${x - 4.5} 77.5 ${x - 4.5} 82 ${x - 1.5} 86 ${x + 1} 83 ${x + 2} 80 ${x + 4.5} 76.5M${x + 5} 73C${x + 10} 75.5 ${x + 11} 81 ${x + 8.5} 86 ${x + 5.5} 83.5 ${x + 4} 80.5 ${x + 1.5} 77`,
+  fine: (x) => `M${x - 4.6} 73L${x - 4.9} 81.8C${x - 5.2} 84.8 ${x - 4} 86 ${x - 1.6} 86H${x + 8.2}C${x + 11.2} 86 ${x + 10.6} 83.6 ${x + 7.6} 82.7 ${x + 5.2} 81.9 ${x + 4.3} 80.4 ${x + 4.3} 78L${x + 4.4} 73`,
   shoe: (x) => `M${x - 5} 76L${x - 5.2} 81.5C${x - 5.6} 84.5 ${x - 4.4} 86 ${x - 1.8} 86H${x + 5.5}C${x + 9.5} 86 ${x + 9.5} 81.4 ${x + 5.2} 80.6L${x + 5} 76`,
 };
 const TOES = { web: (x) => `M${x + 2} 85.5l-.6-2M${x + 6} 85.5l-.6-1.8`, big: (x) => `M${x + 3.4} 85.4v-2.4M${x + 7.6} 85.2v-2.2`, bare: (x) => `M${x + 5.2} 85.4v-1.6` };
@@ -148,6 +149,7 @@ function Rest({ k }) {
 
 /** Sitting, an upright one shows you its two soles, side by side in front of it. */
 function Lap({ k }) {
+  if (k.lap?.art) return <g className="cr__lap">{k.lap.art}</g>;
   const near = k.legs?.find((l) => l.k === "bn");
   const far = k.legs?.find((l) => l.k === "bf");
   const web = near?.web;
@@ -287,14 +289,15 @@ function Face({ f }) {
 /** Everything `name` is made of. Drawn once: what it does is the svg's `data-pose` alone. */
 const Body = memo(function Body({ name }) {
   const k = CAST[name];
+  if (k.Body) return <k.Body />; // (the magic beasts: castBeasts.jsx)
   const legs = (...keys) => keys.map((key) => { const l = k.legs?.find((one) => one.k === key); return l && <Leg key={key} l={l} gait={k.gait} stride={k.stride} />; });
   const upright = k.gait === "two" || k.gait === "float" || k.upright; // the head and the arms go with the body
   const neck = part(k.head?.at ?? k.torso.at);
   const head = (
     <g className="cr__head" data-p="" style={neck}>
-      <g className="cr__nod" style={neck}>
+      <g className="cr__nod" data-p={k.flows} style={neck}>
         {!k.face.under && k.head?.art}
-        <Face f={k.face} />
+        {k.face.Own ? <k.face.Own f={k.face} /> : <Face f={k.face} />}
         {k.face.under && k.head?.art}
         {k.head?.front}
       </g>
@@ -310,7 +313,7 @@ const Body = memo(function Body({ name }) {
     );
   const tail = k.tail && (
     <g className="cr__tail" data-p="" style={part(k.tail.at)}>
-      <g className="cr__swish" style={part(k.tail.at)}>
+      <g className="cr__swish" data-p={k.flows} style={part(k.tail.at)}>
         {k.tail.art}
       </g>
     </g>
@@ -323,7 +326,7 @@ const Body = memo(function Body({ name }) {
         {legs("bf", "ff")}
         {(k.torso.over || k.gait === "two") && legs("bn", "fn")}
         <g className="cr__torso" data-p="" style={part(upright ? [50, GROUND] : k.torso.at)}>
-          <g className="cr__breath" style={part([50, upright ? GROUND - 4 : 78])}>
+          <g className="cr__breath" data-p={k.flows} style={part([50, upright ? GROUND - 4 : 78])}>
             {upright && tail}
             {k.back}
             {arm("far")}
@@ -362,17 +365,30 @@ function usePose(ref, pose, still) {
     }
     const parts = [...node.querySelectorAll("[data-p]")];
     const from = parts.map((p) => getComputedStyle(p).transform);
+    const lid = getComputedStyle(node.querySelector(".cr__eyes") ?? node).transform;
+    const lights = [...node.querySelectorAll(".cf-loose g")].map((g) => [g, getComputedStyle(g).opacity, getComputedStyle(g).transform]);
+    const lit = parts.map((p) => (p.dataset.o == null ? 0 : Number(getComputedStyle(p).opacity))); // (a spark, a puff: seen or not)
     for (const run of [...blends.current, ...habit.current]) run.cancel();
-    habit.current = [];
+    [blends.current, habit.current] = [[], []];
     node.dataset.pose = pose;
     // (The new pose's own motions are begun first, here: begun together, they'd lie on top of the way there for a frame.)
     const to = parts.map((p) => getComputedStyle(p).transform);
-    const { gait, upright } = CAST[node.dataset.kind];
-    const way = wayOf(was, pose, gait, gait === "two" || Boolean(upright));
-    blends.current = parts.flatMap((p, i) => {
+    // (Loose magic that was in the air goes out where it is, and what's in the air now comes in softly after it.)
+    for (const [g, opacity, transform] of lights) {
+      const now = getComputedStyle(g);
+      if (now.transform === transform && Math.abs(opacity - now.opacity) < 0.03) continue;
+      const [seen, time] = [opacity > 0.03, { duration: 240, easing: "ease-out" }];
+      blends.current.push(atOnce(g.animate([{ opacity: 0 }, {}], { ...time, delay: seen ? 240 : 0, fill: "backwards" })));
+      if (seen) blends.current.push(atOnce(g.animate([{ opacity, transform }, { opacity: 0, transform }], time)));
+    }
+    const { gait, upright, flows, stands } = CAST[node.dataset.kind];
+    if (flows != null) blends.current.push(...lidsOf(node, was, pose, lid).map(atOnce));
+    const way = wayOf(was, pose, gait, gait === "two" || Boolean(upright), stands ? false : undefined);
+    blends.current.push(...parts.flatMap((p, i) => {
+      if (p.dataset.o != null) return lit[i] > 0.02 ? [atOnce(p.animate([{ opacity: lit[i], transform: from[i] }, { opacity: 0, transform: from[i] }], { duration: 200 }))] : [];
       const one = wayFor(p, roleOf(p), way, from[i], to[i], was, pose);
       return one ? [atOnce(p.animate(one.frames, one.options))] : [];
-    });
+    }));
   }, [ref, pose, still]);
   // Now and then it does something small of its own, never two things at once, and never while nobody can see it.
   useEffect(() => {
@@ -414,7 +430,7 @@ function useTurn(ref, flip, still) {
 export function Critter({ name, size = 60, mood = "awake", walking = false, step = null, sit = false, wave = false, flip = false, still = false, lead = 0, className = "" }) {
   const root = useRef(null);
   const who = isCritter(name) ? name : "cat";
-  const { gait, stride, low, upright, down, head, face, own } = CAST[who];
+  const { gait, stride, low, upright, down, head, face, own, whole = !head?.art || face.under } = CAST[who];
   const side = useRef(null);
   useTurn(side, flip, still);
   const pose = mood === "asleep" ? "sleep" : walking ? "walk" : mood === "happy" ? "happy" : wave ? "wave" : sit ? "sit" : "stand";
@@ -429,7 +445,8 @@ export function Critter({ name, size = 60, mood = "awake", walking = false, step
       data-gait={gait}
       data-low={low || undefined}
       data-upright={upright || undefined}
-      data-whole={!head?.art || face.under || undefined}
+      data-whole={whole || undefined}
+      data-small={(typeof size === "number" && size < 60) || undefined}
       data-still={still || undefined}
       viewBox={`0 0 ${WIDE} ${TALL}`}
       style={{ "--own": SEED[who], ...(down != null && { "--down": `${down}px` }), width: typeof size === "number" ? `${size}px` : size, "--step": `${(step ?? stride / 38).toFixed(3)}s`, "--goes": `${r((stride * STANDS[gait]) / 2)}px`, "--cr2-lead": lead || undefined, ...own }}

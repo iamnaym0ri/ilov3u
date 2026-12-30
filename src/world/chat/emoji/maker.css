@@ -1,5 +1,6 @@
 /* Making an emoji (MakeEmoji.jsx, which works out every place: --m-*). Only transform and opacity move. */
 .chat { --maker-paper: #fbe9e4; }
+:root[data-scheme="dark"] .chat { --maker-paper: #e9d7d1; }
 .maker { position: fixed; inset: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; color: var(--chat-ink); font-family: var(--font-ui); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
 .maker[data-off] { pointer-events: none; }
 .maker [data-off] { opacity: 0; pointer-events: none; visibility: hidden; }
@@ -22,6 +23,7 @@
 .maker__draw, .maker__shot { position: absolute; inset: 0; transition: opacity 200ms, visibility 200ms; }
 .maker__ink { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .maker__ask { position: absolute; left: 24px; right: 24px; top: 50%; margin: -12px 0 0; color: #8c5560; font: 500 17px/24px var(--font-ui); text-align: center; pointer-events: none; transition: opacity 180ms, visibility 180ms; }
+:root[data-scheme="dark"] .maker__ask { color: #7a4650; }
 .maker__photo { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .maker__photo img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
 .maker__photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -258,6 +258,8 @@
 .wg-card__mark[data-key="w"] {
   background: color-mix(in srgb, #8b9a6a 34%, var(--card));
 }
+/* In the dark the weed's own little patch is the light one, or its leaves sink into the card. */
+:root[data-scheme="dark"] .wg-card__mark[data-key="w"] { background: #c9d2ae; }
 .wg-card__mark svg {
   width: 15px;
   height: 15px;
@@ -277,6 +279,9 @@
   box-shadow: 0 0 0 2.5px var(--mat-gold), 0 9px 14px -4px color-mix(in srgb, var(--text) 40%, transparent);
   color: var(--text);
   transform: translateY(-5px) rotate(-2deg);
+}
+:where(:root[data-scheme="dark"]) .wg-card[data-lifted] {
+  box-shadow: 0 0 0 2.5px var(--mat-gold), 0 9px 14px -4px rgb(0 0 0 / .55);
 }
 .wg-card[data-bloomed] {
   background: color-mix(in srgb, var(--leaf) 24%, var(--card));
@@ -505,6 +510,9 @@
 }
 .wg-show__card[data-on] {
   box-shadow: 0 0 0 calc(2 * var(--u)) var(--mat-gold), 0 calc(6 * var(--u)) calc(9 * var(--u)) calc(-3 * var(--u)) color-mix(in srgb, var(--text) 40%, transparent);
+}
+:where(:root[data-scheme="dark"]) .wg-show__card[data-on] {
+  box-shadow: 0 0 0 calc(2 * var(--u)) var(--mat-gold), 0 calc(6 * var(--u)) calc(9 * var(--u)) calc(-3 * var(--u)) rgb(0 0 0 / .55);
 }
 .wg-show__card[data-grown] {
   background: color-mix(in srgb, #58a35c 24%, var(--surface-raised));

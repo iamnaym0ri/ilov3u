@@ -1,19 +1,34 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { usePrefs } from "../../lib/prefs.js";
+import { useCard, usePartnerCard, useSpaceLife } from "../../lib/account.js";
+import { useCheckin } from "../../lib/days.js";
+import { chosenScheme } from "../../lib/scheme.js";
+import { useSession } from "../../lib/session.js";
 import { useSurprises } from "../../lib/surprises.js";
-import { APP_ICONS, appIconState } from "../../lib/native.js";
-import { usePlayful } from "../../shared/play/PlayfulWorld.jsx";
+import { haptic } from "../../lib/native.js";
+import { share } from "../../lib/tools.js";
+import { useToday } from "../../lib/world.js";
+import { BRAND } from "../../../shared/brand.js";
+import { todayOf } from "../../../shared/feelings.js";
 import { Credits } from "../../shared/WorldPrimitives.jsx";
 import { StickerBook } from "../play/Stickers.jsx";
 import { usePlayState } from "../play/playState.js";
+import { openPet, usePet } from "../pet/usePet.js";
 import MeetCard from "./MeetCard.jsx";
 import DrawerCard from "./DrawerCard.jsx";
 import { companionLabel } from "./CharacterScreen.jsx";
 import { COMPANIONS_ON } from "../../../shared/companions.js";
-import { Group, Row, Screen, SwitchRow } from "./parts.jsx";
+import { Group, Row, Screen } from "./parts.jsx";
 import UsHome from "./us/UsHome.jsx";
-import { AccountGroup, PageRows } from "./AccountScreens.jsx";
+import HalfSheet from "./us/HalfSheet.jsx";
+import CritterSheet from "./us/CritterSheet.jsx";
+import KeepDaysSheet from "./us/KeepDaysSheet.jsx";
+import { CRITTERS, critterOf } from "./us/critters.jsx";
+import { Photo } from "./us/Photo.jsx";
+import { AccountGroup, LegalRow, PageRows, SafeGroup } from "./AccountScreens.jsx";
+import { SCHEME_NAMES } from "./LookScreen.jsx";
+import NewSheet from "./NewSheet.jsx";
 import SignOutSheet from "./SignOutSheet.jsx";
 import { useLiveOrPoll } from "../../lib/appLive.js";
 import { LIMITS_ON, PLUS_ON } from "../../../shared/limits.js";
@@ -21,6 +36,7 @@ import { RoomRow } from "../plus/room.jsx";
 import { askHow } from "../../shared/music/how.js";
 import { useListens } from "../../shared/music/listen.js";
 import { SERVICE_NAMES } from "../../shared/music/ways.js";
+import "./settings.css";
 
 /* global __APP_BUNDLE_VERSION__ */
 const VERSION = typeof __APP_BUNDLE_VERSION__ === "string" ? __APP_BUNDLE_VERSION__ : "dev";
@@ -33,71 +49,100 @@ const ANCHORS = {
   widget: "widgets",
 };
 
-function useIconName() {
-  const [name, setName] = useState(null);
-  useEffect(() => {
-    let live = true;
-    appIconState()
-      .then((state) => live && state.available && setName(APP_ICONS.find((icon) => icon.name === (state.current ?? null))?.label ?? null))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-  return name;
-}
-
 const NOTIFY_DETAIL = { on: "on", off: "off", denied: "off", checking: "", unavailable: "" };
 
-/** This person's settings, grouped like the iPhone's own, in lilac. The same for both of them. */
+/** At the top, as the iPhone's own settings do it: the two of them. A tap opens this person's half. */
+function UsRow({ me, partner, paired, onOpen }) {
+  const mine = me?.name || "you";
+  const theirs = partner?.name || "your person";
+  return (
+    <button type="button" className="app-card set-us" aria-haspopup="dialog" onClick={onOpen}>
+      <span className="set-us__faces" data-two={paired || undefined}>
+        <Photo picture={me?.picture} name={mine} ring={me?.ring} size={56} life="none" />
+        {paired && <Photo picture={partner?.picture} name={theirs} ring={partner?.ring} size={56} life="none" flip />}
+      </span>
+      <span className="set-us__words">
+        <b>{paired ? `${mine} & ${theirs}` : mine}</b>
+        <small>your picture, name and birthday</small>
+      </span>
+    </button>
+  );
+}
+
+/** What opens over the settings, once something was asked for: this person's half, their little one, the days that count. */
+function OurSheets({ sheet, onClose, me, partner, paired }) {
+  const mine = useCheckin("mine").data?.current ?? null;
+  const name = partner?.name ?? "your person";
+  return (
+    <>
+      <HalfSheet open={sheet === "mine"} onClose={onClose} today={todayOf(mine)} partnerName={name} partner={partner} paired={paired} card={me} />
+      <CritterSheet open={sheet === "critter"} onClose={onClose} card={me} partner={partner} partnerName={name} />
+      <KeepDaysSheet open={sheet === "days"} onClose={onClose} />
+    </>
+  );
+}
+
+/** This person's settings, in the order people look for them. The same for both of them. */
 function MySettings() {
   const prefs = usePrefs();
   const surprises = useSurprises();
-  const { paused, reduced, toggle } = usePlayful();
-  const icon = useIconName();
   const listens = useListens();
+  const session = useSession().data;
+  const life = useSpaceLife({ enabled: Boolean(session?.space?.id) });
+  const paired = Boolean(session?.partner);
+  // (The seven days after somebody left: it can only be read, so nothing of the two of them can be changed.)
+  const closed = life.data?.space?.status === "closing" || session?.space?.readOnly === true;
+  const me = useCard();
+  const partner = usePartnerCard().data ?? null;
+  const pet = usePet();
   const [sheet, setSheet] = useState(null);
+  const [asked, setAsked] = useState(false); // one of OurSheets was opened: from then on they're there, so they can go as they came
   const [credits, setCredits] = useState(false);
   const companion = prefs.data ? companionLabel(prefs.data.companion) : "";
   // The sticker book the two of them share (games and the little drawer give them out): it lives here
   // since play's header lost its button.
   const play = usePlayState();
   const stickers = play.data?.collected?.length ?? 0;
+  const drawer = useToday().data?.drawer;
+  const ours = (which) => {
+    haptic("light");
+    setAsked(true);
+    setSheet(which);
+  };
+  const close = () => setSheet(null);
 
   return (
     <>
-      <Group title="your app">
+      {!closed && <UsRow me={me} partner={partner} paired={paired} onOpen={() => ours("mine")} />}
+
+      <Group title="this phone">
         {PLUS_ON && <Row to="/world/me/plus" icon="sparkle" tone="butter" label="ilov3u plus" />}
         {LIMITS_ON && PLUS_ON && <RoomRow />}
-        <Row to="/world/me/icon" icon="icon" tone="lilac" label="app icon" detail={icon ?? ""} />
-        {COMPANIONS_ON && <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />}
         <Row to="/world/me/notifications" icon="bell" tone="pink" label="notifications" detail={NOTIFY_DETAIL[surprises.state] ?? ""} />
-        <SwitchRow
-          icon="sparkle"
-          tone="butter"
-          label="little animations"
-          hint={reduced ? "your iPhone has reduce motion on" : paused ? "everything’s resting" : "the ribbon and little things drift about"}
-          checked={!paused && !reduced}
-          disabled={reduced}
-          onChange={() => toggle()}
-        />
-        <Row onClick={() => askHow()} icon="music" tone="lilac" label="how you listen" detail={SERVICE_NAMES[listens] ?? ""} more />
+        <Row to="/world/me/look" icon="look" tone="butter" label="how it looks" hint="light or dark, app icon, animations" detail={SCHEME_NAMES[chosenScheme()]} />
+        {COMPANIONS_ON && <Row to="/world/me/companion" icon="friend" tone="mint" label="your companion" detail={companion} />}
         <Row to="/world/me/widgets" icon="widgets" tone="sky" label="home screen widgets" />
-        <Row to="/world/me/drawings" icon="brush" tone="pink" label="drawings on my phone" />
-        <Row to="/world/me/stats" icon="chart" tone="peach" label="our stats" detail="this week · all time" />
+        <Row to="/world/me/drawings" icon="brush" tone="peach" label="drawings on my phone" />
+        <Row onClick={() => askHow()} icon="music" tone="lilac" label="how you listen" detail={SERVICE_NAMES[listens] ?? ""} more />
       </Group>
 
-      <Group title="your things">
-        <Row to="/world/letters" icon="letter" tone="pink" label="letters & your birthday gift" />
-        <Row to="/world/memories" icon="photo" tone="peach" label="our memories" />
-        <Row onClick={() => setSheet("stickers")} icon="sticker" tone="mint" label="our sticker book" detail={stickers ? String(stickers) : ""} />
+      <Group title="you two">
+        {!closed && <Row onClick={() => ours("critter")} icon="friend" tone="mint" label="your little one" detail={CRITTERS.find((one) => one.key === critterOf(me, partner))?.label ?? ""} more />}
+        {!closed && pet.ready && paired && <Row onClick={() => openPet(pet.pet ? "care" : "adopt")} icon="paw" tone="peach" label={pet.pet ? pet.name : "a pet for you two"} hint={pet.pet ? "your pet: its name, collar and basket" : "one little animal you look after together"} more />}
+        {!closed && <Row to="/world/me?open=looks" icon="view" tone="sky" label="our page’s look" />}
+        {!closed && <Row onClick={() => ours("days")} icon="calendar" tone="pink" label="days that count" more />}
+        <Row to="/world/me/stats" icon="chart" tone="lilac" label="our stats" />
+        <Row onClick={() => setSheet("stickers")} icon="sticker" tone="butter" label="our sticker book" hint={!closed && drawer && !drawer.opened ? "today’s little drawer is still shut" : ""} detail={stickers ? String(stickers) : ""} more />
       </Group>
 
-      <AccountGroup />
+      <SafeGroup />
+      <AccountGroup onSignOut={() => setSheet("lock")} />
 
-      <Group>
+      <Group title="ilov3u">
+        <Row onClick={() => setSheet("new")} icon="gift" tone="pink" label="what’s new" more />
+        <LegalRow />
+        <Row onClick={() => share({ text: "ilov3u, a little world for two ♡", url: BRAND.appStoreUrl || BRAND.siteUrl })} icon="plane" tone="sky" label="tell a friend" hint="sends our page, never anything of yours" />
         <Row onClick={() => setCredits(true)} icon="palette" tone="peach" label="art & credits" more />
-        <Row onClick={() => setSheet("lock")} icon="door" tone="plum" label="sign out" danger />
       </Group>
 
       <footer className="me-foot">
@@ -105,8 +150,10 @@ function MySettings() {
         <span>made with love ♡ · {VERSION}</span>
       </footer>
 
+      {asked && <OurSheets sheet={sheet} onClose={close} me={me} partner={partner} paired={paired} />}
+      <NewSheet open={sheet === "new"} onClose={close} />
       <SignOutSheet open={sheet === "lock"} onClose={() => setSheet(null)} />
-      <StickerBook open={sheet === "stickers"} onClose={() => setSheet(null)} state={play.data} />
+      <StickerBook open={sheet === "stickers"} onClose={close} state={play.data} top={closed ? null : <DrawerCard />} />
       {credits && <Credits onClose={() => setCredits(false)} />}
     </>
   );
@@ -115,8 +162,7 @@ function MySettings() {
 /** The settings that used to sit under the profile card (us-profile v2 moved them behind one row). */
 export function SettingsHome() {
   return (
-    <Screen title="settings" subtitle={PLUS_ON ? "notifications, privacy, theme, plus" : "notifications, privacy, theme"}>
-      <DrawerCard />
+    <Screen title="settings">
       <MySettings />
     </Screen>
   );

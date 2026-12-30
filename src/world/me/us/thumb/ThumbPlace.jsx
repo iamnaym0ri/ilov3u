@@ -1,4 +1,4 @@
-// The quiet place for the thumb: a small card for two prints, and an ink pad under it. A thumb anywhere on the screen
+// The quiet place for the thumb: a small lace card for two prints, their two little ones sitting on it, and a velvet heart under it. A thumb anywhere on the screen
 // counts (the pad only says where it's nice to put it): its print comes up on the card and glows. When both hold, the two
 // prints go to each other, lean together into a heart, and touch at the very moment both phones buzz (src/lib/thumb.js);
 // then they beat for as long as both hold. Nothing here is kept: the card is blank the next time.
@@ -11,7 +11,9 @@ import { usePartnerPresence } from "../../../../lib/presence.js";
 import { callThem, clearThumb, mayCall, onThumbBeat, thumbDown, thumbUp, useThumb, useThumbLive } from "../../../../lib/thumb.js";
 import { useModal } from "../../../../shared/edit/modal.js";
 import { EASE, still } from "../../../../shared/edit/motion.js";
+import { Critter } from "../critters.jsx";
 import { Print, Spot } from "./Prints.jsx";
+import { Bits, Bow, Lace, Pad } from "./placeArt.jsx";
 import { wordsFor } from "./words.js";
 import "./thumb.css";
 
@@ -23,19 +25,6 @@ const LONELY_MS = 7000;
 /** An iPad or a browser has nothing to buzz with: there the beat fills the screen. */
 const cantBuzz = () => !isNativeApp() || /iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-const Pad = () => (
-  <svg className="tk-pad__art" viewBox="0 0 200 244" aria-hidden="true" focusable="false">
-    <circle className="tk-tin-side" cx="100" cy="86" r="84" />
-    <circle className="tk-tin-in" cx="100" cy="87" r="72" />
-    <path className="tk-tin-heart" d="M100 47.5c-9.4-6.1-14.8-11.6-14.8-17.6a8.1 8.1 0 0 1 14.8-4.3 8.1 8.1 0 0 1 14.8 4.3c0 6-5.4 11.5-14.8 17.6Z" />
-    <path className="tk-tin-side" d="M8 142v10a92 88 0 0 0 184 0v-10Z" />
-    <circle className="tk-tin" cx="100" cy="146" r="92" />
-    <circle className="tk-cushion" cx="100" cy="146" r="77" />
-    <path className="tk-weave" d="M60 92h80M46 106h108M38 120h124M34 134h132M32 148h136M34 162h132M38 176h124M46 190h108M60 204h80" />
-    <path className="tk-shine" d="M39.5 129.5A63 63 0 0 1 71 90" />
-  </svg>
-);
-
 /** How far the card is from what was tapped, to grow out of it. */
 function wayFrom(node, card) {
   const there = node?.isConnected ? node.getBoundingClientRect() : null;
@@ -44,7 +33,29 @@ function wayFrom(node, card) {
   return `translate3d(${there.left + there.width / 2 - here.left - here.width / 2}px, ${there.top + there.height / 2 - here.top - here.height / 2}px, 0) scale(${there.width / here.width})`;
 }
 
-export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
+/** Little hearts go up from where the two touch: a handful the first time, then two with every beat. */
+function fly(node, n) {
+  const bits = [...node.querySelectorAll(".tk-bit")];
+  const some = n === 0 ? bits : [bits[(n * 2) % bits.length], bits[(n * 2 + 1) % bits.length]];
+  some.forEach((bit, i) => {
+    const side = i % 2 ? 1 : -1;
+    const out = side * (14 + Math.random() * (n === 0 ? 120 : 62));
+    const up = -(n === 0 ? 70 + Math.random() * 110 : 90 + Math.random() * 60);
+    const big = 0.7 + Math.random() * 0.8;
+    const turn = side * (8 + Math.random() * 22);
+    bit.animate(
+      [
+        { transform: `translate3d(${out * 0.2}px, -8px, 0) rotate(0deg) scale(.2)`, opacity: 0, easing: "cubic-bezier(.2, .7, .4, 1)" },
+        { transform: `translate3d(${out * 0.75}px, ${up * 0.6}px, 0) rotate(${turn}deg) scale(${big})`, opacity: 1, offset: 0.35, easing: "cubic-bezier(.3, 0, .6, 1)" },
+        { transform: `translate3d(${out}px, ${up * 1.25}px, 0) rotate(${turn * -0.5}deg) scale(${big * 0.8})`, opacity: 0 },
+      ],
+      { duration: 1300 + Math.random() * 700, delay: n === 0 ? i * 26 : i * 160, fill: "backwards" },
+    );
+  });
+}
+
+/** `kinds`: their two little ones, this person's first. */
+export default function ThumbPlace({ from, onClose, me = "whorl", name, kinds = ["cat", "bunny"] }) {
   const queryClient = useQueryClient();
   const thumb = useThumb();
   const live = useThumbLive();
@@ -130,7 +141,7 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
       return;
     }
     const pad = root.current.querySelector(".tk-pad").getBoundingClientRect();
-    ring.current.style.setProperty("transform", `translate3d(${pad.left + pad.width / 2}px, ${pad.top + pad.height * 0.598}px, 0)`);
+    ring.current.style.setProperty("transform", `translate3d(${pad.left + pad.width / 2}px, ${pad.top + pad.height * 0.46}px, 0)`);
     haptic("light");
     // (Held to the end before: it's put down anew.)
     thumbUp();
@@ -165,6 +176,7 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
           );
           play(".tk-wave--a", [{ transform: "scale(.9)", opacity: first ? 1 : 0.7 }, { transform: `scale(${first ? 1.75 : 1.42})`, opacity: 0 }], { duration: first ? 1150 : 900, easing: "cubic-bezier(.2, .6, .4, 1)" });
           play(".tk-wave--b", [{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(.95)", opacity: 0.6, offset: 0.01 }, { transform: `scale(${first ? 1.45 : 1.24})`, opacity: 0 }], { duration: 760, delay: 170, easing: "cubic-bezier(.2, .6, .4, 1)" });
+          fly(node, n);
           play(".tk-ring__beat", [{ transform: "none" }, { transform: "scale(1.16)", offset: 0.16 }, { transform: "scale(1)", offset: 0.34 }, { transform: "scale(1.08)", offset: 0.46 }, { transform: "none" }], { duration: 720, easing: "ease-out" });
         } else play(".tk-print__glow", [{ opacity: 0.35 }, { opacity: 1, offset: 0.2 }, { opacity: 0.35 }], { duration: BEAT_MS * 0.9 });
         play(".tk-wash", [{ opacity: 0 }, { opacity: first ? 0.95 : 0.7, offset: 0.12 }, { opacity: 0.25, offset: 0.24 }, { opacity: 0.5, offset: 0.34 }, { opacity: 0 }], { duration: 860, easing: "ease-out" });
@@ -190,7 +202,7 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
   }, [wanted, theirs, joined]);
   const call = () => {
     if (called) return;
-    haptic("success");
+    haptic("success", { always: true });
     setCalled(true);
     callThem(queryClient, () => {
       if (!root.current) return false;
@@ -227,6 +239,11 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
 
       <div className="tk-mid">
         <div ref={card} className="tk-card" aria-hidden="true">
+          {/* The other little one sleeps while they aren't in the app, and wakes when they come. */}
+          <span className="tk-pal tk-pal--mine"><Critter name={kinds[0]} size="100%" sit mood={phase === "kiss" ? "happy" : "awake"} wave={holding && !joined} still={calm} /></span>
+          <span className="tk-pal tk-pal--theirs"><Critter name={kinds[1]} size="100%" sit flip mood={phase === "kiss" ? "happy" : here || theirs || joined ? "awake" : "asleep"} wave={theirs && !joined} still={calm} lead={1} /></span>
+          <Lace />
+          <Bow />
           <span className="tk-heart">
             <span className="tk-wave tk-wave--a"><i /><i /></span>
             <span className="tk-wave tk-wave--b"><i /><i /></span>
@@ -241,8 +258,9 @@ export default function ThumbPlace({ from, onClose, me = "whorl", name }) {
             <span className="tk-print__glow" />
             <span className="tk-print__beat"><Print kind={theirsKind} /></span>
           </span>
-          <span className="tk-name tk-name--mine">you</span>
-          <span className="tk-name tk-name--theirs">{name}</span>
+          <Bits />
+          <span className="tk-name tk-name--mine"><i>you</i></span>
+          <span className="tk-name tk-name--theirs"><i>{name}</i></span>
         </div>
 
         <p className="tk-words" role="status">

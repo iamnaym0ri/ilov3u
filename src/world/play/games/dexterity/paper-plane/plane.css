@@ -1,0 +1,32 @@
+/* paper plane: what stands beside the canvas. The engine moves the windows and the mark (transform only). */
+.ppl-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ppl-window { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(-300px, 0); }
+/* the sill hides their feet: nothing below it shows */
+.ppl-clip { position: absolute; left: -43px; bottom: 0; width: 86px; height: 104px; overflow: hidden; }
+.ppl-body { position: absolute; left: 0; bottom: -8px; transform-origin: 50% 100%; }
+.ppl-body[data-do="throw"] { animation: ppl-throw 620ms var(--move); }
+.ppl-body[data-do="hold"], .ppl-body[data-do="throw"] { left: -9px; }
+.ppl-body[data-do="reach"] { animation: ppl-reach 440ms var(--go) infinite; }
+.ppl-body[data-do="read"] { animation: ppl-glad 520ms var(--go) 2; }
+.ppl-held { position: absolute; left: 6px; top: -46px; }
+.ppl-scene svg { max-width: none; }
+.ppl-held svg { display: block; overflow: visible; }
+.ppl-held[data-do="hold"] { animation: ppl-hold 1900ms ease-in-out infinite; }
+/* the wind-up: back and a little up, a breath, then away (the engine's own plane goes on from there) */
+.ppl-held[data-do="throw"] { animation: ppl-away 440ms linear forwards; }
+/* held up over the ears, so the face shows */
+.ppl-held[data-do="read"] { left: -10px; top: -74px; animation: ppl-open 1250ms var(--go) both; }
+.ppl-slip { position: absolute; left: 50%; bottom: 3px; display: flex; align-items: center; gap: 7px; width: 190px; height: 34px; margin-left: -106px; padding: 0 11px; border-radius: 17px; background: var(--k-tile); box-shadow: 0 0 0 2px var(--k-lip); }
+.ppl-way { position: relative; flex: 1; height: 100%; margin-inline: 14px; }
+.ppl-way::before { content: ""; position: absolute; left: -12px; right: -12px; top: 50%; border-top: 2.500px dashed color-mix(in srgb, var(--k-ink) 34%, transparent); }
+.ppl-way i { position: absolute; inset: 0; transform: translateX(0); }
+.ppl-way i > span { position: absolute; left: -13px; top: 50%; margin-top: -9px; line-height: 0; }
+.ppl-way i > span[data-back] svg { transform: scaleX(-1); }
+@keyframes ppl-hold { 50% { transform: translateY(-3px) rotate(-5deg); } }
+@keyframes ppl-throw { 0% { transform: none; } 38% { transform: rotate(-9deg) scale(1.03, 0.96); } 60% { transform: rotate(-9deg); } 78% { transform: translateX(5px) rotate(10deg); } 100% { transform: none; } }
+@keyframes ppl-away { 0% { transform: none; } 45% { transform: translate(-22px, -7px) rotate(-14deg); } 70% { transform: translate(-24px, -8px) rotate(-15deg); } 100% { transform: translate(-6px, -7px) rotate(-8deg); } }
+@keyframes ppl-reach { 45% { transform: translateY(-9px) scale(0.97, 1.04); } }
+@keyframes ppl-glad { 30% { transform: translateY(-11px); } 62% { transform: scale(1.05, 0.93); } }
+@keyframes ppl-open { 0% { transform: translate(-34px, 24px) scale(0.5, 0.2) rotate(-16deg); } 26% { transform: translate(-3px, -3px) scale(1.08) rotate(5deg); } 40% { transform: none; } 74% { transform: none; } 90% { transform: translate(6px, 14px); } 100% { transform: translate(6px, 18px) scale(0.9, 0.3) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .ppl-body, .ppl-held { animation: none !important; } }
+:root[data-little-motion="off"] :is(.ppl-body, .ppl-held) { animation: none !important; }

@@ -445,6 +445,7 @@
   background: var(--owner);
   box-shadow: 0 0 0 2px var(--surface-raised);
 }
+:root[data-scheme="dark"] .duo-seat__mark { background: color-mix(in srgb, var(--owner) 86%, #000); }
 .duo-seat[data-side="them"] .duo-seat__mark {
   right: auto;
   left: -4px;
@@ -840,6 +841,9 @@
   cursor: pointer;
   transition: transform var(--t-tap) ease;
   animation: duo-say 420ms var(--go) 500ms backwards;
+}
+:where(:root[data-scheme="dark"]) .duo-elsewhere {
+  box-shadow: 0 0 0 1px var(--border), 0 5px 14px -8px rgb(0 0 0 / .60);
 }
 .duo-elsewhere:active {
   transform: scale(0.97);

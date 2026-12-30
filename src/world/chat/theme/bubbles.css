@@ -502,6 +502,9 @@
   outline-offset: -5px;
   box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--chat-ink) 22%, transparent);
 }
+:where(:root[data-scheme="dark"]) :is(.chat, .chat-preview) .msg[data-design="stitched"] .bubble {
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / .22);
+}
 :is(.chat, .chat-preview) .msg[data-design="stitched"][data-mine] .bubble {
   outline-color: color-mix(in srgb, var(--chat-mine-ink) 48%, transparent);
 }
@@ -580,6 +583,9 @@
 }
 :is(.chat, .chat-preview) .msg[data-design="buttons"] .bubble {
   box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--chat-ink) 20%, transparent);
+}
+:where(:root[data-scheme="dark"]) :is(.chat, .chat-preview) .msg[data-design="buttons"] .bubble {
+  box-shadow: 0 2px 5px -2px rgb(0 0 0 / .20);
 }
 :is(.chat, .chat-preview) .msg[data-design="buttons"][data-first] .bubble {
   margin-top: 6px;

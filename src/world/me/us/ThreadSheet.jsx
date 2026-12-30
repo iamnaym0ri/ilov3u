@@ -18,7 +18,7 @@ import { Together, useSlowNow } from "./DaysCard.jsx";
 import { landmarkSize, mistPens } from "./landmarks.jsx";
 import { aheadOf, builtOf, dayOfDate } from "./milestones.js";
 import { moodOf } from "./occasions.js";
-import { FarSky, NextUp, Soon, WayAhead } from "./roadAhead.jsx";
+import { FarSky, NextUp, Soon, WayAhead, WayDown } from "./roadAhead.jsx";
 import { DayOne, Hill } from "./roadHill.jsx";
 import { Lights } from "./roadLife.jsx";
 import { groundOn, lookOn } from "./roadLight.js";
@@ -86,14 +86,14 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
   useModal(root, true, () => close());
 
   const { list, them } = useOurDays(since, day, own);
-  const { light, cast, sky } = here;
+  const { light, cast, sky, ground } = here;
   const place = useMemo(() => here.place, [here.place.lat, here.place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The colours of the land: everything in the light of now, made anew only when it's another light. */
   const look = useMemo(() => {
-    const one = lookOn(light, cast);
+    const one = lookOn(light, cast, ground);
     return { ...one, mist: mistPens(one.p, one.night) };
-  }, [light, cast]);
+  }, [light, cast, ground]);
   // From their sky up into the morning that isn't there yet.
   const above = useMemo(() => {
     const night = light < 0.4;
@@ -116,7 +116,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
     return rowsOf({ list, day, opened, place, pictures, sizes: landmarkSize });
   }, [list, day, opened, memories.data, place]);
   // The road goes from one side to the other; it comes up to them in the middle.
-  const spot = (i) => { const { x, h, low } = spotIn(rows, i); return `${x} ${h} ${low}`; };
+  const spot = (i) => { const { x, h, low, high } = spotIn(rows, i); return `${x} ${h} ${low} ${high}`; };
 
   // ---------- where they are ----------
   const barHigh = () => bar.current.offsetHeight;
@@ -291,7 +291,18 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       const keys = reports.filter((one) => one.isIntersecting).map((one) => one.target.dataset.key).filter(Boolean);
       // (In small steps, between two frames: never while the finger waits.)
       if (ready && keys.length) startTransition(() => setNear((had) => (keys.every((key) => had.has(key)) ? had : new Set([...had, ...keys]))));
-    }, { root: node, rootMargin: "1000px 0px" });
+    }, { root: node, rootMargin: "1600px 0px" });
+    // The rest of the road, one hill after another from today on, while nobody waits for it: however fast somebody flicks
+    // down to day one, it's one road without a gap.
+    const names = all.map((one) => one.dataset.key).filter(Boolean);
+    let left = ready ? names.length : 0;
+    let rest = left && setTimeout(function one() {
+      startTransition(() => setNear((had) => {
+        const key = names.find((name) => !had.has(name));
+        return key ? new Set([...had, key]) : had;
+      }));
+      if (--left > 0) rest = setTimeout(one, 90);
+    }, 500);
     const eye = new IntersectionObserver((reports) => reports.forEach((one) => one.target.toggleAttribute("data-resting", !one.isIntersecting)), { root: node, rootMargin: "-48px 0px" }); // (a sliver at the edge rests too)
     // The first time a hill is seen, what stands on it comes out of the ground (roadPage.css: `data-come`). Under a fast
     // flick it simply stands there: nothing is ever waited for.
@@ -313,7 +324,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
       setAway(one.isIntersecting ? null : one.boundingClientRect.top < 0 ? "up" : "down");
     }, { root: node, rootMargin: "-90px 0px -60px" });
     at.observe(band.current);
-    return () => (soon.disconnect(), eye.disconnect(), come.disconnect(), at.disconnect());
+    return () => (clearTimeout(rest), soon.disconnect(), eye.disconnect(), come.disconnect(), at.disconnect());
   }, [rows, ready]);
 
   // ---------- a stretch unfolds ----------
@@ -375,7 +386,7 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
                       <Blend look={above} className="road-page__melt">{(now) => <div className="road-page__paint" style={{ background: `linear-gradient(to top, ${now.sky}, transparent)` }} />}</Blend>
                       <p className="road-page__rest" style={look.night ? { color: "#fffaf6" } : undefined}>the rest isn’t written yet ♡</p>
                       <ol reversed>
-                        {ahead.length > 0 && <WayAhead n={ahead.length} night={look.night} />}
+                        {ahead.length > 0 && <WayAhead n={ahead.length} look={look} />}
                         {[...ahead].reverse().map((m, j) => {
                           const i = soonest - j;
                           const key = m.id ?? m.day;
@@ -389,19 +400,16 @@ function Road({ open, since, own, story, numbers, kinds, onClose, onPicture, gon
                         <Together day={day} since={since} today={today} />
                       </WalkScene>
                       <span className="road-page__under" style={{ background: look.land(rows[0]).body }} />
-                      <svg className="road-page__on" viewBox="0 0 390 253" data-chrome="" aria-hidden="true" focusable="false">
-                        <path d="M318 0C318 34 352 46 364 84S378 128 408 146" fill="none" stroke="#fff" strokeWidth="25" opacity={look.night ? 0.1 : 0.24} />
-                        <path d="M318 0C318 34 352 46 364 84S378 128 398 141" fill="none" stroke={look.night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
-                      </svg>
+                      <WayDown look={look} />
                     </div>
                     <ol ref={behind} className="road-page__behind" reversed>
                       {rows.map((row, i) => {
                         const key = row.fold ? `fold${row.fold}` : String(row.id ?? row.day);
                         const first = i === rows.length - 1;
                         return first ? (
-                          <DayOne key="first" id={id} row={row} i={i} before={spot(i - 1)} look={look} story={story} onStory={() => setTelling(true)} />
+                          <DayOne key="first" id={id} row={row} last={rows[i - 1]} i={i} before={spot(i - 1)} look={look} story={story} onStory={() => setTelling(true)} />
                         ) : (
-                          <Hill key={key} name={key} id={id} row={row} next={rows[i + 1]} i={i} x={sideIn(rows, i)} before={spot(i - 1)} after={spot(i + 1)} look={look} day={day} drawn={near.has(key) || i < 4} onOpen={openOwn} onPicture={onPicture} onUnfold={unfold} />
+                          <Hill key={key} name={key} id={id} row={row} last={rows[i - 1]} next={rows[i + 1]} i={i} x={sideIn(rows, i)} high={spotIn(rows, i).high} before={spot(i - 1)} after={spot(i + 1)} look={look} day={day} drawn={near.has(key) || i < 4} onOpen={openOwn} onPicture={onPicture} onUnfold={unfold} />
                         );
                       })}
                     </ol>

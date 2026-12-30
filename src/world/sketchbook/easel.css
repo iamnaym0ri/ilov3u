@@ -13,6 +13,7 @@ html.easel-open body { overflow: hidden; overscroll-behavior: none; }
 .easel__places { justify-self: center; position: relative; display: grid; grid-template-columns: 1fr 1fr; max-width: 100%; padding: 3px; border-radius: 99px; background: var(--desk-grain); box-sizing: border-box; }
 /* the lighter half goes with the finger */
 .easel__places > i { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc(50% - 3px); border-radius: 99px; background: #fffaf4; box-shadow: 0 1px 3px #46152a24; will-change: transform; }
+:root[data-scheme="dark"] .easel__places > i { background: #f0e4d6; }
 .easel__places button { position: relative; min-width: 0; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 13px 0 10px; border: 0; border-radius: 99px; background: none; color: var(--desk-ink); font: 650 14px/1 var(--font-ui); cursor: pointer; transition: color var(--t-small) linear; }
 .easel__places button[aria-checked="true"] { color: #46152a; }
 .easel__places svg { flex: none; width: 23px; height: 23px; }

@@ -1,8 +1,9 @@
 // The daily question (src/lib/question.js): the same question on both phones, and nothing of a covered answer before both are there.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { KINDS, ORDER, SINCE, SPARE } from "../src/lib/questionOrder.js";
 import { QUESTIONS } from "../src/lib/questions.js";
-import { ANSWER_MAX, aheadOf, answerBody, beganOf, bookOf, dayAt, dayNumber, dayOf, freshOf, keyAt, keyFor, leftOf, monthsOf, pagesOf, questionWords, withoutCovered } from "../src/lib/question.js";
+import { ANSWER_MAX, aheadOf, answerBody, beganOf, bookOf, dayAt, dayNumber, dayOf, freshOf, keyAt, keyFor, leftOf, monthsOf, otherFor, pagesOf, questionWords, withoutCovered } from "../src/lib/question.js";
 
 let n = 0;
 const T = Date.parse("2027-03-01T10:00:00Z") / 1000;
@@ -13,8 +14,8 @@ const cards = [make("profile", { name: "a" }, "a", T), make("profile", { name: "
 const answer = (day, text, author, more = {}, at = T) => make("day_answer", { day, question: "q-005", text, setAt: at, ...more }, author, at);
 const SECRET = "the lighthouse with the blue door";
 
-test("the list: 366 of them, none twice, each fit for the card", () => {
-  assert.ok(QUESTIONS.length >= 366);
+test("the list: 500 of them, none twice, each fit for the card", () => {
+  assert.ok(QUESTIONS.length >= 500);
   assert.equal(new Set(QUESTIONS.map((q) => q.replace(/[^a-z]/g, ""))).size, QUESTIONS.length);
   for (const q of QUESTIONS) {
     assert.ok(q.length > 14 && q.length <= 100, q);
@@ -60,12 +61,50 @@ test("no phone on earth is before the beginning, and each day has the next quest
   for (const second of [0, 1, 43_200, 86_399]) {
     const at = Date.parse("2027-03-01T00:00:00Z") / 1000 + second;
     const began = beganOf(on("a", [make("profile", {}, "a", at), make("profile", {}, "b", at + 5)]));
-    assert.equal(keyFor("2027-02-28", began), "q-001"); // (still the evening before, in the west)
-    assert.equal(keyFor("2027-03-01", began), "q-002");
+    assert.equal(keyFor("2027-02-28", began), keyAt(ORDER[0])); // (still the evening before, in the west)
+    assert.equal(keyFor("2027-03-01", began), keyAt(ORDER[1]));
     assert.equal(keyFor("2027-02-27", began), null);
-    assert.equal(keyFor(dayAt(began + 365), began), "q-366");
-    assert.equal(keyFor(dayAt(began + QUESTIONS.length), began), "q-001");
+    assert.equal(keyFor(dayAt(began + ORDER.length - 1), began), keyAt(ORDER.at(-1)));
+    assert.equal(keyFor(dayAt(began + ORDER.length), began), keyAt(ORDER[0]));
   }
+});
+test("the order: every question once, in a week's days or among the spare ones, and no kind of day twice in a row", () => {
+  assert.deepEqual([...ORDER, ...SPARE].sort((a, b) => a - b), QUESTIONS.map((_, i) => i));
+  assert.equal(ORDER.length % 7, 0);
+  const kind = (place) => Object.keys(KINDS).find((key) => KINDS[key].includes(place + 1));
+  ORDER.forEach((place, i) => i && assert.notEqual(kind(place), kind(ORDER[i - 1]), questionWords(keyAt(place))));
+  // (Somebody new: nothing heavy on the first days.)
+  assert.ok(!ORDER.slice(0, 4).some((place) => kind(place) === "T"));
+});
+test("a couple from before SINCE keeps the questions it had, and gets none of them again", () => {
+  const since = dayNumber(SINCE);
+  for (const long of [1, 20, 300]) {
+    const began = since - long;
+    assert.equal(keyFor(dayAt(since - 1), began), keyAt(long - 1), "until then, one after the other");
+    const had = new Set(Array.from({ length: long }, (_, i) => keyFor(dayAt(began + i), began)));
+    const next = Array.from({ length: 434 - 300 }, (_, i) => keyFor(dayAt(since + i), began));
+    assert.equal(new Set(next).size, next.length);
+    assert.ok(next.every((key) => questionWords(key) && !had.has(key)));
+    assert.ok(Array.from({ length: 80 }, (_, i) => otherFor(dayAt(since + i), began)).every((key) => questionWords(key) && !had.has(key)));
+  }
+});
+test("ask us another: the same one on both phones, as long as nobody has answered", () => {
+  const cards = [make("profile", {}, "a", 1_800_000_000), make("profile", {}, "b", 1_800_000_005)];
+  const day = "2027-03-02", began = beganOf(on("a", cards)), other = otherFor(day, began);
+  assert.notEqual(other, keyFor(day, began));
+  assert.equal(other, otherFor(day, beganOf(on("b", cards))));
+  assert.equal(dayOf(bookOf(on("a", cards)), day, true).question, other);
+  assert.equal(dayOf(bookOf(on("a", cards)), day).free, true);
+  // One of them answers the other one: from then on it is the day's question on both, whatever the second one had on the screen.
+  const said = [...cards, make("day_answer", answerBody({ day, question: other, text: "the boat" }), "a", 1_800_100_000)];
+  for (const [who, on_] of [["a", true], ["b", false]]) {
+    const it = dayOf(bookOf(on(who, said)), day, on_);
+    assert.equal(it.question, other);
+    assert.equal(it.free, false);
+  }
+  // … and the other way round: the usual one was answered first.
+  const usual = [...cards, make("day_answer", answerBody({ day, question: keyFor(day, began), text: "the boat" }), "a", 1_800_100_000)];
+  assert.equal(dayOf(bookOf(on("b", usual)), day, true).question, keyFor(day, began));
 });
 
 test("until both have answered, no word of theirs leaves: not the text, not its length, not its id", () => {

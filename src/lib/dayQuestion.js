@@ -1,5 +1,5 @@
 // The daily question on this phone: read from its own store and answered into it (what any of it means: question.js).
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coreAvailable, defaultCore } from "./core.js";
 import { phoneDay } from "./days.js";
@@ -96,6 +96,26 @@ export function useHeartAnswer() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+}
+
+// ---------- the day's other question ----------
+const OTHER = "question-other";
+/** The day whose other question this phone shows, or null. */
+export const otherDay = () => localStore.getItem(OTHER) || null;
+/** `[on, turn]`: whether `day` shows its other question here, and the way to change that. */
+export function useOther(day) {
+  const [shown, setShown] = useState(otherDay);
+  const turn = useCallback(() => {
+    const next = otherDay() === day ? null : day;
+    try {
+      if (next) localStore.setItem(OTHER, next);
+      else localStore.removeItem(OTHER);
+    } catch {
+      // Storage refused: for as long as the page is open.
+    }
+    setShown(next);
+  }, [day]);
+  return [shown === day, turn];
 }
 
 // ---------- which open days were looked at on this phone ----------

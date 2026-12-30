@@ -7,8 +7,8 @@ import { dismiss, useIncoming } from "../../../../lib/incoming.js";
 import { haptic } from "../../../../lib/native.js";
 import { still } from "../../../../shared/edit/motion.js";
 import { useResting } from "../../../../shared/resting.js";
-import { aheadOf, dayOf, freshOf, questionWords, seeDays, seenDays, useAnswers, useHeartAnswer, useToday } from "../../../../lib/dayQuestion.js";
-import { Go } from "./art.jsx";
+import { aheadOf, dayOf, freshOf, questionWords, seeDays, seenDays, useAnswers, useHeartAnswer, useOther, useToday } from "../../../../lib/dayQuestion.js";
+import { Go, Turn } from "./art.jsx";
 import AnswerSheet from "./AnswerSheet.jsx";
 import AnswersBook from "./AnswersBook.jsx";
 import Pair from "./Pair.jsx";
@@ -26,7 +26,8 @@ function Card({ book, me, partner }) {
   const [writing, setWriting] = useState(null); // the day whose answer is being written
   const name = partner?.name ?? "your partner";
   const [reading, setReading] = useState(null); // the day the book opens at
-  const it = dayOf(book, today);
+  const [other, turn] = useOther(today);
+  const it = dayOf(book, today, other);
   const navigate = useNavigate();
   const heart = useHeartAnswer();
   const onHeart = (day, on) => heart.mutate({ day: day.day, id: day.theirs.id, on });
@@ -85,7 +86,7 @@ function Card({ book, me, partner }) {
       </div>
       <div className="dq-top">
         <small>today’s question</small>
-        <h2>{questionWords(it.question)}</h2>
+        <h2 key={it.question}>{questionWords(it.question)}</h2>
       </div>
       <Pair key={today} it={it} name={name} me={me} partner={partner} below={below} onRead={read} onWrite={() => (haptic("light"), setWriting(today))} onHeart={onHeart} onReply={onReply}>
         <div className="dq-foot">
@@ -94,6 +95,12 @@ function Card({ book, me, partner }) {
             <button type="button" className="dq-fresh" onClick={() => (haptic("light"), setReading(fresh))}>
               {whoseDay(fresh, today)} are open
               <Go />
+            </button>
+          )}
+          {it.free && (
+            <button type="button" className="dq-other" onClick={() => (haptic("light"), turn())}>
+              <Turn />
+              {other ? "the first one again" : "ask us another"}
             </button>
           )}
           {(older || it.open) && (
@@ -105,7 +112,7 @@ function Card({ book, me, partner }) {
         </div>
       </Pair>
       {reading && <AnswersBook book={book} start={reading} today={today} me={me} partner={partner} name={name} onWrite={setWriting} onHeart={onHeart} onReply={(day) => (setReading(null), onReply(day))} onClose={shut} />}
-      <AnswerSheet it={writing ? dayOf(book, writing) : null} name={name} title={writing && writing !== today ? dayWords(writing, today) : undefined} onClose={() => setWriting(null)} />
+      <AnswerSheet it={writing ? dayOf(book, writing, writing === today && other) : null} name={name} title={writing && writing !== today ? dayWords(writing, today) : undefined} onClose={() => setWriting(null)} />
     </section>
   );
 }

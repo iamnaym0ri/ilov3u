@@ -20,8 +20,8 @@ import WidgetKit
 /// - widgetSignals(), setWidgetSignals({ four, six }): which signals the little signals widget shows, small and
 ///   medium (Shared/WidgetSignals.swift). Both answer { four, six }, ids only; an empty list: nothing chosen;
 /// - widgetKinds(): { kinds }: the Home Screen widgets this build has, so the page about them shows no other;
-/// - petReminders({ list: [{ at, title, body }] }) -> { planned }: the pet's local reminders, `at` in ms
-///   (PetReminders.swift). The list replaces the one before; an empty one takes them back.
+/// - petReminders({ list: [{ at, title, body, path? }] }) -> { planned }: the phone's own reminders (the pet, today's
+///   question), `at` in ms (PetReminders.swift). The list replaces the one before; an empty one takes them back.
 @objc(ToolsPlugin)
 public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ToolsPlugin"
@@ -39,7 +39,7 @@ public class ToolsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func petReminders(_ call: CAPPluginCall) {
         let list = (call.getArray("list") ?? []).compactMap { $0 as? [String: Any] }
-        Task { call.resolve(["planned": await PetReminders.set(list)]) }
+        Task { @MainActor in call.resolve(["planned": await PetReminders.set(list)]) }
     }
 
     // MARK: the little signals widget

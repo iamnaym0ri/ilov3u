@@ -1,0 +1,49 @@
+/* Red thread: a pin board in a birch frame that hangs from a nail, its yarn on a shelf below. The felt is
+   the same deep pond green in light and dark, so the threads keep their colours. */
+.rth-room { --rth-felt: #265660; --rth-felt-deep: #1b434c; --rth-birch: #efd3a6; --rth-birch-deep: #d9b27c; --rth-birch-line: #7d5439; --rth-twine: #d8b487; --rth-twine-edge: #8a6140; --tint: #dcecef; --ground: linear-gradient(180deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 40%, var(--bg)) 46%, var(--bg) 88%); }
+:root[data-scheme="dark"] .rth-room { --rth-felt: #1f4750; --rth-felt-deep: #14353d; --rth-birch: #8a6549; --rth-birch-deep: #6a4a35; --rth-birch-line: #2b1a13; --rth-twine: #a98662; --rth-twine-edge: #4a3222; --tint: #22363c; }
+.rth { padding: 0 0 6px; }
+.rth-bows { display: inline-flex; align-items: center; gap: 5px; }
+.rth-bow path { stroke: #8f1330; stroke-width: 2.4; }
+.rth-bow path[fill="none"] { stroke: #ffb3bd; stroke-width: 2; }
+.rth-wall { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+/* it hangs: everything turns about the nail */
+.rth-hang { display: grid; justify-items: center; transform-origin: 50% 9px; animation: rth-hang 1100ms var(--go) backwards; }
+.rth-cord { display: block; margin-bottom: -10px; overflow: visible; }
+.rth-frame { position: relative; padding: 11px; border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--rth-birch) 74%, #fff) 0 3px, var(--rth-birch) 3px); box-shadow: inset 0 0 0 2.4px var(--rth-birch-line), inset 0 -7px 0 0 var(--rth-birch-deep), 0 10px 0 -5px color-mix(in srgb, var(--rth-birch-line) 26%, transparent); }
+.rth-felt { position: relative; border-radius: 15px; background-color: var(--rth-felt); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke-linecap='round' stroke-width='1.1'%3E%3Cpath d='M5 9l4 1M27 4l-2 4M39 15l4-2M13 24l3 3M31 27l4 1M8 39l3-3M24 38l1 4M41 36l-3 3' stroke='%23fff' stroke-opacity='.075'/%3E%3Cpath d='M17 12l-3 2M34 9l2 3M5 28l2-3M22 18l4 1M41 26l1 3M18 44l3-2M33 41l2 3' stroke='%23000' stroke-opacity='.13'/%3E%3C/g%3E%3C/svg%3E"); box-shadow: 0 0 0 2.4px var(--rth-birch-line), inset 0 5px 0 0 var(--rth-felt-deep); touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.rth-hem { position: absolute; inset: 5px; border: 2px dashed rgb(255 248 230 / 0.2); border-radius: 11px; pointer-events: none; }
+.rth-yarn { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.rth-end { position: absolute; width: 0; height: 0; pointer-events: none; }
+.rth-button { --s: calc(var(--rth-cell, 60px) * 0.8); position: absolute; display: grid; place-items: center; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(circle, #fffaf2 0 58%, transparent 59%), var(--c); box-shadow: 0 0 0 2.2px var(--i), 0 4px 0 1.6px rgb(6 22 28 / 0.4); }
+.rth-button > svg { width: 62%; height: 62%; overflow: visible; }
+.rth-end[data-us] .rth-button > svg { width: 84% !important; height: auto !important; margin-top: -16%; }
+.rth-end[data-picked] .rth-button { animation: rth-wait 900ms var(--move) infinite; }
+.rth-button[data-hop="a"] { animation: rth-hop 520ms var(--go); }
+.rth-button[data-hop="b"] { animation: rth-hop 520ms 70ms var(--go); }
+.rth-cells { position: absolute; display: grid; }
+.rth-cells button { min-width: 0; padding: 0; border: 0; border-radius: 30%; background: none; }
+.rth-cells button:focus-visible { outline: 3px solid #ffe2a4; outline-offset: -3px; }
+/* always as high as two lines, so the board never changes size while it's played */
+.rth > .solo-say { flex: none; box-sizing: border-box; height: 50px; min-height: 0; padding: 0 16px; }
+/* the shelf: one ball of yarn for each pair */
+.rth-shelf { position: relative; flex: none; display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: min(100% - 28px, 440px); margin: 2px auto 14px; padding: 0 8px; }
+.rth-shelf::before { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 11px; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--rth-birch) 74%, #fff) 0 3px, var(--rth-birch) 3px 7px, var(--rth-birch-deep) 7px); box-shadow: 0 0 0 2.2px var(--rth-birch-line); }
+.rth-shelf::after { content: ""; position: absolute; left: 34px; right: 34px; bottom: -20px; height: 9px; border: solid var(--rth-birch-line); border-width: 0 5px; }
+.rth-ball { position: relative; z-index: 1; flex: 1 1 0; max-width: 58px; min-width: 0; height: 54px; padding: 0; border: 0; background: none; display: grid; place-items: end center; cursor: pointer; }
+.rth-ball svg { display: block; width: 50px; height: 50px; max-width: none; margin-inline: -8px; overflow: visible; }
+.rth-ball g { transform-box: view-box; }
+.rth-ball__size { transform: scale(var(--big)); transform-origin: 22px 42.600px; }
+.rth-ball__left { transform: scale(var(--left)); transform-origin: 22px 42px; transition: transform 200ms var(--go); }
+.rth-ball__turn { transform: rotate(var(--turn)); transform-origin: 22px 24px; transition: transform 260ms var(--go); }
+.rth-ball__bow { transform: scale(0); transform-origin: 22px 29px; transition: transform 160ms var(--leave); }
+.rth-ball[data-tied] .rth-ball__bow { transform: none; transition: transform 360ms 60ms var(--pop); }
+.rth-ball:active svg { transform: scale(0.92); }
+.rth-ball:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 12px; }
+.rth-tools { flex: none; padding-top: 10px; }
+.rth-prize { display: block; animation: solo-pop 460ms 380ms var(--pop) backwards; }
+.rth[data-done] .rth-hang { animation: rth-sway 2.4s 0.9s ease-in-out; }
+@keyframes rth-hang { 0% { opacity: 0; transform: translateY(-34px) rotate(-1.6deg); } 40% { opacity: 1; transform: rotate(1.1deg); } 70% { transform: rotate(-0.5deg); } }
+@keyframes rth-sway { 20% { transform: rotate(0.9deg); } 48% { transform: rotate(-0.7deg); } 74% { transform: rotate(0.35deg); } }
+@keyframes rth-hop { 0% { transform: scale(0.9); } 30% { transform: translateY(-13%) scale(1.14); } 62% { transform: scale(1.05, 0.93); } }
+@keyframes rth-wait { 50% { transform: scale(1.1); } }

@@ -160,7 +160,7 @@ export default function AppSignIn({ onUnlocked, title, line, at, atSays, onBack 
 
   useEffect(() => {
     let live = true;
-    appleButtonImage({ width: 300, height: 52, radius: 16 }).then((image) => live && setApple(image));
+    appleButtonImage({ width: 300, height: 52, radius: 16, ...(document.documentElement.dataset.scheme === "dark" ? { style: "white" } : {}) }).then((image) => live && setApple(image));
     return () => {
       live = false;
     };

@@ -13,7 +13,6 @@ import { withoutCovered } from "../../lib/question.js";
 import { REPORT_FILES_MAX, REPORT_ITEMS_MAX, REPORT_PAGE, reportItemLabel, reportSummary, reportableItems, withTheirEmoji } from "../../lib/reportItems.js";
 import { forgetSession, sessionKey, sessionOnly, useSession } from "../../lib/session.js";
 import { zonePicked } from "../../lib/ownZone.js";
-import { usePrefs, useSetPrefs } from "../../lib/prefs.js";
 import { share, toolsAvailable } from "../../lib/tools.js";
 import { makeZip, toBase64 } from "../../lib/zip.js";
 import LegalSheet from "../legal/LegalSheet.jsx";
@@ -25,32 +24,48 @@ import SafetyCode from "../onboarding/SafetyCode.jsx";
 import { RecoveryStep } from "../onboarding/AccountGate.jsx";
 import { Group, Note, Row, Screen, SwitchRow } from "./parts.jsx";
 import StillPaying from "../plus/StillPaying.jsx";
-import { clockFormat } from "../../../shared/phoneUnits.js";
+import { clockFormat, clockText } from "../../../shared/phoneUnits.js";
 
 // Settings for the account and the space (ACCOUNTS.md sections 2, 5–8): You, Devices, Space,
 // Report, Your data and Delete account. Each is a screen at /world/me/<name> (MeSection.jsx).
 
 const DAY = 86_400_000;
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "");
-const messageOf = (error) => (error?.status ? error.message : error?.message && error.code !== "core" ? error.message : "Couldn’t connect. Check your internet connection and try again.");
+const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }).toLowerCase() : "");
+// (A request that never left the phone is a TypeError in the browser's own words: "Load failed".)
+export const messageOf = (error) => (error?.status ? error.message : error?.message && error.code !== "core" && !(error instanceof TypeError) ? error.message : "couldn’t connect. check your internet connection and try again.");
 
-/** The account rows in the Me tab. */
-export function AccountGroup() {
+/** Settings' first page: what keeps the two of them safe, and what's private about it. */
+export function SafeGroup() {
   const life = useSpaceLife();
   const closing = life.data?.space?.status === "closing";
   return (
-    <Group title="account">
-      <Row to="/world/me/you" icon="person" tone="lilac" label="you" hint="time zone, quiet hours, notifications" />
-      <Row to="/world/me/devices" icon="phones" tone="sky" label="devices" />
-      <Row to="/world/me/space" icon="heart" tone="pink" label="space" detail={closing ? "closed" : ""} />
+    <Group title="private & safe">
+      <Row to="/world/me/private" icon="lock" tone="lilac" label="privacy & lock" hint="who can read it, Face ID, quiet words" />
+      <Row to="/world/me/space" icon="heart" tone="pink" label="our space" hint={closing ? "read-only, and when it goes" : "safety code, recovery code, leaving"} detail={closing ? "closed" : ""} />
+      <Row to="/world/me/devices" icon="devices" tone="sky" label="devices" />
       <Row to="/world/me/report" icon="flag" tone="peach" label="report something" />
-      <Row to="/world/me/data" icon="box" tone="mint" label="your data" />
-      <Row to="/world/me/delete" icon="bin" tone="plum" label="delete account" danger />
-      {/* lists/100 B: the privacy policy, the terms and help, read inside the app (LegalSheet). */}
-      <Row to="/world/me/legal" icon="paper" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
     </Group>
   );
 }
+
+/** Settings' first page: this person's account, and the two ways out of it. */
+export function AccountGroup({ onSignOut }) {
+  const tz = useAccount().data?.tz;
+  return (
+    <Group title="account">
+      <Row to="/world/me/you" icon="clock" tone="sky" label="time zone" detail={tz ? cityOf(tz) : ""} />
+      <Row to="/world/me/data" icon="box" tone="mint" label="your data" hint="save a copy" />
+      <Row onClick={onSignOut} icon="door" tone="plum" label="sign out" danger />
+      <Row to="/world/me/delete" icon="bin" tone="plum" label="delete account" danger />
+    </Group>
+  );
+}
+
+/** lists/100 B: the privacy policy, the terms and help, read inside the app (LegalSheet). */
+export const LegalRow = () => <Row to="/world/me/legal" icon="paper" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />;
+
+/** "America/Argentina/Buenos_Aires" → "Buenos Aires". */
+const cityOf = (zone) => zone.split("/").at(-1).replace(/_/g, " ");
 
 /** The 7 read-only days after someone leaves (ACCOUNTS.md section 7), above every page. */
 export function ClosingBanner() {
@@ -62,9 +77,9 @@ export function ClosingBanner() {
   return (
     <div className="space-closing" role="status">
       <p>
-        {space.closedByUs ? "ilov3u closed this space after a report." : space.leftByMe ? "You left this space." : "Your partner left this space."} It’s read-only now, and the server deletes it {days <= 1 ? "within a day" : `in ${days} days`}. What you’ve opened stays on this phone.
+        {space.closedByUs ? "ilov3u closed this space after a report." : space.leftByMe ? "you left this space." : "your partner left this space."} it’s read-only now, and the server deletes it {days <= 1 ? "within a day" : `in ${days} days`}. what you’ve opened stays on this phone.
       </p>
-      <Link to="/world/me/space">{space.leftByMe && space.canReopen ? "Undo" : "Details"}</Link>
+      <Link to="/world/me/space">{space.leftByMe && space.canReopen ? "undo" : "details"}</Link>
     </div>
   );
 }
@@ -72,7 +87,7 @@ export function ClosingBanner() {
 /**
  * The safety code changed (ENCRYPTION.md §4): the partner started over on a new phone without
  * their recovery code. Above every page until the two check each other's codes again; once this
- * phone has checked, it offers "Help restore" (nothing is offered without that check).
+ * phone has checked, it offers "help restore" (nothing is offered without that check).
  */
 export function SafetyBanner() {
   const navigate = useNavigate();
@@ -101,7 +116,7 @@ export function SafetyBanner() {
   if (status.canHelpRestore)
     return (
       <div className="space-closing space-safety" role="status">
-        <p>Your partner started over on a new phone, and you checked their new safety code. Bring your space back to them: their messages, notes and letters come with it.</p>
+        <p>your partner started over on a new phone, and you checked their new safety code. bring your space back to them: their messages, notes and letters come with it.</p>
         <button
           type="button"
           disabled={busy}
@@ -118,7 +133,7 @@ export function SafetyBanner() {
             }
           }}
         >
-          {busy ? "Restoring…" : "Help restore"}
+          {busy ? "restoring…" : "help restore"}
         </button>
         {note && <p role="alert">{note}</p>}
       </div>
@@ -129,12 +144,12 @@ export function SafetyBanner() {
       {status.sendsHeld ? (
         // The recovery join found a key other than the one this person checked (QC F6): the core
         // sends nothing until they check again.
-        <p>Your partner’s key isn’t the one you checked before. Nothing you write is sent until you check their safety code together again, side by side or on a call.</p>
+        <p>your partner’s key isn’t the one you checked before. nothing you write is sent until you check their safety code together again, side by side or on a call.</p>
       ) : (
-        <p>Your partner’s safety code changed: they started over on a new phone. Check it together, side by side or on a call, before you share anything.</p>
+        <p>your partner’s safety code changed: they started over on a new phone. check it together, side by side or on a call, before you share anything.</p>
       )}
       <button type="button" onClick={() => navigate("/world/me/safety")}>
-        Check it
+        check it
       </button>
     </div>
   );
@@ -142,77 +157,69 @@ export function SafetyBanner() {
 
 // ---------- You ----------
 
-const KINDS = [
-  { key: "chat", label: "chat" },
-  { key: "signals", label: "signals" },
-  { key: "notes", label: "notes and letters" },
-  { key: "jar", label: "the jar" },
-  { key: "games", label: "games" },
-  { key: "reminders", label: "reminders" },
-];
-const NOTIFY_KIND = "notify-prefs";
-const allOn = () => Object.fromEntries(KINDS.map((kind) => [kind.key, true]));
-
-/** The notification preferences item (ACCOUNTS.md section 5): encrypted in the space, so the server never knows kinds. */
-function useNotifyPrefs(enabled) {
-  const queryClient = useQueryClient();
-  const key = ["core", NOTIFY_KIND];
-  const query = useQuery({
-    queryKey: key,
-    enabled,
-    meta: { persist: false },
-    queryFn: async () => {
-      const items = await defaultCore().items({ kinds: [NOTIFY_KIND] });
-      const mine = items.filter((item) => item.kind === NOTIFY_KIND && item.mine && item.state === "open").sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      return { id: mine?.id ?? null, kinds: { ...allOn(), ...(mine?.body?.kinds ?? {}) } };
-    },
-  });
-  const save = useMutation({
-    mutationFn: async (kinds) => {
-      const body = { kinds };
-      if (query.data?.id) await defaultCore().edit(query.data.id, body);
-      else await defaultCore().send(NOTIFY_KIND, body);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
-  });
-  return { query, save };
-}
-
 const QUIET_DEFAULT = { start: "22:00", end: "08:00" };
+/** "22:00" as this phone's clock says it. */
+const onClock = (time) => clockText(new Date(`2026-01-01T${time}:00`));
 
-export function YouScreen() {
+/** Saves one of the account's own settings: { save(body), busy, data }. */
+function useAccountSetting(onNote) {
   const queryClient = useQueryClient();
-  const session = useSession();
   const account = useAccount();
-  const inSpace = session.data?.space?.id && !session.data?.space?.readOnly;
-  const prefs = usePrefs();
-  const setPrefs = useSetPrefs();
-  const notify = useNotifyPrefs(Boolean(coreAvailable() && inSpace));
-  const [note, setNote] = useState(null);
-  const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const zones = useMemo(() => {
-    const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-    return [...new Set([account.data?.tz, phoneZone, ...all].filter(Boolean))].sort();
-  }, [account.data?.tz, phoneZone]);
-
   const patch = useMutation({
     mutationFn: (body) => api("/account", { method: "PATCH", body }),
     onSuccess: (data, body) => {
       if (body.tz) zonePicked();
       queryClient.setQueryData(accountKey, data);
-      setNote("Saved.");
+      onNote(null);
     },
-    onError: (error) => setNote(messageOf(error)),
+    onError: (error) => onNote(messageOf(error)),
   });
-  const quiet = account.data?.quietHours ?? null;
+  return { save: patch.mutate, busy: !account.data || patch.isPending, data: account.data };
+}
+
+/** Quiet hours: with the notifications, and in "you" while there's no space (there are no notifications then). */
+export function QuietHours({ onNote }) {
+  const { save, busy, data } = useAccountSetting(onNote);
+  const quiet = data?.quietHours ?? null;
+  return (
+    <Group title="quiet hours" note="what comes then makes no sound, and anything planned waits until they end. they count on all your phones.">
+      <SwitchRow icon="moon" tone="sky" label="quiet hours" hint={quiet ? `${onClock(quiet.start)} to ${onClock(quiet.end)}` : "off"} checked={Boolean(quiet)} disabled={busy} onChange={(on) => save({ quietHours: on ? QUIET_DEFAULT : null })} />
+      {quiet && (
+        <li className="app-row me-row">
+          <span className="me-row__times">
+            <label>
+              from
+              <input type="time" value={quiet.start} onChange={(event) => event.target.value && event.target.value !== quiet.end && save({ quietHours: { ...quiet, start: event.target.value } })} />
+            </label>
+            <label>
+              to
+              <input type="time" value={quiet.end} onChange={(event) => event.target.value && event.target.value !== quiet.start && save({ quietHours: { ...quiet, end: event.target.value } })} />
+            </label>
+          </span>
+        </li>
+      )}
+    </Group>
+  );
+}
+
+export function YouScreen() {
+  const session = useSession();
+  const [note, setNote] = useState(null);
+  const { save, busy, data } = useAccountSetting(setNote);
+  const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zones = useMemo(() => {
+    const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+    return [...new Set([data?.tz, phoneZone, ...all].filter(Boolean))].sort();
+  }, [data?.tz, phoneZone]);
+  const alone = Boolean(session.data) && !session.data.space?.id;
 
   return (
-    <Screen title="you">
-      <Group title="your day" note="Your time zone sets when your day starts and when things you schedule arrive.">
+    <Screen title={alone ? "you" : "time zone"}>
+      <Group note="it says when your day starts, and when things you plan arrive. your phone keeps it right by itself, also on a trip, until you pick one here.">
         <li className="app-row me-row">
           <label className="me-row__field">
             <span className="me-row__label">time zone</span>
-            <select value={account.data?.tz ?? ""} onChange={(event) => patch.mutate({ tz: event.target.value })} disabled={!account.data || patch.isPending}>
+            <select value={data?.tz ?? ""} onChange={(event) => save({ tz: event.target.value })} disabled={busy}>
               {zones.map((zone) => (
                 <option key={zone} value={zone}>
                   {zone.replace(/_/g, " ")}
@@ -221,57 +228,10 @@ export function YouScreen() {
             </select>
           </label>
         </li>
-        {account.data?.tz && account.data.tz !== phoneZone && <Row onClick={() => patch.mutate({ tz: phoneZone })} icon="calendar" tone="sky" label={`use this phone’s (${phoneZone.replace(/_/g, " ")})`} />}
+        {data?.tz && data.tz !== phoneZone && <Row onClick={() => save({ tz: phoneZone })} icon="clock" tone="sky" label={`use this phone’s (${phoneZone.replace(/_/g, " ")})`} />}
       </Group>
-
-      <Group title="quiet hours" note="During quiet hours, notifications arrive silently, and anything scheduled waits until they end.">
-        <SwitchRow icon="moon" tone="sky" label="quiet hours" hint={quiet ? `${quiet.start} to ${quiet.end}` : "off"} checked={Boolean(quiet)} disabled={!account.data || patch.isPending} onChange={(on) => patch.mutate({ quietHours: on ? QUIET_DEFAULT : null })} />
-        {quiet && (
-          <li className="app-row me-row">
-            <span className="me-row__times">
-              <label>
-                from
-                <input type="time" value={quiet.start} onChange={(event) => event.target.value && event.target.value !== quiet.end && patch.mutate({ quietHours: { ...quiet, start: event.target.value } })} />
-              </label>
-              <label>
-                to
-                <input type="time" value={quiet.end} onChange={(event) => event.target.value && event.target.value !== quiet.start && patch.mutate({ quietHours: { ...quiet, end: event.target.value } })} />
-              </label>
-            </span>
-          </li>
-        )}
-      </Group>
-
-      <Group title="notify me about" note={inSpace ? "Kept in your space, encrypted. Your partner’s phone reads it to decide what to send you." : "You can choose these once you’re paired."}>
-        {KINDS.map((kind) => (
-          <SwitchRow
-            key={kind.key}
-            label={kind.label}
-            checked={notify.query.data?.kinds?.[kind.key] ?? true}
-            disabled={!inSpace || !notify.query.data || notify.save.isPending}
-            onChange={(on) =>
-              notify.save.mutate(
-                { ...notify.query.data.kinds, [kind.key]: on },
-                { onSuccess: () => setNote("Saved."), onError: (error) => setNote(messageOf(error)) },
-              )
-            }
-          />
-        ))}
-      </Group>
-
-      {coreAvailable() && inSpace && <LockedNotifications onNote={setNote} />}
-
-      <Group title="check-ins" note="Off: check-ins are a colour, a feeling and an energy level, and the app uses neutral words for you. On: you can also choose how you’d like to be addressed.">
-        <SwitchRow
-          icon="speech"
-          tone="mint"
-          label="forms of address"
-          checked={prefs.data?.identityCheckin === true}
-          disabled={!inSpace || !prefs.data || setPrefs.isPending}
-          onChange={(on) => setPrefs.mutate({ identityCheckin: on }, { onSuccess: () => setNote("Saved."), onError: (error) => setNote(messageOf(error)) })}
-        />
-      </Group>
-      <Note>{note}</Note>
+      {alone && <QuietHours onNote={setNote} />}
+      <Note tone="error">{note}</Note>
     </Screen>
   );
 }
@@ -282,7 +242,7 @@ export function YouScreen() {
  * notifications go into this phone's core too, which its notification extension and widgets read:
  * "something new ♡", cards behind Face ID, neutral widgets.
  */
-function LockedNotifications({ onNote }) {
+export function LockedNotifications({ onNote }) {
   const queryClient = useQueryClient();
   const account = useAccount();
   const save = useMutation({
@@ -294,18 +254,23 @@ function LockedNotifications({ onNote }) {
     },
     onSuccess: (next) => {
       queryClient.setQueryData(accountKey, next);
-      onNote("Saved.");
+      onNote(null);
     },
     onError: (error) => onNote(messageOf(error)),
   });
   const busy = account.isPending || save.isPending;
   return (
-    <Group
-      title="privacy on this phone"
-      note="Locked notifications: they only say “something new ♡”, a card needs Face ID before it opens, and the widgets don’t show what came. Lock with Face ID: ilov3u asks for Face ID each time it opens. With either on, the app switcher shows a cover, not the app. Both are yours alone, on all your phones."
-    >
-      <SwitchRow icon="lock" tone="lilac" label="locked notifications" checked={account.data?.lockedNotifications === true} disabled={busy} onChange={(on) => save.mutate({ lockedNotifications: on })} />
-      <SwitchRow icon="faceid" tone="sky" label="lock with Face ID" checked={account.data?.appLock === true} disabled={busy} onChange={(on) => save.mutate({ appLock: on })} />
+    <Group title="locked, if you like" note="with either on, the app switcher shows a cover, not the app. both are yours alone, on all your phones.">
+      <SwitchRow
+        icon="lock"
+        tone="lilac"
+        label="locked notifications"
+        hint="they only say “something new ♡”. a card needs Face ID before it opens, and the widgets don’t show what came"
+        checked={account.data?.lockedNotifications === true}
+        disabled={busy}
+        onChange={(on) => save.mutate({ lockedNotifications: on })}
+      />
+      <SwitchRow icon="faceid" tone="sky" label="lock with Face ID" hint="ilov3u asks for Face ID each time it opens" checked={account.data?.appLock === true} disabled={busy} onChange={(on) => save.mutate({ appLock: on })} />
     </Group>
   );
 }
@@ -330,14 +295,15 @@ export function DevicesScreen() {
   const list = devices.data?.devices ?? [];
   return (
     <Screen title="devices">
-      <Group title="signed in" note="Up to five devices. Removing one signs it out and takes it out of your space. One not opened for 30 days leaves your space by itself, and rejoins when it’s opened.">
-        {devices.isPending && <Row label="Loading…" />}
+      <Group title="signed in" note="up to five devices. removing one signs it out and takes it out of your space. one not opened for 30 days leaves your space by itself, and rejoins when it’s opened.">
+        {devices.isPending && <Row label="one moment…" />}
+        {devices.isError && <Row label={messageOf(devices.error)} />}
         {list.map((device) => (
           <Row
             key={device.id}
-            icon="phones"
+            icon="devices"
             tone={device.thisDevice ? "lilac" : "sky"}
-            label={device.label || (device.platform === "ios" ? "iPhone" : "A device")}
+            label={device.label || (device.platform === "ios" ? "iPhone" : "a device")}
             hint={deviceHint(device)}
             onClick={device.thisDevice ? undefined : () => setRemoving(device)}
             detail={device.thisDevice ? "" : "remove"}
@@ -355,29 +321,29 @@ export function DevicesScreen() {
         open={Boolean(removing)}
         title="remove this device?"
         onClose={() => setRemoving(null)}
-        saveLabel="Remove"
+        saveLabel="remove"
         onSave={async () => {
           await api(`/devices/${removing.id}`, { method: "DELETE" });
           await removeFromGroup([removing.id]);
           await queryClient.invalidateQueries({ queryKey: devicesKey });
-          setNote("Removed.");
+          setNote("removed.");
         }}
       >
-        <p className="me-sheet-text">It’s signed out, can’t read anything new in your space, and erases its copy the next time it’s online.</p>
+        <p className="me-sheet-text">it’s signed out, can’t read anything new in your space, and erases its copy the next time it’s online.</p>
       </EditSheet>
       <EditSheet
         open={others}
         title="sign out every other device?"
         onClose={() => setOthers(false)}
-        saveLabel="Sign them out"
+        saveLabel="sign them out"
         onSave={async () => {
           const { signedOut = [] } = await api("/devices/signout-others", { method: "POST", body: {} });
           await removeFromGroup(signedOut);
           await queryClient.invalidateQueries({ queryKey: devicesKey });
-          setNote("Every other device is signed out. This one stays.");
+          setNote("every other device is signed out. this one stays.");
         }}
       >
-        <p className="me-sheet-text">Every other phone, tablet or browser signs out and leaves your space. This phone stays signed in.</p>
+        <p className="me-sheet-text">every other phone, tablet or browser signs out and leaves your space. this phone stays signed in.</p>
       </EditSheet>
     </Screen>
   );
@@ -431,11 +397,11 @@ export function SpaceScreen() {
   };
 
   const blocks = useBlocks();
-  if (life.isPending) return <Screen title="space" />;
+  if (life.isPending) return <Screen title="our space" />;
   if (!space)
     return (
-      <Screen title="space">
-        <Group note="You’re not in a space right now. Make or open an invite from the home screen.">
+      <Screen title="our space">
+        <Group note="you’re not in a space right now. make or open an invite from the first page.">
           <Row to="/world" icon="home" tone="lilac" label="go to pairing" />
         </Group>
       </Screen>
@@ -443,20 +409,20 @@ export function SpaceScreen() {
 
   const closing = space.status === "closing";
   return (
-    <Screen title="space" subtitle={card?.name ? `with ${card.name}` : "with your partner"}>
+    <Screen title="our space" subtitle={card?.name ? `with ${card.name}` : "with your partner"}>
       {closing ? (
         <Group
           title="closed"
-          note={`${space.closedByUs ? "ilov3u closed it after a report" : space.leftByMe ? "You left" : "Your partner left"} on ${when(space.closedAt)}. It’s read-only, and the server deletes it on ${when(space.deleteAfter)}. What you’ve opened stays on this phone until you delete it (Your data).`}
+          note={`${space.closedByUs ? "ilov3u closed it after a report" : space.leftByMe ? "you left" : "your partner left"} on ${when(space.closedAt)}. it’s read-only, and the server deletes it on ${when(space.deleteAfter)}. what you’ve opened stays on this phone until you delete it (in “your data”).`}
         >
           {space.leftByMe && space.canReopen && !space.reopenRequested && (
-            <Row onClick={() => act("ask", askToReopen, "Asked. Your partner can accept it until the space is deleted.")} icon="heart" tone="pink" label={busy === "ask" ? "asking…" : "ask to reopen the space"} />
+            <Row onClick={() => act("ask", askToReopen, "asked. your partner can accept it until the space is deleted.")} icon="heart" tone="pink" label={busy === "ask" ? "asking…" : "ask to reopen the space"} />
           )}
           {space.leftByMe && space.reopenRequested && <Row icon="heart" tone="pink" label="you asked to reopen it" hint="waiting for your partner" />}
           {/* lists/100 A8 (the legal audit's gap 10): whoever was left can block too, without leaving. */}
           {space.partner?.id && !blocks.data?.some((b) => b.userId === space.partner.id) && (
             <Row
-              onClick={() => act("block", () => api("/blocks", { method: "POST", body: { userId: space.partner.id } }).then(() => blocks.refetch()), `${card?.name ?? "They"} can’t invite you or pair with you again.`)}
+              onClick={() => act("block", () => api("/blocks", { method: "POST", body: { userId: space.partner.id } }).then(() => blocks.refetch()), `${card?.name ?? "they"} can’t invite you or pair with you again.`)}
               icon="block"
               tone="plum"
               label={busy === "block" ? "blocking…" : `block ${card?.name ?? "your partner"}`}
@@ -466,15 +432,15 @@ export function SpaceScreen() {
           )}
           {!space.leftByMe && space.reopenRequested && (
             <>
-              <Row onClick={() => act("accept", acceptReopen, "The space is open again.")} icon="heart" tone="pink" label={busy === "accept" ? "reopening…" : "accept: reopen the space"} hint="your partner asked to undo leaving" />
-              <Row onClick={() => act("decline", declineReopen, "Declined.")} icon="block" tone="plum" label="decline" />
+              <Row onClick={() => act("accept", acceptReopen, "the space is open again.")} icon="heart" tone="pink" label={busy === "accept" ? "reopening…" : "accept: reopen the space"} hint="your partner asked to undo leaving" />
+              <Row onClick={() => act("decline", declineReopen, "declined.")} icon="door" tone="plum" label="decline" />
             </>
           )}
         </Group>
       ) : (
         <Group title="your space">
-          <Row to="/world/me/safety" icon="shield" tone="mint" label="safety code" hint="compare it with your partner" />
-          <Row to="/world/me/recovery" icon="key" tone="butter" label="recovery code" />
+          <Row to="/world/me/safety" icon="shield" tone="mint" label="safety code" hint="see that it’s really you two" />
+          <Row to="/world/me/recovery" icon="key" tone="butter" label="recovery code" hint="your spare key, if every phone is gone" />
         </Group>
       )}
       <Group>
@@ -488,26 +454,26 @@ export function SpaceScreen() {
         open={leaving}
         title="leave the space?"
         onClose={() => setLeaving(false)}
-        saveLabel="Leave"
+        saveLabel="leave"
         onSave={async () => {
           const confirmed = await confirmItsYou("Confirm it’s you to leave the space");
           if (!confirmed) return false;
           await leaveTheSpace({ block });
           haptic("success");
           await settle();
-          setNote(block ? "You left, and your partner can’t invite you again." : "You left the space.");
+          setNote(block ? "you left, and your partner can’t invite you again." : "you left the space.");
         }}
       >
         <ul className="me-sheet-list">
-          <li>Each of you keeps what’s on your own phone.</li>
-          <li>The space closes now, for both of you.</li>
-          <li>The server deletes it in 7 days. Until then you can undo it, if your partner agrees.</li>
+          <li>each of you keeps what’s on your own phone.</li>
+          <li>the space closes now, for both of you.</li>
+          <li>the server deletes it in 7 days. until then you can undo it, if your partner agrees.</li>
         </ul>
-        <EditField label="also block" hint="Your partner can’t invite you or pair with you again, and nothing more reaches you from them.">
+        <EditField label="also block" hint="your partner can’t invite you or pair with you again, and nothing more reaches you from them.">
           <input type="checkbox" role="switch" className="me-switch" checked={block} onChange={(event) => setBlock(event.target.checked)} />
         </EditField>
         <button type="button" className="me-sheet-link" onClick={() => navigate("/world/me/report?then=leave")}>
-          Report something first
+          report something first
         </button>
       </EditSheet>
     </Screen>
@@ -549,7 +515,7 @@ export function BlockedScreen() {
       await api(`/blocks/${userId}`, { method: "DELETE" });
       haptic("success");
       await queryClient.invalidateQueries({ queryKey: blocksKey });
-      setNote("Unblocked. They can invite you again.");
+      setNote("unblocked. they can invite you again.");
     } catch (error) {
       setNote(messageOf(error));
     } finally {
@@ -559,7 +525,9 @@ export function BlockedScreen() {
   const list = blocks.data ?? [];
   return (
     <Screen title="people you’ve blocked">
-      <Group note={list.length ? "Someone you’ve blocked can’t invite you, pair with you or reach you. Unblocking doesn’t bring back a space." : blocks.isPending ? "" : "You haven’t blocked anyone."}>
+      {/* (A list that couldn't be read isn't an empty one.) */}
+      {!list.length && <Note tone={blocks.isError ? "error" : undefined}>{blocks.isPending ? "one moment…" : blocks.isError ? messageOf(blocks.error) : "you haven’t blocked anyone."}</Note>}
+      {list.length > 0 && <Group note="someone you’ve blocked can’t invite you, pair with you or reach you. unblocking doesn’t bring back a space.">
         {list.map((b) => (
           <Row
             key={b.userId}
@@ -571,7 +539,7 @@ export function BlockedScreen() {
             detail={busy === b.userId ? "unblocking…" : "unblock"}
           />
         ))}
-      </Group>
+      </Group>}
       <Note>{note}</Note>
     </Screen>
   );
@@ -606,29 +574,26 @@ export function RecoveryScreen() {
         onBack={() => setMaking(false)}
         onDone={() => {
           setMaking(false);
-          setNote("Your new recovery code is set. The old one no longer works.");
+          setNote("your new recovery code is set. the old one no longer works.");
         }}
       />
     );
   return (
-    <Screen title="recovery code" subtitle="It brings your keys and your space’s history to a new phone if every old one is gone.">
-      <Group note="If it’s in iCloud Keychain, any iPhone on your Apple ID gets it by itself.">
+    <Screen title="recovery code" subtitle="it brings your keys and your space’s history to a new phone if every old one is gone.">
+      <Group note="if it’s in iCloud Keychain, any iPhone on your Apple ID gets it by itself.">
         <Row
           onClick={() =>
             defaultCore()
               .showRecoveryCode()
-              .catch((error) => setNote(error?.code === "no_recovery_code" ? "You chose to keep your code yourself, so it isn’t on this phone. You can make a new one." : messageOf(error)))
+              .catch((error) => setNote(error?.code === "no_recovery_code" ? "you chose to keep your code yourself, so it isn’t on this phone. you can make a new one." : messageOf(error)))
           }
           icon="key"
           tone="butter"
           label="show my recovery code"
         />
-        <Row onClick={() => setMaking(true)} icon="again" tone="butter" label="make a new recovery code" />
+        <Row onClick={() => setMaking(true)} icon="again" tone="butter" label="make a new recovery code" hint="the old one stops working" />
       </Group>
       <Note>{note}</Note>
-      <Group>
-        <Row onClick={() => navigate("/world/me/space")} label="back to space" />
-      </Group>
     </Screen>
   );
 }
@@ -636,12 +601,12 @@ export function RecoveryScreen() {
 // ---------- Report ----------
 
 const REASONS = [
-  { key: "harassment", label: "Harassment" },
-  { key: "threats", label: "Threats" },
-  { key: "non_consensual", label: "Sexual content without consent" },
-  { key: "minor_safety", label: "A minor’s safety" },
-  { key: "spam", label: "Spam" },
-  { key: "other", label: "Something else" },
+  { key: "harassment", label: "harassment" },
+  { key: "threats", label: "threats" },
+  { key: "non_consensual", label: "sexual content without consent" },
+  { key: "minor_safety", label: "a minor’s safety" },
+  { key: "spam", label: "spam" },
+  { key: "other", label: "something else" },
 ];
 
 
@@ -712,7 +677,7 @@ export function ReportScreen() {
   if (key.data?.mismatch)
     return (
       <Screen title="report">
-        <Group note="Reporting is paused: the server offered a key this app doesn’t trust, so nothing was sealed. Please update ilov3u. If you’re in danger now, contact your local emergency services.">
+        <Group note="reporting is paused: the server offered a key this app doesn’t trust, so nothing was sealed. please update ilov3u. if you’re in danger now, contact your local emergency services.">
           <Row onClick={() => navigate(-1)} label="back" />
         </Group>
       </Screen>
@@ -720,7 +685,7 @@ export function ReportScreen() {
   if (!key.data?.available)
     return (
       <Screen title="report">
-        <Group note="Reporting isn’t available yet. It opens before ilov3u is in the App Store. If you’re in danger now, contact your local emergency services.">
+        <Group note="reporting isn’t available yet. it opens before ilov3u is in the App Store. if you’re in danger now, contact your local emergency services.">
           <Row onClick={() => navigate(-1)} label="back" />
         </Group>
       </Screen>
@@ -728,7 +693,7 @@ export function ReportScreen() {
   if (!partnerId)
     return (
       <Screen title="report">
-        <Group note="There’s nobody to report: you’re not in a space.">
+        <Group note="there’s nobody to report: you’re not in a space.">
           <Row onClick={() => navigate(-1)} label="back" />
         </Group>
       </Screen>
@@ -736,13 +701,13 @@ export function ReportScreen() {
   if (sent)
     return (
       <Screen title="report">
-        <Group note="Sent. Only the person who reviews reports can open it; our server can’t read it. Thank you for telling us.">
+        <Group note="sent. only the person who reviews reports can open it; our server can’t read it. thank you for telling us.">
           {then === "leave" ? <Row to="/world/me/space" icon="heart" tone="pink" label="back to leaving" /> : <Row onClick={() => navigate(-1)} label="done" />}
         </Group>
       </Screen>
     );
   return (
-    <Screen title="report" subtitle="What you pick is sealed on this phone for the person who reviews reports. Our server can’t read it.">
+    <Screen title="report" subtitle="what you pick is sealed on this phone for the person who reviews reports. our server can’t read it.">
       <Group title="what happened">
         {REASONS.map((option) => (
           <li key={option.key} className="app-row me-row me-row--switch">
@@ -755,9 +720,9 @@ export function ReportScreen() {
           </li>
         ))}
       </Group>
-      <Group title="which messages, photos or letters" note={`${picked.size} picked, up to ${REPORT_ITEMS_MAX}. They go with their keys, so they can be checked against what the server holds; photos and videos go too (up to ${REPORT_FILES_MAX} files), sealed again on this phone for the report.`}>
-        {!coreAvailable() && <Row label="Picking items needs the iPhone app." />}
-        {theirs.length === 0 && coreAvailable() && <Row label="Nothing from your partner on this phone." />}
+      <Group title="which messages, photos or letters" note={`${picked.size} picked, up to ${REPORT_ITEMS_MAX}. they go with their keys, so they can be checked against what the server holds; photos and videos go too (up to ${REPORT_FILES_MAX} files), sealed again on this phone for the report.`}>
+        {!coreAvailable() && <Row label="picking items needs the iPhone app." />}
+        {theirs.length === 0 && coreAvailable() && <Row label="nothing from your partner on this phone." />}
         {theirs.map((item) => (
           <li key={item.id} className="app-row me-row me-row--switch">
             <label className="me-row__switch-label">
@@ -791,10 +756,10 @@ export function ReportScreen() {
       </Group>
       <Group title="anything to add">
         <li className="app-row me-row">
-          <textarea className="me-row__note" rows={4} maxLength={2000} value={text} onChange={(event) => setText(event.target.value)} aria-label="A note (optional)" />
+          <textarea className="me-row__note" rows={4} maxLength={2000} value={text} onChange={(event) => setText(event.target.value)} aria-label="a note (optional)" />
         </li>
       </Group>
-      <Group title="what’s sent" note="Nothing goes until you tap send, and each report is sent on its own.">
+      <Group title="what’s sent" note="nothing goes until you tap send, and each report is sent on its own.">
         {reportSummary({ reasonLabel: REASONS.find((option) => option.key === reason)?.label ?? null, picked: picked.size, note: text, myName: names.myName, partnerName: names.partner }).map((line) => (
           <Row key={line} label={line} />
         ))}
@@ -840,7 +805,7 @@ export function LegalScreen() {
   const legal = pages.privacy && pages.terms && pages.support;
   return (
     <Screen title="privacy, terms & help">
-      <Group note={legal ? "The same text as on ilov3u.love, kept on this phone so it opens without a connection." : "The privacy policy, terms and help appear here once they’re published."}>
+      <Group note={legal ? "the same text as on ilov3u.love, kept on this phone so it opens without a connection." : "the privacy policy, terms and help appear here once they’re published."}>
         {pages.privacy && <Row onClick={() => setPage("privacy")} icon="shield" tone="mint" label="Privacy Policy" hint="what we can and can’t see" />}
         {pages.terms && <Row onClick={() => setPage("terms")} icon="paper" tone="butter" label="Terms of Use" />}
         {pages.support && <Row onClick={() => setPage("support")} icon="letter" tone="lilac" label="Help & contact" hint="contact us, and how things work" />}
@@ -866,7 +831,7 @@ export async function openedZip() {
 async function saveWhatsHere() {
   if (toolsAvailable()) {
     const { missing = 0 } = (await defaultCore().exportOpened()) ?? {};
-    if (missing > 0) throw new Error(`${missing} file${missing === 1 ? "" : "s"} couldn’t be fetched. The rest are in the zip.`);
+    if (missing > 0) throw new Error(`${missing} file${missing === 1 ? "" : "s"} couldn’t be fetched. the rest are in the zip.`);
     return;
   }
   await saveFile({ name: "ilov3u-on-this-phone.zip", base64: toBase64(await openedZip()) });
@@ -901,10 +866,10 @@ export function DataScreen() {
   };
   return (
     <Screen title="your data">
-      <Group title="from our server" note="Your account’s own records as JSON: sign-ins, devices, settings. Your space’s content isn’t in it: our server can’t read it.">
+      <Group title="from our server" note="your account’s own records as a file (JSON): sign-ins, devices, settings. your space’s content isn’t in it: our server can’t read it.">
         <Row onClick={() => run("export", async () => saveFile({ name: "ilov3u-account.json", text: JSON.stringify(await api("/account/export"), null, 2) }))} icon="save" tone="mint" label={busy === "export" ? "preparing…" : "download your account data"} />
       </Group>
-      <Group title="on this phone" note="A zip of everything this phone has opened, with its photos, videos and voice notes, made right here.">
+      <Group title="on this phone" note="a zip of everything this phone has opened, with its photos, videos and voice notes, made right here.">
         <Row
           onClick={coreAvailable() ? () => run("zip", saveWhatsHere) : undefined}
           icon="save"
@@ -919,13 +884,13 @@ export function DataScreen() {
         open={erasing}
         title="delete what’s on this phone?"
         onClose={() => setErasing(false)}
-        saveLabel="Delete"
+        saveLabel="delete"
         onSave={async () => {
           await deleteThisPhonesCopy();
-          setNote("Deleted from this phone.");
+          setNote("deleted from this phone.");
         }}
       >
-        <p className="me-sheet-text">Everything this phone opened from your last space goes. This can’t be undone.</p>
+        <p className="me-sheet-text">everything this phone opened from your last space goes. this can’t be undone.</p>
       </EditSheet>
     </Screen>
   );
@@ -941,11 +906,11 @@ export function DeleteScreen() {
   const [busy, setBusy] = useState(null);
   const [note, setNote] = useState(null);
   const methods = [
-    ...(account.data?.signIn?.apple ? [{ key: "apple", label: "Sign in with Apple again" }] : []),
+    ...(account.data?.signIn?.apple ? [{ key: "apple", label: "sign in with Apple again" }] : []),
     // QC6 F6: with Sign in with Apple, only Apple's fresh sign-in deletes (its code revokes Apple's
     // token); a passkey is offered only to an account without Apple.
-    ...(account.data?.signIn?.passkeys && !account.data?.signIn?.apple ? [{ key: "passkey", label: "Use your passkey" }] : []),
-    ...(import.meta.env.DEV ? [{ key: "dev", label: "Confirm (development)" }] : []),
+    ...(account.data?.signIn?.passkeys && !account.data?.signIn?.apple ? [{ key: "passkey", label: "use your passkey" }] : []),
+    ...(import.meta.env.DEV ? [{ key: "dev", label: "confirm (development)" }] : []),
   ];
 
   async function prove(method) {
@@ -964,9 +929,9 @@ export function DeleteScreen() {
     <Screen title="delete account">
       <StillPaying />
       <Group
-        note="If you’re in a space, it closes for both of you. Your sign-ins, devices, keys and backups are deleted at once; the last of it goes when the space does, in 7 days, and your account with it. What your partner already opened stays on their phone. Reports and blocks stay. This can’t be undone."
+        note="if you’re in a space, it closes for both of you. your sign-ins, devices, keys and backups are deleted at once; the last of it goes when the space does, in 7 days, and your account with it. what your partner already opened stays on their phone. reports and blocks stay. this can’t be undone."
       >
-        {methods.length === 0 && <Row label={account.isPending ? "Loading…" : "Sign in again first."} />}
+        {methods.length === 0 && <Row label={account.isPending ? "one moment…" : "sign in again first."} />}
         {methods.map((method) => (
           <Row key={method.key} onClick={busy ? undefined : () => prove(method.key)} icon="key" tone="plum" label={busy === method.key ? "checking…" : method.label} hint="first, show it’s you" />
         ))}
@@ -976,14 +941,14 @@ export function DeleteScreen() {
         open={Boolean(proof)}
         title="delete your account?"
         onClose={() => setProof(null)}
-        saveLabel="Delete my account"
+        saveLabel="delete my account"
         onSave={async () => {
           await deleteAccount(proof);
           await forgetSession(queryClient);
           navigate("/", { replace: true });
         }}
       >
-        <p className="me-sheet-text">Your account and everything ilov3u keeps for it is deleted, on our server and on this phone. If you’re in a space, the last of it goes when the space does, in 7 days. Reports and blocks stay. You can make a new account later, but nothing comes back.</p>
+        <p className="me-sheet-text">your account and everything ilov3u keeps for it is deleted, on our server and on this phone. if you’re in a space, the last of it goes when the space does, in 7 days. reports and blocks stay. you can make a new account later, but nothing comes back.</p>
       </EditSheet>
       <PageRows links={[{ name: "privacy", section: 6, label: "what deleting removes, and what stays" }]} />
     </Screen>

@@ -71,8 +71,8 @@ export function StickerMoment({ moment, onDone }) {
   );
 }
 
-/** The sticker book the two of them share: everything either collected (the drawer's and the games'), and what's still hiding. */
-export function StickerBook({ open, onClose, state }) {
+/** The sticker book the two of them share: everything either collected (the drawer's and the games'), and what's still hiding. `top`: what lies above it. */
+export function StickerBook({ open, onClose, state, top = null }) {
   const [picked, setPicked] = useState(null);
   const collected = (state?.collected ?? []).map(details);
   const have = new Set(collected.map((sticker) => sticker.id));
@@ -90,6 +90,7 @@ export function StickerBook({ open, onClose, state }) {
       title="our stickers"
       subtitle={total ? `${collected.length} of ${total} collected` : undefined}
     >
+      {top && <div>{top}</div>}
       {!state ? (
         <p className="sticker-book__empty" role="status">opening the sticker book…</p>
       ) : collected.length === 0 && missing.length === 0 ? (

@@ -361,7 +361,9 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
   const inside = ([sx, sy]) => free([sx, sy]) && (sy < y - place * 0.8 - 2 || sy > y + 34);
   // (Nor in front of what stands on the free side, nor among the things under the words.)
   const clear = ([sx, sy]) => (row.kept?.length || a(sx) > a(x) || sy < y - 58 || sy > y + 36) && !(a(sx) > below + 22 && sy > h - 34);
-  const sides = (off, apart, from = 0, keep = () => true) => [...edgeOf(points, -inner * off, apart, from).filter(free), ...edgeOf(points, inner * off, apart, from + apart / 2).filter(inside)].filter(keep).sort((q, w) => q[1] - w[1]);
+  // (Not in the stream, and in the inside of a bend not on the road itself.)
+  const dry = ([sx, sy]) => (!row.ford || sy > 50) && (!row.brook || sy < h - 48) && points.every(([px, py]) => Math.hypot(px - sx, py - sy) > 19);
+  const sides = (off, apart, from = 0, keep = () => true) => [...edgeOf(points, -inner * off, apart, from).filter(free), ...edgeOf(points, inner * off, apart, from + apart / 2).filter(inside)].filter(keep).filter(dry).sort((q, w) => q[1] - w[1]);
   /** Whether a tree of size `s` can stand there: its crown not over the road nor over the page's edge, its foot on this hill. */
   const room = ([sx, sy], s) => (!row.kept?.length || a(sx) > a(x) || sy < y - 62 || sy > y + 108 * s) && sx > 41 * s && sx < WIDE - 41 * s && sy < h - 12 && !(row.newSeason && a(sx) < 142 + 40 * s && sy < 40 + 76 * s) && points.every(([px, py]) => py > sy + 2 || py < sy - 74 * s || Math.abs(px - sx) > 14 + 34 * s);
   const outside = { box: box(a(-8), y - 92, a(96), y + 44) };
@@ -373,7 +375,7 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
   const alongWay = (art, live = null) => ({ box: [0, 0, WIDE, h], art, live });
   const mid = (f0 + f1) / 2;
   const lamps = [t0, 374].map((n) => <g key={n}><Lamp p={p} x={a(n)} y={58} s={0.72} /><Knot p={p} x={a(n)} y={22} s={0.8} way={n === t0 ? -inner : inner} /></g>); // the two a feast's string is tied to
-  const flat = h - 17;
+  const flat = h - 17 - (row.brook ? 40 : 0); // (a stream runs along the foot of some)
   const made = ({
     hundred: () => {
       const spots = sides(25, 50, 8, clear);
@@ -463,7 +465,7 @@ export function moodLand(row, { p: pens, h, x, right, points }) {
       foot: { ...low, art: <Picnic p={p} x={a(mid + 6)} y={flat - 1} s={0.96} /> },
     }),
     victory: () => ({ way: alongWay(sides(22, 44, 8).map(([sx, sy], i) => <Pennant key={`${sx}${sy}`} p={p} x={sx} y={sy} i={i} />)) }),
-    small: () => ({ way: alongWay(<Blooms p={p} season={season} spots={edgeOf(points, inner * 20, 17, 0).filter(([, sy]) => sy > y + 38 && sy < h - 6)} />) }),
+    small: () => ({ way: alongWay(<Blooms p={p} season={season} spots={edgeOf(points, inner * 20, 17, 0).filter(([, sy]) => sy > y + 38 && sy < h - (row.brook ? 46 : 6))} />) }),
   })[mood]?.() ?? {};
   // Today is that day: its hill is dressed for it, whatever it is.
   if (row.today) {

@@ -199,7 +199,7 @@ test("#281 A11 and A12: the viewer's ✕ is white, level with its counter; pink 
   assert.match(chat, /\.chat-viewer \.pswp__button--close \.pswp__icn \{\s*color: #fff;/);
   assert.match(chat, /\.chat-viewer \.pswp__counter \{\s*height: 60px;\s*margin-top: 0;\s*font: 600 13px\/60px var\(--font-ui\);/);
   const backgrounds = read("src/world/chat/theme/backgrounds.css");
-  const dark = backgrounds.slice(backgrounds.indexOf(':root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="petals"]'));
+  const dark = backgrounds.slice(backgrounds.indexOf(':root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="petals"]'));
   const petals = [...dark.slice(0, dark.indexOf("}")).matchAll(/--petal-\d: (#[0-9a-f]{6});/g)].map((m) => m[1]);
   assert.equal(petals.length, 3);
   // Rose, not grey: red well above green and blue in each.
@@ -213,8 +213,8 @@ test("#281 A8 and A9: their half has the ✕ and the lock in its footer; \"your 
   const partner = read("src/world/me/us/PartnerSheet.jsx");
   assert.match(partner, /className="us-psheet__close" aria-label="close" onClick=\{\(\) => onClose\?\.\(\)\}/);
   assert.match(partner, /<p className="us-psheet__foot" data-rise="">\s*<LockIcon \/>/);
-  // Both buttons on one row (us.css), the comfort first, "message" opens the chat.
-  assert.match(partner, /<div className="us-psheet__buttons" data-rise="">[\s\S]*?onClick=\{send\}[\s\S]*?onClick=\{\(\) => navigate\("\/world\/chat"\)\}/);
+  // Both buttons on one row (us.css), the comfort first, the kiss opens the thumb kiss (round 8).
+  assert.match(partner, /<div className="us-psheet__buttons" data-rise="">[\s\S]*?onClick=\{send\}[\s\S]*?onClick=\{kiss\}/);
   const half = read("src/world/me/us/HalfSheet.jsx");
   assert.match(half, /variant="us"/);
   assert.match(half, /<p className="us-own__note">\s*<LockIcon \/>/);

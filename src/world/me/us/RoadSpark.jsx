@@ -1,4 +1,4 @@
-// The hint of love on the whole road (round 6): every now and then a small light sets out on the red thread, from wherever
+// The hint of love on the whole road (round 6): every now and then a small light sets out on their line, from wherever
 // one is looking, and runs along it towards today. One element, one motion the phone does by itself; none while the road is
 // being scrolled, and none with Reduce Motion.
 import { useEffect, useRef } from "react";
@@ -12,7 +12,7 @@ export default function RoadSpark({ rows, on, night, behind, scroll }) {
   useEffect(() => {
     if (!on || still()) return undefined;
     let [timer, was, motion] = [0, -1, null];
-    /** The thread over the hills that can be seen now, from the lowest up to today, in points of the page. */
+    /** Their line over the hills that can be seen now, from the lowest up to today, in points of the page. */
     const trail = () => {
       const [list, k] = [behind.current, behind.current.offsetWidth / WIDE];
       const [from, to] = [scroll.current.scrollTop - 30, scroll.current.scrollTop + scroll.current.offsetHeight + 30];
@@ -22,7 +22,7 @@ export default function RoadSpark({ rows, on, night, behind, scroll }) {
         const top = list.offsetTop + hill.offsetTop;
         if (top + hill.offsetHeight < from || top > to) continue;
         const spot = spotIn(rows, i);
-        for (const [x, y] of pointsOf(sideIn(rows, i), rows[i].h, spot.low, spotIn(rows, i - 1), spotIn(rows, i + 1), 24)) {
+        for (const [x, y] of pointsOf(sideIn(rows, i), rows[i].h, spot.low, spotIn(rows, i - 1), spotIn(rows, i + 1), 24, -14, spot.high)) {
           const at = top + y * k;
           if (y >= 0 && y < rows[i].h && at > from && at < to) found.push([x * k + list.offsetLeft, at]);
         }

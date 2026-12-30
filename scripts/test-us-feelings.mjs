@@ -154,9 +154,12 @@ test("days together, not set yet: the card asks for it and opens our story, wher
 
 test("the mock's small things: their half's buttons and chips carry drawn icons, the words stay the names", () => {
   const sheet = readFileSync(new URL("../src/world/me/us/PartnerSheet.jsx", import.meta.url), "utf8");
-  assert.match(sheet, /<HeartIcon \/>/);
+  assert.match(sheet, /<WingedHeart \/>/);
   assert.match(sheet, /\(comfort\?\.button \?\? "send a <3"\)\}<\/span>/);
-  assert.match(sheet, /navigate\("\/world\/chat"\)\}>\s*<span className="us-button__words">\s*<svg [^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*message/);
+// (round 8: "kiss" stands where "message" stood, and opens the thumb kiss)
+  assert.match(sheet, /<TwoThumbs \/>[\s\S]{0,200}"thumb kiss" : "kiss"/);
+  assert.match(sheet, /const kiss = \(\) => \{[^}]*onClose\?\.\(\);\s*openThumb\(\);/);
+  assert.doesNotMatch(sheet, /useNavigate/);
   assert.match(sheet, /\{ icon: "clock", text: `\$\{clock\(tz\)\} there` \}/);
   assert.match(sheet, /\{CHIP_ICONS\[chip\.icon\]\}/);
   assert.doesNotMatch(sheet, /[\u{1F300}-\u{1FAFF}]/u, "no emoji as icons");

@@ -20,6 +20,7 @@
   color: var(--text);
   font-family: var(--font-ui);
 }
+:root[data-scheme="dark"] .garden { --lawn: #a9c4a2; --lawn-deep: #8fb088; --plot: #e4dbcf; --plot-edge: #b9a08a; --fresh-ink: #22653a; }
 
 /* ---------- the bed ---------- */
 .garden-bed {
@@ -75,6 +76,7 @@
     background-color 110ms ease,
     box-shadow 110ms ease;
 }
+:where(:root[data-scheme="dark"]) .garden-plot { background: var(--plot); }
 .garden-plot b {
   font: 800 calc(var(--cell) * 0.5) / 1 var(--font-ui);
   letter-spacing: -0.02em;
@@ -399,9 +401,12 @@
 .garden__word[data-kind="new"] .garden__letters {
   color: var(--fresh-ink);
 }
+/* The word stands on the dark page, not on a plot. */
+:root[data-scheme="dark"] .garden__word[data-kind="new"] .garden__letters { color: #a9dcb4; }
 .garden__word[data-kind="have"] .garden__letters {
   color: var(--have-ink);
 }
+:root[data-scheme="dark"] .garden__word[data-kind="have"] .garden__letters { color: #e6c07a; }
 .garden__points {
   margin-left: 8px;
   padding: 3px 9px;
@@ -915,6 +920,7 @@
   --fresh: #d4f4cb;
   --fresh-ink: #2f7a46;
 }
+:root[data-scheme="dark"] .garden-show { --lawn: #a9c4a2; --lawn-deep: #8fb088; --plot: #e4dbcf; --plot-edge: #b9a08a; --fresh-ink: #22653a; }
 .garden-show__word {
   display: flex;
   align-items: center;

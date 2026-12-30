@@ -29,7 +29,7 @@ export default function DrawerCard() {
   const reward = data.drawer?.reward ?? drawer.data?.reward ?? null;
   const sticker = reward?.sticker ?? null;
   const showing = open || (opened && Boolean(sticker));
-  const line = drawer.isError ? "The drawer is stuck. Tap again to retry." : sticker ? null : showing ? "opening the little drawer…" : opened ? "opened today · another tomorrow" : "psst… a little surprise";
+  const line = drawer.isError ? "the little drawer is stuck. tap it once more?" : sticker ? null : showing ? "opening the little drawer…" : opened ? "opened today · another tomorrow" : "psst… a little surprise";
   return (
     <section className="app-card me-drawer" aria-labelledby="me-drawer-title">
       <button

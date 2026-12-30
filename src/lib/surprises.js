@@ -29,7 +29,8 @@ export function surpriseSupport() {
 /**
  * This device's notification switch. Turning on must start straight from a tap: iOS only shows its
  * permission prompt inside the gesture. The surprise hours are the space's: either of them may change
- * them (PUT /push/settings), and each gets their surprises in their own time zone and quiet hours.
+ * them (PUT /push/settings), and each gets their surprises in their own time zone and quiet hours. (They have a switch of
+ * their own on the notifications page: this one never changes anything on the partner's phone.)
  */
 export function useSurprises() {
   const queryClient = useQueryClient();
@@ -65,9 +66,7 @@ export function useSurprises() {
     try {
       const result = await (isNativeApp() ? nativeSurprises.enable() : enableSurprises());
       setState(result.state === "error" ? "off" : result.state);
-      if (result.state === "on" && ownsSettings && settings && !settings.enabled)
-        await saveSettings.mutateAsync({ ...settings, enabled: true });
-      if (result.state === "error") setMessage(`That didn’t work: ${result.message}`);
+      if (result.state === "error") setMessage(`that didn’t work: ${result.message}`);
       queryClient.invalidateQueries({ queryKey: pushStatusKey });
       return result.state;
     } catch (error) {
@@ -82,7 +81,6 @@ export function useSurprises() {
     setMessage(null);
     setBusy(true);
     try {
-      if (ownsSettings && settings) await saveSettings.mutateAsync({ ...settings, enabled: false });
       setState((await (isNativeApp() ? nativeSurprises.disable() : disableSurprises())).state);
       queryClient.invalidateQueries({ queryKey: pushStatusKey });
     } catch (error) {

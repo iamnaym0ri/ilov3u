@@ -26,17 +26,17 @@ function SettingsList() {
       </header>
       <div className="app-section__body">
         <Group title="account">
-          <Row to="/world/me/you" icon="calendar" tone="lilac" label="you" hint="time zone, quiet hours, notifications" />
-          <Row to="/world/me/devices" icon="phones" tone="sky" label="devices" />
-          <Row to="/world/me/data" icon="bookmark" tone="mint" label="your data" hint="save or delete what’s on this phone" />
-          <Row to="/world/me/blocked" icon="heart" tone="pink" label="people you’ve blocked" />
-          <Row to="/world/me/delete" icon="lock" tone="plum" label="delete account" danger />
+          <Row to="/world/me/you" icon="clock" tone="sky" label="you" hint="time zone and quiet hours" />
+          <Row to="/world/me/devices" icon="devices" tone="sky" label="devices" />
+          <Row to="/world/me/data" icon="box" tone="mint" label="your data" hint="save or delete what’s on this phone" />
+          <Row to="/world/me/blocked" icon="block" tone="peach" label="people you’ve blocked" />
+          <Row to="/world/me/delete" icon="bin" tone="plum" label="delete account" danger />
         </Group>
         <Group>
-          <Row to="/world/me/legal" icon="letter" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
+          <Row to="/world/me/legal" icon="paper" tone="lilac" label="privacy, terms & help" hint="contact us, and how things work" />
         </Group>
         <Group>
-          <Row onClick={() => setSigningOut(true)} icon="lock" tone="plum" label="sign out" danger />
+          <Row onClick={() => setSigningOut(true)} icon="door" tone="plum" label="sign out" danger />
         </Group>
       </div>
       <SignOutSheet open={signingOut} onClose={() => setSigningOut(false)} />

@@ -59,7 +59,15 @@ export function* stroked(l) {
       s.lean.to = zone === "back" ? -0.6 : 0.5;
       if (zone === "back") (s.t0.to = 26), (s.hy.to += (rig.pose === "stand" ? -2 : 0) * 0);
       rig.happy = since > 0.35;
+      if (l.cat) {
+        // Its head goes up against the hand, its back comes up into it, and it purrs.
+        rig.purrs = since > 0.5;
+        s.bump.to = zone === "head" || zone === "chin" ? 0.62 + 0.38 * Math.sin(since * 5) : 0;
+        s.arch.to = zone !== "back" || lying ? 0 : rig.end === "stand" ? 0.9 : 0.4;
+      }
       l.wag(l.cat ? 0.25 : 1);
+      // (There! Right there: its back leg goes by itself.)
+      if (!l.cat && since > 1.1 && !l.weak && (zone === "belly" || zone === "back") && ["sit", "stand", "back"].includes(rig.end) && !rig.move && !rig.way.length) rig.doMove(rig.end === "back" ? "kickLying" : "kick");
       since += 0.09;
       if (since > 0.9 && Math.floor(since * 2) !== Math.floor((since - 0.09) * 2)) l.say("purr");
       if (l.how?.mood === "huddled" || l.how?.mood === "hiding") {
@@ -76,6 +84,7 @@ export function* stroked(l) {
     if (since > 0.6) l.say("stroked", { long: since, zone });
     s.leanR.to = 0;
     s.lean.to = 0;
+    if (l.cat) s.bump.to = s.arch.to = 0;
     if (l.cat && since > 2.6 && !l.weak && l.fits("lie")) yield* l.move("knead", 2);
     else yield 700;
     rig.happy = false;
@@ -85,6 +94,7 @@ export function* stroked(l) {
   } finally {
     l.stroking = false;
     s.leanR.to = s.lean.to = 0;
+    if (l.cat) (s.bump.to = s.arch.to = 0), (rig.purrs = false);
     rig.happy = false;
     s.t0.to = 0;
     l.wag(0);
@@ -172,13 +182,14 @@ export function* eat(l, kind, full) {
     return;
   }
   l.wag(l.cat ? 0.15 : 0.4);
-  yield* l.pose("eat");
+  const mouth = kind === "water" ? "sip" : "eat";
+  yield* l.pose(mouth);
   const bites = kind === "water" ? 9 : 6;
   for (let i = 0; i < bites; i++) {
     yield* l.move(kind === "water" ? "drink" : "eat");
     l.toys.bowl.full = 1 - (i + 1) / bites;
     if (i % 2 === 0) l.say("tick");
-    if (i === Math.floor(bites / 2)) (yield* l.pose("stand"), yield* l.move(kind === "water" ? "lickNose" : "chew"), yield* l.pose("eat"));
+    if (i === Math.floor(bites / 2)) (yield* l.pose("stand"), yield* l.move(kind !== "water" ? "chew" : l.cat ? "lickNose" : "gulp"), yield* l.pose(mouth));
   }
   yield* l.pose("stand");
   yield* l.move("lickMouth", 2);

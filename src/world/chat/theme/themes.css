@@ -412,8 +412,8 @@
 /* #268 fix 1: in dark, the default look follows the app (theme v5's dark values). Chosen looks keep
    their own palettes in either scheme. Last in the file, so in dark it wins over the day's
    re-balance (iris, night, cloud), which never matches in dark anyway (#289 B2). */
-:root[data-scheme="dark"] .chat[data-theme="lilac"],
-:root[data-scheme="dark"] :is(.chat-preview, .chat-themed)[data-theme="lilac"] {
+:root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom]),
+:root[data-scheme="dark"] :is(.chat-preview, .chat-themed)[data-theme="lilac"]:not([data-custom]) {
   --chat-bg: #1d0f14;
   --chat-ink: #fdeeed;
   --chat-meta: #e0c3c6;

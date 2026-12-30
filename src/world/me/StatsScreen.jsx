@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
+import { useNames } from "../../lib/account.js";
 import { useStats } from "../../lib/days.js";
 import { keptCurrent, staleAfter } from "../../lib/firstFrame.js";
 import { useLiveOrPoll } from "../../lib/appLive.js";
@@ -28,13 +29,14 @@ const signalName = (key) => SIGNALS.find((s) => s.key === key)?.label ?? key;
 const number = (n) => Number(n ?? 0).toLocaleString("en-GB");
 
 function Table({ counts }) {
+  const { partner } = useNames();
   return (
     <table className="me-stats__table">
       <thead>
         <tr>
           <th scope="col"><span className="sr-only">what</span></th>
           <th scope="col">you</th>
-          <th scope="col">them</th>
+          <th scope="col"><span className="set-who">{partner}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -71,6 +73,7 @@ function useGameResults() {
 }
 
 function Games({ results, weekStart, span }) {
+  const { partner } = useNames();
   if (!results) return <Note>counting…</Note>;
   const totals = gameTotals(results.results, results.me, { weekStart, zone: phoneZone() })[span];
   if (!totals.played) return <Note>{span === "thisWeek" ? "no games finished yet this week ♡" : "no games finished yet ♡ play one together?"}</Note>;
@@ -85,7 +88,7 @@ function Games({ results, weekStart, span }) {
         <dd>{number(totals.mine)}</dd>
       </div>
       <div>
-        <dt>they won</dt>
+        <dt>{partner} won</dt>
         <dd>{number(totals.theirs)}</dd>
       </div>
       {totals.draws ? (
@@ -129,7 +132,7 @@ export default function StatsScreen() {
             <dl className="me-stats__us">
               <div>
                 <dt>days together</dt>
-                <dd>{data.daysTogether == null ? "set “together since” in us ♡" : number(data.daysTogether)}</dd>
+                <dd>{data.daysTogether == null ? "set your day one on us ♡" : number(data.daysTogether)}</dd>
               </div>
               <div>
                 <dt>days in a row you both sent something</dt>

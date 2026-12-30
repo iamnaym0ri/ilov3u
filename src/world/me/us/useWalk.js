@@ -146,10 +146,10 @@ export function useWalk(root, name, { day = 1, stay = false, on = true } = {}) {
   const now = useRef({ rate: 0, runs: [], extra: [], timer: 0, frame: 0, beat: 0, awake: false, stay });
   now.current.stay = stay;
 
-  /** Every step they take is a CSS animation called cw-something or cr2-w-something. */
+  /** Every step they take is a CSS animation called cw-something, cr2-w-something or cb-w-something. */
   const steps = useCallback((who = null) => {
     const from = who == null ? root.current : root.current?.querySelectorAll(".walk__who")[who];
-    return (from?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^(cw|cr2-w)-/.test(a.animationName ?? ""));
+    return (from?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^(cw|c\w+-w)-/.test(a.animationName ?? ""));
   }, [root]);
   const pace = useCallback((rate, legs) => {
     const s = now.current;

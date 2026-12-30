@@ -124,6 +124,9 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 200ms var(--jy-spring);
 }
+:where(:root[data-scheme="dark"]) .jy-corner {
+  box-shadow: 0 0 0 1px var(--border), 0 3px 10px -4px rgb(0 0 0 / .45);
+}
 /* (The finger gets 44 points.) */
 .jy-corner::before {
   content: "";

@@ -103,6 +103,9 @@
     0 0 0 7px var(--owner),
     0 16px 26px -10px color-mix(in srgb, var(--text) 38%, transparent);
 }
+:where(:root[data-scheme="dark"]) .pb-pond {
+  box-shadow: 0 0 0 5px var(--owner-soft), 0 0 0 7px var(--owner), 0 16px 26px -10px rgb(0 0 0 / .53);
+}
 .pb-pond__water {
   position: absolute;
   inset: 0;

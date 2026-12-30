@@ -453,10 +453,12 @@ test("looking in: over nothing at that side, else at the other, else as little a
   const heading = [[32, 690, 180, 730]];
   assert.ok(look(heading).dir === 1 && look(heading).x < -3);
   assert.ok(!covered(look(heading), heading));
-  // Words above its lying head only: it lies there and looks in under them.
-  const high = [[0, 640, 200, 686]];
-  assert.equal(look(high).kind, "lie");
-  assert.ok(!covered(look(high), high));
+  // Words above its lying head only: it lies there and looks in under them. (A golden: a corgi lies no lower than it sits.)
+  const gold = breedOf("golden"), low = { neat: shapeOf(gold, "neat"), lie: shapeOf(gold, "lie") };
+  const high = [[0, 640, 200, 700]];
+  const under = peekFrom(low, { y: 754, width: 390, busy: high, left: true, u: U });
+  assert.equal(under.kind, "lie");
+  assert.ok(!covers(boxesAt(low.lie, under.x, 754, under.dir, U), high));
   // That side is written on to the very edge: the other one.
   const row = [[0, 640, 240, 750]];
   assert.equal(look(row).dir, -1);
@@ -517,4 +519,11 @@ test("Reduce Motion: it's simply there, on the card or looking in, without a ste
     assert.equal(life.aside, aside);
     assert.equal(life.y, aside ? 754 : 560);
   }
+});
+
+test("on a card, and then a game is opened: its layer is gone before it's tidied up, and nothing may reach for it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const layer = readFileSync(new URL("../src/world/pet/PetLayer.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(layer, /refs\.layer\.current\./, "always with ?.");
+  assert.match(layer, /if \(!one \|\| !refs\.layer\.current\) return;/);
 });

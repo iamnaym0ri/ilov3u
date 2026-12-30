@@ -6,20 +6,46 @@ import { BUNDLE, CLOTH, PICTURE, biscuit } from "./bag.js";
 const L = `stroke="${INK}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"`;
 const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${inner}</svg>`;
 
-export const BALL = `<circle cx="13" cy="13" r="10.6" fill="#f7ca75" ${L}/><path d="M4.4 8.2C9 9.4 12.6 6.4 13.4 2.6M21.8 18.4C17 16.8 13.4 19.4 12.6 23.4" fill="none" stroke="#e0475b" stroke-width="3" stroke-linecap="round"/><path d="M7 8.6c.9-1.8 2.3-3 4-3.5" fill="none" stroke="#fff3cf" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="13" r="10.6" fill="none" ${L}/>`;
-export const MOUSE = `<path d="M4 17.4C3 10 9.6 6 15.6 8.6c4 1.7 6.6 5.6 7.4 9.4Z" fill="#b8a4d4" ${L}/><path d="M22.6 17.6c2.6-.4 3-3 1.4-4.6" fill="none" ${L}/><circle cx="9.4" cy="8.6" r="3" fill="#f2a5b4" ${L}/><circle cx="7.4" cy="13.4" r="1.1" fill="${INK}"/>`;
-export const YARN = `<circle cx="13" cy="13" r="10.4" fill="#e0647c" ${L}/><path d="M4.6 10.4C9 6 16 5.4 21 8.6M3.6 14.6C8.6 9.4 17.4 9 22.4 13M5.4 19c4.4-5 11.4-5.4 15.8-1.4M9.6 3.8C6.6 9 7 17.6 10.4 22.4" fill="none" stroke="#b83a56" stroke-width="1.7" stroke-linecap="round"/><path d="M7.4 7.8c1.2-1.3 2.4-2 4-2.4" fill="none" stroke="#ffb3c1" stroke-width="1.8" stroke-linecap="round"/>`;
-const bowl = (kind) => `<path d="M4.5 8.6C6-1.6 32-1.6 33.5 8.6Z" class="pt-fill" fill="${kind === "water" ? "#8ec9ec" : "#b5713f"}" ${L}/>${kind === "water" ? "" : `<g class="pt-fill" fill="#d59257"><circle cx="13" cy="4.8" r="2"/><circle cx="19" cy="3.2" r="2"/><circle cx="25" cy="5" r="2"/></g>`}<path d="M3 8.6H35L31.6 18.4C31.2 19.6 30.4 20 29.2 20H8.8C7.6 20 6.8 19.6 6.4 18.4Z" fill="${kind === "water" ? "#6fa5d8" : "#e0647c"}" ${L}/><path d="M19 17.2c-1.2-.9-2.8-2-2.8-3.6 0-1.1.8-1.8 1.7-1.7.5 0 .9.3 1.1.8.2-.5.6-.8 1.1-.8.9-.1 1.7.6 1.7 1.7 0 1.6-1.6 2.7-2.8 3.6Z" fill="#fff3e8"/>`;
+export const BALL = `<circle cx="13" cy="13" r="10.6" fill="#d3e36c"/><path d="M23.6 13A10.6 10.6 0 0 1 5.2 20.2C12.6 22.6 20.2 19 21.4 6.6A10.6 10.6 0 0 1 23.6 13Z" fill="#a9c04a"/><path d="M4.6 7C9.6 8.4 12.8 6.4 13.6 2.6M22 18.8C17 17 13.2 19.2 12.4 23.4" fill="none" stroke="#fffbe4" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 11.4c.3-1.4.9-2.5 1.7-3.5" fill="none" stroke="#f6fbc4" stroke-width="1.7" stroke-linecap="round"/><circle cx="13" cy="13" r="10.6" fill="none" ${L}/>`;
+const BONE = `<path d="M5.4 14.6C6 10.6.4 9.8-.4 13.4c-4.2.2-4 5.6-.2 6-1.8 3.2 1.8 6.2 4.4 4.2 1.8 2.6 5.6 1.2 5.4-2l8-1.6c1.2 3 5.4 2.4 5.6-.6 3.8.6 5.6-4 2.6-6 2.6-2.4.6-6.4-2.6-5.6-1-3.6-6.2-3-6.2 1Z" transform="translate(1.5 0)" fill="#fff4de" ${L}/><path d="M9.4 18.6l7.6-1.6" fill="none" stroke="#e5cfa4" stroke-width="2" stroke-linecap="round"/>`;
+// (Felt, stitched, with a red woollen tail; it stands on the ground as the ball does.)
+export const MOUSE = `<path d="M21.600 20.600C25.200 20.400 25.400 16.200 22.800 15.400" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M21.600 20.600C25.200 20.400 25.400 16.200 22.800 15.400" fill="none" stroke="#e0647c" stroke-width="1.700" stroke-linecap="round"/><path d="M2.200 20.600C2.400 15.600 7.400 10.200 13.600 10.600 18.800 11 22 15.400 22.200 21.200 22.200 22.600 21.400 23.400 20 23.400H4.600C3 23.400 2.100 22.200 2.200 20.600Z" fill="#c3b0e2" ${L}/><path d="M3.300 20.400C8.400 21.600 15.600 21.400 21 18.600 21.200 20.400 21 22.300 19.800 22.300H4.800C3.700 22.300 3.200 21.500 3.300 20.400Z" fill="#a48fcd"/><path d="M14.800 13.400l1.200 2.200M17.600 15l.6 2.200" fill="none" stroke="#8c76b8" stroke-width="1.200" stroke-linecap="round"/><circle cx="10.200" cy="10.800" r="3.600" fill="#c3b0e2" ${L}/><circle cx="10.200" cy="11" r="1.700" fill="#f7b0bd"/><circle cx="6.400" cy="17" r="1.200" fill="${INK}"/><circle cx="2.400" cy="19.600" r="1.500" fill="#ee7f8b"/>`;
+export const YARN = `<circle cx="13" cy="13" r="10.4" fill="#ee7a90" ${L}/><path d="M22.700 9.600A10.300 10.300 0 0 1 4.700 19.200C11.400 21.600 20.800 18.400 22.700 9.600Z" fill="#d4566f"/><path d="M4 9.600C8.600 6 15 4.800 19.800 5.800M2.900 13.200C8 8.800 15.800 7.200 21.800 8.600M3.300 16.800C7.400 12.400 13 10.400 18 10.600M10.600 23C10.800 18.600 14.200 13.800 22.800 12M14.600 23.200C15 19.600 17.600 16.400 23 15.400" fill="none" stroke="#b33a56" stroke-width="1.300" stroke-linecap="round"/><path d="M6.200 7.400C8.200 5.200 10.600 4.200 13.200 4" fill="none" stroke="#ffc6d0" stroke-width="1.700" stroke-linecap="round"/><circle cx="13" cy="13" r="10.4" fill="none" ${L}/>`;
+// A bowl in two halves, so that a head goes into it: the rim, the hollow and what's in it lie behind the pet, the wall before it.
+const DISH = { water: ["#6fa5d8", "#a5cdf0", "#4a7fb5"], food: ["#e0647c", "#f79aa9", "#b83a56"] };
+const kibble = (cat) => {
+  const at = [[10.2, 7.6], [15, 8.8], [20.4, 9], [25.8, 8.6], [30, 7.4], [12.6, 4.8], [17.6, 5.4], [23, 5.4], [27.6, 4.6], [16.2, 2.2], [20.8, 1.7], [24.8, 2.6]];
+  const one = cat ? `<path d="M-2.6 0C-1.4-1.9 1-1.9 2 0l1.5-1.3v2.6L2 0C1 1.9-1.4 1.9-2.6 0Z"/>` : `<path d="M-1.3-.8a1.2 1.2 0 1 0-1.3 1 1.2 1.2 0 1 0 1.5.8H1.2a1.2 1.2 0 1 0 1.5-.8 1.2 1.2 0 1 0-1.3-1Z"/>`;
+  return at.map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${(i * 67) % 90 - 40})" fill="${i % 3 ? (cat ? "#e59a6c" : "#c98348") : cat ? "#f3bd8e" : "#e0a566"}">${one}</g>`).join("");
+};
+const FILL = `class="pt-fill" style="transform-origin:50% 82%"`;
+const bowlBack = ({ kind, cat }) => {
+  const [, light, dark] = DISH[kind === "water" ? "water" : "food"];
+  const full = kind === "water"
+    ? `<g ${FILL}><ellipse cx="20" cy="8.6" rx="13.6" ry="3.5" fill="#9ed6f5"/><path d="M10.6 8.2c2-1.3 4.6-1.9 7.4-2" fill="none" stroke="#eefaff" stroke-width="1.3" stroke-linecap="round"/></g><ellipse class="pt-lap" cx="22" cy="8.8" rx="7" ry="1.9" fill="none" stroke="#eefaff" stroke-width="1" style="opacity:0;transform-box:fill-box;transform-origin:50% 50%"/>`
+    : `<g ${FILL}><path d="M6.4 8.8C7 5 12 .4 20 .2s13 4.8 13.6 8.6c-1.4 2.2-7 3.4-13.6 3.4S7.8 11 6.4 8.8Z" fill="${cat ? "#b9633f" : "#8f5528"}" stroke="${INK}" stroke-width="1.7"/>${kibble(cat)}</g>`;
+  return `<ellipse cx="20" cy="8.2" rx="17" ry="5.2" fill="${light}" ${L}/><ellipse cx="20" cy="8.6" rx="14.2" ry="3.7" fill="${dark}"/><path d="M5.9 8.2C7.4 5.8 13 4.7 20 4.7s12.6 1.1 14.1 3.5" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="1.2"/>${full}`;
+};
+const bowl = ({ kind, cat }) => {
+  const [c, light, dark] = DISH[kind === "water" ? "water" : "food"];
+  const sign = kind === "water"
+    ? `<path d="M20 14.6c1.5 1.7 2.3 2.7 2.3 3.7a2.3 2.3 0 0 1-4.6 0c0-1 .8-2 2.3-3.7Z" fill="#fff3e8"/>`
+    : cat
+      ? `<path d="M14.8 17.6c2-2.6 5.6-2.6 7.4-.4l2.8-1.9v4.6l-2.8-1.9c-1.8 2.2-5.4 2.2-7.4-.4Z" fill="#fff3e8"/><circle cx="17.3" cy="17.1" r=".7" fill="${dark}"/>`
+      : `<path d="M20 20.6c-1.4-1-3.1-2.2-3.1-3.9 0-1.2.9-2 1.9-1.9.6 0 1 .4 1.2.9.2-.5.6-.9 1.2-.9 1-.1 1.9.7 1.9 1.9 0 1.7-1.7 2.9-3.1 3.9Z" fill="#fff3e8"/>`;
+  return `<path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="${c}"/><path d="M36.6 10.4 38 20.2c.2 1.5-.8 2.2-2 2.2H22c8-.6 13-4.4 14.6-12Z" fill="${dark}" opacity=".45"/><path d="M3.2 9c1.2 2.6 8.2 4.4 16.8 4.4S35.6 11.6 36.8 9l.4 2.4c-2 2.7-9 4.4-17.2 4.4S4.8 14.1 2.8 11.4Z" fill="${light}"/><path d="M4.7 15.8l-.6 3.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.7" stroke-linecap="round"/>${sign}<path d="M3 8.4c.6 2.9 8 5 17 5s16.4-2.1 17-5l1.7 11.8c.2 1.6-.9 2.6-2.5 2.6H3.8c-1.6 0-2.7-1-2.5-2.6Z" fill="none" ${L}/>`;
+};
 export const BASKET_BACK = `<path d="M6 22C6 8 24 3 48 3s42 5 42 19v10H6Z" fill="#a8703f" ${L}/><path d="M13 23c1-9 16-13 35-13s34 4 35 13v9H13Z" fill="#8a5730"/><path d="M12 30c4-9 17-12 36-12s32 3 36 12Z" fill="#fbe3d4"/>`;
 export const BASKET_FRONT = `<path d="M3 16.4C3 13 5.4 11.6 9 12.4c23 5 55 5 78 0 3.6-.8 6 .6 6 4L88.6 32c-.6 2.4-2 3.4-4.6 3.4H12C9.4 35.4 8 34.4 7.4 32Z" fill="#c98a50" ${L}/><path d="M6.6 23.4c24 5.4 58 5.4 82.8 0M20 17.6l1.4 17M34 19.4l.6 15.6M48 20v15M62 19.4L61.4 35M76 17.6l-1.4 17" fill="none" stroke="#a0683a" stroke-width="2" stroke-linecap="round"/><path d="M5 13.4c-1.6-3 .6-5.4 4-4.6 24 5.4 54 5.4 78 0 3.4-.8 5.6 1.6 4 4.6-26 6.4-60 6.4-86 0Z" fill="#e2a566" ${L}/>`;
 // (Low, so all of it is seen that lies on it.)
 export const CUSHION = `<path d="M3.4 12C3.400 5.600 20 2.200 46 2.200s42.600 3.400 42.600 9.800S84 21 78 21H14C8 21 3.400 18.400 3.400 12Z" fill="#c9627a" ${L}/><path d="M9 11c1-4.400 16-6.400 37-6.400S82 6.600 83 11s-16 5.600-37 5.600S8 15.400 9 11Z" fill="#f3b3b9"/><path d="M14 9.400c4-1.800 11-2.900 19-3.200" fill="none" stroke="#fde0de" stroke-width="1.800" stroke-linecap="round"/>`;
-const FEATHER = `<path d="M12 1.5c6.4 5.4 8.4 14.4 3.4 24.6L12 30l-3.4-3.9C3.6 15.9 5.6 6.9 12 1.5Z" fill="#8fc0ea" ${L}/><path d="M12 6v22M12 13l4-3.4M12 18.6l4.4-3.6M12 13L8 9.6M12 18.6L7.6 15" fill="none" stroke="#4a7fb5" stroke-width="1.7" stroke-linecap="round"/><path d="M12 30v5" ${L}/>`;
+const FEATHER = `<path d="M12.600 1.500C17.600 5.400 20.200 11.600 18.600 17.400L16 17.600 17.700 20.800C16.700 24 14.800 26.800 12 29 9 26.600 7 23.800 6.100 20.400L8.600 19.400 5.500 16.800C4.500 11 7.400 5 12.600 1.500Z" fill="#a8d3f6" ${L}/><path d="M12.700 3.200C16.800 7 18.700 12 17.500 16.300L14 16.500 16.500 21C15.600 23.500 14.200 25.700 12.200 27.400 12.800 19 13 10.600 12.700 3.200Z" fill="#79aee2"/><path d="M12.600 6.500C12.900 14 12.600 21.500 12 30M12.800 12.400l3-2.600M12.700 17l2.600-2.200M12.500 12.400L9.300 10M12.500 16.800L9.400 14.400M12.200 22.400L9.800 20.600" fill="none" stroke="#41729f" stroke-width="1.200" stroke-linecap="round"/><circle cx="12" cy="31.800" r="2.700" fill="#f7ca75" stroke="${INK}" stroke-width="1.900"/><circle cx="11.300" cy="31.100" r=".8" fill="#fff3cf"/>`;
 
 const KINDS = {
-  ball: { w: 26, h: 26, art: (one) => svg(26, 26, one.kind === "mouse" ? MOUSE : BALL), at: [13, 13] },
+  ball: { w: 26, h: 26, art: (one) => svg(26, 26, one.kind === "mouse" ? MOUSE : one.kind === "bone" ? BONE : BALL), at: [13, 13] },
   yarn: { w: 26, h: 26, art: () => svg(26, 26, YARN), at: [13, 13] },
-  bowl: { w: 38, h: 22, art: (one) => svg(38, 22, bowl(one.kind)), at: [19, 21] },
+  bowlBack: { w: 40, h: 24, art: (one) => svg(40, 24, bowlBack(one)), at: [20, 22.8], back: true },
+  bowl: { w: 40, h: 24, art: (one) => svg(40, 24, bowl(one)), at: [20, 22.8] },
   basketBack: { w: 96, h: 36, art: () => svg(96, 36, BASKET_BACK), at: [48, 36], back: true },
   basketFront: { w: 96, h: 37, art: () => svg(96, 37, BASKET_FRONT), at: [48, 36] },
   cushion: { w: 92, h: 23, art: () => svg(92, 23, CUSHION), at: [46, 22], back: true },
@@ -73,7 +99,7 @@ export function things(back, front) {
       const t = l.toys;
       const y0 = l.room.floor;
       const u = l.scale;
-      if (t.ball) move("ball", t.ball, `translate3d(${n(t.ball.x)}px,${n(t.ball.y - (t.ball.kind === "mouse" ? 0 : 0))}px,0) rotate(${n(t.ball.kind === "mouse" ? 0 : t.ball.spin)}deg) scale(${n(t.ball.size * 10) / 10 * 0.76})`);
+      if (t.ball) move("ball", t.ball, `translate3d(${n(t.ball.x)}px,${n(t.ball.y - (t.ball.kind === "mouse" ? 0 : 0))}px,0) rotate(${n(t.ball.kind === "mouse" || t.ball.kind === "bone" ? 0 : t.ball.spin)}deg) scale(${n(t.ball.size * 10) / 10 * (t.ball.kind === "mouse" ? 0.76 : 0.7)})`);
       else drop("ball");
       if (t.yarn) {
         const shrink = 1 - Math.min(0.3, t.yarn.long / 500);
@@ -97,10 +123,23 @@ export function things(back, front) {
         thread = null;
       }
       if (t.bowl) {
-        const el = move("bowl", t.bowl, `translate3d(${n(t.bowl.x)}px,${y0 + 1}px,0) scale(${n(t.bowl.size * 10) / 10})`);
-        const fill = `scaleY(${n(Math.max(0.02, t.bowl.full) * 10) / 10})`;
-        if (el.dataset.full !== fill) for (const part of ((el.dataset.full = fill), el.querySelectorAll(".pt-fill"))) part.style.transform = fill;
-      } else drop("bowl");
+        const one = { kind: t.bowl.kind, cat: l.cat };
+        const s = `translate3d(${n(t.bowl.x)}px,${y0 + 1}px,0) scale(${n(t.bowl.size * 10) / 10})`;
+        move("bowl", one, s);
+        const el = move("bowlBack", one, s);
+        const full = n(Math.max(0, t.bowl.full) * 10) / 10;
+        if (el.dataset.full !== `${full}`) {
+          el.dataset.full = full;
+          for (const part of el.querySelectorAll(".pt-fill")) (part.style.transform = `scale(${n((0.62 + 0.38 * full) * 10) / 10},${n((0.25 + 0.75 * full) * 10) / 10})`), (part.style.opacity = full > 0.02 ? 1 : 0);
+        }
+        // Rings on the water, as it drinks.
+        const ring = one.kind === "water" ? el.querySelector(".pt-lap") : null;
+        if (ring) {
+          const at = l.rig.move?.name === "drink" ? (l.rig.t % 0.38) / 0.38 : 1;
+          ring.style.transform = `scale(${n((0.35 + at) * 10) / 10})`;
+          ring.style.opacity = n((1 - at) * 9) / 10;
+        }
+      } else drop("bowl"), drop("bowlBack");
       if (t.basket) {
         const s = `translate3d(${n(t.basket.x)}px,${y0 + 1}px,0) scale(${n(t.basket.size * 100) / 100 * u * 1.16})`;
         move("basketBack", t.basket, s);

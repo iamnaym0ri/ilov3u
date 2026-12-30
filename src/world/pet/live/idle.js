@@ -3,6 +3,8 @@
 // cover a word where it is (`needs`: what it takes up, places.js). And now and then it goes somewhere else: the whole screen is its
 // playground (`roam`). Seven times in ten to where it's in nobody's way, else wherever it likes, and there it's only visiting.
 import { clamp } from "../body/bones.js";
+import { catIdles } from "./catIdles.js";
+import { asleep, circle, dogIdles } from "./dogIdles.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => {
@@ -59,127 +61,15 @@ export const IDLES = {
   nap: {
     w: (l) => (l.night ? 40 : 2.4),
     needs: () => "small", *run(l) {
+      if (!l.cat && !down(l) && l.fits("big", l.x, 1) && l.fits("big", l.x, -1)) yield* circle(l);
       yield* l.pose(down(l) ? l.rig.end : l.fits("lie") ? "lie" : l.cat ? "loaf" : "curl");
       yield 700;
       if (l.fits("lie") && (l.night || Math.random() < 0.5)) yield* l.move("yawn");
       yield* sleep(l, l.night ? rnd(120000, 300000) : rnd(20000, 60000));
     },
   },
-  // ---------- a cat ----------
-  wash: { cat: true, w: () => 6, needs: () => "sit", *run(l) { yield* l.pose("sit"); yield* l.move("wash", Math.random() < 0.5 ? 2 : 1); yield 400; yield* l.move("slowBlink"); } },
-  flank: { cat: true, w: () => 3, needs: () => "sit", *run(l) { yield* l.pose("sit"); yield* l.move("flank"); yield 300; } },
-  knead: { cat: true, w: (l) => (l.how?.mood === "fine" ? 3 : 0), needs: () => "lie", *run(l) { yield* l.pose("lie"); yield* l.move("knead", 2); yield* l.pose("loaf"); yield 3000; } },
-  loaf: { cat: true, w: (l) => (l.rig.end === "loaf" ? 0 : 4), needs: () => "small", *run(l) { yield* l.pose("loaf"); yield rnd(5000, 12000); yield* l.move("slowBlink"); } },
-  stare: { cat: true, w: () => 3, needs: (l) => here(l), *run(l) { yield* l.move("stare"); if (Math.random() < 0.4) yield* l.move("stare"); } },
-  slowBlink: { cat: true, w: () => 5, needs: (l) => here(l, "neat"), *run(l) { l.watchYou(); yield 500; yield* l.move("slowBlink"); yield 600; l.rig.lookAt(null); } },
-  tail: {
-    cat: true,
-    w: (l) => (l.stays || l.low || !l.fits("big", l.x, -l.dir) ? 0 : 1.4),
-    needs: () => ["sit", "big"],
-    *run(l) {
-      // It sees its own tail. Twice round, and then nothing has happened.
-      yield* l.pose("stand");
-      l.rig.lookAt({ x: -1, y: -0.2 });
-      l.rig.s.t2.v += 260;
-      yield 650;
-      l.rig.go("stalk");
-      yield 300;
-      for (let i = 0; i < 4; i++) {
-        l.turn(-l.dir);
-        l.rig.lookAt({ x: -1, y: -0.4 });
-        yield () => l.rig.turning < 0.3;
-      }
-      l.rig.lookAt(null);
-      yield* l.pose("sit");
-      yield* l.move("look");
-      yield* l.move("wash");
-    },
-  },
-  yarn: {
-    cat: true,
-    w: (l) => (l.stays || l.low || !clearing(l) ? 0 : 3.4),
-    *run(l) {
-      const [lo, hi] = clearing(l);
-      const side = (l.dir > 0 ? hi - l.x : l.x - lo) > 70 ? l.dir : -l.dir;
-      const from = clamp(l.x + side * 44 * l.scale * 1.2, lo, hi);
-      l.toys.yarn = { x: from, from, v: 0, spin: 0, size: 0, want: 1, long: 0 };
-      yield 260;
-      yield* l.face(from);
-      l.watch(from, l.y - 8);
-      yield* l.pose("crouch");
-      yield 500;
-      for (let i = 0; i < 3; i++) {
-        l.watch(l.toys.yarn.x, l.y - 8);
-        if (Math.abs(l.toys.yarn.x - l.x) > 46 * l.scale) yield* l.walk(l.toys.yarn.x - l.dir * 36 * l.scale, { how: "walk" });
-        yield* l.pose("sit");
-        l.rig.doMove("bat");
-        yield 330;
-        const room = Math.max(0, l.dir > 0 ? hi - l.toys.yarn.x : l.toys.yarn.x - lo);
-        l.toys.yarn.v = l.dir * Math.min(150 + 60 * i, room * 2);
-        l.say("tick");
-        yield () => l.rig.move?.name !== "bat";
-        yield () => Math.abs(l.toys.yarn.v) < 8;
-        yield 320;
-      }
-      yield* l.move("tilt");
-      // It rolls itself up again.
-      l.toys.yarn.home = true;
-      yield () => !l.toys.yarn || Math.abs(l.toys.yarn.long) < 3;
-      if (l.toys.yarn) l.toys.yarn.want = 0;
-      yield 500;
-      yield* l.move("atYou");
-    },
-  },
-  // ---------- a dog ----------
-  nose: { dog: true, w: () => 5, needs: (l) => here(l, "neat"), *run(l) { yield* l.move("lickNose"); if (Math.random() < 0.4) yield* l.move("lickNose"); } },
-  tilt: { dog: true, w: () => 5, needs: (l) => here(l), *run(l) { l.watchYou(); yield 420; yield* l.move("tilt"); l.rig.lookAt(null); } },
-  wagDown: { dog: true, w: (l) => (l.how?.mood === "fine" ? 4 : 1), needs: () => "lie", *run(l) { yield* l.pose("lie"); l.watchYou(); l.wag(0.9); yield* l.move("wagLying"); yield 700; l.wag(0); yield 500; } },
-  roll: { dog: true, w: (l) => (l.stays || l.low ? 0 : 1.8), needs: () => ["lie", "big"], *run(l) { yield* l.pose("lie"); yield* l.pose("side"); yield 320; yield* l.move("wriggle", 2); yield* l.pose("lie"); yield 500; yield* l.pose("stand"); yield* l.move("shake"); } },
-  dig: { dog: true, w: (l) => (l.stays || l.low ? 0 : 1.6), needs: () => ["sit", "big"], *run(l) { yield* l.pose("stand"); yield* l.move("sniff"); yield* l.move("dig", 2); yield* l.pose("stand"); l.rig.lookAt({ x: 0.7, y: -0.9 }); yield 700; yield* l.move("tilt"); yield* l.pose("sit"); } },
-  ball: {
-    dog: true,
-    w: (l) => (l.stays || l.low || !clearing(l) ? 0 : 3.2),
-    *run(l) {
-      const [lo, hi] = clearing(l);
-      const by = 44 * l.scale; // (so far the ball may roll out of the clearing, not the dog)
-      const side = l.x - lo < hi - l.x ? 1 : -1;
-      const at = clamp(l.x + side * 74, lo, hi);
-      l.toys.ball = { x: at, y: l.y - 60, vx: side * -14, vy: 0, spin: 0, size: 0, want: 1 };
-      yield* l.pose("stand");
-      yield* l.face(at);
-      l.rig.lookAt({ x: 1, y: 0 });
-      l.wag(0.7);
-      yield 420;
-      yield* l.pose("bow");
-      yield 700;
-      for (let i = 0; i < 2 && l.toys.ball; i++) {
-        yield* l.walk(clamp(l.toys.ball.x - l.dir * 40 * l.scale, lo + by, hi - by), { how: "trot" });
-        yield* l.face(l.toys.ball.x);
-        l.rig.go("bow");
-        yield 240;
-        l.toys.ball.vx = (l.dir > 0 ? Math.min(150, Math.max(0, hi - l.toys.ball.x) * 1.4) : -Math.min(150, Math.max(0, l.toys.ball.x - lo) * 1.4)) * (i ? -0.5 : 1);
-        l.toys.ball.vy = -170;
-        l.say("tick");
-        yield () => Math.abs(l.toys.ball.vx) < 6 && Math.abs(l.toys.ball.vy) < 6;
-        yield 240;
-      }
-      yield* l.walk(clamp(l.toys.ball.x - l.dir * 34 * l.scale, lo + by, hi - by), { how: "walk" });
-      l.wag(0);
-      yield* l.pose("lie");
-      yield* l.move("chew");
-      l.toys.ball.want = 0;
-      yield 500;
-    },
-  },
-  bring: {
-    dog: true,
-    w: (l) => (l.stays || l.low ? 0 : 1.4),
-    *run(l) {
-      // Off to fetch something, and there you are.
-      const to = l.spot(l.touchedX ?? l.room.width / 2, [["toy"]]);
-      if (to) yield* bringToy(l, to);
-    },
-  },
+  ...catIdles({ rnd, pick, down, here, clearing }),
+  ...dogIdles({ rnd, pick, down, here, clearing, bringToy }),
 };
 
 export function* bringToy(l, to) {
@@ -206,13 +96,13 @@ export function* bringToy(l, to) {
 /** Asleep for `ms`: a cat curled up, a dog on its side, its paws running after something. */
 export function* sleep(l, ms) {
   const { rig } = l;
-  yield* l.pose(l.cat || !l.fits("lie") ? "curl" : l.fits("big") && Math.random() < 0.65 ? "side" : "chin");
+  yield* l.pose(l.cat && !l.night && l.fits("lie") && l.fits("big") && Math.random() < 0.28 ? "back" : l.cat || !l.fits("lie") ? "curl" : l.fits("big") && Math.random() < 0.65 ? "side" : "chin");
   yield 900;
   rig.sleeps = true;
   const until = l.time + ms / 1000;
   while (l.time < until) {
     yield rnd(4000, 11000);
-    if (Math.random() < 0.5) yield* l.move(rig.end === "side" ? "dream" : "twitch");
+    if (Math.random() < 0.5) yield* l.move(!l.cat ? asleep(l) : rig.end === "side" || Math.random() < 0.6 ? "dream" : "twitch");
   }
   rig.sleeps = false;
   yield 900;

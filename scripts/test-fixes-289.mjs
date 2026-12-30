@@ -33,7 +33,7 @@ const blockAfter = (text, selector) => {
 };
 const LOOK = {
   light: blockAfter(themes, '\n.chat[data-theme="lilac"],'),
-  dark: blockAfter(themes, ':root[data-scheme="dark"] .chat[data-theme="lilac"],'),
+  dark: blockAfter(themes, ':root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom]),'),
 };
 
 test("B1 the tint key is one of the 16 for every feeling, and an older corner key takes its nearest", () => {

@@ -290,6 +290,7 @@
   animation: pd-card-in 0.5s var(--pop);
   text-align: center;
 }
+:root[data-scheme="dark"] .pd-keep__card { background: var(--dk-paper); --a-ink-soft: #6d4a5a; }
 @keyframes pd-card-in {
   from {
     transform: translateY(24px) scale(0.92) rotate(3deg);

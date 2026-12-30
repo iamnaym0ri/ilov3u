@@ -1,13 +1,13 @@
 // The couple's pet on this phone: read from its own store, and cared for (what it all means: src/lib/pet.js).
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Capacitor, registerPlugin } from "@capacitor/core";
 import { coreAvailable, defaultCore } from "../../lib/core.js";
 import { localStore, onDeviceUser } from "../../lib/deviceUser.js";
 import { fromStore } from "../../lib/fromStore.js";
 import { tellTrouble } from "../../lib/optimistic.js";
 import { ownItem } from "../me/widgetValues.js";
-import { PET, PET_CARE, PET_KINDS, careBody, caresOf, cleanName, collarKeyOf, howIsIt, nameOf, remindersFor, thePet } from "../../lib/pet.js";
+import { PET, PET_CARE, PET_KINDS, careBody, caresOf, cleanName, collarKeyOf, howIsIt, nameOf, thePet } from "../../lib/pet.js";
+import { oldKeyOf } from "../../lib/petWear.js";
 
 /**
  * The one place that says whether this app can have a pet at all: its core knows the two kinds (an older one would send the
@@ -66,7 +66,7 @@ export function useAdopt() {
     mutationFn: async ({ species, breed, name, collar }) => {
       const items = await defaultCore().items({ kinds: [...PET_KINDS] });
       if (thePet(items)) return null; // the other one was quicker
-      return defaultCore().send(PET, { species, breed, name: cleanName(name), collar, setAt: Math.floor(Date.now() / 1000) });
+      return defaultCore().send(PET, { species, breed, name: cleanName(name), collar: oldKeyOf(collar), wear: collar, setAt: Math.floor(Date.now() / 1000) });
     },
     onError: () => tellTrouble({ words: "that didn’t work. try again in a moment" }),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
@@ -140,22 +140,6 @@ export function setPetHere(next) {
 export const leavingKey = (how) => (how?.gone ? Math.floor(how.where.at / 3600) : 0);
 const listen = (fn) => (heard.add(fn), () => heard.delete(fn));
 export const usePetHere = () => useSyncExternalStore(listen, read, read);
-
-// ---------- its reminders ----------
-let plugin = null;
-const list = (value) => JSON.stringify(value);
-let planned = "";
-/** As the iPhone's plugin takes them (PetReminders.swift): the pet counts in seconds, the plugin in milliseconds. */
-export const forThePhone = (reminders) => reminders.map((one) => ({ ...one, at: one.at * 1000 }));
-/** The phone's own reminders, planned again whenever something changed; nothing where the app can't. */
-export function useReminders({ pet, cares, sure }) {
-  const plan = pet && sure !== false ? list(remindersFor(pet, cares)) : "";
-  useEffect(() => {
-    if (!plan || plan === planned || !Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("AppTools")) return;
-    planned = plan;
-    Promise.resolve((plugin ??= registerPlugin("AppTools")).petReminders?.({ list: forThePhone(JSON.parse(plan)) })).catch(() => {});
-  }, [plan]);
-}
 
 // ---------- asked from elsewhere (its card, the menu) ----------
 const asked = new Set();

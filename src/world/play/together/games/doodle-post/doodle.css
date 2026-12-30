@@ -92,6 +92,8 @@
   transition: transform 140ms ease;
   animation: doodle-rise 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
+/* In the dark the words to pick, the letters and the drawing are the same paper by lamplight. */
+:root[data-scheme="dark"] .doodle__choice { background: linear-gradient(90deg, var(--tint) 14px, transparent 14px), var(--dk-paper); }
 .doodle__choice:nth-child(2) {
   animation-delay: 60ms;
 }
@@ -118,6 +120,7 @@
   color: var(--tint-ink);
   font: 700 13px/1.2 var(--font-ui);
 }
+:root[data-scheme="dark"] .doodle__choice-tier { color: color-mix(in srgb, var(--tint-ink) 84%, #000); }
 .doodle__choice strong {
   grid-area: 2 / 1;
   min-width: 0;
@@ -136,6 +139,7 @@
   -webkit-mask: var(--doodle-heart) 50% / contain no-repeat;
   mask: var(--doodle-heart) 50% / contain no-repeat;
 }
+:root[data-scheme="dark"] .doodle__choice-hearts i:not([data-on]) { background: color-mix(in srgb, var(--tint) 45%, var(--dk-paper-low)); }
 .doodle__choice-hearts i[data-on] {
   background: #e0475f;
 }
@@ -367,6 +371,7 @@
   cursor: pointer;
   transition: transform 120ms ease, opacity 160ms ease;
 }
+:root[data-scheme="dark"] .doodle__tile { background: #e9e3dc; }
 .doodle__tile:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--theme-line) 70%, transparent);
@@ -414,6 +419,7 @@
   pointer-events: none;
   animation: doodle-open-away 620ms ease forwards;
 }
+:root[data-scheme="dark"] .doodle__opening { background: var(--dk-paper); }
 .doodle__opening svg {
   width: 46%;
   overflow: visible;
@@ -641,6 +647,7 @@
   color: var(--theme-muted);
   font-size: 24px;
 }
+:root[data-scheme="dark"] .doodle__thumb-gone { background: var(--dk-paper); }
 
 /* ---------- overlays inside the board (the run's viewer, "give up?") ---------- */
 .doodle__viewer,

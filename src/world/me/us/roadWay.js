@@ -23,10 +23,13 @@ export const sizeOf = (row, given = null) => {
   const w = row.big ? (row.mood === "year" ? 124 : row.mood === "own" ? 100 : 112) : 66;
   return { w, h: w * 0.92, foot: w * 0.08 };
 };
-export const tallOf = ({ nth, fold, big, mood, size }) => {
-  if (fold) return 146;
+/** `ford`: a stream runs along its top, `brook`: along its foot (roadRows.js). */
+export const tallOf = ({ nth, fold, big, mood, size, ford, brook }) => {
+  if (fold) return 176;
   const own = TALL[mood] ?? (big ? 160 : 116);
-  return Math.max(own, (size?.h ?? 0) + (big ? 84 : 58)) + ((nth * 3) % 4) * (TALL[mood] ? 4 : 6);
+  const [w, high] = [size?.w ?? 0, size?.h ?? 0];
+  // (The road comes over the hill above what stands there, never behind it: the larger the place, the more hill over it.)
+  return Math.max(own, high + (big ? 84 : 58), w > 118 ? high + w * 0.72 : 0) + ((nth * 3) % 4) * (TALL[mood] ? 4 : 6) + (ford ? 40 : 0) + (brook ? 58 : 0);
 };
 /** Where the road is on a hill, from one side to the other, never quite the same bend twice. */
 export const sideOf = ({ nth, kept, size }) => {
@@ -35,9 +38,10 @@ export const sideOf = ({ nth, kept, size }) => {
 };
 /** From the middle of the road to the middle of the place beside it, and to the first of its words. */
 export const besideOf = (row) => (row.fold ? 0 : 17 + row.size.w / 2);
-export const wordsFrom = (row) => (row.fold ? 116 : 19 + row.size.w);
-/** (Out of a tunnel it goes straight down first.) */
-export const lowOf = (row) => (row?.fold ? 46 : 0);
+export const wordsFrom = (row) => (row.fold ? 126 : 19 + row.size.w);
+const LONG = 52;
+/** (Off the long bridge it goes straight down first.) */
+export const lowOf = (row) => (row?.fold ? LONG : 0);
 
 /** From one place to the next. Two on the same side: the road still swings out between them. */
 function bend(x0, y0, x1, y1) {
@@ -45,25 +49,29 @@ function bend(x0, y0, x1, y1) {
     const a = (y1 - y0) * 0.56;
     return [[x0, y0, x0, y0 + a, x1, y1 - a, x1, y1]];
   }
+  // (Soon back again: what stands beside the road at `y1` is on the side it swings out to.)
   const mid = (x0 + x1) / 2;
-  const [mx, my, a] = [mid + (mid > WIDE / 2 ? -62 : 62), (y0 + y1) / 2, (y1 - y0) * 0.27];
-  return [[x0, y0, x0, y0 + a, mx, my - a, mx, my], [mx, my, mx, my + a, x1, y1 - a, x1, y1]];
+  const [mx, my] = [mid + (mid > WIDE / 2 ? -44 : 44), y0 + (y1 - y0) * 0.36];
+  const [a, b] = [(my - y0) * 0.52, (y1 - my) * 0.5];
+  return [[x0, y0, x0, y0 + a, mx, my - a, mx, my], [mx, my, mx, my + b, x1, y1 - b, x1, y1]];
 }
 const curve = ([, , ...rest]) => `C${rest.map(r).join(" ")}`;
 /**
  * The road by one place, all the way from the place above it to the one below: each hill draws the whole of both bends and
- * shows only what lies on it, so the road goes on over the edge without a seam. `before`, `after`: { x, h, low } of those
- * two; `low`: so far it goes straight down first (out of a tunnel).
+ * shows only what lies on it, so the road goes on over the edge without a seam. `before`, `after`: { x, h, low, high } of
+ * those two; `low`: so far it goes straight down after a place (off a long bridge), `high`: so far before it (past
+ * something tall).
  */
-export function wayOf(x, h, low, before, after) {
-  const [y, up, down] = [h / 2, -before.h / 2, h + after.h / 2];
-  return `M${before.x} ${r(up)}v${before.low}${bend(before.x, up + before.low, x, y).map(curve).join("")}v${low}${bend(x, y + low, after.x, down).map(curve).join("")}`;
+export function wayOf(x, h, low, before, after, high = 0) {
+  const [y, up, down] = [h / 2, -before.h / 2, h + after.h / 2 - (after.high ?? 0)];
+  return `M${before.x} ${r(up)}v${before.low}${bend(before.x, up + before.low, x, y - high).map(curve).join("")}v${r(high + low)}${bend(x, y + low, after.x, down).map(curve).join("")}`;
 }
-/** The very same way as points, every `step` or so: [x, y, and which way is left of it], from its top to its foot. */
-export function pointsOf(x, h, low, before, after, step = 9) {
-  const [y, up, down] = [h / 2, -before.h / 2, h + after.h / 2];
+/** The very same way as points, every `step` or so: [x, y, and which way is left of it], from its top (`from`) to its foot. */
+export function pointsOf(x, h, low, before, after, step = 9, from = -14, high = 0) {
+  const [y, up, down] = [h / 2, -before.h / 2, h + after.h / 2 - (after.high ?? 0)];
+  const straight = (x0, y0, y1) => (y1 > y0 ? [[x0, y0, x0, y0, x0, y1, x0, y1]] : []);
   const all = [];
-  for (const [x0, y0, x1, y1, x2, y2, x3, y3] of [...bend(before.x, up + before.low, x, y), ...(low ? [[x, y, x, y, x, y + low, x, y + low]] : []), ...bend(x, y + low, after.x, down)]) {
+  for (const [x0, y0, x1, y1, x2, y2, x3, y3] of [...straight(before.x, up, up + before.low), ...bend(before.x, up + before.low, x, y - high), ...straight(x, y - high, y + low), ...bend(x, y + low, after.x, down)]) {
     const n = Math.max(4, Math.round(Math.hypot(x3 - x0, y3 - y0) / step));
     for (let i = 0; i < n; i += 1) {
       const [t, s] = [i / n, 1 - i / n];
@@ -73,7 +81,7 @@ export function pointsOf(x, h, low, before, after, step = 9) {
       all.push([a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3, dy / l, -dx / l]);
     }
   }
-  return all.filter((p) => p[1] >= -14 && p[1] <= h + 8);
+  return all.filter((p) => p[1] >= from && p[1] <= h + 8);
 }
 /** Spots beside the road, `apart` from each other and `off` from its middle: [x, y] (`off` < 0: the other side). */
 export function edgeOf(points, off, apart, from = 0) {
@@ -93,29 +101,3 @@ export function edgeOf(points, off, apart, from = 0) {
 }
 /** Where the road comes over the edge, at `y`. */
 export const crossing = (points, y) => (points.reduce((best, p) => (Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best), points[0] ?? [WIDE / 2, 0]))[0];
-
-/** The road over the brow of the first hill, up to where they are now: it gets narrower as it goes away. */
-export function brow(x, h, from) {
-  const y = h / 2;
-  const [y0, a] = [-13, (y + 13) * 0.56];
-  const spot = (t) => {
-    const u = 1 - t;
-    const mix = (p, q, s, e) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * s + t * t * t * e;
-    return [mix(from, from, x, x), mix(y0, y0 + a, y - a, y)];
-  };
-  const wide = (t) => 6 + 8.5 * t ** 0.8;
-  const [left, right, mid] = [[], [], []];
-  for (let i = 0; i <= 22; i += 1) {
-    const t = i / 22;
-    const [px, py] = spot(t);
-    const [qx, qy] = spot(Math.min(1, t + 0.02));
-    const [sx, sy] = spot(Math.max(0, t - 0.02));
-    const l = Math.hypot(qx - sx, qy - sy) || 1;
-    const [nx, ny] = [((qy - sy) / l) * wide(t), (-(qx - sx) / l) * wide(t)];
-    left.push([px + nx, py + ny]);
-    right.push([px - nx, py - ny]);
-    mid.push([px, py]);
-  }
-  const line = (points) => points.map(([px, py], i) => `${i ? "L" : "M"}${r(px)} ${r(py)}`).join("");
-  return { land: `${line(left)}${line(right.reverse()).replace("M", "L")}Z`, mid: line(mid) };
-}

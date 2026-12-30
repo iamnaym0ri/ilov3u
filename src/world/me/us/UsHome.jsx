@@ -178,9 +178,9 @@ const Brush = () => (
 /**
  * The page itself, from plain values (UsLab draws it with samples): `me` and `partner` are cards
  * ({ name, picture, address, line, ring, birthday }), the todays are { feeling, battery }. `sheet` opens
- * one from a link: "meet" (the countdown's widget), "thread", "story".
+ * one from a link: "meet" (the countdown's widget), "thread", "story", "mine"; `looks` the page's look (settings).
  */
-export function UsView({ paired, me, partner, myToday, theirToday, together, meeting, distance, partnerZone, own = NONE, streak, numbers, sheet: initialSheet = null, shelf = "all", still = false }) {
+export function UsView({ paired, me, partner, myToday, theirToday, together, meeting, distance, partnerZone, own = NONE, streak, numbers, sheet: initialSheet = null, looks: openLooks = false, shelf = "all", still = false }) {
   const [sheet, setSheet] = useState(initialSheet); // "mine" | "theirs" | "story" | "meet" | "thread" | "critter"
   useEffect(() => {
     if (initialSheet) setSheet(initialSheet);
@@ -189,6 +189,12 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
   const { scene = null, count = null } = usePageTitle().data ?? {};
   const [counting, setCounting] = useState(null); // the countdown's designs are open: { target, zone, share }
   const [looks, setLooks] = useState(false); // the page's look, open at its scenes
+  // (Asked for from the settings: the page is seen first, then its look comes up from it.)
+  useEffect(() => {
+    if (!openLooks) return undefined;
+    const timer = setTimeout(() => setLooks(true), 420);
+    return () => clearTimeout(timer);
+  }, [openLooks]);
   const link = useLinkPlay();
   const myName = me?.name ?? "you";
   const theirName = partner?.name ?? "your person";
@@ -271,5 +277,5 @@ export function UsView({ paired, me, partner, myToday, theirToday, together, mee
 export default function UsHome() {
   const [params] = useSearchParams();
   const open = params.get("open");
-  return <UsView {...useUsData()} sheet={["meet", "thread", "story"].includes(open) ? open : null} shelf={params.get("shelf") ?? "all"} />;
+  return <UsView {...useUsData()} sheet={["meet", "thread", "story", "mine"].includes(open) ? open : null} looks={open === "looks"} shelf={params.get("shelf") ?? "all"} />;
 }

@@ -24,6 +24,7 @@ import { useRoadShown } from "./roadShown.js";
 import { groundOf } from "./sky.js";
 import { useOurDays } from "./useOurDays.js";
 import WalkScene, { SkyOnly, useHere } from "./walk.jsx";
+import { Line, braid } from "./roadPath.jsx";
 import "./days.css";
 
 const number = (n) => n.toLocaleString("en-GB");
@@ -64,6 +65,22 @@ const PAPER = { ...mistPens(DAY, false), t: () => "var(--primary-soft)", ink: "v
 /** A place on the paper. `built`: how much of it stands already. */
 const Place = ({ m, season, built = 1 }) => <Landmark m={m} p={DAY} mist={PAPER} season={season} built={built} />;
 
+// Their two lines wind round each other from day one, red and white, and go on as one, as on the whole road (roadPath.jsx).
+const WOUND = braid(7, 1, 77, 5, 4.4);
+const Wound = () => (
+  <svg className="days__wound" viewBox="0 0 78 14" aria-hidden="true" focusable="false">
+    <defs>
+      {[["r", "#e02f4e"], ["w", "#ffffff"], ["e", "#8f1c36"], ["f", "#c78a9d"]].map(([name, from], i) => (
+        <linearGradient key={name} id={`days-${name}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="18" y2="74"><stop offset="0" stopColor={from} /><stop offset="1" stopColor={i < 2 ? "#ff86ab" : "#c2436f"} /></linearGradient>
+      ))}
+    </defs>
+    <g transform="translate(0 14) rotate(-90)">
+      <Line d={WOUND.red} colour="url(#days-r)" rim="url(#days-e)" w={2.2} />
+      <Line d={WOUND.white} colour="url(#days-w)" rim="url(#days-f)" w={2.2} />
+      <Line d={WOUND.over} colour="url(#days-r)" rim="url(#days-e)" w={2.2} cap="butt" />
+    </g>
+  </svg>
+);
 /** The thread from the day it began, over today, to the next place: how near it is, is how near today stands to it. */
 function Thread({ since, next, then, day, from, built, season }) {
   const far = next ? Math.min(1, Math.max(0, (day - from) / (next.day - from))) : 0;
@@ -75,6 +92,7 @@ function Thread({ since, next, then, day, from, built, season }) {
       <span className="days__thread st-thread" style={{ "--at": 0.26 + far * 0.4, "--st-room": `${tall ? Math.round((small ? 62 : 84) * (tall.h / tall.w)) : 0}px` }} aria-hidden="true">
         <i className="days__line" />
         <i className="days__line days__line--had" />
+        <Wound />
         <span className="days__knot days__knot--first">
           <Charm name="heart" size={34} />
         </span>

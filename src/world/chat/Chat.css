@@ -365,6 +365,9 @@
   pointer-events: none;
   animation: chat-pop 320ms var(--chat-spring) both;
 }
+:where(:root[data-scheme="dark"]) .msg__saved {
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / .40);
+}
 .chat__icon-button {
   display: inline-grid;
   place-items: center;
@@ -476,6 +479,9 @@
   cursor: pointer;
   transition: opacity 180ms ease, transform 220ms var(--chat-ease);
 }
+:where(:root[data-scheme="dark"]) .chat__jump {
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / .45);
+}
 .chat__jump[data-active="false"] {
   opacity: 0;
   transform: scale(0.7) translateY(8px);
@@ -551,6 +557,9 @@
   box-shadow: 0 1px 2px color-mix(in srgb, var(--chat-ink) 14%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--chat-ink) 40%, transparent);
   animation: chat-toast 260ms var(--chat-ease) both;
 }
+:where(:root[data-scheme="dark"]) .chat__toast {
+  box-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 10px 24px -14px rgb(0 0 0 / .40);
+}
 
 /* ---------- one message ---------- */
 .msg {
@@ -558,7 +567,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-top: 2px;
+  margin-top: 5px;
   padding: 0 2px;
   touch-action: pan-y;
   -webkit-touch-callout: none;
@@ -600,8 +609,13 @@
 .msg:has(> .msg__status) .msg__time {
   margin-top: -17px;
 }
+/* Room to breathe (round 8): one person's words in a row lie close, the other's answer farther off, and what's to be looked
+   at (pictures, songs, cards, stickers) never touches what's above or below it (layout.js roomOf). */
+.msg[data-room="some"] {
+  margin-top: 14px;
+}
 .msg[data-first] {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 .msg__swipe {
   position: relative;
@@ -658,6 +672,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   box-shadow: 0 1px 1.5px color-mix(in srgb, var(--chat-ink) 12%, transparent);
+}
+:where(:root[data-scheme="dark"]) .bubble {
+  box-shadow: 0 1px 1.5px rgb(0 0 0 / .12);
 }
 .msg[data-mine] .bubble {
   background: var(--chat-mine);
@@ -734,6 +751,9 @@
   line-height: 20px;
   box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--chat-ink) 30%, transparent);
   animation: chat-pop 300ms var(--chat-spring) both;
+}
+:where(:root[data-scheme="dark"]) .msg__reactions span {
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / .30);
 }
 /* The heart: bright red, and it lands with a bounce (a double-tap, or the hold menu's ♥). */
 .msg__reactions span[data-heart] {
@@ -953,6 +973,9 @@
   background: color-mix(in srgb, var(--chat-theirs) 70%, transparent);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--chat-ink) 18%, transparent);
 }
+:where(:root[data-scheme="dark"]) .quote__mini {
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18);
+}
 .quote__mini[data-kind="sticker"] {
   background: none;
   box-shadow: none;
@@ -1082,6 +1105,9 @@
   box-shadow: 0 1px 2px color-mix(in srgb, var(--chat-ink) 14%, transparent);
   /* Keeps the rounded clip on iOS while tiles animate. */
   transform: translateZ(0);
+}
+:where(:root[data-scheme="dark"]) .msg__media {
+  box-shadow: 0 1px 2px rgb(0 0 0 / .14);
 }
 .bubble--caption {
   margin-top: 3px;
@@ -1311,6 +1337,9 @@
   background: var(--chat-theirs);
   color: var(--chat-accent);
   box-shadow: 0 1px 1.5px color-mix(in srgb, var(--chat-ink) 12%, transparent);
+}
+:where(:root[data-scheme="dark"]) .typing {
+  box-shadow: 0 1px 1.5px rgb(0 0 0 / .12);
 }
 .typing__label {
   position: absolute;
@@ -1679,6 +1708,9 @@
   transform-origin: 50% 100%;
   animation: sheet-in 280ms var(--chat-ease) both;
 }
+:where(:root[data-scheme="dark"]) .sheet {
+  box-shadow: 0 16px 40px -24px rgb(0 0 0 / .60);
+}
 .sheet__bar {
   display: flex;
   align-items: center;
@@ -1812,6 +1844,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
+:where(:root[data-scheme="dark"]) .composer__placeholder { color: color-mix(in srgb, var(--chat-field-ink) 68%, transparent); }
 /* The eye: open, the words go as they are; shut, as a spoiler (the field shimmers faintly). */
 .composer__eye[aria-pressed="true"] {
   color: var(--chat-accent);
@@ -2074,6 +2107,9 @@
   transform: translateY(-100%);
   animation: hold-reactions 320ms var(--chat-spring) both;
 }
+:where(:root[data-scheme="dark"]) .hold__reactions {
+  box-shadow: 0 14px 34px -16px rgb(0 0 0 / .65);
+}
 .hold[data-side="start"] .hold__reactions,
 .hold[data-side="start"] .hold__menu {
   left: max(10px, var(--hold-left));
@@ -2133,6 +2169,9 @@
   overflow: hidden;
   transform-origin: 0 0;
   animation: hold-menu 300ms var(--chat-spring) both;
+}
+:where(:root[data-scheme="dark"]) .hold__menu {
+  box-shadow: 0 18px 44px -18px rgb(0 0 0 / .65);
 }
 .hold[data-side="end"] .hold__menu {
   transform-origin: 100% 0;

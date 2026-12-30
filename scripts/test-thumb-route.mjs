@@ -56,3 +56,9 @@ test("Nothing is written down", async () => {
   assert.equal(thumbs.thumbsKept(), 0);
   assert.doesNotMatch(await readFile(new URL("../server/lib/thumbs.js", import.meta.url), "utf8"), /schema|getDb|console\./);
 });
+
+test("the thumb kiss's host takes this person's card as it is: useCard() is the card itself, and null before they have a name", async () => {
+  const host = await readFile(new URL("../src/world/me/us/thumb/ThumbHost.jsx", import.meta.url), "utf8");
+  assert.match(host, /const my = useCard\(\);/);
+  assert.doesNotMatch(host, /useCard\(\)\.data/);
+});

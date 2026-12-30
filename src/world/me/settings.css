@@ -1,0 +1,87 @@
+/* The settings' own pieces (round 8): the two of them at the top, light or dark in small, and a few lines with a drawn icon. */
+
+/* ---------- the two of them ---------- */
+html.app-shell .set-us {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 88px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html.app-shell .set-us:active { background: var(--app-press); }
+.set-us__faces { display: flex; flex: none; }
+.set-us__faces[data-two] > :first-child { z-index: 1; }
+.set-us__faces[data-two] > :last-child { margin-left: -14px; }
+.set-us__words { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.set-us__words b { overflow: hidden; font: 700 23px/1.2 var(--font-hand); text-overflow: ellipsis; white-space: nowrap; }
+.set-us__words small { color: var(--text-muted); font: 400 13px/1.35 var(--font-ui); }
+.set-us::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid color-mix(in srgb, var(--theme-muted) 70%, transparent);
+  border-width: 2px 2px 0 0;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+/* ---------- light or dark ---------- */
+html.app-shell .set-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 18px 10px 12px; }
+.set-look {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 600 13.5px/1.25 var(--font-ui);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.set-look[aria-checked="true"] { color: var(--text); font-weight: 800; }
+.set-look__page { position: relative; display: block; width: 76px; height: 116px; border-radius: 16px; transition: transform var(--t-tap) var(--go); }
+.set-look:active .set-look__page { transform: scale(0.95); }
+.set-look__page > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; box-shadow: 0 0 0 1px var(--border); }
+.set-look__page > .set-look__half { clip-path: polygon(100% 0, 100% 100%, 0 100%); box-shadow: none; }
+.set-look__page::after { content: ""; position: absolute; inset: -6px; border: 2.5px solid var(--primary-ink); border-radius: 21px; opacity: 0; transform: scale(0.94); transition: opacity var(--t-small) ease, transform var(--t-panel) var(--go); }
+.set-look[aria-checked="true"] .set-look__page::after { opacity: 1; transform: none; }
+.set-look:focus-visible { outline: none; }
+.set-look:focus-visible .set-look__name { text-decoration: underline; text-underline-offset: 3px; }
+/* The colours of the palette's two sides, as they are whichever one the phone wears now. */
+.set-page__ground { fill: #fff3ee; }
+.set-page__card { fill: #fff; stroke: #f3ddd6; }
+.set-page__ink { fill: #53151e; }
+.set-page__heart { fill: #e0455e; }
+.set-page__line { fill: none; stroke: #e9c9c2; stroke-width: 4; stroke-linecap: round; }
+.set-page__dots { fill: none; stroke: #c98d8d; stroke-width: 6; stroke-linecap: round; }
+[data-dark] > .set-page__ground { fill: #1d0f14; }
+[data-dark] > .set-page__card { fill: #2e1a20; stroke: #48303a; }
+[data-dark] > .set-page__ink { fill: #ffe9e4; }
+[data-dark] > .set-page__heart { fill: #ff7a8c; }
+[data-dark] > .set-page__line { stroke: #6a444e; }
+[data-dark] > .set-page__dots { stroke: #a36e78; }
+
+/* ---------- a few lines, each with its icon ---------- */
+.set-three, .set-new { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+html.app-shell .set-three { padding: 16px; }
+.set-new { padding: 4px 2px 12px; }
+:is(.set-three, .set-new) > li { display: flex; align-items: flex-start; gap: 12px; }
+:is(.set-three, .set-new) p { flex: 1; min-width: 0; margin: 0; color: var(--text-muted); font: 400 14px/1.45 var(--font-ui); text-wrap: pretty; }
+:is(.set-three, .set-new) b { display: block; margin-bottom: 1px; color: var(--text); font-weight: 700; font-size: 16px; line-height: 1.35; }
+
+/* A name over a narrow column (our stats). */
+.set-who { display: inline-block; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+/* The little drawer above the sticker book. */
+html.app-shell .edit-sheet .me-drawer { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .set-look__page, .set-look__page::after { transition: none; }
+}

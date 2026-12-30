@@ -16,7 +16,8 @@ const HUSH_MS = 2 * 60_000;
 /** Down again so soon after the last one: shown, without a buzz. */
 const SAME_MS = 15_000;
 
-export default function ThumbNotice({ out, kind, name, locked = false, low = false }) {
+/** `there`: the place is open already, so it goes at once. */
+export default function ThumbNotice({ out, there = false, kind, name, locked = false, low = false }) {
   const [shown, setShown] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const arrived = useIncoming();
@@ -39,7 +40,7 @@ export default function ThumbNotice({ out, kind, name, locked = false, low = fal
       return undefined;
     }
     if (!shown) return undefined;
-    const timer = setTimeout(() => setLeaving(true), Math.max(0, since.current + LEAST_MS - performance.now()));
+    const timer = setTimeout(() => setLeaving(true), there ? 0 : Math.max(0, since.current + LEAST_MS - performance.now()));
     return () => clearTimeout(timer);
   }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

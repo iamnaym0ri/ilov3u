@@ -31,7 +31,6 @@ const Gate = ({ p, season, ghost }) => {
   const buds = ROSES.filter((_, i) => i % 2).map(([x, y]) => [x * 0.98, y - 1, 4.2]);
   return (
     <>
-      <path d="M-20 4C-12 0 12 0 20 4 12 7-12 7-20 4Z" fill={p.t("#e9dcc6")} />
       <path d="M-28 2V-36C-28-74 28-74 28-36V2" fill="none" {...p.line} strokeWidth="9" />
       <path d="M-28 2V-36C-28-74 28-74 28-36V2" fill="none" stroke={p.t("#fff6e8")} strokeWidth="5.500" strokeLinecap="round" />
       {ghost ? (

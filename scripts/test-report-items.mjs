@@ -13,7 +13,7 @@ test("A photo message without words is 'a photo or video'; words, names and kind
   assert.equal(reportItemLabel({ kind: "chat", body: { text: "hi ♡" }, files: [{ role: "full" }] }), "hi ♡");
   assert.equal(reportItemLabel({ kind: "letter", body: { body: "x".repeat(100) }, files: [] }), "x".repeat(80));
   assert.equal(reportItemLabel({ kind: "profile", body: { name: "Sam" }, files: [] }), "Sam");
-  assert.equal(reportItemLabel({ kind: "chat", body: {}, files: [] }), "chat");
+  assert.equal(reportItemLabel({ kind: "chat", body: {}, files: [] }), "a message");
   assert.equal(reportItemLabel({ body: null }), "an item");
 });
 
@@ -34,7 +34,7 @@ test("The report screen lists what's sent: the reporter first, then who, why, th
 
   const screen = await readFile(new URL("../src/world/me/AccountScreens.jsx", import.meta.url), "utf8");
   const report = screen.slice(screen.indexOf("export function ReportScreen"), screen.indexOf("// ---------- Your data"));
-  assert.match(report, /<Group title="what’s sent" note="Nothing goes until you tap send, and each report is sent on its own\.">/);
+  assert.match(report, /<Group title="what’s sent" note="nothing goes until you tap send, and each report is sent on its own\.">/);
   assert.match(report, /reportSummary\(\{ reasonLabel:/);
   // One deliberate tap: the send row does nothing until a reason is picked, and nothing sends by itself.
   assert.match(report, /onClick=\{busy \|\| !reason \|\| !coreAvailable\(\) \? undefined : send\}/);

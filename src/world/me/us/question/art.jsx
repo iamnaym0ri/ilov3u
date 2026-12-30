@@ -54,3 +54,10 @@ export const Go = ({ back = false }) => (
     <path d={back ? "M15 5.500 8.500 12 15 18.500" : "M9 5.500 15.500 12 9 18.500"} />
   </svg>
 );
+
+/** Two arrows that chase each other: another one, please. */
+export const Turn = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M4.5 11A7.6 7.6 0 0 1 18 7.4L20.5 10M20.5 4.5V10H15M19.5 13A7.6 7.6 0 0 1 6 16.6L3.5 14M3.5 19.5V14H9" />
+  </svg>
+);

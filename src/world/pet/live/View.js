@@ -15,7 +15,7 @@ const CALM = 0.095;
 const art = {};
 function inMouth(kind) {
   if (!kind) return null;
-  if (kind === "bag") return bagInMouth;
+  if (kind === "bag") return Object.assign(bagInMouth, { long: 26.6 }); // (so far down it hangs, in units: a low dog's stands on the ground)
   if (kind === "lead")
     return (ctx, x, y, dir) => {
       ctx.beginPath();
@@ -34,6 +34,8 @@ function inMouth(kind) {
     img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" width="104" height="104">${{ ball: BALL, mouse: MOUSE, yarn: YARN }[kind]}</svg>`)}`;
     art[kind] = img;
   }
+  // (As big as it was on the ground.)
+  if (kind === "ball") return (ctx, x, y) => art.ball.complete && ctx.drawImage(art.ball, x - 11, y - 9, 23.4, 23.4);
   return (ctx, x, y) => art[kind].complete && ctx.drawImage(art[kind], x - 9.4, y - 8, 21, 21);
 }
 

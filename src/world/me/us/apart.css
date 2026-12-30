@@ -118,6 +118,7 @@
 .strip__unit { position: relative; display: grid; justify-items: center; gap: 2px; font: 800 29px/1 var(--font-ui); letter-spacing: -.02em; }
 .strip__unit + .strip__unit::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 0; border-left: 2px dotted color-mix(in srgb, currentColor 46%, transparent); }
 .strip__unit small { font: 650 12.5px/1.2 var(--font-ui); letter-spacing: 0; opacity: .92; }
+:root[data-scheme="dark"] .strip__unit small { opacity: 1; }
 .strip__thread { position: relative; height: 30px; margin: 4px 24px 0; }
 .strip__thread::before { content: ""; position: absolute; inset: 13px 0 auto; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 32%, transparent); }
 .strip__thread i { position: absolute; inset: 13px 0 auto; height: 3px; border-radius: 2px; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform 1300ms var(--go) 200ms; }

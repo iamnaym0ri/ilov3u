@@ -1,50 +1,10 @@
 // The ones nobody else has: the ghost, the rice ball and the mushroom (round 3, finer in round 4), and the cup of bubble
 // tea, the dumpling and the cloud (round 4). Drawn like everyone in cast.jsx: 100 by 92, the ground at 86, looking right.
+import { BEASTS } from "./castBeasts.jsx";
 import { Bit, INK, Turn, line, soft, thin } from "./castParts.jsx";
 
 export const NOVEL = {
-  ghost: {
-    gait: "float",
-    stride: 40,
-    label: "small ghost",
-    tail: {
-      at: [36, 66],
-      art: (
-        <>
-          <path d="M30 56C27 66 20 73 8.5 76.5 13 79 18.5 79 23 77.5 22 80.5 20 83 17.5 85 27 85.5 38 80 44 70Z" fill="#e6dcf8" {...line} />
-          <path d="M19 76.5C25 74.5 30 70.5 33.5 65.5" {...soft} stroke="#cbbcec" strokeWidth="2.4" />
-        </>
-      ),
-    },
-    torso: {
-      at: [52, 78],
-      art: (
-        <>
-          <path d="M27 44C27 26 38 13 54 13 70 13 80.5 25.5 80.5 42 80.5 54 80 65 77.5 74.5 74 79.5 69.5 78.5 67 73 64 79.5 57.5 80.5 54 74.5 50 80.5 42.5 79.5 40.5 72.5 32.5 69.5 27 58 27 44Z" fill="#fffdff" {...line} />
-          <path d="M30.5 50C32 60 36 67.5 42 70.5 43.5 75.5 47.5 77.5 50.5 74 45 66 40.5 57 40 45 39.8 35 42.5 25.5 48.5 18.5 36.5 22 29.5 34.5 30.5 50Z" fill="#eee7fb" />
-          <path d="M66 18.5C70.5 21 74 25.5 75.5 31" {...soft} stroke="#fff" strokeWidth="2.8" />
-        </>
-      ),
-    },
-    arms: {
-      near: { at: [42, 55], art: <path d="M46 51.5C39 48.5 31.5 50.5 29 56 30.5 61.5 39.5 62.5 46.5 59" fill="#fffdff" {...line} /> },
-      far: {
-        at: [78, 53],
-        art: (
-          <>
-            <Bit n="lamp" o={[90, 54]}>
-              <path d="M90 55.5V60" fill="none" {...line} strokeWidth="2" />
-              <path d="M85.5 60.5H94.5L96.5 64.5V74C96.5 75.5 95.5 76.3 94 76.3H86C84.5 76.3 83.5 75.5 83.5 74V64.5Z" fill="#5a4a72" {...line} strokeWidth="2" />
-              <path d="M86.3 65.7H93.7V73.2H86.3Z" fill="#ffd45e" />
-              <path className="cr__flame" d="M90 66.2C92 68.5 92.3 72.6 90 72.7 87.7 72.6 88 68.5 90 66.2Z" fill="#fff8d6" />
-            </Bit>
-            <path d="M78.5 50C83.5 47.5 89 49 91.5 53.5 90.5 58.5 83.5 59.5 78 57Z" fill="#eee7fb" {...line} />
-          </>
-        ),
-      },
-    },
-    face: { eyes: [[52, 40], [70.5, 40]], soul: true, smile: [61.8, 47.6, 3.2], cheeks: [[45.5, 47.5], [75.5, 47]] },
-  },
+  ghost: BEASTS.ghost,
 
   onigiri: {
     gait: "two",

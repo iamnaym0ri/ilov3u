@@ -150,6 +150,7 @@
   z-index: 1;
   background: #fffaf3;
 }
+:root[data-scheme="dark"] .fold__strip { background: var(--dk-paper); }
 .ink-zone[data-drawing] .fold__line > span {
   opacity: 0.25;
 }
@@ -228,6 +229,8 @@
     0 0 0 1px rgb(70 21 42 / 0.08),
     0 8px 22px rgb(70 21 42 / 0.14);
 }
+/* In the dark the folded sheet is the drawing page's own evening paper. */
+:root[data-scheme="dark"] .fold__stack { background: var(--dk-paper); }
 .fold__slot {
   position: relative;
   --face: 38px;
@@ -249,6 +252,7 @@
     inset 0 1.5px 0 rgb(70 21 42 / 0.12),
     inset 0 -10px 14px -12px rgb(70 21 42 / 0.35);
 }
+:root[data-scheme="dark"] .fold__slot[data-state="done"] { background: #d9c6a2; }
 .fold__slot[data-state="now"] {
   background:
     radial-gradient(circle at center, rgb(190 158 128 / 0.5) 0 1.1px, transparent 1.6px) 0 0 / 20px 20px,
@@ -256,10 +260,12 @@
   outline: 2px dashed color-mix(in srgb, var(--owner) 60%, transparent);
   outline-offset: -6px;
 }
+:root[data-scheme="dark"] .fold__slot[data-state="now"] { background: radial-gradient(circle at center, rgb(120 90 70 / 0.42) 0 1.1px, transparent 1.6px) 0 0 / 20px 20px, var(--dk-paper); }
 .fold__slot[data-state="later"] {
   background: #fbf5ea;
   opacity: 0.72;
 }
+:root[data-scheme="dark"] .fold__slot[data-state="later"] { background: var(--dk-paper-low); }
 .fold__slot > .duo-face {
   grid-row: 1 / 3;
 }
@@ -620,6 +626,7 @@
   -webkit-user-select: text;
   user-select: text;
 }
+:root[data-scheme="dark"] .fold__name input { background: var(--dk-paper); }
 .fold__name input:focus {
   outline: none;
   border-color: var(--primary);

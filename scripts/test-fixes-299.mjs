@@ -60,7 +60,7 @@ test("A3 each screen of the us tab names the screen its back link goes to", () =
   assert.equal(screenName("/world/me/"), "us");
   assert.equal(parentPath("/world/me/safety"), "/world/me/space");
   assert.equal(parentPath("/world/me/recovery?x=1"), "/world/me/space");
-  assert.equal(screenName("/world/me/space"), "space");
+  assert.equal(screenName("/world/me/space"), "our space");
   // Nothing says the tab's old name.
   const parts = read("src/world/me/parts.jsx");
   assert.doesNotMatch(parts, /return "me";/);

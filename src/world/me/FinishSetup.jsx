@@ -23,7 +23,7 @@ export default function FinishSetup() {
   const card = readCard();
   const rows = [
     ...(!account.data.hasRecovery ? [{ key: "key", label: "make your spare key", to: "/world/me/recovery" }] : []),
-    ...(!card?.name && !card?.unnamed ? [{ key: "name", label: "your name and picture", to: "/world/me/you" }] : []),
+    ...(!card?.name && !card?.unnamed ? [{ key: "name", label: "your name and picture", to: "/world/me?open=mine" }] : []),
   ];
   if (!rows.length) return null;
   return (

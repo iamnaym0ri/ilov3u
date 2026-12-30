@@ -1,7 +1,7 @@
 // The couple's pet, worked out from the saved times (src/lib/pet.js): node scripts/test-pet.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { afterMeal, byDay, careBody, caresOf, cleanName, collarKeyOf, daysWith, howIsIt, lastCare, nameLength, nameOf, needWords, remindersFor, sinceWords, stateWords, tagText, thePet, whenWords, whereabouts, LEAVES_AFTER } from "../src/lib/pet.js";
+import { afterMeal, careBody, eveningFrom, caresOf, cleanName, collarKeyOf, daysWith, howIsIt, lastCare, nameLength, nameOf, needWords, remindersFor, sinceWords, stateWords, tagText, thePet, whenWords, whereabouts, LEAVES_AFTER } from "../src/lib/pet.js";
 
 const T0 = Date.UTC(2027, 2, 10, 12) / 1000;
 const H = 3600, D = 24 * H;
@@ -47,13 +47,13 @@ test("names: emoji, long, empty, odd signs", () => {
 test("the newest name and collar win, whoever set them", () => {
   const w = world(care(true, { name: { text: "bean", at: T0 + 10 }, collar: { key: "plum", at: T0 + 50 } }), care(false, { name: { text: "beanie", at: T0 + 20 }, collar: { key: "nothing", at: T0 + 90 } }));
   assert.equal(nameOf(w.pet, w.cares(1)), "beanie");
-  assert.equal(collarKeyOf(w.pet, w.cares(1)), "plum");
+  assert.equal(collarKeyOf(w.pet, w.cares(1)), "plum.plain.plate.gold.none");
 });
 test("every border of hunger", () => {
   const w = world();
-  for (const [h, body] of [[0, "well"], [9.7, "well"], [9.9, "peckish"], [20.9, "peckish"], [21.1, "hungry"], [50.3, "hungry"], [50.5, "weak"], [83.9, "weak"], [84.1, "curled"], [167.9, "curled"]]) assert.equal(w.how(h).body, body, `${h} h without water`);
+  for (const [h, body] of [[0, "well"], [14.3, "well"], [14.5, "peckish"], [35.9, "peckish"], [36.1, "hungry"], [71.9, "hungry"], [72.1, "weak"], [116.9, "weak"], [117.1, "curled"], [167.9, "curled"]]) assert.equal(w.how(h).body, body, `${h} h without water`);
   const fed = (h) => world(care(true, { water: T0 + h * H })).how(h).body;
-  for (const [h, body] of [[13.9, "well"], [14.1, "peckish"], [29.9, "peckish"], [30.1, "hungry"], [71.9, "hungry"], [72.1, "weak"], [119.9, "weak"], [120.1, "curled"]]) assert.equal(fed(h), body, `${h} h without food`);
+  for (const [h, body] of [[15.9, "well"], [16.1, "peckish"], [39.9, "peckish"], [40.1, "hungry"], [79.9, "hungry"], [80.1, "weak"], [129.9, "weak"], [130.1, "curled"]]) assert.equal(fed(h), body, `${h} h without food`);
 });
 test("care by either counts for both", () => {
   const w = world(care(true, { fed: T0 + 40 * H }), care(false, { water: T0 + 41 * H, stroked: T0 + 30 * H }));
@@ -63,7 +63,7 @@ test("care by either counts for both", () => {
 });
 test("company and play", () => {
   const w = (h) => world(care(true, { fed: T0 + h * H, water: T0 + h * H })).how(h);
-  assert.equal(w(19).mood, "fine"); assert.equal(w(21).mood, "seeks"); assert.equal(w(49).mood, "huddled"); assert.equal(w(97).mood, "hiding");
+  assert.equal(w(25).mood, "fine"); assert.equal(w(27).mood, "seeks"); assert.equal(w(57).mood, "huddled"); assert.equal(w(101).mood, "hiding");
   assert.equal(world(care(true, { fed: T0 + 60 * H, water: T0 + 60 * H, stroked: T0 + 60 * H })).how(60).mood, "bored");
 });
 test("getting better takes about three meals over a day and a half, through the same states", () => {
@@ -71,7 +71,7 @@ test("getting better takes about three meals over a day and a half, through the 
   assert.deepEqual(w.saved, [true, true, false, true, true, true, true]);
   const until = (h) => live([[140, "a", "fed"], [140, "a", "water"], [152, "b", "fed"], [152, "b", "water"], [164, "a", "fed"], [164, "a", "water"]].filter(([t]) => t <= h)).how(h).body;
   assert.equal(live([]).how(139.9).body, "curled");
-  assert.deepEqual([140, 151.9, 152, 163.9, 164, 170].map(until), ["hungry", "hungry", "peckish", "hungry", "well", "well"]);
+  assert.deepEqual([140, 151.9, 152, 163.9, 164, 170].map(until), ["hungry", "hungry", "peckish", "peckish", "well", "well"]);
   assert.equal(afterMeal(20), 0);
 });
 test("a full pet leaves the bowl; strokes are saved at most once in five minutes", () => {
@@ -126,18 +126,38 @@ test("a wrong clock never feeds it for next year", () => {
   assert.equal(Math.round(w.how(20).hours.water), 15); // milliseconds are read, too
   assert.ok(w.how(-5).hours.food >= 0);
 });
-test("care for another pet doesn't count", () => assert.equal(world(care(true, { pet: "other", fed: T0 + 60 * H })).how(61).body, "weak"));
-test("reminders: three at most, by day, none when it's gone, none after it would have left", () => {
+test("care for another pet doesn't count", () => assert.equal(world(care(true, { pet: "other", fed: T0 + 74 * H })).how(75).body, "weak"));
+test("once a day, at whatever hour, and it never gets worse than a little hungry; twice a day, and it shines", () => {
+  // Morning one day, late in the evening the next: 34 hours are the longest anybody who comes once a day leaves it alone.
+  const once = [0, 10, 44, 58, 92, 105].flatMap((h) => [[h, "a", "fed"], [h, "a", "water"], [h, "a", "stroked"], [h, "a", "played"]]);
+  const w = live(once);
+  for (let h = 0; h < 130; h += 1) { const how = live(once.filter(([t]) => t <= h)).how(h); assert.ok(["well", "peckish"].includes(how.body), `${h}: ${how.body}`); assert.ok(["fine", "seeks"].includes(how.mood), `${h}: ${how.mood}`); }
+  assert.equal(w.how(105).body, "well");
+  const twice = Array.from({ length: 12 }, (_, i) => i * 12 + (i % 2)).flatMap((h, i) => [[h, i % 2 ? "a" : "b", "fed"], [h, "a", "water"], [h, "b", "stroked"], ...(i % 2 ? [] : [[h, "a", "played"]])]);
+  for (let h = 0; h < 140; h += 1) assert.equal(live(twice.filter(([t]) => t <= h)).how(h).shines, true, `${h} h`);
+  assert.equal(live(once).how(120).shines, false);
+  assert.equal(stateWords(live(twice).how(132), at(132)), "shining with happiness");
+});
+test("reminders: one word an evening at most, four in all, none for those who come, none when it's gone", () => {
   const w = live([]);
   const list = remindersFor(w.pet, w.cares(1), at(1));
-  assert.equal(list.length, 3);
-  for (const one of list) { const h = new Date(one.at * 1000).getHours(); assert.ok(h >= 9 && h < 20); assert.ok(!/forgot|neglect|your fault|died?\b/i.test(one.body)); }
+  assert.equal(list.length, 4);
+  for (const one of list) { const d = new Date(one.at * 1000); assert.deepEqual([d.getHours(), d.getMinutes()], [18, 30]); assert.ok(!/forgot|neglect|your fault|died?\b|hasn/i.test(one.body)); }
+  const days = list.map((one) => new Date(one.at * 1000).toDateString()); assert.equal(new Set(days).size, 4);
+  assert.ok(list.every((one, i) => !i || one.at > list[i - 1].at));
+  assert.ok(list[0].at - w.pet.since >= 20 * H && list.at(-1).at < w.pet.since + LEAVES_AFTER);
   assert.equal(remindersFor(w.pet, w.cares(200), at(200)).length, 0);
-  const night = new Date(2027, 2, 10, 23).getTime() / 1000; assert.equal(new Date(byDay(night) * 1000).getDate(), 11);
+  // Fed in the morning and again the next morning: the evening between stays quiet.
+  const morning = new Date(2027, 2, 10, 8).getTime() / 1000;
+  const p = petItem({ createdAt: morning }, { setAt: morning }), pet = thePet([p]);
+  const fed = caresOf([p, care(true, { pet: pet.id, fed: morning, water: morning, stroked: morning, played: morning })], pet, morning * 1000);
+  assert.equal(new Date(remindersFor(pet, fed, morning * 1000)[0].at * 1000).getDate(), 11);
+  assert.equal(new Date(eveningFrom(new Date(2027, 2, 10, 23).getTime() / 1000) * 1000).getDate(), 11);
+  assert.ok(remindersFor(pet, fed, morning * 1000, { locked: true }).every((one) => !JSON.stringify(one).includes(pet.name)));
 });
 test("words are facts", () => {
   const w = world();
-  assert.match(stateWords(w.how(25), at(25)), /^thirsty since/);
+  assert.match(stateWords(w.how(40), at(40)), /^thirsty since/);
   for (let h = 0; h < 170; h += 5) for (const words of [stateWords(w.how(h), at(h)), ...Object.values(needWords(w.how(h)))]) assert.ok(words && !/forgot|you didn|nobody|sick|dying/i.test(words), words);
   const noon = new Date(2027, 2, 10, 12).getTime();
   assert.equal(sinceWords(noon / 1000 - 4 * H, noon), "since this morning");

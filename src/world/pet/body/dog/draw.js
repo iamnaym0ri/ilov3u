@@ -1,0 +1,103 @@
+// Puts the bones of a moment (rig.js) on a canvas: head.js draws its head, body.js the rest, breeds.js says what makes it a corgi or
+// a husky. One canvas for the whole pet, so the page has one thing to move. No state in here.
+//
+// Turning round isn't a mirror: every point goes round the middle of the body (`turn` 1 to -1) while its thickness stays, so
+// halfway it stands there round and short, looking at you. The head has a depth of its own and turns by itself.
+import { drawCollar } from "../collar.js";
+import { MIDDLE, legFill, legInk, legOf, legOver, ruffFill, ruffInk, tailOf, trunk, trunkFill, trunkInk } from "./body.js";
+import { headOf } from "./head.js";
+import { clamp, mix, pen } from "./shapes.js";
+
+export { MIDDLE };
+export const INK = "#46152a";
+
+// ---------- colours ----------
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hex = (c) => `#${c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("")}`;
+const coats = new Map();
+/** Its colours when nobody looked after it: the same, greyer. */
+function dulled(breed, by) {
+  let kept = coats.get(breed);
+  if (!kept) coats.set(breed, (kept = []));
+  if (kept[by * 5]) return kept[by * 5];
+  const out = {};
+  for (const [key, color] of Object.entries(breed.colors)) {
+    if (!by || color[0] !== "#" || color.length !== 7) out[key] = color;
+    else {
+      const c = rgb(color), grey = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15;
+      out[key] = hex(c.map((v, i) => mix(v, grey * 0.94 + [6, 3, 4][i], by)));
+    }
+  }
+  return (kept[by * 5] = out);
+}
+
+/** Where its collar goes at this moment; what it looks like is collar.js. `part`: "band", "tag", or both. */
+function collarOf(ctx, breed, b, look, map, part) {
+  const L = b.line, B = breed.band;
+  const [cx, cy] = map(L[2]), [nx, ny] = map(L[3]);
+  const x = mix(cx, nx, B.at) + (B.x ?? 0) * b.turn, y = Math.min(mix(cy, ny, B.at) + B.down, 73);
+  const k = b.turn;
+  const deg = clamp(-(b.upDeg - breed.back[1]) * 0.3 * k, -20, 20) + 8 * k;
+  drawCollar(ctx, { x, y, w: B.w, deg, k, swing: b.tag, pen: pen.k }, look, part);
+}
+
+const BIT = { crumb: "#c98247", drop: "#9fd3f2", snot: "#cfe6f2", earth: "#a5714c" };
+/** Crumbs, drops, earth: they fly, and they're gone. */
+function bitsOf(ctx, bits, c, k) {
+  for (const one of bits) {
+    if (one.x == null) continue;
+    ctx.globalAlpha = clamp((1.1 - one.t) * 4, 0, 1);
+    ctx.beginPath();
+    ctx.ellipse(MIDDLE + (one.x - MIDDLE) * k, one.y, one.r, one.r * (one.what === "drop" ? 1.4 : 0.86), one.spin, 0, 6.28319);
+    ctx.fillStyle = BIT[one.what];
+    ctx.fill();
+    if (one.what === "crumb" || one.what === "earth") (ctx.strokeStyle = c.ink), (ctx.lineWidth = 0.7 * pen.k), ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * The whole pet at one moment. `ctx` stands on the sheet (100 by 92, the ground at 86). `look`: { collar: { band, light },
+ * tag, dull: 0 to 1, holds: what's in its mouth (ctx, x, y, dir) }.
+ */
+export function drawPet(ctx, breed, bones, look) {
+  const b = bones;
+  b.dull = Math.round((look.dull ?? 0) * 5) / 5;
+  pen.k = look.fine ? 0.86 : 1;
+  b.eyes = look.fine ? 1.1 : 1;
+  b.holds = look.holds;
+  const k = Math.abs(b.turn) < 0.06 ? 0.06 * (b.turn < 0 ? -1 : 1) : clamp(b.turn, -1.05, 1.05);
+  const deep = Math.sqrt(Math.max(0, 1 - Math.min(1, k * k)));
+  const map = ([x, y]) => [MIDDLE + (x - MIDDLE) * k, y];
+  // (The two legs of a pair stand beside each other when it looks at you.)
+  const side = (near) => ([x, y]) => [MIDDLE + (x - MIDDLE) * k + (near === k > 0 ? -1 : 1) * (breed.stands ?? 6.4) * deep, y];
+  const c = dulled(breed, b.dull);
+  ctx.lineCap = ctx.lineJoin = "round";
+
+  const legs = {};
+  for (const key of ["bf", "ff", "bn", "fn"]) {
+    const m = side(key[1] === "n"), one = b.legs[key];
+    legs[key] = legOf(breed.legs[key], { ...one, from: m(one.from), joint: m(one.joint), wrist: m(one.wrist) }, key[0] === "b", k);
+  }
+  const far = (key) => (legInk(ctx, legs[key], c), legFill(ctx, legs[key], c, { near: false }));
+  const near = (key) => legFill(ctx, legs[key], c, { near: true, roll: b.roll });
+  const tr = trunk(breed, b, k);
+
+  if (!b.wrap) tailOf(ctx, breed, b, c, map);
+  far("bf"), far("ff");
+  // Everything on this side has one outline.
+  trunkInk(ctx, breed, b, c, tr);
+  legInk(ctx, legs.bn, c);
+  legInk(ctx, legs.fn, c);
+  ruffInk(ctx, breed, b, c, tr);
+  trunkFill(ctx, breed, b, c, tr);
+  near("bn");
+  if (b.wrap) tailOf(ctx, breed, b, c, map);
+  near("fn");
+  ruffFill(ctx, breed, b, c, tr);
+  collarOf(ctx, breed, b, look, map, b.front ? "band" : null);
+  headOf(ctx, breed, b, c, map(b.line[3]));
+  if (b.bits?.length) bitsOf(ctx, b.bits, c, k);
+  // (A leg before its face; and its name is never behind a paw.)
+  if (b.front) legOver(ctx, legs[b.front], c), collarOf(ctx, breed, b, look, map, "tag");
+}

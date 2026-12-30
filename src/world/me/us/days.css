@@ -16,14 +16,14 @@
 /* The thread from day one to what comes next. */
 .days__thread { position: relative; display: flex; justify-content: space-between; margin-top: 16px; padding-top: 44px; }
 .days__line { position: absolute; left: 17px; right: 19px; top: 17px; height: 3px; border-radius: 2px; background: radial-gradient(circle at 1.500px 1.500px, color-mix(in srgb, var(--primary) 62%, var(--surface)) 1.400px, transparent 1.600px) 0 0 / 8px 3px repeat-x; }
-.days__line--had { background: #c32344; transform-origin: 0 50%; transform: scaleX(var(--at)); }
-:root[data-scheme="dark"] .days__line--had { background: var(--primary); }
+.days__line--had { top: 16.5px; height: 4px; background: #ff86ab; box-shadow: 0 0 0 .9px #c2436f; transform-origin: 0 50%; transform: scaleX(var(--at)); }
+.days__wound { position: absolute; left: 24px; top: 11.5px; width: 78px; height: 14px; overflow: visible; }
 .days__knot { position: absolute; top: 0; width: 34px; height: 36px; display: grid; place-items: center; }
 .days__knot--first { left: 0; }
 .days__knot--next { right: 0; width: 38px; color: color-mix(in srgb, var(--primary) 80%, var(--text)); }
 /* (It moves along the whole line: a box as wide as the line, shifted by its share.) */
 .days__knot--now { left: 17px; right: 19px; width: auto; transform: translateX(calc(var(--at) * 100%)); place-items: center start; pointer-events: none; }
-.days__knot--now svg { width: 22px; height: 21px; margin-left: -11px; max-width: none; fill: var(--primary); stroke: var(--surface); stroke-width: 3.4; paint-order: stroke; animation: days-now 6s ease-in-out infinite; }
+.days__knot--now svg { width: 22px; height: 21px; margin-left: -11px; max-width: none; fill: #ff5f8f; stroke: var(--surface); stroke-width: 3.4; paint-order: stroke; animation: days-now 6s ease-in-out infinite; }
 .days__under { display: grid; gap: 2px; max-width: 46%; color: var(--text-faint); font: 600 13px/1.25 var(--font-ui); }
 .days__under b { color: var(--text); font: 750 15px/1.2 var(--font-ui); }
 .days__under--next { text-align: right; }

@@ -5,6 +5,7 @@
 .herb-star__petals { fill: color-mix(in srgb, var(--k-ink) 10%, transparent); stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
 .herb-star__eye { fill: none; stroke: color-mix(in srgb, var(--k-ink) 22%, transparent); }
 .herb-flowers svg { --flower: 0; transition: transform var(--t-small) var(--go), opacity var(--t-small); opacity: 0.42; transform: scale(0.84); filter: grayscale(1); }
+:where(:root[data-scheme="dark"]) .herb-flowers svg { opacity: .7; }
 .herb-flowers svg .herb-star__petals { fill: #f58aa8; }
 .herb-flowers [data-on] { opacity: 1; transform: none; filter: none; }
 .herb-star__petals { fill: #f58aa8; stroke: #a3234a; }

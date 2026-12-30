@@ -11,10 +11,11 @@ import { nice } from "./DaysCard.jsx";
 import { Landmark } from "./landmarks.jsx";
 import { airOf, moodLand } from "./moodLand.jsx";
 import { BigTree, Bush, House, Lamp, r } from "./road.jsx";
-import { Bow, Far, Field, Small, Stones, Strewn, Tunnel, Yard, setOf } from "./roadLand.jsx";
+import { Bow, Far, Field, Small, Strewn, Yard, setOf } from "./roadLand.jsx";
 import { Air, Birds, Smoke, u } from "./roadLife.jsx";
+import { Bridge, Joint, Lake, Line, RoadClip, RoadTones, Stream, Way, braid, bridgeOf, fordOf, streamOf } from "./roadPath.jsx";
 import { FIRST } from "./roadRows.js";
-import { WIDE, besideOf, brow, crossing, hill, lowOf, pointsOf, wayOf, wordsFrom } from "./roadWay.js";
+import { WIDE, besideOf, crossing, hill, lowOf, pointsOf, wayOf, wordsFrom } from "./roadWay.js";
 import { between, inkOn } from "./sky.js";
 
 const FULL = { weekday: "short", day: "numeric", month: "long", year: "numeric" };
@@ -62,18 +63,22 @@ const Part = ({ box: [x, y, w, h], art, hang, live, late = 0, sway = false, rise
   </div>
 );
 
-/** The ground of one hill with all that lies on it, and everything that stands on it. `next`: the hill below it. */
-const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, picture }) {
+/** The ground of one hill with all that lies on it, and everything that stands on it. `last`: the hill above it, `next`: below. */
+const Scene = memo(function Scene({ id, row, last, next, i, x, high, before, after, look, picture }) {
   const { h, season, mood, fold, nth } = row;
   const p = look.p;
   const [land, below] = [look.land(row), look.land(next)];
   const tone = look.tones(season);
+  const { lines } = look;
   const right = x > WIDE / 2;
   const dir = right ? -1 : 1;
   const y = h / 2;
-  const way = wayOf(x, h, lowOf(row), before, after);
-  const points = useMemo(() => pointsOf(x, h, lowOf(row), before, after), [x, h, row, before, after]);
-  const top = i === 0 ? brow(x, h, before.x) : null;
+  const way = wayOf(x, h, lowOf(row), before, after, high);
+  const points = useMemo(() => pointsOf(x, h, lowOf(row), before, after, 9, -14, high), [x, h, high, row, before, after]);
+  // (The bridge is on the road between this hill and the one above it; on a lake the whole of it.)
+  const fine = useMemo(() => (row.ford || fold ? pointsOf(x, h, lowOf(row), before, after, 3, -46, high) : null), [x, h, high, row, fold, before, after]);
+  const ford = row.ford ? fordOf(fine) : null;
+  const span = row.ford ? { ...bridgeOf(nth, season), p, points: fine, y: 0, long: 52 } : fold ? { ...bridgeOf(nth, season), kind: "wood", p, points: fine, y: y + 14, long: 92, lamps: true } : null;
   const gate = crossing(points, 4);
   const foot = between(land.foot, below.body, 0.4);
   const free = WIDE - x; // the middle of the words' side
@@ -91,11 +96,8 @@ const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, pi
           <clipPath id={`${key}c`}>
             <path d={hill(i, h + 26)} />
           </clipPath>
-          {top && (
-            <clipPath id={`${key}b`}>
-              <path d={`M-2 ${r(y)}H${WIDE + 2}V${h + 26}H-2Z`} />
-            </clipPath>
-          )}
+          <RoadClip id={`${key}b`} i={i} foot={h + 26} over={ford ? 46 : undefined} />
+          <RoadTones id={key} h={h} tones={[i ? look.tones(last.season) : tone, tone, look.tones(next.season)]} />
           <linearGradient id={`${key}g`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={h + 8}>
             <stop offset="0" stopColor={between(land.body, land.crest, 0.5)} />
             <stop offset={r(300 / h) / 10} stopColor={land.body} />
@@ -103,6 +105,7 @@ const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, pi
             <stop offset="1" stopColor={foot} />
           </linearGradient>
         </defs>
+        {ford && <Stream p={p} season={season} d={streamOf(ford)} />}
         {i > 0 && <Far p={p} season={season} i={i} gate={gate} up={crossing(points, -32)} ground={land.body} clear={row.over ? before.x : 0} />}
         <path d={hill(i)} fill="none" stroke={look.shade} strokeWidth="9" opacity={look.night ? 0.3 : 0.1} transform="translate(0 -3)" />
         <path d={hill(i, h + 26)} fill={`url(#${key}g)`} />
@@ -110,29 +113,22 @@ const Scene = memo(function Scene({ id, row, next, i, x, before, after, look, pi
           <path d={hill(i)} fill="none" stroke={land.crest} strokeWidth="34" opacity=".2" />
           <path d={hill(i)} fill="none" stroke={land.crest} strokeWidth="15" opacity=".34" />
           <path d={hill(i)} fill="none" stroke={land.crest} strokeWidth="4.500" opacity=".9" />
-          {plain && !(row.newSeason && i > 0) && <Field p={p} season={season} i={i} nth={nth} x0={f0} x1={f1} />}
+          {plain && !ford && !(row.newSeason && i > 0) && <Field p={p} season={season} i={i} nth={nth} x0={f0} x1={f1} />}
           {special.under}
           {!fold && p.lit > 0.35 && <ellipse cx={x + dir * besideOf(row)} cy={y + 14} rx={row.size.w * 0.95} ry={row.size.w * 0.5} fill="url(#rd-lamp)" opacity={r(p.lit * (row.big ? 6 : 4)) / 10} />}
           {!fold && <Yard x={x} y={y + 18} dir={dir} far={besideOf(row)} wide={row.size.w} colour={tone.road} edge={tone.edge} />}
-          <g clipPath={top ? `url(#${key}b)` : undefined}>
-            <path d={way} fill="none" stroke={tone.edge} strokeWidth="31.500" strokeLinejoin="round" />
-            <path d={way} fill="none" stroke={tone.road} strokeWidth="27" strokeLinejoin="round" />
-            <Stones way={way} colour={between(tone.road, tone.edge, 0.55)} />
-            {tone.glow > 0 && <path d={way} fill="none" stroke={tone.thread} strokeWidth="9" strokeLinejoin="round" opacity=".28" />}
-            <path d={way} fill="none" stroke={tone.thread} strokeWidth="2.600" strokeLinejoin="round" />
-          </g>
-          {top && (
-            <>
-              <path d={top.land} fill={tone.road} stroke={tone.edge} strokeWidth="2" strokeLinejoin="round" />
-              <path d={`M${r(x - 13)} ${r(y)}H${r(x + 13)}`} stroke={tone.road} strokeWidth="2.600" />
-              <path d={top.mid} fill="none" stroke={tone.thread} strokeWidth="2.200" strokeLinejoin="round" />
-            </>
-          )}
+          {ford && <Stream p={p} season={season} d={streamOf(ford)} />}
+          {fold && <Lake p={p} season={season} x={x} y={y + 14} />}
         </g>
-        {row.big && !fold && <Bow p={p} x={x} y={y + 2} s={0.84} colour={tone.thread} />}
-        {fold && <Tunnel p={p} season={season} colour={between(land.body, land.foot, 0.6)} top={land.crest} road={tone.road} x={x} y={y + 14} />}
+        {span && <Bridge {...span} part="shade" />}
+        <Way ways={[way]} clip={`${key}b`} road={`url(#${key}road)`} edge={`url(#${key}edge)`} stone={between(tone.road, tone.edge, 0.55)} />
+        {span && <Bridge {...span} part="under" />}
+        <Line d={way} clip={`${key}b`} colour={lines.pink} rim={lines.pinkRim} glow={lines.glow} />
+        {i === 0 && <Joint id={`${key}j`} x={before.x} walk={look.walk} tone={tone} lines={lines} />}
+        {span && <Bridge {...span} part="over" />}
+        {row.big && !fold && <Bow p={p} x={x} y={y + 2} s={0.84} colour={lines.pink} />}
         {picture && <PhotoPost p={p} x={right ? WIDE - 45 : 45} y={r(y + 48)} />}
-        {plain && !special.foot && <Small p={p} season={season} nth={nth} x={free + dir * 6} y={h - 9} />}
+        {plain && !special.foot && <Small p={p} season={season} nth={nth} x={free + dir * 6} y={h - (row.brook ? 66 : 9)} />}
       </svg>
       {set && <Part box={outBox} art={<>{set.still}</>} live={set.live} late={40} />}
       {set?.after && <svg className="stop__land" viewBox={`0 0 ${WIDE} ${h}`} aria-hidden="true" focusable="false">{set.after}</svg>}
@@ -159,11 +155,11 @@ const SeasonSign = ({ season, children, ...rest }) => (
   </span>
 );
 
-/** The place above or below, from "x h low" (a word, so nothing is drawn again for it). */
-const at = (words) => (([x, h, low]) => ({ x, h, low }))(words.split(" ").map(Number));
+/** The place above or below, from "x h low high" (a word, so nothing is drawn again for it). */
+const at = (words) => (([x, h, low, high]) => ({ x, h, low, high }))(words.split(" ").map(Number));
 
 /** One hill with its piece of the road and one place on it. */
-export const Hill = memo(function Hill({ name, id, row, next, i, x, before: over, after: under, look, day, drawn, come, onOpen, onPicture, onUnfold }) {
+export const Hill = memo(function Hill({ name, id, row, last, next, i, x, high, before: over, after: under, look, day, drawn, come, onOpen, onPicture, onUnfold }) {
   const { h, season, title, newSeason, size } = row;
   const ink = inkOn(look.land(row).body);
   const right = x > WIDE / 2; // the road is on the right here: the words are on the left
@@ -190,7 +186,7 @@ export const Hill = memo(function Hill({ name, id, row, next, i, x, before: over
   const wide = size.w;
   return (
     <li className="stop" data-row="" data-key={name} data-big={row.big || undefined} data-mood={row.mood} data-come={come || undefined} style={{ height: u(h), color: ink, zIndex: i + 2 }}>
-      {drawn && <Blend look={look}>{(now) => <Scene {...{ id, row, next, i, x, before, after, picture }} look={now} />}</Blend>}
+      {drawn && <Blend look={look}>{(now) => <Scene {...{ id, row, last, next, i, x, high, before, after, picture }} look={now} />}</Blend>}
       {newSeason && <SeasonSign season={row.sign} style={right !== outer ? { left: u(12) } : { right: u(12) }}>{title}</SeasonSign>}
       {drawn && picture && (
         <span className="stop__kept" style={right ? { right: u(9), top: u(y - 44) } : { left: u(9), top: u(y - 44) }}>
@@ -216,59 +212,78 @@ export const Hill = memo(function Hill({ name, id, row, next, i, x, before: over
     </li>
   );
 });
-/** Day one: two ways that became one, and how it began in their own words. */
-const FirstLand = memo(function FirstLand({ id, row, i, before: over, look }) {
+/**
+ * Day one: two ways from two homes, one with a red line and one with a white one. Where they meet the lines wind round each
+ * other, under the arch and out behind it, and from there on it's one road with one line: pink.
+ */
+const MEET = 238; // where the two ways meet
+const FirstLand = memo(function FirstLand({ id, row, last, i, before: over, look }) {
   const { season } = row;
   const p = look.p;
   const land = look.land(row);
   const tone = look.tones(season);
+  const { lines } = look;
   const mid = WIDE / 2;
   const before = at(over);
   const [from, a] = [-before.h / 2 + before.low, (before.h / 2 - before.low + 78) * 0.56];
-  const up = `M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78V136`;
-  const [left, right] = [`M${mid} 130C${mid} 172 118 154 62 180S-4 218-20 222`, `M${mid} 130C${mid} 172 272 154 328 180S394 218 410 222`];
-  const ways = [up, left, right];
-  const other = look.light > 0.4 ? "#8f78c9" : "#c3aef5";
+  const up = `M${before.x} ${r(from - before.low)}V${r(from)}C${before.x} ${r(from + a)} ${mid} ${r(78 - a)} ${mid} 78`;
+  const [left, right] = [`M${mid} ${MEET}C${mid} 292 142 262 92 284S22 316-22 318`, `M${mid} ${MEET}C${mid} 292 248 262 298 284S368 316 412 318`];
+  const wound = useMemo(() => braid(mid, MEET, 74, 6, 6.6), [mid]);
   const key = `${look.id}${id}first`;
+  /** From its own colour into the one they share, as they go up. */
+  const Melt = ({ name, of }) => (
+    <linearGradient id={`${key}${name}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={MEET - 20} y2="86">
+      <stop offset="0" stopColor={of} />
+      <stop offset="1" stopColor={name.endsWith("Rim") ? lines.pinkRim : lines.pink} />
+    </linearGradient>
+  );
   return (
     <svg className="stop__land" viewBox={`0 0 ${WIDE} ${FIRST}`} style={{ height: u(FIRST) }} aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={key}>
           <path d={hill(i, FIRST + 26)} />
         </clipPath>
+        <RoadClip id={`${key}b`} i={i} foot={FIRST + 26} />
+        <RoadTones id={key} h={FIRST} tones={[last ? look.tones(last.season) : tone, tone, tone]} />
+        {["red", "redRim", "white", "whiteRim"].map((name) => <Melt key={name} name={name} of={lines[name]} />)}
         <linearGradient id={`${key}g`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="60">
           <stop offset="0" stopColor={between(land.body, land.crest, 0.5)} />
           <stop offset="1" stopColor={land.body} />
         </linearGradient>
       </defs>
-      <Far p={p} season={season} i={i} gate={before.x + (mid - before.x) * 0.7} up={before.x} ground={land.body} clear={row.over ? before.x : 0} />
+      {last && <Far p={p} season={season} i={i} gate={before.x + (mid - before.x) * 0.7} up={before.x} ground={land.body} clear={row.over ? before.x : 0} />}
       <path d={hill(i)} fill="none" stroke={look.shade} strokeWidth="9" opacity={look.night ? 0.3 : 0.1} transform="translate(0 -3)" />
       <path d={hill(i, FIRST + 4)} fill={`url(#${key}g)`} />
       <g clipPath={`url(#${key})`} fill="none" strokeLinejoin="round" strokeLinecap="round">
         <path d={hill(i)} stroke={land.crest} strokeWidth="34" opacity=".2" />
         <path d={hill(i)} stroke={land.crest} strokeWidth="15" opacity=".34" />
         <path d={hill(i)} stroke={land.crest} strokeWidth="4.500" opacity=".9" />
-        {look.night && <ellipse cx={mid} cy="112" rx="150" ry="84" fill="url(#rd-lamp)" opacity=".62" />}
-        <Strewn p={p} x={mid} y={118} rx={120} ry={26} n={40} colours={["#ff9db0", "#fff0ea", "#e8455f"]} seed={3} />
-        {ways.map((d) => <path key={`e${d}`} d={d} stroke={tone.edge} strokeWidth="31.500" />)}
-        {ways.map((d) => <path key={`r${d}`} d={d} stroke={tone.road} strokeWidth="27" />)}
-        {tone.glow > 0 && [[left, tone.thread], [right, other], [up, tone.thread]].map(([d, c]) => <path key={d} d={d} stroke={c} strokeWidth="9" opacity=".28" />)}
-        <path d={left} stroke={tone.thread} strokeWidth="2.600" />
-        <path d={right} stroke={other} strokeWidth="2.600" />
-        <path d={up} stroke={tone.thread} strokeWidth="2.600" />
+        {look.night && <ellipse cx={mid} cy="132" rx="156" ry="112" fill="url(#rd-lamp)" opacity=".6" />}
+        <Strewn p={p} x={mid} y={128} rx={122} ry={30} n={44} colours={["#ff9db0", "#fff0ea", "#e8455f"]} seed={3} />
+        <Strewn p={p} x={mid} y={250} rx={70} ry={40} n={18} colours={["#ff9db0", "#fff0ea"]} seed={7} />
       </g>
-      <BigTree p={p} season={season} x={47} y={132} s={1} />
-      <Bush p={p} season={season} x={92} y={140} s={0.8} />
-      <Lamp p={p} x={112} y={126} s={0.7} />
-      <Lamp p={p} x={278} y={126} s={0.7} />
-      <House p={p} season={season} kind="lavender" x={342} y={134} s={0.86} />
-      <Bush p={p} season={season} x={300} y={142} s={0.62} />
-      <Small p={p} season={season} nth={0} x={140} y={204} />
-      <Small p={p} season={season} nth={5} x={262} y={202} />
+      <Way ways={[`${up}V${MEET + 1}`, left, right]} clip={`${key}b`} road={`url(#${key}road)`} edge={`url(#${key}edge)`} stone={between(tone.road, tone.edge, 0.55)} />
+      <Line d={left} colour={lines.red} rim={lines.redRim} glow={lines.glow} />
+      <Line d={right} colour={lines.white} rim={lines.whiteRim} glow={lines.glow} />
+      <Line d={up} clip={`${key}b`} colour={lines.pink} rim={lines.pinkRim} glow={lines.glow} />
+      <Line d={wound.red} colour={`url(#${key}red)`} rim={`url(#${key}redRim)`} glow={lines.glow} w={3.6} />
+      <Line d={wound.white} colour={`url(#${key}white)`} rim={`url(#${key}whiteRim)`} glow={lines.glow} w={3.6} />
+      <Line d={wound.over} colour={`url(#${key}red)`} rim={`url(#${key}redRim)`} w={3.6} cap="butt" />
+      {!last && <Joint id={`${key}j`} x={before.x} walk={look.walk} tone={tone} lines={lines} />}
+      <BigTree p={p} season={season} x={47} y={136} s={0.94} />
+      <Bush p={p} season={season} x={90} y={146} s={0.74} />
+      <BigTree p={p} season={season} x={345} y={134} s={0.86} flip />
+      <Bush p={p} season={season} x={302} y={148} s={0.6} />
+      <Lamp p={p} x={112} y={130} s={0.7} />
+      <Lamp p={p} x={278} y={130} s={0.7} />
+      <House p={p} season={season} kind="red" x={56} y={252} s={0.84} />
+      <House p={p} season={season} kind="lavender" x={334} y={252} s={0.84} />
+      <Bush p={p} season={season} x={101} y={256} s={0.56} />
+      <Bush p={p} season={season} x={291} y={257} s={0.56} />
     </svg>
   );
 });
-export function DayOne({ id, row, i, before, look, story, come, onStory }) {
+export function DayOne({ id, row, last, i, before, look, story, come, onStory }) {
   const { season, date } = row;
   const land = look.land(row);
   return (
@@ -277,8 +292,8 @@ export function DayOne({ id, row, i, before, look, story, come, onStory }) {
         <Blend look={look}>
           {(now) => (
             <>
-              <FirstLand {...{ id, row, i, before }} look={now} />
-              <Smoke p={now.p} x={342} y={58} s={0.8} i={2} />
+              <FirstLand {...{ id, row, last, i, before }} look={now} />
+              <Smoke p={now.p} x={74} y={182} s={0.8} i={2} />
               <Birds p={now.p} x={112} y={74} s={0.62} />
             </>
           )}

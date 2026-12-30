@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { isAppShell } from "../../lib/native.js";
-import { onOpenPet, usePet, useReminders } from "../pet/usePet.js";
+import { onOpenPet, usePet } from "../pet/usePet.js";
+import { useReminders } from "./useReminders.js";
 
 // The pet is a chunk of its own: the website never downloads it, and neither does a couple without one.
 const PetLayer = lazy(() => import("../pet/PetLayer.jsx"));

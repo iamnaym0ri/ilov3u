@@ -132,6 +132,7 @@ html[data-little-motion="off"] :is(.mail-body[data-coming] > *, .mail-turn, .mai
 .mail-onpaper:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--nl) 38%, transparent); }
 .mail-onpaper textarea { width: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; outline: none; resize: none; -webkit-appearance: none; appearance: none; overflow: hidden; }
 .mail-onpaper textarea::placeholder { color: inherit; opacity: 0.5; }
+:root[data-scheme="dark"] .mail-onpaper textarea::placeholder { opacity: 0.7; }
 .mail-onpaper .mail-onpaper__body { display: block; font: 500 17px/30px var(--font-ui); background: repeating-linear-gradient(180deg, transparent 0 29px, color-mix(in srgb, var(--nl) 45%, transparent) 29px 30px); }
 
 .mail-fill { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }

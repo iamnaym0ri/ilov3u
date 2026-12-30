@@ -11,13 +11,6 @@ import { between } from "./sky.js";
 const dots = (list) => list.map(([x, y]) => `M${r(x)} ${r(y)}h.01`).join("");
 const rand = (i, seed) => (((Math.sin(i * 127.1 + seed * 311.7) * 43758.5453) % 1) + 1) % 1;
 
-/** A few stones on the road. */
-export const Stones = ({ way, colour }) => (
-  <g fill="none" stroke={colour} strokeLinecap="round">
-    <path d={way} strokeWidth="3.200" strokeDasharray=".1 27" transform="translate(-7 2)" />
-    <path d={way} strokeWidth="2.600" strokeDasharray=".1 37" strokeDashoffset="-12" transform="translate(8 5)" />
-  </g>
-);
 /** The thread, tied where they stopped. */
 export const Bow = ({ x, y, s = 1, p, colour }) => (
   <g {...at(x, y, s)}>
@@ -333,34 +326,5 @@ export const Yard = ({ x, y, dir, far, wide, colour, edge }) => {
       <path d={path} fill="none" stroke={colour} strokeWidth={w} strokeLinecap="round" />
       <ellipse cx={cx} cy={y} rx={rx} ry={ry} fill={colour} />
     </>
-  );
-};
-
-/** Where a long stretch is folded away: the road goes into a wooded hill and comes out behind it. */
-export const Tunnel = ({ p, season, colour, top, road, x, y }) => {
-  const all = { p: sized(p, 0.66, 1), season };
-  const mound = "M-94 25C-84 12-78 2-68-14-52-39-26-52 2-51 32-51 48-36 62-15 72 1 82 14 95 25";
-  return (
-    <g {...at(x, y)}>
-      <TallFir {...all} dark x={-32} y={-36} s={0.42} />
-      <TallFir {...all} x={34} y={-38} s={0.36} />
-      <path d={`${mound}Z`} fill={colour} />
-      <path d="M-68-14C-52-39-26-52 2-51 32-51 48-36 62-15" fill="none" {...p.line} strokeWidth="2.200" />
-      <path d="M-86 16C-80 8-74-4-68-14M62-15C68-6 76 8 85 17" fill="none" {...p.line} strokeWidth="2" opacity=".55" />
-      <path d="M-56-20C-44-36-24-45-4-46" fill="none" stroke={top} strokeWidth="4" strokeLinecap="round" opacity=".8" />
-      <TallFir {...all} x={-54} y={-3} s={0.5} />
-      <BigTree {...all} x={50} y={0} s={0.46} />
-      <Bush {...all} x={-34} y={8} s={0.5} />
-      <Drift {...all} x={26} y={14} w={26} seed={4} />
-      {/* The arch, its stones, the dark in it with the road going in, and a lamp for whoever comes through. */}
-      <path d="M-22 26V1C-22-26 22-26 22 1V26Z" fill={p.t("#d9cdd8")} {...p.line} />
-      <path d="M-22 10h7M-21-4l7 2M-14-16l5 5.500M0-20v7M14-16l-5 5.500M21-4l-7 2M22 10h-7" fill="none" stroke={p.ink} strokeWidth="1.500" strokeLinecap="round" opacity=".6" />
-      <path d="M-14.500 26V2C-14.500-17 14.500-17 14.500 2V26Z" fill={p.t("#46304a")} {...p.line} strokeWidth="1.500" />
-      <path d="M-13.500 26-6.500 2H6.500L13.500 26Z" fill={road} />
-      <path d="M-13.500 26-6.500 2H6.500L13.500 26Z" fill={p.t("#46304a")} opacity=".34" />
-      <path d="M-3 4C-1.500-4 1.500-4 3 4Z" fill={p.t("#ffe9b8")} opacity=".9" />
-      <Heart x={0} y={-24.5} s={0.62} fill={p.t("#d6304f")} {...p.thin} />
-      {p.lit > 0.35 && <circle cx="0" cy="-4" r="20" fill="url(#rd-lamp)" opacity=".6" />}
-    </g>
   );
 };

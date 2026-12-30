@@ -2,13 +2,14 @@
 // gone to look for them. Pure functions of the saved times and the clock, so both phones always see the same animal. No React,
 // no core, no timer. scripts/test-pet.mjs.
 //
-//   pet       one item, never edited: { species, breed, name, collar, setAt }
+//   pet       one item, never edited: { species, breed, name, collar, wear?, setAt }  (`wear`: petWear.js)
 //   pet_care  one per person, edited only by them: { pet, fed, water, stroked, played, called?, calledFor?, left?, name?, collar?, setAt }
 //
 // All times are seconds. `left: { food, water }` is how many hours of hunger a meal left behind: a very hungry pet needs a few of
 // them. `calledFor` is the leaving a call answers, so an old call never counts for a new one. Both may be missing (an older app).
 
 import { clockText } from "../../shared/phoneUnits.js";
+import { COLOURS, oldKeyOf, wearOf, wearText } from "./petWear.js";
 
 export const PET = "pet";
 export const PET_CARE = "pet_care";
@@ -29,16 +30,7 @@ export const BREED_NAMES = Object.freeze({
 export const SPECIES = Object.freeze(["dog", "cat"]);
 export const breedKey = (species, breed) => (BREED_NAMES[species]?.[breed] ? breed : Object.keys(BREED_NAMES[species] ?? BREED_NAMES.cat)[0]);
 
-/** What its collar can be made of. */
-export const COLLARS = Object.freeze({
-  ruby: { band: "#e0475b", light: "#ff9aa5", name: "red" },
-  sky: { band: "#4f8fd6", light: "#a9d0f7", name: "blue" },
-  leaf: { band: "#4d9a6a", light: "#a5dcb6", name: "green" },
-  plum: { band: "#8a5fc0", light: "#cdb2ee", name: "purple" },
-  honey: { band: "#e89a2e", light: "#ffd48a", name: "orange" },
-  ink: { band: "#4b3b46", light: "#96808e", name: "black" },
-});
-export const collarOf = (key) => COLLARS[key] ?? COLLARS.ruby;
+export { collarOf } from "./petWear.js";
 
 // ---------- its name ----------
 const parts = (text) => (typeof Intl !== "undefined" && Intl.Segmenter ? Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text), (s) => s.segment) : Array.from(text));
@@ -57,6 +49,12 @@ export function tagText(name) {
   return all.length <= 9 ? all.join("") : `${all.slice(0, 8).join("").trim()}…`;
 }
 
+const isWear = (text) => typeof text === "string" && Object.hasOwn(COLOURS, text.split(".")[0]);
+/** What's worn, from what was saved: the whole of it, else what an older app knows; null when it's neither. */
+const worn = (wear, key) => (isWear(wear) ? wearText(wearOf(wear)) : isWear(key) ? wearText(wearOf(key)) : null);
+/** A collar as it's saved: the whole of it, and what an older app shows instead. */
+export const collarBody = (text) => ({ key: oldKeyOf(text), wear: wearText(wearOf(text)) });
+
 // ---------- which one ----------
 const open = (item, kind) => item?.kind === kind && item.state === "open" && item.body && typeof item.body === "object";
 const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
@@ -69,8 +67,8 @@ export function thePet(items = []) {
   all.sort((a, b) => num(a.createdAt) - num(b.createdAt) || (String(a.id) < String(b.id) ? -1 : 1));
   const item = all[0];
   if (!item) return null;
-  const { species, breed, name, collar, setAt } = item.body;
-  return { id: item.id, species, breed: breedKey(species, breed), name: cleanName(name) || species, collar: COLLARS[collar] ? collar : "ruby", since: num(item.createdAt) || secs(setAt), mine: Boolean(item.mine) };
+  const { species, breed, name, collar, wear, setAt } = item.body;
+  return { id: item.id, species, breed: breedKey(species, breed), name: cleanName(name) || species, collar: worn(wear, collar) ?? wearText(), since: num(item.createdAt) || secs(setAt), mine: Boolean(item.mine) };
 }
 
 /** What each of them did for this pet: `{ mine, theirs }`, bodies with clean times. A phone can be wrong about the time: never later than now. */
@@ -85,7 +83,7 @@ export function caresOf(items = [], pet, now = Date.now()) {
       id: item.id, setAt: secs(b.setAt), fed: t(b.fed), water: t(b.water), stroked: t(b.stroked), played: t(b.played), called: t(b.called), calledFor: secs(b.calledFor),
       left: { food: num(b.left?.food), water: num(b.left?.water) },
       name: b.name && typeof b.name === "object" && cleanName(b.name.text) ? { text: cleanName(b.name.text), at: secs(b.name.at) } : null,
-      collar: b.collar && COLLARS[b.collar.key] ? { key: b.collar.key, at: secs(b.collar.at) } : null,
+      collar: b.collar && worn(b.collar.wear, b.collar.key) ? { key: worn(b.collar.wear, b.collar.key), at: secs(b.collar.at) } : null,
       body: b,
     };
     const key = item.mine ? "mine" : "theirs";
@@ -127,20 +125,26 @@ export function whereabouts(pet, cares, now = Date.now()) {
 }
 
 // ---------- how it is ----------
-/** From how many hours without food (water: 0.7 of it) it looks like this. */
+/**
+ * From how many hours without food (water: 0.9 of it) it looks like this. Tuned so that it never feels like a duty (round 8):
+ * once a day, at any hour, and it stays well (from one evening to the morning after next it's only a little hungry); twice a
+ * day, and it shines (`shines` below); a forgotten day shows, and one bowl makes up for it.
+ */
 export const BODY_STATES = Object.freeze([
   ["well", 0],
-  ["peckish", 14],
-  ["hungry", 30],
-  ["weak", 72],
-  ["curled", 120],
+  ["peckish", 16],
+  ["hungry", 40],
+  ["weak", 80],
+  ["curled", 130],
 ]);
-const WATER = 0.7;
+const WATER = 0.9;
+/** All of it no longer ago than this, and it shines: a bowl and a cuddle in the morning and in the evening, a game now and then. */
+export const SHINES = Object.freeze({ food: 14, water: 14, company: 14, play: 36 });
 const DEEPEST = 144;
 /** After a meal it's full for this long: more food stays in the bowl. */
 export const FULL_FOR = 5;
 /** What a meal takes away: all of a small hunger; of a big one the larger part, so it climbs back in about three. */
-export const afterMeal = (hours) => (hours < 44 ? 0 : Math.round(hours * 0.36 * 10) / 10);
+export const afterMeal = (hours) => (hours < 48 ? 0 : Math.round(hours * 0.36 * 10) / 10);
 
 /** Hours of hunger and thirst right now, company and play too. */
 export function hoursOf(pet, cares, now = Date.now()) {
@@ -164,14 +168,14 @@ export function hoursOf(pet, cares, now = Date.now()) {
 const stateAt = (hours) => BODY_STATES.findLast(([, from]) => hours >= from)[0];
 /**
  * How it is: { gone, body, mood, needs, hours, … }. `body` is the worst of food and water; `mood`: "fine", "seeks" (it wants company),
- * "huddled", "hiding" or "bored". `sure: false` (not everything could be read): it never seems worse than curled up, and never gone.
+ * "huddled", "hiding" or "bored". `shines`: it was cared for as well as can be. `sure: false` (not everything could be read): it never seems worse than curled up, and never gone.
  */
 export function howIsIt(pet, cares, now = Date.now(), { sure = true } = {}) {
   const h = hoursOf(pet, cares, now);
   const worst = Math.max(h.food.hours, h.water.hours / WATER);
   const body = stateAt(worst);
   const alone = h.company.hours;
-  const mood = alone >= 96 ? "hiding" : alone >= 48 ? "huddled" : alone >= 20 ? "seeks" : h.play.hours >= 48 ? "bored" : "fine";
+  const mood = alone >= 100 ? "hiding" : alone >= 56 ? "huddled" : alone >= 26 ? "seeks" : h.play.hours >= 60 ? "bored" : "fine";
   const at = now / 1000;
   const full = (one) => one.done && at - one.at < FULL_FOR * HOUR;
   return {
@@ -179,14 +183,15 @@ export function howIsIt(pet, cares, now = Date.now(), { sure = true } = {}) {
     where: h.where,
     body,
     mood,
+    shines: h.food.hours < SHINES.food && h.water.hours < SHINES.water && alone < SHINES.company && h.play.hours < SHINES.play,
     hours: { food: h.food.hours, water: h.water.hours, company: alone, play: h.play.hours },
     since: { food: h.food.at, water: h.water.at, company: h.company.at, play: h.play.at },
     full: { food: full(h.food), water: full(h.water) },
     needs: {
-      food: need(h.food.hours, 72),
-      water: need(h.water.hours, 72 * WATER),
-      company: need(alone, 72),
-      play: need(h.play.hours, 96),
+      food: need(h.food.hours, 80),
+      water: need(h.water.hours, 80 * WATER),
+      company: need(alone, 80),
+      play: need(h.play.hours, 110),
     },
   };
 }
@@ -215,7 +220,7 @@ export function careBody(pet, cares, did, now = Date.now(), value) {
     const text = cleanName(value);
     return text && text !== nameOf(pet, cares) ? { ...body, name: { text, at } } : null;
   }
-  if (did === "collar") return COLLARS[value] && value !== collarKeyOf(pet, cares) ? { ...body, collar: { key: value, at } } : null;
+  if (did === "collar") return isWear(value) && wearText(wearOf(value)) !== collarKeyOf(pet, cares) ? { ...body, collar: { ...collarBody(value), at } } : null;
   if (how.gone) return null;
   if (did === "fed" || did === "water") {
     const key = did === "fed" ? "food" : "water";
@@ -264,10 +269,10 @@ export function needWords(how) {
   const h = how.hours;
   const pick = (v, some) => some.findLast(([from]) => v >= from)[1];
   return {
-    food: pick(h.food, [[0, "just ate"], [4, "well fed"], [14, "a little hungry"], [30, "hungry"], [72, "very hungry"]]),
-    water: pick(h.water, [[0, "just drank"], [3, "not thirsty"], [14 * WATER, "a little thirsty"], [30 * WATER, "thirsty"], [72 * WATER, "very thirsty"]]),
-    company: pick(h.company, [[0, "just cuddled"], [2, "feels loved"], [20, "would love a cuddle"], [48, "misses you both"], [96, "misses you both a lot"]]),
-    play: pick(h.play, [[0, "just played"], [6, "happy"], [24, "ready to play"], [48, "a bit bored"]]),
+    food: pick(h.food, [[0, "just ate"], [4, "well fed"], [16, "a little hungry"], [40, "hungry"], [80, "very hungry"]]),
+    water: pick(h.water, [[0, "just drank"], [3, "not thirsty"], [16 * WATER, "a little thirsty"], [40 * WATER, "thirsty"], [80 * WATER, "very thirsty"]]),
+    company: pick(h.company, [[0, "just cuddled"], [2, "feels loved"], [26, "would love a cuddle"], [56, "misses you both"], [100, "misses you both a lot"]]),
+    play: pick(h.play, [[0, "just played"], [6, "happy"], [24, "ready to play"], [60, "a bit bored"]]),
   };
 }
 /** One line for its card and for VoiceOver. */
@@ -277,40 +282,47 @@ export function stateWords(how, now = Date.now()) {
   const [hours, word] = thirst ? [how.hours.water / WATER, "thirsty"] : [how.hours.food, "hungry"];
   if (how.body === "curled") return "curled up tight, saving its strength";
   if (how.body === "weak") return `very ${word}, and resting`;
-  if (how.body === "hungry") return `${word} ${sinceWords(from(hours, 30), now)}`;
+  if (how.body === "hungry") return `${word} ${sinceWords(from(hours, 40), now)}`;
   if (how.mood === "hiding") return "hiding in its basket";
   if (how.mood === "huddled") return "a little lonely";
   if (how.body === "peckish") return `a little ${word}`;
   if (how.mood === "seeks") return "would love some company";
   if (how.mood === "bored") return "a bit bored";
-  return "happy";
+  return how.shines ? "shining with happiness" : "happy";
 }
 
 /** Days it has lived with them: the day it came is the first. */
 export const daysWith = (pet, now = Date.now()) => Math.max(1, Math.round((startOfDay(new Date(now)) - startOfDay(new Date(pet.since * 1000))) / 86_400_000) + 1);
 
 // ---------- reminders ----------
-/** Moved into the day: never before nine or after eight in the evening. */
-export function byDay(at) {
+/** The next evening at half past six (or at `hour`), from `at` on. */
+export function eveningFrom(at, hour = 18.5) {
   const d = new Date(at * 1000);
-  if (d.getHours() < 9) d.setHours(9, 30, 0, 0);
-  else if (d.getHours() >= 20) d.setDate(d.getDate() + 1), d.setHours(9, 30, 0, 0);
-  return Math.floor(d.getTime() / 1000);
+  const evening = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(hour), Math.round((hour % 1) * 60));
+  if (evening < d) evening.setDate(evening.getDate() + 1);
+  return Math.floor(evening.getTime() / 1000);
 }
-/** What this phone plans after every change (AppTools.petReminders): after 30 hours, on day four, on day six. */
-export function remindersFor(pet, cares, now = Date.now()) {
+/**
+ * What this phone would say about it by itself, planned anew after every change: one quiet word in the evening, and only once
+ * nobody has filled its bowl for most of a day; again the evening after, on the fourth and on the sixth day. Whoever cares
+ * for it once a day in the morning, or twice a day, never gets one. The other phone may know better by then (it was just
+ * fed there), so nothing here says it hasn't eaten.
+ */
+export function remindersFor(pet, cares, now = Date.now(), { hour, locked = false } = {}) {
   const how = howIsIt(pet, cares, now);
   if (how.gone) return [];
-  const name = nameOf(pet, cares);
-  const fed = now / 1000 - how.hours.food * HOUR;
+  const name = locked ? "your pet" : nameOf(pet, cares);
+  const bowl = Math.min(how.since.food, how.since.water);
   const last = how.where.last;
-  const cat = pet.species === "cat";
+  const first = eveningFrom(Math.max(bowl + 20 * HOUR, now / 1000), hour);
+  const later = (days, not) => Math.max(eveningFrom(last + days * DAY, hour), eveningFrom(not + HOUR, hour));
+  const second = eveningFrom(first + HOUR, hour), third = later(3.2, second), fourth = later(5.2, third);
   return [
-    { at: byDay(fed + 30 * HOUR), title: name, body: `${name} is getting hungry. a little something in the bowl would be lovely` },
-    { at: byDay(last + 3.5 * DAY), title: name, body: `${name} is resting a lot. a meal and a cuddle would do wonders` },
-    { at: byDay(last + 5.5 * DAY), title: name, body: `${name} is curled up in the basket and would love a visit` },
+    [first, `has ${name} had supper yet? a bowl and a cuddle take a minute`],
+    [second, `${name} would love to see one of you this evening`],
+    [third, `${name} is resting a lot. a meal and a cuddle would do wonders`],
+    [fourth, `${name} is curled up in the basket, hoping for a visit`],
   ]
-    .filter((one) => one.at > now / 1000 + 60 && one.at < last + LEAVES_AFTER)
-    .map((one) => ({ ...one, cat }))
-    .map(({ at, title, body }) => ({ at, title, body }));
+    .filter(([at]) => at > now / 1000 + 60 && at < last + LEAVES_AFTER)
+    .map(([at, body]) => ({ at, title: locked ? "ilov3u" : name, body }));
 }

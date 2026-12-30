@@ -73,6 +73,7 @@
   background: #fffcf5;
   border-inline: 1.6px solid var(--slip-line);
 }
+:where(:root[data-scheme="dark"]) .fortune-slip__face { background: var(--dk-paper); }
 .fortune-slip__panel--top .fortune-slip__face { border-top: 1.6px solid var(--slip-line); border-radius: 6px 6px 0 0; justify-content: space-between; padding-top: 14px; }
 .fortune-slip__panel--middle .fortune-slip__face {
   box-shadow: inset 0 9px 10px -10px #8a6a5066, inset 0 -9px 10px -10px #8a6a5066;
@@ -90,6 +91,7 @@
 }
 .fortune-slip__meta { display: flex; justify-content: space-between; gap: 8px; }
 .fortune-slip__meta .luck-pixel { color: #7a5570; }
+:root[data-scheme="dark"] :is(.fortune-slip__meta .luck-pixel, .fortune-slip__lucky dt) { color: #6d4660; }
 .fortune-slip__level { display: flex; align-items: center; gap: 14px; }
 .fortune-seal {
   flex: none;
@@ -104,6 +106,7 @@
   transform: rotate(-8deg);
   background: #fff6ee;
 }
+:root[data-scheme="dark"] .fortune-seal { background: transparent; color: #a91c36; border-color: #a91c36; }
 .fortune-slip[data-state="open"] .fortune-seal { animation: fortune-stamp .42s cubic-bezier(.3, 1.6, .5, 1) both; }
 .fortune-slip[data-state="unfolding"] .fortune-seal { opacity: 0; }
 @keyframes fortune-stamp {

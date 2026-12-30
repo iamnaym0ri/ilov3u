@@ -35,6 +35,7 @@ import { withQuotes } from "../../lib/chatItems.js";
 import { SIGNAL_CAP_WORDS, canSignal } from "../../../shared/taps.js";
 import { foldLooks, useChatPrefs } from "../../lib/chatLook.js";
 import { barsAgain, wearChat } from "../../lib/scheme.js";
+import { usePageScheme } from "../../shrine/stage/useScene.js";
 import { playChatSound } from "./theme/sounds.js";
 import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
@@ -60,6 +61,7 @@ import { dayKey, dayLabel } from "./when.js";
 import { glide, launch, places } from "./glide.js";
 import { savePhotos } from "./savePhotos.js";
 import { withIt } from "../../shared/ask/index.js";
+import { roomOf } from "./layout.js";
 import { firstEmoji, quickReactions } from "./reactions.js";
 import { canPickEmoji, nativePickEmoji } from "../../lib/appChat.js";
 import { useStreak } from "../streak/useStreak.js";
@@ -122,6 +124,7 @@ const Rows = memo(function Rows({ visible, me, names, readThrough, arriving, des
           names={names}
           first={newDay || !joins(previous, message)}
           last={!joins(message, visible[i + 1])}
+          room={roomOf(previous, message)}
           showStatus={message.id === myLast}
           readByThem={Boolean(readThrough && readThrough >= message.createdAt)}
           arrive={arriving.current.has(key) ? (mine ? "mine" : "theirs") : null}
@@ -426,13 +429,15 @@ export default function ChatPage() {
 
 /** With a look they chose, what's round the chat goes with it: the clock above and the tab bar below (lib/scheme.js). */
 function useChatTone(shell, look, ready) {
-  const theme = look["data-theme"];
+  // Colours of their own stand on the first theme's light bars: in the dark app the clock and the tabs go with those.
+  const custom = usePageScheme() === "dark" && look["data-custom"] !== undefined;
+  const theme = custom ? "custom" : look["data-theme"];
   const own = look.style?.["--chat-bg"];
   useLayoutEffect(() => {
     if (theme === "lilac" || !shell.current) return undefined;
-    wearChat(getComputedStyle(shell.current).getPropertyValue("--chat-bg"));
+    wearChat(getComputedStyle(shell.current).getPropertyValue(custom ? "--chat-bar" : "--chat-bg"));
     return () => wearChat(null);
-  }, [shell, theme, own, ready]);
+  }, [shell, theme, custom, own, ready]);
   // After the page before this one gave the clock back.
   useEffect(() => {
     if (theme === "lilac") return undefined;

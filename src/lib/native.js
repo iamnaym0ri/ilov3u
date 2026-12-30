@@ -9,6 +9,7 @@ import { keepExtensionKey } from "./auth.js";
 import { BRAND } from "../../shared/brand.js";
 import { holdInviteLink } from "./pairLink.js";
 import { pushEnvironment } from "./tools.js";
+import { touchesOn } from "./touches.js";
 
 const SERVER = BRAND.keychainServer; // the old Face ID Keychain entry's name (cleared on sign-out)
 const PUSH_OFF = "ilov3u:app-push-off"; // partner A turned notifications off inside the app
@@ -164,13 +165,13 @@ export async function turnOffNativePush() {
 }
 
 export async function tapFeedback() {
-  if (!isNativeApp()) return;
+  if (!isNativeApp() || !touchesOn()) return;
   const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
   await Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 }
 
-export async function haptic(kind = "light") {
-  if (!isNativeApp()) return;
+export async function haptic(kind = "light", { always = false } = {}) {
+  if (!isNativeApp() || (!always && !touchesOn())) return;
   const { Haptics, ImpactStyle, NotificationType } = await import("@capacitor/haptics");
   const run =
     kind === "success" ? Haptics.notification({ type: NotificationType.Success })

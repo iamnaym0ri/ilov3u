@@ -27,6 +27,13 @@ export function mosaic(count) {
 /** A solo photo's shape in the bubble: its own aspect ratio, with panoramas and very tall shots gently capped. */
 export const soloRatio = (width, height) => (width && height ? Math.min(3, Math.max(0.42, width / height)) : 1);
 
+/**
+ * How much room there is over a message in one person's run (Chat.css .msg[data-room]): words follow words closely; before
+ * and after anything that's looked at (pictures, a song, a card, a sticker), and under little reactions, there's "some".
+ */
+export const roomOf = (previous, message) =>
+  previous && previous.kind === "text" && message.kind === "text" && !message.replyTo && !Object.values(previous.reactions ?? {}).some(Boolean) ? undefined : "some";
+
 /** The numbers Chat.css draws an album with (the source's, unchanged: #269). */
 export const ALBUM_GAP = 3;
 export const MEDIA_MAX_H = 440;

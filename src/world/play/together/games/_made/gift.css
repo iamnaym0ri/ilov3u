@@ -488,6 +488,7 @@
   user-select: text;
 }
 .ftg__write textarea::placeholder { color: #a48e93; }
+:root[data-scheme="dark"] .ftg__write textarea::placeholder { color: #735766; }
 .ftg__slip[data-long] .ftg__write > * { font-size: max(16px, calc(var(--u) * 21)); }
 
 /* ---------- a bouquet in paper ---------- */
@@ -554,6 +555,7 @@
   transform: translateY(66%) scale(0.16, 0.3);
   transition: transform 480ms var(--move), opacity 100ms linear 330ms;
 }
+:where(:root[data-scheme="dark"]) .ftg__slip { background: linear-gradient(90deg, #db2f51 0 5px, transparent 5px calc(100% - 5px), #db2f51 calc(100% - 5px)), var(--dk-paper); }
 .ftg__words {
   max-height: calc(var(--u) * 190);
   overflow: hidden;

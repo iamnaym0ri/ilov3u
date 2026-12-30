@@ -1,7 +1,8 @@
 // The two thumbprints (their lines: ridges.js). A print belongs to a person, a whorl or a loop, the same one on both
-// phones; the colour says whose it is here: love red is this person's, lavender the other one's.
+// phones; the colour says whose it is here: love red is this person's, lavender the other one's. In the middle of both is a
+// little heart, and the lines grow out of it.
 import { memo } from "react";
-import { LOOP, THUMB, WHORL } from "./ridges.js";
+import { CORE, LOOP, THUMB, WHORL } from "./ridges.js";
 
 /** `kind`: "whorl" | "loop". `turned`: it lies on the left, so it leans the other way. */
 export const Print = memo(function Print({ kind, turned = false }) {
@@ -11,6 +12,7 @@ export const Print = memo(function Print({ kind, turned = false }) {
     <svg className="tk-ink" viewBox="0 0 100 132" aria-hidden="true" focusable="false">
       <g transform={flip ? "translate(100 0) scale(-1 1)" : undefined}>
         <path className="tk-ink__skin" d={THUMB} />
+        <path className="tk-ink__core" d={kind === "loop" ? CORE.loop : CORE.whorl} />
         {bands.map((d, i) => (
           <path key={i} className="tk-ink__lines" data-band={i} d={d} />
         ))}

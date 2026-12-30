@@ -5,8 +5,11 @@
 /* the evening hangs below the header like a cloth, so the phone's own clock always reads */
 .lc { --k-ink: #fdf1e6; --k-soft: #dccdea; --k-faint: #a797c4; --k-accent: #ffd58a; isolation: isolate; color: var(--k-ink); }
 .lc-night { position: fixed; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) + 84px) 0 0; background: linear-gradient(180deg, #453870 0%, #5a4682 34%, #8a5f8f 74%, #b97a8d 100%); }
+/* In the dark a little later in the evening, so the words on the low sky read. */
+:root[data-scheme="dark"] .lc-night { background: linear-gradient(180deg, #392e60 0%, #493a6e 34%, #6b4a73 74%, #85566d 100%); }
 .lc-hem { position: absolute; left: 0; top: -13px; width: 100%; height: 15px; display: block; }
 .lc-hem path { fill: #453870; }
+:root[data-scheme="dark"] .lc-hem path { fill: #392e60; }
 .lc .solo-card { --k-ink: var(--text); --k-soft: var(--text-muted); --k-accent: var(--primary-ink); color: var(--text); }
 .lc .solo-veil[data-veil="soft"]::before { background: linear-gradient(180deg, transparent 30%, rgb(60 40 90 / 0.55) 74%); }
 .lc-total { display: inline-flex; align-items: center; gap: 3px; color: var(--mat-gold-ink); }
@@ -43,6 +46,7 @@
 .lc-tools { flex: none; padding: 4px 0 6px; }
 .lc-stars { display: inline-flex; gap: 6px; }
 .lc-stars path { fill: var(--k-sunk); stroke: var(--k-line); }
+:where(:root[data-scheme="dark"]) .lc-stars path { stroke: var(--border-strong); }
 .lc-stars [data-on] path { fill: var(--mat-gold); stroke: var(--mat-gold-ink); }
 .lc-stars [data-on] { animation: solo-pop 380ms calc(320ms + var(--i) * 130ms) var(--pop) backwards; }
 @keyframes lc-in { from { opacity: 0; transform: translateY(-18px); } }

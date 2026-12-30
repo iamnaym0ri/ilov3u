@@ -425,6 +425,7 @@
   background: #fffdfb;
   border: 2px solid #5b4569;
 }
+:root[data-scheme="dark"] .kal-share__frame { background: var(--dk-paper); }
 .kal-share__preview {
   display: grid;
   place-items: center;
@@ -435,6 +436,7 @@
   color: var(--a-ink-soft);
   font-size: 20px;
 }
+:root[data-scheme="dark"] .kal-share__preview { background: var(--dk-paper-low); --a-ink-soft: #6d4a5a; }
 .kal-share__preview img {
   display: block;
   width: 100%;

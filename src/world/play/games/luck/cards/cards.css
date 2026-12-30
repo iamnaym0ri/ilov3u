@@ -35,6 +35,7 @@
     radial-gradient(circle at 50% 50%, #ffffff 0, #fffaf3 60%),
     #fffaf3;
 }
+:root[data-scheme="dark"] .lilac-card--face { background: var(--dk-paper); }
 .lilac-card--face::before {
   content: "";
   position: absolute;
@@ -42,6 +43,7 @@
   border-radius: 11px;
   border: 1.6px solid #ecdfd0;
 }
+:root[data-scheme="dark"] .lilac-card--face::before { border-color: #c4b6a8; }
 .lilac-card__corner {
   position: absolute;
   top: 9px;

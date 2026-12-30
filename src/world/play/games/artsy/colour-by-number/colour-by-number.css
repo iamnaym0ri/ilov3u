@@ -18,6 +18,9 @@
 .cbn-art text {
   font-family: var(--font-ui);
 }
+/* The unpainted page by lamplight (PictureArt.jsx: its paper, its small numbers). */
+:root[data-scheme="dark"] :is(.cbn-art, .cbn-finished__art) [fill="#fffdfd"] { fill: var(--dk-paper); }
+:root[data-scheme="dark"] .cbn-numbers text[fill="#9d8fae"] { fill: #665478; }
 .cbn-stage[data-complete="true"] .cbn-art {
   animation: cbn-glow 1.2s ease-out;
 }

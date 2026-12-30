@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { EditSheet } from "./edit/EditPencil.jsx";
 
 export function Icon({ name = "arrow", size = 20, ...props }) {
   const paths = {
@@ -144,36 +145,53 @@ export function Picture({
 /** Every licence the site and the app ship with: made at build (scripts/build-licences.mjs). */
 export const LICENCES_URL = "/licences.txt";
 
-/** The thank-yous, and the licences. */
+/** The thank-yous, and the licences: a sheet like every other (round 8). */
 export function Credits({ onClose }) {
+  const [open, setOpen] = useState(true);
   const [licences, setLicences] = useState(null);
+  // The sheet goes down first, then whoever opened it lets go of it.
+  const close = () => {
+    setOpen(false);
+    setTimeout(onClose, 400);
+  };
   const showLicences = async () => {
     setLicences("…");
     try {
       const response = await fetch(LICENCES_URL);
-      setLicences(response.ok ? await response.text() : "The licences couldn’t be loaded. Try again?");
+      setLicences(response.ok ? await response.text() : "the licences couldn’t be loaded. try again?");
     } catch {
-      setLicences("The licences couldn’t be loaded. Try again?");
+      setLicences("the licences couldn’t be loaded. try again?");
     }
   };
   return (
-    <Modal title="A few thank-yous" onClose={onClose} className="credits-dialog">
-      <p>
-        Stickers: Fluent Emoji Animated © Microsoft, MIT licence. Fonts: Allura, Parisienne, Gaegu,
-        DotGothic16, Jacquard 24 and M PLUS Rounded 1c, SIL Open Font License 1.1. GIFs:
-        Powered by KLIPY. ilov3u is built on open-source software: React, Capacitor, Capgo and many more.
-      </p>
+    <EditSheet open={open} doneOnly title="a few thank-yous" onClose={close}>
+      <dl className="set-thanks">
+        <div>
+          <dt>stickers</dt>
+          <dd>Fluent Emoji Animated © Microsoft, MIT licence</dd>
+        </div>
+        <div>
+          <dt>fonts</dt>
+          <dd>Allura, Parisienne, Gaegu, DotGothic16, Jacquard 24 and M PLUS Rounded 1c, SIL Open Font License 1.1</dd>
+        </div>
+        <div>
+          <dt>gifs</dt>
+          <dd>Powered by KLIPY</dd>
+        </div>
+        <div>
+          <dt>built on</dt>
+          <dd>React, Capacitor, Capgo and many more open-source projects</dd>
+        </div>
+      </dl>
       {licences == null ? (
-        <p>
-          <a href={LICENCES_URL} onClick={(e) => (e.preventDefault(), showLicences())}>
-            Open-source licences
-          </a>
-        </p>
+        <button type="button" className="set-thanks__all" onClick={showLicences}>
+          Open-source licences
+        </button>
       ) : (
         <pre className="credits-dialog__licences" tabIndex={0} aria-label="Open-source licences">
           {licences}
         </pre>
       )}
-    </Modal>
+    </EditSheet>
   );
 }

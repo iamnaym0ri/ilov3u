@@ -9,6 +9,8 @@
 .olist__search button { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-right: 3px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--chat-ink) 12%, transparent); color: var(--chat-ink); }
 .olist__search button::after { content: ""; position: absolute; inset: -9px; }
 .olist__make { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--chat-accent); font: 700 15px/1 var(--font-ui); transition: transform 160ms var(--go); }
+/* Their own pink on their own light bar is nearly nothing: the bar's ink (as in theme/tint.css). */
+:root[data-scheme="dark"] .chat[data-custom] .olist__make { color: var(--chat-bar-ink); }
 .olist__make::after { content: ""; position: absolute; inset: -4px 0; }
 .olist__make:active { transform: scale(.95); }
 /* A small sheet of the maker's own paper: it's what becomes the page. */

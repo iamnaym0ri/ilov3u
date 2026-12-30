@@ -481,19 +481,19 @@ final class FlowUITests: XCTestCase {
         report(line.label)
     }
 
-    /// A1: settings → "sign out" → "Sign out"; the sign-in; FLOW_SIGNIN again (the same person); the
+    /// A1: settings → "sign out" → the sheet's "sign out"; the sign-in; FLOW_SIGNIN again (the same person); the
     /// same space opens (the tab bar), with no "welcome back" and no pairing on the way.
     func testSignOutIn() throws {
         let signIn = try XCTUnwrap(settings["FLOW_SIGNIN"], "FLOW_SIGNIN")
         ready(showing: "sign out", timeout: 90)
         tapControl("sign out", exactly: true)
         waitFor("sign out?", timeout: 30)
-        tapExactly("Sign out")
+        tapInSheet("sign out")
         ready(showing: signIn, timeout: 120)
         Thread.sleep(forTimeInterval: 1.2)
         snap("signed-out")
         tap(signIn)
-        let space = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "chat")).firstMatch
+        let space = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "chat")).firstMatch
         XCTAssertTrue(space.waitForExistence(timeout: 120), "the space again; showing: \(onScreen())")
         XCTAssertFalse(app.webViews.staticTexts["welcome back"].exists, "no welcome back")
         XCTAssertFalse(app.webViews.staticTexts["now for your person"].exists, "no pairing")
@@ -696,11 +696,11 @@ final class FlowUITests: XCTestCase {
     func testLeave() {
         ready(showing: "leave the space")
         tap("leave the space")
-        waitFor("Each of you keeps what’s on your own phone.")
-        tap("Leave")
+        waitFor("each of you keeps what’s on your own phone.")
+        tapInSheet("leave")
         // Face ID confirms it (the script offers a matching face); iOS first asks, once, whether
         // the app may use Face ID.
-        let left = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "You left this space.")).firstMatch
+        let left = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "you left this space.")).firstMatch
         let deadline = Date().addingTimeInterval(90)
         while !left.exists && Date() < deadline {
             allowSystemAlerts()
@@ -709,11 +709,11 @@ final class FlowUITests: XCTestCase {
             }
             RunLoop.current.run(until: Date().addingTimeInterval(1))
         }
-        waitFor("You left this space.", timeout: 10)
+        waitFor("you left this space.", timeout: 10)
     }
 
     func testSeesClosed() {
-        ready(showing: "Your partner left this space.")
+        ready(showing: "your partner left this space.")
     }
 
     func testAskToReopen() {
@@ -737,10 +737,10 @@ final class FlowUITests: XCTestCase {
     }
 
     func testDeleteAccount() {
-        ready(showing: "Confirm (development)")
-        tap("Confirm (development)")
-        waitFor("Your account and everything ilov3u keeps for it is deleted")
-        tap("Delete my account")
+        ready(showing: "confirm (development)")
+        tap("confirm (development)")
+        waitFor("your account and everything ilov3u keeps for it is deleted")
+        tap("delete my account")
         waitFor("new person (development)", timeout: 60)
     }
 
@@ -1237,11 +1237,11 @@ final class FlowUITests: XCTestCase {
     /// reason, the photo, send. The phone opens the photo's files, seals them again for the report and
     /// uploads them, then seals the report to the moderation key.
     func testReportPhoto() throws {
-        ready(showing: "Harassment")
-        tapControl("Harassment")
+        ready(showing: "harassment")
+        tapControl("harassment")
         tapControl("a photo or video")
         tap("send the report", timeout: 30)
-        element(startingWith: "Sent. Only the person", timeout: 180)
+        element(startingWith: "sent. only the person", timeout: 180)
         report("FLOW-REPORTED yes")
     }
 
@@ -1756,10 +1756,10 @@ final class FlowUITests: XCTestCase {
 
     // MARK: phase 4c: the app switcher's cover
 
-    /// A switch on the "you" screen (FLOW_SWITCH: its label) turned on, and saved.
+    /// A switch on the "privacy & lock" screen (FLOW_SWITCH: its label) turned on, and saved.
     func testSwitchOn() throws {
         let label = try XCTUnwrap(settings["FLOW_SWITCH"], "FLOW_SWITCH")
-        ready(showing: "privacy on this phone")
+        ready(showing: "locked, if you like")
         let types = [XCUIElement.ElementType.switch, .toggle, .checkBox].map(\.rawValue)
         let control = app.webViews.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@ AND elementType IN %@", label, types)).firstMatch
@@ -1769,7 +1769,11 @@ final class FlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         control.tap()
-        waitFor("Saved.", timeout: 30)
+        // It says so itself, once the server has kept it (round 8; before that, a line under it said "Saved.").
+        let deadline = Date().addingTimeInterval(30)
+        while "\(control.value ?? "")" != "1" && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+        XCTAssertEqual("\(control.value ?? "")", "1", "“\(label)” is on; showing: \(onScreen())")
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// The app closed as a person closes it: up from the bottom edge into the app switcher, then its
@@ -2400,7 +2404,7 @@ final class FlowUITests: XCTestCase {
     func testSeesPartnerCheckIn() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING")
         // us-profile v2: their half on the Us tab (its label: "<name>, … feeling happy. social battery …").
-        ready(showing: settings["FLOW_READY"] ?? "our little numbers")
+        ready(showing: settings["FLOW_READY"] ?? "our memories")
         let half = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", showing)).firstMatch
         var text = screenText() + (half.exists ? half.label : "")
         let deadline = Date().addingTimeInterval(120)
@@ -2524,7 +2528,7 @@ final class FlowUITests: XCTestCase {
     /// being reopened (the throwaway server gives no live connection: the Me tab's 4 s catch-up).
     func testMeTabUpdates() throws {
         let showing = try XCTUnwrap(settings["FLOW_SHOWING"], "FLOW_SHOWING").split(separator: "|").map(String.init)
-        ready(showing: settings["FLOW_READY"] ?? "our little numbers")
+        ready(showing: settings["FLOW_READY"] ?? "our memories")
         let started = Date()
         // The screen's texts in order (WebKit splits a line into pieces), or a control's label (this
         // person's own check-in is a button).
@@ -3234,16 +3238,16 @@ final class FlowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         target.press(forDuration: 0.8)
         tap("report", timeout: 20)
-        waitFor("Harassment", timeout: 60)
+        waitFor("harassment", timeout: 60)
         waitForContaining("1 picked", timeout: 30)
         let checked = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND value == %@", String(text.prefix(20)), "1")).firstMatch
         report("FLOW-REPORT-PICKED \(checked.waitForExistence(timeout: 10) ? "yes" : "count-only")")
         Thread.sleep(forTimeInterval: 1)
         snap("picker")
         if settings["FLOW_SEND"] == "0" { return }
-        tapControl("Harassment")
+        tapControl("harassment")
         tap("send the report", timeout: 30)
-        element(startingWith: "Sent. Only the person", timeout: 180)
+        element(startingWith: "sent. only the person", timeout: 180)
         report("FLOW-REPORTED-FROM-MESSAGE yes")
     }
 
@@ -3490,7 +3494,7 @@ final class FlowUITests: XCTestCase {
     /// lists/116: this person's photo, from the "your half" sheet's page "decorate your picture and name" ("change your photo"):
     /// the library's newest picture (the script's demo drawing), then "done", which saves the card.
     func testCardPhoto() throws {
-        ready(showing: "our little numbers")
+        ready(showing: "our memories")
         let mine = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "you, ")).firstMatch
         XCTAssertTrue(mine.waitForExistence(timeout: 30), "your half; showing: \(onScreen())")
         mine.tap()
@@ -3515,7 +3519,7 @@ final class FlowUITests: XCTestCase {
     func testSetToday() throws {
         let feeling = try XCTUnwrap(settings["FLOW_FEELING"], "FLOW_FEELING")
         let cells = Int(settings["FLOW_BATTERY"] ?? "") ?? 4
-        ready(showing: "our little numbers")
+        ready(showing: "our memories")
         let mine = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "you, ")).firstMatch
         XCTAssertTrue(mine.waitForExistence(timeout: 30), "your half; showing: \(onScreen())")
         mine.tap()
@@ -3541,26 +3545,26 @@ final class FlowUITests: XCTestCase {
     }
 
     /// The other phone: their half says FLOW_FEELING and FLOW_BATTERY without reopening; tapped, their
-    /// sheet's first button is FLOW_COMFORT ("send i love you"), which sends and turns to "sent".
+    /// sheet's first button is FLOW_COMFORT ("send i love you"), which sends and turns to "on its way".
     func testSeesToday() throws {
         let feeling = try XCTUnwrap(settings["FLOW_FEELING"], "FLOW_FEELING")
         let cells = settings["FLOW_BATTERY"] ?? "4"
-        ready(showing: "our little numbers")
+        ready(showing: "our memories")
         let theirs = app.webViews.buttons.matching(NSPredicate(format: "NOT (label BEGINSWITH %@) AND label CONTAINS %@ AND label CONTAINS %@", "you, ", "feeling \(feeling)", "social battery \(cells) of 8")).firstMatch
         XCTAssertTrue(theirs.waitForExistence(timeout: 150), "their half says “feeling \(feeling)”, \(cells) of 8; showing: \(onScreen())")
         report("FLOW-US-SEES \(theirs.label.replacingOccurrences(of: " ", with: "_"))")
         guard let comfort = settings["FLOW_COMFORT"] else { return }
         theirs.tap()
         tapExactly(comfort)
-        // "sent ♡" shows for 2 s only, quicker than a busy Simulator's snapshot: it's reported, and the
+        // "on its way ♡" shows for 2 s only, quicker than a busy Simulator's snapshot: it's reported, and the
         // proof is the other phone's chat (the flow's next step).
-        let shown = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "sent")).firstMatch.waitForExistence(timeout: 6)
+        let shown = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "on its way")).firstMatch.waitForExistence(timeout: 6)
         report("FLOW-US-COMFORT \(comfort.replacingOccurrences(of: " ", with: "_")) sent-shown=\(shown)")
-        tapExactly("message")
-        // The sheet's second button opens the chat (#285: both buttons work).
-        let field = app.webViews.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "Message")).firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 60), "“message” opened the chat; showing: \(onScreen())")
-        report("FLOW-US-MESSAGE opened-the-chat")
+        tapControl("kiss", exactly: true) // (it opens a dialog, so iOS doesn't call it a button)
+        // The sheet's second button opens the thumb kiss (round 8; before it, the chat).
+        let place = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "thumb kiss with")).firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: 30), "“kiss” opened the thumb kiss; showing: \(onScreen())")
+        report("FLOW-US-KISS opened-the-thumb-kiss")
     }
 
     // MARK: helpers
@@ -3674,6 +3678,16 @@ final class FlowUITests: XCTestCase {
     private func tapExactly(_ label: String, timeout: TimeInterval = 30) {
         let button = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: timeout), "the “\(label)” button; showing: \(onScreen())")
+        reveal(button)
+        button.tap()
+    }
+
+    /// An open sheet's button: the page behind it may have one with the same words, and the sheet comes last.
+    private func tapInSheet(_ label: String, timeout: TimeInterval = 30) {
+        let buttons = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label))
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: timeout), "the “\(label)” button; showing: \(onScreen())")
+        settle(timeout: 5)
+        guard let button = buttons.allElementsBoundByIndex.last else { return }
         reveal(button)
         button.tap()
     }

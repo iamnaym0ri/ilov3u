@@ -273,6 +273,10 @@ html.app-shell .me-icons {
   cursor: pointer;
 }
 .me-segments button[aria-checked="true"] { background: var(--theme-paper); box-shadow: 0 1px 4px rgb(83 21 30 / 0.16); color: var(--theme-accent); }
+/* In the dark the picked one is the lighter tile, as everywhere else. */
+:root[data-scheme="dark"] .me-segments { background: var(--surface-sunken); }
+:root[data-scheme="dark"] .me-segments button:not([aria-checked="true"]) { color: var(--text-muted); }
+:root[data-scheme="dark"] .me-segments button[aria-checked="true"] { background: rgb(255 240 236 / .14); box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
 
 /* Passphrase fields: label on the left, the field filling the row. */
 html.app-shell .me-field { gap: 10px; padding-block: 0; }
@@ -535,3 +539,6 @@ html.app-shell .me-row:has(> :is(.me-row__field, .me-row__times)) { padding: 0; 
   72%, 84% { transform: translate3d(0, 7px, 0) rotate(-6deg); }
 }
 .me-count { flex: none; width: 138px; }
+
+/* A group with nothing in it yet is only its note, not an empty card (round 8). */
+html.app-shell .me-group > .app-list:empty { display: none; }

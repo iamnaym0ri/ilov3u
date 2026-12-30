@@ -21,8 +21,17 @@ const NEXT = 306; // how tall the next one is
 const soonTall = (i) => 124 - Math.min(5, i) * 4; // and the ones after it (`i`: 1, 2, ...)
 const sideAhead = (i) => (i ? (i % 2 ? 252 : 138) : 196); // where the way goes behind it
 
-/** The way to all of them, one line from today up: the road is there already, as faint as breath on a window. */
-export const WayAhead = memo(function WayAhead({ n, night }) {
+/** The road up there, as faint as breath on a window, with their one line on it in small lights. `d`: where it goes. */
+const Breath = ({ d, look, mask }) => (
+  <g fill="none" strokeLinecap="round" mask={mask}>
+    <path d={d} stroke="#fff" strokeWidth="31.500" strokeLinecap="butt" opacity={look.night ? 0.09 : 0.26} />
+    <path d={d} stroke="#fff" strokeWidth="24" strokeLinecap="butt" opacity={look.night ? 0.12 : 0.36} />
+    <path d={d} stroke={look.lines.pinkRim} strokeWidth="5" strokeDasharray=".1 9.500" opacity={look.night ? 0.7 : 0.9} />
+    <path d={d} stroke={look.lines.pink} strokeWidth="3.400" strokeDasharray=".1 9.500" />
+  </g>
+);
+/** The way to all of them, one line from today up. */
+export const WayAhead = memo(function WayAhead({ n, look }) {
   const tall = Array.from({ length: n }, (_, k) => (n - 1 - k ? soonTall(n - 1 - k) : NEXT)); // from the top down
   const h = tall.reduce((sum, one) => sum + one, 0);
   let top = 0;
@@ -37,10 +46,25 @@ export const WayAhead = memo(function WayAhead({ n, night }) {
   return (
     <li className="soon__way" aria-hidden="true">
       <svg viewBox={`0 0 ${WIDE} ${h + 14}`} style={{ height: u(h + 14) }} focusable="false">
-        <path d={d} fill="none" stroke="#fff" strokeWidth="25" opacity={night ? 0.1 : 0.24} />
-        <path d={d} fill="none" stroke={night ? "#ffd3da" : "#c32344"} strokeWidth="3" strokeLinecap="round" strokeDasharray=".1 8" />
+        <Breath d={d} look={look} />
       </svg>
     </li>
+  );
+});
+
+/** The last of it, over the sky of today: down to the road they walk on. */
+export const WayDown = memo(function WayDown({ look }) {
+  return (
+    <svg className="road-page__on" viewBox={`0 0 ${WIDE} 253`} data-chrome="" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="rd-down" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="150" y2="232">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity=".12" />
+        </linearGradient>
+        <mask id="rd-downs" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDE} height="253"><rect width={WIDE} height="253" fill="url(#rd-down)" /></mask>
+      </defs>
+      <Breath d="M318 0C318 34 356 48 366 92S332 172 352 232" look={look} mask="url(#rd-downs)" />
+    </svg>
   );
 });
 

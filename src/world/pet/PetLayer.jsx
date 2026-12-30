@@ -9,6 +9,7 @@ import { haptic } from "../../lib/native.js";
 import { still } from "../../shared/edit/motion.js";
 import { watchCover } from "../companions/engine/cover.js";
 import { collarOf, stateWords, tagText } from "../../lib/pet.js";
+import { shine } from "./glint.js";
 import { breedOf } from "./body/breeds.js";
 import { IDLES } from "./live/idle.js";
 import { Life } from "./live/life.js";
@@ -99,7 +100,7 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     };
     const onPage = (on) => {
       kept.current.page = on;
-      refs.layer.current.toggleAttribute("data-page", on);
+      refs.layer.current?.toggleAttribute("data-page", on);
       view.last = {};
     };
     // How it gets onto a card (from there on it belongs to the page and scrolls with it), and off again: by how much what it
@@ -241,7 +242,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
     if (first.current === pathname) return;
     first.current = pathname;
     const one = kept.current;
-    if (!one) return;
+    // (On to a page it doesn't live on, a game: its layer has just gone, and the effect above tidies up after it.)
+    if (!one || !refs.layer.current) return;
     if (one.ledge) one.life.unmount();
     one.arrive();
   }, [pathname]);
@@ -249,6 +251,8 @@ export default function PetLayer({ pet, cares, how, name, collar }) {
   useEffect(() => {
     kept.current?.life.setHow({ ...how, settled: !kept.current.life.how });
   }, [how, shown]);
+  const shines = Boolean(shown && how.shines);
+  useEffect(() => (shines ? shine(() => kept.current?.life, () => refs.layer.current, { first: 2600 }) : undefined), [shines]);
   useEffect(() => {
     const view = kept.current?.view;
     if (!view) return;

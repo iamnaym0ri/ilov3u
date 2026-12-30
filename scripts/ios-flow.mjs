@@ -278,7 +278,7 @@ const LOOK = process.env.ILOV3U_FLOW_LOOK === "1";
 //  92 a signal and its answer, and the signals open: the drawn pictures, light and dark; then the
 //     streak (1: both sent today) and its bubble: opens, closes by itself, on a second tap, elsewhere;
 //  93 the first phone sad; the second sees it and uses both buttons of their half's sheet (the comfort,
-//     which arrives, and "message", which opens the chat); the first's chat sad, happy and grumpy,
+//     which arrives, and the kiss, which opens the thumb kiss); the first's chat sad, happy and grumpy,
 //     light and dark;
 //  94 each tab light and dark (a look only), then the labs: Us's sheets, the header with the streak's
 //     bubble open, the album viewer, and the looks sheet's theme, background and privacy tabs.
@@ -742,7 +742,7 @@ try {
     darkShot("25-legal-dark-a", A);
     step("26-policy-light-a", A, "testSees", { FLOW_SHOWING: "Privacy Policy", FLOW_TAP: "Privacy Policy", FLOW_THEN: "The short version" });
     darkShot("26-policy-dark-a", A);
-    step("27-delete-light-a", A, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "Confirm (development)" }, { open: "ilov3u://open/world/me/settings" });
+    step("27-delete-light-a", A, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "confirm (development)" }, { open: "ilov3u://open/world/me/settings" });
     darkShot("27-delete-dark-a", A);
     step("28-deleted-light-a", A, "testDeleteAccount");
     darkShot("28-deleted-dark-a", A);
@@ -1395,7 +1395,7 @@ try {
     while (count(/ closing /g) === closedBefore && Date.now() < until) pause(1000);
     results.push({ name: "71-mochi-let-go", ok: count(/ closing /g) > closedBefore, note: logText().split("\n").filter((l) => / closing /.test(l)).slice(-1)[0] ?? "" });
     // The reviewer left, so their screen says so, and they can still block mochi (its old account).
-    step("72-closed-a", A, "testSees", { FLOW_SHOWING: "You left this space." }, { open: "ilov3u://open/world/me/space" });
+    step("72-closed-a", A, "testSees", { FLOW_SHOWING: "you left this space." }, { open: "ilov3u://open/world/me/space" });
     step("73-block-a", A, "testSees", { FLOW_SHOWING: "block mochi", FLOW_TAP: "block mochi", FLOW_THEN: "mochi can’t invite you" }, { open: "ilov3u://open/world/me/space" });
     // The link again, in Safari: a fresh invite from a fresh mochi.
     quiet("xcrun", ["simctl", "openurl", A, `${base}/r/${MOCHI_LINK}`]);
@@ -1982,7 +1982,7 @@ try {
     step("31-bouquet-a", A, "testBouquetGive", bouquet, { open: "ilov3u://open/world/play?game=bouquet" });
     step("31-bouquet-opened-b", B, "testDuoOpen", opened, { open: "ilov3u://open/world/play?duo=bouquet-gift" });
     step("40-rotate-keyboard-b", B, "testRotateKeyboard", snaps("40-rotate-keyboard-b"), { open: chat });
-    step("50-settings-b", B, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "Confirm (development)", FLOW_CLOSE_FIRST: "1" }, { open: "ilov3u://open/world/me/settings" });
+    step("50-settings-b", B, "testSees", { FLOW_SHOWING: "delete account", FLOW_TAP: "delete account", FLOW_THEN: "confirm (development)", FLOW_CLOSE_FIRST: "1" }, { open: "ilov3u://open/world/me/settings" });
     step("51-deleted-b", B, "testDeleteAccount");
     step("52-closed-a", A, "testSeesClosed", {}, { open: "ilov3u://open/world/me/space" });
     throw new SignInOnly();
@@ -2035,7 +2035,7 @@ try {
     await record("o10-page-loader-play", A, { launch: false, ms: 4000, during: () => (quiet("xcrun", ["simctl", "openurl", A, "ilov3u://open/world/play?game=bouquet"]), null) });
     // The app lock: the opening holds while Face ID's prompt is up, then leaves onto the app.
     relaunch(A, "a");
-    step("o11-app-lock-on-a", A, "testSwitchOn", { FLOW_SWITCH: "lock with Face ID" }, { open: "ilov3u://open/world/me/you" });
+    step("o11-app-lock-on-a", A, "testSwitchOn", { FLOW_SWITCH: "lock with Face ID" }, { open: "ilov3u://open/world/me/private" });
     await record("o11-app-lock-home", A, {
       ms: 14000,
       during: () => spawn("sh", ["-c", `sleep 4; while :; do xcrun simctl spawn ${A} notifyutil -p com.apple.BiometricKit_Sim.pearl.match; sleep 1.5; done`], { stdio: "ignore" }),
@@ -2213,7 +2213,7 @@ try {
         step(`39-terms-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Terms of Use", FLOW_TAP: "Terms of Use", FLOW_THEN: "The short version" }, { open: withScheme(legal, scheme) });
         step(`39-terms-numbered-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "The short version", FLOW_TAP: "5. No tolerance", FLOW_THEN: "share, request or create" });
         relaunch(A, "a");
-        step(`40-report-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "Harassment", FLOW_TAP: "Threats" }, { open: withScheme("ilov3u://open/world/me/report", scheme) });
+        step(`40-report-${scheme}-a`, A, "testSees", { FLOW_SHOWING: "harassment", FLOW_TAP: "threats" }, { open: withScheme("ilov3u://open/world/me/report", scheme) });
       }
       quiet("xcrun", ["simctl", "openurl", A, withScheme("ilov3u://open/world/chat", "light")]);
       throw new SignInOnly();
@@ -2573,7 +2573,7 @@ try {
 
       if (want("93")) {
         // 93. The first phone sad: the second sees it on their half and uses both of its sheet's buttons
-        // (the comfort, then "message", which opens the chat); the comfort arrives. Then its chat in
+        // (the comfort, then the kiss, which opens the thumb kiss); the comfort arrives. Then its chat in
         // each tint (sad, happy, grumpy), light and dark.
         step("93-feel-sad-a", A, "testSetToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2" }, { open: `${us}?scheme=light` });
         step("93-their-half-b", B, "testSeesToday", { FLOW_FEELING: "sad", FLOW_BATTERY: "2", FLOW_COMFORT: "send i love you" }, { open: us });
@@ -3774,9 +3774,9 @@ try {
     step("23-sees-signal-a", A, "testChatSees", { FLOW_TEXT: "Sam sent you pancake time" });
 
     // 24. The icon's badge, counted on the phone.
-    step("24-away-b", B, "testGoHome", { FLOW_SHOWING: "privacy on this phone" }, { open: "ilov3u://open/world/me/you" });
+    step("24-away-b", B, "testGoHome", { FLOW_SHOWING: "locked, if you like" }, { open: "ilov3u://open/world/me/private" });
     step("24-chat-send-a", A, "testChatSend", { FLOW_TEXT: "are you awake" });
-    step("24-back-b", B, "testGoHome", { FLOW_SHOWING: "privacy on this phone", FLOW_STAY: "10" }, { open: "ilov3u://open/world/me/you" });
+    step("24-back-b", B, "testGoHome", { FLOW_SHOWING: "locked, if you like", FLOW_STAY: "10" }, { open: "ilov3u://open/world/me/private" });
     const one = found(step("24-badge-b", B, "testBadge", { FLOW_BADGE: "1" }), "FLOW-BADGE");
     results.push({ name: "24-badge-one", ok: Boolean(one), note: `the icon says ${one?.replaceAll("_", " ") ?? "nothing"}` });
     step("24-reads-b", B, "testChatSees", { FLOW_TEXT: "are you awake" }, { open: "ilov3u://open/world/chat" });
@@ -3883,14 +3883,14 @@ try {
       return picture(sim, since, name);
     };
 
-    const plain = away("20-switcher-plain-a", A, "privacy on this phone", "ilov3u://open/world/me/you");
+    const plain = away("20-switcher-plain-a", A, "locked, if you like", "ilov3u://open/world/me/private");
     results.push({ name: "20-switcher-plain-a", ok: Boolean(plain) && !isCover(plain), file: plain?.file, note: `the control, nothing on: ${describe(plain)}` });
-    step("20-app-lock-on-a", A, "testSwitchOn", { FLOW_SWITCH: "lock with Face ID" }, { open: "ilov3u://open/world/me/you" });
-    const locked = away("20-switcher-locked-a", A, "privacy on this phone|ilov3u is locked", null);
+    step("20-app-lock-on-a", A, "testSwitchOn", { FLOW_SWITCH: "lock with Face ID" }, { open: "ilov3u://open/world/me/private" });
+    const locked = away("20-switcher-locked-a", A, "locked, if you like|ilov3u is locked", null);
     results.push({ name: "20-switcher-covered-a", ok: Boolean(locked) && isCover(locked), file: locked?.file, note: `the app lock on: ${describe(locked)}` });
-    step("20-unlocks-a", A, "testUnlocks", { FLOW_SHOWING: "privacy on this phone" }, { open: "ilov3u://open/world/me/you", faceId: true });
-    step("20-locked-notifications-on-b", B, "testSwitchOn", { FLOW_SWITCH: "locked notifications" }, { open: "ilov3u://open/world/me/you" });
-    const lockedB = away("20-switcher-locked-b", B, "privacy on this phone", null);
+    step("20-unlocks-a", A, "testUnlocks", { FLOW_SHOWING: "locked, if you like" }, { open: "ilov3u://open/world/me/private", faceId: true });
+    step("20-locked-notifications-on-b", B, "testSwitchOn", { FLOW_SWITCH: "locked notifications" }, { open: "ilov3u://open/world/me/private" });
+    const lockedB = away("20-switcher-locked-b", B, "locked, if you like", null);
     results.push({ name: "20-switcher-covered-b", ok: Boolean(lockedB) && isCover(lockedB), file: lockedB?.file, note: `locked notifications on: ${describe(lockedB)}` });
 
     // No words in any push made in the run.

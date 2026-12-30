@@ -350,7 +350,7 @@ function SentAt({ message }) {
  * discard(message), again(message), drop(message) }: the last two for one in this phone's store that
  * didn't get through (`way` "failed").
  */
-export const Message = memo(function Message({ message, me, names, first, last, showStatus, readByThem, arrive, flash, leaving, canRetry, actions, design, quoteDesign, responding, answered, saved }) {
+export const Message = memo(function Message({ message, me, names, first, last, room, showStatus, readByThem, arrive, flash, leaving, canRetry, actions, design, quoteDesign, responding, answered, saved }) {
   const mine = message.sender === me;
   const row = useRef(null);
   const swipe = useRef(null);
@@ -569,6 +569,7 @@ export const Message = memo(function Message({ message, me, names, first, last, 
       data-mine={mine || undefined}
       data-first={first || undefined}
       data-last={last || undefined}
+      data-room={room}
       data-pending={message.pending || undefined}
       data-failed={message.failed || undefined}
       data-arrive={arrive || undefined}

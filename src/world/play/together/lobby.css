@@ -25,6 +25,9 @@
   box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px color-mix(in srgb, var(--text) 38%, transparent);
   overflow: hidden;
 }
+:where(:root[data-scheme="dark"]) .duo-lobby__show {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px rgb(0 0 0 / .53);
+}
 .duo-lobby__art {
   display: grid;
   place-items: center;
@@ -106,6 +109,10 @@
   background: var(--surface-raised);
   color: var(--primary-ink);
   box-shadow: 0 2px 7px color-mix(in srgb, var(--text) 14%, transparent);
+}
+:root[data-scheme="dark"] .duo-choice__pill[aria-checked="true"] { background: color-mix(in srgb, var(--text) 12%, var(--surface-raised)); }
+:where(:root[data-scheme="dark"]) .duo-choice__pill[aria-checked="true"] {
+  box-shadow: 0 2px 7px rgb(0 0 0 / .29);
 }
 
 /* ---------- the shows (demo.jsx): 320 by 240 of their own units, whatever the room ---------- */

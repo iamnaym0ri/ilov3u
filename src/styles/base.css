@@ -12,6 +12,15 @@ html {
   background: var(--bg);
   color-scheme: light;
 }
+/* White paper in the dark: the same sheet by lamplight. (For things that stay paper: a print, a slip, a page to draw on.) */
+:root[data-scheme="dark"] {
+  --dk-paper: #e2dcd5;
+  --dk-paper-low: #d3cbc3;
+}
+/* An empty field's hint, where a field gives it no colour of its own (iPhone's grey is too dark there). */
+:where(:root[data-scheme="dark"]) :where(input, textarea)::placeholder {
+  color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+}
 
 body {
   margin: 0;

@@ -2,8 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { EditSheet } from "../../shared/edit/EditPencil.jsx";
 import { haptic } from "../../lib/native.js";
-import { COLLARS, NAME_MAX, cleanName, daysWith, stateWords, whenWords } from "../../lib/pet.js";
+import { NAME_MAX, cleanName, daysWith, stateWords, tagText, whenWords } from "../../lib/pet.js";
+import { wearWords } from "../../lib/petWear.js";
 import PetStage from "./PetStage.jsx";
+import Room from "./Room.jsx";
+import Wardrobe, { WearPicture } from "./Wardrobe.jsx";
 import { Needs } from "./needs.jsx";
 import { IDLES } from "./live/idle.js";
 import { allDone, breedWords, daysWords } from "./words.js";
@@ -17,23 +20,17 @@ export default function CareSheet(props) {
   );
 }
 
-export function Collars({ value, onPick }) {
-  return (
-    <div className="pt-collars" role="radiogroup" aria-label="its collar">
-      {Object.entries(COLLARS).map(([key, one]) => (
-        <button key={key} type="button" role="radio" aria-checked={value === key} aria-label={one.name} onClick={() => (haptic("selection"), onPick(key))}>
-          <i style={{ "--pt-c": one.band }} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) {
   const care = useCare();
   const here = usePetHere();
   const stage = useRef(null);
   const [text, setText] = useState(name);
+  // What it's trying on: saved once, when it's chosen or the sheet is shut (each save goes to the other phone).
+  const [trying, setTrying] = useState(null);
+  const worn = useRef(null);
+  worn.current = trying && trying !== collar ? trying : null;
+  const wearIt = () => worn.current && care("collar", worn.current);
+  useEffect(() => () => void (worn.current && care("collar", worn.current)), [care]);
   useEffect(() => setText(name), [name]);
   const life = () => stage.current?.life();
   const later = useRef(0);
@@ -78,15 +75,32 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
   };
   const done = allDone(cares, name, partner).slice(0, 3);
   const weak = how.body === "weak" || how.body === "curled";
-  return (
-    <div className="pt-sheet">
-      <div className="pt-room">
+  const wears = trying ?? collar;
+  const room = (
+      <Room collar={wears}>
         <p className="pt-room__say" aria-live="polite">
           {stateWords(how, now)}
         </p>
-        <PetStage ref={stage} breed={pet.breed} name={name} collar={collar} how={how} tall={156} scale={1.02} foot={20} label={`${name}, your ${breedWords(pet)}, ${stateWords(how, now)}. double tap to say hello`} onStroke={() => care("stroked")} />
+        <PetStage ref={stage} breed={pet.breed} name={name} collar={wears} how={how} tall={168} scale={1.02} foot={20} label={`${name}, your ${breedWords(pet)}, ${stateWords(how, now)}. double tap to say hello`} onStroke={() => care("stroked")} />
+      </Room>
+  );
+  if (trying !== null)
+    return (
+      <div className="pt-sheet pt-sheet--wear" ref={toTop}>
+        {room}
+        <Wardrobe value={trying} name={name} species={pet.species} onPick={setTrying} />
+        <button type="button" className="pt-go" onClick={() => (haptic("light"), wearIt(), setTrying(null))}>
+          {trying === collar ? "back" : `${name} loves it`}
+        </button>
       </div>
+    );
+  return (
+    <div className="pt-sheet">
+      {room}
       <Needs how={how} name={name} onDo={doIt} off={weak ? "play" : null} />
+      <p className="pt-small">
+        once a day keeps {name} well. twice a day, and {name} shines.
+      </p>
       {done.length > 0 && (
         <ul className="pt-did">
           {done.map((one) => (
@@ -120,10 +134,13 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
         <span>name</span>
         <input value={text} maxLength={NAME_MAX * 2} autoCapitalize="none" autoCorrect="off" enterKeyHint="done" onChange={(event) => setText(event.target.value)} onBlur={saveName} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
       </label>
-      <div className="pt-row">
-        <span>collar</span>
-        <Collars value={collar} onPick={(key) => care("collar", key)} />
-      </div>
+      <button type="button" className="pt-row pt-row--wear" onClick={() => (haptic("light"), setTrying(collar))}>
+        <span>
+          collar and tag
+          <small>{wearWords(collar)}</small>
+        </span>
+        <WearPicture wear={collar} tag={tagText(name)} width={76} tall={48} scale={1.7} lift={10} />
+      </button>
       {how.where.home > 0 && (
         <button type="button" className="pt-row" onClick={onFilm}>
           <span>
@@ -138,6 +155,12 @@ function Care({ pet, cares, how, name, collar, now, partner, onClose, onFilm }) 
     </div>
   );
 }
+/** The pet that tries it on is up there. */
+// (Only the sheet's own page: scrollIntoView moves the hidden frame around it too, and the heading ends under the clock.)
+const toTop = (node) => {
+  const body = node?.closest(".edit-sheet__body");
+  if (body) body.scrollTop = 0;
+};
 function* sitHere(l) {
   yield* l.pose("sit");
   l.watchYou();

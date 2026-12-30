@@ -38,8 +38,8 @@
 }
 /* #281 A12: on a dark ground the pale blooms went grey under the wash; there they're rose, so they
    still read as pink petals (the default look in dark, and the dark and quilt looks). */
-:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="petals"] > .chat__backdrop,
-:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="petals"] .chat__backdrop,
+:root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="petals"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"]:not([data-custom])[data-background="petals"] .chat__backdrop,
 .chat:is([data-theme="dark"], [data-theme="quilt"])[data-background="petals"] > .chat__backdrop,
 .chat-preview:is([data-theme="dark"], [data-theme="quilt"])[data-background="petals"] .chat__backdrop {
   --petal-1: #e86a9c;

@@ -125,6 +125,7 @@ export class Life {
     this.aside = false; // looking in from the side, because there's no room (idle.js); `peeks`: what it does there
     this.rig.lookAt(null);
     this.rig.happy = false;
+    if (this.cat) (this.rig.hunt = this.rig.purrs = false), (this.rig.dark = this.night); // (how wide its pupils are)
     if (this.rig.move && this.rig.move.one.pose == null) this.rig.dropMove();
     else if (this.rig.move) this.rig.endMove();
   }
@@ -283,9 +284,10 @@ export class Life {
       }
       return null;
     }
-    // Room for everything it does; for the little it needs; and that without any air.
+    // Room for everything it does; for the little it needs; and that without any air. (Every other time a small place is as
+    // good as a large one, just enough to sit neatly or to curl up: else it would never be seen where the page is full.)
     const { wants } = this;
-    for (const [want, pad] of [[wants.slice(0, 1)], [wants.slice(1)], [wants.slice(1), 0.5]])
+    for (const [want, pad] of [[Math.random() < 0.5 ? wants : wants.slice(0, 1)], [wants.slice(1)], [wants.slice(1), 0.5]])
       for (const on of order) {
         const to = want.length ? this.spot(some(on), want, { on, way, pad }) : null;
         if (other(to) || (to && lost)) return to;

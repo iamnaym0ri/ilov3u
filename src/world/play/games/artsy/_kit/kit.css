@@ -380,6 +380,8 @@
   overflow: hidden;
   background: #fff;
 }
+:root[data-scheme="dark"] .artsy-card__art { background: var(--dk-paper); }
+:root[data-scheme="dark"] .artsy-card__art [fill="#fffdfd"] { fill: var(--dk-paper); }
 .artsy-card__art svg {
   display: block;
   width: 100%;

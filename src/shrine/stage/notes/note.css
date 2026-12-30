@@ -70,6 +70,7 @@ html.note-is-up, html.note-is-up body { overflow: hidden; }
 .thing-sheet::before { content: ""; position: absolute; left: 0; right: 0; top: var(--third); height: var(--third); border-block: 1px solid color-mix(in oklab, var(--note-ink) 7%, transparent); pointer-events: none; }
 .thing-sheet p { margin: 0; }
 .thing-sheet__what { overflow: hidden; color: color-mix(in oklab, var(--note-ink) 66%, var(--note-paper)); font: 600 13px/18px var(--font-ui); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+:where(:root[data-scheme="dark"]) .thing-sheet__what { color: color-mix(in oklab, var(--note-ink) 80%, var(--note-paper)); }
 .thing-sheet__words, .thing-sheet__field {
   position: relative;
   display: block;
@@ -99,7 +100,9 @@ html.note-is-up, html.note-is-up body { overflow: hidden; }
 .thing-sheet__words { touch-action: pan-y; }
 .thing-sheet__field { touch-action: pan-y; caret-color: var(--primary); -webkit-user-select: text; user-select: text; }
 .thing-sheet__field::placeholder { color: inherit; opacity: .42; }
+:root[data-scheme="dark"] .thing-sheet__field::placeholder { opacity: .7; }
 .thing-sheet__by { align-self: end; overflow: hidden; color: color-mix(in oklab, var(--note-ink) 66%, var(--note-paper)); font: 400 18px/24px var(--font-hand); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+:where(:root[data-scheme="dark"]) .thing-sheet__by { color: color-mix(in oklab, var(--note-ink) 80%, var(--note-paper)); }
 .note-up[data-mode="write"] .note-up__live .thing-sheet__by { font: 500 12px/24px var(--font-ui); }
 
 /* ---------- under it, and the way out ---------- */

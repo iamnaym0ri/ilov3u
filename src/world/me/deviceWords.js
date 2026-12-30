@@ -4,7 +4,7 @@
 // rejoins as itself, by self-heal, when it's opened again.
 export const AWAY_HINT = "removed after 30 days away";
 
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "");
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }).toLowerCase() : "");
 
 /** The line under a device's name. */
 export function deviceHint(device) {

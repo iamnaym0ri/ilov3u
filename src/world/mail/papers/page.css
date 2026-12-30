@@ -16,6 +16,7 @@
 .page__when--own { display: flex; align-items: baseline; gap: 0.4em; white-space: nowrap; }
 .page__when--own input { flex: 1; min-width: 0; height: calc(26 * var(--u)); padding: 0; border: 0; border-bottom: 1.5px dashed var(--pl); border-radius: 0; background: none; color: var(--pk); font: 600 max(16px, calc(17.9 * var(--u))) / 1.2 var(--font-ui); outline: none; -webkit-appearance: none; appearance: none; }
 .page__when--own input::placeholder { color: var(--pm); opacity: 0.6; }
+:root[data-scheme="dark"] .page__when--own input::placeholder { opacity: 0.8; }
 .page__body { flex: 1 0 auto; margin-top: calc(12 * var(--u)); font: var(--fst, normal) var(--fw, 400) var(--size) / var(--rule) var(--hand); letter-spacing: var(--ls, 0); }
 .page__title, .page__body, .page__body p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .page__sign { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(14 * var(--u)); min-height: calc(50 * var(--u)); margin-top: calc(16 * var(--u)); }
@@ -49,6 +50,7 @@
 .grow__words { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .grow textarea { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: inherit; outline: none; resize: none; overflow: hidden; -webkit-appearance: none; appearance: none; caret-color: var(--primary); }
 .grow textarea::placeholder { color: inherit; opacity: 0.45; }
+:root[data-scheme="dark"] .grow textarea::placeholder { opacity: 0.7; }
 /* (An iPhone sets the words of a text area 3 points in from both its sides: this takes them back out.) */
 @supports (-webkit-touch-callout: none) {
   .grow textarea { width: calc(100% + 6px); margin-inline: -3px; }

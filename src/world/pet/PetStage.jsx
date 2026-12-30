@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { haptic } from "../../lib/native.js";
 import { still } from "../../shared/edit/motion.js";
 import { collarOf, tagText } from "../../lib/pet.js";
+import { shine } from "./glint.js";
 import { breedOf } from "./body/breeds.js";
 import { drawStill } from "./body/still.js";
 import { leaving, setOut } from "./live/leaving.js";
@@ -76,6 +77,8 @@ const PetStage = forwardRef(function PetStage({ breed, name, collar, how = null,
     if (how && !first.current) kept.current?.life.setHow({ ...how, settled: false });
     first.current = false;
   }, [how]);
+  const shines = Boolean(how?.shines && enter !== "leaves");
+  useEffect(() => (shines ? shine(() => kept.current?.life, () => box.current) : undefined), [shines]);
   useEffect(() => {
     const view = kept.current?.view;
     if (!view) return;

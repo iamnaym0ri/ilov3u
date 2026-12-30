@@ -94,6 +94,7 @@
 /* What comes next, at the end of the thread: the place itself, as far as it's built. */
 .days__thread.st-thread { padding-top: calc(var(--st-room, 0px) + 13px); }
 .st-thread .days__line { top: calc(var(--st-room, 0px) - 9px); right: 66px; }
+.st-thread .days__wound { top: calc(var(--st-room, 0px) - 14px); }
 .st-thread .days__knot { top: calc(var(--st-room, 0px) - 26px); }
 .st-thread .days__knot--now { right: 66px; }
 .st-next { position: absolute; right: 0; top: 0; width: 84px; transform-origin: 50% 100%; animation: st-wait 9s ease-in-out infinite; }

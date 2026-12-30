@@ -26,6 +26,7 @@
   border-radius: 18px;
   background: #fffcf5;
 }
+:root[data-scheme="dark"] .slide-frame { background: var(--dk-paper); }
 .slide-frame .pcs-board { background: #e9e1da; }
 .slide-frame[data-solved] { animation: slide-done 620ms var(--pop) 120ms; }
 @keyframes slide-done {

@@ -89,7 +89,7 @@ test("fix 7: the old companion stays off: no Us row, no screen; in its place the
   assert.equal(COMPANIONS_ON, false);
   assert.ok(COMPANIONS.length >= 1, "the engine's placeholder is still there for its lab and tests");
   assert.match(read("src/world/pet/usePet.js"), /knows\?\.\("pet"\)\) === true/);
-  assert.match(read("src/world/pet/usePet.js"), /at: one\.at \* 1000/, "the iPhone's reminders are in milliseconds");
+  assert.match(read("src/world/companions/useReminders.js"), /at: one\.at \* 1000/, "the iPhone's reminders are in milliseconds");
   assert.match(read("src/world/me/MeHome.jsx"), /\{COMPANIONS_ON && <Row to="\/world\/me\/companion"/);
   assert.match(read("src/world/me/MeSection.jsx"), /COMPANIONS_ON \? <CharacterScreen \/> : <Navigate to="\/world\/me" replace \/>/);
 });

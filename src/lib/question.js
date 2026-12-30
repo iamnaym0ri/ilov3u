@@ -6,6 +6,7 @@
 //
 // The partner's answer is on this phone as soon as they wrote it. Until this person has answered that day too, not a word of
 // it leaves this file: `bookOf` gives the screens only that there is one.
+import { BEFORE, ORDER, SINCE, SPARE } from "./questionOrder.js";
 import { QUESTIONS } from "./questions.js";
 
 export const DAY_ANSWER = "day_answer";
@@ -51,10 +52,25 @@ export const keyAt = (place) => `q-${String(place + 1).padStart(3, "0")}`;
 const PLACE = /^q-(\d{3,4})$/;
 /** Its words, or null when this phone's list is older than the other one's. */
 export const questionWords = (key) => QUESTIONS[Number(PLACE.exec(key ?? "")?.[1] ?? 0) - 1] ?? null;
-/** The list's question for `day`; null before the beginning. After the last one it starts again. */
-export function keyFor(day, began, count = QUESTIONS.length) {
+/** The places of `list` this couple wasn't asked before SINCE (until then the list simply went from its first one on). */
+const left = (list, began) => {
+  const had = Math.max(0, dayNumber(SINCE) - began);
+  return had && had < BEFORE ? list.filter((place) => place >= had) : list;
+};
+/** The question for `day`; null before the beginning. After the last one it starts again. */
+export function keyFor(day, began) {
   const n = began == null ? NaN : dayNumber(day) - began;
-  return n >= 0 ? keyAt(n % count) : null;
+  if (!(n >= 0)) return null;
+  const since = dayNumber(SINCE);
+  if (dayNumber(day) < since) return keyAt(n % BEFORE);
+  const order = left(ORDER, began);
+  return keyAt(order[(dayNumber(day) - Math.max(since, began)) % order.length]);
+}
+/** "ask us another": the one other question a day has, the same on both phones, from the ones that never come by themselves. */
+export function otherFor(day, began) {
+  if (!keyFor(day, began)) return null;
+  const spare = left(SPARE, began);
+  return keyAt(spare[dayNumber(day) % spare.length]);
 }
 
 // ---------- answers ----------
@@ -110,11 +126,16 @@ export function withoutCovered(items = []) {
 
 // ---------- what the card and the book say ----------
 const EMPTY = Object.freeze({ open: false, mine: null, theirs: null });
-/** A day as it stands: its question (as counted, until somebody answered) and both answers; null while it isn't certain. */
-export function dayOf(book, day) {
+/**
+ * A day as it stands: its question (as counted, until somebody answered) and both answers; null while it isn't certain.
+ * `other`: this person asked for the day's other question. It counts as long as nobody has answered; whoever answers first
+ * has chosen for both. `free`: it can still be asked for (or put back).
+ */
+export function dayOf(book, day, other = false) {
   const had = book?.days[day];
-  const question = had?.question ?? keyFor(day, book?.began);
-  return question ? { ...EMPTY, ...had, day, question } : null;
+  const free = !had?.mine && !had?.theirs;
+  const question = had?.question ?? (other && free ? otherFor(day, book?.began) : keyFor(day, book?.began));
+  return question ? { ...EMPTY, ...had, day, question, free } : null;
 }
 /** Tomorrow, when it has begun where the partner is and they've answered it there; else null. */
 export function aheadOf(book, today) {

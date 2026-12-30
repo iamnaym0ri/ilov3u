@@ -5,7 +5,8 @@ import { haptic } from "../../../../../lib/native.js";
 import { soundOn } from "../../_solo/sound.js";
 
 let context = null;
-function audio() {
+/** The shelf's one audio context, for a game that makes sounds of its own (null where there's none). */
+export function audio() {
   if (!context) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return null;

@@ -226,6 +226,8 @@ export default function GameShell({
       scene: tell,
     });
     engineRef.current = engine;
+    // (A new engine knows neither the size nor day or night, also when the one before it was told.)
+    field.current = {};
     if (import.meta.env.DEV) window.__dex = { engine, phase: () => phaseRef.current };
 
     const measure = () => {

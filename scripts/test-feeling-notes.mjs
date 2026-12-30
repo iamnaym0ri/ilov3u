@@ -124,7 +124,8 @@ test("the receiver's switch is a status setting, on unless turned off", () => {
   assert.equal(patchStatus({ motion: "quiet" }, { feelingNotes: false }).feelingNotes, false);
   assert.throws(() => patchStatus({}, { feelingNotes: "no" }), /couldn’t be saved/);
   const screen = read("../src/world/me/SettingsScreens.jsx");
-  assert.match(screen, /feeling notes from \$\{partner\}/);
+  assert.match(screen, /title=\{`from \$\{partner\}`\}/);
+  assert.match(screen, /label="feeling notes"/);
   assert.match(screen, /setPrefs\.mutate\(\{ feelingNotes \}\)/);
 });
 

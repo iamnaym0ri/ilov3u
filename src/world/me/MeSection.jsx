@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useSearchParams } from "react-router";
 import MeHome, { SettingsHome } from "./MeHome.jsx";
 import CharacterScreen from "./CharacterScreen.jsx";
 import { IconScreen, NotificationsScreen } from "./SettingsScreens.jsx";
+import LookScreen from "./LookScreen.jsx";
+import PrivacyScreen from "./PrivacyScreen.jsx";
 import { WidgetsScreen } from "./WidgetsScreen.jsx";
 import ScreenSettings from "../draw/ScreenSettings.jsx";
 import StatsScreen from "./StatsScreen.jsx";
@@ -51,6 +53,8 @@ export default function MeSection() {
       <Route path="icon" element={<IconScreen />} />
       <Route path="companion" element={COMPANIONS_ON ? <CharacterScreen /> : <Navigate to="/world/me" replace />} />
       <Route path="notifications" element={<NotificationsScreen />} />
+      <Route path="look" element={<LookScreen />} />
+      <Route path="private" element={<PrivacyScreen />} />
       {/* Songs moved into the shrine (phase 5b): the old link lands on home. */}
       <Route path="songs" element={<Navigate to="/world" replace />} />
       <Route path="widgets" element={<WidgetsScreen />} />

@@ -211,14 +211,14 @@ html.app-shell .chat[data-theme] { --cb-top: calc(env(safe-area-inset-top, 0px) 
 .chat-preview[data-background="aurora"] .chat__backdrop {
   background: url("/chat/aurora-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/aurora.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#0c1f30, #112c40 50%, #183a4f);
 }
-:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="bakery"] > .chat__backdrop,
-:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="bakery"] .chat__backdrop,
+:root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="bakery"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"]:not([data-custom])[data-background="bakery"] .chat__backdrop,
 .chat[data-theme][data-dark][data-background="bakery"] > .chat__backdrop,
 .chat-preview[data-theme][data-dark][data-background="bakery"] .chat__backdrop {
   background: url("/chat/bakery-dark-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/bakery-dark.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#2f221c, #3a2a21 60%, #453226);
 }
-:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="berries"] > .chat__backdrop,
-:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="berries"] .chat__backdrop,
+:root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="berries"] > .chat__backdrop,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"]:not([data-custom])[data-background="berries"] .chat__backdrop,
 .chat[data-theme][data-dark][data-background="berries"] > .chat__backdrop,
 .chat-preview[data-theme][data-dark][data-background="berries"] .chat__backdrop {
   background: url("/chat/berries-dark-top.svg") 50% var(--cb-top, 0px) / 100% auto no-repeat, url("/chat/berries-dark.svg") 50% calc(100% - var(--cb-foot, 0px)) / 100% auto no-repeat, linear-gradient(#12262b, #172f2c 50%, #1c3829);
@@ -239,9 +239,9 @@ html.app-shell .chat[data-theme] { --cb-top: calc(env(safe-area-inset-top, 0px) 
 :is(.chat, .chat-preview--live)[data-theme="berries"][data-background="theme"] { --cb-ink: #34532f; --cb-ground: #eef8ea; }
 :is(.chat, .chat-preview--live)[data-theme][data-background="aurora"],
 :is(.chat, .chat-preview--live)[data-theme="aurora"][data-background="theme"] { --cb-ink: #cfe3ec; --cb-ground: #10293c; }
-:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"][data-background="bakery"],
+:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"]:not([data-custom])[data-background="bakery"],
 :is(.chat, .chat-preview--live)[data-theme][data-dark][data-background="bakery"] { --cb-ink: #f0dcc0; --cb-ground: #33251d; }
-:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"][data-background="berries"],
+:root[data-scheme="dark"] :is(.chat, .chat-preview--live)[data-theme="lilac"]:not([data-custom])[data-background="berries"],
 :is(.chat, .chat-preview--live)[data-theme][data-dark][data-background="berries"] { --cb-ink: #d3e4d6; --cb-ground: #152d2b; }
 :is(.chat, .chat-preview--live):is([data-background="magic"], [data-theme="magic"][data-background="theme"], [data-background="forest"], [data-theme="forest"][data-background="theme"], [data-background="ghosts"], [data-theme="ghosts"][data-background="theme"], [data-background="bakery"], [data-theme="bakery"][data-background="theme"], [data-background="berries"], [data-theme="berries"][data-background="theme"], [data-background="aurora"], [data-theme="aurora"][data-background="theme"]) :is(.msg .msg__status, .msg .msg__status button, .msg .msg__time, .msg .quote__label, .msg .msg__lovenote-words, .chat__viewport .chat__older, .chat__viewport .chat__beginning, .chat__viewport .chat__empty) {
   color: var(--cb-ink);
@@ -380,8 +380,8 @@ html.app-shell .chat[data-theme] { --cb-top: calc(env(safe-area-inset-top, 0px) 
   background: url("/chat/aurora-glow.svg") 0 0 / 100% 100% no-repeat;
 }
 .chat:is([data-background="aurora"], [data-theme="aurora"][data-background="theme"]) > .chat__backdrop::after { animation: cb-shimmer 16s ease-in-out infinite; }
-:root[data-scheme="dark"] .chat[data-theme="lilac"][data-background="berries"] > .chat__backdrop::before,
-:root[data-scheme="dark"] .chat-preview[data-theme="lilac"][data-background="berries"] .chat__backdrop::before,
+:root[data-scheme="dark"] .chat[data-theme="lilac"]:not([data-custom])[data-background="berries"] > .chat__backdrop::before,
+:root[data-scheme="dark"] .chat-preview[data-theme="lilac"]:not([data-custom])[data-background="berries"] .chat__backdrop::before,
 .chat[data-theme][data-dark][data-background="berries"] > .chat__backdrop::before,
 .chat-preview[data-theme][data-dark][data-background="berries"] .chat__backdrop::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 414 330'%3E%3Cg transform='translate(252 128) rotate(-14)'%3E%3Cellipse cx='-2' cy='-10' rx='7' ry='10' fill='%239fb6b4' opacity='.85' transform='rotate(-24 -2 -10)'/%3E%3Cellipse cx='6' cy='-10' rx='6' ry='9' fill='%239fb6b4' opacity='.85' transform='rotate(16 6 -10)'/%3E%3Cpath d='M-15 1C-15-8-7-10 1-10S15-7 15 0 9 10 1 10-15 9-15 1Z' fill='%23c49a4a'/%3E%3Cpath d='M-7-9Q-3-10-1-10-3 0-1 10-4 10-7 8.5-9 0-7-9ZM4-10Q8-9.5 10-8 8 0 10 7.5 7 9.5 4 10 2 0 4-10Z' fill='%23101d1c'/%3E%3Cpath d='M-15 1L-20 2-15 4Z' fill='%23101d1c'/%3E%3Cellipse cx='12.3' cy='-1.5' rx='1.2' ry='1.6' fill='%23101d1c'/%3E%3Cpath d='M11-7Q14-13 18-13M8-8.500Q9-15 13-16' fill='none' stroke='%23101d1c' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='11' cy='3.4' rx='1.8' ry='1.2' fill='%23e8877f'/%3E%3C/g%3E%3C/svg%3E"); }
 @keyframes cb-flame {

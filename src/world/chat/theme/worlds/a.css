@@ -398,6 +398,9 @@
 :is(.chat, .chat-preview) .msg[data-design="cats"] .bubble {
   box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--chat-ink) 28%, transparent);
 }
+:where(:root[data-scheme="dark"]) :is(.chat, .chat-preview) .msg[data-design="cats"] .bubble {
+  box-shadow: 0 2px 5px -2px rgb(0 0 0 / .28);
+}
 :is(.chat, .chat-preview) .msg[data-design="cats"][data-first] .bubble {
   min-width: 64px;
   margin-top: 14px;
@@ -509,6 +512,9 @@
 }
 :is(.chat, .chat-preview) .msg[data-design="dino"] .bubble {
   box-shadow: 0 1px 3px color-mix(in srgb, var(--chat-ink) 20%, transparent);
+}
+:where(:root[data-scheme="dark"]) :is(.chat, .chat-preview) .msg[data-design="dino"] .bubble {
+  box-shadow: 0 1px 3px rgb(0 0 0 / .20);
 }
 :is(.chat, .chat-preview) .msg[data-design="dino"][data-first] .bubble {
   min-width: 56px;

@@ -119,8 +119,38 @@
 .us-psheet__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; }
 .us-psheet__chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: 15px; background: var(--surface-sunken); color: var(--text-muted); font-size: 13px; font-weight: 650; }
 /* Side by side; each keeps its words on one line, so they stack only when large text needs it. */
-.us-psheet__buttons { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 24px; }
-.us-psheet__buttons .us-button { flex: 1 1 0; min-width: max-content; padding: 0 18px; white-space: nowrap; }
+.us-psheet__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 24px; }
+/* The two buttons, each drawn as what it does (partnerButtons.jsx): a heart with wings, and two thumbs that kiss. */
+.us-do { --do-line: #46152a; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; min-height: 106px; padding: 11px 8px 12px; border: 0; border-radius: 26px; background: linear-gradient(var(--do-top), var(--do-low)); box-shadow: inset 0 0 0 1.5px var(--do-rim), inset 0 3px 0 1px var(--do-glint), 0 4px 0 var(--do-side); color: var(--do-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go), box-shadow var(--t-tap) var(--go); }
+.us-do--heart { --do-top: #ffe3e8; --do-low: #ffc3ce; --do-rim: #f79db0; --do-glint: rgb(255 255 255 / .75); --do-side: #ef92a7; --do-ink: #9c1636; }
+.us-do--kiss { --do-top: #f3eaff; --do-low: #dcc9f8; --do-rim: #bfa1ea; --do-glint: rgb(255 255 255 / .8); --do-side: #b394e0; --do-ink: #56338a; }
+:root[data-scheme="dark"] .us-do { --do-line: #1d0a12; --do-glint: rgb(255 255 255 / .1); }
+:root[data-scheme="dark"] .us-do--heart { --do-top: #73303f; --do-low: #5a2432; --do-rim: #96455a; --do-side: #3f1722; --do-ink: #ffd5dc; }
+:root[data-scheme="dark"] .us-do--kiss { --do-top: #54416f; --do-low: #413158; --do-rim: #735c96; --do-side: #2b1f3d; --do-ink: #e9dcff; }
+.us-do:active { transform: translate3d(0, 3px, 0); box-shadow: inset 0 0 0 1.5px var(--do-rim), inset 0 3px 0 1px var(--do-glint), 0 1px 0 var(--do-side); }
+.us-do:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.us-do__art { display: block; flex: none; width: 88px; height: 56px; overflow: visible; }
+.us-do__words { max-width: 100%; font: 750 16px/1.2 var(--font-ui); text-wrap: balance; }
+.us-do__face { font-size: 17px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.us-do__heart-fill { fill: #ee3f63; stroke: var(--do-line); stroke-width: 1.3; stroke-linejoin: round; }
+.us-do__heart-low { fill: #cf264b; }
+.us-do__heart-shine { fill: none; stroke: #ffc4cf; stroke-width: 3; stroke-linecap: round; }
+.us-do__wing path { fill: #fffdfb; stroke: var(--do-line); stroke-width: 2.2; stroke-linejoin: round; }
+.us-do__wing .us-do__feather { fill: none; stroke: #f0a9b8; stroke-width: 2; stroke-linecap: round; }
+.us-do__skin { fill: #dfcbfb; stroke: var(--do-line); stroke-width: 7; }
+.us-do__line { fill: none; stroke: #8a62c4; stroke-width: 8; stroke-linecap: round; }
+.us-do__core { fill: #8a62c4; }
+.us-do__thumb--mine .us-do__skin { fill: #ffd0d8; }
+.us-do__thumb--mine .us-do__line { stroke: #d6335a; }
+.us-do__thumb--mine .us-do__core { fill: #d6335a; }
+.us-do__pop { fill: #ee3f63; }
+.us-do__wing, .us-do__heart, .us-do__lean, .us-do__pop { transform-box: fill-box; }
+.us-do__wing { transform-origin: 100% 85%; }
+.us-do__heart, .us-do__pop { transform-origin: 50% 70%; }
+.us-do__lean { transform-origin: 50% 100%; }
+/* sent: the heart has flown (PartnerSheet.jsx fly) and a small new one grows back */
+.us-do[data-sent] { cursor: default; }
+.us-do[data-sent] .us-do__art { opacity: .55; }
 .us-button { display: inline-flex; align-items: center; justify-content: center; height: 52px; border: 0; border-radius: 26px; background: var(--surface-sunken); color: var(--text); font: 700 16px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-tap) var(--go), background-color var(--t-small) var(--go), color var(--t-small) var(--go); }
 .us-button:active { transform: scale(0.97); }
 .us-button__words { display: inline-flex; align-items: center; gap: 8px; }
@@ -132,6 +162,18 @@
 
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .us-button__words { animation: us-words var(--t-small) var(--go); }
+  .us-button__words, .us-do__words { animation: us-words var(--t-small) var(--go); }
+  /* now and then the wings give a flap and the thumbs lean in, then they rest */
+  .us-do__wing { animation: us-do-flap 4.2s ease-in-out 900ms infinite; }
+  .us-do__heart { animation: us-do-hop 4.2s ease-in-out 900ms infinite; }
+  .us-do__lean--l { animation: us-do-lean 4.2s ease-in-out 2900ms infinite; }
+  .us-do__lean--r { animation: us-do-lean-r 4.2s ease-in-out 2900ms infinite; }
+  .us-do__pop { animation: us-do-pop 4.2s ease-in-out 2900ms infinite both; }
+  .us-do[data-sent] :is(.us-do__wing, .us-do__heart) { animation-duration: .9s; animation-delay: 0ms; }
 }
+@keyframes us-do-flap { 0%, 6%, 13%, 100% { transform: none; } 3%, 9.5% { transform: rotate(24deg) scaleY(.86); } }
+@keyframes us-do-hop { 0%, 18%, 100% { transform: none; } 4% { transform: translateY(1.5px) scale(1.04, .95); } 10% { transform: translateY(-4px) scale(.98, 1.03); } 14.5% { transform: translateY(.8px) scale(1.03, .98); } }
+@keyframes us-do-lean { 0%, 26%, 100% { transform: none; } 7% { transform: rotate(-9deg); } 12%, 18% { transform: rotate(5deg); } }
+@keyframes us-do-lean-r { 0%, 26%, 100% { transform: none; } 7% { transform: rotate(9deg); } 12%, 18% { transform: rotate(-5deg); } }
+@keyframes us-do-pop { 0%, 8%, 100% { transform: none; opacity: 1; } 10% { transform: scale(.4); opacity: 0; } 15% { transform: translateY(-2px) scale(1.25); opacity: 1; } 24% { transform: none; opacity: 1; } }
 @keyframes us-words { from { opacity: 0; transform: translate3d(0, 6px, 0); } }

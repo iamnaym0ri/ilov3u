@@ -12,7 +12,7 @@ export default function SignOutSheet({ open, onClose }) {
   const lock = useLock();
   const navigate = useNavigate();
   return (
-    <EditSheet open={open} title="sign out?" onClose={onClose} saveLabel="Sign out" onSave={() => lock.mutateAsync().then(() => navigate("/"))}>
+    <EditSheet open={open} title="sign out?" onClose={onClose} saveLabel="sign out" onSave={() => lock.mutateAsync().then(() => navigate("/"))}>
       <p className="me-sheet-text">
         {isNativeApp() ? "what you two shared stays on this phone, locked away in ilov3u, and opens again when you sign in." : "you’ll be signed out on this device until you sign in again."}
       </p>

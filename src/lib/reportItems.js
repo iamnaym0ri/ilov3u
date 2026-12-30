@@ -39,13 +39,26 @@ export function withTheirEmoji(pickedIds, items = []) {
   return out.slice(0, REPORT_ITEMS_MAX);
 }
 
-/** The line the report screen shows for an item: its words, "a photo or video", or its kind. */
+/** What an item without words of its own is called. */
+const KIND_WORDS = Object.freeze({
+  chat: "a message",
+  note: "a little note",
+  letter: "a letter",
+  jar: "a note from the jar",
+  pin: "something on a shrine",
+  song: "a song",
+  comment: "a comment",
+  shrine_bio: "the words at the top of a shrine",
+  shrine_hero: "the picture at the top of a shrine",
+});
+
+/** The line the report screen shows for an item: its words, "a photo or video", or what it is. */
 export function reportItemLabel(item) {
   const body = item?.body ?? {};
-  const text = typeof body.text === "string" ? body.text : typeof body.body === "string" ? body.body : typeof body.name === "string" ? body.name : "";
+  const text = typeof body.text === "string" ? body.text : typeof body.body === "string" ? body.body : typeof body.name === "string" ? body.name : typeof body.title === "string" ? body.title : "";
   if (text) return text.slice(0, 80);
   if (item?.files?.length) return "a photo or video";
-  return item?.kind ?? "an item";
+  return KIND_WORDS[item?.kind] ?? "an item";
 }
 
 /**

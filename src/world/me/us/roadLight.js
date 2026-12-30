@@ -2,7 +2,7 @@
 // never the same colour under a grey veil: a summer night is deep green, an autumn night plum, snow at night shines blue. A
 // special day lays its own feeling over its hill, and half of it over the hills next to it, so they melt into each other.
 // Pure: no React.
-import { between, gilded, groundOf, legible, moonlit } from "./sky.js";
+import { between, gilded, groundOf, legible, moonlit, tone, under } from "./sky.js";
 
 const DAY = 86_400_000;
 const CHANGE = 26; // so many days before and after a new season the ground is some of both
@@ -128,22 +128,33 @@ const ROAD = {
   winter: [["#ffffff", "#a8c5e4"], ["#c3cff8", "#6d82cc"]],
   bare: [["#f6ead0", "#c2aa80"], ["#a59bbb", "#4d4a78"]],
 };
-/** { road, edge, thread, glow } of a season in the light of now. `glow`: how much the thread shines by itself. */
+/** { road, edge } of a season in the light of now. */
 function roadTones(season, light, over = null) {
   const [road, edge] = inLight(ROAD[season], light).map((c) => (over ? gilded(c, over) : c));
-  return { road, edge, thread: light > 0.4 ? "#cf2847" : "#ff6f8d", glow: light > 0.4 ? 0 : 0.5 };
+  return { road, edge };
 }
+/**
+ * Their two lines (round 8): one red, one white; where they've met they're one, and pink. Each with its rim, and how much
+ * they shine by themselves in the dark.
+ */
+const LINES = {
+  day: { red: "#e02f4e", redRim: "#8f1c36", white: "#ffffff", whiteRim: "#c78a9d", pink: "#ff86ab", pinkRim: "#c2436f", glow: 0 },
+  night: { red: "#ff5f78", redRim: "#8d2047", white: "#ffffff", whiteRim: "#8f7bb8", pink: "#ff9fbf", pinkRim: "#a34676", glow: 0.26 },
+};
 
-/** Everything the drawing of the road needs of the light of now, made anew only when it's another light. */
-export function lookOn(light, cast = "") {
+/** Everything the drawing of the road needs of the light of now, made anew only when it's another light. `ground`: today's season. */
+export function lookOn(light, cast = "", ground = "summer") {
   const p = roadPens(light, cast);
   const [lands, tones] = [new WeakMap(), new Map()];
   const night = light < 0.4;
   return {
-    id: `r${Math.round(light * 12)}${cast.replace(/\W/g, "")}`,
+    id: `r${Math.round(light * 12)}${cast.replace(/\W/g, "")}${ground.slice(0, 2)}`,
     p,
     light,
     night,
+    lines: LINES[light > 0.4 ? "day" : "night"],
+    // (The road they walk on today, as places.jsx draws it: the road down to day one leaves it.)
+    walk: ((c) => ({ road: c(ground === "winter" ? "#f4f8fc" : "#f2dcb8"), edge: c(ground === "winter" ? "#cfdeea" : "#dcbd8f") }))((c) => under(tone(c, light), p.over)),
     shade: between("#0b0830", "#46152a", light),
     cloud: night ? "#c9cdee" : light < 0.8 ? "#fff1ee" : "#ffffff",
     cloudShade: night ? "#a9aedb" : light < 0.8 ? "#f3d3d4" : "#dcebf6",

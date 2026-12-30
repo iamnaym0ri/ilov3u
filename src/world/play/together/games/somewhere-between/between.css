@@ -412,6 +412,7 @@
   font: 600 14px/1 var(--font-ui);
   cursor: pointer;
 }
+:root[data-scheme="dark"] .sb-link { color: var(--primary-ink); }
 .sb-link:active {
   background: color-mix(in srgb, var(--theme-soft) 70%, transparent);
 }

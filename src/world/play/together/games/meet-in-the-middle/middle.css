@@ -29,6 +29,9 @@
   background: radial-gradient(70% 46% at 50% 100%, color-mix(in srgb, var(--mat-gold) 17%, transparent), transparent 80%), var(--surface);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px color-mix(in srgb, var(--text) 38%, transparent);
 }
+:where(:root[data-scheme="dark"]) .mim-table {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 90%, transparent), 0 14px 30px -18px rgb(0 0 0 / .53);
+}
 .mim-round {
   justify-self: center;
   color: var(--text);
@@ -147,9 +150,15 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
+:where(:root[data-scheme="dark"]) .mim-side__word {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--owner) 55%, var(--owner-soft)), 0 5px 12px -5px rgb(0 0 0 / .47);
+}
 .mim-side__back {
   background: var(--owner);
   box-shadow: inset 0 0 0 3px var(--surface-raised), 0 5px 12px -5px color-mix(in srgb, var(--text) 40%, transparent);
+}
+:where(:root[data-scheme="dark"]) .mim-side__back {
+  box-shadow: inset 0 0 0 3px var(--surface-raised), 0 5px 12px -5px rgb(0 0 0 / .55);
 }
 .mim-side__back .duo-mark,
 .mim-seal .duo-mark {
@@ -265,6 +274,9 @@
   transform: var(--rest);
   animation: mim-drop 480ms var(--pop) backwards;
 }
+:where(:root[data-scheme="dark"]) .mim-seal {
+  box-shadow: inset 0 0 0 2.5px var(--surface-raised), 0 5px 10px -3px rgb(0 0 0 / .60);
+}
 .mim-seal[data-side="them"] {
   --rest: translateX(23px) rotate(7deg);
   --from: translate(60px, -90px) rotate(24deg);
@@ -378,6 +390,9 @@
   overflow-wrap: anywhere;
   text-align: center;
   animation: mim-pop 460ms var(--pop) 260ms backwards;
+}
+:where(:root[data-scheme="dark"]) .mim-bloom__word {
+  box-shadow: 0 6px 16px -4px rgb(0 0 0 / .55);
 }
 .mim-now[data-rest] * {
   animation: none;
@@ -528,6 +543,9 @@
   color: var(--owner-ink);
   font: 700 calc(19 * var(--u)) / calc(42 * var(--u)) var(--font-hand);
   text-align: center;
+}
+:where(:root[data-scheme="dark"]) .mim-show {
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) color-mix(in srgb, var(--owner) 55%, var(--owner-soft)), 0 calc(3 * var(--u)) calc(7 * var(--u)) calc(-2 * var(--u)) rgb(0 0 0 / .50);
 }
 .mim-show--bloom {
   --bloom: calc(158 * var(--u));

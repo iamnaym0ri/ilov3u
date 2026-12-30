@@ -31,6 +31,9 @@
   box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--text) 45%, transparent);
   animation: duo-pop 380ms var(--pop) backwards;
 }
+:where(:root[data-scheme="dark"]) .live-wait[data-overlay] .live-wait__card {
+  box-shadow: 0 14px 34px -10px rgb(0 0 0 / .60);
+}
 .live-wait__pair {
   display: flex;
   align-items: center;

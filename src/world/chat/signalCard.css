@@ -1,6 +1,6 @@
 /* A signal in the chat (SignalCard.jsx): on the sender's side like any message, with its small tile. The tiles and their
    own acts are signalArt.css. Transform and opacity only. */
-.msg--signal { margin: 16px 0 8px; }
+.msg.msg--signal { margin: 20px 0 6px; }
 .msg--signal .msg__swipe { align-items: stretch; max-width: min(94%, 390px); }
 .signal {
   position: relative;

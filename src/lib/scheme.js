@@ -1,8 +1,7 @@
-// Light or dark (2l, theme v5). The palette has a dark mode (src/styles/palette.css, under
-// :root[data-scheme="dark"]), but most of the app still paints some colours of its own, so the app
-// stays light by default: dark is a preview, set on this phone only, until every screen reads its
-// colours from the palette (an open item for 2k). `?scheme=dark|light|system` on any address sets it
-// (the two-simulator flow photographs each screen in both); "system" follows the phone's setting.
+// Light or dark. The palette has a dark mode (src/styles/palette.css, under :root[data-scheme="dark"]); every screen has been
+// gone through in both (round 8). Light unless somebody chooses otherwise on this phone (Us → settings → how it looks).
+// `?scheme=dark|light|system` on any address sets it (the two-simulator flow photographs each screen in both); "system"
+// follows the phone's setting.
 
 const KEY = "ilov3u.scheme";
 export const SCHEMES = Object.freeze(["light", "dark", "system"]);

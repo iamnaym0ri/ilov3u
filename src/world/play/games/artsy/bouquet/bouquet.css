@@ -346,6 +346,7 @@
   animation: bq-card-in 0.5s var(--pop);
   text-align: center;
 }
+:root[data-scheme="dark"] .bq-finish__card { background: var(--dk-paper); --a-ink-soft: #6d4a5a; }
 @keyframes bq-card-in {
   from {
     transform: translateY(24px) scale(0.92) rotate(-3deg);
@@ -362,6 +363,7 @@
   color: var(--a-ink-soft);
   font-size: 19px;
 }
+:root[data-scheme="dark"] .bq-finish__picture { background: #d8d0e2; }
 .bq-finish__picture img {
   display: block;
   width: 100%;
