@@ -51,9 +51,26 @@ export function catSees(l, px, py) {
   const was = l.beside ?? { n: 0, at: -9 };
   const here = far > 26 * u && far < 170 * u && high < 60 * u && high > -20;
   l.beside = { n: here ? (l.time - was.at < 2.4 ? was.n + 1 : 1) : 0, at: l.time };
-  if (l.beside.n < 2 || !["idle", "rest"].includes(l.job) || l.rig.hunt || l.careful || l.night || l.room.ledge || !l.fits("big")) return;
+  if (l.beside.n < 2 || !["idle", "rest"].includes(l.job) || l.rig.hunt || l.careful || l.night) return;
   l.beside.n = 0;
-  l.run("rest", mouse(l, px));
+  l.run("rest", l.room.ledge || !l.fits("big") ? swats(l, px) : mouse(l, px));
+}
+/** No room to creep up on it (a ledge, a shelf full of things): from where it is, it goes for the finger with a paw. */
+function* swats(l, px) {
+  const { rig, scale: u } = l;
+  rig.sleeps = false;
+  l.watch(px, l.y - 6 * u);
+  const dir = px < l.x ? -1 : 1;
+  if (dir !== l.dir && l.fits("neat", l.x, dir)) l.turn(dir), (yield 260);
+  if (l.fits("sit")) yield* l.pose("sit");
+  yield 140;
+  rig.hunt = true;
+  yield* l.move("swat");
+  yield 180;
+  yield* l.move(Math.random() < 0.5 ? "bat" : "swat");
+  rig.hunt = false;
+  l.watchYou();
+  yield 700;
 }
 function* mouse(l, px) {
   const { rig, scale: u } = l;
