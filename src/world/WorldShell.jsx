@@ -19,7 +19,7 @@ import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
 import { tabOf } from "../lib/appLinks.js";
 import { isAppShell } from "../lib/native.js";
-import { ClosingBanner, SafetyBanner } from "./me/AccountScreens.jsx";
+import { ClosingBanner, ClosingUnshown, SafetyBanner, SafetyUnshown } from "./me/AccountScreens.jsx";
 import FinishSetup from "./me/FinishSetup.jsx";
 import UndoNote from "../shared/UndoNote.jsx";
 import MessageIsland from "../shared/MessageIsland.jsx";
@@ -213,10 +213,10 @@ function AppShell({ pages }) {
             </Guard>
           </div>
         )}
-        <Guard kind="quiet" name="closing" at={location.pathname}>
+        <Guard kind="quiet" name="closing" at={location.pathname} instead={ClosingUnshown}>
           <ClosingBanner />
         </Guard>
-        <Guard kind="quiet" name="safety" at={location.pathname}>
+        <Guard kind="quiet" name="safety" at={location.pathname} instead={SafetyUnshown}>
           <SafetyBanner />
         </Guard>
         <Guard kind="quiet" name="setup" at={location.pathname}>

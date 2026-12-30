@@ -13,7 +13,8 @@ import "./Guard.css";
 //   page   one page of the app: a few words and "try again", with the tab bar still there
 //   card   one card on a page: the same, small
 //   row    one message in the chat (it may come from a newer app on the other phone)
-//   quiet  what lies over the pages (the pet, the islands, a sheet): it steps aside, and `onBroke` closes what was open
+//   quiet  what lies over the pages (the pet, the islands, a sheet): it steps aside, and `onBroke` closes what was open.
+//          A warning may not go missing without a word: `instead` is what stands there then (nothing that can break itself)
 //
 // `at`: what it shows; when that changes, a broken part gets a fresh chance by itself.
 export default class Guard extends Component {
@@ -44,7 +45,7 @@ export default class Guard extends Component {
   };
 
   render() {
-    const { kind, children } = this.props;
+    const { kind, children, instead = null } = this.props;
     if (!this.state.broken) return children;
     if (kind === "app") {
       return (
@@ -81,7 +82,7 @@ export default class Guard extends Component {
       );
     }
     if (kind === "row") return <p className="guard guard--row">this one can’t be shown here. an update may help</p>;
-    return null;
+    return instead;
   }
 }
 

@@ -352,6 +352,9 @@ html.app-shell .home-corner__battery[data-energy="0"] i[data-lit] {
   background: #fff3d6;
   color: #5c4310;
 }
+.space-safety a {
+  color: #5c4310;
+}
 .space-safety button {
   flex: none;
   border: 0;
@@ -372,6 +375,7 @@ html.app-shell .home-corner__battery[data-energy="0"] i[data-lit] {
 :root[data-scheme="dark"] .space-closing { background: #43232a; color: #ffdcd9; }
 :root[data-scheme="dark"] .space-closing a { color: #ffb3bd; }
 :root[data-scheme="dark"] .space-safety { background: #40331a; color: #ffe9b8; }
+:root[data-scheme="dark"] .space-safety a { color: #ffe0a0; }
 :root[data-scheme="dark"] .space-safety button { background: #ffe0a0; color: #3a2a08; }
 
 /* request 445 A2: what waited while they joined (me/FinishSetup.jsx). */

@@ -17,6 +17,12 @@ const DT = 1 / 60;
 const MOST = { hip: 3.4, chest: 4, head: 6, nose: 9, chin: 9, eye: 8, ear: 16, ear2: 16, tail1: 5, tail4: 11, knee: 7, paw: 11 };
 // A pop: a step this long that's this much longer than both its neighbours.
 const [LEAST, TIMES] = [1.7, 3.2];
+// (An ear that flaps this fast already, in a shake, turns round between two long steps: no pop unless it's longer than those.)
+const LATELY = 8;
+
+// The same chances every time: a failure can be looked at again.
+let seed = 20261230;
+Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
 const all = (o) => Object.values(o).flat(3);
 /** Where everything is now. */
@@ -34,6 +40,7 @@ const most = (key, breed) => MOST[key.split(" ")[0]] * Math.max(1, (breed.long[0
 /** Watches a rig: `see()` after every step, `what` it's doing. */
 function watch(rig, found) {
   let [was, before] = [places(rig), {}];
+  const lately = {};
   let feet = null;
   return (what, carried = 0) => {
     const now = places(rig);
@@ -43,8 +50,10 @@ function watch(rig, found) {
       if (by > most(key, rig.b)) found.push(`${what}: ${key} goes ${by.toFixed(1)} in one step`);
       // (The step before this one was the pop, when it was alone.)
       const [one, mid] = before[key] ?? [by, by];
-      if (mid > LEAST * (key.startsWith("ear") ? 1.6 : 1) && mid > one * TIMES + 0.4 && mid > by * TIMES + 0.4) found.push(`${what}: ${key} pops by ${mid.toFixed(1)}`);
+      if (mid > LEAST * (key.startsWith("ear") ? 1.6 : 1) && mid > one * TIMES + 0.4 && mid > by * TIMES + 0.4 && !(key.startsWith("ear") && mid <= Math.max(...(lately[key] ?? [0]).slice(0, -1)))) found.push(`${what}: ${key} pops by ${mid.toFixed(1)}`);
       before[key] = [mid, by];
+      (lately[key] ??= []).push(by);
+      if (lately[key].length > LATELY) lately[key].shift();
     }
     // Feet that stand: they stay where they are while the body moves over them.
     const stand = Object.fromEntries(LEGS.map((k) => [k, rig.feet[k]]).filter(([, f]) => !f.up && !f.step && !f.swing && !f.free).map(([k, f]) => [k, f.x]));

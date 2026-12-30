@@ -155,6 +155,20 @@ export function SafetyBanner() {
   );
 }
 
+/** In place of the two banners when one breaks (shared/guard): a warning never goes missing without a word. */
+export const SafetyUnshown = (
+  <div className="space-closing space-safety" role="status">
+    <p>something about your partner’s safety code couldn’t be shown here. look at it before you share anything.</p>
+    <Link to="/world/me/safety">check it</Link>
+  </div>
+);
+export const ClosingUnshown = (
+  <div className="space-closing" role="status">
+    <p>something about your space couldn’t be shown here.</p>
+    <Link to="/world/me/space">details</Link>
+  </div>
+);
+
 // ---------- You ----------
 
 const QUIET_DEFAULT = { start: "22:00", end: "08:00" };

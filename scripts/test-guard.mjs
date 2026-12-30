@@ -65,3 +65,14 @@ test("the app's own guard hides what stands outside React too: a photo in the vi
 test("the pet that stepped aside gets its fresh chance on the next page", () => {
   assert.match(read("world/companions/CompanionHost.jsx"), /name="pet layer" at=\{pathname\}/);
 });
+
+test("a warning never goes missing without a word: the changed safety code, the space that closes", () => {
+  const shell = read("world/WorldShell.jsx");
+  assert.match(shell, /name="safety"[^>]*instead=\{SafetyUnshown\}>\s*<SafetyBanner \/>/);
+  assert.match(shell, /name="closing"[^>]*instead=\{ClosingUnshown\}>\s*<ClosingBanner \/>/);
+  assert.match(read("shared/guard/Guard.jsx"), /return instead;/);
+  // Plain words and a link, no component of ours that could break as well.
+  const said = read("world/me/AccountScreens.jsx").match(/export const SafetyUnshown = \(([\s\S]*?)\n\);/)[1];
+  assert.match(said, /to="\/world\/me\/safety"/);
+  assert.doesNotMatch(said, /\{/);
+});
