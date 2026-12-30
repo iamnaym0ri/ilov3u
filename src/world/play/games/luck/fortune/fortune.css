@@ -1,5 +1,5 @@
 /* Fortune slips: a little stall. A striped awning, a line with the slips of the days before, the tin on the counter. */
-.bo-fo { --slip-w: min(300px, 100cqw - 62px); --fo-paper: #fffbf2; --fo-paper-line: #a08355; --slip-ink: #46152a; container-type: size; overflow: clip; overflow-clip-margin: 60px; }
+.bo-fo { --slip-w: min(300px, 100cqw - 62px); --fo-paper: #fffbf2; --fo-paper-line: #a08355; --slip-ink: #46152a; container-type: size; overflow-x: clip; }
 :root[data-scheme="dark"] .bo-fo { --fo-paper: #f0e5d5; }
 /* (The stall's back wall: green planks, behind everything.) */
 .bo-fo::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(63 115 80 / .16) 0 2px, rgb(255 255 255 / .34) 2px 4px, transparent 4px) 50% 0 / 58px 100%; }

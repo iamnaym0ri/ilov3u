@@ -101,6 +101,10 @@ html[data-little-motion="off"] .game-sheet { animation: none !important; }
   flex: 1;
   min-height: 0;
   position: relative;
+  /* Its box runs down to the glass, what's in it ends above the home bar: WebKit cuts a game's place here too (whatever is
+     `fixed` inside a stacking context of its own), and a strip of another colour would be left at the bottom. */
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   overflow: hidden;
   overscroll-behavior: contain;
 }

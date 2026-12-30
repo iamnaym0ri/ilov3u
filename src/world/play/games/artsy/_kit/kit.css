@@ -1,6 +1,6 @@
 /* What the making games add to the shared frame (Frame.jsx): cards that scroll, the line that says it's done, stars, a drawer of
    choices. Everything else (buttons, tabs, cards) is the shared one, _solo/solo.css. */
-.mk { overflow: hidden; }
+.mk { overflow-x: clip; } /* (sideways only: up and down it would cut the tray above the glass, GameSheet.css) */
 .mk-sheet { gap: 6px; padding: 14px 0 0; max-height: 100%; overflow: hidden; }
 .mk-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; box-sizing: border-box; padding: 0 8px 0 20px; }
 .mk-sheet__head h2 { margin: 0; font: 700 27px/1.1 var(--font-hand); color: var(--k-ink); }

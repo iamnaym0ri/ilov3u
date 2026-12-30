@@ -295,8 +295,10 @@
   border-bottom-color: transparent;
 }
 .game-sheet__stage.duo-stage {
-  /* (The two of them reach a little over the stage's edge.) */
+  /* (The two of them reach a little over the stage's edge, so nothing is cut here.) */
   overflow: visible;
+  margin-bottom: 0;
+  padding-bottom: 0;
   display: flex;
   flex-direction: column;
 }
