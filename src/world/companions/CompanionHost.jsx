@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { isAppShell } from "../../lib/native.js";
 import { onOpenPet, usePet } from "../pet/usePet.js";
 import { useReminders } from "./useReminders.js";
+import Guard from "../../shared/guard/Guard.jsx";
 
 // The pet is a chunk of its own: the website never downloads it, and neither does a couple without one.
 const PetLayer = lazy(() => import("../pet/PetLayer.jsx"));
@@ -16,14 +18,21 @@ export default function CompanionHost() {
 
 function OurPet() {
   const it = usePet();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(null); // "care" | "adopt" | "film"
   useReminders(it);
   useEffect(() => onOpenPet(setOpen), []);
   if (!it.ready || (!it.pet && !open)) return null;
   return (
     <Suspense fallback={null}>
-      {it.pet && <PetLayer {...it} />}
-      <PetSheets {...it} open={open} onOpen={setOpen} />
+      {it.pet && (
+        <Guard kind="quiet" name="pet layer" at={pathname}>
+          <PetLayer {...it} />
+        </Guard>
+      )}
+      <Guard kind="quiet" name="pet sheets" at={open} onBroke={() => setOpen(null)}>
+        <PetSheets {...it} open={open} onOpen={setOpen} />
+      </Guard>
     </Suspense>
   );
 }

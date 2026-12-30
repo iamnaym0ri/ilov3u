@@ -13,6 +13,7 @@ import PlusHost from "./plus/PlusHost.jsx";
 import MendHost from "./streak/MendHost.jsx";
 import ThumbHost from "./me/us/thumb/ThumbHost.jsx";
 import AppTabBar from "../shared/AppTabBar.jsx";
+import Guard from "../shared/guard/Guard.jsx";
 import KeptTabs from "./KeptTabs.jsx";
 import PullToRefresh from "../shared/PullToRefresh.jsx";
 import { AppTopBar, useAppNavigation, useKeyboardClass } from "../shared/AppFrame.jsx";
@@ -197,6 +198,8 @@ function AppShell({ pages }) {
     window.addEventListener("scroll", pulled, { passive: true });
     return () => window.removeEventListener("scroll", pulled);
   }, [home]);
+  // What lies over the pages steps aside by itself when it breaks, and gets a fresh chance on the next page. The tab bar and the
+  // top bar have no guard: without them nobody finds their way, so they end at the app's own ("open it again", main.jsx).
   return (
     <SketchbookProvider>
       <div className="world lilac-scene" data-tab={tab}>
@@ -205,34 +208,62 @@ function AppShell({ pages }) {
             page, seen only when it's pulled down. */}
         {home && (
           <div ref={ribbon} className="world-pulldown" aria-hidden="true" inert>
-            <BirthdayRibbon />
+            <Guard kind="quiet" name="ribbon" at={location.pathname}>
+              <BirthdayRibbon />
+            </Guard>
           </div>
         )}
-        <ClosingBanner />
-        <SafetyBanner />
-        <FinishSetup />
+        <Guard kind="quiet" name="closing" at={location.pathname}>
+          <ClosingBanner />
+        </Guard>
+        <Guard kind="quiet" name="safety" at={location.pathname}>
+          <SafetyBanner />
+        </Guard>
+        <Guard kind="quiet" name="setup" at={location.pathname}>
+          <FinishSetup />
+        </Guard>
         <main className="world-content" id="world-main">
           <KeptTabs pages={pages} hold={redirecting} />
         </main>
-        <CompanionHost />
+        <Guard kind="quiet" name="pet" at={location.pathname}>
+          <CompanionHost />
+        </Guard>
         {/* lists/100 A4: "a message from ilov3u", once (a warning, a change to the pages, a breach). */}
-        <AccountNotice />
+        <Guard kind="quiet" name="notice" at={location.pathname}>
+          <AccountNotice />
+        </Guard>
         {/* lists/109 rule 2: the terms, asked once they're published, of an account that has none. */}
-        <TermsSheet />
+        <Guard kind="quiet" name="terms" at={location.pathname}>
+          <TermsSheet />
+        </Guard>
         {/* lists/83: the plus paywall and its welcome, when a plus thing is tapped (PLUS_ON only). */}
-        <PlusHost />
+        <Guard kind="quiet" name="plus" at={location.pathname}>
+          <PlusHost />
+        </Guard>
         {/* Round 7: mending a broken streak, opened from its flame. */}
-        <MendHost />
+        <Guard kind="quiet" name="mend" at={location.pathname}>
+          <MendHost />
+        </Guard>
         {/* Round 7: the thumb kiss: the partner's thumb is heard anywhere in the app. */}
-        <ThumbHost />
+        <Guard kind="quiet" name="thumb" at={location.pathname}>
+          <ThumbHost />
+        </Guard>
         <AppTopBar />
-        <UndoNote />
+        <Guard kind="quiet" name="undo" at={location.pathname}>
+          <UndoNote />
+        </Guard>
         {/* Round 2: what arrives from the partner while the chat isn't on screen; a tap goes there. */}
-        <MessageIsland hidden={tab === "chat"} />
+        <Guard kind="quiet" name="island" at={location.pathname}>
+          <MessageIsland hidden={tab === "chat"} />
+        </Guard>
         {/* Round 6: "kept in our memories", "saved to your photos". */}
-        <SaidIsland />
+        <Guard kind="quiet" name="said" at={location.pathname}>
+          <SaidIsland />
+        </Guard>
         <AppTabBar />
-        <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />
+        <Guard kind="quiet" name="pull" at={location.pathname}>
+          <PullToRefresh enabled={PULL_TO_REFRESH.has(tab)} />
+        </Guard>
       </div>
     </SketchbookProvider>
   );

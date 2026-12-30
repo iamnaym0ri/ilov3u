@@ -656,3 +656,21 @@ test("a code signature's digests aren't scanned; its identifier, entitlements an
   assert.equal(scanBuffer(cleaned, words).length, 1, "one line, still a hit");
   assert.equal(withoutDigests(Buffer.from("not a signature")).toString(), "not a signature");
 });
+
+test("request 646: two entries for one label, one plain and one split, each hold their own shape and count", (t) => {
+  const file = "out/x.dSYM/Contents/Resources/DWARF/x";
+  const r = repo();
+  t.after(r.cleanup);
+  const entry = { file, label: "<personal-1>", count: 1, section: "__DWARF,__debug_info", reason: "test" };
+  r.write("scripts/leak-allowlist.json", JSON.stringify([entry, { ...entry, split: true }]));
+  const leaks = (parts) => (r.write(file, dwarfFile(parts)), r.check(["--path", "out"]).leaks.length);
+  const plain = [310, "zebracorn"], split = [350, "zebra\0corn"], line = [335, "\n"];
+  assert.equal(leaks([]), 0);
+  assert.equal(leaks([plain]), 0);
+  assert.equal(leaks([split]), 0);
+  assert.equal(leaks([plain, line, split]), 0, "one of each");
+  assert.ok(leaks([plain, line, [350, "zebracorn"]]) > 0, "two plain ones");
+  assert.ok(leaks([[310, "zebra\0corn"], line, split]) > 0, "two split ones");
+  assert.ok(leaks([plain, line, [420, "zebracorn"]]) > 0, "one among the strings");
+  assert.ok(leaks([[420, "zebra\0corn"]]) > 0, "a split one among the strings");
+});

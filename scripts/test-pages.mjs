@@ -140,7 +140,7 @@ test("lists/100 B: the app reads them in the app, never on the website: the term
   // lists/109 rule 2: an account with no terms version is asked once they're published (the server
   // says which version; "agree" stores it), with "not now" until the next launch.
   const terms = read("src/world/legal/TermsSheet.jsx");
-  assert.match(read("src/world/WorldShell.jsx"), /<AccountNotice \/>\s*\{\/\*[^*]*\*\/\}\s*<TermsSheet \/>/);
+  assert.match(read("src/world/WorldShell.jsx"), /<AccountNotice \/>\s*<\/Guard>\s*\{\/\*[^*]*\*\/\}\s*<Guard [^>]*>\s*<TermsSheet \/>/);
   assert.match(terms, /account\?\.termsToAgree\?\.version/);
   assert.match(terms, /!account\?\.terms && pages\?\.terms && pages\?\.privacy/);
   assert.match(terms, /api\("\/account\/terms", \{ method: "POST", body: \{ version \} \}\)/);

@@ -20,6 +20,7 @@ import "./styles/daily-style.css";
 import "./styles/feeling-corner.css";
 import "./styles/in-app.css";
 import PageLoader from "./shared/PageLoader.jsx";
+import Guard from "./shared/guard/Guard.jsx";
 import { isNativeApp, isAppShell, setBarText } from "./lib/native.js";
 import { opensOnInk, startOpening } from "./shared/opening/index.js";
 import { startScheme } from "./lib/scheme.js";
@@ -84,6 +85,8 @@ startOpening();
 const root = createRoot(document.getElementById("root"));
 root.render(
   <StrictMode>
+    {/* Whatever breaks without a guard of its own ends here, the lock too (NativeApp): then nothing of theirs shows. */}
+    <Guard kind="app">
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <MotionConfig reducedMotion="user">
         <BrowserRouter>
@@ -111,5 +114,6 @@ root.render(
         </BrowserRouter>
       </MotionConfig>
     </PersistQueryClientProvider>
+    </Guard>
   </StrictMode>,
 );

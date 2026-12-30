@@ -40,6 +40,7 @@ import { playChatSound } from "./theme/sounds.js";
 import { usePartnerPresence } from "../../lib/presence.js";
 import { haptic, isAppShell, isNativeApp } from "../../lib/native.js";
 import PageLoader from "../../shared/PageLoader.jsx";
+import Guard from "../../shared/guard/Guard.jsx";
 import { useNamesById, usePartnerCard } from "../../lib/account.js";
 import Composer from "./Composer.jsx";
 import ChatLook from "./ChatLook.jsx";
@@ -118,26 +119,29 @@ const Rows = memo(function Rows({ visible, me, names, readThrough, arriving, des
             <span>{dayLabel(message.createdAt)}</span>
           </p>
         )}
-        <Message
-          message={message}
-          me={me}
-          names={names}
-          first={newDay || !joins(previous, message)}
-          last={!joins(message, visible[i + 1])}
-          room={roomOf(previous, message)}
-          showStatus={message.id === myLast}
-          readByThem={Boolean(readThrough && readThrough >= message.createdAt)}
-          arrive={arriving.current.has(key) ? (mine ? "mine" : "theirs") : null}
-          flash={flashId === message.id}
-          leaving={Boolean(message.leaving)}
-          canRetry={message.failed ? canRetry(message) : false}
-          actions={actions}
-          design={mine ? designs.mine : designs.theirs}
-          quoteDesign={message.replyTo?.sender ? (message.replyTo.sender === me ? designs.mine : designs.theirs) : undefined}
-          responding={respondId === message.id}
-          answered={message.kind === "tap" && answered.has(message.id)}
-          saved={Boolean(saved?.has(message.id))}
-        />
+        {/* One message may break (from a newer app, say), never the whole chat. */}
+        <Guard kind="row" name="message" at={message}>
+          <Message
+            message={message}
+            me={me}
+            names={names}
+            first={newDay || !joins(previous, message)}
+            last={!joins(message, visible[i + 1])}
+            room={roomOf(previous, message)}
+            showStatus={message.id === myLast}
+            readByThem={Boolean(readThrough && readThrough >= message.createdAt)}
+            arrive={arriving.current.has(key) ? (mine ? "mine" : "theirs") : null}
+            flash={flashId === message.id}
+            leaving={Boolean(message.leaving)}
+            canRetry={message.failed ? canRetry(message) : false}
+            actions={actions}
+            design={mine ? designs.mine : designs.theirs}
+            quoteDesign={message.replyTo?.sender ? (message.replyTo.sender === me ? designs.mine : designs.theirs) : undefined}
+            responding={respondId === message.id}
+            answered={message.kind === "tap" && answered.has(message.id)}
+            saved={Boolean(saved?.has(message.id))}
+          />
+        </Guard>
       </MessageScroller.Item>
     );
   });

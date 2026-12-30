@@ -1,6 +1,7 @@
 import { Activity, useRef } from "react";
 import { Routes, UNSAFE_LocationContext as LocationContext, useLocation, useNavigationType } from "react-router";
 import { tabOf } from "../lib/appLinks.js";
+import Guard from "../shared/guard/Guard.jsx";
 
 /**
  * The app's tabs stay as they were left (request 470): a tab that isn't showing keeps its page, its
@@ -28,7 +29,10 @@ export default function KeptTabs({ pages, hold = false }) {
   return [...places.current].map(([key, place]) => (
     <Activity key={key} mode={key === tab ? "visible" : "hidden"}>
       <LocationContext.Provider value={place}>
-        <Routes>{pages}</Routes>
+        {/* A page that breaks takes only itself down; another address gives it a fresh chance. */}
+        <Guard kind="page" name={key} at={place}>
+          <Routes>{pages}</Routes>
+        </Guard>
       </LocationContext.Provider>
     </Activity>
   ));

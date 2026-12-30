@@ -565,10 +565,18 @@ export function run({ root = process.cwd(), argv = [], env = process.env, log = 
 
   const report = (where, file, hits, buf = null) => {
     const perLabel = new Map();
-    for (const hit of hits) perLabel.set(hit.label, [...(perLabel.get(hit.label) ?? []), hit]);
+    // (request 646) A file may have two entries for one label, one plain and one `split`: each holds only hits of its own shape.
+    const entriesOf = (label) => (file != null && !isSecret(label) ? allow.filter((a) => a.label === label && a.match.test(file)) : []);
+    const twoShapes = (label) => new Set(entriesOf(label).filter((a) => a.section).map((a) => a.split)).size === 2;
+    for (const hit of hits) {
+      const key = twoShapes(hit.label) ? `${hit.label}\0${Boolean(hit.split)}` : hit.label;
+      perLabel.set(key, [...(perLabel.get(key) ?? []), hit]);
+    }
     let sections = null;
-    for (const [label, labelHits] of perLabel) {
-      const allowed = file != null && !isSecret(label) && allow.find((a) => a.label === label && a.match.test(file));
+    for (const labelHits of perLabel.values()) {
+      const { label } = labelHits[0];
+      const entries = entriesOf(label);
+      const allowed = twoShapes(label) ? entries.find((a) => a.section && a.split === Boolean(labelHits[0].split)) : entries[0];
       if (allowed && allowed.section) {
         // #299 B2: a "section" entry lets a match through only inside the Mach-O section it names
         // (the bytes as they are), in the entry's shape (plain unless `split`), and its count is a
